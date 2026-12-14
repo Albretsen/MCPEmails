@@ -7,7 +7,7 @@ import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { canOperateWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
-import { davCalendars, graphCalendars, googleCalendars } from './discovery.mjs';
+import { davCalendars, graphCalendars, googleCalendars, GoogleCalendarError } from './discovery.mjs';
 import { googleScopes } from './providers.mjs';
 import { customDav } from './custom-dav';
 import { usableKeys } from './permissions.mjs';
@@ -74,11 +74,11 @@ async function googleTokens(write, params) {
       client_id: process.env.GMAIL_CLIENT_ID, client_secret: process.env.GMAIL_CLIENT_SECRET, ...params,
     }),
   });
-  if (!response.ok) throw new Error('Google authorization failed');
+  if (!response.ok) throw new GoogleCalendarError('googleAuth');
   const token = await response.json();
   const granted = token.scope?.split(' ') ?? [];
   if (!token.access_token || !googleScopes(write).every(value => granted.includes(value))) {
-    throw new Error('Google calendar permission missing');
+    throw new GoogleCalendarError('googleConsent');
   }
   return token;
 }
@@ -120,24 +120,30 @@ export function googleCalendarCallback(request) {
 }
 
 async function finishConsent(request, provider) {
-  const finish = id => NextResponse.redirect(new URL(id ? configurePath(id) + '&status=connected' : path + '?status=error', callback));
+  const finish = (id, failure = 'error') => NextResponse.redirect(new URL(
+    id ? configurePath(id) + '&status=connected' : path + '?status=' + failure, callback));
+  let failure = provider === 'google' ? 'googleAuth' : 'error';
   try {
     const jar = await cookies();
     const pending = JSON.parse(decryptToken(jar.get(cookie(provider))?.value ?? ''));
 
     const params = new URL(request.url).searchParams;
     const ctx = await context();
-    if (pending.provider !== provider || pending.state !== params.get('state')) return finish(false);
+    if (pending.provider !== provider || pending.state !== params.get('state')) return finish(false, failure);
     jar.set(cookie(provider), '', { httpOnly:true, secure:true, sameSite:'lax', path:'/', maxAge:0 });
+    if (provider === 'google' && params.get('error') === 'access_denied') return finish(false, 'googleConsent');
     if (!ctx?.operator || !params.get('code') ||
-        pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false);
+        pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false, failure);
     if (provider === 'google') {
       const token = await googleTokens(pending.write, {
         code: params.get('code'), redirect_uri: googleCallback, code_verifier: pending.verifier, grant_type: 'authorization_code',
       });
-      if (!token.refresh_token) return finish(false);
+      if (!token.refresh_token) return finish(false, 'googleAuth');
+      failure = 'googleList';
       const account = (await googleCalendars(token.access_token)).find(c => c.primary)?.id;
-      return finish(account && await connect(ctx, pending.key, pending.write, provider, account, { refresh: token.refresh_token }, pending.upgradeId));
+      if (!account) return finish(false, failure);
+      failure = 'googleSave';
+      return finish(await connect(ctx, pending.key, pending.write, provider, account, { refresh: token.refresh_token }, pending.upgradeId), failure);
     }
     const token = await microsoftTokens(pending.write, {
       code: params.get('code'), redirect_uri: callback, code_verifier: pending.verifier, grant_type: 'authorization_code',
@@ -148,5 +154,7 @@ async function finishConsent(request, provider) {
     });
     const account = profile.ok && (await profile.json()).owner?.address;
     return finish(account && await connect(ctx, pending.key, pending.write, 'graph', account, { refresh: token.refresh_token }, pending.upgradeId));
-  } catch { return finish(false); }
+  } catch (error) {
+    return finish(false, error instanceof GoogleCalendarError ? error.status : failure);
+  }
 }

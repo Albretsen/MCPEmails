@@ -1,5 +1,11 @@
 const copy = {
   "en": {
+    "googleDisabled": "The Google Calendar API is disabled for this app. Contact support.",
+    "googleDenied": "Google blocked calendar access. Check your account or Workspace policy.",
+    "googleConsent": "Google Calendar needs both requested permissions. Sign in again and allow both.",
+    "googleList": "Could not load your primary Google calendar. Check Calendar is available for this account.",
+    "googleSave": "Could not save Google Calendar. Check the MCP key and whether this account is already connected.",
+    "googleAuth": "Google sign-in expired or failed. Start again from Calendars in the same browser.",
     "fastmailHelp": "Use your full Fastmail login and an app password with calendar access. Basic plans don’t support CalDAV.",
     "mailboxPassword": "Mailbox password",
     "batch": "Connect accounts",
@@ -94,6 +100,12 @@ const copy = {
     "calendarEmail": "Calendar email address (required for usernames)"
   },
   "nb": {
+    "googleDisabled": "Google Calendar API er deaktivert for denne appen. Kontakt kundestøtte.",
+    "googleDenied": "Google blokkerte kalendertilgangen. Sjekk kontoen eller reglene i Workspace.",
+    "googleConsent": "Google Kalender trenger begge tillatelsene. Logg inn igjen og gi begge.",
+    "googleList": "Kunne ikke laste hovedkalenderen. Sjekk at Google Kalender er tilgjengelig for kontoen.",
+    "googleSave": "Kunne ikke lagre Google Kalender. Sjekk MCP-nøkkelen og om kontoen allerede er tilkoblet.",
+    "googleAuth": "Google-innloggingen utløp eller mislyktes. Start på nytt fra Kalendere i samme nettleser.",
     "fastmailHelp": "Bruk hele Fastmail-adressen og et app-passord med kalendertilgang. Basic støtter ikke CalDAV.",
     "mailboxPassword": "Passord for postkassen",
     "batch": "Koble til kontoer",
@@ -188,6 +200,12 @@ const copy = {
     "calendarEmail": "E-postadresse for kalenderen (kreves ved brukernavn)"
   },
   "es": {
+    "googleDisabled": "La API de Google Calendar está desactivada para esta aplicación. Contacta con soporte.",
+    "googleDenied": "Google bloqueó el acceso al calendario. Revisa tu cuenta o las políticas de Workspace.",
+    "googleConsent": "Google Calendar necesita ambos permisos. Vuelve a iniciar sesión y concede los dos.",
+    "googleList": "No se pudo cargar el calendario principal. Comprueba que Google Calendar esté disponible en esta cuenta.",
+    "googleSave": "No se pudo guardar Google Calendar. Revisa la clave MCP y si la cuenta ya está conectada.",
+    "googleAuth": "El inicio de sesión de Google caducó o falló. Vuelve a empezar desde Calendarios en el mismo navegador.",
     "fastmailHelp": "Usa tu dirección completa de Fastmail y una contraseña de aplicación con acceso al calendario. Los planes Basic no admiten CalDAV.",
     "mailboxPassword": "Contraseña del buzón",
     "batch": "Conectar cuentas",
@@ -282,6 +300,12 @@ const copy = {
     "calendarEmail": "Correo del calendario (obligatorio si usas un nombre de usuario)"
   },
   "fr": {
+    "googleDisabled": "L’API Google Agenda est désactivée pour cette application. Contactez l’assistance.",
+    "googleDenied": "Google a bloqué l’accès à l’agenda. Vérifiez votre compte ou les règles Workspace.",
+    "googleConsent": "Google Agenda requiert les deux autorisations. Reconnectez-vous et accordez-les toutes les deux.",
+    "googleList": "Impossible de charger l’agenda principal. Vérifiez que Google Agenda est disponible pour ce compte.",
+    "googleSave": "Impossible d’enregistrer Google Agenda. Vérifiez la clé MCP et si ce compte est déjà connecté.",
+    "googleAuth": "La connexion Google a expiré ou échoué. Recommencez depuis Agendas dans le même navigateur.",
     "fastmailHelp": "Utilisez votre identifiant Fastmail complet et un mot de passe d’application avec accès au calendrier. Le forfait Basic ne prend pas en charge CalDAV.",
     "mailboxPassword": "Mot de passe de la boîte mail",
     "batch": "Connecter des comptes",
@@ -376,6 +400,12 @@ const copy = {
     "calendarEmail": "Adresse e-mail du calendrier (obligatoire avec un identifiant)"
   },
   "de": {
+    "googleDisabled": "Die Google Calendar API ist für diese App deaktiviert. Kontaktiere den Support.",
+    "googleDenied": "Google hat den Kalenderzugriff blockiert. Prüfe dein Konto oder die Workspace-Richtlinien.",
+    "googleConsent": "Google Kalender benötigt beide Berechtigungen. Melde dich erneut an und erteile beide.",
+    "googleList": "Der Hauptkalender konnte nicht geladen werden. Prüfe, ob Google Kalender für dieses Konto verfügbar ist.",
+    "googleSave": "Google Kalender konnte nicht gespeichert werden. Prüfe den MCP-Schlüssel und ob das Konto bereits verbunden ist.",
+    "googleAuth": "Die Google-Anmeldung ist abgelaufen oder fehlgeschlagen. Starte erneut unter Kalender im selben Browser.",
     "fastmailHelp": "Nutze deine vollständige Fastmail-Adresse und ein App-Passwort mit Kalenderzugriff. Basic unterstützt kein CalDAV.",
     "mailboxPassword": "Postfachpasswort",
     "batch": "Konten verbinden",

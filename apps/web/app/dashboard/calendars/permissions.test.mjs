@@ -203,3 +203,17 @@ test('Fastmail display spaces are removed without changing regular mailbox passw
   form.set('password', '   ');
   assert.equal(davAccount(form), null);
 });
+
+test('Google Calendar distinguishes a disabled API from denied access without exposing the response', async t => {
+  const responses = [
+    [{details:[{reason:'SERVICE_DISABLED'}]}, 'googleDisabled'],
+    [{errors:[{reason:'accessNotConfigured'}]}, 'googleDisabled'],
+    [{errors:[{reason:'forbidden'}]}, 'googleDenied'],
+  ];
+  let error;
+  t.mock.method(globalThis, 'fetch', async () => Response.json({error}, {status:403}));
+  for (const [body, status] of responses) {
+    error = {...body, message:'private provider details'};
+    await assert.rejects(googleCalendars('fixture'), e => e.status === status && e.message === status);
+  }
+});

@@ -76,7 +76,8 @@ export default function Panel({keys, connections, review, status, operator, conf
   return <main className="calendar-settings">
     <a href="/dashboard/settings">← {t.back}</a>
     <h1>{t.title}</h1>
-    {['saved','approved','rejected','connected','error','discoveryError'].includes(status) && <section role="status">{t[status]}</section>}
+    {['saved','approved','rejected','connected','error','discoveryError',
+      'googleDisabled','googleDenied','googleConsent','googleList','googleSave','googleAuth'].includes(status) && <section role="status">{t[status]}</section>}
     {target && <form action={manage}>
       <input type="hidden" name="id" value={target.id}/><input type="hidden" name="review" value={review.id}/>
       <h2>{t.review} · {t[review.plan.action]}</h2>

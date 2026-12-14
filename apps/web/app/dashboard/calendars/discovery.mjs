@@ -20,10 +20,24 @@ async function responseBody(response, status = 200) {
   return body + decoder.decode();
 }
 
+// Never send provider response bodies, OAuth codes or token details to the browser.
+export class GoogleCalendarError extends Error {
+  constructor(status) {
+    super(status);
+    this.status = status;
+  }
+}
+
 async function authorizedList(url, token) {
   const response = await fetch(url, {
     headers: {Authorization: 'Bearer ' + token}, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
   });
+  if (response.status === 403 && url instanceof URL && url.hostname === 'www.googleapis.com') {
+    const {error} = JSON.parse(await responseBody(response, 403));
+    const disabled = error?.details?.some(d => d.reason === 'SERVICE_DISABLED') ||
+      error?.errors?.some(e => e.reason === 'accessNotConfigured');
+    throw new GoogleCalendarError(disabled ? 'googleDisabled' : 'googleDenied');
+  }
   return JSON.parse(await responseBody(response));
 }
 
