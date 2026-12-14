@@ -340,6 +340,7 @@ export const ROUTES = [
   ['app/auth/sso/route.ts', 'arn1', '2', '-'],
   ['app/authorize/page.js', 'arn1', '8', 'CIMD fetch (client-hosted, memoised)'],
   ['app/dashboard/[[...section]]/page.js', 'arn1', '5 serial stages', '-'],
+  ['app/dashboard/calendars/page.js', 'arn1', '6-8 serial (auth, workspace, role, keys, connections, review)', 'CalDAV discovery on connect'],
   ['app/data/imap-providers.csv/route.ts', 'arn1', '0', '-'],
   ['app/data/imap-providers.json/route.ts', 'arn1', '0', '-'],
   ['app/invite/[token]/page.js', 'arn1', '4', '-'],
