@@ -27,10 +27,15 @@ const mail = (v: unknown) =>
   String(v ?? "").replace(/^mailto:/i, "").toLowerCase();
 const stamp = (v: string) =>
   new Date(v).toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z";
-// Zoho EU REPORT can include the requested collection itself as an empty,
-// successful property response. A missing calendar-data on any resource must
-// still fail closed: otherwise we could falsely report the time as free.
-function zohoCollectionRow(node: DavElement, collection: URL) {
+// Zoho EU can omit calendar-data on REPORT. A successful empty collection
+// row is metadata. A successful etag-only member MUST be read separately.
+function zohoTag(value: string) {
+  // Observed Zoho versions are bare decimal timestamps. Also accept one
+  // strong quoted tag, never a wildcard, weak tag or a list of conditions.
+  return /^(?:[0-9]{1,32}|"[!#-~]{1,256}")$/.test(value);
+}
+
+function zohoReportRow(node: DavElement, collection: URL) {
   const child = (parent: DavElement, name: string) =>
     Array.from(parent.children).find((el) =>
       el.namespaceURI === "DAV:" && el.localName === name
@@ -40,13 +45,31 @@ function zohoCollectionRow(node: DavElement, collection: URL) {
   if (
     node.namespaceURI !== "DAV:" || node.children.length !== 2 ||
     !href || href.children.length || !stat || stat.children.length !== 2
-  ) return false;
+  ) return;
   const prop = child(stat, "prop");
   const status = child(stat, "status");
   const path = href.textContent?.trim();
-  return (path === collection.pathname || path === collection.href) &&
-    prop?.childNodes.length === 0 && status?.children.length === 0 &&
-    /^HTTP\/1\.[01] 200(?: OK)?$/i.test(status.textContent?.trim() ?? "");
+  if (
+    !path || !prop || !status || status.children.length ||
+    !/^HTTP\/1\.[01] 200(?: OK)?$/i.test(status.textContent?.trim() ?? "")
+  ) return;
+  if (path === collection.pathname || path === collection.href) {
+    if (prop.childNodes.length === 0) return "collection";
+    return;
+  }
+  const tag = child(prop, "getetag");
+  if (
+    !tag || tag.children.length || prop.children.length !== 1 ||
+    !zohoTag(tag.textContent?.trim() ?? "")
+  ) return;
+  const member = davUrl(path, collection, collection);
+  if (
+    (path === member.pathname || path === member.href) &&
+    member.pathname.startsWith(collection.pathname) &&
+    /^[a-zA-Z0-9_@.+-]{1,512}\.ics$/.test(
+      member.pathname.slice(collection.pathname.length),
+    )
+  ) return "member";
 }
 
 export function davPath(value: string, origin: string, base = "/") {
@@ -322,6 +345,7 @@ export function davBody(
   a: Input,
   doc = new ICAL.Component("vcalendar"),
   prior?: Entry,
+  createUid?: string,
 ) {
   checkProviderEvent("caldav", action, a, prior);
   if (a.future) {
@@ -344,7 +368,7 @@ export function davBody(
         end: slot.end,
       });
     }
-  } else mutate(user, action, a, doc, prior);
+  } else mutate(user, action, a, doc, prior, createUid);
   const body = doc.toString() + "\r\n";
   requireValid(
     new TextEncoder().encode(body).length <= 3000000,
@@ -359,6 +383,7 @@ function mutate(
   a: Input,
   doc: ICAL.Component,
   prior?: Entry,
+  createUid?: string,
 ) {
   const create = action === "create";
   if (create) {
@@ -370,7 +395,9 @@ function mutate(
   const event = a.occurrence_id
     ? exceptionTarget(doc, master, action, prior!, a.occurrence_id)
     : master;
-  if (create) event.addPropertyWithValue("uid", crypto.randomUUID());
+  if (create) {
+    event.addPropertyWithValue("uid", createUid ?? crypto.randomUUID());
+  }
   if (action === "rsvp") {
     const attendee = event.getAllProperties("attendee").find((p) =>
       mail(p.getFirstValue()) === user.toLowerCase()
@@ -437,6 +464,7 @@ export function dav(
   email = user,
 ): Provider {
   const { root, builtIn } = davRoot(host, path);
+  const zoho = host === "calendar.zoho.eu";
   requireValid(
     /^[^:@\s]+@[^:@\s]+$/.test(email),
     "Supply the calendar's scheduling address.",
@@ -468,6 +496,13 @@ export function dav(
         builtIn ? fetch : pinnedDav,
       );
       effective = dest;
+      if (zoho && headers["If-Match"] && response.status === 409) {
+        await response.body?.cancel();
+        requireValid(
+          false,
+          "Zoho calendar conflict. Read again and request fresh approval.",
+        );
+      }
       if (method === "PROPFIND" || method === "REPORT") {
         if (response.ok && response.status !== 207) {
           await response.body?.cancel();
@@ -502,22 +537,24 @@ export function dav(
     );
     return Array.from(parsed.getElementsByTagNameNS("*", "response")).flatMap(
       (node) => {
-        if (
-          report && host === "calendar.zoho.eu" &&
-          parsed.documentElement?.namespaceURI === "DAV:" &&
-          node.parentNode === parsed.documentElement &&
-          zohoCollectionRow(node, effective)
-        ) return [];
+        const special = report && zoho &&
+            parsed.documentElement?.namespaceURI === "DAV:" &&
+            node.parentNode === parsed.documentElement
+          ? zohoReportRow(node, effective)
+          : undefined;
+        if (special === "collection") return [];
         const tag = (name: string) =>
           node.getElementsByTagNameNS("*", name).item(0);
         const get = (name: string) => tag(name)?.textContent?.trim() ?? "";
         requireValid(
-          get("href") && (!report || get("calendar-data")),
+          get("href") &&
+            (!report || get("calendar-data") || special === "member"),
           "Incomplete CalDAV response.",
         );
         const href = davUrl(get("href"), root, effective);
         return {
           url: href,
+          fetchMember: special === "member",
           get,
           tag,
           reference: (name: string) => davUrl(get(name), root, effective),
@@ -532,6 +569,10 @@ export function dav(
       "Invalid event id.",
     );
     const { text, headers } = await call(davUrl(id, root, resolve(cal)), "GET");
+    requireValid(
+      !zoho || zohoTag(headers.get("etag") ?? ""),
+      "Missing or invalid Zoho version.",
+    );
     const resource = parseDav(
       text,
       id,
@@ -601,9 +642,30 @@ export function dav(
           "/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>",
         true,
       );
-      return rows.flatMap((row) => {
+      // Validate the entire REPORT before starting any fallback requests.
+      const missing = rows.filter((row) => row.fetchMember);
+      requireValid(
+        missing.length <= 24,
+        "Too many Zoho events. Narrow the window.",
+      );
+      requireValid(
+        !missing.length ||
+          new Set(rows.map((row) => row.url.href)).size === rows.length,
+        "Duplicate Zoho resource.",
+      );
+      const readRow = async (row: typeof rows[number]) => {
+        let data = row.get("calendar-data");
+        if (row.fetchMember) {
+          const result = await call(row.url, "GET");
+          requireValid(
+            result.effective.href === row.url.href &&
+              result.headers.get("etag") === row.get("getetag"),
+            "Zoho event changed. Refresh the calendar.",
+          );
+          data = result.text;
+        }
         const { entries, doc } = parseDav(
-          row.get("calendar-data"),
+          data,
           row.url.pathname,
           email,
           a.time_zone,
@@ -615,8 +677,23 @@ export function dav(
           ),
           "Server did not expand recurrence. Availability is unknown.",
         );
+        requireValid(
+          !row.fetchMember || (entries.length === 1 && entries[0].uid &&
+            !entries[0].occurrence_id &&
+            Date.parse(entries[0].start) < Date.parse(a.end!) &&
+            Date.parse(entries[0].end) > Date.parse(a.start!) &&
+            Date.parse(entries[0].start) < Date.parse(entries[0].end)),
+          "Incomplete Zoho resource.",
+        );
         return entries;
-      });
+      };
+      const result: Entry[] = [];
+      for (let i = 0; i < rows.length; i += 4) {
+        result.push(
+          ...(await Promise.all(rows.slice(i, i + 4).map(readRow))).flat(),
+        );
+      }
+      return result;
     },
     async get(cal, id, occurrence, future = false) {
       const { base, entries, master } = await load(cal, id);
@@ -675,7 +752,12 @@ export function dav(
     },
     async write(cal, action, a, prior) {
       checkProviderEvent("caldav", action, a, prior);
-      const id = a.event_id ?? cal + crypto.randomUUID() + ".ics";
+      // Zoho serves a new event at UID.ics even if the PUT used another name.
+      const createUid = zoho && action === "create"
+        ? crypto.randomUUID()
+        : undefined;
+      const id = a.event_id ??
+        cal + (createUid ?? crypto.randomUUID()) + ".ics";
       const current = prior ? await load(cal, id) : undefined;
       const resource = davUrl(id, root, resolve(cal));
       requireValid(
@@ -691,7 +773,7 @@ export function dav(
         await call(resource, "PUT", {
           ...condition,
           "Content-Type": "text/calendar; charset=utf-8",
-        }, davBody(email, action, a, current?.doc, prior));
+        }, davBody(email, action, a, current?.doc, prior, createUid));
       }
       const result = { event_id: id, occurrence_id: a.occurrence_id };
       if (action === "rsvp") {

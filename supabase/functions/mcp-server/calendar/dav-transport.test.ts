@@ -351,3 +351,160 @@ Deno.test("Zoho EU skips only an empty successful REPORT collection row", async 
     globalThis.fetch = original;
   }
 });
+
+Deno.test("Zoho EU reads bounded etag-only rows and fails closed on malformed, stale or out-of-window resources", async () => {
+  const original = globalThis.fetch;
+  const cal = "/calendars/test/";
+  const args = {
+    calendar_id: cal,
+    start: "2027-04-07T08:00:00Z",
+    end: "2027-04-07T08:30:00Z",
+    time_zone: "Europe/Oslo",
+  };
+  const tag = "1812123456789";
+  const member = "<d:response><d:href>" + cal +
+    "one.ics</d:href><d:propstat><d:prop><d:getetag>" + tag +
+    "</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
+  const fixture = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "BEGIN:VEVENT",
+    "UID:one",
+    "DTSTART:20270407T075000Z",
+    "DTEND:20270407T081000Z",
+    "SUMMARY:Fixture",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  let gets = 0;
+  const query = (
+    rows: string,
+    version = tag,
+    body = fixture,
+    host = "calendar.zoho.eu",
+  ) => {
+    globalThis.fetch = (url, init) => {
+      if (init?.method === "GET") {
+        gets++;
+        assertEquals(String(url), "https://calendar.zoho.eu" + cal + "one.ics");
+        return Promise.resolve(
+          new Response(body, { headers: { etag: version } }),
+        );
+      }
+      assertEquals(init?.method, "REPORT");
+      return Promise.resolve(
+        new Response(
+          '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">' +
+            rows + "</d:multistatus>",
+          { status: 207 },
+        ),
+      );
+    };
+    return dav(host, "user@example.com", "test").events(cal, args);
+  };
+  try {
+    for (
+      const bad of [
+        member.replace(tag, "*"),
+        member.replace(tag, 'W/"version"'),
+        member.replace("200 OK", "404 Not Found"),
+        member.replace("</d:prop>", "<d:error/></d:prop>"),
+        member.replace("one.ics", "../else.ics"),
+        member.replace("one.ics", "nested/one.ics"),
+        member.replace("one.ics", "%2E%2E%2Fother.ics"),
+        member.replace(cal, "/other/"),
+        member.replace(cal, "https://other.example.com/"),
+        member + member,
+        Array.from(
+          { length: 25 },
+          (_, i) => member.replace("one.ics", i + ".ics"),
+        ).join(""),
+      ]
+    ) await assertRejects(() => query(bad), CalendarError);
+    await assertRejects(
+      () => query(member + member.replace(tag, "*")),
+      CalendarError,
+    );
+    await assertRejects(
+      () => query(member, tag, fixture, "caldav.fastmail.com"),
+      CalendarError,
+    );
+    assertEquals(gets, 0);
+    assertEquals((await query(member)).map((x) => x.title), ["Fixture"]);
+    assertEquals(gets, 1);
+    await assertRejects(() => query(member, "123"), CalendarError, "changed");
+    await assertRejects(
+      () =>
+        query(
+          member,
+          tag,
+          fixture.replace("SUMMARY:", "RRULE:FREQ=DAILY\r\nSUMMARY:"),
+        ),
+      CalendarError,
+      "recurrence",
+    );
+    await assertRejects(
+      () => query(member, tag, fixture.replace("081000Z", "080000Z")),
+      CalendarError,
+      "Incomplete",
+    );
+    await assertRejects(
+      () => query(member, tag, fixture.replaceAll("20270407", "20270408")),
+      CalendarError,
+      "Incomplete",
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+Deno.test("Zoho EU creates at UID.ics and binds edits to a single matching provider version", async () => {
+  const original = globalThis.fetch;
+  const cal = "/work/";
+  const args = {
+    calendar_id: cal,
+    start: "2027-04-07T08:00:00Z",
+    end: "2027-04-07T08:30:00Z",
+    title: "Test",
+  };
+  let saved = "", id = "", updates = 0, version = "1812123456789";
+  try {
+    globalThis.fetch = async (url, init) => {
+      const req = new Request(url, init);
+      if (req.method === "GET") {
+        assertEquals(new URL(req.url).pathname, id);
+        return new Response(saved, { headers: { etag: version } });
+      }
+      assertEquals(req.method, "PUT");
+      if (!saved) {
+        saved = await req.text();
+        const uid = saved.match(/UID:([0-9a-f-]+)/i)![1];
+        id = cal + uid + ".ics";
+        assertEquals(new URL(req.url).pathname, id);
+        assertEquals(req.headers.get("if-none-match"), "*");
+        return new Response(null, { status: 201 });
+      }
+      updates++;
+      assertEquals(req.headers.get("if-match"), "1812123456789");
+      return new Response(null, { status: 409 });
+    };
+    const provider = dav("calendar.zoho.eu", "user@example.com", "test");
+    const created = await provider.write(cal, "create", args);
+    assertEquals((created as { event_id: string }).event_id, id);
+    const before = await provider.get(cal, id);
+    const edit = () =>
+      provider.write(cal, "update", {
+        calendar_id: cal,
+        event_id: id,
+        title: "Edited",
+      }, before);
+    await assertRejects(edit, CalendarError, "conflict");
+    version = "1812123456790";
+    await assertRejects(edit, CalendarError, "changed");
+    version = "*";
+    await assertRejects(edit, CalendarError, "invalid");
+    assertEquals(updates, 1);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
