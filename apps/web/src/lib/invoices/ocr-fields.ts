@@ -15,6 +15,8 @@ const excluded = [
 
 function normalize(text: string) {
   return text.normalize('NFKC')
+    // Letter-spaced titles from scan headers, never free-form body words.
+    .replace(/^(?:i *n *v *o *i *c *e|f *a *t *t *u *r *a|f *a *c *t *u *r *[ae]|f *a *k *t *u *r *a|r *e *c *h *n *u *n *g)(?=\s|$)/gim, title => title.replaceAll(' ', ''))
     .replace(/[^\S\n]+/g, ' ')
     .replace(/([\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}\p{Script=Hangul}]) (?=[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}\p{Script=Hangul}])/gu, '$1');
 }
@@ -113,9 +115,18 @@ function consistentSummary(text: string, amount: string) {
   for (const group of text.matchAll(summary)) {
     let expected = parse(group[1]);
     if (expected === null) return false;
-    for (const line of group[2].trim().split('\n')) {
+    const taxes = group[2].trim().split('\n');
+    for (const line of taxes) {
       const tax = parse(line.replace(/^(?:montant )?\S+ (?:amount )?(?:[\d.,]+ *% *)?/i, ''));
       if (tax === null) return false;
+      // A lost thousands separator can add the same spurious digit to
+      // both net and gross. Cross-check a single printed rate independently.
+      const rate = taxes.length === 1 && line.match(/ (\d{1,2})(?:[.,](\d{1,2}))? *%/);
+      if (rate) {
+        const basisPoints = BigInt(rate[1] + (rate[2] ?? '').padEnd(2, '0'));
+        const delta = expected * basisPoints - tax * BigInt(10000);
+        if (delta < -BigInt(20000) || delta > BigInt(20000)) return false;
+      }
       expected += tax;
     }
     if (expected !== gross) return false;
@@ -174,13 +185,15 @@ export function parseOcr(item: InvoiceCandidate, company: string, text: string):
     .replace(/^invoice number *:?[ ]+(?:invoice date|date of issue|fakturadato|rechnungsdatum|fecha de (?:factura|emisi[oó]n)|data (?:fattura|de emiss[aã]o)|date de facturation)\b[^\n]{0,70}\n([\p{L}\d/._-]{2,60}) (?=\d{1,4}[./ -])/gimu,
       'Invoice number $1\nInvoice date ')
     .replace(/^net a payer\b/gim, 'Net à payer');
+  // Do not return the first digits of an OCR-fragmented ID as if complete.
+  const brokenId = /invoice number *:? *[\w./-]+[:|]\d/iu.test(localized);
   const identifiers = classifyInvoice({
     subject, filename: item.filename, text: localized, company, verified: false, obstacle: 'image',
   });
   const total = totals(localized);
   return {
     ...item, kind: credit ? 'credit' : fields.kind,
-    number: identifiers?.number ?? null, issueDate: issueDate(localized),
+    number: brokenId ? null : identifiers?.number ?? null, issueDate: issueDate(localized),
     currency: total?.currency ?? null, amount: total?.amount ?? null,
     confident: false, reason: 'ocr_review',
   };
