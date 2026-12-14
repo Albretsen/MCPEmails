@@ -1,3 +1,5 @@
+import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
+import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -220,6 +222,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   // The service role here too: a hidden inbox still holds a plan slot.
+  let approval: MailboxApproval | undefined;
   const alreadyConnected = await inboxExistsForEmail(
     serviceClient,
     oauthState.workspace_id,
@@ -236,6 +239,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // connection starts private, so it counts. A reconnect adds nothing.
     const privateLimit = await checkPrivateInboxLimit({ db: serviceClient, workspaceId: oauthState.workspace_id, userId: user.id });
     if (privateLimit.atLimit) return redirectWithError(PRIVATE_INBOX_LIMIT_CODE);
+    if (inboxLimit.plan === 'pro') {
+      const gate = await mailboxConsent({ db: serviceClient, workspaceId: oauthState.workspace_id, userId: user.id, target: 'gmail', token: oauthApproval(request, state) });
+      if (gate.error || gate.quote) return redirectWithError('mailbox_confirmation_required');
+      approval = gate.approval;
+    }
   }
 
   // 9. Encrypt tokens before they touch the database.
@@ -300,7 +308,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   await recordProductFunnelEvent(serviceClient, { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'success', category: 'gmail', phase: 'complete', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });
   // Business bills mailboxes past ten: bring the add-on quantity in step.
   // After the response, never awaited by it (src/lib/stripe/mailbox-addon.ts).
-  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(oauthState.workspace_id).then(() => undefined));
+  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(oauthState.workspace_id, undefined, approval).then(() => undefined));
   // A new address may have been a new Google grant against the unverified
   // client's 100-user lifetime cap. Recount after the response and alert the
   // owner once if this grant closed the gate (src/lib/oauth/gmail-oauth-gate.ts).

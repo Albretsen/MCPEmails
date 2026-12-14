@@ -102,9 +102,13 @@ function fakeStripe(opts: {
 
 const BUSINESS: Billing = { plan: 'pro', stripe_subscription_id: 'sub_1', subscription_status: 'active' };
 
+function approved(quantity: number, price = 'price_addon_month', from = 0) {
+  return { subscription: 'sub_1', quantity, from, price, date: Math.floor(Date.now() / 1000) };
+}
+
 test('the eleventh mailbox creates the add-on at one, billed now, with an idempotency key', async () => {
   const { stripe, updates } = fakeStripe({ addon: null });
-  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 11 }), stripe });
+  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 11 }), stripe }, approved(1));
   assert.deepEqual(result, { status: 'updated', from: 0, to: 1 });
   assert.equal(updates.length, 1);
   assert.deepEqual(updates[0].params.items, [{ price: 'price_addon_month', quantity: 1 }]);
@@ -117,7 +121,7 @@ test('the eleventh mailbox creates the add-on at one, billed now, with an idempo
 
 test('another mailbox raises the quantity and prorates it now', async () => {
   const { stripe, updates } = fakeStripe({ addon: { price: 'price_addon_month', quantity: 3 } });
-  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 14 }), stripe });
+  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 14 }), stripe }, approved(4, 'price_addon_month', 3));
   assert.deepEqual(result, { status: 'updated', from: 3, to: 4 });
   assert.deepEqual(updates[0].params.items, [{ id: 'si_addon', price: 'price_addon_month', quantity: 4 }]);
   assert.equal(updates[0].params.proration_behavior, 'always_invoice');
@@ -158,7 +162,7 @@ test('a sync with nothing changed does not call Stripe to update', async () => {
 
 test('an annual Business subscription bills extras on the yearly add-on price', async () => {
   const { stripe, updates } = fakeStripe({ basePrice: 'price_business_year', addon: null });
-  await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 13 }), stripe });
+  await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 13 }), stripe }, approved(3, 'price_addon_year'));
   assert.deepEqual(updates[0].params.items, [{ price: 'price_addon_year', quantity: 3 }]);
 });
 
@@ -197,7 +201,7 @@ test('a Stripe failure is returned, never thrown', async () => {
   stripe.subscriptions.update = async () => {
     throw new Error('stripe_down');
   };
-  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 15 }), stripe });
+  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 15 }), stripe }, approved(5));
   assert.deepEqual(result, { status: 'failed', reason: 'stripe_down' });
 });
 
@@ -206,7 +210,7 @@ test('a workspace sync resolves the subscription OWNER, not the acting member', 
   const result = await syncMailboxAddonForWorkspace('ws1', {
     db: fakeDb({ billing: BUSINESS, inboxes: 11, workspaceOwner: OWNER }),
     stripe,
-  });
+  }, approved(1));
   assert.equal(result.status, 'updated');
   assert.equal(updates.length, 1);
 });
@@ -253,11 +257,11 @@ test('created, removed, then needed again within a day: the add-on is recreated'
     Date.now = () => t;
     const { stripe, updates } = fakeStripe({ addon: null });
     const db = fakeDb({ billing: BUSINESS, inboxes: 11 });
-    assert.equal((await syncMailboxAddon(OWNER, { db, stripe })).status, 'updated');
+    assert.equal((await syncMailboxAddon(OWNER, { db, stripe }, approved(1))).status, 'updated');
     // The add-on goes away (a plan change off Business and back).
     await stripe.subscriptions.update('sub_1', { items: [{ id: 'si_addon', deleted: true }] });
     Date.now = () => t + 2 * 3_600_000;
-    assert.deepEqual(await syncMailboxAddon(OWNER, { db, stripe }), { status: 'updated', from: 0, to: 1 });
+    assert.deepEqual(await syncMailboxAddon(OWNER, { db, stripe }, approved(1)), { status: 'updated', from: 0, to: 1 });
     const creates = updates.filter((u) => u.options?.idempotencyKey);
     assert.equal(creates.length, 2);
     assert.notEqual(creates[0].options?.idempotencyKey, creates[1].options?.idempotencyKey);
@@ -270,7 +274,7 @@ test('created, removed, then needed again within a day: the add-on is recreated'
 
 test('a create that leaves no item on the live subscription is retried once with a fresh key', async () => {
   const { stripe, updates } = fakeStripe({ addon: null, dropCreates: 1 });
-  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 12 }), stripe });
+  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 12 }), stripe }, approved(2));
   assert.deepEqual(result, { status: 'updated', from: 0, to: 2 });
   assert.equal(updates.length, 2);
   assert.notEqual(updates[0].options?.idempotencyKey, updates[1].options?.idempotencyKey);
@@ -279,7 +283,7 @@ test('a create that leaves no item on the live subscription is retried once with
 
 test('a create that still leaves no item is reported as failed, not updated', async () => {
   const { stripe } = fakeStripe({ addon: null, dropCreates: 2 });
-  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 12 }), stripe });
+  const result = await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 12 }), stripe }, approved(2));
   assert.deepEqual(result, { status: 'failed', reason: 'addon_item_missing_after_create' });
 });
 
@@ -345,5 +349,70 @@ test('a subscription that bills tax-inclusive gets the add-on on its inclusive t
     );
   } finally {
     delete process.env.STRIPE_PRICE_TWINS;
+  }
+});
+
+test('webhooks and stale approvals cannot bill a larger or different flat add-on', async () => {
+  const { stripe, updates } = fakeStripe({});
+  const db = fakeDb({ billing: BUSINESS, inboxes: 11 });
+  for (const consent of [undefined, approved(2), approved(1, 'other'), { ...approved(1), date: 1 },
+    { ...approved(1), subscription: 'other' }]) {
+    assert.deepEqual(await syncMailboxAddon(OWNER, { db, stripe }, consent),
+      { status: 'skipped', reason: 'approval_required' });
+  }
+  assert.equal(updates.length, 0);
+});
+
+test('only the owner can approve the current quote for this connection, at the preview timestamp', async () => {
+  const { mailboxConsent } = await import('./mailbox-consent.ts');
+  const { stripe, updates } = fakeStripe({ basePrice: 'price_business_year', addon: { price: 'price_addon_year', quantity: 1 } });
+  const retrieve = stripe.subscriptions.retrieve;
+  stripe.subscriptions.retrieve = async (id: string) => {
+    const sub = await retrieve(id);
+    sub.items.data[1].current_period_end = 1825919351;
+    return sub;
+  };
+  let due = 2615;
+  let date = 0;
+  stripe.invoices = { createPreview: async ({ subscription_details: details }: { subscription_details: { proration_date: number } }) => {
+    date = details.proration_date;
+    return { amount_due: due, currency: 'usd' };
+  } };
+  stripe.prices = { retrieve: async () => ({ unit_amount: 2880, currency: 'usd', recurring: { interval: 'year' } }) };
+  const args = { db: fakeDb({ billing: BUSINESS, inboxes: 11 }), workspaceId: 'ws1', userId: OWNER, target: 'test@example.com', stripe };
+  const old = process.env.ENCRYPTION_KEY;
+  const now = Date.now;
+  process.env.ENCRYPTION_KEY = 'ab'.repeat(32);
+  try {
+    assert.deepEqual(await mailboxConsent({ ...args, db: fakeDb({ billing: BUSINESS, inboxes: 9 }) }), {});
+    assert.ok((await mailboxConsent({ ...args, userId: 'member' })).error);
+    const { quote } = await mailboxConsent(args);
+    assert.ok(quote);
+    assert.equal(quote.due, '$26.15');
+    assert.equal(quote.rate, '$28.80 per year');
+    const token = quote.token;
+    const previewDate = date;
+    Date.now = () => (previewDate + 30) * 1000;
+    assert.ok((await mailboxConsent({ ...args, token, target: 'other' })).quote);
+    assert.ok((await mailboxConsent({ ...args, token, workspaceId: 'ws2' })).quote);
+    assert.ok((await mailboxConsent({ ...args, token: token + 'x' })).quote);
+    due++;
+    assert.ok((await mailboxConsent({ ...args, token })).quote);
+    due--;
+    const { approval } = await mailboxConsent({ ...args, token });
+    assert.ok(approval);
+    assert.equal(approval.date, previewDate);
+    assert.equal(updates.length, 0);
+    Date.now = () => (previewDate + 601) * 1000;
+    assert.ok((await mailboxConsent({ ...args, token })).quote);
+    stripe.invoices.createPreview = async () => { throw new Error('offline'); };
+    assert.ok((await mailboxConsent(args)).error);
+    Date.now = () => (previewDate + 30) * 1000;
+    await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 12 }), stripe }, approval);
+    assert.equal(updates[0].params.proration_date, previewDate);
+  } finally {
+    Date.now = now;
+    if (old === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = old;
   }
 });

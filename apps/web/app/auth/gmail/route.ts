@@ -1,3 +1,4 @@
+import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
@@ -127,6 +128,8 @@ export async function GET(request: Request) {
   // Generate a 32-byte cryptographically random state nonce.
   // This ties the callback to this specific authorization request and
   // prevents CSRF attacks on the OAuth callback route.
+  const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'gmail');
+  if (consent.response) return consent.response;
   const state = randomBytes(32).toString('base64url');
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/gmail/callback`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
@@ -164,5 +167,7 @@ export async function GET(request: Request) {
     params.set('login_hint', loginHint);
   }
 
-  return NextResponse.redirect(`${GMAIL_AUTH_ENDPOINT}?${params.toString()}`);
+  return consent.redirect(`${GMAIL_AUTH_ENDPOINT}?${params.toString()}`, state);
 }
+
+export const POST = GET;

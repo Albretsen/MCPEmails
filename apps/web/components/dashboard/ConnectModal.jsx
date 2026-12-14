@@ -1,5 +1,6 @@
 'use client';
 
+import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
@@ -900,6 +901,7 @@ function ConnectAttempt({
   // fallback sentence as a form error.
   const [serverLimit, setServerLimit] = useState(null);
   // A check still in flight from a modal that was closed shows as running here.
+  const [charge, setCharge] = useState(null);
   const [submitting, setSubmitting] = useState(restored?.kind === 'pending');
   /** When the running check started, for the progress line. */
   const [checkStartedAt, setCheckStartedAt] = useState(restored?.kind === 'pending' ? restored.startedAt : null);
@@ -2119,7 +2121,7 @@ function ConnectAttempt({
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept-Language': appLocale, ...(overrides?.token ? { 'X-Mailbox-Consent': overrides.token } : {}) },
         body: JSON.stringify(body),
       });
       const data = await response.json();
@@ -2132,6 +2134,11 @@ function ConnectAttempt({
     if (mountedRef.current) {
       setSubmitting(false);
       setCheckStartedAt(null);
+      if (result.data?.error_code === 'mailbox_confirmation_required') {
+        if (result.data.quote) setCharge({ ...result.data.quote, mode: submitMode });
+        else showError(result.data.error);
+        return;
+      }
       handleCheckResult(result, email);
       return;
     }
@@ -4828,6 +4835,9 @@ function ConnectAttempt({
         </div>
 
       </div>
+
+      {charge && <MailboxChargeDialog quote={charge} onCancel={() => setCharge(null)}
+        onApprove={() => { setCharge(null); handleAppPasswordSubmit(charge); }} />}
 
       {/* Discard confirmation — shown when an outside click would otherwise
           wipe entered credentials. Its own scrim stops propagation so the

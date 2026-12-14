@@ -1,3 +1,4 @@
+import type { MailboxApproval } from './mailbox-consent';
 import { randomUUID } from 'node:crypto';
 import type Stripe from 'stripe';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -33,8 +34,8 @@ import { countCompanyInboxes, syncBusinessSeats } from '@/lib/stripe/business-se
  *
  * WHEN IT RUNS. After a connect route adds an inbox, after an inbox or a
  * workspace is deleted, and when the webhook sees a Business subscription
- * change. Every run reads the live state and sets an absolute quantity, so
- * running twice, or out of order, converges on the same answer.
+ * change. Flat-plan increases require the approval from the connection.
+ * Background reconciliation can lower this quantity but cannot raise it.
  *
  * ADDING bills now: `always_invoice` invoices the prorated remainder of the
  * period at once, the same rule checkout-core applies to a plan change, so
@@ -63,8 +64,7 @@ import { countCompanyInboxes, syncBusinessSeats } from '@/lib/stripe/business-se
  * one-off key when the item is not there.
  *
  * NEVER BLOCKS. A connect or a delete has already happened by the time this
- * runs; a Stripe failure is logged and returned, never thrown, and the next
- * run repairs it.
+ * runs. A Stripe failure is logged and returned, never thrown.
  */
 
 export type MailboxAddonItemChange = Stripe.SubscriptionUpdateParams.Item;
@@ -177,7 +177,7 @@ export async function countOwnedInboxes(
 }
 
 export type MailboxAddonSyncResult =
-  | { status: 'skipped'; reason: 'no_owner' | 'not_business' | 'no_subscription' | 'not_entitled' | 'count_failed' }
+  | { status: 'skipped'; reason: 'no_owner' | 'not_business' | 'no_subscription' | 'not_entitled' | 'count_failed' | 'approval_required' }
   | { status: 'unchanged'; quantity: number }
   | { status: 'updated'; from: number; to: number }
   | { status: 'failed'; reason: string };
@@ -193,6 +193,7 @@ export interface MailboxAddonDeps {
 export async function syncMailboxAddonForWorkspace(
   workspaceId: string,
   deps?: Partial<MailboxAddonDeps>,
+  approval?: MailboxApproval,
 ): Promise<MailboxAddonSyncResult> {
   try {
     const resolved = await resolveDeps(deps);
@@ -202,7 +203,7 @@ export async function syncMailboxAddonForWorkspace(
       .eq('id', workspaceId)
       .maybeSingle();
     if (error || !data?.owner_id) return { status: 'skipped', reason: 'no_owner' };
-    const result = await syncMailboxAddon(data.owner_id, resolved);
+    const result = await syncMailboxAddon(data.owner_id, resolved, approval);
     // Every connect and delete route calls this one function, and a person's
     // first or last mailbox in a workspace moves the per-person seat count
     // too. A no-op with the switch off or on any price that is not a seat
@@ -218,6 +219,7 @@ export async function syncMailboxAddonForWorkspace(
 export async function syncMailboxAddon(
   ownerId: string,
   deps?: Partial<MailboxAddonDeps>,
+  approval?: MailboxApproval,
 ): Promise<MailboxAddonSyncResult> {
   try {
     const { db, stripe } = await resolveDeps(deps);
@@ -263,7 +265,17 @@ export async function syncMailboxAddon(
     });
     if (items.length === 0) return { status: 'unchanged', quantity: extra };
 
+    // A webhook, deletion or racing connect must never collect an
+    // unconfirmed increase on a flat Business subscription.
+    const paid = !state.seatPriced && extra > from;
+    if (paid && (!approval || approval.subscription !== subscription.id ||
+        approval.from !== from || approval.quantity !== extra || approval.price !== (items[0].price ?? state.addonItem?.priceId) ||
+        approval.date < Math.floor(Date.now() / 1000) - 600)) {
+      console.warn('[mailbox-addon] skipped unapproved increase', { subscription: subscription.id, from, to: extra });
+      return { status: 'skipped', reason: 'approval_required' };
+    }
     const params: Stripe.SubscriptionUpdateParams = {
+      ...(paid && approval ? { proration_date: approval.date } : {}),
       items,
       proration_behavior: extra > from ? 'always_invoice' : 'none',
     };

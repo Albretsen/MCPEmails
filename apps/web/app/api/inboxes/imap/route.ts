@@ -1,3 +1,4 @@
+import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -288,6 +289,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       : NextResponse.json({ error: 'Failed to save inbox. Please try again.', error_code: 'save_failed' }, { status: 500 });
   }
   // The service role here too: a hidden inbox still holds a plan slot.
+  let approval: MailboxApproval | undefined;
   const alreadyConnected = await inboxExistsForEmail(db, workspaceId, email);
   await recordProductFunnelEvent(db, { workspaceId, stage: 'inbox_connection', outcome: 'started', category: 'generic_imap', phase: 'tcp', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });
   // Never convert another provider's inbox: the upsert keys on (workspace_id,
@@ -315,6 +317,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const privateLimit = await checkPrivateInboxLimit({ db, workspaceId, userId: user.id });
     if (privateLimit.atLimit) {
       return NextResponse.json(privateInboxLimitErrorBody(privateLimit), { status: 402 });
+    }
+    if (inboxLimit.plan === 'pro') {
+      const gate = await mailboxConsent({ db, workspaceId, userId: user.id, target: email,
+        language: request.headers.get('Accept-Language'), token: request.headers.get('X-Mailbox-Consent') });
+      if (gate.error || gate.quote) return NextResponse.json({
+        error_code: 'mailbox_confirmation_required', error: gate.error, quote: gate.quote,
+      }, { status: 409 });
+      approval = gate.approval;
     }
   }
 
@@ -718,7 +728,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   await recordProductFunnelEvent(db, { workspaceId, stage: 'inbox_connection', outcome: 'success', category: 'generic_imap', phase: 'complete', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });
   // Business bills mailboxes past ten: bring the add-on quantity in step.
   // After the response, never awaited by it (src/lib/stripe/mailbox-addon.ts).
-  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(workspaceId).then(() => undefined));
+  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(workspaceId, undefined, approval).then(() => undefined));
   // Tell the client when the settings it submitted are not the ones now stored,
   // so the dashboard can say so rather than silently disagreeing with the form
   // the user is still looking at.

@@ -1,3 +1,5 @@
+import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
+import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { delegatedTokens, outlookTarget } from '@/lib/email-providers/outlook-shared';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -381,6 +383,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
   }
 
   // The service role here too: a hidden inbox still holds a plan slot.
+  let approval: MailboxApproval | undefined;
   const alreadyConnected = await inboxExistsForEmail(
     serviceClient,
     oauthState.workspace_id,
@@ -417,6 +420,11 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
     // connection starts private, so it counts. A reconnect adds nothing.
     const privateLimit = await checkPrivateInboxLimit({ db: serviceClient, workspaceId: oauthState.workspace_id, userId: user.id });
     if (privateLimit.atLimit) return redirectWithError(PRIVATE_INBOX_LIMIT_CODE);
+    if (inboxLimit.plan === 'pro') {
+      const gate = await mailboxConsent({ db: serviceClient, workspaceId: oauthState.workspace_id, userId: user.id, target: 'outlook', token: oauthApproval(request, state) });
+      if (gate.error || gate.quote) return redirectWithError('mailbox_confirmation_required');
+      approval = gate.approval;
+    }
   }
 
   // 8. Encrypt tokens before they touch the database.
@@ -470,7 +478,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
   await recordProductFunnelEvent(serviceClient, { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'success', category: 'outlook', phase: 'complete', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });
   // Business bills mailboxes past ten: bring the add-on quantity in step.
   // After the response, never awaited by it (src/lib/stripe/mailbox-addon.ts).
-  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(oauthState.workspace_id).then(() => undefined));
+  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(oauthState.workspace_id, undefined, approval).then(() => undefined));
   const { data: onboarding } = await serviceClient.from('workspaces').select('onboarding_client').eq('id', oauthState.workspace_id).maybeSingle();
   const guide = new URL(clientGuidePath(onboarding?.onboarding_client), DASHBOARD_INBOXES);
   guide.searchParams.set('connected', 'outlook');

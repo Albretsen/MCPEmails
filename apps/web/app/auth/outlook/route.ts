@@ -1,3 +1,4 @@
+import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { decryptToken } from '@/lib/crypto';
 import { mailboxAddress, outlookCredential, outlookState, SHARED_SCOPES } from '@/lib/email-providers/outlook-shared';
 import { NextResponse } from 'next/server';
@@ -108,6 +109,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   // Generate a 32-byte cryptographically random state nonce.
   // This ties the callback to this specific authorization request and
   // prevents CSRF attacks on the OAuth callback route.
+  const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'outlook');
+  if (consent.response) return consent.response;
   const state = outlookState(randomBytes(32).toString('base64url'), shared);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/outlook/callback`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
@@ -149,7 +152,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     params.set('login_hint', loginHint);
   }
 
-  const response = NextResponse.redirect(`${outlookAuthorizeEndpoint()}?${params.toString()}`);
+  const response = consent.redirect(`${outlookAuthorizeEndpoint()}?${params.toString()}`, state);
   // Started on /onboarding: the callback sends the user back there
   // (lib/onboarding/outlook-return.ts). Scoped to /auth/outlook, gone in 15 min.
   // With ?return_to=/authorize?… (the inbox step inside OAuth consent) it goes
@@ -167,3 +170,5 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
   return response;
 }
+
+export const POST = GET;

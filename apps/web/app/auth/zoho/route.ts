@@ -1,3 +1,4 @@
+import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
@@ -44,6 +45,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   // The plan inbox cap is enforced in the callback, where the address is known.
+  const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'zoho');
+  if (consent.response) return consent.response;
   const state = randomBytes(32).toString('base64url');
   const redirectUri = `${appUrl}/auth/zoho/callback`;
   const { error: stateError } = await supabase.from('oauth_states').insert({
@@ -69,7 +72,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     new URL(request.url).searchParams.get('dc'),
     countryFromHeaders(request.headers),
   );
-  return NextResponse.redirect(
-    zohoAuthorizeUrl({ clientId: process.env.ZOHO_CLIENT_ID!.trim(), redirectUri, state, dataCenter }),
-  );
+  return consent.redirect(
+    zohoAuthorizeUrl({ clientId: process.env.ZOHO_CLIENT_ID!.trim(), redirectUri, state, dataCenter }), state);
 }
+
+export const POST = GET;

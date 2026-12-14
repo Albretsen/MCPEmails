@@ -383,7 +383,9 @@ test('add-on on a per-person subscription counts company-wide mailboxes only', a
 test('add-on on a flat Business subscription still counts every mailbox', async () => {
   const { db } = fakeDb({ allInboxes: 12, companyInboxes: 0 });
   const { stripe, updates } = fakeStripe({ price: 'price_business_month', quantity: 1 });
-  const result = await quiet(() => syncMailboxAddon(OWNER, { db, stripe }));
+  const result = await quiet(() => syncMailboxAddon(OWNER, { db, stripe }, {
+    subscription: 'sub_1', price: 'price_addon_month', from: 0, quantity: 2, date: Math.floor(Date.now() / 1000),
+  }));
   assert.deepEqual(result, { status: 'updated', from: 0, to: 2 });
   assert.deepEqual(updates[0].items, [{ price: 'price_addon_month', quantity: 2 }]);
 });

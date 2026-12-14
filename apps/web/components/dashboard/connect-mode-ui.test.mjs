@@ -330,3 +330,34 @@ test('mailbox.org preselects both TLS servers and submits the primary address un
   assert.equal(body.imapSecurity, 'tls');
   assert.equal(body.smtpSecurity, 'tls');
 });
+
+test('a paid connection waits for approval and cancel keeps the credentials form', async t => {
+  window.HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+  const { view } = await openGenericForm(t);
+  await choose(q(view, 'cm-connection-mode'), 'imap');
+  await type(q(view, 'cm-email'), 'archive@example.com');
+  await type(q(view, 'cm-imap-host'), 'imap.example.com');
+  await type(q(view, 'cm-password'), 'a-long-enough-password');
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    if (url !== '/api/inboxes/imap') return { ok: true, json: async () => ({}) };
+    const token = init.headers['X-Mailbox-Consent'];
+    requests.push(token);
+    if (token) return { ok: true, status: 200, json: async () => ({ success: true }) };
+    return { ok: false, status: 409, json: async () => ({
+      error_code: 'mailbox_confirmation_required',
+      quote: { copy: { pay: 'Connect and pay', cancel: 'Cancel' }, due: '$26.15', rate: '$28.80 per year', renewal: 'November 11, 2027', token: 'approved' },
+    }) };
+  };
+  await submit(view);
+  const dialog = view.container.querySelector('dialog');
+  assert.match(dialog.textContent, /\$28.80 per year/);
+  assert.match(dialog.textContent, /November 11, 2027/);
+  await flush(async () => dialog.querySelector('button').click());
+  assert.deepEqual(requests, [undefined]);
+  assert.equal(view.container.querySelector('dialog'), null);
+  await submit(view);
+  await flush(async () => buttonNamed(view, 'Connect and pay $26.15').click());
+  assert.deepEqual(requests, [undefined, undefined, 'approved']);
+});
