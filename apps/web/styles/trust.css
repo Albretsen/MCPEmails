@@ -1,0 +1,25 @@
+/* /trust: the summary page for business buyers. */
+.trust-lead { font-size: 18px; color: var(--fg-2); line-height: 1.6; max-width: 720px; margin: 16px 0 0; }
+.trust-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.trust-card {
+  background: var(--bg-surface); border: 1px solid var(--border-1); border-radius: var(--radius-lg);
+  padding: 20px 22px; display: flex; flex-direction: column; scroll-margin-top: 80px;
+}
+.section .trust-card h2 { font-size: 17px; font-weight: 650; color: var(--fg-0); margin: 0 0 8px; }
+.trust-card p { font-size: 15px; color: var(--fg-2); line-height: 1.6; margin: 0 0 12px; flex: 1; }
+.trust-link, .trust-docs a, .trust-contact a {
+  color: var(--cobalt-600); text-decoration: underline; text-underline-offset: 2px; font-size: 15px;
+}
+.section .trust-h2 { font-size: 22px; font-weight: 700; color: var(--fg-0); margin: 0 0 16px; letter-spacing: normal; }
+.trust-docs { list-style: none; padding: 0; margin: 0; border: 1px solid var(--border-1); border-radius: var(--radius-lg); }
+.trust-docs li { display: flex; gap: 16px; align-items: baseline; padding: 12px 16px; border-bottom: 1px solid var(--border-1); }
+.trust-docs li:last-child { border-bottom: none; }
+.trust-docs a { font-weight: 550; min-width: 220px; }
+.trust-docs span { font-size: 14px; color: var(--fg-3); }
+.trust-contact { font-size: 15px; color: var(--fg-2); margin: 0; }
+
+@media (max-width: 720px) {
+  .trust-grid { grid-template-columns: 1fr; }
+  .trust-docs li { flex-direction: column; gap: 4px; }
+  .trust-docs a { min-width: 0; }
+}

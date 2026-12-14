@@ -53,7 +53,7 @@
       },
       {
         "data": "Invii in attesa della tua approvazione",
-        "accessed": "Trattenuti finché un revisore non li approva o li rifiuta, oppure finché non scadono: dopo 24 ore per un invio di un assistente AI, dopo 7 giorni per l'inoltro di un'automazione",
+        "accessed": "Conserviamo cifrati gli invii, le risposte, gli inoltri e gli invii di bozze in attesa di approvazione fino all’approvazione, al rifiuto o alla scadenza della richiesta. Il termine per l’approvazione si configura nel workspace. È di 24 ore per impostazione predefinita e può essere esteso fino a 14 giorni. Per gli inoltri automatici è di almeno 7 giorni.",
         "stored": "Sì, cifrati a riposo. Il contenuto viene cancellato 7 giorni dopo la decisione; il record dell'approvazione (destinatari e oggetto, cifrati) è conservato 90 giorni"
       },
       {
@@ -165,7 +165,7 @@
     "title": "7. Google, Microsoft e la verifica dei provider",
     "p1": "L'accesso a Gmail usa gli scope con restrizioni di Google, il livello che Google esamina con più attenzione.",
     "p2": "L'uso e il trasferimento a qualsiasi altra app delle informazioni che MCPEmails riceve dalle API di Google rispettano la <link>Google API Services User Data Policy</link>, compresi i requisiti di uso limitato (Limited Use).",
-    "p3": "L'accesso a Outlook e Microsoft 365 passa da Microsoft Graph, tramite un'app il cui editore è verificato da Microsoft, e chiede solo un insieme preciso di permessi, mostrati nella schermata di consenso di Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile ed email. Per Fastmail, iCloud, Yahoo, Zoho, Yandex e altri provider IMAP ti colleghi con una password per le app emessa dal provider, che puoi revocare in qualsiasi momento: non ci sono scope OAuth ampi che potremmo chiedere in eccesso."
+    "p3": "L'accesso a Outlook e Microsoft 365 passa da Microsoft Graph, tramite un'app il cui editore è verificato da Microsoft, e chiede solo un insieme preciso di permessi, mostrati nella schermata di consenso di Microsoft: Mail.ReadWrite, Mail.Send, offline_access, openid, profile ed email. Per Fastmail, iCloud, Yahoo, Zoho, Yandex e altri provider IMAP ti colleghi con una password per le app emessa dal provider, che puoi revocare in qualsiasi momento: non ci sono scope OAuth ampi che potremmo chiedere in eccesso. Fastmail si collega anche accedendo con Fastmail, che richiede un solo permesso per la posta."
   },
   "subprocessors": {
     "title": "8. Sub-responsabili",
@@ -198,6 +198,11 @@
         "provider": "Migadu",
         "purpose": "Le nostre caselle di assistenza e noreply (email di registrazione e di password, messaggi di assistenza)",
         "location": "Svizzera / UE"
+      },
+      {
+        "provider": "PostHog",
+        "purpose": "Statistiche sul prodotto: visualizzazioni di pagina e clic, associati al tuo account quando hai effettuato l'accesso (nessuna registrazione delle sessioni, mai il contenuto delle caselle)",
+        "location": "UE (Francoforte, Germania); PostHog Inc. è una società statunitense"
       },
       {
         "provider": "Stripe",

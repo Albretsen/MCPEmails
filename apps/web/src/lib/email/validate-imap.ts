@@ -176,36 +176,6 @@ function readTaggedResponse(socket: net.Socket, tag: string): Promise<TaggedResp
 }
 
 /**
- * Wait for a SASL continuation line. Servers send a bare "+" or "+ <base64>";
- * Yandex sends the bare form, so the space must not be required.
- */
-function readContinuation(socket: net.Socket): Promise<void> {
-  return new Promise((resolve, reject) => {
-    let buffer = '';
-    const cleanup = () => {
-      socket.removeListener('data', onData);
-      socket.removeListener('error', onError);
-      socket.removeListener('close', onClose);
-    };
-    const onData = (chunk: Buffer) => {
-      buffer += chunk.toString('utf8');
-      let newline = buffer.indexOf('\r\n');
-      while (newline >= 0) {
-        const line = buffer.slice(0, newline);
-        buffer = buffer.slice(newline + 2);
-        if (line.startsWith('+')) { cleanup(); resolve(); return; }
-        newline = buffer.indexOf('\r\n');
-      }
-    };
-    const onError = (error: Error) => { cleanup(); reject(error); };
-    const onClose = () => { cleanup(); reject(new Error('Socket closed before a SASL continuation.')); };
-    socket.on('data', onData);
-    socket.on('error', onError);
-    socket.on('close', onClose);
-  });
-}
-
-/**
  * Perform SASL PLAIN, tolerating servers that do not implement RFC 4959.
  *
  * RFC 4959 (SASL-IR) lets the base64 initial response ride along on the
@@ -244,7 +214,13 @@ async function authenticatePlain(
   if (inline.status !== 'BAD') return { ...inline, token };
 
   await socketWrite(socket, 'A0002 AUTHENTICATE PLAIN\r\n');
-  await readContinuation(socket);
+  // A server that does not offer PLAIN at all answers the bare form with a
+  // tagged NO instead of "+". Coremail does ("A0002 NO AUTHENTICATE Not support
+  // mechanism", imap.lzu.edu.cn, 2026-12-09); waiting only for "+" hung until
+  // the socket timeout and was reported as CONNECTION_TIMEOUT. Returning the
+  // refusal lets the caller fall back to LOGIN on the same connection.
+  const second = await readContinuationOrTagged(socket, 'A0002');
+  if (!('continuation' in second)) return { ...second, token };
   await socketWrite(socket, `${token}\r\n`);
   return { ...(await readTaggedResponse(socket, 'A0002')), token };
 }

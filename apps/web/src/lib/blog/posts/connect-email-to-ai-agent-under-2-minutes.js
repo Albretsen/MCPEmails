@@ -80,9 +80,9 @@ iCloud doesn't hand third parties OAuth, so you generate an app-specific passwor
 
 iCloud runs over IMAP/SMTP under the hood, so you get the same tool set as everyone else.
 
-### Fastmail (app-specific password, not OAuth)
+### Fastmail (sign-in or app password)
 
-A quick correction if you've read older docs: **Fastmail connects with an app password, not OAuth.** Don't go looking for a "Sign in with Fastmail" button; there isn't one here.
+Fastmail gives you two ways in. The quickest: in **Dashboard → Inboxes → Connect Inbox → Fastmail**, click **Sign in with Fastmail** and approve access on Fastmail's page. Or use an app password:
 
 1. In Fastmail, open **Settings → Privacy & Security → Integrations** (or **App Passwords**).
 2. Create a new app password. Give it mail (IMAP/SMTP) access and name it "MCPEmails."
@@ -189,9 +189,9 @@ iCloud no ofrece OAuth a terceros, así que generas una contraseña específica 
 
 iCloud funciona sobre IMAP/SMTP por debajo, así que dispones del mismo conjunto de herramientas que el resto.
 
-### Fastmail (contraseña específica de la app, no OAuth)
+### Fastmail (inicio de sesión o contraseña de app)
 
-Una corrección rápida si has leído documentación antigua: **Fastmail se conecta con una contraseña de app, no con OAuth.** No busques un botón de "Iniciar sesión con Fastmail": aquí no existe.
+Fastmail te da dos caminos. El más rápido: en **Panel → Inboxes → Connect Inbox → Fastmail**, haz clic en **Iniciar sesión con Fastmail** y aprueba el acceso en la página de Fastmail. O usa una contraseña de app:
 
 1. En Fastmail, abre **Settings → Privacy & Security → Integrations** (o **App Passwords**).
 2. Crea una contraseña de app nueva. Dale acceso a correo (IMAP/SMTP) y ponle el nombre "MCPEmails".

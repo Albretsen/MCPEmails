@@ -63,7 +63,7 @@ MCPEmails er en driftet MCP-server. Du kobler hver postkasse til den én gang, l
 https://mcpemails.com/api/mcp
 \`\`\`
 
-- **Alle leverandører.** [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [personlig Outlook.com](/connect/outlook) og [Microsoft 365 på jobb](/connect/office365) (begge med Logg på med Microsoft), [Gmail](/connect/gmail) med et Google-apppassord, [Fastmail](/connect/fastmail) med et app-passord, [Zoho Mail](/connect/zoho) og alle postkasser som støtter [IMAP og SMTP](/connect/imap). [Den fullstendige listen over leverandører](/connect) har en side med innstillinger for hver av dem.
+- **Alle leverandører.** [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [personlig Outlook.com](/connect/outlook) og [Microsoft 365 på jobb](/connect/office365) (begge med Logg på med Microsoft), [Gmail](/connect/gmail) med et Google-apppassord, [Fastmail](/connect/fastmail) ved å logge inn med Fastmail eller med et app-passord, [Zoho Mail](/connect/zoho) og alle postkasser som støtter [IMAP og SMTP](/connect/imap). [Den fullstendige listen over leverandører](/connect) har en side med innstillinger for hver av dem.
 - **Flere postkasser i samme samtale.** Claude kaller \`inbox_list\` og ser hver tilkoblede adresse ved navn, så «søk i salg@ og i Gmailen min» fungerer i én og samme samtale. [Flere e-postkontoer i Claude](/blog/multiple-email-accounts-in-claude-and-chatgpt) viser det oppsettet.
 - **Send fra riktig adresse.** Hver postkasse sender gjennom sin egen leverandør, med sitt eget avsendernavn og sin egen signatur.
 - **Planlegg og organiser.** Claude kan planlegge en sending til senere, og flytte, flagge, arkivere eller slette e-post i alle tilkoblede postkasser når du gir den Full tilgang.

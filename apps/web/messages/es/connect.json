@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Configuración",
     "title": "Conecta {provider} en cuatro pasos",
-    "sub": "Del registro al primer correo con IA en un par de minutos."
+    "sub": "Del registro al primer correo con IA en un par de minutos.",
+    "alternative": "Cómo usar otro buzón"
   },
   "gotchas": {
     "eyebrow": "Antes de empezar",
@@ -80,18 +81,22 @@
   },
   "hub": {
     "meta": {
-      "title": "Conecta cualquier proveedor de correo a Claude y MCP",
-      "description": "Ajustes de IMAP y SMTP de {count} proveedores de correo, cada uno verificado desde una conexión real, y cómo dar a Claude, Cursor o ChatGPT acceso a ese buzón."
+      "title": "Guías de correo para Claude y otros clientes MCP",
+      "description": "Consulta {count} guías para Claude, Cursor y ChatGPT con ajustes IMAP y SMTP verificados, acceso y alternativas para proveedores sin conexión directa."
     },
     "breadcrumb": "Proveedores de correo",
     "eyebrow": "Todos los proveedores",
-    "title": "Conecta cualquier buzón a tu IA",
-    "lead": "MCPEmails habla IMAP y SMTP a secas, así que se conecta a casi cualquier buzón. Abajo está cada proveedor con su guía de configuración: los servidores y puertos exactos, si necesitas una contraseña de aplicación y qué suele fallar.",
-    "answer": "MCPEmails se conecta a cualquier proveedor de correo que ofrezca acceso IMAP y SMTP, es decir, casi todos. Cada guía de abajo indica los servidores verificados de ese proveedor, sus puertos y sus requisitos de autenticación, y una bandeja es gratis para siempre.",
-    "verifiedIntro": "Cada servidor de estas páginas se comprobó el {date} abriendo una conexión TLS real.",
+    "title": "Conecta tu buzón a tu asistente de IA",
+    "lead": "Elige tu proveedor de correo para ver cómo iniciar sesión, qué ajustes de servidor usar y cómo resolver problemas de conexión habituales.",
+    "answer": "MCPEmails funciona con Gmail, Outlook y buzones compatibles con IMAP y SMTP. Si tu proveedor bloquea el acceso directo, la guía explica tus opciones.",
+    "verifiedIntro": "Hemos verificado las direcciones de los servidores mediante TLS. La fecha de verificación aparece junto a cada tabla de ajustes.",
     "countLabel": "{count} proveedores",
     "genericTitle": "¿Tu proveedor no aparece?",
     "genericSub": "Sirve cualquier buzón con acceso IMAP. La guía genérica explica cómo encontrar tu propio servidor y puerto.",
     "genericCta": "Conecta cualquier buzón IMAP"
+  },
+  "badges": {
+    "free": "1 buzón gratis · {count} acciones de correo al mes",
+    "live": "Correo consultado en tiempo real en tu proveedor"
   }
 }

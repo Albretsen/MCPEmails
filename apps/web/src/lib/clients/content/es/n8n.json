@@ -88,7 +88,7 @@
     },
     {
       "q": "¿A qué buzones puede acceder un flujo de n8n?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Con varias bandejas conectadas, el agente llama a inbox_list para obtener el id de cada una, así que no hay UUID que escribir a mano en el flujo."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Con varias bandejas conectadas, el agente llama a inbox_list para obtener el id de cada una, así que no hay UUID que escribir a mano en el flujo."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

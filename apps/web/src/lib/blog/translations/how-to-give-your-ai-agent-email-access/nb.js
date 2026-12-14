@@ -17,7 +17,7 @@ Det er hele ideen bak [MCPEmails](/). Ett endepunkt, ett sett med verktøy, hvil
 
 Å koble en modell til e-post ser trivielt ut helt til du prøver det på ordentlig. Tre ting biter:
 
-1. **Autentisering er ulik for hver leverandør.** Outlook og Microsoft 365 vil ha OAuth via Microsoft-identitet. Gmail vil ha et app-passord fra Google, som Google bare lar deg lage når totrinnsbekreftelse er slått på. iCloud og Fastmail vil ha et app-spesifikt passord. Hver har sin egen syklus for token-fornyelse og sine egne feilmoduser.
+1. **Autentisering er ulik for hver leverandør.** Outlook og Microsoft 365 vil ha OAuth via Microsoft-identitet. Gmail vil ha et app-passord fra Google, som Google bare lar deg lage når totrinnsbekreftelse er slått på. iCloud vil ha et app-spesifikt passord, og Fastmail tar sin egen innlogging eller et app-passord. Hver har sin egen syklus for token-fornyelse og sine egne feilmoduser.
 2. **Legitimasjon er radioaktiv.** Et innbokspassord som ligger i en chat-transkripsjon eller en loggsetning er et brudd som bare venter på å skje. Du kan ikke la modellen holde hemmeligheten.
 3. **E-post har et dårlig format for agenter.** MIME, tråd-headere, HTML kontra ren tekst, vedlegg, mapper som egentlig er etiketter. Modellen trenger et rent svar, ikke RFC 5322.
 
@@ -80,7 +80,7 @@ Du kobler til en innboks én gang i **Dashboard → Inboxes → Connect Inbox**.
 
 ### App-passord-leverandører
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex og enhver generisk IMAP-innboks kobles til med et app-spesifikt passord i stedet for OAuth. Du genererer passordet i leverandørens sikkerhetsinnstillinger og limer det inn i MCPEmails. App-passord for Gmail lager du i Google-kontoen din, og Google krever totrinnsbekreftelse før du kan lage et. iCloud-passord kommer fra appleid.apple.com; Fastmail er **kun app-passord** (lag ett i Fastmail-innstillingene). De kjører alle på samme IMAP/SMTP-transport og deler et identisk funksjonssett. Den fullstendige gjennomgangen ligger i [koble iCloud, Fastmail eller en hvilken som helst IMAP-innboks til Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex og enhver generisk IMAP-innboks kobles til med et app-spesifikt passord i stedet for OAuth. Du genererer passordet i leverandørens sikkerhetsinnstillinger og limer det inn i MCPEmails. App-passord for Gmail lager du i Google-kontoen din, og Google krever totrinnsbekreftelse før du kan lage et. iCloud-passord kommer fra appleid.apple.com; Fastmail tar også et app-passord (lag ett i Fastmail-innstillingene), eller **Logg inn med Fastmail** helt uten passord. De kjører alle på samme IMAP/SMTP-transport og deler et identisk funksjonssett. Den fullstendige gjennomgangen ligger i [koble iCloud, Fastmail eller en hvilken som helst IMAP-innboks til Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Koble til AI-klienten din
 

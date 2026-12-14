@@ -91,6 +91,8 @@ Slå på **Gjennomgang før sending** (Review before sending) for en postkasse, 
 
 Et firma med post@, salg@ og faktura@ pluss din egen adresse er fire postkasser, og da havner du på Pro. Gjeldende antall postkasser og priser finner du på [prissiden](/pricing), og [MCPEmails for bedrifter](/for/business) viser hvordan én person håndterer alle firmapostkassene fra én agent.
 
+Hvis to personer svarer fra support@, kan du [gi dem ulike rettigheter til postkassen](/blog/shared-inbox-chatgpt-claude).
+
 ## Vanlige spørsmål
 
 **Kan Claude bruke mer enn én e-postkonto samtidig?**

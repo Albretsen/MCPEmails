@@ -92,6 +92,16 @@ test('a Gmail address shows the 2-Step checklist up front, and link clicks are r
   assert.equal(/SOC/.test(trust), false);
 });
 
+test('Fastmail asks for an app password even without two-factor authentication', async (t) => {
+  stubFetch(t, {});
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@fastmail.com');
+  await waitFor(() => q(view, '.onb-provider[data-kind="fastmail"]'), { message: 'Fastmail panel' });
+  assert.match(text(view), /use a Fastmail app password with Mail, Contacts & Calendars access/);
+  assert.doesNotMatch(text(view), /password of the mailbox itself/);
+  assert.ok(q(view, 'a[data-link="app_passwords"]'));
+});
+
 test('a normal password gets a warning that never blocks Connect', async (t) => {
   stubFetch(t, {});
   const view = await render(t);

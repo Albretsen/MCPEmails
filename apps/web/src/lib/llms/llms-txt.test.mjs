@@ -13,8 +13,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildLlmsTxt, clientSection, worksWith } from './llms-txt.mjs';
-import { ALL_CLIENTS, CLIENTS, HELD_CLIENTS } from '../clients/clients.mjs';
+import { ALL_CLIENTS, CLIENTS, HELD_CLIENTS, getClient, MCP_URL } from '../clients/clients.mjs';
 import { MODEL_VISIBLE_TOOL_COUNT, APP_ONLY_TOOL_COUNT } from '../public-facts.mjs';
+
+import { clientParams } from '../clients/content.mjs';
+import { clientGuideParams, clientGuidePath } from '../connect/client-guides.mjs';
+import { guideMarkdown, guidePath } from './guide.mjs';
 
 const text = buildLlmsTxt();
 
@@ -70,4 +74,34 @@ test('public/llms.txt is the generated file (run `npm run gen:llms`)', () => {
 test('no em dashes, no template leftovers', () => {
   assert.ok(!text.includes('—'));
   assert.ok(!text.includes('${'));
+});
+
+test('links public references and every English setup guide', () => {
+  for (const path of ['/pricing', '/help', '/security', '/docs/api', '/docs/read-only-access',
+    '/docs/providers/data', '/data/imap-providers.json', '/sitemap.xml']) {
+    assert.ok(text.includes(`(https://mcpemails.com${path})`), path);
+  }
+  for (const { provider, client, locale } of clientGuideParams()) {
+    if (locale === 'en') assert.ok(text.includes(clientGuidePath(provider, client)));
+  }
+  for (const client of CLIENTS) {
+    assert.ok(text.includes(`(https://mcpemails.com${guidePath('en', client.slug)})`));
+  }
+});
+
+test('localized Markdown preserves public steps, answers and pasteable config', () => {
+  for (const { locale, client: slug } of clientParams()) {
+    const client = getClient(slug);
+    const file = new URL(`../clients/content/${locale}/${slug}.json`, import.meta.url);
+    const content = JSON.parse(readFileSync(file, 'utf8'));
+    const canonical = `https://mcpemails.com${locale === 'en' ? '' : '/' + locale}/docs/${slug}`;
+    const md = guideMarkdown(locale, client, content, canonical);
+    assert.ok(md.startsWith(`# [${content.meta.title}](${canonical})`));
+    for (const { h } of content.setup) assert.ok(md.includes(h));
+    for (const { q } of content.faq ?? []) assert.ok(md.includes(q));
+    if (content.prompt) assert.ok(md.includes(content.prompt.text.replaceAll('{url}', MCP_URL)));
+    if (client.fallbackCommand) assert.ok(md.includes(client.fallbackCommand(MCP_URL)));
+    if (client.config) assert.ok(md.includes(client.config(MCP_URL)));
+    assert.doesNotMatch(md, /<\/?(?:b|code)>|\{client\}|_sources|undefined/);
+  }
 });

@@ -63,9 +63,9 @@ iCloud gir ikke tredjeparter OAuth, så du genererer et app-spesifikt passord. D
 
 iCloud kjører over IMAP/SMTP under panseret, så du får samme verktøysett som alle andre.
 
-### Fastmail (app-spesifikt passord, ikke OAuth)
+### Fastmail (innlogging eller app-passord)
 
-En rask korrigering hvis du har lest eldre dokumentasjon: **Fastmail kobles til med et app-passord, ikke OAuth.** Ikke let etter en "Sign in with Fastmail"-knapp; den finnes ikke her.
+Fastmail gir deg to veier inn. Den raskeste: klikk **Logg inn med Fastmail** på Fastmail-kortet i MCPEmails og godkjenn tilgangen på Fastmails side. Eller bruk et app-passord:
 
 1. I Fastmail, åpne **Settings → Privacy & Security → Integrations** (eller **App Passwords**).
 2. Opprett et nytt app-passord. Gi det tilgang til e-post (IMAP/SMTP) og kall det "MCPEmails."

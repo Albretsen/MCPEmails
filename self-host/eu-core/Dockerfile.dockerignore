@@ -4,3 +4,10 @@
 !self-host/cli/mcpe.ts
 !self-host/eu-core/*.ts
 !self-host/eu-core/import-map.json
+!supabase/functions/client-api/errors.ts
+!supabase/functions/client-api/imap-pool.ts
+!supabase/functions/client-api/seam.ts
+!supabase/functions/client-api/mail/thread.ts
+!supabase/functions/client-api/mail/thread-key.ts
+!supabase/functions/client-api/mail/roles.ts
+!supabase/functions/client-api/mail/health.ts

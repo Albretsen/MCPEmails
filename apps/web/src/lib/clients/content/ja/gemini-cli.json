@@ -87,7 +87,7 @@
     },
     {
       "q": "この方法でGemini CLIが使えるメールボックスは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで、そのほかのメールボックスはIMAPとSMTPで接続できます。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで、そのほかのメールボックスはIMAPとSMTPで接続できます。"
     },
     {
       "q": "メールはそちらのサーバーに保存されますか？",

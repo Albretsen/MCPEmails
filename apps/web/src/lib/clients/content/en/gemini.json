@@ -88,7 +88,7 @@
     },
     {
       "q": "Which email accounts can Gemini use this way?",
-      "a": "Outlook.com and Microsoft 365 through Sign in with Microsoft; Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app password; and any other mailbox that offers IMAP and SMTP. Every inbox you connect to MCPEmails is available to Gemini through the same connector, limited to the inboxes you chose at sign-in."
+      "a": "Outlook.com and Microsoft 365 through Sign in with Microsoft; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app password; and any other mailbox that offers IMAP and SMTP. Every inbox you connect to MCPEmails is available to Gemini through the same connector, limited to the inboxes you chose at sign-in."
     },
     {
       "q": "Do I need an API key or a Google Cloud project?",

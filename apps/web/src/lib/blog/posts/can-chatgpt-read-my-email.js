@@ -96,7 +96,7 @@ That last point is why a third-party email service can sit next to OpenAI's own 
 
 ## How MCPEmails fills the gap
 
-MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and ChatGPT reaches all of them through one connection: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail, Zoho and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
+MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and ChatGPT reaches all of them through one connection: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (or Sign in with Fastmail), Zoho and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
 
 There are two ways to add it:
 

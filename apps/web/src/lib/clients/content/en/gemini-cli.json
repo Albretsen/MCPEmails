@@ -87,7 +87,7 @@
     },
     {
       "q": "Which mailboxes can Gemini CLI reach this way?",
-      "a": "Outlook.com and Microsoft 365 through Sign in with Microsoft, where a work account may need IT approval once. Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app password. Any other mailbox over IMAP and SMTP."
+      "a": "Outlook.com and Microsoft 365 through Sign in with Microsoft, where a work account may need IT approval once. Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app password. Any other mailbox over IMAP and SMTP."
     },
     {
       "q": "Is my email stored on your servers?",

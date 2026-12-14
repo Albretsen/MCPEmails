@@ -4980,35 +4980,38 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
             />
           ) : null}
 
-          {/* Next step: how to connect it in Claude and what to ask first, so
-              the key turns into a real tool call instead of a dead copy. */}
-          <div>
-            <div style={label}>{t('apiKeys.revealModal.nextTitle')}</div>
-            <ol style={{
-              margin: '0 0 8px', paddingLeft: 18,
-              fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.6,
-            }}>
-              <li>{t('apiKeys.revealModal.nextStep1')}</li>
-              <li>{t('apiKeys.revealModal.nextStep2')}</li>
-              <li>
-                {t('apiKeys.revealModal.nextStep3')}{' '}
-                <span style={{ fontStyle: 'italic', color: 'var(--fg-1)' }}>&ldquo;{t(FIRST_CALL_PROMPT_KEYS[0])}&rdquo;</span>
-              </li>
-            </ol>
-            <a
-              href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 5,
-                fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 600,
-                color: 'var(--brand)', textDecoration: 'none',
-              }}
-            >
-              {t('apiKeys.revealModal.nextGuide')}
-              <Icon name="chevron" size={12} color="var(--brand)" />
-            </a>
-          </div>
+          {mcpUrl && (
+            <div>
+              <div style={label}>{t('apiKeys.revealModal.nextTitle')}</div>
+              <ol style={{
+                margin: '0 0 8px', paddingLeft: 18,
+                fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.6,
+              }}>
+                <li>{t('apiKeys.revealModal.nextStep1')}</li>
+                <li>
+                  {t('apiKeys.revealModal.nextStep2')}
+                  <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} />
+                </li>
+                <li>
+                  {t('apiKeys.revealModal.nextStep3')}{' '}
+                  <span style={{ fontStyle: 'italic', color: 'var(--fg-1)' }}>&ldquo;{t(FIRST_CALL_PROMPT_KEYS[0])}&rdquo;</span>
+                </li>
+              </ol>
+              <a
+                href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  fontFamily: 'var(--font-sans)', fontSize: 12.5, fontWeight: 600,
+                  color: 'var(--brand)', textDecoration: 'none',
+                }}
+              >
+                {t('apiKeys.revealModal.nextGuide')}
+                <Icon name="chevron" size={12} color="var(--brand)" />
+              </a>
+            </div>
+          )}
         </div>
 
         <div className="modal-foot" style={{ alignItems: 'center', gap: 16 }}>

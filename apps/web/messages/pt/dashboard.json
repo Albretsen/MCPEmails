@@ -590,13 +590,13 @@
     "urlWarning": "Não coloque chaves de API em URLs. Envie-as apenas em um cabeçalho <code>Authorization: Bearer</code>:",
     "authHeaderLabel": "Configuração do cliente MCP",
     "scopes": {
-      "readDesc": "Listar, ler e pesquisar mensagens de e-mail",
+      "readDesc": "Listar, ler e pesquisar e-mails e buscar contatos",
       "searchDesc": "Pesquisar no conteúdo das caixas de entrada",
       "sendDesc": "Enviar e responder e-mails",
       "foldersDesc": "Criar, renomear e excluir pastas; mover e copiar mensagens",
       "deleteDesc": "Excluir mensagens de e-mail, uma a uma ou em massa",
       "draftsDesc": "Criar, atualizar e excluir rascunhos",
-      "contactsDesc": "Pesquisar contatos nos seus e-mails recentes",
+      "contactsDesc": "Buscar contatos em e-mails recentes. Também incluído em read:email.",
       "scheduleDesc": "Agendar envios e gerenciar e-mails agendados",
       "automationsDesc": "Criar e executar automações agendadas que organizam e-mails sem supervisão"
     },
@@ -641,10 +641,10 @@
       "sub": "Esta é a única vez que a chave será exibida. Copie agora.",
       "createdJustNow": "· criada agora mesmo",
       "keyLabel": "Chave de API",
-      "urlLabel": "Configuração do cliente MCP (usa um cabeçalho Authorization)",
-      "nextTitle": "Próximo passo: conecte no Claude",
+      "urlLabel": "Configuração para clientes que usam chave de API (inclui sua chave secreta)",
+      "nextTitle": "Conectar o Claude com OAuth",
       "nextStep1": "No claude.ai ou no Claude Desktop, abra Customize → Connectors (personalizar, conectores), clique em \"+ Add\" e depois em \"Add custom connector\" (adicionar conector personalizado).",
-      "nextStep2": "Cole a URL acima. Clientes OAuth se conectam com um clique.",
+      "nextStep2": "Cole apenas a URL do servidor abaixo e faça login. O Claude não precisa da sua chave de API.",
       "nextStep3": "Depois é só pedir ao Claude:",
       "nextGuide": "Guia passo a passo",
       "acknowledge": "Copiei minha chave de API e entendo que ela não pode ser exibida de novo.",
@@ -856,10 +856,10 @@
     },
     "deleteAccount": {
       "title": "Excluir conta",
-      "sub": "Exclui permanentemente sua conta inteira e todos os espaços de trabalho de que você é proprietário, incluindo todas as caixas de entrada conectadas e chaves de API. Não dá para desfazer.",
+      "sub": "Excluir sua conta remove permanentemente todos os espaços de trabalho que você possui e encerra suas assinaturas imediatamente.",
       "button": "Excluir conta",
       "dialogTitle": "Excluir sua conta?",
-      "dialogSub": "Isso exclui todos os espaços de trabalho de que você é proprietário, desconecta todas as caixas de entrada e revoga todas as chaves de API. Você será desconectado e perderá o acesso para sempre. Não dá para desfazer.",
+      "dialogSub": "Você perderá o acesso imediatamente. Nos espaços de trabalho que você possui, vamos desconectar as caixas de entrada, revogar as chaves de API e cancelar os envios agendados ou pendentes de aprovação. Suas assinaturas serão encerradas na hora, sem reembolso automático pelo período restante. Essa ação é irreversível.",
       "typeToConfirm": "para confirmar:",
       "typePrefix": "Digite",
       "cancel": "Cancelar",
@@ -1469,7 +1469,7 @@
       "working": "Processando…",
       "toDashboard": "Abrir o painel",
       "readOnly": "Você pode revisar este envio, mas só um proprietário ou admin do espaço de trabalho pode aprová-lo ou rejeitá-lo.",
-      "footnote": "Só um proprietário ou admin do espaço de trabalho com login feito pode aprovar. Seu assistente pode preparar ou rejeitar um envio, mas nunca aprovar.",
+      "footnote": "Só o proprietário da caixa pode aprovar e-mails pessoais. Um proprietário ou administrador do espaço de trabalho aprova e-mails da empresa.",
       "backToConversation": "Você pode fechar esta aba e voltar para a sua conversa.",
       "notFoundTitle": "Esta revisão não está disponível",
       "notFoundBody": "O link pode estar desatualizado ou pertencer a um espaço de trabalho do qual você não é membro. Confira se você entrou com a conta certa.",
@@ -1516,21 +1516,23 @@
         "expiredBodyRule": "Não foi decidido a tempo, então não foi enviado. Você pode encaminhá-lo de novo pela página Aprovações."
       },
       "done": {
-        "approvedTitle": "Aprovado. Enviando agora.",
-        "approvedBody": "Ele sai da sua caixa de entrada em alguns segundos.",
+        "approvedTitle": "E-mail aprovado",
+        "approvedBody": "O e-mail está na fila para envio imediato.",
         "rejectedTitle": "Rejeitado. Nada foi enviado.",
-        "rejectedBody": "Esta solicitação foi encerrada e o e-mail não será entregue."
+        "rejectedBody": "Esta solicitação foi encerrada e o e-mail não será entregue.",
+        "scheduledTitle": "E-mail aprovado e agendado",
+        "scheduledBody": "O e-mail está na fila para envio no horário indicado abaixo."
       },
       "errors": {
         "csrf": "Esta página ficou aberta por tempo demais. Recarregue e decida de novo.",
         "role": "Só um proprietário ou admin do espaço de trabalho pode decidir este envio.",
-        "generic": "Não foi possível registrar essa decisão. Nada foi enviado. Tente de novo.",
+        "generic": "Não foi possível confirmar sua decisão. Atualize a página e confira o status antes de tentar de novo.",
         "link_used": "Este link já foi usado ou expirou. Abra o envio em Aprovações."
       },
       "details": "Detalhes",
       "titleRule": "Encaminhar este e-mail?",
       "subtitleRule": "A regra \"{rule}\" preparou este encaminhamento. Nada é enviado até você aprovar.",
-      "footnoteRule": "Só um proprietário ou admin do espaço de trabalho com login feito pode aprovar. Uma automação ou um assistente de IA não pode aprovar um envio.",
+      "footnoteRule": "Só o proprietário da caixa pode aprovar e-mails pessoais. Um proprietário ou administrador do espaço de trabalho aprova e-mails da empresa.",
       "backToApprovals": "Você pode fechar esta aba. O resultado fica na página Aprovações.",
       "forwardNote": "Nota adicionada acima da mensagem encaminhada:",
       "delivery": {
@@ -1542,7 +1544,11 @@
         "sentBody": "Ele já saiu da sua caixa de entrada.",
         "failedTitle": "Não enviado",
         "failedBody": "O envio não foi concluído."
-      }
+      },
+      "scheduleTitle": "Agendar este e-mail?",
+      "scheduleSub": "Confira o horário de envio e os destinatários antes de aprovar.",
+      "schedule": "Aprovar e agendar",
+      "timePassed": "O horário agendado já passou. Se você aprovar, o e-mail entrará na fila para envio imediato."
     },
     "mode": {
       "label": "Revisar antes de enviar",
@@ -1554,7 +1560,7 @@
       "inlineHint": "Um cartão na conversa com a IA mostra exatamente o que será enviado. Você pode rejeitar ali; aprovar abre o mcpemails.com, onde você precisa estar com login feito.",
       "dashboard": "Aprovar só no mcpemails.com",
       "dashboardHint": "Nenhum cartão na conversa. O assistente é avisado de que o envio está aguardando, e você decide aqui.",
-      "guarantee": "Nos dois modos de revisão, o e-mail é preparado, mas não entregue. A aprovação só acontece em uma sessão de navegador com login de um proprietário ou admin do espaço de trabalho, que o assistente não tem. O cartão de revisão é uma conveniência, não um limite de permissão.",
+      "guarantee": "Só o proprietário da caixa pode aprovar e-mails pessoais. Um proprietário ou administrador do espaço de trabalho aprova e-mails da empresa.",
       "ownerAdminOnly": "Só proprietários e admins do espaço de trabalho podem alterar a configuração de revisão.",
       "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo. Um proprietário ou administrador pode aumentar este limite na página Aprovações."
     },
@@ -1573,8 +1579,8 @@
       "detailsFailed": "Não foi possível carregar os detalhes desta solicitação. Nada foi enviado. Você ainda pode rejeitá-la, ou fechar isto e tentar de novo.",
       "loadingDetails": "Carregando…",
       "approveAndSend": "Aprovar e enviar",
-      "approveSub": "Isto envia agora o e-mail preparado.",
-      "approvedToast": "E-mail aprovado. Enviando agora.",
+      "approveSub": "Ao aprovar, o e-mail entra na fila para envio imediato.",
+      "approvedToast": "E-mail aprovado e colocado na fila de envio.",
       "privateHidden": "Oculto (caixa de entrada privada)",
       "settingsTitle": "Configurações",
       "settingsReadOnly": "Somente um proprietário ou administrador pode alterar isso.",
@@ -1584,7 +1590,7 @@
       "guideTitle": "Como as aprovações funcionam",
       "guide1": "Uma regra de automação ou um assistente de IA prepara um e-mail.",
       "guide2": "Ele aguarda aqui, e nada é enviado ainda.",
-      "guide3": "Um proprietário ou admin aprova, ou ele expira.",
+      "guide3": "Só o proprietário da caixa pode aprovar e-mails pessoais. Um proprietário ou administrador do espaço de trabalho aprova e-mails da empresa.",
       "configureInbox": "Configurar uma caixa de entrada",
       "cancel": "Cancelar",
       "sub": "Revise os envios de e-mail preparados antes que saiam de uma caixa de entrada.",

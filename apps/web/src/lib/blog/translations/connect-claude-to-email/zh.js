@@ -14,7 +14,7 @@ const translation = {
 
 - 网页版 **Claude**（claude.ai）或 Claude Desktop。所有 Claude 计划都可以添加自定义连接器：Free 最多一个，Pro 和 Max 不限数量。
 - 一个免费的 **MCPEmails** 账户：[在此创建](/signup)。
-- 一个邮件收件箱。Outlook 通过**使用 Microsoft 登录**连接。Gmail、iCloud、Fastmail、Yahoo、Zoho 以及多数其他服务商使用应用专用密码。
+- 一个邮件收件箱。Outlook 通过**使用 Microsoft 登录**连接。Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 以及多数其他服务商使用应用专用密码。
 
 ## 第 1 步：将收件箱连接到 MCPEmails
 
@@ -34,7 +34,7 @@ Apple Mail 是一个邮件应用，所以 Claude 连接的是它背后的账户�
 
 ### Fastmail
 
-在 Fastmail 中创建具有邮件访问权限的应用密码，选择 **Fastmail**，然后粘贴到 MCPEmails。在连接测试成功之前，请保留生成的密码。另见[适用于 Claude 的 Fastmail 设置](/connect/fastmail)。
+选择 **Fastmail** 并点击**使用 Fastmail 登录**，或在 Fastmail 中创建具有邮件访问权限的应用密码，然后粘贴到 MCPEmails。在连接测试成功之前，请保留生成的密码。另见[适用于 Claude 的 Fastmail 设置](/connect/fastmail)。
 
 ### Outlook 与 Microsoft 365
 

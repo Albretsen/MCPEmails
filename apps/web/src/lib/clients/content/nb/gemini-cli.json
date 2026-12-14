@@ -87,7 +87,7 @@
     },
     {
       "q": "Hvilke postkasser kan Gemini CLI nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Sign in with Microsoft, der en jobbkonto kan trenge godkjenning fra IT én gang. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-passord. Alle andre postkasser over IMAP og SMTP."
+      "a": "Outlook.com og Microsoft 365 via Sign in with Microsoft, der en jobbkonto kan trenge godkjenning fra IT én gang. Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-passord. Alle andre postkasser over IMAP og SMTP."
     },
     {
       "q": "Lagres e-posten min på serverne dere?",

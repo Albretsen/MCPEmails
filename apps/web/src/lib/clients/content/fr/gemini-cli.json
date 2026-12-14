@@ -87,7 +87,7 @@
     },
     {
       "q": "Quelles boîtes Gemini CLI peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft, où un compte professionnel peut nécessiter une fois l'approbation du service informatique. Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application. Toute autre boîte via IMAP et SMTP."
+      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft, où un compte professionnel peut nécessiter une fois l'approbation du service informatique. Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application. Toute autre boîte via IMAP et SMTP."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

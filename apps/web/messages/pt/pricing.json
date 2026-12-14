@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Teste com uma caixa de entrada",
+    "personal": "Para uso pessoal",
+    "solo": "Para quem trabalha por conta própria",
+    "pro": "Para equipes",
+    "compare": "Comparar todos os recursos"
+  },
   "meta": {
     "title": "Preços do MCP de e-mail: Free, Personal, Pro e Business",
     "description": "O Free conecta uma caixa. O Personal conecta três por US$ 9 por mês, o Pro até 10 por US$ 19 e o Business 10 caixas com quantas pessoas quiser por US$ 39."
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "Preços",
     "titleLine1": "Uma caixa de entrada, grátis.",
-    "titleLine2": "Três caixas de entrada, US$ 9.",
-    "titleLine2Yearly": "Três caixas de entrada, US$ 86,40 por ano.",
+    "titleLine2": "Ações de e-mail ilimitadas, US$ 9.",
+    "titleLine2Yearly": "Ações de e-mail ilimitadas, US$ 86,40 por ano.",
     "lead": "Conecte uma caixa de correio uma vez e seu agente pode ler, pesquisar, organizar, rascunhar, agendar e enviar. O Free cobre uma caixa de entrada. O Personal cobre três por US$ 9 por mês. O Pro cobre até 10 para uma pessoa que toca um negócio, em um só login. O Business inclui 10 caixas de correio, cobra US$ 3 por mês por cada uma além disso e deixa toda a sua equipe entrar sem custo extra."
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Três caixas de correio para uma pessoa ou um pequeno negócio: trabalho, pessoal ou os primeiros endereços da sua empresa.",
+      "desc": "Seu agente pode continuar trabalhando após 150 ações por mês, mesmo que você use apenas uma caixa de entrada.",
       "cta": "Assinar o Personal",
       "ctaGrandfathered": "Você já tem caixas de entrada ilimitadas",
       "features": [
-        "Tudo do Free",
+        "Ações de e-mail ilimitadas (uso justo)",
         "3 caixas de entrada conectadas",
-        "Ações de e-mail ilimitadas",
+        "Tudo do Free",
         "Limite de pico 2x maior",
         "Suporte prioritário por e-mail"
       ]
@@ -88,7 +95,8 @@
   },
   "enterprise": {
     "title": "Enterprise: fale com a gente",
-    "body": "Um <dpa>DPA</dpa>, cobrança por fatura e ajuda para aprovar o Microsoft 365 com o seu administrador de TI. Escreva para <contact>hello@mcpemails.com</contact>."
+    "body": "Um <dpa>DPA</dpa>, cobrança por fatura e ajuda para aprovar o Microsoft 365 com o seu administrador de TI. Escreva para <contact>hello@mcpemails.com</contact>.",
+    "trust": "Vai fazer uma avaliação de segurança? Comece pelo <trust>centro de confiança</trust>."
   },
   "comparison": {
     "eyebrow": "Comparação completa",
@@ -125,7 +133,7 @@
         "rows": {
           "gmail": "Gmail (senha de app do Google)",
           "outlook": "Outlook / Microsoft 365 (login com a conta Microsoft)",
-          "fastmail": "Fastmail (senha de app)",
+          "fastmail": "Fastmail (login ou senha de app)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (senha de app)",
           "imap": "Qualquer caixa de correio IMAP / SMTP"
         }
@@ -236,7 +244,7 @@
       },
       {
         "q": "Quais provedores de e-mail são suportados?",
-        "a": "Gmail e Google Workspace conectam com uma senha de app do Google via IMAP. Outlook e Microsoft 365 conectam entrando com a conta Microsoft (OAuth): contas pessoais conectam direto, e uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez. O Fastmail conecta com uma senha de app. iCloud, Yahoo, Zoho e Yandex conectam com uma senha específica de app, e qualquer outra caixa de correio funciona pelo conector IMAP / SMTP genérico."
+        "a": "Gmail e Google Workspace conectam com uma senha de app do Google via IMAP. Outlook e Microsoft 365 conectam entrando com a conta Microsoft (OAuth): contas pessoais conectam direto, e uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez. O Fastmail conecta entrando com a conta Fastmail ou com uma senha de app. iCloud, Yahoo, Zoho e Yandex conectam com uma senha específica de app, e qualquer outra caixa de correio funciona pelo conector IMAP / SMTP genérico."
       },
       {
         "q": "Existe política de reembolso?",
@@ -244,7 +252,7 @@
       },
       {
         "q": "Posso hospedar por conta própria em vez de pagar?",
-        "a": "Sim. O MCPEmails é código aberto sob a AGPL-3.0 e grátis para self-host. Uma stack docker-compose roda o mesmo servidor MCP, com as credenciais das suas caixas de correio criptografadas com uma chave que só você tem. O self-host cobre caixas de correio IMAP e SMTP. O login do Gmail e do Outlook (OAuth) e o painel ficam no serviço hospedado, onde funcionam em todos os planos, inclusive o Free; membros e funções estão no Business, e o suporte prioritário por e-mail está em todos os planos pagos."
+        "a": "Sim. O MCPEmails é código aberto sob a AGPL-3.0 e grátis para self-host. Uma stack docker-compose roda o mesmo servidor MCP, com as credenciais das suas caixas de correio criptografadas com uma chave que só você tem. O self-host cobre caixas de correio IMAP e SMTP. Todos os planos hospedados incluem o painel, Gmail com senha de app e Outlook com login da Microsoft. Nos planos Pro e Business, você pode conectar novas contas do Gmail com o login do Google quando houver vagas."
       }
     ]
   },

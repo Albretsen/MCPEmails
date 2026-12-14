@@ -97,8 +97,8 @@
  * board carries neither table and must not gain one.
  */
 
-import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
 import { InboxGrowth } from '../../../components/admin/growth/board/inbox';
+import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/admin/require-admin';
 import {

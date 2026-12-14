@@ -80,7 +80,7 @@
     },
     {
       "q": "Quali caselle può raggiungere Claude in questo modo?",
-      "a": "Outlook.com e Microsoft 365 con Accedi con Microsoft, dove per un account di lavoro può servire che un amministratore IT approvi l'app una volta; Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex con una password per le app; e qualsiasi altra casella che usi IMAP e SMTP sulle porte standard. Il client le vede tutte attraverso lo stesso collegamento: il tuo agente chiama prima inbox_list per scoprire ogni casella collegata e il suo id, quindi non ci sono UUID da incollare da nessuna parte."
+      "a": "Outlook.com e Microsoft 365 con Accedi con Microsoft, dove per un account di lavoro può servire che un amministratore IT approvi l'app una volta; Gmail, iCloud, Fastmail (o accedendo con Fastmail), Yahoo, Zoho e Yandex con una password per le app; e qualsiasi altra casella che usi IMAP e SMTP sulle porte standard. Il client le vede tutte attraverso lo stesso collegamento: il tuo agente chiama prima inbox_list per scoprire ogni casella collegata e il suo id, quindi non ci sono UUID da incollare da nessuna parte."
     },
     {
       "q": "Claude può inviare email senza che io le veda?",

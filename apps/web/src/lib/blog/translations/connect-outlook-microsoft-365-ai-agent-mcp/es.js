@@ -30,7 +30,7 @@ Dos partes: conectar el buzón y luego conectar el agente. Están separadas a pr
 4. Inicia sesión con tu cuenta de Microsoft y completa la autenticación multifactor (MFA) si tu cuenta la usa.
 5. Revisa la pantalla de consentimiento y apruébala. Microsoft muestra que la aplicación viene de un editor verificado, y pide permiso para leer y escribir tu correo, enviar correo en tu nombre y mantener el acceso hasta que desconectes.
 
-MCPEmails guarda cifrado el token OAuth resultante y nada más de tu buzón. Nunca escribes tu contraseña de Microsoft en MCPEmails y no hay contraseña de aplicación que generar. Esa es la principal diferencia con los proveedores IMAP: [iCloud, Fastmail y los buzones IMAP genéricos](/blog/connect-icloud-fastmail-imap-to-claude) usan en su lugar una contraseña específica de aplicación.
+MCPEmails guarda cifrado el token OAuth resultante y nada más de tu buzón. Nunca escribes tu contraseña de Microsoft en MCPEmails y no hay contraseña de aplicación que generar. Esa es la principal diferencia con los proveedores IMAP: [iCloud, Fastmail y los buzones IMAP genéricos](/blog/connect-icloud-fastmail-imap-to-claude) usan en su lugar una contraseña específica de aplicación (Fastmail también tiene su propio inicio de sesión).
 
 ### Si tu organización tiene que aprobar antes la aplicación
 

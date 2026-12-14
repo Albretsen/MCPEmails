@@ -53,7 +53,7 @@
       },
       {
         "data": "承認待ちで保留された送信",
-        "accessed": "確認者が承認もしくは却下するまで、または期限切れになるまで保持（AIアシスタントによる送信は24時間後、自動化による転送は7日後）",
+        "accessed": "承認待ちの送信、返信、転送、下書きの送信は、承認、却下、期限切れのいずれかになるまで暗号化して保存します。承認期限はワークスペースで設定できます。既定では24時間で、最長14日間まで延長できます。自動転送の承認期限は最低7日間です。",
         "stored": "はい。暗号化して保存。内容は判断の7日後に消去し、承認記録（宛先と件名、暗号化）は90日間保持"
       },
       {
@@ -165,7 +165,7 @@
     "title": "7. Google、Microsoft、プロバイダーによる検証",
     "p1": "Gmailへのアクセスには、Googleが最も厳しく審査する区分である、Googleの制限付きスコープを使用しています。",
     "p2": "MCPEmailsによる、Google APIから受け取った情報の使用および他のアプリへの転送は、限定的使用の要件を含む<link>Google API サービスのユーザーデータに関するポリシー</link>に従います。",
-    "p3": "OutlookとMicrosoft 365へのアクセスは、Microsoftによって発行元が確認済みのアプリからMicrosoft Graphを経由して行われ、Microsoftの同意画面に表示される名前の付いた権限セット（Mail.ReadWrite、Mail.Send、offline_access、openid、profile、email）のみを要求します。Fastmail、iCloud、Yahoo、Zoho、Yandex、その他のIMAPプロバイダーの場合は、プロバイダーが発行し、いつでも取り消せるアプリ パスワードで接続します。当社が過剰に要求できるような広範なOAuthスコープはありません。"
+    "p3": "OutlookとMicrosoft 365へのアクセスは、Microsoftによって発行元が確認済みのアプリからMicrosoft Graphを経由して行われ、Microsoftの同意画面に表示される名前の付いた権限セット（Mail.ReadWrite、Mail.Send、offline_access、openid、profile、email）のみを要求します。Fastmail、iCloud、Yahoo、Zoho、Yandex、その他のIMAPプロバイダーの場合は、プロバイダーが発行し、いつでも取り消せるアプリ パスワードで接続します。FastmailはFastmailでのログインでも接続でき、要求する権限はメール用の1つだけです。当社が過剰に要求できるような広範なOAuthスコープはありません。"
   },
   "subprocessors": {
     "title": "8. 再委託先",
@@ -198,6 +198,11 @@
         "provider": "Migadu",
         "purpose": "当社自身のサポート用とnoreplyのメールボックス（新規登録とパスワードのメール、サポートへのメッセージ）",
         "location": "スイス / EU"
+      },
+      {
+        "provider": "PostHog",
+        "purpose": "製品分析：ページビューとクリック。ログイン中はお客様のアカウントに紐付けられます（セッションの録画は行わず、メールボックスの内容は扱いません）",
+        "location": "EU（ドイツ、フランクフルト）。PostHog Inc.は米国の企業です"
       },
       {
         "provider": "Stripe",

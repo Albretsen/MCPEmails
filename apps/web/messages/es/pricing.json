@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Prueba con una bandeja",
+    "personal": "Para uso personal",
+    "solo": "Para autónomos",
+    "pro": "Para equipos",
+    "compare": "Comparar todas las funciones"
+  },
   "meta": {
     "title": "Precios del servidor MCP de correo: Gratis, Personal, Pro",
     "description": "Gratis conecta una bandeja. Personal, tres por $9 al mes. Pro, hasta 10 por $19. Business incluye 10 buzones y todas las personas que quieras por $39."
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "Precios",
     "titleLine1": "Una bandeja, gratis.",
-    "titleLine2": "Tres bandejas, $9.",
-    "titleLine2Yearly": "Tres bandejas, $86,40 al año.",
+    "titleLine2": "Acciones de correo ilimitadas, $9.",
+    "titleLine2Yearly": "Acciones de correo ilimitadas, $86,40 al año.",
     "lead": "Conecta un buzón una vez y tu agente podrá leer, buscar, organizar, redactar, programar y enviar. Gratis cubre una bandeja. Personal cubre tres por $9 al mes. Pro cubre hasta 10 para una persona que lleva un negocio, con un solo inicio de sesión. Business incluye 10 buzones, cobra $3 al mes por cada uno adicional y deja que todo tu equipo inicie sesión sin coste extra."
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Tres buzones para una persona o una empresa pequeña: el del trabajo, el personal o las primeras direcciones de tu empresa.",
+      "desc": "Tu agente puede seguir trabajando después de 150 acciones al mes, aunque solo uses una bandeja.",
       "cta": "Obtener Personal",
       "ctaGrandfathered": "Ya tienes bandejas ilimitadas",
       "features": [
-        "Todo lo del plan Gratis",
+        "Acciones de correo ilimitadas (uso justo)",
         "3 bandejas conectadas",
-        "Acciones de correo ilimitadas",
+        "Todo lo del plan Gratis",
         "Límite de ráfaga 2x más alto",
         "Soporte prioritario por correo"
       ]
@@ -88,7 +95,8 @@
   },
   "enterprise": {
     "title": "Enterprise: hablemos",
-    "body": "Un <dpa>acuerdo de tratamiento de datos (DPA)</dpa>, pago por factura y ayuda para que tu administrador de TI apruebe Microsoft 365. Escribe a <contact>hello@mcpemails.com</contact>."
+    "body": "Un <dpa>acuerdo de tratamiento de datos (DPA)</dpa>, pago por factura y ayuda para que tu administrador de TI apruebe Microsoft 365. Escribe a <contact>hello@mcpemails.com</contact>.",
+    "trust": "¿Vas a hacer una revisión de seguridad? Empieza por el <trust>centro de confianza</trust>."
   },
   "comparison": {
     "eyebrow": "Comparación completa",
@@ -125,7 +133,7 @@
         "rows": {
           "gmail": "Gmail (contraseña de aplicación de Google)",
           "outlook": "Outlook / Microsoft 365 (inicio de sesión con Microsoft)",
-          "fastmail": "Fastmail (contraseña de aplicación)",
+          "fastmail": "Fastmail (inicio de sesión o contraseña de aplicación)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (contraseña de aplicación)",
           "imap": "Cualquier buzón IMAP / SMTP"
         }
@@ -236,7 +244,7 @@
       },
       {
         "q": "¿Qué proveedores de correo son compatibles?",
-        "a": "Gmail y Google Workspace se conectan con una contraseña de aplicación de Google por IMAP. Outlook y Microsoft 365 se conectan iniciando sesión con Microsoft (OAuth): las cuentas personales se conectan directamente, y una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez. Fastmail se conecta con una contraseña de aplicación. iCloud, Yahoo, Zoho y Yandex se conectan con una contraseña específica de aplicación, y cualquier otro buzón funciona mediante el conector IMAP / SMTP genérico."
+        "a": "Gmail y Google Workspace se conectan con una contraseña de aplicación de Google por IMAP. Outlook y Microsoft 365 se conectan iniciando sesión con Microsoft (OAuth): las cuentas personales se conectan directamente, y una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez. Fastmail se conecta iniciando sesión con Fastmail o con una contraseña de aplicación. iCloud, Yahoo, Zoho y Yandex se conectan con una contraseña específica de aplicación, y cualquier otro buzón funciona mediante el conector IMAP / SMTP genérico."
       },
       {
         "q": "¿Hay política de reembolso?",
@@ -244,7 +252,7 @@
       },
       {
         "q": "¿Puedo auto-alojarlo en lugar de pagar?",
-        "a": "Sí. MCPEmails es código abierto bajo AGPL-3.0 y gratis para auto-alojar. Un stack de docker-compose ejecuta el mismo servidor MCP, con las credenciales de tu buzón cifradas bajo una clave que solo tú posees. El auto-alojamiento cubre buzones IMAP y SMTP. El inicio de sesión con Gmail y Outlook (OAuth) y el panel se quedan en el servicio alojado, donde funcionan en todos los planes, incluido Gratis; los miembros y roles están en Business, y el soporte prioritario por correo en todos los planes de pago."
+        "a": "Sí. MCPEmails es código abierto bajo AGPL-3.0 y gratis para auto-alojar. Un stack de docker-compose ejecuta el mismo servidor MCP, con las credenciales de tu buzón cifradas bajo una clave que solo tú posees. El auto-alojamiento cubre buzones IMAP y SMTP. Todos los planes alojados incluyen el panel, Gmail con contraseña de aplicación y Outlook con inicio de sesión de Microsoft. En Pro y Business puedes conectar nuevas cuentas de Gmail con Google si la opción está disponible."
       }
     ]
   },

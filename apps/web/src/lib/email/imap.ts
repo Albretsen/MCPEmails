@@ -395,27 +395,6 @@ async function readTaggedResponse(
 }
 
 /**
- * Wait for a SASL continuation line. Servers send a bare "+" or "+ <base64>";
- * Yandex sends the bare form, so the trailing space must not be required.
- */
-async function readSaslContinuation(reader: LineReader): Promise<void> {
-  const deadline = Date.now() + TIMEOUT.AUTHENTICATE;
-  while (true) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) {
-      throw new McpEmailsError('CONNECTION_TIMEOUT', 'IMAP server did not send a SASL continuation');
-    }
-    const line = await Promise.race([
-      reader.readLine(),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new McpEmailsError('CONNECTION_TIMEOUT', 'IMAP response timeout')), remaining)
-      ),
-    ]);
-    if (line.startsWith('+')) return;
-  }
-}
-
-/**
  * Wait for a continuation or the tagged completion of `tag`, whichever comes
  * first. Returns the continuation line, or the tagged response when the
  * server refused (a refused mechanism or literal answers NO/BAD, not "+").
@@ -1015,9 +994,16 @@ export async function openImapSession(config: ImapConfig): Promise<ImapSession> 
         if (authResult.status === 'BAD') {
           const retryTag = nextTag();
           await socketWrite(socket, `${retryTag} AUTHENTICATE PLAIN\r\n`);
-          await readSaslContinuation(reader);
-          await socketWrite(socket, `${payload}\r\n`);
-          authResult = await readTaggedResponse(reader, retryTag, TIMEOUT.AUTHENTICATE);
+          // A server that does not offer PLAIN answers this with a tagged NO,
+          // not "+" (Coremail: "NO AUTHENTICATE Not support mechanism",
+          // imap.lzu.edu.cn, 2026-12-09). Keep that answer so LOGIN follows.
+          const retryReply = await readContinuationOrTagged(reader, retryTag);
+          if ('continuation' in retryReply) {
+            await socketWrite(socket, `${payload}\r\n`);
+            authResult = await readTaggedResponse(reader, retryTag, TIMEOUT.AUTHENTICATE);
+          } else {
+            authResult = retryReply;
+          }
         }
 
         if (authResult.status === 'OK') return;

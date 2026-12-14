@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Correo con IA para agencias: un agente para tus clientes',
+  title: 'Buzones de clientes en ChatGPT y Claude para agencias',
   description:
-    'Cómo una agencia da a un agente de IA acceso a varios buzones de clientes sin mezclarlos: un espacio por cliente, claves acotadas y aprobación en cada envío.',
+    'Gestiona el correo de varios clientes en ChatGPT o Claude. Separa los espacios de trabajo, limita el acceso y revisa las respuestas con MCPEmails Business.',
   coverAlt:
     'Un agente de IA trabajando sobre buzones de clientes separados con acceso acotado, MCPEmails',
   content: `Si gestionas el correo de más de un cliente, vives con una regla: nada del cliente A puede aparecer en un hilo del cliente B. Un agente de IA no cambia la regla, solo hace que sea más fácil romperla. Un único agente con una única credencial que alcanza todos los buzones que administras está a un descuido de citar la factura equivocada a la persona equivocada.
@@ -13,6 +13,8 @@ Hay tres fallos contra los que conviene diseñar: la **fuga entre clientes**, cu
 ## Un espacio de trabajo por cliente
 
 El espacio de trabajo es la unidad de separación. Las bandejas, los miembros, las claves de API y la actividad viven dentro de uno, y la frontera se aplica en la base de datos con seguridad a nivel de fila, no filtrando con cuidado en el código de la aplicación. Una clave emitida en el espacio de Acme no puede leer un buzón de Bolt, diga lo que diga la instrucción.
+
+Acme y Bolt tienen cada uno su buzón support@. Antes de la reunión con Acme, abre un chat nuevo con solo la conexión de Acme activa y pide la lista de buzones disponibles. Si aparece Bolt, revisa la conexión y el espacio de trabajo antes de pedir un resumen. Usa otro chat para Bolt para evitar que las respuestas anteriores se mezclen con el siguiente informe.
 
 Tener más de un espacio de trabajo es una función de **Business**. Business se cobra por cada persona que conecta un buzón, y quien trabaja en varios de tus espacios cuenta una sola vez. Quien no tiene un buzón propio no cuesta nada, y los buzones compartidos con el equipo vienen en un bloque incluido, con un precio por buzón para cada uno adicional. La suscripción va asociada a tu cuenta y no a un espacio concreto, así que una sola suscripción Business cubre todos los espacios de cliente que crees. Ponle a cada uno el nombre del cliente, conecta dentro solo los buzones de ese cliente y cambia entre ellos desde la barra lateral del panel.
 
@@ -60,7 +62,9 @@ La pantalla de revisión muestra el remitente, los destinatarios de Para y CC, u
 
 ## Buzones compartidos como support@ y billing@
 
-Aquí las direcciones compartidas son buzones normales. Conecta support@ o billing@ con una contraseña de aplicación del proveedor, dentro del espacio del cliente al que pertenecen. El nombre visible del remitente es un ajuste por buzón, así que las respuestas salen como "Acme Support" y no como tú.
+Si support@ o billing@ tiene acceso IMAP propio, conecta el buzón en el espacio del cliente con la contraseña normal o de aplicación que exija el proveedor. Si es un alias, comprueba qué buzón recibe los mensajes antes de compartirlo. El nombre visible del remitente es un ajuste por buzón, así que las respuestas salen como "Acme Support" y no como tú.
+
+Si dos personas atienden la misma dirección, [configura un buzón compartido en ChatGPT o Claude](/blog/shared-inbox-chatgpt-claude).
 
 Tu agente encuentra los buzones con \`inbox_list\` y se dirige a ellos por su nombre, así que nunca pegas identificadores en una instrucción. A partir de ahí el conjunto es pequeño: \`email_read\` y \`email_compose\`, \`email_organize\` y \`email_search_and_move\` para el triaje, y \`draft\` y \`schedule\` para todo lo que deba esperar a una persona.
 

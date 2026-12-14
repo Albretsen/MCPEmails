@@ -1,7 +1,8 @@
+import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Nav, Footer } from './Sections';
-import { MIcon } from '../MarketingPrimitives';
+import SetupBadges from './SetupBadges';
 import RichText from './RichText';
 import { CLIENT_LOGOS } from '../dashboard/clientLogos';
 import { MCP_URL, getClient, relatedClients } from '@/lib/clients/clients.mjs';
@@ -82,7 +83,8 @@ export function relatedForVisitor(slug, locale, preferred) {
   return [extra, ...related.slice(0, Math.max(0, related.length - 1))];
 }
 
-export default function ClientSetupView({ locale, client, content, preferred = null }) {
+export default async function ClientSetupView({ locale, client, content, preferred = null }) {
+  const t = await getTranslations({ locale, namespace: 'connect' });
   const ui = clientUi(locale).page;
   const related = relatedForVisitor(client.slug, locale, preferred);
   // The signup buttons name this page's client, so onboarding starts on it.
@@ -120,13 +122,11 @@ export default function ClientSetupView({ locale, client, content, preferred = n
               <Link className="btn btn-secondary btn-lg" href="/docs">{ui.ctaSecondary}</Link>
             </div>
           )}
-          <div className="hero-meta">
-            {['meta0', 'meta1', 'meta2'].map((k) => content.hero[k] && (
-              <span className="item" key={k}>
-                <MIcon name="check" size={14} color="var(--mint-600)" /> {content.hero[k]}
-              </span>
-            ))}
-          </div>
+          <SetupBadges
+            t={t}
+            detail={content.hero.meta1}
+            extra={client.slug === 'n8n' ? content.hero.meta0 : null}
+          />
         </div>
       </section>
 

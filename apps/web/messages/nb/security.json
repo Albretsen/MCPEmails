@@ -53,7 +53,7 @@
       },
       {
         "data": "Sendinger som venter på godkjenning",
-        "accessed": "Holdes til noen godkjenner eller avviser dem, eller de utløper: etter 24 timer for en sending fra en AI-assistent, etter 7 dager for en videresending fra en automatisering",
+        "accessed": "Vi lagrer sendinger, svar, videresendinger og utkast som venter på sending, kryptert til forespørselen godkjennes, avvises eller utløper. Fristen for godkjenning er som standard 24 timer og kan forlenges til 14 dager i arbeidsområdet. For automatiske videresendinger er fristen minst 7 dager.",
         "stored": "Ja, kryptert i hvile. Innholdet slettes 7 dager etter avgjørelsen; godkjenningsoppføringen (mottakere og emne, kryptert) beholdes i 90 dager"
       },
       {
@@ -165,7 +165,7 @@
     "title": "7. Google-, Microsoft- og leverandørverifisering",
     "p1": "Tilgang til Gmail bruker Googles begrensede omfang (restricted scopes), nivået Google gransker tettest.",
     "p2": "MCPEmails' bruk og overføring av informasjon mottatt fra Google APIs til enhver annen app følger <link>Google API Services User Data Policy</link>, inkludert kravene om Limited Use.",
-    "p3": "Tilgang til Outlook og Microsoft 365 går gjennom Microsoft Graph, fra en app med utgiver verifisert av Microsoft, og ber bare om et navngitt sett med tillatelser som vises på Microsofts samtykkeskjerm: Mail.ReadWrite, Mail.Send, offline_access, openid, profile og email. For Fastmail, iCloud, Yahoo, Zoho, Yandex og andre IMAP-leverandører kobler du til med et app-passord utstedt av leverandøren som du kan tilbakekalle når som helst, uten brede OAuth-omfang for oss å be om for mye av."
+    "p3": "Tilgang til Outlook og Microsoft 365 går gjennom Microsoft Graph, fra en app med utgiver verifisert av Microsoft, og ber bare om et navngitt sett med tillatelser som vises på Microsofts samtykkeskjerm: Mail.ReadWrite, Mail.Send, offline_access, openid, profile og email. For Fastmail, iCloud, Yahoo, Zoho, Yandex og andre IMAP-leverandører kobler du til med et app-passord utstedt av leverandøren som du kan tilbakekalle når som helst, uten brede OAuth-omfang for oss å be om for mye av. Fastmail kan også kobles til ved å logge inn med Fastmail, som ber om én enkelt e-posttillatelse."
   },
   "subprocessors": {
     "title": "8. Underleverandører",
@@ -198,6 +198,11 @@
         "provider": "Migadu",
         "purpose": "Våre egne support- og noreply-postkasser (e-post om registrering og passord, supporthenvendelser)",
         "location": "Sveits / EU"
+      },
+      {
+        "provider": "PostHog",
+        "purpose": "Produktanalyse: sidevisninger og klikk, koblet til kontoen din når du er innlogget (ingen øktopptak, aldri innhold fra postkassen din)",
+        "location": "EU (Frankfurt, Tyskland); PostHog Inc. er et amerikansk selskap"
       },
       {
         "provider": "Stripe",

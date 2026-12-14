@@ -123,6 +123,7 @@ export async function GET(
       expires_at: approval.expires_at,
       delivery,
       revision: approval.revision,
+      send_at: approval.send_at ?? null,
       to: neutralizeList(summary.to).filter(Boolean),
       cc: neutralizeList(summary.cc).filter(Boolean),
       subject: neutralizeText(typeof summary.subject === 'string' ? summary.subject : ''),

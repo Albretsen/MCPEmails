@@ -239,3 +239,22 @@
   .note { align-items: baseline; }
   .note svg { align-self: center; }
 }
+
+.guide h1 { font-size: clamp(38px, 4.7vw, 66px); line-height: 1.04; }
+.guide .actions a:last-child { font-size: 14px; }
+.page .stepsTitle {
+  font-size: clamp(26px, 3vw, 38px);
+  margin-bottom: 28px;
+  scroll-margin-top: 100px;
+}
+.guideLink {
+  display: block;
+  margin-top: 20px;
+  font-size: 15px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.guideLink strong { font-weight: 600; }
+.guideLink:hover { text-decoration: underline; }
+.guideLink svg { vertical-align: middle; }
+.guideLink span { display: block; margin-top: 6px; color: var(--fg-2); line-height: 1.5; }

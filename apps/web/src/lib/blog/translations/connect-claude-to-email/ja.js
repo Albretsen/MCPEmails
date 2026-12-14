@@ -14,7 +14,7 @@ const translation = {
 
 - **Claude**（Web版のclaude.aiまたはClaude Desktop）。カスタムコネクタはすべてのClaudeプランで追加できます。Freeは1つまで、ProとMaxは上限なしです。
 - 無料の**MCPEmails**アカウント。[こちらから作成できます](/signup)。
-- メールの受信トレイを1つ。OutlookはSign in with Microsoft（Microsoftでサインイン）で接続します。Gmail、iCloud、Fastmail、Yahoo、Zoho、その他ほとんどのプロバイダーはアプリ パスワードを使います。
+- メールの受信トレイを1つ。OutlookはSign in with Microsoft（Microsoftでサインイン）で接続します。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、その他ほとんどのプロバイダーはアプリ パスワードを使います。
 
 ## ステップ1：MCPEmailsに受信トレイを接続する
 
@@ -34,7 +34,7 @@ Apple Mailはメールアプリなので、Claudeはアプリではなく、そ�
 
 ### Fastmail
 
-FastmailでMailへのアクセス権を持つアプリ パスワードを作成し、**Fastmail**を選んでMCPEmailsに貼り付けます。接続テストが成功するまで、生成したパスワードは手元に残しておいてください。[Claude向けのFastmail設定](/connect/fastmail)をご覧ください。
+**Fastmail**を選んで**Fastmail でサインイン**をクリックするか、FastmailでMailへのアクセス権を持つアプリ パスワードを作成してMCPEmailsに貼り付けます。接続テストが成功するまで、生成したパスワードは手元に残しておいてください。[Claude向けのFastmail設定](/connect/fastmail)をご覧ください。
 
 ### OutlookとMicrosoft 365
 

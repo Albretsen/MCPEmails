@@ -52,7 +52,7 @@ Workspace 通过 **Google 应用专用密码** 以 IMAP 连接（\`imap.gmail.co
 
 ### Fastmail 和 Migadu
 
-Fastmail 使用带 Mail（IMAP/SMTP）权限的**应用密码**，在 Settings → Privacy & Security 生成：\`imap.fastmail.com\` 端口 993，\`smtp.fastmail.com\` 端口 465。如果某篇教程让你用 OAuth 登录 Fastmail，那是过时的内容。
+Fastmail 可以用**使用 Fastmail 登录**连接，也可以使用带 Mail（IMAP/SMTP）权限的**应用密码**，在 Settings → Privacy & Security 生成：\`imap.fastmail.com\` 端口 993，\`smtp.fastmail.com\` 端口 465。
 
 Migadu 使用**邮箱密码**，而不是你的 Migadu 账户密码，后者只管理域名和账单，不对任何邮件做认证。别名没有密码，所以如果你想用的地址是别名，请在邮箱上添加一个**身份（identity）**并为它单独设置密码。主机是 \`imap.migadu.com\` 和 \`smtp.migadu.com\`。[iCloud 与 IMAP 指南](/blog/connect-icloud-fastmail-imap-to-claude)里有应用密码的详细步骤。
 

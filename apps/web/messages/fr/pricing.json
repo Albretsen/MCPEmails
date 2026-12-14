@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Essayez avec une boîte mail",
+    "personal": "Pour un usage personnel",
+    "solo": "Pour les indépendants",
+    "pro": "Pour les équipes",
+    "compare": "Comparer toutes les fonctionnalités"
+  },
   "meta": {
     "title": "Tarifs MCP e-mail : Gratuit, Personal, Pro et Business",
     "description": "Gratuit connecte une boîte. Personal en connecte trois pour 9 $ par mois, Pro jusqu'à 10 pour 19 $. Business : 10 boîtes, personnes illimitées, pour 39 $."
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "Tarifs",
     "titleLine1": "Une boîte, gratuite.",
-    "titleLine2": "Trois boîtes, 9 $.",
-    "titleLine2Yearly": "Trois boîtes, 86,40 $ par an.",
+    "titleLine2": "Actions e-mail illimitées, 9 $.",
+    "titleLine2Yearly": "Actions e-mail illimitées, 86,40 $ par an.",
     "lead": "Connectez une boîte une fois et votre agent peut lire, chercher, organiser, rédiger, programmer et envoyer. Gratuit couvre une boîte. Personal en couvre trois pour 9 $ par mois. Pro en couvre jusqu'à 10 pour une personne qui gère une entreprise, avec une seule connexion. Business inclut 10 boîtes, facture 3 $ par mois chaque boîte en plus, et toute votre équipe peut se connecter sans surcoût."
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Trois boîtes pour une personne ou une petite entreprise : le travail, le personnel ou les premières adresses de votre société.",
+      "desc": "Votre agent continue de travailler au-delà de 150 actions par mois, même si vous utilisez une seule boîte.",
       "cta": "Choisir Personal",
       "ctaGrandfathered": "Vous avez déjà des boîtes illimitées",
       "features": [
-        "Tout ce que contient l'offre Gratuit",
+        "Actions e-mail illimitées (usage équitable)",
         "3 boîtes connectées",
-        "Actions e-mail illimitées",
+        "Tout ce que contient l'offre Gratuit",
         "Limite de pointe 2x plus élevée",
         "Support prioritaire par e-mail"
       ]
@@ -88,7 +95,8 @@
   },
   "enterprise": {
     "title": "Enterprise : parlons-en",
-    "body": "Un <dpa>accord de traitement des données (DPA)</dpa>, le paiement sur facture et de l'aide pour faire approuver Microsoft 365 par votre administrateur informatique. Écrivez à <contact>hello@mcpemails.com</contact>."
+    "body": "Un <dpa>accord de traitement des données (DPA)</dpa>, le paiement sur facture et de l'aide pour faire approuver Microsoft 365 par votre administrateur informatique. Écrivez à <contact>hello@mcpemails.com</contact>.",
+    "trust": "Vous menez une évaluation de sécurité ? Commencez par le <trust>centre de confiance</trust>."
   },
   "comparison": {
     "eyebrow": "Comparatif complet",
@@ -125,7 +133,7 @@
         "rows": {
           "gmail": "Gmail (mot de passe d'application Google)",
           "outlook": "Outlook / Microsoft 365 (connexion avec Microsoft)",
-          "fastmail": "Fastmail (mot de passe d'application)",
+          "fastmail": "Fastmail (connexion ou mot de passe d'application)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (mot de passe d'application)",
           "imap": "Toute boîte IMAP / SMTP"
         }
@@ -236,7 +244,7 @@
       },
       {
         "q": "Quels fournisseurs d'e-mail sont pris en charge ?",
-        "a": "Gmail et Google Workspace se connectent avec un mot de passe d'application Google via IMAP. Outlook et Microsoft 365 se connectent via la connexion avec Microsoft (OAuth) : les comptes personnels se connectent directement, et un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois. Fastmail se connecte avec un mot de passe d'application. iCloud, Yahoo, Zoho et Yandex se connectent avec un mot de passe d'application, et toute autre boîte fonctionne via le connecteur IMAP / SMTP générique."
+        "a": "Gmail et Google Workspace se connectent avec un mot de passe d'application Google via IMAP. Outlook et Microsoft 365 se connectent via la connexion avec Microsoft (OAuth) : les comptes personnels se connectent directement, et un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois. Fastmail se connecte via la connexion avec Fastmail ou avec un mot de passe d'application. iCloud, Yahoo, Zoho et Yandex se connectent avec un mot de passe d'application, et toute autre boîte fonctionne via le connecteur IMAP / SMTP générique."
       },
       {
         "q": "Existe-t-il une politique de remboursement ?",
@@ -244,7 +252,7 @@
       },
       {
         "q": "Puis-je l'héberger moi-même plutôt que de payer ?",
-        "a": "Oui. MCPEmails est open source sous AGPL-3.0 et gratuit à héberger soi-même. Une stack docker-compose exécute le même serveur MCP, avec les identifiants de votre boîte mail chiffrés sous une clé que vous seul détenez. L'auto-hébergement couvre les boîtes mail IMAP et SMTP. La connexion Gmail et Outlook (OAuth) et le tableau de bord restent sur le service hébergé, où ils fonctionnent avec tous les forfaits, Gratuit compris ; les membres et rôles sont sur Business, et le support prioritaire par e-mail sur tous les forfaits payants."
+        "a": "Oui. MCPEmails est open source sous AGPL-3.0 et gratuit à héberger soi-même. Une stack docker-compose exécute le même serveur MCP, avec les identifiants de votre boîte mail chiffrés sous une clé que vous seul détenez. L'auto-hébergement couvre les boîtes mail IMAP et SMTP. Tous les forfaits hébergés incluent le tableau de bord, Gmail avec un mot de passe d’application et Outlook avec la connexion Microsoft. Avec Pro ou Business, vous pouvez aussi connecter de nouvelles boîtes Gmail via Google selon les disponibilités."
       }
     ]
   },

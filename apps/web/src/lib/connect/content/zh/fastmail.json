@@ -15,21 +15,21 @@
   },
   "meta": {
     "title": "将 Fastmail 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "使用 Fastmail 应用专用密码，通过 imap.fastmail.com:993 的 IMAP 将 Fastmail 连接到 Claude、Cursor、ChatGPT 及任意 MCP 客户端。1 个收件箱永久免费。"
+    "description": "使用 Fastmail 登录或应用专用密码，通过 imap.fastmail.com:993 的 IMAP 将 Fastmail 连接到 Claude、Cursor、ChatGPT 及任意 MCP 客户端。1 个收件箱永久免费。"
   },
   "hero": {
     "eyebrow": "Fastmail + AI",
     "titleLine1": "将 Fastmail 连接到 Claude，",
     "titleLine2": "以及 Cursor、ChatGPT、任意 MCP 客户端",
-    "lead": "几分钟即可为你的 AI 代理接入一个真正的 Fastmail 收件箱。用一个应用专用密码即可读取、搜索、发送、回复、定时与整理邮件，同一个收件箱可在所有 MCP 客户端中使用，而不止一个。",
+    "lead": "几分钟即可为你的 AI 代理接入一个真正的 Fastmail 收件箱。登录一次 Fastmail 或用一个应用专用密码，即可读取、搜索、发送、回复、定时与整理邮件，同一个收件箱可在所有 MCP 客户端中使用，而不止一个。",
     "meta0": "1 个收件箱永久免费",
-    "meta1": "应用专用密码，无需 OAuth 配置",
+    "meta1": "Fastmail 登录或应用专用密码",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "Claude 无法自行访问 Fastmail。MCPEmails 是一个托管 MCP 服务器，通过 imap.fastmail.com 端口 993 的 IMAP 与之连接，使用 Fastmail 应用专用密码而不是账户密码进行认证，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。Fastmail 运行着一个仅服务于 Fastmail 的官方 MCP 服务器；改用本服务的理由是，一个 URL 也能涵盖你的其他邮箱。1 个收件箱永久免费。"
+    "answer": "Claude 无法自行访问 Fastmail。MCPEmails 是一个托管 MCP 服务器，通过 imap.fastmail.com 端口 993 的 IMAP 与之连接，使用 Fastmail 登录或应用专用密码进行认证，绝不使用账户密码，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。Fastmail 运行着一个仅服务于 Fastmail 的官方 MCP 服务器；改用本服务的理由是，一个 URL 也能涵盖你的其他邮箱。1 个收件箱永久免费。"
   },
   "method": {
-    "title": "Fastmail 如何连接：应用专用密码",
-    "body": "Fastmail 通过 IMAP/SMTP 连接，需要一个 <b>Fastmail 应用专用密码</b>。在 Fastmail 的 Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password 中生成一个，粘贴到 MCPEmails，即可完成连接。无需繁琐的 OAuth 流程，也没有浏览器弹窗。"
+    "title": "Fastmail 如何连接：登录或应用专用密码",
+    "body": "Fastmail 通过 IMAP/SMTP 连接，有两种方式。选择<b>使用 Fastmail 登录</b>，在 Fastmail 自己的页面上批准访问，无需复制任何密码。或者使用 <b>Fastmail 应用专用密码</b>：在 Fastmail 的 Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password 中生成一个，粘贴到 MCPEmails。"
   },
   "setup": [
     {
@@ -37,12 +37,12 @@
       "p": "注册 MCPEmails，无需信用卡。免费套餐可永久连接一个收件箱。"
     },
     {
-      "h": "生成 Fastmail 应用专用密码",
-      "p": "在 Fastmail 中打开 Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password，创建一个用于邮件（IMAP/SMTP）的应用专用密码。"
+      "h": "使用 Fastmail 登录，或生成应用专用密码",
+      "p": "在 MCPEmails 中选择 Fastmail，点击“使用 Fastmail 登录”。想用应用专用密码？在 Fastmail 中打开 Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password，创建一个用于邮件（IMAP/SMTP）的应用专用密码。"
     },
     {
-      "h": "粘贴到 MCPEmails",
-      "p": "填入你的 Fastmail 地址和应用专用密码，安全地连接收件箱。"
+      "h": "批准访问，或粘贴应用专用密码",
+      "p": "在 Fastmail 的页面上批准请求，或填入你的 Fastmail 地址和应用专用密码，安全地连接收件箱。"
     },
     {
       "h": "将 MCP URL 粘贴到你的 AI",
@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "Fastmail 已经有官方 MCP 服务器，为什么还要用 MCPEmails？",
-      "p": "确实有：2026 年 4 月，Fastmail 推出了官方 MCP 服务器，地址为 <code>https://api.fastmail.com/mcp</code>。你通过 OAuth 登录，并授予对邮件、通讯录和日历的读取、写入或发送权限。如果 Fastmail 是你唯一想让助手访问的邮箱，那它就是最直接的途径，我们会直说。Fastmail 自己的帮助页面列出了两项限制：无法通过其 MCP 服务器读取附件，而且 Claude 不能添加多个 Fastmail 账户。MCPEmails 用应用专用密码通过 IMAP 连接 Fastmail，并把它与你的其他 Fastmail 账户以及 iCloud、Gmail、Yahoo 或公司 IMAP 邮箱一起放在<b>一个</b> MCP URL 之后，对所有邮箱提供同样的工具，包括读取附件。"
+      "p": "确实有：2026 年 4 月，Fastmail 推出了官方 MCP 服务器，地址为 <code>https://api.fastmail.com/mcp</code>。你通过 OAuth 登录，并授予对邮件、通讯录和日历的读取、写入或发送权限。如果 Fastmail 是你唯一想让助手访问的邮箱，那它就是最直接的途径，我们会直说。Fastmail 自己的帮助页面列出了两项限制：无法通过其 MCP 服务器读取附件，而且 Claude 不能添加多个 Fastmail 账户。MCPEmails 用 Fastmail 登录或应用专用密码通过 IMAP 连接 Fastmail，并把它与你的其他 Fastmail 账户以及 iCloud、Gmail、Yahoo 或公司 IMAP 邮箱一起放在<b>一个</b> MCP URL 之后，对所有邮箱提供同样的工具，包括读取附件。"
     },
     {
       "h": "Fastmail Basic 账户完全不能使用 IMAP",
@@ -70,7 +70,7 @@
   "faq": [
     {
       "q": "Claude 能用于 Fastmail 吗？",
-      "a": "能，有两种不同的途径。Fastmail 运行着自己的 MCP 服务器，Claude 可以通过 OAuth 直接连接它。或者，MCPEmails 使用应用专用密码通过 IMAP 连接同一个邮箱，并通过一个 MCP URL 把它连同你添加的其他邮箱一起提供出来，这个 URL 在 Cursor 和 ChatGPT 中也能使用。无论哪种方式，Claude 都能读取、搜索、发送、回复和整理邮件。"
+      "a": "能，有两种不同的途径。Fastmail 运行着自己的 MCP 服务器，Claude 可以通过 OAuth 直接连接它。或者，MCPEmails 使用 Fastmail 登录或应用专用密码通过 IMAP 连接同一个邮箱，并通过一个 MCP URL 把它连同你添加的其他邮箱一起提供出来，这个 URL 在 Cursor 和 ChatGPT 中也能使用。无论哪种方式，Claude 都能读取、搜索、发送、回复和整理邮件。"
     },
     {
       "q": "我应该用 Fastmail 自己的 MCP 服务器，还是这个？",
@@ -78,7 +78,7 @@
     },
     {
       "q": "Fastmail 的 IMAP 和 SMTP 设置是什么？",
-      "a": "IMAP 为 imap.fastmail.com，端口 993，使用隐式 TLS。SMTP 为 smtp.fastmail.com，端口 465，同样是隐式 TLS。用户名是你的完整 Fastmail 地址，密码是应用专用密码，绝不是账户密码。两个服务器均已在本页所示日期通过实时 TLS 连接确认。"
+      "a": "IMAP 为 imap.fastmail.com，端口 993，使用隐式 TLS。SMTP 为 smtp.fastmail.com，端口 465，同样是隐式 TLS。用户名是你的完整 Fastmail 地址，密码是应用专用密码，绝不是账户密码。使用 Fastmail 登录时，这些都无需填写。两个服务器均已在本页所示日期通过实时 TLS 连接确认。"
     },
     {
       "q": "为什么我的 Fastmail 密码被拒绝？",
@@ -90,7 +90,7 @@
     },
     {
       "q": "我的 Fastmail 邮件会存储在你们的服务器上吗？",
-      "a": "不会。每次请求都通过 IMAP 从 Fastmail 实时获取邮件，并交给你的 AI 客户端。凭据静态加密存储，邮件正文不会保留。在 Fastmail 中删除应用专用密码，会立即在 Fastmail 那一端切断连接。"
+      "a": "不会。每次请求都通过 IMAP 从 Fastmail 实时获取邮件，并交给你的 AI 客户端。凭据静态加密存储，邮件正文不会保留。在 Fastmail 中删除应用专用密码，或在已连接的应用中移除 MCPEmails，会立即在 Fastmail 那一端切断连接。"
     }
   ],
   "ctaBand": {

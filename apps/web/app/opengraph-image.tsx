@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 
 // Route segment config. No `runtime = 'edge'`: on the edge runtime the image
 // rendered on every request (643 ms, max-age=0). On Node it prerenders at build.
-export const alt = 'MCPEmails: Give your AI agent an inbox';
+export const alt = 'MCPEmails: Connect your AI assistant to your inbox';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -78,7 +78,7 @@ export default function OpengraphImage() {
               color: INK_900,
             }}
           >
-            mcpemails
+            MCPEmails
           </span>
         </div>
 
@@ -88,15 +88,15 @@ export default function OpengraphImage() {
             style={{
               display: 'flex',
               flexWrap: 'wrap',
-              fontSize: 96,
+              fontSize: 80,
               fontWeight: 800,
               lineHeight: 1.02,
               letterSpacing: '-0.035em',
               color: INK_900,
             }}
           >
-            <span>Give your AI agent an&nbsp;</span>
-            <span style={{ color: COBALT }}>inbox.</span>
+            <span>Connect your AI assistant</span>
+            <span style={{ color: COBALT }}>to your inbox.</span>
           </div>
           <p
             style={{
@@ -107,8 +107,7 @@ export default function OpengraphImage() {
               maxWidth: 880,
             }}
           >
-            Connect your email to Claude, Cursor, or any MCP client. Read, send, search,
-            and reply via the Model Context Protocol.
+            Search, draft and send email from Gmail, Outlook or IMAP with Claude, ChatGPT or Cursor.
           </p>
         </div>
 
@@ -121,7 +120,7 @@ export default function OpengraphImage() {
           }}
         >
           <div style={{ display: 'flex', gap: 14 }}>
-            {['Free to start', 'No card required', 'Email never stored'].map((label) => (
+            {['One inbox free', '150 actions/month', 'Mail fetched live'].map((label) => (
               <div
                 key={label}
                 style={{

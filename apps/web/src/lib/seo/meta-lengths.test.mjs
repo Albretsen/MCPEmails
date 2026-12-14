@@ -233,3 +233,10 @@ test('the brand is "MCPEmails" in every title', () => {
   const bad = collect().filter(({ kind, text }) => kind === 'title' && /mcp ?emails/i.test(text) && !/MCPEmails/.test(text));
   assert.deepEqual(bad.map((b) => `${b.where}: ${b.text}`), []);
 });
+
+test('every indexed blog post has a valid sitemap modification date', () => {
+  for (const post of POSTS) {
+    if (post.noindex) continue;
+    assert.ok(Number.isFinite(Date.parse(post.updatedAt)), `Invalid updatedAt for ${post.slug}`);
+  }
+});

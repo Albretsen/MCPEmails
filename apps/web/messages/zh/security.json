@@ -53,7 +53,7 @@
       },
       {
         "data": "等待你审批的发送",
-        "accessed": "保留至审阅者批准或拒绝，或直到过期：AI 助手的发送在 24 小时后过期，自动规则的转发在 7 天后过期",
+        "accessed": "我们会加密保存待审批的发送、回复、转发和草稿发送请求，直到请求获批、被拒或过期。审批期限可在工作区中设置，默认为 24 小时，最长可延至 14 天。自动转发的审批期限至少为 7 天。",
         "stored": "是，以加密形式保存。内容在决定 7 天后清除；审批记录（收件人和主题，已加密）保留 90 天"
       },
       {
@@ -165,7 +165,7 @@
     "title": "7. Google、Microsoft 与服务商验证",
     "p1": "Gmail 访问使用 Google 的受限权限范围，这是 Google 审查最为严格的一级。",
     "p2": "MCPEmails 对从 Google APIs 获取的信息的使用和传输给任何其他应用，均遵守 <link>Google API Services User Data Policy</link>，包括其中的 Limited Use 要求。",
-    "p3": "Outlook 和 Microsoft 365 的访问通过 Microsoft Graph 进行，所用应用的发布者已通过 Microsoft 验证，并且只申请 Microsoft 同意页面上列出的一组具名权限：Mail.ReadWrite、Mail.Send、offline_access、openid、profile 和 email。对于 Fastmail、iCloud、Yahoo、Zoho、Yandex 及其他 IMAP 服务商，你使用服务商签发的应用密码进行连接，可随时撤销，我们也无需过度请求宽泛的 OAuth 权限范围。"
+    "p3": "Outlook 和 Microsoft 365 的访问通过 Microsoft Graph 进行，所用应用的发布者已通过 Microsoft 验证，并且只申请 Microsoft 同意页面上列出的一组具名权限：Mail.ReadWrite、Mail.Send、offline_access、openid、profile 和 email。对于 Fastmail、iCloud、Yahoo、Zoho、Yandex 及其他 IMAP 服务商，你使用服务商签发的应用密码进行连接，可随时撤销，我们也无需过度请求宽泛的 OAuth 权限范围。Fastmail 也可以通过 Fastmail 登录连接，只请求一项邮件权限。"
   },
   "subprocessors": {
     "title": "8. 次级处理方",
@@ -198,6 +198,11 @@
         "provider": "Migadu",
         "purpose": "我们自己的支持邮箱和 noreply 邮箱（注册和密码邮件、支持消息）",
         "location": "瑞士 / 欧盟"
+      },
+      {
+        "provider": "PostHog",
+        "purpose": "产品分析：页面浏览和点击，登录后与你的账户关联（不录制会话，绝不包含邮箱中的内容）",
+        "location": "欧盟（德国法兰克福）；PostHog Inc. 是一家美国公司"
       },
       {
         "provider": "Stripe",

@@ -73,7 +73,6 @@ export default async function ConnectHubPage({ params }) {
     label: categoryLabel(c.id, locale),
     providers: available.filter((p) => p.category === c.id),
   })).filter((g) => g.providers.length > 0);
-  const verifiedOn = available.find((p) => p.evidence?.verifiedOn)?.evidence.verifiedOn;
   const url = localePath(locale, '/connect');
 
   const jsonLd = {
@@ -122,12 +121,10 @@ export default async function ConnectHubPage({ params }) {
             <h1 className="pricing-page-h1">{t('title')}</h1>
             <p className="pricing-page-lead">{t('lead', { count: available.length })}</p>
             <p className="pricing-page-answer">{t('answer', { count: available.length })}</p>
-            {verifiedOn && (
-              <p className="connect-verified">
-                <MIcon name="check" size={13} color="var(--mint-600)" />{' '}
-                {t('verifiedIntro', { date: verifiedOn })}
-              </p>
-            )}
+            <p className="connect-verified">
+              <MIcon name="check" size={13} color="var(--mint-600)" />{' '}
+              {t('verifiedIntro')}
+            </p>
           </div>
         </section>
 

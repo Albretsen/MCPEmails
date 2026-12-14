@@ -3,8 +3,10 @@ import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { MIcon } from '../MarketingPrimitives';
+import SetupBadges from './SetupBadges';
 import RichText from './RichText';
 import ConnectFolds, { ConnectFold } from './ConnectFolds';
+import { providerSetup } from '@/lib/connect/content.mjs';
 import { relatedProviders } from '@/lib/connect/release.mjs';
 import { providerDisplayName } from '@/lib/connect/display-name.mjs';
 import { guideLinksFor } from '@/lib/connect/guides.mjs';
@@ -61,7 +63,14 @@ export default async function ConnectProviderView({ locale, provider, content, m
   // locale prefix, so a provider missing here would be a link to a 404.
   const related = relatedProviders(provider.slug, 6, new Date(), locale);
   const guideLinks = guides ? guideLinksFor(content) : [];
-  const connectable = Boolean(content?.auth?.method) && content.auth.method !== 'none';
+  const { connectable, howToName } = providerSetup(t, provider, content);
+  const primaryAction = connectable ? (
+    <a className="btn btn-primary btn-lg" href={withReadingLang(`/signup?provider=${provider.slug}`, locale)}>
+      {t('cta.primary', { provider: provider.name })}
+    </a>
+  ) : (
+    <Link className="btn btn-primary btn-lg" href="/connect">{t('related.all')}</Link>
+  );
   const clientLinks = guides?.clientsIntro && connectable ? providerPageClients(locale) : [];
   const showLookup = Boolean(guides?.lookupLabel) && connectable && LOOKUP_LOCALES.includes(locale);
   const showGmailVerification = provider.slug === 'gmail' && OAUTH_VERIFICATION_PENDING;
@@ -170,18 +179,15 @@ export default async function ConnectProviderView({ locale, provider, content, m
             </p>
           )}
           <div className="hero-cta" style={{ marginTop: 24 }}>
-            <a className="btn btn-primary btn-lg" href={withReadingLang(`/signup?provider=${provider.slug}`, locale)}>
-              {t('cta.primary', { provider: provider.name })}
-            </a>
+            {primaryAction}
             <Link className="btn btn-secondary btn-lg" href="/docs">{t('cta.secondary')}</Link>
           </div>
-          <div className="hero-meta">
-            {['meta0', 'meta1', 'meta2'].map((k) => content.hero[k] && (
-              <span className="item" key={k}>
-                <MIcon name="check" size={14} color="var(--mint-600)" /> {content.hero[k]}
-              </span>
-            ))}
-          </div>
+          <SetupBadges
+            t={t}
+            detail={content.hero.meta1}
+            extra={provider.slug === 'office365' || !connectable ? content.hero.meta2 : null}
+            connectable={connectable}
+          />
         </div>
       </section>
 
@@ -274,36 +280,38 @@ export default async function ConnectProviderView({ locale, provider, content, m
       */}
       {!settingsTop && settingsSection}
 
-      <section className="section principles">
-        <div className="container">
-          <div className="section-head principles-head">
-            <div className="eye-label">{t('caps.eyebrow')}</div>
-            <h2>{t('caps.title', named)}</h2>
-            <p className="sub">{t('caps.sub', { provider: provider.name, toolCount: MODEL_VISIBLE_TOOL_COUNT })}</p>
+      {connectable && (
+        <section className="section principles">
+          <div className="container">
+            <div className="section-head principles-head">
+              <div className="eye-label">{t('caps.eyebrow')}</div>
+              <h2>{t('caps.title', named)}</h2>
+              <p className="sub">{t('caps.sub', { provider: provider.name, toolCount: MODEL_VISIBLE_TOOL_COUNT })}</p>
+            </div>
+            <ol className="principle-list">
+              {t.raw('capabilities').map((c, i) => (
+                <li className="principle" key={i}>
+                  <div className="p-num">
+                    <span className="n">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="t">{c.tag}</span>
+                  </div>
+                  <div className="p-body">
+                    <h3>{c.h}</h3>
+                    <p>{c.p}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="principle-list">
-            {t.raw('capabilities').map((c, i) => (
-              <li className="principle" key={i}>
-                <div className="p-num">
-                  <span className="n">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="t">{c.tag}</span>
-                </div>
-                <div className="p-body">
-                  <h3>{c.h}</h3>
-                  <p>{c.p}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
         <div className="container">
           <div className="section-head">
             <div className="eye-label">{t('how.eyebrow')}</div>
-            <h2>{t('how.title', { provider: provider.name })}</h2>
-            <p className="sub">{t('how.sub')}</p>
+            <h2>{howToName}</h2>
+            {connectable && <p className="sub">{t('how.sub')}</p>}
           </div>
           <div className="how-steps">
             {content.setup.map((s, i) => (
@@ -503,7 +511,9 @@ export default async function ConnectProviderView({ locale, provider, content, m
               {related.map((p) => (
                 <li key={p.slug}>
                   <Link href={`/connect/${p.slug}`}>
-                    {t('related.link', { provider: providerDisplayName(p, locale) })}
+                    {p.category === 'blocked'
+                      ? providerDisplayName(p, locale)
+                      : t('related.link', { provider: providerDisplayName(p, locale) })}
                   </Link>
                 </li>
               ))}
@@ -520,9 +530,7 @@ export default async function ConnectProviderView({ locale, provider, content, m
           <h2>{content.ctaBand.title}</h2>
           <p className="sub">{content.ctaBand.sub}</p>
           <div className="hero-cta">
-            <a className="btn btn-primary btn-lg" href={withReadingLang(`/signup?provider=${provider.slug}`, locale)}>
-              {t('cta.primary', { provider: provider.name })}
-            </a>
+            {primaryAction}
             <Link className="btn btn-secondary btn-lg" href="/docs">{t('cta.secondary')}</Link>
           </div>
         </div>

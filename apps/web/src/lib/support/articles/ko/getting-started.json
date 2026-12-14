@@ -50,7 +50,7 @@
       "keywords": "메일함 연결 이메일 서비스 선택 연결 방법 앱 비밀번호 메일함 개수 제한",
       "steps": [
         "Outlook.com 또는 Microsoft 365: Outlook을 선택하고 Microsoft로 로그인하세요.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex, Fastmail: 해당 카드를 선택하고 앱 비밀번호를 붙여 넣으세요.",
+        "Gmail, iCloud, Yahoo, Zoho, Yandex, Fastmail: 해당 카드를 선택하고 앱 비밀번호를 붙여 넣으세요. Fastmail 카드에서는 Fastmail로 로그인을 선택할 수도 있습니다.",
         "그 밖의 메일함이나 자체 도메인: IMAP / SMTP를 선택하세요."
       ],
       "body": [

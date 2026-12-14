@@ -30,7 +30,7 @@ Deux parties : connecter la boîte, puis connecter l'agent. Elles sont séparée
 4. Connectez-vous avec votre compte Microsoft et terminez la MFA si votre compte l'utilise.
 5. Lisez l'écran de consentement et approuvez. Microsoft indique que l'application provient d'un éditeur vérifié, et demande l'autorisation de lire et d'écrire vos e-mails, d'envoyer des e-mails en votre nom et de garder l'accès jusqu'à ce que vous déconnectiez.
 
-MCPEmails stocke le jeton OAuth obtenu, chiffré, et rien d'autre de votre boîte. Vous ne saisissez jamais votre mot de passe Microsoft dans MCPEmails, et il n'y a pas de mot de passe d'application à générer. C'est la principale différence avec les fournisseurs IMAP : [iCloud, Fastmail et les boîtes IMAP génériques](/blog/connect-icloud-fastmail-imap-to-claude) utilisent à la place un mot de passe spécifique à l'application.
+MCPEmails stocke le jeton OAuth obtenu, chiffré, et rien d'autre de votre boîte. Vous ne saisissez jamais votre mot de passe Microsoft dans MCPEmails, et il n'y a pas de mot de passe d'application à générer. C'est la principale différence avec les fournisseurs IMAP : [iCloud, Fastmail et les boîtes IMAP génériques](/blog/connect-icloud-fastmail-imap-to-claude) utilisent à la place un mot de passe spécifique à l'application (Fastmail propose aussi sa propre connexion).
 
 ### Si votre organisation doit d'abord approuver l'application
 

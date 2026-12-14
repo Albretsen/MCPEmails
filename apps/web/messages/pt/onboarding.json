@@ -111,7 +111,8 @@
         "username": "Nome de login, se não for seu endereço de e-mail",
         "advanced": "Avançado",
         "noteTOnline": "O T-Online aceita aqui só a Passwort für E-Mail-Programme, não a senha do Telekom Login. Defina-a no E-Mail Center em Einstellungen, depois Passwörter.",
-        "noteYahooJapan": "O Yahoo! JAPAN não tem senhas de app. Nas configurações de e-mail do Yahoo! JAPAN, permita outros apps de e-mail e ative IMAP e SMTP; depois use a senha do seu Yahoo! JAPAN ID."
+        "noteYahooJapan": "O Yahoo! JAPAN não tem senhas de app. Nas configurações de e-mail do Yahoo! JAPAN, permita outros apps de e-mail e ative IMAP e SMTP; depois use a senha do seu Yahoo! JAPAN ID.",
+        "fastmail": "Nesta configuração, o Fastmail exige uma senha de app com acesso a “Mail, Contacts & Calendars”, mesmo sem verificação em duas etapas."
       },
       "password": {
         "labelApp": "Senha de app",
@@ -125,7 +126,7 @@
         "yahooNotice": "Algumas contas do Yahoo não oferecem mais senha de app. Se a sua não tem a opção Generate app password (gerar senha de app), ela ainda não pode ser conectada."
       },
       "trust": {
-        "appPassword": "Uma senha de app abre apenas seus e-mails. Guardada criptografada em Estocolmo, e você pode revogá-la quando quiser.",
+        "appPassword": "Armazenamos sua senha de app criptografada em Estocolmo. Você pode revogá-la a qualquer momento no seu provedor.",
         "mailboxPassword": "Guardada criptografada em Estocolmo. Desconecte quando quiser."
       },
       "connect": "Conectar",
@@ -216,7 +217,7 @@
       },
       "key": {
         "creating": "Criando uma chave de API para o {client}",
-        "ready": "Criamos uma chave de API para o {client} com acesso Padrão (ler, rascunhos, enviar). Copie agora: ela é mostrada uma única vez.",
+        "ready": "Criamos uma chave de API para o {client} com acesso Padrão (ler, pesquisar e enviar e-mails, gerenciar rascunhos e buscar contatos). Copie agora: ela é mostrada uma única vez.",
         "failed": "Não foi possível criar uma chave de API. Crie uma no painel, em Chaves de API.",
         "limit": "Este plano não tem espaço para outra chave de API. Remova uma no painel e recarregue esta página.",
         "retry": "Tentar de novo",

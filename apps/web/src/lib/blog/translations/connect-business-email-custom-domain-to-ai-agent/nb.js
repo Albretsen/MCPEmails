@@ -52,7 +52,7 @@ Verten din avhenger av to ting Zoho aldri viser samtidig: hvilket av de seks reg
 
 ### Fastmail og Migadu
 
-Fastmail bruker et **apppassord** med Mail-tilgang (IMAP/SMTP), fra Settings → Privacy & Security: \`imap.fastmail.com\` på 993 og \`smtp.fastmail.com\` på 465. En guide som ber deg logge inn på Fastmail med OAuth er utdatert.
+Fastmail kobles til med **Logg inn med Fastmail**, eller med et **apppassord** med Mail-tilgang (IMAP/SMTP), fra Settings → Privacy & Security: \`imap.fastmail.com\` på 993 og \`smtp.fastmail.com\` på 465.
 
 Migadu bruker **postkassepassordet**, ikke passordet til Migadu-kontoen din, som styrer domener og fakturering og ikke autentiserer e-post i det hele tatt. Et alias har ikke noe passord, så hvis adressen du vil bruke er et alias, legg til en **identitet** på postkassen og gi den sitt eget. Vertene er \`imap.migadu.com\` og \`smtp.migadu.com\`. [Guiden for iCloud og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) har stegene for apppassord.
 
@@ -115,6 +115,8 @@ Nei. Innholdet i meldingene hentes live fra leverandøren din ved hver forespør
 
 **Er én postkasse nok på gratisplanen?**
 Free kobler til én postkasse. Personal legger til noen få for én person, og Pro flere igjen for den som driver en virksomhet. Gjeldende antall postkasser og priser står på [prissiden](/pricing).
+
+Håndterer du e-post for flere kunder? [Opprett ett arbeidsområde per kunde](/blog/ai-email-for-agencies-and-client-work).
 
 ## Neste steg
 

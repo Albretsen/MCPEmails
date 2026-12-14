@@ -1,3 +1,4 @@
+import { guideLinks } from './[provider]/guides.mjs';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { requireLocale } from '@/i18n/require-locale';
@@ -53,7 +54,7 @@ export default async function Page({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <InvoiceCollection c={c} locale={locale} />
+      <InvoiceCollection c={c} locale={locale} guides={guideLinks(locale)} />
     </>
   );
 }

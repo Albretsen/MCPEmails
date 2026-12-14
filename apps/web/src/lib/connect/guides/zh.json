@@ -3,6 +3,7 @@
   "claude": "如何将 Claude 连接到你的邮箱",
   "imap": "Claude IMAP 连接器指南",
   "moreIntro": "更多指南：",
+  "sharedInbox": "在 ChatGPT 或 Claude 中共享收件箱",
   "personal": "个人账户设置步骤",
   "connectors": "Claude 自定义连接器详解",
   "schedule": "在聊天中定时发送邮件",
