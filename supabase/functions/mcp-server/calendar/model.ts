@@ -45,6 +45,7 @@ export type Entry = {
   version?: string;
   invitation?: boolean;
   response?: string;
+  schedule_status?: string;
   all_day?: boolean;
 };
 export type Provider = {

@@ -170,3 +170,36 @@ Deno.test("Graph follows same-origin pages and sends conditional meeting actions
     globalThis.fetch = original;
   }
 });
+
+Deno.test("A stored DAV RSVP can still report a scheduling failure", async () => {
+  const original = globalThis.fetch;
+  let saved = false;
+  const doc = davBody("organizer@example.com", "create", input);
+  const id = "/calendar/invite.ics";
+  const provider = dav("cdav.migadu.com", "guest@example.com", "fixture");
+  try {
+    globalThis.fetch = async (_url, init) => {
+      if (init?.method === "PUT") {
+        saved = true;
+        return new Response(null, { status: 204 });
+      }
+      return new Response(
+        saved
+          ? doc.replace("ORGANIZER:", "ORGANIZER;SCHEDULE-STATUS=5.0:")
+          : doc,
+        { headers: { etag: '"test"' } },
+      );
+    };
+    const before = await provider.get("/calendar/", id);
+    const result = await provider.write("/calendar/", "rsvp", {
+      calendar_id: "account",
+      event_id: id,
+      response: "accept",
+    }, before) as { notification: string; schedule_status: string };
+    assert(saved);
+    assertEquals(result.notification, "failed");
+    assertEquals(result.schedule_status, "5.0");
+  } finally {
+    globalThis.fetch = original;
+  }
+});

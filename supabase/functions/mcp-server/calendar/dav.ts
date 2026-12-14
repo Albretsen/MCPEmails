@@ -65,7 +65,12 @@ export function parseDav(
       guests.find((p) => mail(p.getFirstValue()) === user.toLowerCase())
         ?.getParameter("partstat") ?? "",
     );
+    const status = String(
+      event.getFirstProperty("organizer")?.getParameter("schedule-status") ??
+        "",
+    );
     return {
+      schedule_status: /^\d\.\d{1,3}$/.test(status) ? status : undefined,
       event_id: id,
       uid: prop("uid"),
       occurrence_id: recurrence
@@ -486,7 +491,30 @@ export function dav(
           "Content-Type": "text/calendar; charset=utf-8",
         }, davBody(email, action, a, current?.doc, prior));
       }
-      return { event_id: id, occurrence_id: a.occurrence_id };
+      const result = { event_id: id, occurrence_id: a.occurrence_id };
+      if (action === "rsvp") {
+        // A successful PUT acknowledges storage only. The organizer's
+        // SCHEDULE-STATUS can independently report a scheduling failure.
+        let status: string | undefined;
+        try {
+          const saved = await load(cal, id);
+          status = saved.entries.find((e) =>
+            e.occurrence_id === a.occurrence_id
+          )?.schedule_status;
+        } catch {
+          // The mutation succeeded. Never suggest retrying an uncertain reply.
+        }
+        const failed = status && /^[3-9]\./.test(status);
+        return {
+          ...result,
+          schedule_status: status,
+          notification: failed ? "failed" : "unconfirmed",
+          message: failed
+            ? "Response saved, but the server reported a scheduling failure. Check the invitation before taking further action."
+            : "Response saved. Delivery to the organizer is unconfirmed.",
+        };
+      }
+      return result;
     },
   };
 }
