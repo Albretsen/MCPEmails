@@ -161,3 +161,107 @@ test('incorrect tool, invalid ticket, repeated and stale challenges never cause 
   assert.match(container.textContent, /Approval denied/);
   assert.equal(requests.length, 5);
 });
+
+test('draft creation needs local approval and shows the same exact draft for Google approval', async t => {
+  const { container, click, requests } = await dashboard(t, [
+    challenge('create_draft'), { ok: true, code: 'created', count: 1 },
+  ]);
+  await click('Review draft');
+  assert.equal(requests.length, 0);
+  const details = () => [...container.querySelectorAll('dd')].map(dd => dd.textContent);
+  const draft = ['No recipients', GMAIL_AGENT_SUBJECT, GMAIL_AGENT_BODY];
+  assert.deepEqual(details(), draft);
+  await click('Approve and save once');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].headers['x-gmail-agent-action'], 'create');
+  assert.equal(requests[0].headers['x-gmail-agent-ticket'], undefined);
+  assert.match(container.textContent, /Google Gmail · create_draft/);
+  assert.deepEqual(details(), draft);
+  await click('Only this time');
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[1], { ...requests[0], headers: {
+    ...requests[0].headers, 'x-gmail-agent-ticket': challenge().ticket, 'x-gmail-agent-choice': 'ALLOW_ONCE',
+  } });
+  assert.match(container.textContent, /One draft saved/);
+});
+
+test('cancel, denial, mismatched or repeated draft forms always stop and require fresh review', async t => {
+  const draft = challenge('create_draft');
+  const { container, click, requests } = await dashboard(t, [
+    draft, draft, { code: 'denied' }, challenge('list_drafts'), draft, draft,
+    { code: 'rate_limited' }, { code: 'rate_limited' },
+  ]);
+  async function start() {
+    await click('Review draft');
+    await click('Approve and save once');
+  }
+  await start();
+  await click('Cancel locally');
+  assert.equal(requests.length, 1);
+  await start();
+  await click('Decline this check');
+  assert.equal(requests[2].headers['x-gmail-agent-choice'], 'DENY_ONCE');
+  assert.match(container.textContent, /Access denied/);
+  await start();
+  assert.match(container.textContent, /Approval denied/);
+  await start();
+  await click('Only this time');
+  assert.equal(requests.length, 6);
+  assert.match(container.textContent, /Approval denied/);
+  assert.doesNotMatch(container.textContent, /Only this time|Approve and save once/);
+  await start();
+  assert.match(container.textContent, /six minutes/);
+  await click('Check draft');
+  assert.match(container.textContent, /one minute/);
+});
+
+function link(t, query) {
+  window.sessionStorage.clear();
+  window.history.replaceState(null, '', '/dashboard/gmail-agent' + query);
+  t.after(() => {
+    window.sessionStorage.clear();
+    window.history.replaceState(null, '', '/dashboard/gmail-agent');
+  });
+}
+
+test('a task survives a same-tab consent return as a hint only, then clears on disconnect', async t => {
+  link(t, '?task=create');
+  const before = await dashboard(t, [], false);
+  assert.match(before.container.textContent, /only highlights a button/);
+  assert.match(before.container.textContent, /does not connect a full mailbox/);
+  assert.equal(before.requests.length, 0);
+  assert.equal(window.location.search, '');
+  assert.equal(window.sessionStorage.length, 1);
+  const saved = JSON.parse(window.sessionStorage.getItem(window.sessionStorage.key(0)));
+  assert.deepEqual(Object.keys(saved).sort(), ['expiresAt', 'task']);
+  assert.equal(saved.task, 'create');
+  assert.ok(saved.expiresAt <= Date.now() + 900_000);
+  const after = await dashboard(t, [{ ok: true }]);
+  assert.equal(after.container.querySelector('[aria-describedby="task-hint"]').textContent, 'Review draft');
+  assert.doesNotMatch(after.container.textContent, /Approve and save once/);
+  assert.equal(after.requests.length, 0);
+  await after.click('End session');
+  assert.equal(window.sessionStorage.length, 0);
+  assert.equal(after.container.querySelector('aside'), null);
+});
+
+for (const [task, label] of [['threads', 'Check threads'], ['labels', 'Count labels'], ['search', 'Check draft']]) {
+  test(task + ' link selects only the corresponding read button without calling Gmail', async t => {
+    link(t, '?task=' + task);
+    const { container, requests } = await dashboard(t, []);
+    assert.equal(requests.length, 0);
+    assert.deepEqual([...container.querySelectorAll('[aria-describedby="task-hint"]')].map(b => b.textContent), [label]);
+  });
+}
+
+test('unknown, ambiguous and expired task hints do not select or run anything', async t => {
+  link(t, '?task=__proto__');
+  for (const query of ['?task=__proto__', '?task=create&task=labels', '?task=disconnect', '']) {
+    window.history.replaceState(null, '', '/dashboard/gmail-agent' + query);
+    window.sessionStorage.setItem('gmail-agent-task', JSON.stringify({ task: 'create', expiresAt: Date.now() - 1 }));
+    const { container, requests } = await dashboard(t, []);
+    assert.equal(container.querySelector('aside'), null);
+    assert.equal(requests.length, 0);
+    assert.equal(window.sessionStorage.length, 0);
+  }
+});

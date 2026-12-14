@@ -42,6 +42,7 @@ function fixture(
   const requests: Record<string, unknown>[] = [];
   const options: GmailAgentOperationOptions = {
     operation: 'create', approved: true, context, location: 'europe-west4', template: 'test',
+    async beforeWrite() { return true; },
     async getWorkloadToken() { return 'fake-workload'; },
     async authorize(identity, call) {
       assert.deepEqual(identity, context);
@@ -326,7 +327,7 @@ test('a resumed read sends the identical plan and exact state with one decision,
   }
 });
 
-test('disabled forms, nested approval, and both steps of creation cannot prompt or retry', async () => {
+test('disabled forms, nested approval, and draft preflight cannot prompt or retry', async () => {
   const resume = { requestState, choice: 'ALLOW_ONCE' };
   for (const operation of ['labels', 'create'] as const) {
     for (const elicitation of [undefined, operation === 'create' ? {} : { resume }]) {
@@ -335,14 +336,14 @@ test('disabled forms, nested approval, and both steps of creation cannot prompt 
       assert.equal(requests.length, 1);
     }
   }
-  const { options, requests } = fixture((id, name) => name === 'list_drafts' ? done(id, {}) : respond(challenge)(id));
-  assert.deepEqual(await runGmailAgentOperation({ ...options, elicitation: {} }), { ok: false, code: 'approval_required' });
+  const { options, requests } = fixture((id, name) => name === 'list_drafts' ? done(id, {}) : respond(challenge)(id), undefined, true);
+  assert.deepEqual(await runGmailAgentOperation({ ...options, elicitation: { resume } }), { ok: false, code: 'approval_required' });
   assert.equal(requests.length, 2);
 });
 
-test('invalid continuations and attempts to resume creation are refused before screening', async () => {
+test('invalid continuations are refused before screening', async () => {
   for (const [operation, choice, state] of [
-    ['create', 'ALLOW_ONCE', requestState], ['threads', 'ALLOW_ALWAYS', requestState],
+    ['create', 'ALLOW_ANY', requestState], ['threads', 'ALLOW_ALWAYS', requestState],
     ['search', 'ALLOW_ONCE', ''], ['labels', 'DENY_ONCE', 'x'.repeat(16385)],
   ] as const) {
     const { options, events } = fixture();
@@ -378,4 +379,96 @@ test('malformed challenges and blocked confirmation text are never exposed', asy
   const { options } = fixture(respond(challenge), n => Response.json(n === 3 ? {} : { sanitizationResult: pass }), true);
   assert.deepEqual(await runGmailAgentOperation({ ...options, operation: 'search', elicitation: {} }),
     { ok: false, code: 'screening_failed' });
+});
+
+const accepted = { resume: { requestState, choice: 'ALLOW_ONCE' } };
+const capabilities = 'io.modelcontextprotocol/clientCapabilities';
+
+test('only create_draft can prompt in a create plan and an approval repeats the fresh preflight', async () => {
+  const initial = fixture((id, name) => name === 'list_drafts' ? done(id, {}) : respond(challenge)(id), undefined, true);
+  const resumed = fixture(undefined, undefined, true);
+  for (const attempt of [initial, resumed]) {
+    const result = await runGmailAgentOperation({
+      ...attempt.options, elicitation: attempt === initial ? {} : accepted,
+      async beforeWrite() { attempt.events.push('lock'); return true; },
+    });
+    if (attempt === initial) {
+      assert(result.code === 'input_required');
+      assert.equal(result.requestState, requestState);
+      assert.equal(result.form.tool, 'create_draft');
+      assert.equal(attempt.scans[5], JSON.stringify({ message: params.message, title: field.title, choices: result.form.choices }));
+    } else {
+      assert.deepEqual(result, { ok: true, code: 'created', count: 1 });
+    }
+    assert.deepEqual(attempt.events, [
+      'auth:list_drafts', 'in', 'in', 'list_drafts', 'out',
+      'auth:create_draft', 'in', 'in', 'lock', 'create_draft', 'out',
+    ]);
+    assert.equal(JSON.stringify(attempt.tools), readPlanKey('create'));
+    assert(!attempt.scans.join('').includes('private'));
+    const [check, create] = attempt.requests;
+    assert.deepEqual((check._meta as Record<string, unknown>)[capabilities], {});
+    assert.deepEqual((create._meta as Record<string, unknown>)[capabilities], { elicitation: { form: {} } });
+    assert(!('requestState' in check || 'inputResponses' in check));
+  }
+  assert.deepEqual(resumed.requests, [initial.requests[0], {
+    ...initial.requests[1], requestState, inputResponses: {
+      approval_choice: { action: 'accept', content: { approval_choice: 'ALLOW_ONCE' } },
+    },
+  }]);
+});
+
+test('a new match, partial result or preflight challenge on approval cannot submit a continuation or lock', async () => {
+  for (const [reply, expected] of [
+    [(id: string) => done(id, { drafts: [{ id: 'private' }] }), { ok: true, code: 'already_exists', count: 1 }],
+    [(id: string) => done(id, { nextPageToken: 'private' }), { ok: false, code: 'invalid_response' }],
+    [respond(challenge), { ok: false, code: 'approval_required' }],
+  ] as const) {
+    const { options, requests } = fixture(reply);
+    let locks = 0;
+    const result = await runGmailAgentOperation({ ...options, elicitation: accepted, beforeWrite: async () => { locks++; return true; } });
+    assert.deepEqual(result, expected);
+    assert.equal(locks, 0);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].name, 'list_drafts');
+    assert(!('requestState' in requests[0] || 'inputResponses' in requests[0]));
+  }
+});
+
+test('declining create submits just the bound negative decision, without a draft read or write lock', async () => {
+  const { options, requests, events, scans } = fixture(undefined, undefined, true);
+  const result = await runGmailAgentOperation({
+    ...options, elicitation: { resume: { requestState, choice: 'DENY_ONCE' } },
+    async beforeWrite() { events.push('lock'); return true; },
+  });
+  assert.deepEqual(result, { ok: false, code: 'denied' });
+  assert.deepEqual(events, ['auth:create_draft', 'in', 'in', 'create_draft']);
+  assert.deepEqual(requests[0].arguments, { subject: GMAIL_AGENT_SUBJECT, body: GMAIL_AGENT_BODY });
+  assert.deepEqual(requests[0].inputResponses, { approval_choice: { action: 'accept', content: { approval_choice: 'DENY_ONCE' } } });
+  assert.equal(requests[0].requestState, requestState);
+  assert(!scans.join('').includes('private'));
+});
+
+test('missing, refused and failing locks prevent initial and resumed draft creation', async () => {
+  for (const elicitation of [{}, accepted]) {
+    for (const beforeWrite of [undefined, async () => false, async () => { throw new Error('private'); }]) {
+      const { options, tools, scans } = fixture();
+      const result = await runGmailAgentOperation({ ...options, elicitation, beforeWrite });
+      assert.deepEqual(result, { ok: false, code: 'rate_limited' });
+      assert.deepEqual(tools.map(tool => tool.name), ['list_drafts']);
+      assert.equal(scans.length, 5);
+    }
+  }
+});
+
+test('expiry while acquiring the write lock stops an approved draft', async t => {
+  let now = 10_000;
+  t.mock.method(Date, 'now', () => now);
+  const { options, tools } = fixture();
+  const result = await runGmailAgentOperation({
+    ...options, elicitation: accepted, authorize: async () => ({ ...grant, expiresAt: 12_000 }),
+    async beforeWrite() { now = 12_000; return true; },
+  });
+  assert.deepEqual(result, { ok: false, code: 'not_authorized' });
+  assert.deepEqual(tools.map(t => t.name), ['list_drafts']);
 });

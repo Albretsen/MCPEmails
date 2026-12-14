@@ -40,7 +40,7 @@ const secrets = /synthetic-|private-|gmail\.modify/;
 function world() {
   return {
     email, session: appSession, claims: userId, confirmed: true,
-    challenge: false, used: new Set<string>(), oidc: 0, failSts: false, staleAfterRead: false, failWrite: false, existing: false,
+    challenge: false, challengeCreate: false, used: new Set<string>(), oidc: 0, failSts: false, staleAfterRead: false, failWrite: false, existing: false,
     rate: 'allow' as 'allow' | 'deny' | 'null' | 'error' | 'race' | 'throw',
     rpc: [] as { name: string; args: unknown }[],
     requests: [] as { url: string; init: RequestInit }[],
@@ -103,11 +103,11 @@ beforeEach(() => {
     }
     if (url !== gmail) throw new Error('unexpected URL');
     const { id, params } = JSON.parse(String(init.body));
-    if (state.challenge && !params.requestState) {
+    if ((state.challenge || (state.challengeCreate && params.name === 'create_draft')) && !params.requestState) {
       return Response.json({ jsonrpc: '2.0', id, result: {
         resultType: 'input_required', requestState: 'private-continuation',
         inputRequests: { approval_choice: { method: 'elicitation/create', params: {
-          mode: 'form', message: 'Check **labels**',
+          mode: 'form', message: state.challengeCreate ? 'Save this draft?' : 'Check **labels**',
           requestedSchema: { type: 'object', required: ['approval_choice'], properties: {
             approval_choice: { type: 'string', title: 'Allow?', enum: ['ALLOW_ONCE','DENY_ONCE'], enumNames: ['Allow once','Deny'] },
           } },
@@ -208,7 +208,7 @@ test('shared rate guard denies a simultaneous second create and scopes each cred
   await check(winner, 200, { ok: true, code: 'created', count: 1 });
   await check(loser, 429, { code: 'rate_limited' });
   assert.deepEqual(state.rpc, Array(2).fill({
-    name: 'rate_limit_check', args: { p_key: 'gmail-agent:create:owner', p_max_count: 1, p_window_ms: 120000 },
+    name: 'rate_limit_check', args: { p_key: 'gmail-agent:create:owner', p_max_count: 1, p_window_ms: 360000 },
   }));
   assert.equal(state.oidc, 1);
   assert.equal(state.requests.filter(r => r.url === sts).length, 1);
@@ -349,4 +349,53 @@ test('ticket fails on expiry, session change, grant change or unoffered decision
   assert.equal(readTicket({ ...binding, operator: { ...operator, sessionId: 'different' } }, ticket, 'DENY_ONCE'), null);
   assert.equal(readTicket({ ...binding, session: { ...session, accessToken: 'different' } }, ticket, 'DENY_ONCE'), null);
   assert.equal(readTicket(binding, issue({ ...binding, session: { ...session, expiresAt: 1 } }), 'DENY_ONCE'), null);
+});
+
+async function requestWriteForm() {
+  state.challengeCreate = true;
+  const response = await POST(post('create'));
+  const body = await response.text();
+  assert.doesNotMatch(body, secrets);
+  const { code, form, ticket } = JSON.parse(body);
+  assert.equal(code, 'input_required');
+  assert.equal(form.tool, 'create_draft');
+  assert.match(ticket, /^[\w-]+$/);
+  return { 'x-gmail-agent-ticket': ticket, 'x-gmail-agent-choice': 'ALLOW_ONCE' };
+}
+
+function gmailCalls() {
+  return state.requests.filter(r => r.url === gmail).map(r => JSON.parse(String(r.init.body)).params);
+}
+
+test('a single write reservation covers challenge, fresh duplicate check and one explicit continuation', async () => {
+  const headers = await requestWriteForm();
+  await check(await POST(post('search', headers)), 400, { code: 'invalid' });
+  const results = await Promise.all([POST(post('create', headers)), POST(post('create', headers))]);
+  const [winner, loser] = results.sort((a, b) => a.status - b.status);
+  await check(winner, 200, { ok: true, code: 'created', count: 1 });
+  await check(loser, 409, { code: 'invalid' });
+  const calls = gmailCalls();
+  assert.deepEqual(calls.map(c => c.name), ['list_drafts', 'create_draft', 'list_drafts', 'create_draft']);
+  assert.equal(calls[2].requestState, undefined);
+  assert.deepEqual(calls[3].arguments, calls[1].arguments);
+  assert.equal(calls[3].requestState, 'private-continuation');
+  assert.equal(calls[3].inputResponses.approval_choice.content.approval_choice, 'ALLOW_ONCE');
+  assert.equal(state.rpc.filter(r => JSON.stringify(r.args).includes('gmail-agent:create:owner')).length, 1);
+  assert.doesNotMatch(JSON.stringify(state.rpc), secrets);
+});
+
+test('a draft appearing during review prevents continuation even after approval', async () => {
+  const headers = await requestWriteForm();
+  state.existing = true;
+  await check(await POST(post('create', headers)), 200, { ok: true, code: 'already_exists', count: 1 });
+  assert.deepEqual(gmailCalls().map(c => c.name), ['list_drafts', 'create_draft', 'list_drafts']);
+  await check(await POST(post('create', headers)), 409, { code: 'invalid' });
+});
+
+test('denial consumes the draft decision and cannot be switched to approval', async () => {
+  const headers = await requestWriteForm();
+  await check(await POST(post('create', { ...headers, 'x-gmail-agent-choice': 'DENY_ONCE' })),
+    200, { ok: false, code: 'denied' });
+  await check(await POST(post('create', headers)), 409, { code: 'invalid' });
+  assert.equal(gmailCalls().at(-1).inputResponses.approval_choice.content.approval_choice, 'DENY_ONCE');
 });

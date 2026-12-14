@@ -25,3 +25,8 @@
 .choices{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 .choices button{white-space:pre-wrap;max-width:100%}
 .choices button:disabled{cursor:not-allowed}
+.steps{list-style:decimal;padding-inline-start:1.4em;margin-block:14px}
+.steps li::marker{font-weight:700;color:#075f54}
+.hint{padding:16px 20px;border-radius:12px;background:#fef0d0;color:#614208;margin-block:16px}
+.hint p{color:inherit;margin-block:6px}
+.shell button[aria-describedby="task-hint"]{box-shadow:0 0 0 4px #f6c357}

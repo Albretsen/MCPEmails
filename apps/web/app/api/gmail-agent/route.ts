@@ -52,16 +52,20 @@ export async function POST(request: NextRequest) {
     const binding = { operator, session, plan: readPlanKey(action) };
     const ticket = request.headers.get('x-gmail-agent-ticket');
     const choice = request.headers.get('x-gmail-agent-choice');
-    const decision = ticket && choice && action !== 'create' ? readTicket(binding, ticket, choice) : null;
+    const decision = ticket && choice ? readTicket(binding, ticket, choice) : null;
     if ((ticket !== null || choice !== null) && !decision) return json({ code: 'invalid' }, 400);
-    // Atomic across Vercel instances. Never fail open or retry an uncertain write.
-    // The cooldown outlasts this function, even across logouts and new grants.
-    const { data, error } = await createServiceRoleClient().rpc('rate_limit_check', {
-      p_key: 'gmail-agent:' + action + ':' + operator.userId,
-      p_max_count: action === 'create' ? 1 : 10,
-      p_window_ms: action === 'create' ? 120000 : 60000,
-    });
-    if (error || data !== true) return json({ code: 'rate_limited' }, 429);
+    // One atomic reservation spans the initial call (90s), a Google form
+    // (120s), its single permitted continuation (90s), and 60s of margin.
+    // A sealed decision can only originate inside that reservation. It
+    // consumes its own single-use key below, even on denial or failure.
+    if (!decision || action !== 'create') {
+      const { data, error } = await createServiceRoleClient().rpc('rate_limit_check', {
+        p_key: 'gmail-agent:' + action + ':' + operator.userId,
+        p_max_count: action === 'create' ? 1 : 10,
+        p_window_ms: action === 'create' ? 360000 : 60000,
+      });
+      if (error || data !== true) return json({ code: 'rate_limited' }, 429);
+    }
     if (decision) {
       // Consume before contacting Google, even on denial or network failure.
       const used = await createServiceRoleClient().rpc('rate_limit_check', {
@@ -72,20 +76,25 @@ export async function POST(request: NextRequest) {
     // This temporary grant belongs only to the operator. It is never linked
     // to a shared workspace, stored inbox, or the normal mailbox router.
     const context = { workspaceId: 'staging-owner', userId: operator.userId, inboxId: 'temporary-owner' };
+    async function stillAuthorized() {
+      const current = await getGmailAgentOperator(request);
+      return !!current && !!operator && !!session && current.userId === operator.userId &&
+        current.sessionId === operator.sessionId && current.email === operator.email &&
+        validGmailAgentPost(request, session) && session.expiresAt > Date.now();
+    }
     const result = await runGmailAgentOperation({
-      elicitation: action === 'create' ? undefined : { resume: decision?.resume },
+      elicitation: { resume: decision?.resume },
       operation: action, approved: true, context,
-      authorize: async () => {
-        const current = await getGmailAgentOperator(request);
-        if (!current || current.userId !== operator.userId || current.sessionId !== operator.sessionId ||
-            current.email !== operator.email || !validGmailAgentPost(request, session)) return null;
-        return { ...context, agentic: true, scope: session.scope, expiresAt: session.expiresAt, accessToken: session.accessToken };
-      },
+      beforeWrite: async () => action === 'create' && await stillAuthorized() &&
+        (!decision || !!readTicket(binding, ticket!, choice!)),
+      authorize: async () => await stillAuthorized() ? {
+        ...context, agentic: true, scope: session.scope, expiresAt: session.expiresAt, accessToken: session.accessToken,
+      } : null,
       location: 'europe-west4', template: 'mcpemails-staging-gmail',
       getWorkloadToken: workloadForRequest(),
     });
     if (result.code === 'input_required') {
-      if (decision || action === 'create') return json({ code: 'approval_required' }, 403);
+      if (decision || (action === 'create' && result.form.tool !== 'create_draft')) return json({ code: 'approval_required' }, 403);
       const sealed = issueTicket(binding, result.requestState, result.form.choices.map(c => c.value));
       if (!sealed) return json({ code: 'approval_required' }, 403);
       return json({ ok: false, code: result.code, form: result.form, ticket: sealed });

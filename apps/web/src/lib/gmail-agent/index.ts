@@ -54,6 +54,9 @@ export type GmailAgentOperation = keyof typeof GMAIL_AGENT_PROMPTS;
 export type GmailAgentOperationOptions = Readonly<{
   operation: GmailAgentOperation;
   approved: boolean;
+  // Required for any request capable of creating a draft. The route owns
+  // the cross-instance lock, distinct from the single-use approval ticket.
+  beforeWrite?: () => Promise<boolean>;
   elicitation?: { resume?: { requestState: string; choice: string } };
   context: GmailMcpContext;
   // The route owns the session, identity, CSRF, explicit consent and a
@@ -234,7 +237,7 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
   try {
     const { operation, approved, context, authorize, fetch: send = fetch } = options;
     if (!isStaging() || approved !== true || typeof operation !== 'string' || !Object.prototype.hasOwnProperty.call(PLANS, operation)) return { ok: false, code };
-    const forms = operation !== 'create' && PLANS[operation].length === 1 && object(options.elicitation);
+    const forms = object(options.elicitation);
     const resume = options.elicitation?.resume;
     const continuation = forms ? resumeParams(resume) : null;
     if (resume !== undefined && !continuation) return { ok: false, code };
@@ -245,6 +248,12 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
     const prompt = GMAIL_AGENT_PROMPTS[operation];
     let checkedToken: string | undefined;
     for (const call of PLANS[operation]) {
+      // An approval always belongs to the final tool. A fresh preflight
+      // must succeed on every create attempt, including after an approval.
+      // A refusal submits only Google's bound DENY_ONCE, without reading.
+      const preflight = operation === 'create' && call === CHECK;
+      if (preflight && denied) continue;
+      const allowForms = forms && !preflight;
       code = 'not_authorized';
       const grant = await authorize(identity, call);
       if (!grant || grant.workspaceId !== workspaceId || grant.userId !== userId || grant.inboxId !== inboxId ||
@@ -254,15 +263,19 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
       if (expiresAt !== undefined && (!Number.isSafeInteger(expiresAt) || Date.now() >= expiresAt)) {
         return { ok: false, code };
       }
-      if (call === CREATE && (operation !== 'create' || token !== checkedToken)) return { ok: false, code };
+      if (call === CREATE && (operation !== 'create' || (!denied && token !== checkedToken))) return { ok: false, code };
       code = 'screening_failed';
       if (!await screen(options, prompt, false, token) ||
         !await screen(options, JSON.stringify(call), false, token)) return { ok: false, code };
 
-      // Prompt and argument screening can outlast a short-lived grant.
+      if (call === CREATE && !denied) {
+        code = 'rate_limited';
+        if (await options.beforeWrite?.() !== true) return { ok: false, code };
+      }
+      // Screening and lock acquisition can outlast a short-lived grant.
       if (expiresAt !== undefined && Date.now() >= expiresAt) return { ok: false, code: 'not_authorized' };
       const id = crypto.randomUUID();
-      code = call === CREATE ? 'write_unconfirmed' : 'upstream_error';
+      code = call === CREATE && !denied ? 'write_unconfirmed' : 'upstream_error';
       const res = await send(ENDPOINT, {
         method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store',
         signal: AbortSignal.timeout(15_000),
@@ -275,11 +288,11 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
           jsonrpc: '2.0', id, method: 'tools/call',
           params: {
             ...call,
-            ...continuation,
+            ...(allowForms ? continuation : null),
             _meta: {
               'io.modelcontextprotocol/protocolVersion': VERSION,
               'io.modelcontextprotocol/clientInfo': { name: 'MCPEmails', version: '1.0.0' },
-              'io.modelcontextprotocol/clientCapabilities': forms ? { elicitation: { form: {} } } : {},
+              'io.modelcontextprotocol/clientCapabilities': allowForms ? { elicitation: { form: {} } } : {},
             },
           },
         }),
@@ -295,7 +308,7 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
         return { ok: false, code };
       }
       if (call !== CREATE) code = 'invalid_response';
-      const result = normalize(await readRpc(res), id, call, operation, forms && !continuation);
+      const result = normalize(await readRpc(res), id, call, operation, allowForms && !continuation);
       if (result.code === 'input_required') {
         code = 'screening_failed';
         const { message, title, choices } = result.form;

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { GMAIL_AGENT_BODY, GMAIL_AGENT_MARKER, GMAIL_AGENT_PROMPTS, GMAIL_AGENT_SUBJECT } from '@/lib/gmail-agent/constants';
-import Approval, { parseChallenge, type Challenge, type Decision } from './Approval';
+import { GMAIL_AGENT_MARKER, GMAIL_AGENT_PROMPTS } from '@/lib/gmail-agent/constants';
+import Approval, { DraftDetails, parseChallenge, type Challenge, type Decision } from './Approval';
+import { requestedTask, forgetTask, tasks, type Highlight } from './task';
 import styles from './review.module.css';
 
 type Session = { email: string; csrf?: string; expiresAt?: number };
@@ -16,7 +17,7 @@ const messages: Record<string, string> = {
   expired: 'The session expired. Reconnect to continue.',
   not_authorized: 'Google access is unavailable. Reconnect to continue.',
   screening_failed: 'Screening could not confirm this operation was safe. The operation stopped.',
-  rate_limited: 'Please wait two minutes before trying again.',
+  rate_limited: 'Wait one minute before another read check.',
   approval_required: 'Google requested an additional confirmation. This action was blocked.',
   invalid_response: 'Google returned an incomplete result. The check stopped.',
   write_unconfirmed: 'A draft may have been created. Check Gmail before doing anything else.',
@@ -27,6 +28,7 @@ const messages: Record<string, string> = {
 const screening = 'Google Model Armor in the Netherlands screens the fixed prompts, tool inputs and Google approval form text. For mailbox results, it receives only counts or status.';
 
 export default function Review() {
+  const [highlight, setHighlight] = useState<Highlight | null>(null);
   const [session, setSession] = useState<Session | null>();
   const [notice, setNotice] = useState('');
   const [readNotice, setReadNotice] = useState(false);
@@ -40,7 +42,10 @@ export default function Review() {
       try {
         const result = await fetch(api, { cache: 'no-store', signal: controller.signal });
         if (!result.ok) throw Error();
-        setSession(await result.json());
+        const current = await result.json();
+        if (controller.signal.aborted) return;
+        setSession(current);
+        setHighlight(requestedTask());
         if (new URLSearchParams(window.location.search).get('error') === 'consent') {
           setNotice('Consent was cancelled or could not be verified.');
         }
@@ -51,10 +56,22 @@ export default function Review() {
     void load();
     return () => controller.abort();
   }, []);
+  function clearTask() {
+    forgetTask();
+    setHighlight(null);
+  }
+
+  useEffect(() => {
+    if (!highlight) return;
+    const timer = setTimeout(clearTask, Math.max(0, highlight.expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [highlight]);
+
   useEffect(() => {
     if (!session?.expiresAt) return;
     const timer = setTimeout(() => {
       setSession({ email: session.email });
+      clearTask();
       setReview(false);
       setChallenge(null);
       setReadNotice(false);
@@ -73,13 +90,14 @@ export default function Review() {
   }, [challenge]);
 
   async function run(action: Action, choice?: Decision) {
-    if (!session?.csrf || pending.current || (action === 'create' && !review)) return;
+    if (!session?.csrf || pending.current || (action === 'create' && !review && !choice)) return;
     if (challenge && !choice && action !== 'disconnect') return;
     if (choice && (!challenge || challenge.action !== action || Date.now() >= challenge.expiresAt)) {
       setChallenge(null);
       setNotice(messages.invalid);
       return;
     }
+    clearTask();
     const headers: Record<string, string> = {
       'x-gmail-agent-action': action, 'x-gmail-agent-confirm': 'approve-' + action,
       'x-gmail-agent-csrf': session.csrf,
@@ -101,7 +119,7 @@ export default function Review() {
       });
       const data = await result.json();
       if (data.code === 'input_required') {
-        const next = !choice && data.ok === false && (action === 'search' || action === 'threads' || action === 'labels')
+        const next = result.ok && !choice && data.ok === false && action !== 'disconnect'
           && (!session.expiresAt || Date.now() < session.expiresAt) ? parseChallenge(action, data) : null;
         setChallenge(next);
         setNotice(next ? '' : messages.invalid);
@@ -122,7 +140,9 @@ export default function Review() {
       } else {
         if (data.code === 'expired') setSession({ email: session.email });
         if (choice && data.code === 'expired') setNotice('Approval denied. ' + messages.expired);
-        else setNotice(Object.hasOwn(messages, data.code) ? messages[data.code] : messages.unavailable);
+        else if (action === 'create' && data.code === 'rate_limited') {
+          setNotice('Check Gmail for an existing draft. Wait six minutes before another draft attempt.');
+        } else setNotice(Object.hasOwn(messages, data.code) ? messages[data.code] : messages.unavailable);
       }
     } catch {
       setNotice(action === 'create' ? messages.write_unconfirmed : messages.unavailable);
@@ -137,7 +157,20 @@ export default function Review() {
     <h1>Gmail verification</h1>
     {session === undefined ? <p>Checking access…</p> : !session ? <p>This check is unavailable for this account.</p> :
       <>
-        <p>{session.email} · {session.csrf ? 'Temporary access' : 'Disconnected'}</p>
+        <p>Signed in as <strong>{session.email}</strong> · {session.csrf ? 'Temporary Gmail access' : 'Gmail disconnected'}</p>
+        {!challenge && !review && <>
+          <p>This owner-only test runs fixed checks against your Google account. It does not connect a full mailbox or give an assistant access.</p>
+          <ol className={styles.steps}>
+            <li>{session.csrf ? 'Google account connected' : 'Connect your Google account'}</li>
+            <li>Choose a check or review the draft</li>
+            <li>Verify in Gmail and end the session</li>
+          </ol>
+          {highlight && <aside className={styles.hint} id="task-hint">
+            <strong>Requested action · {tasks[highlight.task]}</strong>
+            <p>{GMAIL_AGENT_PROMPTS[highlight.task]}</p>
+            This link only highlights a button. {session.csrf ? 'Choose it yourself to continue.' : 'Connect first, then choose it yourself.'}
+          </aside>}
+        </>}
         {session.csrf && <p>{screening}</p>}
         {session.csrf && challenge ? <Approval challenge={challenge}
           decide={choice => run(challenge.action, choice)}
@@ -147,10 +180,10 @@ export default function Review() {
           <h2>Read-only checks</h2>
           <p>{GMAIL_AGENT_PROMPTS.threads} Gmail returns only thread IDs, which the server counts and discards.</p>
           <code>subject:&quot;{GMAIL_AGENT_MARKER}&quot;</code>
-          <button disabled={!!busy} onClick={() => run('threads')}>Check threads</button>
+          <button aria-describedby={highlight?.task === 'threads' ? 'task-hint' : undefined} disabled={!!busy} onClick={() => run('threads')}>Check threads</button>
           <div className={styles.labels}>
             <p>{GMAIL_AGENT_PROMPTS.labels} The server discards label names and IDs after counting.</p>
-            <button disabled={!!busy} onClick={() => run('labels')}>Count labels</button>
+            <button aria-describedby={highlight?.task === 'labels' ? 'task-hint' : undefined} disabled={!!busy} onClick={() => run('labels')}>Count labels</button>
           </div>
           <p role="status" aria-live="polite">{readNotice && notice}</p>
         </section>}
@@ -167,18 +200,15 @@ export default function Review() {
           </> : <>
             <h2>{review ? 'Review before saving' : 'Recipient-free draft'}</h2>
             <p>{review ? GMAIL_AGENT_PROMPTS.create : GMAIL_AGENT_PROMPTS.search}</p>
-            <dl>
-              <dt>To</dt><dd>No recipients</dd>
-              <dt>Subject</dt><dd>{GMAIL_AGENT_SUBJECT}</dd>
-              <dt>Message</dt><dd>{GMAIL_AGENT_BODY}</dd>
-            </dl>
+            {review && <p>Google may ask you to confirm again. New draft attempts have a six-minute cooldown.</p>}
+            <DraftDetails />
             <div className={styles.actions}>
               {review ? <>
                 <button disabled={!!busy} onClick={() => run('create')}>Approve and save once</button>
                 <button disabled={!!busy} onClick={() => { setReview(false); setNotice('Denied. No draft was requested.'); }}>Deny</button>
               </> : <>
-                <button disabled={!!busy} onClick={() => run('search')}>Check draft</button>
-                <button disabled={!!busy} onClick={() => { setReview(true); setReadNotice(false); setNotice(''); }}>Review draft</button>
+                <button aria-describedby={highlight?.task === 'search' ? 'task-hint' : undefined} disabled={!!busy} onClick={() => run('search')}>Check draft</button>
+                <button aria-describedby={highlight?.task === 'create' ? 'task-hint' : undefined} disabled={!!busy} onClick={() => { clearTask(); setReview(true); setReadNotice(false); setNotice(''); }}>Review draft</button>
               </>}
             </div>
           </>}

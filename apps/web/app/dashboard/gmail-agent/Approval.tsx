@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { GMAIL_AGENT_PROMPTS } from '@/lib/gmail-agent/constants';
+import { GMAIL_AGENT_SUBJECT, GMAIL_AGENT_BODY, GMAIL_AGENT_PROMPTS } from '@/lib/gmail-agent/constants';
 import styles from './review.module.css';
 
-const tools = { threads: 'search_threads', labels: 'list_labels', search: 'list_drafts' } as const;
-type ReadAction = keyof typeof tools;
+const tools = { threads: 'search_threads', labels: 'list_labels', search: 'list_drafts', create: 'create_draft' } as const;
+type Operation = keyof typeof tools;
 type Choice = { value: string; label: string };
 export type Decision = 'ALLOW_ONCE' | 'DENY_ONCE';
 export type Challenge = {
-  action: ReadAction;
+  action: Operation;
   ticket: string;
   expiresAt: number;
   form: { tool: string; title: string; message: string; choices: Choice[] };
@@ -17,15 +17,16 @@ function once(value: string): value is Decision {
   return value === 'ALLOW_ONCE' || value === 'DENY_ONCE';
 }
 
-export function parseChallenge(action: ReadAction, data: Pick<Challenge, 'ticket' | 'form'>): Challenge | null {
+export function parseChallenge(action: Operation, data: Pick<Challenge, 'ticket' | 'form'>): Challenge | null {
   const { ticket, form } = data;
   if (typeof ticket !== 'string' || ticket.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(ticket) ||
       form?.tool !== tools[action] || typeof form.title !== 'string' || !form.title.trim() ||
       typeof form.message !== 'string' || !form.message.trim() ||
-      !Array.isArray(form.choices) || !form.choices.every(choice =>
+      !Array.isArray(form.choices) || form.choices.length > 6 || !form.choices.every(choice =>
         typeof choice?.value === 'string' && choice.value && typeof choice.label === 'string' && choice.label.trim())) return null;
   const values = new Set(form.choices.map(choice => choice.value));
-  if (values.size !== form.choices.length || !values.has('ALLOW_ONCE') || !values.has('DENY_ONCE')) return null;
+  const labels = new Set(form.choices.map(choice => choice.label.trim()));
+  if (labels.size !== form.choices.length || values.size !== form.choices.length || !values.has('ALLOW_ONCE') || !values.has('DENY_ONCE')) return null;
   return { action, ticket, form, expiresAt: Date.now() + 110_000 };
 }
 
@@ -40,6 +41,14 @@ function message(text: string) {
   });
 }
 
+export function DraftDetails() {
+  return <dl>
+    <dt>To</dt><dd>No recipients</dd>
+    <dt>Subject</dt><dd>{GMAIL_AGENT_SUBJECT}</dd>
+    <dt>Message</dt><dd>{GMAIL_AGENT_BODY}</dd>
+  </dl>;
+}
+
 export default function Approval({ challenge, decide, cancel }: {
   challenge: Challenge;
   decide: (choice: Decision) => void;
@@ -52,6 +61,7 @@ export default function Approval({ challenge, decide, cancel }: {
     <strong>Google Gmail · {form.tool}</strong>
     <p>{GMAIL_AGENT_PROMPTS[action]}</p>
     <h2 id="google-confirmation" ref={heading} tabIndex={-1}>{form.title}</h2>
+    {action === 'create' && <DraftDetails />}
     <div className={styles.message}>{message(form.message)}</div>
     <p>Choose once within 110 seconds. Staging disables persistent choices.</p>
     <div className={styles.choices}>
