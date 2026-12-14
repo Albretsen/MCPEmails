@@ -281,7 +281,7 @@ Show example request & response
 email_read
 read:email
 search:email
-Read, list, and search messages in an inbox. Set action: 'list' for recent message summaries (newest first, with folder/unread filtering and pagination), 'read' for the full content of one message_id (text body, optional sanitized HTML and attachments), 'read_batch' to fetch up to 50 message_ids in one call, 'search' for structured, provider-agnostic filters (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), 'attachment' to download a single attachment (by attachment_index or filename), returned in the MCP-native content block for its type (image/audio/embedded resource), up to 25 MB, 'extract' to return readable text from one selected attachment without returning its bytes, or 'original' to download the complete provider-stored MIME message as a portable .eml file, up to 25 MB. Original messages are returned as a saveable resource, never rendered or sanitized as model text. Extraction is transient and supports text, JSON, CSV/TSV, HTML, and best-effort text-layer PDF extraction; it does not perform OCR or execute embedded code. Read-only: never changes anything. The 'search' action is also unlocked on its own by the narrower search:email scope. Long bodies come back in windows: check body_truncated, then pass body_next_offset back as body_offset to continue. On Outlook, a text criterion (from, to, cc, subject, body, text or query) cannot be combined with unread, has_attachment, flagged, since or before: those filters are then not applied, and the result says which.
+Read, list, and search messages in an inbox. Set action: 'list' for recent message summaries (newest first, with folder/unread filtering and pagination), 'read' for the full content of one message_id (text body, optional sanitized HTML and attachments), 'read_batch' to fetch up to 50 message_ids in one call, 'search' for structured, provider-agnostic filters (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), 'attachment' to download a single attachment (by attachment_index or filename), returned in the MCP-native content block for its type (image/audio/embedded resource), up to 25 MB, 'extract' to return readable text from one selected attachment without returning its bytes, or 'original' to download the complete provider-stored MIME message as a portable .eml file, up to 25 MB. Original messages are returned as a saveable resource, never rendered or sanitized as model text. Extraction is transient and supports text, JSON, CSV/TSV, HTML, and best-effort text-layer PDF extraction; it does not perform OCR or execute embedded code. Read-only: never changes anything. The 'search' action is also unlocked on its own by the narrower search:email scope. Long bodies come back in windows: check body_truncated, then pass body_next_offset back as body_offset to continue. On Outlook, a text criterion (from, to, cc, subject, body, text or query) cannot be combined with unread, has_attachment, flagged, since or before: those filters are then not applied, and the result says which. With thread, the server returns the newest messages in chronological order. Check partial for gaps. On IMAP, a changed subject can hide replies.
 Parameter
 Type
 Required
@@ -289,7 +289,7 @@ Description
 action
 enum
 required
-Which operation to perform: "list" (recent message summaries), "read" (full content of one message_id), "read_batch" (several message_ids), "search" (structured filters), "attachment" (download one attachment as base64), "extract" (read one attachment as text, without returning its bytes), or "original" (download one complete provider-stored MIME message as a .eml file). Determines which other arguments apply.
+Which operation to perform: "list" (recent message summaries), "read" (full content of one message_id), "read_batch" (several message_ids), "thread" (conversation from one message_id), "search" (structured filters), "attachment" (download one attachment as base64), "extract" (read one attachment as text, without returning its bytes), or "original" (download one complete provider-stored MIME message as a .eml file). Determines which other arguments apply.
 inbox_id
 string (uuid)
 optional
@@ -301,7 +301,7 @@ Email address of the inbox to use, as a friendly alternative to inbox_id. Option
 message_id
 string
 optional
-Provider message ID to read (actions 'read', 'attachment', or 'original'), from a prior list or search.
+Provider message ID to read (actions 'read', 'thread', 'attachment', or 'original'), from a prior list or search.
 message_ids
 array[string]
 optional
@@ -313,7 +313,7 @@ Folder to list (action 'list'). Default "INBOX". Other values: "SENT", "DRAFTS",
 limit
 integer
 optional
-Max results to return (action 'list' or 'search'). Default 20, max 100.
+Max results to return (action 'list' or 'search'). Default 20, max 100. thread: 1-50 (default 20).
 offset
 integer
 optional
@@ -321,7 +321,7 @@ Zero-based pagination offset (action 'list' or 'search'). Default 0.
 include_html
 boolean
 optional
-Include sanitized HTML body (action 'read'/'read_batch'). Default false.
+Include sanitized HTML body (action 'read'/'read_batch'/'thread'). Default false.
 include_attachments
 boolean
 optional
@@ -341,7 +341,7 @@ As body_offset, for the sanitized HTML body when include_html is true. Default 0
 body_max_chars
 integer
 optional
-Characters of body returned per message. Default 8000 for 'read', 2000 for 'read_batch'. Maximum 50000.
+Characters of body returned per message. Default 8000 for 'read', 2000 for 'read_batch'. Maximum 50000. thread: default 2000 (0 = headers only).
 attachment_index
 integer
 optional

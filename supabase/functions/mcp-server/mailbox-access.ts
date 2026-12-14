@@ -34,6 +34,7 @@ export const READ_LEVEL_OPERATIONS: ReadonlySet<string> = new Set([
   "email_list",
   "email_read",
   "email_read_batch",
+  "email_thread",
   "email_search",
   "email_attachment",
   "email_extract",

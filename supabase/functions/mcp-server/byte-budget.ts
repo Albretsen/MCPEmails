@@ -114,6 +114,7 @@ export const OLD_GUARD_HEAVY_DISPATCHES: ReadonlySet<string> = new Set([
   "email_original",
   "email_attachment",
   "email_read_batch",
+  "email_thread",
   "email_forward",
 ]);
 

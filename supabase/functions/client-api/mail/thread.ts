@@ -148,6 +148,7 @@
 //            Bounds: MAX_FOLDERS folders, `limit` rows.
 // ---------------------------------------------------------------------------
 
+import { FolderTargetError } from "../../mcp-server/folder-errors.ts";
 import type { ImapMessageSummary } from "../../mcp-server/imap-client.ts";
 import { imapMailboxForServerFolder } from "../../mcp-server/imap-folder-target.ts";
 import { messageIdsOf, referencesOfHeaderBlock } from "../../mcp-server/first-party.ts";
@@ -160,6 +161,15 @@ import type { ApiKeyRow, ImapSessionLike, ImapStatusClient, InboxRow, McpSeam } 
 import { reconnectMessage } from "./health.ts";
 import { outlookRoleFolderIds } from "./roles.ts";
 import { baseSubject, threadKeyOf } from "./thread-key.ts";
+
+// Both clients use the same discovery engine. It needs only mailbox reads,
+// never access to a service-role client or dispatch for a different tool.
+type ThreadSource = Pick<McpSeam,
+  "resolveInbox" | "resolveFolderId" | "imapSessionFor" | "withFreshGmailToken" | "withFreshOutlookToken"
+> & {
+  /** MCP reads the bodies immediately, without the web client's folder labels. */
+  forBodyRead?: boolean;
+};
 
 export const DEFAULT_THREAD_LIMIT = 50;
 export const MAX_THREAD_LIMIT = 100;
@@ -263,6 +273,7 @@ export class ThreadMemory {
   }
 
   remember(inboxId: string, limit: number, result: ThreadResult, now: number): void {
+    if (this.max === 0) return; // MCP remembers provider backoff only, never rows.
     // Only an answer that would come out the same if asked again.
     if (result.partial && result.partial_reason !== "limit" && result.partial_reason !== "candidates") return;
     if (this.#answers.size + result.messages.length > this.max) this.#answers.clear();
@@ -391,7 +402,7 @@ async function gmailJson<T>(token: string, path: string): Promise<T> {
   return await resp.json() as T;
 }
 
-async function gmailThread(mcp: McpSeam, inbox: InboxRow, args: ThreadArgs, limit: number): Promise<ThreadResult> {
+async function gmailThread(mcp: ThreadSource, inbox: InboxRow, args: ThreadArgs, limit: number): Promise<ThreadResult> {
   const token = await mcp.withFreshGmailToken(inbox);
   let threadId = args.thread_key?.startsWith("g:") ? args.thread_key.slice(2) : "";
   if (!threadId) {
@@ -469,7 +480,7 @@ async function graphJson<T>(token: string, path: string): Promise<T> {
 }
 
 async function outlookThread(
-  mcp: McpSeam,
+  mcp: ThreadSource,
   inbox: InboxRow,
   args: ThreadArgs,
   limit: number,
@@ -489,16 +500,17 @@ async function outlookThread(
     $filter: `conversationId eq '${conversationId.replace(/'/g, "''")}'`,
     $select:
       "id,conversationId,from,toRecipients,subject,receivedDateTime,bodyPreview,isRead,isDraft,hasAttachments,parentFolderId,internetMessageId,flag",
-    // One more than the cap: whether it comes back says the thread is longer.
-    $top: String(Math.min(limit + 1, MAX_THREAD_LIMIT + 1)),
+    // Graph cannot order a conversation filter. A small caller limit must
+    // apply only after filtering hidden folders and sorting the candidates.
+    $top: String(MAX_THREAD_LIMIT + 1),
   });
-  const page = await graphJson<{ value?: GraphMessage[] }>(token, `/me/messages?${params}`);
+  const page = await graphJson<{ value?: GraphMessage[]; "@odata.nextLink"?: string }>(token, `/me/messages?${params}`);
   const all = (page.value ?? []).filter((msg) => msg.isDraft !== true);
 
   // Folder ids -> the labels list rows carry, and the ids of Trash and Junk.
   const folderIds = [...new Set(all.map((msg) => msg.parentFolderId).filter((id): id is string => !!id))];
   const [labels, hidden] = await Promise.all([
-    folderIds.length > 0
+    !mcp.forBodyRead && folderIds.length > 0
       ? graphFolderLabels(token, folderIds).catch((error) => {
         if (error instanceof Error && error.name === "OutlookNoMailboxError") throw error;
         return new Map<string, string>();
@@ -507,6 +519,11 @@ async function outlookThread(
     outlookRoleFolderIds(mcp, inbox, now, ["trash", "spam", "drafts"]).catch(() => new Set<string>()),
   ]);
 
+  // A failed role lookup (including throttling) cannot safely decide which
+  // messages are eligible for automatic body retrieval. Never guess.
+  if (mcp.forBodyRead && (hidden.size !== 3 || all.some((msg) => !msg.parentFolderId))) {
+    throw new Error("outlook_thread_folder_lookup_failed");
+  }
   const rows: ThreadRow[] = [];
   for (const msg of all) {
     if (msg.parentFolderId && hidden.has(msg.parentFolderId)) continue;
@@ -531,7 +548,12 @@ async function outlookThread(
       thread_key: `o:${conversationId}`,
     });
   }
-  return finish(rows, limit, { thread_key: `o:${conversationId}`, strategy: "outlook_conversation", folders: ["*"] });
+  return finish(rows, limit, {
+    thread_key: `o:${conversationId}`,
+    strategy: "outlook_conversation",
+    folders: ["*"],
+    ...(page["@odata.nextLink"] ? { partial_reason: "candidates" as const } : {}),
+  });
 }
 
 // ── IMAP ────────────────────────────────────────────────────────────────────
@@ -703,7 +725,7 @@ interface Candidate {
 }
 
 async function imapThread(
-  mcp: McpSeam,
+  mcp: ThreadSource,
   inbox: InboxRow,
   args: ThreadArgs,
   limit: number,
@@ -942,6 +964,9 @@ async function imapThread(
           if (!folders.some((f) => sameFolder(f, id))) folders = [...folders, id];
         } catch (error) {
           if (isFatal(error)) throw error;
+          if (mcp.forBodyRead && !(error instanceof FolderTargetError && error.logErrorCode === "folder_not_found")) {
+            reason ??= "folder_error";
+          }
         }
       }
       await searchFolder(session, anchor.folder);
@@ -1110,7 +1135,7 @@ async function imapThread(
 
 /** Must be called inside `firstPartyContext.run` with `threadHeaders` set. */
 export async function mailThread(
-  mcp: McpSeam,
+  mcp: ThreadSource,
   apiKey: ApiKeyRow,
   inboxId: string,
   args: ThreadArgs,

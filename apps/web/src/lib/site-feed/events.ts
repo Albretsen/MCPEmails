@@ -57,6 +57,7 @@ export const TOOL_PHRASES: Readonly<Record<string, Phrase>> = {
   email_search: { text: 'agent searched an inbox', kind: 'inbox.searched' },
   email_read: READ,
   email_read_batch: READ,
+  email_thread: READ,
   email_list: { text: 'agent opened an inbox', kind: 'inbox.opened' },
   email_move: SORTED,
   email_move_batch: SORTED,

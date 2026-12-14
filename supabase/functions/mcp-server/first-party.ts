@@ -38,9 +38,8 @@
 //                    advertises X-GM-EXT-1) the same FETCH also asks for
 //                    X-GM-THRID and X-GM-MSGID, and rows carry `gm_thread_id`.
 //
-// All of it rides one AsyncLocalStorage. NOTHING in the MCP server ever opens
-// this store: `handleRequest` does not call `firstPartyContext.run`, so for
-// every MCP request `getStore()` is undefined and each hook below is inert.
+// MCP never opens firstPartyContext. The conversation reader enables only
+// the threading headers during discovery, with its own request-local flag.
 // (The clean IMAP preview started here as a `cleanPreview` option. It is the
 // behaviour for every caller since 2026-10-04, so the option is gone. So are
 // `joinInlineParts` and `exactOctets`: every read joins the inline text parts,
@@ -152,7 +151,7 @@ export function summaryPreviewBytes(): number {
   return Math.min(bytes, 8192);
 }
 
-// ── Conversation threading (client-api only) ────────────────────────────────
+// ── Conversation threading (both clients) ────────────────────────────────
 
 /** References kept on a row: the root (first) plus the newest nine. */
 export const MAX_ROW_REFERENCES = 10;
@@ -166,9 +165,12 @@ export interface ThreadHeaderFields {
   references?: string[];
 }
 
-/** True only inside a client-api call that asked for the threading headers. */
+// The MCP thread reader needs References and Gmail extensions for discovery.
+// It must never enable the first-party session, cache or human permissions.
+export const threadDiscovery = new AsyncLocalStorage<true>();
+
 export function wantsThreadHeaders(): boolean {
-  return firstPartyContext.getStore()?.threadHeaders === true;
+  return threadDiscovery.getStore() === true || firstPartyContext.getStore()?.threadHeaders === true;
 }
 
 /**
