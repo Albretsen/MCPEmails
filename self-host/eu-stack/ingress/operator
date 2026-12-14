@@ -34,6 +34,30 @@ check() {
 }
 case "${1:-open}" in
   check) check ;;
+  renew)
+    # Build a new independent trust pair. The old pair is retained to
+    # permit rollback via pinned SSH until the operator verifies sign-in.
+    stamp=$(date -u +%Y%m%d%H%M%S)
+    next="$base/mtls-new-$stamp"
+    ./issue "$next"
+    COPYFILE_DISABLE=1 tar -C "$next/server" -cf - ca.crt front.crt front.key |
+      remote "set -eu; umask 077; cd eu-state; mkdir operator-next-$stamp
+        tar -xf - -C operator-next-$stamp
+        mv operator-tls operator-previous-$stamp
+        mv operator-next-$stamp operator-tls
+        cd ../eu-ingress
+        if ! ./control tls; then
+          cd ../eu-state
+          mv operator-tls operator-failed-$stamp
+          mv operator-previous-$stamp operator-tls
+          cd ../eu-ingress
+          ./control tls
+          exit 1
+        fi"
+    mv "$certs" "$base/mtls-previous-$stamp"
+    mv "$next" "$certs"
+    check
+    echo "Verify ./operator smoke before retiring the prior pair ($stamp)." ;;
   smoke|open)
     [[ $(probe "${cert[@]}" "https://$name/login") = 200 ]]
     export NODE_PATH="${NODE_PATH:-$base/browser-tools/node_modules}" NO_PROXY='*' no_proxy='*'
@@ -42,5 +66,5 @@ case "${1:-open}" in
     fi
     remote 'cat "$HOME/eu-state/admin.password"' |
       NODE_EXTRA_CA_CERTS="$certs/server/ca.crt" node browser.mjs "$base" "${1:-open}" ;;
-  *) echo 'Use check, open or smoke'; exit 2 ;;
+  *) echo 'Use check, open, smoke or renew'; exit 2 ;;
 esac
