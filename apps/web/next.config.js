@@ -356,6 +356,12 @@ const nextConfig = {
               { type: 'query', key: 'forceFunctionRegion' },
             ],
             destination: MCP_EDGE_URL,
+          }, {
+            // Keep the original lab URL and analytics exclusions while using
+            // the marketing layout for the English homepage sections.
+            source: '/lab/air-final',
+            has: [{ type: 'query', key: 'layout', value: 'launch' }],
+            destination: '/en/lab/air-final',
           }]
         : [{ source: '/api/mcp', destination: MCP_EDGE_URL }],
       afterFiles: [],

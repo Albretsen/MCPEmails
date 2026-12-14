@@ -126,6 +126,7 @@ export const ROUTES = [
   ['app/[locale]/invoice-collection/[provider]/page.js', 'arn1', '0', '-'],
   ['app/[locale]/invoice-collection/page.js', 'arn1', '0', '-'],
   ['app/[locale]/native-connectors-vs-mcp/page.js', 'arn1', '0', '-'],
+  ['app/[locale]/lab/air-final/page.tsx', 'arn1', '2', 'Stripe prices (cached 1h)'],
   ['app/[locale]/page.tsx', 'arn1', '2', 'Stripe prices (cached 1h)'],
   ['app/[locale]/pricing/page.js', 'arn1', '0', 'Stripe prices (cached 1h)'],
   ['app/[locale]/privacy/page.js', 'arn1', '0', '-'],

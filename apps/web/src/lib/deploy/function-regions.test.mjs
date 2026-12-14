@@ -430,6 +430,10 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     source: '/api/mcp',
     missing: [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }],
     destination: 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1',
+  }, {
+    source: '/lab/air-final',
+    has: [{ type: 'query', key: 'layout', value: 'launch' }],
+    destination: '/en/lab/air-final',
   }]);
   assert.deepEqual((await load(undefined, env)).rewrites, staging.rewrites);
   for (const invalid of ['', 'http://abcdefghijklmnopqrst.supabase.co', 'https://swvaxorwumispmjaaszb.supabase.co', 'https://abcdefghijklmnopqrst.supabase.co.example.org']) {

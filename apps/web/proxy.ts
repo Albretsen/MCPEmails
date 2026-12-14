@@ -228,6 +228,11 @@ async function outsideEu(request: NextRequest): Promise<NextResponse> {
 }
 
 async function handleRequest(request: NextRequest) {
+  // Only the staging rewrite may enter the localized Air preview. The public
+  // /lab URL keeps its existing experiment and analytics exclusions.
+  if (process.env.APP_ENV === 'staging' && request.nextUrl.pathname === '/en/lab/air-final') {
+    return new NextResponse(null, { status: 404 });
+  }
   // A fresh nonce per request, and the policy built around it. src/lib/csp.ts
   // documents what the policy allows, why 'unsafe-inline' had to leave
   // `script-src`, and what was deliberately left alone (`style-src`).
