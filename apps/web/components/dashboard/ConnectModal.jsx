@@ -563,6 +563,7 @@ const PROVIDERS = [
   // for was the one thing missing from its own card. Primitives.jsx has carried
   // a real `fastmail` mark all along.
   { k: 'fastmail', label: 'Fastmail', subKey: 'connect.subFastmail',    logoKind: 'fastmail' },
+  { k: 'mailbox-org', label: 'mailbox.org', subKey: 'connect.subMailboxOrg', logoKind: 'imap' },
   // Outlook / Microsoft 365: Microsoft Graph OAuth. Not an app-password
   // provider, so handleConnect sends it to OAUTH_ROUTES.outlook (/auth/outlook).
   { k: 'outlook',  label: 'Outlook',  subKey: 'connect.subOutlook',     logoKind: 'outlook' },
@@ -820,9 +821,12 @@ function ConnectAttempt({
     : null;
   const seedForm = seed?.card === 'generic' ? (seed.form ?? null) : null;
   const restoredSnapshot = restored?.snapshot ?? null;
-  const [provider, setProvider] = useState(
+  const [selectedCard, setSelectedCard] = useState(
     reconnectProvider ?? seed?.card ?? restoredSnapshot?.provider ?? (returnNotice === 'outlook_cancelled' ? 'outlook' : 'generic')
   );
+  // mailbox.org uses the regular IMAP route, including on reconnect.
+  const isMailboxOrg = selectedCard === 'mailbox-org';
+  const provider = isMailboxOrg ? 'generic' : selectedCard;
   // 1 = provider, 2 = credentials, 3 = connected ("Now connect your AI app").
   const [step, setStep] = useState(isReconnect || restoredSnapshot ? 2 : 1);
   /**
@@ -838,7 +842,7 @@ function ConnectAttempt({
   // Connection route (lib/email/relay-mode.ts): 'auto', 'direct' or 'relay'.
   // Sent only when not 'auto'; a reconnect keeps the stored route and shows it.
   const [relayMode, setRelayMode] = useState(reconnect?.relayMode ?? restoredSnapshot?.relayMode ?? 'auto');
-  const [form, setForm] = useState(() => restoredSnapshot ? { ...restoredSnapshot.form, password: '' } : ({
+  const defaultForm = useState(() => restoredSnapshot ? { ...restoredSnapshot.form, password: '' } : ({
     email: reconnect?.address ?? '',
     username: reconnect?.username ?? '',
     password: '',
@@ -849,6 +853,11 @@ function ConnectAttempt({
     imapSecurity: reconnect?.imapSecurity ?? seedForm?.imapSecurity ?? (reconnect?.imapPort === 143 ? 'starttls' : 'tls'),
     smtpSecurity: reconnect?.smtpSecurity ?? seedForm?.smtpSecurity ?? (reconnect?.smtpPort === 587 ? 'starttls' : 'tls'),
   }));
+  // Keep credentials and hosts isolated when going back and choosing another card.
+  const mailboxOrgForm = useState(() => ({
+    ...prefillFromDomain('mailbox.org'), email: '', username: '', password: '',
+  }));
+  const [form, setForm] = isMailboxOrg ? mailboxOrgForm : defaultForm;
   /**
    * Zoho's data center and account class, recovered from the stored host on a
    * reconnect.
@@ -1381,7 +1390,7 @@ function ConnectAttempt({
    * going to fill in themselves.
    */
   const detectMailSettings = (rawEmail) => {
-    if (!isGeneric || isReconnect) return;
+    if (!isGeneric || isMailboxOrg || isReconnect) return;
     // A personal Microsoft address has no IMAP settings worth filling in: the
     // notice under the field sends it to the Outlook card instead.
     if (isMicrosoftConsumerAddress(String(rawEmail ?? '').trim())) return;
@@ -1596,7 +1605,7 @@ function ConnectAttempt({
     const count = PROVIDERS.length;
     const next = PROVIDERS[((index % count) + count) % count];
     if (!next) return;
-    setProvider(next.k);
+    setSelectedCard(next.k);
     chipRefs.current[next.k]?.focus();
   };
 
@@ -1607,13 +1616,13 @@ function ConnectAttempt({
    * has to be prevented too, or it selects the chip and scrolls the modal.
    */
   const handleChipKeyDown = (event, p) => {
-    const current = PROVIDERS.findIndex(item => item.k === provider);
+    const current = PROVIDERS.findIndex(item => item.k === selectedCard);
     const from = current === -1 ? 0 : current;
     switch (event.key) {
       case 'Enter':
       case ' ':
         event.preventDefault();
-        setProvider(p.k);
+        setSelectedCard(p.k);
         break;
       case 'ArrowRight':
       case 'ArrowDown':
@@ -1735,6 +1744,7 @@ function ConnectAttempt({
   /** Human label for the selected provider, used in step-2 copy. */
   const providerLabel = () => {
     if (provider === 'fastmail') return 'Fastmail';
+    if (isMailboxOrg) return 'mailbox.org';
     if (preset) return preset.label;
     if (isGeneric) return tr('connect.genericLabel');
     return tr('connect.providerInboxFallback');
@@ -2498,7 +2508,7 @@ function ConnectAttempt({
       })
     : null;
   const handleUseOutlook = () => {
-    setProvider('outlook');
+    setSelectedCard('outlook');
     setStep(1);
     showError(null);
   };
@@ -3412,7 +3422,7 @@ function ConnectAttempt({
                           : (needsAppPassword ? 'connect.reconnectUpdateAppPassword' : 'connect.reconnectUpdatePassword'))
                       : isGeneric
                         ? tr('connect.subGenericForm')
-                        : tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+                        : tr(isMailboxOrg ? 'connect.short.mailboxOrg' : SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
               </div>
             </div>
             <button
@@ -3719,14 +3729,14 @@ function ConnectAttempt({
                   <div
                     key={p.k}
                     ref={el => { chipRefs.current[p.k] = el; }}
-                    className={'provider-chip' + (provider === p.k ? ' sel' : '')}
-                    onClick={() => setProvider(p.k)}
+                    className={'provider-chip' + (selectedCard === p.k ? ' sel' : '')}
+                    onClick={() => setSelectedCard(p.k)}
                     role="radio"
-                    aria-checked={provider === p.k}
+                    aria-checked={selectedCard === p.k}
                     // Roving tab stop: the group is one stop, not eight. Only
                     // the checked chip is tabbable and the arrows move from
                     // there, which is the behaviour role="radiogroup" promises.
-                    tabIndex={provider === p.k ? 0 : -1}
+                    tabIndex={selectedCard === p.k ? 0 : -1}
                     onKeyDown={e => handleChipKeyDown(e, p)}
                   >
                     <ProviderLogo kind={p.logoKind} size={26} />
@@ -3751,7 +3761,7 @@ function ConnectAttempt({
                 {/* With Sign in with Fastmail offered just below (and its own
                     note), "Needs an app password" would contradict it; the
                     app-password form still says so on the next step. */}
-                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(isMailboxOrg ? 'connect.short.mailboxOrg' : SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
                 {provider === 'outlook' && onAdminConsentLink && (
                   <>
                     {' '}

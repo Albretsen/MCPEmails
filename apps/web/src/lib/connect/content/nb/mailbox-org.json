@@ -41,7 +41,7 @@
     },
     {
       "h": "Legg til postkassen i MCPEmails",
-      "p": "Velg IMAP / SMTP og skriv inn <b>hovedadressen</b> din hos mailbox.org som brukernavn, deretter app-passordet. Vertene er fylt inn på forhånd som <code>imap.mailbox.org</code> og <code>smtp.mailbox.org</code> og ble verifisert fra en direkte TLS-tilkobling. Påloggingsopplysninger er kryptert ved lagring, og selve e-posten hentes per forespørsel i stedet for å kopieres."
+      "p": "Velg mailbox.org og skriv inn <b>hovedadressen</b> din hos mailbox.org som brukernavn, deretter app-passordet. Vertene er fylt inn på forhånd som <code>imap.mailbox.org</code> og <code>smtp.mailbox.org</code> og ble verifisert fra en direkte TLS-tilkobling. Påloggingsopplysninger er kryptert ved lagring, og selve e-posten hentes per forespørsel i stedet for å kopieres."
     },
     {
       "h": "Lim MCP-URL-en inn i AI-en",

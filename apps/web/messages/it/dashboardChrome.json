@@ -181,6 +181,7 @@
     "hintOutlook": "Gli account Outlook.com, Hotmail, Live e MSN accedono subito. Per un account Microsoft 365 di lavoro o della scuola può servire che il tuo amministratore IT approvi MCPEmails una volta sola: per farlo non gli serve un account MCPEmails.",
     "subFastmail": "Password per le app",
     "subAppPassword": "Password per le app",
+    "subMailboxOrg": "IMAP / SMTP",
     "subGeneric": "Qualsiasi casella · consigliato",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Collega con Google",
@@ -357,6 +358,7 @@
     "discardConfirm": "Annulla modifiche",
     "moreHelp": "Maggiori informazioni",
     "short": {
+      "mailboxOrg": "Usa il tuo indirizzo principale. Se hai attivato l’autenticazione a due fattori, crea una password per app per IMAP e SMTP.",
       "generic": "Qualsiasi casella con IMAP e SMTP.",
       "gmail": "Serve una password per le app, non la tua password di Google.",
       "icloud": "Serve una password specifica per l'app, non quella del tuo Account Apple.",

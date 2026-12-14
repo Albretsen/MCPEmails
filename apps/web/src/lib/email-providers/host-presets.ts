@@ -281,6 +281,20 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     smtpSecurity: 'tls',
   },
   {
+    id: 'mailbox-org',
+    label: 'mailbox.org',
+    domains: ['mailbox.org'],
+    hostSuffixes: ['.mailbox.org'],
+    imapHost: 'imap.mailbox.org',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.mailbox.org',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    // Only required with 2FA. Ordinary passwords can contain spaces.
+    appPasswordHelpUrl: 'https://kb.mailbox.org/en/private/security-and-privacy/e-mail-password/',
+  },
+  {
     id: 'migadu',
     label: 'Migadu',
     hostSuffixes: ['.migadu.com'],
