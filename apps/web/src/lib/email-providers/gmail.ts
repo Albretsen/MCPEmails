@@ -10,6 +10,7 @@
  *   Documents/Architecture/email-provider-oauth-flows.md §2, §7
  */
 
+import { grantedGmailScope } from '@/lib/oauth/gmail-grant';
 import { encryptToken, decryptToken } from '@/lib/crypto';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import type { Tables } from '@/types/database.types';
@@ -24,6 +25,7 @@ const REFRESH_THRESHOLD_MS = 5 * 60 * 1000;
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface GmailTokens {
+  scope: string;
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
@@ -175,6 +177,7 @@ export async function exchangeGmailCode(
     access_token: string;
     refresh_token?: string;
     expires_in: number;
+    scope?: string;
     id_token: string;
     token_type: string;
   };
@@ -205,6 +208,7 @@ export async function exchangeGmailCode(
     refreshToken: data.refresh_token,
     expiresIn: data.expires_in,
     email,
+    scope: grantedGmailScope(data.scope),
   };
 }
 

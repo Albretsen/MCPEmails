@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
-import { randomBytes } from 'crypto';
+import { GMAIL_SCOPES, gmailState } from '@/lib/oauth/gmail-grant';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
@@ -18,11 +18,8 @@ import {
  * state nonce, persists it in the `oauth_states` table (expires in 10 minutes),
  * and redirects the user to Google's authorization endpoint.
  *
- * Required Google OAuth scopes:
- *   - gmail.readonly       : list and fetch message bodies
- *   - gmail.send           : compose and send new messages
- *   - gmail.modify         : apply/remove labels, move to trash
- *   - gmail.settings.basic : discover provider-verified Send As identities
+ * openid and email identify the mailbox. gmail.modify covers reading,
+ * drafting, sending, labels, trash and reading verified sender identities.
  *
  * access_type=offline  → Google issues a refresh token
  * prompt=consent       → Forces the consent screen so a refresh token is
@@ -48,15 +45,6 @@ import {
  */
 
 const GMAIL_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
-
-const GMAIL_SCOPES = [
-  'openid',
-  'email',
-  'https://www.googleapis.com/auth/gmail.readonly',
-  'https://www.googleapis.com/auth/gmail.send',
-  'https://www.googleapis.com/auth/gmail.modify',
-  'https://www.googleapis.com/auth/gmail.settings.basic',
-];
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -92,20 +80,23 @@ export async function GET(request: Request) {
   // mismatched id simply falls back to the normal chooser.
   const inboxId = new URL(request.url).searchParams.get('inbox');
   let loginHint: string | null = null;
+  let reconnectId: string | null = null;
   if (inboxId) {
     const { data: inbox } = await supabase
       .from('inboxes')
-      .select('email_address')
+      .select('id,email_address')
       .eq('id', inboxId)
       .eq('workspace_id', workspaceId)
       .eq('provider', 'gmail')
+      .is('deleted_at', null)
       .maybeSingle();
     loginHint = inbox?.email_address ?? null;
+    reconnectId = inbox?.id ?? null;
   }
 
   // New connections only: Pro or Business, and the unverified client's
   // lifetime cap not nearly spent. A reconnect (loginHint resolved to an
-  // existing Gmail inbox here) uses no new slot and is never refused.
+  // existing Gmail inbox here) is checked again against the account returned.
   if (!loginHint) {
     const serviceClient = createServiceRoleClient();
     const [plan, cap] = await Promise.all([
@@ -127,7 +118,7 @@ export async function GET(request: Request) {
   // Generate a 32-byte cryptographically random state nonce.
   // This ties the callback to this specific authorization request and
   // prevents CSRF attacks on the OAuth callback route.
-  const state = randomBytes(32).toString('base64url');
+  const state = gmailState(reconnectId);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/gmail/callback`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 

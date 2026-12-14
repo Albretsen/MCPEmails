@@ -13,7 +13,9 @@ import { findOtherProviderInbox, INBOX_EXISTS_OTHER_PROVIDER } from '@/lib/inbox
 import { captureError } from '@/lib/errors/capture';
 import { recordOAuthCallbackFailure, recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { clientGuidePath } from '@/lib/onboarding/state';
-import { alertGmailOAuthCapClosed, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
+import { matchesGmailReconnect } from '@/lib/oauth/gmail-grant';
+import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
+import { alertGmailOAuthCapClosed, decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
 import { canManageInboxes, fetchWorkspaceRole, INSUFFICIENT_ROLE_REDIRECT_CODE } from '@/lib/workspace/roles';
 import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
 import { googleCalendarCallback } from '../../../dashboard/calendars/store';
@@ -178,7 +180,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   // 7. Exchange the authorization code for tokens.
-  let tokens: { accessToken: string; refreshToken: string; expiresIn: number; email: string };
+  let tokens: Awaited<ReturnType<typeof exchangeGmailCode>>;
   try {
     tokens = await exchangeGmailCode(code, expectedRedirectUri);
   } catch (err) {
@@ -198,6 +200,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const serviceClient = createServiceRoleClient();
+
+  // login_hint does not constrain Google's account chooser. Only the
+  // original active Gmail row may bypass the new-connection gate.
+  if (state.includes('.')) {
+    const { data: target } = await supabase.from('inboxes')
+      .select('id')
+      .eq('workspace_id', oauthState.workspace_id)
+      .eq('provider', 'gmail')
+      .eq('email_address', tokens.email)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (!matchesGmailReconnect(state, target?.id ?? null)) {
+      return redirectWithError('gmail_oauth_unavailable');
+    }
+  }
 
   // 7b. Never convert another provider's inbox. The upsert below keys on
   //     (workspace_id, email_address), so a Gmail address already connected
@@ -232,6 +249,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     tokens.email
   );
   if (!alreadyConnected) {
+    if (state.includes('.')) return redirectWithError('gmail_oauth_unavailable');
+    const [plan, cap] = await Promise.all([
+      resolveEffectiveWorkspacePlan(supabase, oauthState.workspace_id),
+      loadGmailOAuthCapState(serviceClient),
+    ]);
+    if (!decideGmailOAuthAccess({ plan: plan.resolved ? plan.plan : null, capClosed: cap.closed }).allowed) {
+      return redirectWithError('gmail_oauth_unavailable');
+    }
     const inboxLimit = await checkInboxLimit(supabase, oauthState.workspace_id, serviceClient);
     if (inboxLimit.atLimit) {
       await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'gmail', errorCategory: 'plan_limit', phase: 'persistence', connectionType: 'first_connect' });
@@ -276,8 +301,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       oauth_access_token: encryptedAccessToken,
       oauth_refresh_token: encryptedRefreshToken,
       oauth_token_expires_at: tokenExpiresAt,
-      oauth_scope:
-        'openid email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.settings.basic',
+      oauth_scope: tokens.scope,
       status: 'active',
       last_error: null,
       deleted_at: null,

@@ -24,8 +24,8 @@
  * state nonce starts with CLOUD_STATE_PREFIX, and each callback hands such a
  * state to `handleCloudStorageCallback` before reading anything else, the same
  * way the Outlook callback routes tenant admin consent away by its `ac.`
- * prefix. A mailbox state never carries the prefix (it is base64url, which
- * has no '.'), so the mailbox flows are untouched.
+ * prefix. Gmail mailbox states start with a 43-character base64url nonce,
+ * even when a reconnect digest follows it. They cannot start with cs.
  */
 
 export const CLOUD_PROVIDERS = ['google_drive', 'onedrive'] as const;

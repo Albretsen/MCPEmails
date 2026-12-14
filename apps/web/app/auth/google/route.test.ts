@@ -50,6 +50,9 @@ test('asks Supabase for google with the account chooser, and redirects to Google
   assert.equal(res.headers.get('location'), 'https://accounts.google.com/o/oauth2/v2/auth?x=1');
   assert.equal(calls.length, 1);
   assert.equal(calls[0].provider, 'google');
+  // Account sign-in must use only Supabase's default identity scopes.
+  assert.equal(calls[0].options.scopes, undefined);
+  assert.deepEqual(calls[0].options.queryParams, { prompt: 'select_account' });
   // Without this Google reuses the signed-in account, and a second Google
   // address becomes a second MCPEmails account without the person noticing.
   assert.equal(calls[0].options.queryParams?.prompt, 'select_account');

@@ -1,0 +1,77 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createServiceRoleClient } from '@/lib/supabase/service';
+import { getGmailAgentOperator, readGmailAgentSession, clearGmailAgentSession, validGmailAgentPost } from '@/lib/oauth/gmail-agent';
+import { runGmailAgentOperation } from '@/lib/gmail-agent';
+import { workloadForRequest } from './workload.ts';
+
+export const maxDuration = 90;
+const headers = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' };
+const json = (value: object, status = 200) => NextResponse.json(value, { headers, status });
+const unavailable = () => json({ code: 'unavailable' }, 404);
+
+export async function GET(request: NextRequest) {
+  const operator = await getGmailAgentOperator(request);
+  if (!operator) return unavailable();
+  const session = readGmailAgentSession(request, operator);
+  return json({ email: operator.email, csrf: session?.csrf, expiresAt: session?.expiresAt });
+}
+
+// Next can wrap an empty POST in a ReadableStream even without a body.
+async function hasPayload(request: Request) {
+  if (!request.body) return false;
+  const reader = request.body.getReader();
+  try {
+    const { done } = await reader.read();
+    if (!done) await reader.cancel();
+    return !done;
+  } catch {
+    return true;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const operator = await getGmailAgentOperator(request);
+  if (!operator) return unavailable();
+  const session = readGmailAgentSession(request, operator);
+  if (!session || !validGmailAgentPost(request, session)) return json({ code: 'expired' }, 403);
+  const action = request.headers.get('x-gmail-agent-action');
+  if (action === 'disconnect') {
+    const response = json({ ok: true });
+    clearGmailAgentSession(response);
+    return response;
+  }
+  // No arbitrary message text, mailbox, tool arguments or approval tokens.
+  if ((action !== 'search' && action !== 'create') || await hasPayload(request) ||
+      request.headers.get('x-gmail-agent-confirm') !== 'approve-' + action) {
+    return json({ code: 'invalid' }, 400);
+  }
+  try {
+    // Atomic across Vercel instances. Never fail open or retry an uncertain write.
+    // The cooldown outlasts this function, even across logouts and new grants.
+    const { data, error } = await createServiceRoleClient().rpc('rate_limit_check', {
+      p_key: 'gmail-agent:' + action + ':' + operator.userId,
+      p_max_count: action === 'create' ? 1 : 10,
+      p_window_ms: action === 'create' ? 120000 : 60000,
+    });
+    if (error || data !== true) return json({ code: 'rate_limited' }, 429);
+    // This temporary grant belongs only to the operator. It is never linked
+    // to a shared workspace, stored inbox, or the normal mailbox router.
+    const context = { workspaceId: 'staging-owner', userId: operator.userId, inboxId: 'temporary-owner' };
+    const result = await runGmailAgentOperation({
+      operation: action, approved: true, context,
+      authorize: async () => {
+        const current = await getGmailAgentOperator(request);
+        if (!current || current.userId !== operator.userId || current.sessionId !== operator.sessionId ||
+            current.email !== operator.email || !validGmailAgentPost(request, session)) return null;
+        return { ...context, agentic: true, scope: session.scope, expiresAt: session.expiresAt, accessToken: session.accessToken };
+      },
+      location: 'europe-west4', template: 'mcpemails-staging-gmail',
+      getWorkloadToken: workloadForRequest(),
+    });
+    return json(result);
+  } catch {
+    return json({ code: action === 'create' ? 'write_unconfirmed' : 'unavailable' }, 503);
+  }
+}

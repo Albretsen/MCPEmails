@@ -1,3 +1,5 @@
+import { isCloudStorageState } from '../cloud-storage/config.ts';
+import { GMAIL_SCOPES, gmailState, grantedGmailScope, matchesGmailReconnect } from './gmail-grant.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -102,4 +104,33 @@ test('the alert is sent once per window and never for an open or unknown cap', a
   assert.equal(await alertGmailOAuthCapClosed(open.client, decideGmailOAuthCap(90)), 'skipped');
   assert.equal(await alertGmailOAuthCapClosed(open.client, decideGmailOAuthCap(null)), 'skipped');
   assert.equal(open.emitted.length, 0);
+});
+
+test('mailbox access needs one Gmail permission and records the returned grant', () => {
+  const modify = 'https://www.googleapis.com/auth/gmail.modify';
+  assert.deepEqual(GMAIL_SCOPES, ['openid', 'email', modify]);
+  const returned = modify + ' https://www.googleapis.com/auth/userinfo.email openid';
+  assert.equal(grantedGmailScope(returned), returned);
+  for (const partial of [undefined, '', 'openid email', modify + '.other', 'https://www.googleapis.com/auth/gmail.readonly']) {
+    assert.throws(() => grantedGmailScope(partial), /missing mailbox/);
+  }
+});
+
+test('reconnect state is unique and bound to the intended live inbox', () => {
+  const state = gmailState('original-inbox');
+  assert.notEqual(state, gmailState('original-inbox'));
+  assert.equal(state.includes('original-inbox'), false);
+  assert.ok(matchesGmailReconnect(state, 'original-inbox'));
+  assert.equal(matchesGmailReconnect(state, 'other-inbox'), false);
+  assert.equal(matchesGmailReconnect(state, null), false);
+  assert.equal(matchesGmailReconnect(state + '.extra', 'original-inbox'), false);
+  assert.equal(matchesGmailReconnect(gmailState(null), 'original-inbox'), false);
+});
+
+test('mailbox states avoid the shared Drive and Calendar callback prefixes', () => {
+  for (const state of [gmailState(null), gmailState('existing-inbox')]) {
+    assert.equal(isCloudStorageState(state), false);
+    assert.equal(state.startsWith('gcalendar.'), false);
+  }
+  assert.equal(isCloudStorageState('cs.example'), true);
 });

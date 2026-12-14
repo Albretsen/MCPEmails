@@ -46,6 +46,7 @@ export const PATTERNS_ALLOWED_MAX_DURATION = [];
 
 /** Every `export const maxDuration` under app/, in seconds. */
 export const ROUTE_MAX_DURATIONS = {
+  'app/api/gmail-agent/route.ts': 90,
   'app/api/internal/invoices/dispatch/route.ts': 300,
   'app/api/invoices/route.ts': 300,
   'app/api/automations/preview/route.ts': 90,
@@ -319,6 +320,10 @@ export const ROUTES = [
   ['app/auth/fastmail/callback/route.ts', 'arn1', '11', 'Fastmail token endpoint + JMAP session + Fastmail IMAP (US hosted)'],
   ['app/auth/fastmail/route.ts', 'arn1', '3', '-'],
   ['app/auth/github/route.ts', 'arn1', '1', '-'],
+  ['app/api/gmail-agent/route.ts', 'arn1', '2–7', 'Google STS, Model Armor and Gmail MCP'],
+  ['app/auth/gmail-agent/route.ts', 'arn1', '2', '-'],
+  ['app/auth/gmail-agent/callback/route.ts', 'arn1', '2', 'Google token exchange and identity'],
+  ['app/dashboard/gmail-agent/page.tsx', 'arn1', '0', '-'],
   ['app/auth/gmail/callback/route.ts', 'arn1', '8', 'Google token endpoint + Gmail API (global)'],
   ['app/auth/gmail/route.ts', 'arn1', '3', '-'],
   ['app/auth/google/route.ts', 'arn1', '1', '-'],
