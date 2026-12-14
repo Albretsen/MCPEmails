@@ -1,15 +1,30 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-// Each Deno test file runs in its own worker. Import the real handler as a
-// misrouted staging worker with no network permissions.
-Deno.env.set("APP_ENV", "staging");
-Deno.env.set("APP_URL", "https://staging.mcpemails.com");
-Deno.env.set("SB_REGION", "us-east-1");
-Deno.env.set("MCP_SERVER_NO_LISTEN", "1");
-Deno.env.set("SUPABASE_URL", "https://example.invalid");
-Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "fake");
+// Deno shares environment variables between test modules. Restore them
+// immediately after booting a misrouted worker with no network permissions.
+async function bootMisroutedWorker() {
+  const env = {
+    APP_ENV: "staging",
+    APP_URL: "https://staging.mcpemails.com",
+    SB_REGION: "us-east-1",
+    MCP_SERVER_NO_LISTEN: "1",
+    SUPABASE_URL: "https://example.invalid",
+    SUPABASE_SERVICE_ROLE_KEY: "fake",
+  };
+  const before = Object.keys(env).map((name) => [name, Deno.env.get(name)] as const);
+  try {
+    for (const [key, value] of Object.entries(env)) Deno.env.set(key, value);
+    return await import("./index.ts");
+  } finally {
+    for (const [key, value] of before) {
+      if (value === undefined) Deno.env.delete(key);
+      else Deno.env.set(key, value);
+    }
+  }
+}
+
+const { handleRequest } = await bootMisroutedWorker();
 const { stagingPolicy, STAGING_ORIGIN } = await import("./staging-region.ts");
-const { handleRequest } = await import("./index.ts");
 
 Deno.test("staging trusts only Frankfurt runtime metadata and its own origin", () => {
   for (const region of [undefined, "", "us-east-1", "eu-west-2", "eu-central-2", "eu-north-1"]) {

@@ -12811,7 +12811,7 @@ async function withFreshYahooToken(inbox: InboxRow): Promise<string> {
       provider === "yahoo"
         ? { clientId: Deno.env.get("YAHOO_CLIENT_ID")?.trim(), clientSecret: Deno.env.get("YAHOO_CLIENT_SECRET")?.trim() }
         : { clientId: Deno.env.get("AOL_CLIENT_ID")?.trim(), clientSecret: Deno.env.get("AOL_CLIENT_SECRET")?.trim() },
-    redirectUri: Deno.env.get("MAIL_OAUTH_REDIRECT_URI") || undefined,
+    redirectUri: policy.staging ? `${APP_URL}/auth/mail-oauth/callback` : Deno.env.get("MAIL_OAUTH_REDIRECT_URI") || undefined,
     refreshThresholdMs: REFRESH_THRESHOLD_MS,
     decrypt: decryptStoredToken,
     encrypt: encryptForStorage,
