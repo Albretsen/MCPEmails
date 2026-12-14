@@ -1,4 +1,6 @@
 import 'server-only';
+import { randomUUID } from 'node:crypto';
+import { CalendarConnectionError, healthFailure, msScope, sharing } from './health.mjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -16,7 +18,7 @@ export const path = '/dashboard/calendars';
 export const callback = process.env.NEXT_PUBLIC_APP_URL + '/auth/outlook/callback';
 export const googleCallback = process.env.NEXT_PUBLIC_APP_URL + '/auth/gmail/callback';
 export const cookie = provider => '__Host-calendar-' + provider;
-export const scope = write => 'offline_access Calendars.' + (write ? 'ReadWrite' : 'Read');
+export const scope = msScope;
 export const configurePath = id => path + '?configure=' + encodeURIComponent(id);
 
 export async function context() {
@@ -37,32 +39,35 @@ export async function context() {
   return { owner, keys: usableKeys(data, operator), operator, db };
 }
 
-export async function connect(ctx, key, write, provider, account, credentials, upgradeId = null) {
+export async function connect(ctx, key, write, provider, account, credentials, replacement = null) {
   if (!ctx.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
   const secret = encryptToken(JSON.stringify(credentials));
   const source = ctx.db.from('calendar_connections');
-  // Upgrades must stay with the account and key that requested them. A different
+  // Reconnects and upgrades must stay with the account and key that requested them. A different
   // account selected during provider sign-in must not inherit any prior grants.
-  const query = upgradeId
-    ? source.update({ secret, can_write: write }).match(ctx.owner).eq('id', upgradeId)
-      .eq('api_key_id', key).eq('provider', provider).eq('account', account).eq('can_write', false)
+  const query = replacement
+    ? source.update({ secret, can_write: write, grant_revision: randomUUID() })
+      .match(ctx.owner).eq('id', replacement.id).eq('grant_revision', replacement.revision)
+      .eq('api_key_id', key).eq('provider', provider).eq('account', account)
     : source.insert({ ...ctx.owner, api_key_id: key, provider, account, can_write: write, secret });
   const { data } = await query.select('id').single();
   return data?.id;
 }
 
-async function microsoftTokens(write, params) {
+async function microsoftTokens(write, params, shared = false) {
   const response = await fetch(outlookTokenEndpoint(), {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
     body: new URLSearchParams({
       client_id: process.env.OUTLOOK_CLIENT_ID, client_secret: process.env.OUTLOOK_CLIENT_SECRET,
-      scope: scope(write), ...params,
+      scope: scope(write, shared), ...params,
     }),
   });
-  if (!response.ok) throw new Error('Microsoft authorization failed');
+  if (response.status === 429) throw new CalendarConnectionError('rateLimited');
+  if (response.status >= 500) throw new CalendarConnectionError('discoveryError');
+  if (!response.ok) throw new CalendarConnectionError('expired');
   const token = await response.json();
-  if (!token.access_token || !token.scope?.split(' ').includes(scope(write).split(' ')[1])) {
-    throw new Error('Microsoft calendar permission missing');
+  if (!token.access_token || !token.scope?.split(' ').includes(scope(write, shared).split(' ')[1])) {
+    throw new CalendarConnectionError('permissionDenied');
   }
   return token;
 }
@@ -74,6 +79,8 @@ async function googleTokens(write, params) {
       client_id: process.env.GMAIL_CLIENT_ID, client_secret: process.env.GMAIL_CLIENT_SECRET, ...params,
     }),
   });
+  if (response.status === 429) throw new GoogleCalendarError('rateLimited');
+  if (response.status >= 500) throw new GoogleCalendarError('discoveryError');
   if (!response.ok) throw new GoogleCalendarError('googleAuth');
   const token = await response.json();
   const granted = token.scope?.split(' ') ?? [];
@@ -83,32 +90,50 @@ async function googleTokens(write, params) {
   return token;
 }
 
-// Only entered for the account the owner chose to configure. Never expose
-// credential columns or tokens to the client or use an MCP key to enumerate
-// calendars before the owner has selected one.
-export async function discover(ctx, connection) {
-  if (!ctx.operator || !ctx.keys.some(k => k.id === connection.api_key_id)) return null;
+// Only the server handles encrypted credentials. Return a narrow projection
+// of sharing options for the account owner, never the underlying token object.
+export function connectionSummary({ secret, ...connection }) {
+  if (connection.provider !== 'graph') return connection;
   try {
-    const { data } = await ctx.db.from('calendar_connections').select('secret')
-      .match(ctx.owner).eq('id', connection.id).eq('grant_revision', connection.grant_revision).single();
-    const credentials = JSON.parse(decryptToken(data.secret));
-    if (connection.provider === 'caldav') return await davCalendars(credentials, customDav);
-    if (!['graph', 'google'].includes(connection.provider)) return null;
+    const { shared, delegate } = JSON.parse(decryptToken(secret));
+    return { ...connection, ...sharing('graph', shared, delegate) };
+  } catch {
+    return connection;
+  }
+}
+
+export async function credentialsFor(ctx, connection) {
+  if (!ctx.operator || !ctx.keys.some(k => k.id === connection.api_key_id)) throw new Error('Unavailable key');
+  const { data } = await ctx.db.from('calendar_connections').select('secret')
+    .match(ctx.owner).eq('id', connection.id).eq('grant_revision', connection.grant_revision).single();
+  if (!data) throw new Error('Unavailable connection');
+  return { encrypted:data.secret, credentials:JSON.parse(decryptToken(data.secret)) };
+}
+
+export async function inspectConnection(ctx, connection) {
+  try {
+    const { encrypted, credentials } = await credentialsFor(ctx, connection);
+    if (connection.provider === 'caldav') return { calendars: await davCalendars(credentials, customDav) };
+    if (!['graph', 'google'].includes(connection.provider)) throw new Error('Unknown provider');
     const issue = connection.provider === 'google' ? googleTokens : microsoftTokens;
     const token = await issue(connection.can_write, {
       grant_type: 'refresh_token', refresh_token: credentials.refresh,
-    });
+    }, credentials.shared === true);
     if (token.refresh_token) {
       const { error } = await ctx.db.from('calendar_connections')
-        .update({ secret: encryptToken(JSON.stringify({refresh: token.refresh_token})) })
-        .match(ctx.owner).eq('id', connection.id).eq('secret', data.secret);
-      if (error) return null;
+        .update({ secret: encryptToken(JSON.stringify({...credentials, refresh: token.refresh_token})) })
+        .match(ctx.owner).eq('id', connection.id).eq('secret', encrypted);
+      if (error) throw new Error('Credential update failed');
     }
-    return connection.provider === 'google'
-      ? await googleCalendars(token.access_token) : await graphCalendars(token.access_token);
-  } catch {
-    return null;
+    if (connection.provider === 'google') return { calendars: await googleCalendars(token.access_token) };
+    return { calendars: await graphCalendars(token.access_token, credentials), delegate: credentials.delegate };
+  } catch (error) {
+    return { error: healthFailure(error) };
   }
+}
+
+export async function discover(ctx, connection) {
+  return (await inspectConnection(ctx, connection)).calendars ?? null;
 }
 
 export function calendarCallback(request) {
@@ -120,8 +145,9 @@ export function googleCalendarCallback(request) {
 }
 
 async function finishConsent(request, provider) {
+  let reconnecting = false;
   const finish = (id, failure = 'error') => NextResponse.redirect(new URL(
-    id ? configurePath(id) + '&status=connected' : path + '?status=' + failure, callback));
+    id ? configurePath(id) + '&status=' + (reconnecting ? 'reconnected' : 'connected') : path + '?status=' + failure, callback));
   let failure = provider === 'google' ? 'googleAuth' : 'error';
   try {
     const jar = await cookies();
@@ -134,6 +160,8 @@ async function finishConsent(request, provider) {
     if (provider === 'google' && params.get('error') === 'access_denied') return finish(false, 'googleConsent');
     if (!ctx?.operator || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false, failure);
+    if (pending.upgradeId) return finish(false); // Old consent without a bound revision
+    reconnecting = !!pending.replacement;
     if (provider === 'google') {
       const token = await googleTokens(pending.write, {
         code: params.get('code'), redirect_uri: googleCallback, code_verifier: pending.verifier, grant_type: 'authorization_code',
@@ -143,18 +171,23 @@ async function finishConsent(request, provider) {
       const account = (await googleCalendars(token.access_token)).find(c => c.primary)?.id;
       if (!account) return finish(false, failure);
       failure = 'googleSave';
-      return finish(await connect(ctx, pending.key, pending.write, provider, account, { refresh: token.refresh_token }, pending.upgradeId), failure);
+      return finish(await connect(ctx, pending.key, pending.write, provider, account, { refresh: token.refresh_token }, pending.replacement), reconnecting ? 'wrongAccount' : failure);
     }
+    const options = sharing(provider, pending.shared, pending.delegate);
+    if (!options) return finish(false);
     const token = await microsoftTokens(pending.write, {
       code: params.get('code'), redirect_uri: callback, code_verifier: pending.verifier, grant_type: 'authorization_code',
-    });
+    }, options.shared);
     if (!token.refresh_token) return finish(false);
     const profile = await fetch('https://graph.microsoft.com/v1.0/me/calendar?$select=owner', {
       headers: { Authorization: 'Bearer ' + token.access_token }, redirect: 'error', signal: AbortSignal.timeout(5000),
     });
     const account = profile.ok && (await profile.json()).owner?.address;
-    return finish(account && await connect(ctx, pending.key, pending.write, 'graph', account, { refresh: token.refresh_token }, pending.upgradeId));
+    if (!account) return finish(false);
+    const id = await connect(ctx, pending.key, pending.write, 'graph', account,
+      { refresh: token.refresh_token, ...options }, pending.replacement);
+    return finish(id, reconnecting ? 'wrongAccount' : 'error');
   } catch (error) {
-    return finish(false, error instanceof GoogleCalendarError ? error.status : failure);
+    return finish(false, error instanceof CalendarConnectionError ? healthFailure(error) : failure);
   }
 }

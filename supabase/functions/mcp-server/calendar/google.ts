@@ -1,3 +1,4 @@
+import { checkProviderEvent, googleRules } from "./recurrence.ts";
 import { Temporal } from "npm:@js-temporal/polyfill@0.5.1";
 import {
   CalendarError,
@@ -147,10 +148,11 @@ function guests(addresses: string[], existing: Guest[]) {
 }
 function body(a: Input, existing: Guest[]) {
   const zone = a.time_zone ?? "UTC";
-  const when = (v: string) => ({
-    dateTime: zoned(v, zone).toInstant().toString(),
-    timeZone: zone,
-  });
+  const when = (v: string) =>
+    a.all_day ? { date: v } : ({
+      dateTime: zoned(v, zone).toInstant().toString(),
+      timeZone: zone,
+    });
   return {
     summary: a.title,
     location: a.location,
@@ -158,12 +160,7 @@ function body(a: Input, existing: Guest[]) {
     start: a.start && when(a.start),
     end: a.end && when(a.end),
     attendees: a.attendees && guests(a.attendees, existing),
-    recurrence: a.frequency
-      ? [
-        "RRULE:FREQ=" + a.frequency.toUpperCase() + ";INTERVAL=" +
-        (a.interval ?? 1) + ";COUNT=" + a.count,
-      ]
-      : undefined,
+    recurrence: a.frequency ? googleRules(a) : undefined,
     ...(a.conference === "google_meet"
       ? {
         conferenceData: {
@@ -282,6 +279,7 @@ export function google(token: string, write: boolean): Provider {
       return entry(event, zones.get(calendar) ?? "UTC");
     },
     async write(calendar, action, a, prior) {
+      checkProviderEvent("google", action, a, prior);
       requireValid(write, "Read-only Google connection.");
       requireValid(
         !a.occurrence_id,
@@ -302,6 +300,13 @@ export function google(token: string, write: boolean): Provider {
       );
       const sendUpdates = recipients.length ? "all" : "none";
       const query = { sendUpdates, conferenceDataVersion: "1" };
+      const delivery = recipients.length
+        ? {
+          notification: "unconfirmed",
+          message:
+            "Google accepted the change. Delivery to participants is unconfirmed.",
+        }
+        : {};
       if (action === "create") {
         const created = await call<Event>(
           events(calendar),
@@ -315,6 +320,7 @@ export function google(token: string, write: boolean): Provider {
           ?.statusCode;
         return {
           event_id: created.id,
+          ...delivery,
           join_url: link,
           ...(a.conference === "google_meet" && !link
             ? {
@@ -364,7 +370,7 @@ export function google(token: string, write: boolean): Provider {
           );
         }
       }
-      return { event_id: a.event_id };
+      return { event_id: a.event_id, ...delivery };
     },
   };
 }

@@ -1,3 +1,16 @@
+import {
+  checkCalendars,
+  type Preferences,
+  timePreferences,
+  validatePreferences,
+} from "./scheduling.ts";
+import { prepDescription, prepSchema } from "./prep-schema.ts";
+import {
+  eventRange,
+  futureSchema,
+  recurrenceSchema,
+} from "./recurrence-schema.ts";
+import { normalizeEvent } from "./recurrence.ts";
 import { emailMeetingDescription, emailMeetingSchema } from "./email-schema.ts";
 import { Temporal } from "npm:@js-temporal/polyfill@0.5.1";
 
@@ -5,7 +18,9 @@ export class CalendarError extends Error {}
 export function requireValid(ok: unknown, message: string): asserts ok {
   if (!ok) throw new CalendarError(message);
 }
-export type Input = {
+export type Input = Preferences & {
+  lookback_days?: number;
+  participants?: string[];
   calendar_id: string;
   calendar_ids?: string[];
   inbox_id?: string;
@@ -22,6 +37,13 @@ export type Input = {
   location?: string;
   description?: string;
   attendees?: string[];
+  all_day?: boolean;
+  future?: boolean;
+  until?: string;
+  weekdays?: string[];
+  recurrence_text?: string;
+  exclude_dates?: string[];
+  exclude_norwegian_holidays?: boolean;
   frequency?: "daily" | "weekly" | "monthly" | "yearly";
   count?: number;
   interval?: number;
@@ -29,6 +51,7 @@ export type Input = {
   review_id?: string;
 };
 export type Entry = {
+  future_instances?: { start: string; end: string; day_offset: number }[];
   occurrence_id?: string;
   uid?: string;
   join_url?: string;
@@ -58,7 +81,12 @@ export type Provider = {
     }[]
   >;
   events(calendar: string, args: Input): Promise<Entry[]>;
-  get(calendar: string, id: string, occurrence_id?: string): Promise<Entry>;
+  get(
+    calendar: string,
+    id: string,
+    occurrence_id?: string,
+    future?: boolean,
+  ): Promise<Entry>;
   write(
     calendar: string,
     action: string,
@@ -116,6 +144,8 @@ const create = {
   },
   ...fields,
   ...range,
+  ...eventRange,
+  ...recurrenceSchema,
   frequency: { ...string, enum: ["daily", "weekly", "monthly", "yearly"] },
   interval: { type: "integer", minimum: 1, maximum: 30 },
   count: { type: "integer", minimum: 2, maximum: 365 },
@@ -133,11 +163,14 @@ function tool(
     title,
     requiredScope: write
       ? "write:calendar" as const
-      : action === "availability" || action === "list"
+      : action === "availability" || action === "find_times" ||
+          action === "list"
       ? "availability:calendar" as const
       : "read:calendar" as const,
     // Dashboard grants are separate from the email OAuth scopes.
-    securityScopes: action === "from_email" ? ["read:email"] : [],
+    securityScopes: action === "from_email" || action === "prepare"
+      ? ["read:email"]
+      : [],
     description: description +
       (write && action !== "confirm"
         ? " Proposes only. Show the review URL and wait for dashboard approval before calendar_confirm. Changes may notify participants."
@@ -193,24 +226,48 @@ export const calendarTools = [
     ["calendar_id", "inbox_id", "message_id"],
   ),
   tool(
+    "find_times",
+    "Find common free meeting slots on one calendar_id or up to 12 calendar_ids over 31 days. Account for local working hours, breaks, buffers, travel and holidays. Pass the same other calendars as check_calendar_ids to calendar_create or calendar_reschedule to recheck conflicts.",
+    {
+      calendar_id,
+      calendar_ids: {
+        ...checkCalendars,
+        minItems: 1,
+        maxItems: 12,
+        description: "Granted calendars to check together.",
+      },
+      ...range,
+      ...timePreferences,
+    },
+    ["start", "end"],
+  ),
+  tool("prepare", prepDescription, prepSchema, [
+    "calendar_id",
+    "event_id",
+    "inbox_id",
+  ]),
+  tool(
     "create",
-    "Create an event. For a finite series specify frequency and count.",
-    { calendar_id, ...create },
+    "Create timed or all-day events. Translate natural-language recurrence into frequency, interval, weekdays and either count or until. Use exclude_dates for holidays.",
+    { calendar_id, ...create, check_calendar_ids: checkCalendars },
     ["calendar_id", "title", "start", "end"],
     true,
   ),
   tool(
     "update",
     "Edit meeting details or replace attendees.",
-    { calendar_id, event_id, occurrence_id, ...fields },
+    { calendar_id, event_id, occurrence_id, future: futureSchema, ...fields },
     ["calendar_id", "event_id"],
     true,
   ),
   tool("reschedule", "Move a meeting.", {
+    check_calendar_ids: checkCalendars,
     calendar_id,
     event_id,
     occurrence_id,
+    future: futureSchema,
     ...range,
+    ...eventRange,
   }, [
     "calendar_id",
     "event_id",
@@ -220,7 +277,7 @@ export const calendarTools = [
   tool(
     "cancel",
     "Cancel an organized meeting or remove a personal event.",
-    { calendar_id, event_id, occurrence_id },
+    { calendar_id, event_id, occurrence_id, future: futureSchema },
     ["calendar_id", "event_id"],
     true,
   ),
@@ -266,7 +323,17 @@ export function validate(action: string, a: Input | undefined) {
       ),
     "Check required fields and remove unsupported arguments.",
   );
-  if (action === "availability") availabilityIds(a);
+  if (action === "availability" || action === "find_times") availabilityIds(a);
+  if (action === "find_times") validatePreferences(a);
+  if (a.check_calendar_ids !== undefined) {
+    requireValid(
+      Array.isArray(a.check_calendar_ids),
+      "Use calendar identifiers.",
+    );
+    availabilityIds(
+      { calendar_ids: [a.calendar_id, ...a.check_calendar_ids] } as Input,
+    );
+  }
   if (a.occurrence_id !== undefined) {
     requireValid(
       typeof a.occurrence_id === "string" && a.occurrence_id.length > 0,
@@ -279,7 +346,7 @@ export function validate(action: string, a: Input | undefined) {
       "Unknown meeting provider.",
     );
   }
-  if (a.start !== undefined) {
+  if (a.start !== undefined && !a.all_day) {
     const s = zoned(a.start, a.time_zone), e = zoned(a.end!, a.time_zone);
     requireValid(
       e.epochMilliseconds > s.epochMilliseconds &&
@@ -303,12 +370,8 @@ export function validate(action: string, a: Input | undefined) {
     }
   }
   if (a.title !== undefined) requireValid(a.title.trim(), "Supply a title.");
-  if (a.frequency || a.count !== undefined || a.interval !== undefined) {
-    requireValid(
-      a.frequency && Number.isInteger(a.count) && a.count! >= 2 &&
-        a.count! <= 365,
-      "Provide frequency and count (2–365) for recurrence.",
-    );
+  if (["create", "reschedule", "update", "cancel"].includes(action)) {
+    normalizeEvent(a);
   }
   if (a.attendees) {
     requireValid(

@@ -1,3 +1,11 @@
+import {
+  checkProviderEvent,
+  expandEvent,
+  normalizeEvent,
+  plain,
+  rule,
+  skips,
+} from "./recurrence.ts";
 import { davRoot, davUrl, pinnedDav, sendDav } from "./dav-transport.ts";
 import ICAL from "npm:ical.js@2.2.1";
 import { DOMParser } from "npm:@xmldom/xmldom@0.9.12";
@@ -74,7 +82,9 @@ export function parseDav(
       event_id: id,
       uid: prop("uid"),
       occurrence_id: recurrence
-        ? new Date(parseDate(recurrence, zone)).toISOString()
+        ? (recurrence.getFirstValue() as ICAL.Time).isDate
+          ? prop("recurrence-id")
+          : new Date(parseDate(recurrence, zone)).toISOString()
         : undefined,
       title: prop("summary"),
       start,
@@ -101,6 +111,13 @@ function calendarTime(
   value: string,
   zone: string,
 ) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    event.addPropertyWithValue(
+      key,
+      ICAL.Time.fromString(plain(value).toString(), null),
+    );
+    return;
+  }
   const local = zoned(value, zone).toPlainDateTime().toString({
     smallestUnit: "second",
   });
@@ -122,10 +139,11 @@ function masterEvent(doc: ICAL.Component) {
 function seriesZone(master: ICAL.Component) {
   const dt = master.getFirstProperty("dtstart")!;
   const t = dt.getFirstValue() as ICAL.Time;
+  if (t.isDate) return "UTC";
   const zone = t.toString().endsWith("Z") ? "UTC" : dt.getParameter("tzid");
   requireValid(
-    !t.isDate && typeof zone === "string",
-    "Edit floating and all-day occurrences in the provider app.",
+    typeof zone === "string",
+    "Edit floating occurrences in the provider app.",
   );
   return zone;
 }
@@ -168,10 +186,109 @@ function exceptionTarget(
     ]
   ) target.removeAllProperties(key);
   calendarTime(target, "recurrence-id", occurrence, zone);
-  calendarTime(target, "dtstart", prior.start, zone);
-  calendarTime(target, "dtend", prior.end, zone);
+  calendarTime(
+    target,
+    "dtstart",
+    prior.all_day ? prior.start.slice(0, 10) : prior.start,
+    zone,
+  );
+  calendarTime(
+    target,
+    "dtend",
+    prior.all_day ? prior.end.slice(0, 10) : prior.end,
+    zone,
+  );
   doc.addSubcomponent(target);
   return target;
+}
+
+// Limit bulk edits to rules we can reproduce deterministically. Every override
+// is part of the same resource and is committed in one conditional PUT.
+export function futureSlots(
+  master: ICAL.Component,
+  base: Entry,
+  occurrence: string,
+) {
+  const reason =
+    "Use a finite simple CalDAV series without existing overrides.";
+  requireValid(
+    master.getAllProperties("rrule").length === 1 &&
+      !master.hasProperty("rdate") && !master.hasProperty("exrule") &&
+      !master.hasProperty("duration"),
+    reason,
+  );
+  const zone = seriesZone(master);
+  const local = (v: string) => zoned(v, zone);
+  const date = (v: string) => local(v).toPlainDate().toString();
+  const parts = String(master.getFirstPropertyValue("rrule")).split(";").map(
+    (k) => k.split("="),
+  );
+  requireValid(
+    parts.every(([k]) =>
+      ["FREQ", "BYDAY", "COUNT", "UNTIL", "INTERVAL", "WKST"].includes(k)
+    ),
+    reason,
+  );
+  const fields = Object.fromEntries(parts);
+  requireValid(!fields.WKST || fields.WKST === "MO", reason);
+  const input: Input = {
+    calendar_id: "",
+    all_day: base.all_day,
+    time_zone: zone,
+    start: base.all_day ? date(base.start) : base.start,
+    end: base.all_day ? date(base.end) : base.end,
+    frequency: fields.FREQ?.toLowerCase() as Input["frequency"],
+    interval: Number(fields.INTERVAL ?? 1),
+    weekdays: fields.BYDAY?.split(","),
+    count: fields.COUNT ? Number(fields.COUNT) : undefined,
+  };
+  if (fields.UNTIL) {
+    const until = (master.getFirstPropertyValue("rrule") as ICAL.Recur).until!;
+    if (base.all_day) {
+      requireValid(until.isDate, reason);
+      input.until = until.toString();
+    } else {
+      requireValid(until.toString().endsWith("Z"), reason);
+      const through = local(until.toString());
+      const earlier = Temporal.PlainTime.compare(
+        through.toPlainTime(),
+        local(base.start).toPlainTime(),
+      ) < 0;
+      input.until = through.toPlainDate().subtract({ days: earlier ? 1 : 0 })
+        .toString();
+    }
+  }
+  normalizeEvent(input);
+  const excluded = new Set<number>();
+  for (const p of master.getAllProperties("exdate")) {
+    for (const v of p.getValues() as ICAL.Time[]) {
+      const skipZone = String(p.getParameter("tzid") || zone);
+      const iso = v.toString();
+      requireValid(v.isDate === !!base.all_day, reason);
+      const stamp = iso.endsWith("Z")
+        ? Date.parse(iso)
+        : Temporal.PlainDateTime.from(iso).toZonedDateTime(skipZone, {
+          disambiguation: "reject",
+        }).epochMilliseconds;
+      excluded.add(stamp);
+    }
+  }
+  const slots = expandEvent(input).filter((s) =>
+    !excluded.delete(Date.parse(s.start))
+  );
+  requireValid(!excluded.size, reason);
+  const index = slots.findIndex((s) =>
+    Date.parse(s.start) === Date.parse(occurrence)
+  );
+  requireValid(
+    index >= 0 && slots.length - index <= 32,
+    "Choose a valid occurrence with at most 32 remaining instances.",
+  );
+  const first = local(slots[index].start).toPlainDate();
+  return slots.slice(index).map((s) => ({
+    ...s,
+    day_offset: first.until(local(s.start).toPlainDate()).days,
+  }));
 }
 
 export function davBody(
@@ -179,6 +296,43 @@ export function davBody(
   action: string,
   a: Input,
   doc = new ICAL.Component("vcalendar"),
+  prior?: Entry,
+) {
+  checkProviderEvent("caldav", action, a, prior);
+  if (a.future) {
+    const moved = action === "reschedule" ? expandEvent(a, prior) : undefined;
+    const asInput = (iso: string) =>
+      a.all_day ? zoned(iso, a.time_zone).toPlainDate().toString() : iso;
+    for (const [i, slot] of prior!.future_instances!.entries()) {
+      const occurrence_id = prior!.all_day
+        ? slot.start.slice(0, 10)
+        : new Date(slot.start).toISOString();
+      const next = { ...a, future: false, occurrence_id };
+      if (moved) {
+        next.start = asInput(moved[i].start);
+        next.end = asInput(moved[i].end);
+      }
+      mutate(user, action, next, doc, {
+        ...prior!,
+        occurrence_id,
+        start: slot.start,
+        end: slot.end,
+      });
+    }
+  } else mutate(user, action, a, doc, prior);
+  const body = doc.toString() + "\r\n";
+  requireValid(
+    new TextEncoder().encode(body).length <= 3000000,
+    "Too much calendar data. Edit fewer occurrences.",
+  );
+  return body;
+}
+
+function mutate(
+  user: string,
+  action: string,
+  a: Input,
+  doc: ICAL.Component,
   prior?: Entry,
 ) {
   const create = action === "create";
@@ -227,11 +381,11 @@ export function davBody(
     if (a.frequency) {
       event.addPropertyWithValue(
         "rrule",
-        ICAL.Recur.fromString(
-          "FREQ=" + a.frequency.toUpperCase() + ";INTERVAL=" +
-            (a.interval ?? 1) + ";COUNT=" + a.count,
-        ),
+        ICAL.Recur.fromString(rule(a)),
       );
+      for (const skip of skips(a)) {
+        calendarTime(event, "exdate", skip, a.time_zone ?? "UTC");
+      }
     }
     if (a.attendees) {
       event.removeAllProperties("attendee");
@@ -249,7 +403,6 @@ export function davBody(
     "dtstamp",
     ICAL.Time.fromJSDate(new Date(), true),
   );
-  return doc.toString() + "\r\n";
 }
 export function dav(
   host: string,
@@ -434,7 +587,7 @@ export function dav(
         return entries;
       });
     },
-    async get(cal, id, occurrence) {
+    async get(cal, id, occurrence, future = false) {
       const { base, entries, master } = await load(cal, id);
       // A DAV PUT or DELETE submits a whole resource. Include every guest
       // from every override in the review and the outbound recipient check.
@@ -451,7 +604,9 @@ export function dav(
       if (!target) {
         // Let the calendar server expand recurrence rules. This also checks
         // that this instant exists and was not excluded by an EXDATE.
-        const start = zoned(occurrence).toInstant();
+        const start = base.all_day
+          ? plain(occurrence).toZonedDateTime("UTC").toInstant()
+          : zoned(occurrence).toInstant();
         const candidates = await this.events(cal, {
           calendar_id: cal,
           start: start.toString(),
@@ -466,13 +621,29 @@ export function dav(
         target && target.organizer === base.organizer,
         "Occurrence missing or changed. Refresh calendar_events.",
       );
+      if (future) {
+        requireValid(
+          entries.length === 1,
+          "Future edits require a series without existing overrides.",
+        );
+      }
+      const suffix = future ? futureSlots(master, base, occurrence) : undefined;
+      if (suffix) {
+        requireValid(
+          Date.parse(suffix[0].start) === Date.parse(target.start) &&
+            Date.parse(suffix[0].end) === Date.parse(target.end),
+          "Calendar expansion changed. Edit a single instance instead.",
+        );
+      }
       return {
         ...target,
+        ...(suffix ? { future_instances: suffix } : {}),
         attendees: [...new Set([...attendees, ...target.attendees])],
         version: base.version,
       };
     },
     async write(cal, action, a, prior) {
+      checkProviderEvent("caldav", action, a, prior);
       const id = a.event_id ?? cal + crypto.randomUUID() + ".ics";
       const current = prior ? await load(cal, id) : undefined;
       const resource = davUrl(id, root, resolve(cal));
@@ -512,6 +683,30 @@ export function dav(
           message: failed
             ? "Response saved, but the server reported a scheduling failure. Check the invitation before taking further action."
             : "Response saved. Delivery to the organizer is unconfirmed.",
+        };
+      }
+      if (a.attendees?.length || prior?.attendees.length) {
+        let failed = false;
+        // CalDAV may report per-attendee scheduling failures on a saved resource.
+        if (action !== "cancel") {
+          try {
+            const { doc } = await load(cal, id);
+            failed = doc.getAllSubcomponents("vevent").some((e) =>
+              e.getAllProperties("attendee")
+                .some((p) =>
+                  /^[3-9]\./.test(String(p.getParameter("schedule-status")))
+                )
+            );
+          } catch {
+            /* A read-back failure must never replay a successful mutation. */
+          }
+        }
+        return {
+          ...result,
+          notification: failed ? "failed" : "unconfirmed",
+          message: failed
+            ? "Event saved. The server reports a participant scheduling failure. Check the invitation before taking further action."
+            : "Calendar updated. Delivery to participants is unconfirmed.",
         };
       }
       return result;

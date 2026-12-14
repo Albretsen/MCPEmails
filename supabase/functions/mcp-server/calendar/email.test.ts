@@ -149,7 +149,7 @@ Deno.test("email meeting: thread suggests confirmed time, visible participants o
         }],
       });
     },
-    noLookup,
+    async () => [],
   );
   assert("calendar_create" in result);
   assertEquals(result.calendar_create, {
@@ -229,4 +229,50 @@ Deno.test("email meeting: retain scoped CalDAV occurrence id for a matching invi
     event_id: "evt",
     occurrence_id: match.start,
   });
+});
+Deno.test("conversation: infer a local time, check conflicts, propose alternatives and selected guests only", async () => {
+  const result = await emailMeeting(
+    {
+      ...input,
+      time_zone: "Europe/Oslo",
+      participants: ["a@example.org"],
+      duration_minutes: 45,
+    },
+    async () => ok({ ...anchor, body_text: "Try 2027-07-02 at 10:00?" }),
+    async () => [match],
+  );
+  assert("calendar_create" in result && result.inferred_time);
+  assertEquals(result.calendar_create.start, match.start);
+  assertEquals(result.calendar_create.end, "2027-07-02T08:45:00Z");
+  assertEquals(result.calendar_create.attendees, ["a@example.org"]);
+  assertEquals(result.calendar_availability?.available, false);
+  assertEquals(
+    result.calendar_availability?.alternatives?.[0].start,
+    "2027-07-02T09:00:00.000Z",
+  );
+});
+Deno.test("conversation: reject unseen addresses, ambiguous local times and quoted suggestions", async () => {
+  for (
+    const body_text of [
+      "2027-03-28 02:30",
+      "2027-10-31 02:30",
+      "> 2027-04-02 12:00",
+      "2027-04-02 11:00 or 12:00",
+      "tomorrow at noon",
+    ]
+  ) {
+    const result = await emailMeeting(
+      { ...input, time_zone: "Europe/Oslo" },
+      async () => ok({ ...anchor, body_text }),
+      noLookup,
+    );
+    assert("calendar_create" in result && !result.calendar_create.start);
+  }
+  await assertRejects(() =>
+    emailMeeting(
+      { ...input, participants: ["private@example.org"] },
+      async () => ok(anchor),
+      noLookup,
+    )
+  );
 });

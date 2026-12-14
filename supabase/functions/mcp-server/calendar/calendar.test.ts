@@ -31,9 +31,11 @@ Deno.test("calendar schemas separate reads from reviewed writes", () => {
       "calendar_events",
       "calendar_availability",
       "calendar_from_email",
+      "calendar_find_times",
+      "calendar_prepare",
     ],
   );
-  for (const t of calendarTools.slice(4)) {
+  for (const t of calendarTools.filter((t) => !t.annotations.readOnlyHint)) {
     assert(t.annotations.destructiveHint);
     assertEquals(t.requiredScope, "write:calendar");
   }
@@ -120,7 +122,8 @@ Deno.test("Graph maps local wall time and bounded series", () => {
     timeZone: "Europe/Oslo",
   });
   assertEquals(body.recurrence?.pattern.daysOfWeek, ["saturday"]);
-  assertEquals(body.recurrence?.range.numberOfOccurrences, 4);
+  assert(body.recurrence && "numberOfOccurrences" in body.recurrence.range);
+  assertEquals(body.recurrence.range.numberOfOccurrences, 4);
   assertEquals(body.attendees?.[0].emailAddress.address, "guest@example.com");
 });
 Deno.test("Graph follows same-origin pages and sends conditional meeting actions", async () => {

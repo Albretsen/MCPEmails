@@ -42,7 +42,7 @@ Deno.test("calendar rights are per connection, independent of mail and deny unkn
       "read:email",
       "send:email",
     ]).map((t) => t.name),
-    ["calendar_list", "calendar_availability"],
+    ["calendar_list", "calendar_availability", "calendar_find_times"],
   );
   const names = allowedTools([grant], []).map((t) => t.name);
   assert(names.includes("calendar_confirm"));
@@ -66,6 +66,7 @@ Deno.test("calendar rights are per connection, independent of mail and deny unkn
     const action of [
       "events",
       "from_email",
+      "prepare",
       "rsvp",
       "update",
       "reschedule",

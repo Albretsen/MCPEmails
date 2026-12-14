@@ -1,10 +1,11 @@
+import { checkProviderEvent, eventTime } from "./recurrence.ts";
+import { weekdayNames, weekdays } from "./recurrence-schema.ts";
 import {
   type Entry,
   type Input,
   type Provider,
   request,
   requireValid,
-  zoned,
 } from "./model.ts";
 import { outlookAuthority } from "../outlook-graph.ts";
 
@@ -12,6 +13,8 @@ export async function refreshGraph(
   refresh: string,
   write: boolean,
   save: (token: string) => Promise<void>,
+  shared = false,
+  delegate?: string,
 ) {
   const tenant = outlookAuthority(Deno.env.get("OUTLOOK_TENANT_ID"));
   const { text } = await request(
@@ -23,14 +26,15 @@ export async function refreshGraph(
         client_secret: Deno.env.get("OUTLOOK_CLIENT_SECRET")!,
         refresh_token: refresh,
         grant_type: "refresh_token",
-        scope: "offline_access Calendars." + (write ? "ReadWrite" : "Read"),
+        scope: "offline_access Calendars." + (write ? "ReadWrite" : "Read") +
+          (shared ? ".Shared" : ""),
       }),
     },
   );
   const token = JSON.parse(text);
   requireValid(token.access_token, "Reconnect Microsoft Calendar.");
   if (token.refresh_token) await save(token.refresh_token);
-  return graph(token.access_token);
+  return graph(token.access_token, shared ? delegate : undefined);
 }
 type GraphEvent = {
   id: string;
@@ -85,19 +89,10 @@ function entry(e: GraphEvent): Entry {
 export function graphBody(a: Input) {
   const zone = a.time_zone ?? "UTC";
   const local = (v: string) => ({
-    dateTime: zoned(v, zone).toPlainDateTime().toString(),
+    dateTime: eventTime(v, a).toPlainDateTime().toString(),
     timeZone: zone,
   });
-  const start = a.start ? zoned(a.start, zone) : undefined;
-  const days = [
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-    "sunday",
-  ];
+  const start = a.start ? eventTime(a.start, a) : undefined;
   const pattern = start && a.frequency
     ? {
       type: ({
@@ -108,7 +103,12 @@ export function graphBody(a: Input) {
       })[a.frequency],
       interval: a.interval ?? 1,
       ...(a.frequency === "weekly"
-        ? { daysOfWeek: [days[start.dayOfWeek - 1]], firstDayOfWeek: "monday" }
+        ? {
+          daysOfWeek:
+            a.weekdays?.map((day) => weekdayNames[weekdays.indexOf(day)]) ??
+              [weekdayNames[start.dayOfWeek - 1]],
+          firstDayOfWeek: "monday",
+        }
         : {}),
       ...(["monthly", "yearly"].includes(a.frequency)
         ? { dayOfMonth: start.day }
@@ -118,6 +118,7 @@ export function graphBody(a: Input) {
     : undefined;
   return {
     subject: a.title,
+    ...(a.all_day ? { isAllDay: true } : {}),
     ...(a.conference === "teams"
       ? { isOnlineMeeting: true, onlineMeetingProvider: "teamsForBusiness" }
       : {}),
@@ -137,44 +138,80 @@ export function graphBody(a: Input) {
       ? {
         pattern,
         range: {
-          type: "numbered",
-          startDate: start.toPlainDate().toString(),
+          type: a.until ? "endDate" : "numbered",
+          endDate: a.until,
           numberOfOccurrences: a.count,
+          startDate: start.toPlainDate().toString(),
           recurrenceTimeZone: zone,
         },
       }
       : undefined,
   };
 }
-export function graph(token: string): Provider {
-  const base = "https://graph.microsoft.com/v1.0/me/";
+export function graph(token: string, delegate?: string): Provider {
+  if (delegate !== undefined) {
+    requireValid(
+      typeof delegate === "string" &&
+        /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(delegate) &&
+        delegate.length <= 254,
+      "Invalid delegated mailbox.",
+    );
+  }
+  const base = "https://graph.microsoft.com/v1.0/";
+  const delegated = delegate
+    ? "users/" + encodeURIComponent(delegate.toLowerCase()) + "/"
+    : undefined;
+  const delegateId = delegate
+    ? "delegated:" + delegate.toLowerCase()
+    : undefined;
   async function call(
     path: string,
     method = "GET",
     data?: unknown,
     etag?: string,
+    optional = false,
   ) {
     const url = new URL(path, base);
     requireValid(
-      url.href.startsWith(base) && !url.username && !url.password,
+      (url.href.startsWith(base + "me/") ||
+        (delegated && url.href.startsWith(base + delegated))) &&
+        !url.username && !url.password && !url.hash,
       "Invalid Microsoft calendar URL.",
     );
-    const { text } = await request(url.href, {
-      method,
-      headers: {
-        Authorization: "Bearer " + token,
-        Prefer: 'outlook.timezone="UTC", outlook.body-content-type="text"',
-        "Content-Type": "application/json",
-        ...(etag ? { "If-Match": etag } : {}),
+    const { text } = await request(
+      url.href,
+      {
+        method,
+        headers: {
+          Authorization: "Bearer " + token,
+          Prefer: 'outlook.timezone="UTC", outlook.body-content-type="text"',
+          "Content-Type": "application/json",
+          ...(etag ? { "If-Match": etag } : {}),
+        },
+        body: JSON.stringify(data),
       },
-      body: JSON.stringify(data),
-    });
+      optional
+        ? async (url, init) => {
+          const response = await fetch(url, init);
+          if ([403, 404].includes(response.status)) {
+            await response.body?.cancel();
+            return Response.json(null);
+          }
+          return response;
+        }
+        : fetch,
+    );
     return text ? JSON.parse(text) : {};
   }
   async function pages<T>(path: string) {
     const rows: T[] = [];
+    const first = new URL(path, base);
     for (let n = 0; path; n++) {
       requireValid(n < 10, "Too many results. Narrow the window.");
+      requireValid(
+        new URL(path, base).pathname === first.pathname,
+        "Unexpected Microsoft page location.",
+      );
       const page = await call(path);
       rows.push(...page.value);
       path = page["@odata.nextLink"];
@@ -185,24 +222,42 @@ export function graph(token: string): Provider {
     requireValid(/^[a-z0-9_+=/-]+$/i.test(id), "Invalid Graph id.");
     return encodeURIComponent(id);
   };
-  const root = (id: string) => "calendars/" + segment(id) + "/";
+  const root = (id: string) =>
+    delegated && id === delegateId
+      ? delegated + "calendar/"
+      : "me/calendars/" + segment(id) + "/";
   const item = (id: string, event: string) =>
     root(id) + "events/" + segment(event);
   return {
     async list() {
-      return (await pages<
-        {
-          id: string;
-          name: string;
-          canEdit: boolean;
-          allowedOnlineMeetingProviders?: string[];
-        }
-      >(
-        "calendars?$top=100&$select=id,name,canEdit,allowedOnlineMeetingProviders",
-      )).map((x) => ({
+      type Calendar = {
+        id: string;
+        name: string;
+        canEdit: boolean;
+        allowedOnlineMeetingProviders?: string[];
+        owner?: { address?: string };
+      };
+      const fields =
+        "$select=id,name,canEdit,allowedOnlineMeetingProviders,owner";
+      const calendars = await pages<Calendar>(
+        "me/calendars?$top=100&" + fields,
+      );
+      if (delegated && delegateId) {
+        const calendar: Calendar | null = await call(
+          delegated + "calendar?" + fields,
+          "GET",
+          undefined,
+          undefined,
+          true,
+        );
+        if (calendar?.id) calendars.push({ ...calendar, id: delegateId });
+      }
+      return calendars.map((x) => ({
         id: x.id,
         name: x.name,
-        writable: x.canEdit,
+        writable: x.canEdit === true,
+        ...(x.owner?.address ? { owner: x.owner.address } : {}),
+        ...(x.id === delegateId ? { delegated: true } : {}),
         conference:
           x.allowedOnlineMeetingProviders?.includes("teamsForBusiness")
             ? "teams" as const
@@ -211,7 +266,8 @@ export function graph(token: string): Provider {
     },
     async events(id, a) {
       return (await pages<GraphEvent>(
-        root(id) + "calendarView?" +
+        (delegated && id === delegateId ? delegated : root(id)) +
+          "calendarView?" +
           new URLSearchParams({
             startDateTime: a.start!,
             endDateTime: a.end!,
@@ -227,6 +283,15 @@ export function graph(token: string): Provider {
       return entry(await call(item(id, event)));
     },
     async write(id, action, a, prior) {
+      checkProviderEvent("graph", action, a, prior);
+      const delivery =
+        a.attendees?.length || prior?.attendees.length || action === "rsvp"
+          ? {
+            notification: "unconfirmed",
+            message:
+              "Microsoft accepted the change. Delivery to participants is unconfirmed.",
+          }
+          : {};
       if (action === "create") {
         const created: GraphEvent = await call(root(id) + "events", "POST", {
           ...graphBody(a),
@@ -234,6 +299,7 @@ export function graph(token: string): Provider {
         });
         return {
           event_id: created.id,
+          ...delivery,
           join_url: created.onlineMeeting?.joinUrl,
           ...(a.conference === "teams" && !created.onlineMeeting?.joinUrl
             ? {
@@ -247,15 +313,11 @@ export function graph(token: string): Provider {
         !a.occurrence_id,
         "Use the Microsoft occurrence event_id from calendar_events.",
       );
-      // Replacing a Teams event's body removes its provider-managed meeting block.
-      requireValid(
-        !(a.description !== undefined && prior?.join_url),
-        "Edit the online meeting description in Outlook to preserve the joining instructions.",
-      );
       const path = item(id, a.event_id!);
       if (action === "rsvp") {
         await call(
-          "events/" + segment(a.event_id!) + "/" +
+          (delegated && id === delegateId ? delegated : "me/") + "events/" +
+            segment(a.event_id!) + "/" +
             (a.response === "tentative" ? "tentativelyAccept" : a.response),
           "POST",
           { sendResponse: true },
@@ -264,7 +326,7 @@ export function graph(token: string): Provider {
       } else if (action === "cancel") {
         await call(path, "DELETE", undefined, prior?.version);
       } else await call(path, "PATCH", graphBody(a), prior?.version);
-      return { event_id: a.event_id };
+      return { event_id: a.event_id, ...delivery };
     },
   };
 }

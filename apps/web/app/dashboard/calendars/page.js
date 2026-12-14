@@ -1,6 +1,6 @@
 import { redirect, notFound } from 'next/navigation';
 import { decryptToken } from '@/lib/crypto';
-import { context, discover, path } from './store';
+import { context, connectionSummary, inspectConnection, path } from './store';
 import { mayReview } from './permissions.mjs';
 import Panel from './Panel';
 import '../../../styles/theme.css';
@@ -12,8 +12,9 @@ export default async function Calendars({searchParams}) {
   if (!ctx) redirect('/login?next=' + encodeURIComponent(path));
   const { db, owner, keys, operator } = ctx;
   const params = await searchParams;
-  const {data: connections, error} = await db.from('calendar_connections')
-    .select('id,account,provider,api_key_id,can_write,calendar_grants,grant_revision').match(owner).order('account');
+  const {data: records, error} = await db.from('calendar_connections')
+    .select('id,account,provider,api_key_id,can_write,calendar_grants,grant_revision,secret').match(owner).order('account');
+  const connections = records?.map(connectionSummary) ?? [];
   let review = null;
   if (params.review && connections?.length) {
     const { data } = await db.from('calendar_reviews').select('id,connection_id,payload').eq('id', params.review)
@@ -25,9 +26,9 @@ export default async function Calendars({searchParams}) {
     }
   }
   const selected = !params.review && connections?.find(c => c.id === params.configure);
-  const calendars = selected ? await discover(ctx, selected) : null;
+  const probe = selected ? await inspectConnection(ctx, selected) : null;
   const status = error || (params.review && !review) || (params.configure && !selected)
-    ? 'error' : selected && !calendars ? 'discoveryError' : params.status;
+    ? 'error' : probe?.error ?? params.status;
   return <Panel keys={keys} connections={connections ?? []} review={review} status={status}
-    operator={operator} configure={selected?.id} calendars={calendars}/>;
+    operator={operator} configure={selected?.id} calendars={probe?.calendars ?? null}/>;
 }

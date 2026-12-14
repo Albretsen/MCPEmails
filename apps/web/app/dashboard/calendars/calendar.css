@@ -36,3 +36,15 @@
 @media (min-width:620px) {
   .calendar-settings .calendar-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.calendar-settings .calendar-help, .calendar-settings .calendar-repair {padding:14px 18px;border:1px solid var(--border-default,#8885);border-radius:12px;background:var(--bg-surface)}
+.calendar-settings summary {cursor:pointer;font-weight:600}
+.calendar-settings article > form {margin-bottom:8px}
+.calendar-settings article {margin-bottom:20px}
+.calendar-settings .calendar-repair form {padding:0;border:0;margin:12px 0}
+.calendar-settings .calendar-owner {display:block}
+.calendar-settings .calendar-status,.calendar-settings .calendar-owner {color:var(--text-secondary);font-size:14px}
+.calendar-settings .calendar-check {display:flex;align-items:center;gap:8px;cursor:pointer}
+.calendar-settings .calendar-check input {height:18px;width:18px;margin:0;flex-shrink:0}
+.calendar-settings .calendar-actions:empty {display:none}
+.calendar-settings nav {justify-content:space-between}
+.calendar-settings button:is([value=disconnect],[value=revoke]) {color:var(--red-600,#b42318)}

@@ -1,3 +1,6 @@
+import { conflicts, findTimes } from "./scheduling.ts";
+import { checkProviderEvent, expandEvent } from "./recurrence.ts";
+import { prepareMeeting } from "./prep.ts";
 import { emailMeeting, type EmailReaders } from "./email.ts";
 import {
   allowedTools,
@@ -42,6 +45,9 @@ type Plan = {
   calendar: string;
   args: Input;
   before?: Entry;
+  conflicts?: Awaited<ReturnType<typeof conflicts>>["summary"];
+  conflictFingerprint?: string;
+  affected?: number;
 };
 function grants(db: SupabaseClient, key: Key) {
   return db.from("calendar_connections").select("*").eq(
@@ -74,13 +80,21 @@ async function open(db: SupabaseClient, c: Connection) {
     c.provider === "google" || c.provider === "graph",
     "Unknown calendar provider.",
   );
-  const grant = c.provider === "google" ? refreshGoogle : refreshGraph;
-  return grant(secret.refresh, c.can_write, async (refresh) => {
+  const save = async (refresh: string) => {
     const { error } = await db.from("calendar_connections").update({
-      secret: await encryptForStorage(JSON.stringify({ refresh })),
+      secret: await encryptForStorage(JSON.stringify({ ...secret, refresh })),
     }).eq("id", c.id).eq("secret", c.secret);
     requireValid(!error, "Unable to save calendar authorization.");
-  });
+  };
+  return c.provider === "google"
+    ? refreshGoogle(secret.refresh, c.can_write, save)
+    : refreshGraph(
+      secret.refresh,
+      c.can_write,
+      save,
+      secret.shared === true,
+      secret.delegate,
+    );
 }
 async function run(
   db: SupabaseClient,
@@ -93,7 +107,7 @@ async function run(
   const tool = calendarTools.find((t) => t.name === name);
   requireValid(
     tool && key.created_by &&
-      (name !== "calendar_from_email" || key.scopes.includes("read:email")),
+      tool.securityScopes.every((scope) => key.scopes.includes(scope)),
     "This key lacks calendar access.",
   );
   let action = name.slice("calendar_".length);
@@ -179,7 +193,7 @@ async function run(
     );
     validate(action, args);
   }
-  if (action === "availability") {
+  if (action === "availability" || action === "find_times") {
     const ids = availabilityIds(args);
     const targets = new Map(
       ids.map((ref) => [ref, authorize(connections, ref, action)]),
@@ -191,7 +205,7 @@ async function run(
         { provider: Provider; calendars: Awaited<ReturnType<Provider["list"]>> }
       >
     >();
-    return await combinedAvailability(ids, args, async (ref) => {
+    const available = await combinedAvailability(ids, args, async (ref) => {
       const { c, id } = targets.get(ref)!;
       if (!sources.has(c.id)) {
         sources.set(
@@ -209,6 +223,7 @@ async function run(
       );
       return provider.events(id, { ...args, calendar_id: ref });
     });
+    return action === "find_times" ? findTimes(args, available) : available;
   }
   const { c, id } = authorize(connections, args.calendar_id, action);
   if (approved) {
@@ -218,8 +233,17 @@ async function run(
     );
   }
   const provider = await open(db, c);
-  const calendar = (await provider.list()).find((x) => x.id === id);
+  const visible = await provider.list();
+  const calendar = visible.find((x) => x.id === id);
   requireValid(calendar, "Calendar no longer accessible.");
+  if (action === "prepare") {
+    requireValid(read, "Email reader unavailable.");
+    return await prepareMeeting(
+      args,
+      await provider.get(id, args.event_id!, args.occurrence_id),
+      read,
+    );
+  }
   if (action === "from_email") {
     requireValid(read, "Email reader unavailable.");
     return await emailMeeting(
@@ -257,8 +281,9 @@ async function run(
   }
   requireValid(calendar.writable !== false, "Read-only calendar.");
   const before = args.event_id
-    ? await provider.get(id, args.event_id, args.occurrence_id)
+    ? await provider.get(id, args.event_id, args.occurrence_id, args.future)
     : undefined;
+  checkProviderEvent(c.provider, action, args, before);
   if (before) {
     requireValid(before.version, "Provider did not supply an event version.");
     requireValid(
@@ -266,8 +291,8 @@ async function run(
       "Only organizers edit meetings. Invitees can RSVP.",
     );
     requireValid(
-      !before.all_day || action !== "reschedule",
-      "Move all-day events in the provider app.",
+      action !== "reschedule" || !!before.all_day === !!args.all_day,
+      "When moving an event, preserve its all-day setting.",
     );
     requireValid(
       args.occurrence_id || !before.recurrence || c.provider !== "caldav" ||
@@ -285,6 +310,51 @@ async function run(
     ),
     "Staging permits only the two controlled test mailboxes as recipients.",
   );
+  let check;
+  if (action === "create" || action === "reschedule") {
+    const refs = [args.calendar_id, ...(args.check_calendar_ids ?? [])];
+    const pool = new Map<
+      string,
+      Promise<
+        { provider: Provider; visible: Awaited<ReturnType<Provider["list"]>> }
+      >
+    >();
+    pool.set(c.id, Promise.resolve({ provider, visible }));
+    const sources = refs.map((ref) => {
+      const { c: source, id: sourceId } = authorize(
+        connections,
+        ref,
+        "availability",
+      );
+      return {
+        ref,
+        revision: source.grant_revision,
+        read: async (window: Input) => {
+          if (!pool.has(source.id)) {
+            pool.set(
+              source.id,
+              open(db, source).then(async (p) => {
+                return { provider: p, visible: await p.list() };
+              }),
+            );
+          }
+          const sourceProvider = await pool.get(source.id)!;
+          requireValid(
+            sourceProvider.visible.some((item) => item.id === sourceId),
+            "Calendar no longer accessible.",
+          );
+          return sourceProvider.provider.events(sourceId, window);
+        },
+      };
+    });
+    check = await conflicts(args, expandEvent(args, before), sources);
+    if (approved) {
+      requireValid(
+        check.fingerprint === approved.conflictFingerprint,
+        "Availability or calendar access changed. Request fresh approval.",
+      );
+    }
+  }
   if (approved) {
     requireValid(
       before?.version === approved.before?.version &&
@@ -303,8 +373,13 @@ async function run(
       ...await provider.write(id, action, args, before) as object,
     };
   }
+  const affected=before?.future_instances?.length;
+  if (before) delete before.future_instances;
   const plan: Plan = {
     revision: c.grant_revision,
+    affected,
+    conflicts: check?.summary,
+    conflictFingerprint: check?.fingerprint,
     action,
     calendar: calendar.name,
     args,
@@ -321,6 +396,8 @@ async function run(
   requireValid(review, "Could not create review.");
   return {
     pending_approval: true,
+    affected,
+    conflicts: check?.summary,
     review_id: review.id,
     review_url: app + "/dashboard/calendars?review=" + review.id,
     expires_at: review.expires_at,

@@ -1,0 +1,47 @@
+'use client';
+import { useFormStatus } from 'react-dom';
+import { manage } from './actions';
+import { reviewCopy, formatReviewTime } from './review-copy.mjs';
+
+function Submit({action, children}) {
+  const {pending} = useFormStatus();
+  return <button type="submit" name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
+}
+
+function Details({data, locale, fields}) {
+  const zone = data.time_zone ?? 'UTC';
+  function display(key, value) {
+    if (typeof value === 'boolean') return value ? '✓' : '–';
+    if (key === 'start' || key === 'end') return formatReviewTime(value, zone, locale);
+    if (Array.isArray(value)) return value.join('\n') || fields.empty;
+    if (typeof value === 'object') return JSON.stringify(value, null, 2);
+    if (['frequency', 'response', 'conference'].includes(key) && Object.hasOwn(fields, value)) return fields[value];
+    return value || fields.empty;
+  }
+  return <dl>{Object.keys(fields).filter(key => Object.hasOwn(data, key) && data[key] != null).map(key =>
+    <div key={key}><dt>{fields[key]}</dt><dd><bdi>{display(key, data[key])}</bdi></dd></div>
+  )}</dl>;
+}
+
+export default function Review({target, review, t, locale, keyLabel}) {
+  const copy = reviewCopy[locale] ?? reviewCopy.en;
+  const fields = {...t.fields, ...copy.fields};
+  const conflicts = review.plan.conflicts;
+  return <form action={manage}>
+      <input type="hidden" name="id" value={target.id}/><input type="hidden" name="review" value={review.id}/>
+      <h2>{t.review} · {t[review.plan.action]}</h2>
+      <bdi>{target.account} / {review.plan.calendar} · {keyLabel}</bdi>
+      {target.provider === 'caldav' && review.plan.before?.recurrence && !review.plan.args.occurrence_id && <strong>{t.series}</strong>}
+      {review.plan.before && <><strong>{t.current}</strong><Details data={review.plan.before} fields={fields} locale={locale}/></>}
+      {(review.plan.action !== 'cancel' || review.plan.args.occurrence_id) &&
+        <><strong>{t.changes}</strong><Details data={review.plan.args} fields={fields} locale={locale}/></>}
+      {review.plan.affected && <strong>{copy.affected} · {review.plan.affected}</strong>}
+      {conflicts && <div role="status">
+        <strong>{conflicts.count ? copy.overlap + ' · ' + conflicts.count : copy.clear}</strong>
+        <p>{copy.checked} · {conflicts.calendar_count}</p>
+        {conflicts.partial && <strong>{copy.partial}</strong>}
+      </div>}
+      <p>{t.warning}</p>
+      <div className="calendar-actions"><Submit action="approve">{t.approve}</Submit><Submit action="reject">{t.reject}</Submit></div>
+    </form>;
+}

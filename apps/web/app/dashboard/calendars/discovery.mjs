@@ -1,7 +1,11 @@
 import { DOMParser } from '@xmldom/xmldom';
+import { CalendarConnectionError, sharing } from './health.mjs';
 import { appleHost } from './providers.mjs';
 
 async function responseBody(response, status = 200) {
+  if (response.status === 401) throw new CalendarConnectionError('expired');
+  if (response.status === 403 && status !== 403) throw new CalendarConnectionError('permissionDenied');
+  if (response.status === 429) throw new CalendarConnectionError('rateLimited');
   if (response.status !== status) throw new Error('Calendar discovery denied');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -21,17 +25,13 @@ async function responseBody(response, status = 200) {
 }
 
 // Never send provider response bodies, OAuth codes or token details to the browser.
-export class GoogleCalendarError extends Error {
-  constructor(status) {
-    super(status);
-    this.status = status;
-  }
-}
+export class GoogleCalendarError extends CalendarConnectionError {}
 
-async function authorizedList(url, token) {
+async function authorizedList(url, token, optional = false) {
   const response = await fetch(url, {
     headers: {Authorization: 'Bearer ' + token}, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
   });
+  if (optional && [403, 404].includes(response.status)) return null;
   if (response.status === 403 && url instanceof URL && url.hostname === 'www.googleapis.com') {
     const {error} = JSON.parse(await responseBody(response, 403));
     const disabled = error?.details?.some(d => d.reason === 'SERVICE_DISABLED') ||
@@ -41,9 +41,19 @@ async function authorizedList(url, token) {
   return JSON.parse(await responseBody(response));
 }
 
-export async function graphCalendars(token) {
+function graphCalendar(c, id = c.id) {
+  return {
+    id, name: c.name, writable: c.canEdit === true, primary: c.isDefaultCalendar === true,
+    owner: c.owner?.address, teams: c.allowedOnlineMeetingProviders?.includes('teamsForBusiness') === true,
+  };
+}
+
+export async function graphCalendars(token, options = {}) {
+  const selection = sharing('graph', options.shared, options.delegate);
+  if (!selection) throw new Error('Invalid delegated mailbox');
+  const fields = '?$select=id,name,canEdit,isDefaultCalendar,owner,allowedOnlineMeetingProviders';
   const root = 'https://graph.microsoft.com/v1.0/me/calendars';
-  let path = root + '?$select=id,name,canEdit&$top=100';
+  let path = root + fields + '&$top=100';
   const calendars = [];
   for (let page = 0; path; page++) {
     const url = new URL(path);
@@ -51,8 +61,16 @@ export async function graphCalendars(token) {
       throw new Error('Invalid calendar continuation');
     }
     const data = await authorizedList(url, token);
-    for (const c of data.value) calendars.push({ id: c.id, name: c.name, writable: c.canEdit === true });
+    for (const c of data.value) calendars.push(graphCalendar(c));
     path = data['@odata.nextLink'];
+  }
+  if (selection.delegate) {
+    const url = new URL('https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(selection.delegate) + '/calendar' + fields);
+    const item = await authorizedList(url, token, true);
+    if (item?.id) calendars.push({
+      ...graphCalendar(item,'delegated:' + selection.delegate),
+      owner: item.owner?.address || selection.delegate, primary: false, delegated: true,
+    });
   }
   return calendars;
 }
@@ -67,6 +85,7 @@ export async function googleCalendars(token) {
       calendars.push({
         id: c.id, name: c.summaryOverride || c.summary || c.id,
         primary: c.primary === true, writable: c.accessRole !== 'reader',
+        meet: c.conferenceProperties?.allowedConferenceSolutionTypes?.includes('hangoutsMeet') === true,
       });
     }
     if (!data.nextPageToken) return calendars;

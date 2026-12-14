@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addDav, startSignIn } from './actions';
+import { sharing } from './health.mjs';
 import { davHosts, zohoHosts, submitAccounts } from './providers.mjs';
 
 function Credentials({row, remove, t}) {
@@ -38,6 +39,8 @@ export default function Setup({keys, t}) {
   const [chosen, setKey] = useState(keys[0]?.id ?? '');
   const key = chosen && !keys.some(k => k.id === chosen) ? '' : chosen || keys[0]?.id || '';
   const [access, setAccess] = useState('read');
+  const [shared, setShared] = useState(false);
+  const [delegate, setDelegate] = useState('');
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState('');
@@ -59,6 +62,8 @@ export default function Setup({keys, t}) {
   }, [router]);
 
   async function signIn(provider) {
+    const options = sharing(provider, shared, delegate);
+    if (!options) return setMessage(t.delegateDenied);
     const tab = window.open('about:blank', '_blank');
     if (!tab) return setMessage(t.popup);
     tab.opener = null;
@@ -67,7 +72,7 @@ export default function Setup({keys, t}) {
     setOpening(provider);
     setMessage('');
     try {
-      const url = await startSignIn(provider, key, access);
+      const url = await startSignIn(provider, key, access, options.shared, options.delegate);
       if (!url || tab.closed) throw new Error();
       refreshOnFocus.current = true;
       tab.location.replace(url);
@@ -112,6 +117,14 @@ export default function Setup({keys, t}) {
       </div>
       <p>{t.setup}</p>
       <h3>{t.signIn}</h3>
+      <label className="calendar-check">
+        <input type="checkbox" name="shared" checked={shared} onChange={e => setShared(e.target.checked)}/>{t.sharedHint}
+      </label>
+      {shared && <>
+        <p>{t.sharingHelp}</p>
+        <label>{t.delegate}<input name="delegate" type="text" inputMode="email" autoComplete="off" value={delegate} onChange={e => setDelegate(e.target.value)}/></label>
+        <p>{t.delegateHelp}</p>
+      </>}
       <div className="calendar-pair">
         {Object.entries({graph:'Microsoft Outlook',google:'Google Calendar'}).map(([id, label]) =>
           <button key={id} type="button" disabled={!key} value={id} onClick={() => signIn(id)}>{label} {opening === id ? '…' : '↗'}</button>)}

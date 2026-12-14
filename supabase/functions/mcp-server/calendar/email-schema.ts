@@ -14,6 +14,21 @@ export const emailMeetingSchema = {
     type: "string",
     description: "Anchor email id from email_read.",
   },
+  participants: {
+    type: "array",
+    items: { type: "string" },
+    minItems: 1,
+    maxItems: 50,
+    description:
+      "Only confirmed email addresses visible in the conversation. No attendees added by default.",
+  },
+  duration_minutes: {
+    type: "integer",
+    minimum: 5,
+    maximum: 480,
+    description:
+      "For an inferred ISO date and time in the anchor email. Default 30 minutes.",
+  },
   thread: {
     type: "boolean",
     description:

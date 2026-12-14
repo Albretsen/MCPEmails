@@ -35,7 +35,7 @@ export function allowedTools(connections: Grant[], scopes: string[]) {
     0,
   );
   return calendarTools.filter((t) =>
-    (t.name !== "calendar_from_email" || scopes.includes("read:email")) &&
+    t.securityScopes.every((s) => scopes.includes(s)) &&
     max >=
       ({ "availability:calendar": 1, "read:calendar": 2, "write:calendar": 3 })[
         t.requiredScope
@@ -50,9 +50,9 @@ export function authorize<T extends Grant>(
   const c = connections.find((c) => calendarId.startsWith(c.id + ":"));
   requireValid(c, "Check calendar id and permissions.");
   const id = calendarId.slice(c.id.length + 1);
-  const minimum = action === "availability"
+  const minimum = action === "availability" || action === "find_times"
     ? 1
-    : action === "events" || action === "from_email"
+    : action === "events" || action === "from_email" || action === "prepare"
     ? 2
     : 3;
   requireValid(

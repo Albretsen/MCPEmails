@@ -904,6 +904,7 @@ import {
 } from "./subscription-cleanup.ts";
 import { type ContextRow, contextNote, contextSelector, rosterContext } from "./agent-context.ts";
 import { memoryParams, unpackMemory } from "./inbox-memory.ts";
+import { contactCall, contactListing, contactTools } from "./contacts/service.ts";
 import { calendarCall, calendarListing } from "./calendar/service.ts";
 import { calendarTools } from "./calendar/model.ts";
 import { decryptStoredToken, encryptForStorage } from "./storage-crypto.ts";
@@ -5702,7 +5703,7 @@ interface ToolDefinition {
     // mailbox with nobody watching", which is a materially larger grant than
     // any single interactive action, and a user handing out a key should be
     // able to withhold it on its own.
-    | "availability:calendar" | "read:calendar" | "write:calendar"
+    | "availability:calendar" | "read:calendar" | "write:calendar" | "read:contacts"
     | "manage:automations";
   /**
    * Optional alternative scopes that ALSO authorize this tool. A key is
@@ -37752,7 +37753,8 @@ async function handleToolsList(
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
   if (!INTROSPECTION_ONLY && APP_URL === "https://staging.mcpemails.com") {
-    listed.push(...await calendarListing(supabase, apiKey));
+    const [calendar, contacts] = await Promise.all([calendarListing(supabase, apiKey), contactListing(supabase, apiKey)]);
+    listed.push(...calendar, ...contacts);
   }
   const visibleTools = withListingCardMeta(
     advertiseCrossInboxSearch(
@@ -38207,9 +38209,13 @@ async function runExecutor(
       return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: "eu_core_unavailable" };
     }
   }
+  if (APP_URL === "https://staging.mcpemails.com" && contactTools.some(t => t.name === dispatchName)) {
+    return await contactCall(supabase, apiKeyIn, dispatchName, rawArgs, (args) => executeSearchContacts(args, apiKeyIn));
+  }
   if (APP_URL === "https://staging.mcpemails.com" && calendarTools.some(t => t.name === dispatchName)) {
     return await calendarCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL, async (op, args) => {
       if (!apiKeyIn.scopes.includes("read:email")) return { result: { isError: true } };
+      if (op === "email_search") return await executeSearchEmails(args, apiKeyIn);
       if (op === "email_attachment") return await executeReadAttachment(args, apiKeyIn, { maxBytes: 262144 });
       if (op === "email_thread") return await executeEmailThread(args, apiKeyIn);
       if (op === "email_original") {
@@ -38544,7 +38550,7 @@ async function handleToolsCall(
   // operations. See PER_OPERATION_LISTING.
   let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
     PER_OPERATION_ONLY_TOOLS.get(toolName) ??
-    (APP_URL === "https://staging.mcpemails.com" ? calendarTools.find(t => t.name === toolName) : undefined);
+    (APP_URL === "https://staging.mcpemails.com" ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a
@@ -38955,7 +38961,7 @@ async function handleToolsCall(
   // consolidated tool the scope checked is the resolved action's scope.
   // A calendar permission lives on the per-key grant for a specific calendar.
   // calendarCall enforces that grant (and read:email for email-derived proposals).
-  const calendarGrant = calendarTools.some(t => t.name === toolName && t.requiredScope === effectiveScope);
+  const calendarGrant = [...calendarTools, ...contactTools].some(t => t.name === toolName && t.requiredScope === effectiveScope);
   const scopeAuthorized = calendarGrant || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false);
   // An automation create/update also needs the scope of the RULE action it

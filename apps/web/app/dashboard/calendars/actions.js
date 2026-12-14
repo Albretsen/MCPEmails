@@ -4,7 +4,8 @@ import { cookies } from 'next/headers';
 import { randomBytes, createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint } from '@/lib/email-providers/outlook-oauth';
-import { context, connect, discover, path, callback, googleCallback, scope, cookie } from './store';
+import { context, connect, discover, credentialsFor, inspectConnection, path, callback, googleCallback, scope, cookie } from './store';
+import { connectionHealth, delegateLocked, healthFailure, renewDav, sharing } from './health.mjs';
 import { mayReview, requestedGrants } from './permissions.mjs';
 import { davCalendars } from './discovery.mjs';
 import { davAccount, googleScopes } from './providers.mjs';
@@ -18,14 +19,15 @@ export async function manage(form) {
   const action = form.get('action');
   const id = form.get('id');
   if (action === 'disconnect') {
-    const { error } = await db.from('calendar_connections').delete().match(owner).eq('id', id).select('id').single();
+    const { error } = await db.from('calendar_connections').delete().match(owner).eq('id', id)
+      .eq('grant_revision', form.get('revision')).select('id').single();
     if (error) return fail();
     redirect(path);
   }
   if (!ctx.operator) return fail();
 
   let connection;
-  if (['permissions', 'approve', 'reject', 'upgrade'].includes(action)) {
+  if (['permissions', 'approve', 'reject', 'upgrade', 'reconnect', 'shared', 'revoke'].includes(action)) {
     const { data } = await db.from('calendar_connections')
       .select('id,api_key_id,provider,account,can_write,grant_revision,calendar_grants')
       .match(owner).eq('id', id).maybeSingle();
@@ -50,16 +52,29 @@ export async function manage(form) {
     if (error) return fail();
     redirect(path + '?status=' + (action === 'approve' ? 'approved' : 'rejected'));
   }
-  if (action !== 'upgrade' || connection.can_write || !['graph', 'google'].includes(connection.provider) ||
+  if (!connection || form.get('revision') !== connection.grant_revision) return fail();
+  if (action === 'revoke') {
+    const { error } = await db.from('calendar_connections').update({calendar_grants: {}})
+      .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('id').single();
+    if (error) return fail();
+    redirect(path + '?status=revoked');
+  }
+  const provider = connection.provider;
+  if (!['graph', 'google'].includes(provider) ||
       !keys.some(k => k.id === connection.api_key_id && k.write)) return fail();
-  const url = await consent(owner, connection.provider, connection.api_key_id, true, connection);
+  const requested = action === 'shared';
+  if ((action === 'upgrade' && connection.can_write) || (requested && provider !== 'graph')) return fail();
+  const previous = provider === 'graph' ? (await credentialsFor(ctx, connection).catch(() => null))?.credentials : {};
+  if (!previous) return fail();
+  const options = requested ? sharing(provider, true, form.get('delegate') || '') : sharing(provider, previous.shared, previous.delegate);
+  if (!options || (requested && delegateLocked(connection) && options.delegate !== previous.delegate)) return fail();
+  const write = action === 'upgrade' || connection.can_write;
+  const url = await consent(owner, provider, connection.api_key_id, write, connection, options);
   if (!url) return fail();
   redirect(url);
 }
 
-async function consent(owner, provider, key, write, connection) {
-  const upgrade = !!connection;
-  const id = connection?.id;
+async function consent(owner, provider, key, write, connection, options) {
   const google = provider === 'google';
   const clientId = google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID;
   if (!clientId) return null;
@@ -67,7 +82,8 @@ async function consent(owner, provider, key, write, connection) {
   const verifier = randomBytes(48).toString('base64url');
   const pending = {
     state, verifier, key, write, provider, user: owner.user_id, workspace: owner.workspace_id,
-    upgradeId: upgrade ? id : null, expires: Date.now() + 600000,
+    ...options, replacement: connection ? {id: connection.id, revision: connection.grant_revision} : null,
+    expires: Date.now() + 600000,
   };
   (await cookies()).set(cookie(provider), encryptToken(JSON.stringify(pending)), {
     httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 600,
@@ -75,19 +91,20 @@ async function consent(owner, provider, key, write, connection) {
   const endpoint = google ? 'https://accounts.google.com/o/oauth2/v2/auth' : outlookAuthorizeEndpoint();
   return endpoint + '?' + new URLSearchParams({
     client_id: clientId, redirect_uri: google ? googleCallback : callback, response_type: 'code', prompt: 'consent',
-    state, scope: google ? googleScopes(write).join(' ') : scope(write), code_challenge_method: 'S256',
+    state, scope: google ? googleScopes(write).join(' ') : scope(write, options.shared), code_challenge_method: 'S256',
     ...(google ? { access_type: 'offline' } : {}),
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-    ...(upgrade ? {login_hint: connection.account} : {}),
+    ...(connection ? {login_hint: connection.account} : {}),
   });
 }
 
-export async function startSignIn(provider, key, access) {
+export async function startSignIn(provider, key, access, shared = false, delegate = '') {
   const ctx = await context();
   const write = access === 'write';
   if (!ctx?.operator || !['graph', 'google'].includes(provider) ||
       !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
-  return consent(ctx.owner, provider, key, write, null);
+  const options = sharing(provider, shared, delegate);
+  return options ? consent(ctx.owner, provider, key, write, null, options) : null;
 }
 
 export async function addDav(form) {
@@ -118,7 +135,7 @@ async function saveGrants(ctx, connection, form) {
 async function editable(ctx, id) {
   if (!ctx?.operator) return null;
   const { data } = await ctx.db.from('calendar_connections')
-    .select('id,api_key_id,provider,can_write,grant_revision')
+    .select('id,api_key_id,provider,account,can_write,grant_revision,calendar_grants')
     .match(ctx.owner).eq('id', id).maybeSingle();
   return data && ctx.keys.some(k => k.id === data.api_key_id) ? data : null;
 }
@@ -134,4 +151,32 @@ export async function saveSelection(form) {
   const ctx = await context();
   const connection = await editable(ctx, form.get('id'));
   return !!connection && await saveGrants(ctx, connection, form);
+}
+
+
+export async function checkConnection(id, revision) {
+  const ctx = await context();
+  const connection = await editable(ctx, id);
+  if (!connection || connection.grant_revision !== revision) return {status:'stale'};
+  const probe = await inspectConnection(ctx, connection);
+  if (probe.error) return {status:probe.error};
+  return connectionHealth(connection, probe.calendars, probe.delegate);
+}
+
+export async function reconnectDav(form) {
+  const ctx = await context();
+  const connection = await editable(ctx, form.get('id'));
+  if (!connection || connection.provider !== 'caldav' || connection.grant_revision !== form.get('revision')) return 'stale';
+  try {
+    const { credentials } = await credentialsFor(ctx, connection);
+    const renewed = renewDav(credentials, form.get('password'));
+    if (!renewed) return 'expired';
+    await davCalendars(renewed, customDav);
+    const write = connection.can_write || form.get('access') === 'write';
+    const saved = await connect(ctx, connection.api_key_id, write, 'caldav', connection.account, renewed,
+      {id:connection.id, revision:connection.grant_revision});
+    return saved ? 'reconnected' : 'stale';
+  } catch (error) {
+    return healthFailure(error);
+  }
 }
