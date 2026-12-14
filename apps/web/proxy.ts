@@ -275,7 +275,7 @@ async function handleRequest(request: NextRequest) {
   request.headers.delete(SUBJECT_HEADER);
   const subjectId = lab ? null : await cookielessSubjectId(request.headers, process.env.EXPERIMENT_SUBJECT_SECRET);
   if (subjectId) request.headers.set(SUBJECT_HEADER, subjectId);
-  const hadLegacySubjectCookie = request.cookies.has(SUBJECT_COOKIE);
+  const hadLegacySubjectCookie = request.cookies.get(SUBJECT_COOKIE) !== undefined;
 
   // The visitor's AI assistant (src/lib/clients/preferred.mjs), on marketing
   // pages only. Same mechanism as the subject id: a request header for the
