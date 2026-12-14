@@ -42,9 +42,11 @@ const PROVIDER_LABEL: Record<CloudProvider, string> = {
  * standard OAuth grants (and many dashboard keys) do not carry it.
  */
 export const CLOUD_SAVE_SCOPE_HINT =
-  "Saving to Google Drive or OneDrive is a write, so it needs the manage:folders permission " +
-  "(Full access when connecting an AI app). Reconnect MCPEmails and choose Full access, " +
-  "or use an API key that includes manage:folders. Nothing was saved.";
+  "Nothing was saved. Cloud saves need manage:folders in MCPEmails, separate from drive consent. " +
+  "Reconnect the app with Custom and enable Manage folders & labels if offered. Full access is broader. " +
+  "Or use Edit access on this key and add manage:folders without changing inbox access. " +
+  "Viewers cannot grant this. Resume the original save only after user confirmation. " +
+  "Reuse its idempotency_key or set a unique one for the save.";
 
 /** The Microsoft authority for OneDrive: `common` unless overridden. Mirrors apps/web/src/lib/cloud-storage/config.ts. */
 export function cloudMicrosoftTenant(override: string | undefined | null): string {
@@ -55,8 +57,10 @@ export function cloudMicrosoftTenant(override: string | undefined | null): strin
 /** The dashboard anchor the connect card lives under. */
 export const CLOUD_STORAGE_SETTINGS_PATH = "/dashboard/settings#cloud-storage";
 
-export function cloudStorageSettingsUrl(appUrl: string): string {
-  return `${appUrl.replace(/\/+$/, "")}${CLOUD_STORAGE_SETTINGS_PATH}`;
+export function cloudStorageSettingsUrl(appUrl: string, provider?: CloudProvider | null): string {
+  const url = new URL(CLOUD_STORAGE_SETTINGS_PATH, appUrl);
+  url.searchParams.set("cloud_setup", provider ?? "choose");
+  return url.toString();
 }
 
 // ── Tool definition ─────────────────────────────────────────────────────────
@@ -72,7 +76,7 @@ export function buildCloudSaveTool(inboxIdProperty: unknown, inboxProperty: unkn
     description:
       "Save one attachment, or the whole email as .eml, into the user's Google Drive or OneDrive. " +
       "The server copies the file; only its link, id, size and sha256 come back. Up to 25 MB. " +
-      "If no drive is connected the result gives the dashboard link to connect one.",
+      "Show setup links to the user. Wait for confirmation before resuming the same save.",
     requiredScope: "manage:folders" as const,
     inputSchema: {
       type: "object",
@@ -105,6 +109,10 @@ export function buildCloudSaveTool(inboxIdProperty: unknown, inboxProperty: unkn
         folder: {
           type: "string",
           description: "Folder path such as Invoices/2026, created if missing. Default: drive root.",
+        },
+        idempotency_key: {
+          type: "string",
+          description: "Unique per save. Reuse with identical arguments and credential on retries for 24h.",
         },
         save_as: {
           type: "string",
@@ -148,6 +156,7 @@ export interface CloudSaveArgs {
   destination: CloudProvider | null;
   folderSegments: string[];
   saveAs: string | null;
+  idempotencyKey?: string;
 }
 
 export type ParsedCloudSaveArgs =
@@ -197,7 +206,13 @@ export function parseCloudSaveArgs(raw: unknown): ParsedCloudSaveArgs {
     saveAs = sanitizeFileName(args.save_as);
   }
 
-  return { ok: true, value: { messageId, wholeMessage, attachmentIndex, filename, destination, folderSegments, saveAs } };
+  return {
+    ok: true,
+    value: {
+      messageId, wholeMessage, attachmentIndex, filename, destination, folderSegments, saveAs,
+      idempotencyKey: typeof args.idempotency_key === "string" ? args.idempotency_key : undefined,
+    },
+  };
 }
 
 /**
@@ -267,6 +282,12 @@ export interface CloudConnectionRow {
 export const CLOUD_CONNECTION_COLUMNS =
   "id, workspace_id, user_id, provider, account_email, oauth_access_token, oauth_refresh_token, oauth_token_expires_at, status";
 
+/** Only definitive setup refusals can release a claimed retry key. */
+export function cloudSetupBlocked(code: string | null): boolean {
+  return code === "cloud_storage_not_connected" || code === "cloud_storage_choose_destination" ||
+    code === "cloud_auth_failed" || code === "cloud_storage_unavailable";
+}
+
 export type ConnectionChoice =
   | { ok: true; connection: CloudConnectionRow }
   | { ok: false; code: "cloud_storage_not_connected" | "cloud_storage_choose_destination"; message: string };
@@ -279,14 +300,14 @@ export function chooseConnection(
   if (destination) {
     const match = connections.find((c) => c.provider === destination);
     if (match) return { ok: true, connection: match };
-    const others = connections.map((c) => PROVIDER_LABEL[c.provider]);
+    const others = connections.filter((c) => c.status === "active").map((c) => PROVIDER_LABEL[c.provider]);
     return {
       ok: false,
       code: "cloud_storage_not_connected",
       message:
         `${PROVIDER_LABEL[destination]} is not connected for this account, so nothing was saved. ` +
         `The user can connect it in the MCPEmails dashboard: ${settingsUrl}` +
-        (others.length ? ` (${others.join(" and ")} is connected: pass that as destination instead.)` : ""),
+        (others.length ? ` (${others.join(" and ")} is connected. Do not switch destinations without permission.)` : ""),
     };
   }
   if (connections.length === 1) return { ok: true, connection: connections[0] };
@@ -296,14 +317,13 @@ export function chooseConnection(
       code: "cloud_storage_not_connected",
       message:
         "No Google Drive or OneDrive is connected for this account, so nothing was saved. " +
-        `The user can connect one in the MCPEmails dashboard: ${settingsUrl} . ` +
-        "After that, call this tool again.",
+        `The user can connect one in the MCPEmails dashboard: ${settingsUrl}`,
     };
   }
   return {
     ok: false,
     code: "cloud_storage_choose_destination",
-    message: "Both Google Drive and OneDrive are connected. Pass destination: google_drive or onedrive.",
+    message: "Nothing was saved. Ask the user which drive to use, then pass destination google_drive or onedrive.",
   };
 }
 
@@ -677,19 +697,31 @@ function failure(text: string, code: string, meta: Record<string, unknown> = {})
  * answer with the link. Never returns file bytes.
  */
 export async function runCloudSave(args: CloudSaveArgs, deps: CloudSaveDeps): Promise<CloudSaveOutcome> {
-  const settingsUrl = cloudStorageSettingsUrl(deps.appUrl);
   const all = await deps.loadConnections();
+  const settingsUrl = cloudStorageSettingsUrl(deps.appUrl, args.destination);
   const choice = chooseConnection(all, args.destination, settingsUrl);
-  if (!choice.ok) return failure(choice.message, choice.code, { connect_url: settingsUrl });
+  // Setup links carry only a provider hint. The chat retains the original arguments.
+  const resume = (message: string, code: string, url?: string) => {
+    const key = args.idempotencyKey ?? crypto.randomUUID();
+    const instruction = args.idempotencyKey ? "reuse the same idempotency_key" : `use idempotency_key "${key}"`;
+    return failure(
+      message + (url ? "\nShow the link to the user. Use the same MCPEmails account and workspace as this connection." : "") +
+        "\nWait for the user to confirm the destination and save. Then repeat the original inbox, message, " +
+        `attachment or whole message, folder and name with the confirmed destination and ${instruction}. Stop on success.`,
+      code, { ...(url ? { connect_url: url } : {}), idempotency_key: key },
+    );
+  };
+  if (!choice.ok) {
+    return resume(choice.message, choice.code, choice.code === "cloud_storage_not_connected" ? settingsUrl : undefined);
+  }
   const conn = choice.connection;
   const label = PROVIDER_LABEL[conn.provider];
-  if (conn.status === "error") {
-    return failure(
-      `${label} needs to be reconnected before anything can be saved there. The user can reconnect it at ${settingsUrl}`,
-      "cloud_auth_failed",
-      { connect_url: settingsUrl },
-    );
-  }
+  const connectUrl = cloudStorageSettingsUrl(deps.appUrl, conn.provider);
+  const reconnect = () => resume(
+    `Nothing was saved. Reconnect ${label} and allow file access here: ${connectUrl}`,
+    "cloud_auth_failed", connectUrl,
+  );
+  if (conn.status === "error") return reconnect();
 
   let source: SourceFile;
   try {
@@ -719,27 +751,27 @@ export async function runCloudSave(args: CloudSaveArgs, deps: CloudSaveDeps): Pr
     }
   } catch (err) {
     if (err instanceof CloudAuthError) {
-      return failure(`${err.message} ${settingsUrl}`, "cloud_auth_failed", { connect_url: settingsUrl });
+      return reconnect();
     }
     if (err instanceof CloudUploadError) {
       if (err.code === "cloud_auth_failed") {
         await deps.markError(conn.id, `${label} refused the stored access. Reconnect it in the dashboard.`).catch(() => {});
-        return failure(
-          `${label} refused the stored access, so nothing was saved. The user can reconnect it at ${settingsUrl}`,
-          "cloud_auth_failed",
-          { connect_url: settingsUrl },
-        );
+        return reconnect();
       }
-      return failure(`Nothing was saved. ${err.message}`, err.code);
+      if (err.code === "cloud_storage_unavailable") {
+        // A Microsoft account without OneDrive needs the account picker again.
+        await deps.markError(conn.id, err.message).catch(() => {});
+        return resume(`Nothing was saved. ${err.message} Manage the connection here: ${connectUrl}`, err.code, connectUrl);
+      }
+      if (err.code === "cloud_storage_full") return failure(err.message, err.code);
     }
-    const message = err instanceof Error ? err.message : String(err);
-    return failure(`Nothing was saved: ${label} could not be reached (${message}). Try again in a moment.`, "cloud_upload_failed");
+    return failure(`Could not verify the save. Check ${label} before attempting another copy. Do not retry automatically.`, "cloud_upload_failed");
   }
 
   if (uploaded.sizeBytes !== source.bytes.length) {
     return failure(
       `${label} stored ${uploaded.sizeBytes} bytes of a ${source.bytes.length}-byte file (file id ${uploaded.id}). ` +
-        "The copy is incomplete; try again.",
+        "The copy is incomplete. Check the file before attempting another save.",
       "cloud_upload_incomplete",
     );
   }
