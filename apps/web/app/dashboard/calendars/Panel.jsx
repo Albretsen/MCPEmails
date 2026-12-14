@@ -32,23 +32,37 @@ function Details({data, locale, fields}) {
 function AccessForm({connection, calendars, t, close}) {
   const router = useRouter();
   const [error, setError] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const upgrade = !connection.can_write && ['graph','google'].includes(connection.provider);
+  function trackChanges(event) {
+    const fields = event.currentTarget.querySelectorAll('select[name="grant"]');
+    setDirty(Array.from(fields).some(field => !field.selectedOptions[0]?.defaultSelected));
+  }
   async function save(form) {
+    if (form.get('action') === 'upgrade') return manage(form);
     if (!await saveSelection(form).catch(() => false)) return setError(true);
     close(true);
     router.refresh();
   }
   if (!calendars.length) return <p>{t.noCalendars}</p>;
-  return <form action={close ? save : manage}>
+  return <form action={close ? save : manage} onChange={upgrade ? trackChanges : undefined}>
     <input type="hidden" name="id" value={connection.id}/>
     <input type="hidden" name="revision" value={connection.grant_revision}/>
     <h2>{t.choose}</h2>
     <strong><bdi>{connection.account}</bdi></strong>
+    {upgrade && <div className="calendar-actions">
+      <p>{dirty ? t.saveFirst : t.upgradeHelp}</p>
+      {!dirty && <Submit action="upgrade">{t.upgrade}</Submit>}
+    </div>}
     <p>{t.guidance}</p>
-    {calendars.map(calendar => {
+    {[...calendars].sort((a,b) => Number(!!b.primary) - Number(!!a.primary)).map(calendar => {
       const writable = connection.can_write && calendar.writable !== false;
       const grant = Object.hasOwn(connection.calendar_grants, calendar.id) ? connection.calendar_grants[calendar.id] : 'off';
       return <label key={calendar.id} className="calendar-grant">
-        <bdi>{calendar.name}</bdi>
+        <span><bdi>{calendar.name}</bdi>
+          {calendar.primary && <small> · {t.primary}</small>}
+          {calendar.writable === false && <small> · {t.providerReadOnly}</small>}
+        </span>
         <input type="hidden" name="calendar_id" value={calendar.id}/>
         <select name="grant" defaultValue={grant === 'write' && !writable ? 'off' : grant}>
           <option value="off">{t.off}</option>
@@ -126,7 +140,7 @@ function Account({c, label, t, editable, current}) {
         {editable && !current && !calendars && <button type="button" value="configure" disabled={loading} onClick={open}>
           {loading ? '…' : count ? t.permissions : t.choose}
         </button>}
-        {editable && ['graph', 'google'].includes(c.provider) && !c.can_write && <Submit action="upgrade">{t.upgrade}</Submit>}
+        {editable && !current && !calendars && ['graph', 'google'].includes(c.provider) && !c.can_write && <Submit action="upgrade">{t.upgrade}</Submit>}
         <Submit action="disconnect">{t.disconnect}</Submit>
       </div>
       {message && <p role="status">{message}</p>}

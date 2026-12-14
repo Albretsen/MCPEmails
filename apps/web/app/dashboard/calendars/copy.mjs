@@ -1,5 +1,9 @@
 const copy = {
   "en": {
+    "upgradeHelp": "This account is connected for reading only. Authorize changes first, then choose which calendars can be edited.",
+    "saveFirst": "Save your selections before enabling changes.",
+    "primary": "Primary",
+    "providerReadOnly": "Read-only at provider",
     "googleDisabled": "The Google Calendar API is disabled for this app. Contact support.",
     "googleDenied": "Google blocked calendar access. Check your account or Workspace policy.",
     "googleConsent": "Google Calendar needs both requested permissions. Sign in again and allow both.",
@@ -100,6 +104,10 @@ const copy = {
     "calendarEmail": "Calendar email address (required for usernames)"
   },
   "nb": {
+    "upgradeHelp": "Denne kontoen har bare lesetilgang. Godkjenn endringer først, og velg deretter hvilke kalendere som kan redigeres.",
+    "saveFirst": "Lagre valgene før du aktiverer endringer.",
+    "primary": "Hovedkalender",
+    "providerReadOnly": "Kun lesetilgang hos leverandøren",
     "googleDisabled": "Google Calendar API er deaktivert for denne appen. Kontakt kundestøtte.",
     "googleDenied": "Google blokkerte kalendertilgangen. Sjekk kontoen eller reglene i Workspace.",
     "googleConsent": "Google Kalender trenger begge tillatelsene. Logg inn igjen og gi begge.",
@@ -200,6 +208,10 @@ const copy = {
     "calendarEmail": "E-postadresse for kalenderen (kreves ved brukernavn)"
   },
   "es": {
+    "upgradeHelp": "Esta cuenta solo permite lectura. Autoriza los cambios y elige qué calendarios se pueden editar.",
+    "saveFirst": "Guarda tu selección antes de activar los cambios.",
+    "primary": "Principal",
+    "providerReadOnly": "Solo lectura en el proveedor",
     "googleDisabled": "La API de Google Calendar está desactivada para esta aplicación. Contacta con soporte.",
     "googleDenied": "Google bloqueó el acceso al calendario. Revisa tu cuenta o las políticas de Workspace.",
     "googleConsent": "Google Calendar necesita ambos permisos. Vuelve a iniciar sesión y concede los dos.",
@@ -300,6 +312,10 @@ const copy = {
     "calendarEmail": "Correo del calendario (obligatorio si usas un nombre de usuario)"
   },
   "fr": {
+    "upgradeHelp": "Ce compte est en lecture seule. Autorisez les modifications, puis choisissez les agendas modifiables.",
+    "saveFirst": "Enregistrez vos choix avant d’activer les modifications.",
+    "primary": "Principal",
+    "providerReadOnly": "Lecture seule chez le fournisseur",
     "googleDisabled": "L’API Google Agenda est désactivée pour cette application. Contactez l’assistance.",
     "googleDenied": "Google a bloqué l’accès à l’agenda. Vérifiez votre compte ou les règles Workspace.",
     "googleConsent": "Google Agenda requiert les deux autorisations. Reconnectez-vous et accordez-les toutes les deux.",
@@ -400,6 +416,10 @@ const copy = {
     "calendarEmail": "Adresse e-mail du calendrier (obligatoire avec un identifiant)"
   },
   "de": {
+    "upgradeHelp": "Dieses Konto hat nur Lesezugriff. Erlaube zuerst Änderungen und wähle dann die bearbeitbaren Kalender aus.",
+    "saveFirst": "Speichere deine Auswahl, bevor du Änderungen aktivierst.",
+    "primary": "Hauptkalender",
+    "providerReadOnly": "Beim Anbieter schreibgeschützt",
     "googleDisabled": "Die Google Calendar API ist für diese App deaktiviert. Kontaktiere den Support.",
     "googleDenied": "Google hat den Kalenderzugriff blockiert. Prüfe dein Konto oder die Workspace-Richtlinien.",
     "googleConsent": "Google Kalender benötigt beide Berechtigungen. Melde dich erneut an und erteile beide.",
