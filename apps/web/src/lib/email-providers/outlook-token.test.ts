@@ -294,3 +294,19 @@ test('shared refresh submits the raw refresh token and preserves both bindings o
   assert.equal(outlookCredential(result.refreshToken!).delegation?.target, sharedAddress);
   assert.equal(outlookCredential(result.refreshToken!).token, 'rotated');
 });
+
+test('health checks reject a different mailbox before using either stored credential', async () => {
+  const { calls } = stubFetch(200, { id: 'folder' });
+  const tokens = delegatedTokens(delegate, sharedAddress);
+  for (const expires of [0, Date.now() + 3600000]) {
+    const inbox = {
+      ...storedInbox(),
+      email_address: 'other@example.com',
+      oauth_access_token: encryptToken(tokens.accessToken),
+      oauth_refresh_token: encryptToken(tokens.refreshToken),
+      oauth_token_expires_at: new Date(expires).toISOString(),
+    };
+    await assert.rejects(checkOutlookMailbox(inbox), /Invalid Outlook mailbox binding/);
+  }
+  assert.equal(calls.length, 0);
+});

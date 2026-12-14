@@ -448,6 +448,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // refresh loop mutates any row) keeps the page offsets stable.
   const inboxes: {
     id: string;
+    email_address: string;
     oauth_access_token: string | null;
     oauth_refresh_token: string | null;
     oauth_token_expires_at: string | null;
@@ -456,7 +457,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   for (let from = 0; ; from += QUERY_PAGE_SIZE) {
     const { data: page, error: queryError } = await supabase
       .from('inboxes')
-      .select('id, oauth_access_token, oauth_refresh_token, oauth_token_expires_at')
+      .select('id, email_address, oauth_access_token, oauth_refresh_token, oauth_token_expires_at')
       .eq('status', 'active')
       .eq('provider', 'outlook')
       .lt('oauth_token_expires_at', windowTimestamp)
@@ -517,7 +518,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     try {
-      const { token: refreshToken, delegation } = outlookCredential(await decryptToken(inbox.oauth_refresh_token, aesKey));
+      const { token: refreshToken, delegation } = outlookCredential(
+        await decryptToken(inbox.oauth_refresh_token, aesKey), inbox.email_address,
+      );
       const outcome = await callOutlookRefreshEndpoint(refreshToken, !!delegation);
 
       if (!outcome.ok) {

@@ -421,11 +421,14 @@ async function acquireOutlookToken(
 
   if (!force && expiresAt > refreshThreshold) {
     // Token is fresh; decrypt and return without a network call.
-    return { token: decryptToken(inbox.oauth_access_token), refreshed: false };
+    const token = decryptToken(inbox.oauth_access_token);
+    outlookCredential(token, inbox.email_address);
+    return { token, refreshed: false };
   }
 
   // Token is expiring within 5 minutes (or already expired); refresh it.
   const refreshToken = decryptToken(inbox.oauth_refresh_token);
+  outlookCredential(refreshToken, inbox.email_address);
 
   let refreshResult: OutlookRefreshResult;
   try {
