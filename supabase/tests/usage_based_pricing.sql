@@ -11,7 +11,7 @@
 
 BEGIN;
 
-SELECT plan(23);
+SELECT plan(25);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -207,6 +207,22 @@ SELECT throws_ok(
   '23514', NULL,
   'non-billable calls cannot be stored as actions'
 );
+
+-- Isolate this window from all ordinary version-1 actions.
+INSERT INTO public.action_usage (workspace_id, tool_name, billable, quantity, meter_version, occurred_at) VALUES
+  ('a1000000-0000-0000-0000-000000000010', 'email_read', true, 2, 1214, now()),
+  ('a1000000-0000-0000-0000-000000000010', 'email_read', true, 3, 1214, now() - interval '28 days'),
+  ('a2000000-0000-0000-0000-000000000020', 'email_read', true, 1, 1214, now()),
+  ('a3000000-0000-0000-0000-000000000030', 'inbox_list', false, 0, 1214, now()),
+  ('a3000000-0000-0000-0000-000000000030', 'email_read', true, 1, 1214, now() - interval '29 days');
+SELECT results_eq(
+  $$SELECT billable_actions, billable_workspaces FROM public.growth_usage_volume(28, 1214)$$,
+  $$VALUES (6::bigint, 2)$$,
+  'Growth sums billable quantities once per workspace and includes the exact lower bound');
+SELECT results_eq(
+  $$SELECT billable_actions, billable_workspaces FROM public.growth_usage_volume(28, 1215)$$,
+  $$VALUES (0::bigint, 0)$$,
+  'Growth reports zero actions and workspaces on an empty meter');
 
 SELECT * FROM finish();
 ROLLBACK;
