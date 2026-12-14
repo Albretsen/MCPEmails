@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { policy, regionUnavailable, STAGING_REGION } from "./staging-region.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
@@ -17898,7 +17899,7 @@ async function mintDownloadLink(
       .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
       .then(() => {}, () => {});
     return {
-      url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
+      url: policy.downloadUrl(downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id)),
       expiresAt,
       size: fileBytes.length,
       limit: inlineLimit,
@@ -19239,10 +19240,13 @@ async function executeExtractAttachment(
 /** Where email_extract sends attachment bytes. ATTACHMENT_EXTRACT_URL=local runs in-process (self-host, tests). */
 function attachmentExtractDeps() {
   const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
-  const url = override === "local" ? null : override || (supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null);
+  // Never forward staging attachments or the service key to an override host.
+  const ownReader = supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null;
+  const url = override === "local" ? null : policy.staging ? ownReader : override || ownReader;
   return {
     url,
     serviceKey: supabaseServiceKey,
+    region: policy.staging ? STAGING_REGION : undefined,
     // In-process pdf.js, only on the local path. The specifier is a variable
     // on purpose: a literal would make the bundler pull pdf.js into this
     // function. Where the runtime cannot load it, PDFs return outcome "failed".
@@ -44617,6 +44621,7 @@ async function handleMorningBriefDispatch(): Promise<Response> {
 // named function, so `Deno.serve(handleRequest)` at the bottom stays a bare
 // reference and the tests drive the entry point production serves.
 function handleRequest(req: Request): Promise<Response> {
+  if (!policy.allowed) return Promise.resolve(regionUnavailable());
   // mcpemails.com/api/mcp arrives here through a Vercel rewrite to
   // /mcp-server/web; that path keeps the old proxy route's contract (auth
   // discovery, ?key=, CORS, SSE for calls past Vercel's 120 s). web-ingress.ts.

@@ -26,6 +26,7 @@
  *   https://learn.microsoft.com/en-us/azure/active-directory/develop/v2-oauth2-auth-code-flow#refresh-the-access-token
  */
 
+import { policy, regionUnavailable } from "../mcp-server/staging-region.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   isZohoOAuthInbox,
@@ -393,6 +394,7 @@ function authorised(req: Request): boolean {
 // ─── Edge Function entry point ────────────────────────────────────────────────
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  if (!policy.allowed) return regionUnavailable();
   if (req.method !== 'POST') {
     return new Response(
       JSON.stringify({ error: 'Method not allowed, use POST' }),

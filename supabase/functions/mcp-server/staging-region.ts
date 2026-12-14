@@ -1,0 +1,32 @@
+// Policy is set by the deployment, never by a request header or URL.
+// x-region/forceFunctionRegion steer traffic. Only the runtime's SB_REGION
+// decides whether this worker may handle it, including direct function calls.
+// This does not restrict upstream TLS termination or platform access.
+export const STAGING_REGION = "eu-central-1";
+export const STAGING_ORIGIN = "https://staging.mcpemails.com";
+
+export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string) {
+  const origin = appUrl?.trim().replace(/\/+$/, "");
+  const staging = appEnv?.trim().toLowerCase() === "staging" || origin === STAGING_ORIGIN;
+  return {
+    staging,
+    // Refuse conflicting configuration rather than linking to production.
+    allowed: !staging || (origin === STAGING_ORIGIN && region === STAGING_REGION),
+    // Links used by browsers cannot set x-region.
+    downloadUrl(url: string): string {
+      if (!staging) return url;
+      const target = new URL(url);
+      target.searchParams.set("forceFunctionRegion", STAGING_REGION);
+      return target.href;
+    },
+  };
+}
+
+export const policy = stagingPolicy(Deno.env.get("APP_ENV"), Deno.env.get("APP_URL"), Deno.env.get("SB_REGION"));
+
+export function regionUnavailable(): Response {
+  return Response.json({ error: "eu_region_unavailable" }, {
+    status: 503,
+    headers: { "Cache-Control": "no-store", "Retry-After": "60" },
+  });
+}

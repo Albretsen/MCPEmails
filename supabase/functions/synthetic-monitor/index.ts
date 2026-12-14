@@ -1,19 +1,22 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { policy, regionUnavailable, STAGING_ORIGIN } from "../mcp-server/staging-region.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-const PUBLIC_MCP_ENDPOINT = Deno.env.get("SYNTHETIC_MCP_ENDPOINT") ?? "https://mcpemails.com/api/mcp";
+const PUBLIC_MCP_ENDPOINT = policy.staging
+  ? `${STAGING_ORIGIN}/api/mcp`
+  : Deno.env.get("SYNTHETIC_MCP_ENDPOINT") ?? "https://mcpemails.com/api/mcp";
 // The IMAP-connected mailbox the health-check steps (initialize/tools_list/
 // inbox_list/email_read) exercise -- this is the thing actually being
 // monitored and must keep running against hello@mcpemails.com unchanged.
 // SYNTHETIC_EXPECT_INBOX overrides it for a staging deploy.
-const EXPECT_INBOX = Deno.env.get("SYNTHETIC_EXPECT_INBOX")?.trim() || "hello@mcpemails.com";
+const EXPECT_INBOX = Deno.env.get("SYNTHETIC_EXPECT_INBOX")?.trim() || (policy.staging ? "" : "hello@mcpemails.com");
 // Where alert/recovery notification emails are sent FROM and TO. Migadu
 // (hello@mcpemails.com's SMTP provider) has a measured ~5.6% intermittent
 // send failure rate, so outbound alerting uses a Gmail-connected inbox
 // instead, which sends via the Gmail API rather than the flaky raw SMTP
 // client. Self-send: FROM and TO are both this address. ALERT_RECIPIENT
 // overrides it (staging points it at a test inbox).
-const ALERT_EMAIL = Deno.env.get("ALERT_RECIPIENT")?.trim() || "bjellanda@gmail.com";
+const ALERT_EMAIL = Deno.env.get("ALERT_RECIPIENT")?.trim() || (policy.staging ? "" : "bjellanda@gmail.com");
 // IMAP/SMTP delivery occasionally takes longer than the read-only MCP calls.
 // Keep the synthetic request alive long enough to receive the definitive MCP
 // result rather than classifying a completed delivery as a timeout.
@@ -77,6 +80,7 @@ async function callMcp(apiKey: string, id: number, method: string, params?: Reco
   try {
     response = await fetch(PUBLIC_MCP_ENDPOINT, {
       method: "POST",
+      ...(policy.staging ? { redirect: "error" as const } : {}),
       headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -145,6 +149,7 @@ async function sendMonitorEmail(id: number, subject: string, body: string, idemp
 }
 
 Deno.serve(async (request) => {
+  if (!policy.allowed) return regionUnavailable();
   const expectedToken = Deno.env.get("SYNTHETIC_MONITOR_TOKEN");
   if (!expectedToken || request.headers.get("x-synthetic-monitor-token") !== expectedToken) return json(401, { error: "unauthorized" });
 

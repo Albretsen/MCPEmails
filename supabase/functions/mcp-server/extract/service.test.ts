@@ -129,3 +129,18 @@ Deno.test("legacy status words stay for older callers", () => {
     "failed",
   ]);
 });
+
+Deno.test("regional extraction pins the worker and refuses redirects", async () => {
+  for (const region of ["eu-central-1", undefined]) {
+    const seen: Request[] = [];
+    await runExtraction(pdf, "file.pdf", "application/pdf", {
+      url: "https://example.invalid/functions/v1/attachment-extract",
+      serviceKey: "k",
+      region,
+      fetch: fakeFetch(503, {}, seen),
+    });
+    assertEquals(seen.length, 1);
+    assertEquals(seen[0].headers.get("x-region"), region ?? null);
+    assertEquals(seen[0].redirect, region ? "error" : "follow");
+  }
+});

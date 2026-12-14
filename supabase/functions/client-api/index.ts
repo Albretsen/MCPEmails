@@ -13,6 +13,7 @@
 // imap-pool.ts and rate-limit.ts, each of which is testable without this file.
 // ---------------------------------------------------------------------------
 
+import { policy, regionUnavailable, STAGING_ORIGIN } from "../mcp-server/staging-region.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createApp } from "./app.ts";
 import type { HandleAssistantRun } from "./assistant-deps.ts";
@@ -121,7 +122,7 @@ async function start(): Promise<Started> {
     log: watchLog,
     onEndpointDisabled: createDisabledNotifier({
       secret: Deno.env.get("DISPATCH_SECRET"),
-      url: Deno.env.get("WEBHOOK_DISABLED_NOTIFY_URL"),
+      url: policy.staging ? `${STAGING_ORIGIN}/api/internal/webhook-disabled` : Deno.env.get("WEBHOOK_DISABLED_NOTIFY_URL"),
       log: watchLog,
     }),
   };
@@ -141,7 +142,8 @@ async function start(): Promise<Started> {
       // it is still NOOP-checked after 10 s idle, and the socket's own idle
       // close (ws.ts) ends it when the tab stops talking.
       pool: new ImapPool<PoolableClient>({ idleTtlMs: 70_000 }),
-      assistant: loadAssistant,
+      // No first-party external inference provider has been verified for EU staging.
+      assistant: policy.staging ? undefined : loadAssistant,
       push: {
         store: pushStore,
         sender: pushSender,
@@ -168,7 +170,7 @@ async function start(): Promise<Started> {
   };
 }
 
-const { handler, authenticate } = await start();
+const started = policy.allowed ? await start() : null;
 
 // ISOLATE LIFETIME, measured on the hosted runtime (2026-10-04, edge runtime
 // 1.76). Once a response is sent and nothing is pending, the platform shuts
@@ -200,6 +202,8 @@ addEventListener("beforeunload", (event) => {
 });
 
 Deno.serve((req) => {
+  if (!started) return regionUnavailable();
+  const { handler, authenticate } = started;
   if (req.method === "GET" && /\/client-api\/ws\/?$/.test(new URL(req.url).pathname)) {
     return serveSocket(req, {
       handle: handler,
