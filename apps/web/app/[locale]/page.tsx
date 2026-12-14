@@ -60,7 +60,7 @@ export default async function HomePage({
   // Keep the production route, alternates and indexability for both arms.
   const pilot = locale === 'en' && process.env.AIR_HOME_PILOT === 'enabled'
     ? await homePilot() : null;
-  const exposure = pilot && <HomeExposure arm={pilot.arm}/>;
+  const exposure = pilot?.subject && <HomeExposure arm={pilot.arm}/>;
   if (pilot?.arm === 'air') {
     const { default: AirHome } = await import('../lab/air-final/AirHome');
     return <>{exposure}<AirHome/></>;

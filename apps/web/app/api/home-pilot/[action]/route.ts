@@ -9,7 +9,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   const done = () => new Response(null, { status: 204 });
   if (req.headers.get('origin') !== new URL(req.url).origin) return new Response(null, { status: 403 });
   const pilot = await homePilot();
-  if (!pilot) return done();
+  if (!pilot?.subject) return done();
   const { action } = await params;
   if (action === pilot.arm) {
     await createExperimentStore().assign(HOME_KEY, pilot.subject, pilot.arm);
