@@ -53,3 +53,11 @@ group by j.jobid, j.active, j.schedule;
 ```
 
 Investigate any overdue rows, a missing or inactive job, or no success in ten minutes after the first run. These checks are manual and do not send alerts.
+
+For a single read-only check, run `node scripts/check-calendar-staging.mjs` from the repository root with the local staging environment file configured. It verifies both project and app before making requests. It returns aggregate counts and latency for up to the latest 1,000 calendar and contact calls in the last hour. It exits nonzero if staging is inaccessible or an expired approval is more than ten minutes overdue. Inspect deliberate negative tests separately from unexpected errors. No content or credentials are printed. Validate locally with `node --test scripts/check-calendar-staging.test.mjs`.
+
+## Beta release boundary
+
+Keep the staging allowlist for invitations. The request limits are independent of the mail send scope and billing. Keep the current plan behavior until pricing is decided. Review releases as an isolated calendar and contact change set against current main. Exclude unrelated staging experiments, infrastructure and Gmail changes. Before any future production approval, require a production-specific recipient policy, registered callbacks, privacy review and a compatible rollback build. Default unverified providers to disabled for any future beta. No production switch is enabled by this migration.
+
+A deployment introducing review ID binding requires a new proposal for outstanding reviews issued by the previous edge function. Wait for the new edge deployment before testing approvals on the new dashboard.
