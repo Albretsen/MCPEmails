@@ -1,9 +1,9 @@
 /**
  * The request-scoped half of the subject join. Server only (next/headers).
  */
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 import { isValidSubjectId } from './bucketing.ts';
-import { SUBJECT_COOKIE, SUBJECT_HEADER } from './constants.ts';
+import { SUBJECT_HEADER } from './constants.ts';
 import { linkExperimentSubject } from './link.ts';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isNewAccountSignup } from '@/lib/acquisition-context.mjs';
@@ -19,8 +19,7 @@ export interface LinkForRequestInput {
  * Called from the dashboard's first authenticated render.
  *
  * The isNewAccountSignup gate is what keeps this from being wrong: every
- * returning customer also loads the dashboard, carrying a subject cookie from
- * whatever marketing page they last wandered past, and linking those would
+ * returning customer also loads the dashboard, carrying a subject id, and linking those would
  * credit old accounts to experiments that started years later. Only an account
  * created inside the new-signup window is joined.
  */
@@ -33,10 +32,7 @@ export async function linkExperimentSubjectForRequest({
     if (!workspaceId) return;
     if (!isNewAccountSignup(userCreatedAt)) return;
 
-    const fromHeader = (await headers()).get(SUBJECT_HEADER);
-    const subjectId = isValidSubjectId(fromHeader)
-      ? fromHeader
-      : (await cookies()).get(SUBJECT_COOKIE)?.value ?? null;
+    const subjectId = (await headers()).get(SUBJECT_HEADER);
     if (!isValidSubjectId(subjectId)) return;
 
     await linkExperimentSubject(createServiceRoleClient(), { subjectId, workspaceId, userId });

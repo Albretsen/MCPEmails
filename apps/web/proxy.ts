@@ -3,8 +3,8 @@ import { signedInDashboardRedirect, updateSession } from '@/lib/supabase/middlew
 import { isSignedInHomeCandidate } from '@/lib/home-redirect';
 import { isKioskPath, kioskUrlRedirect, refreshKioskCookie } from '@/lib/admin/kiosk-cookie';
 import { buildContentSecurityPolicy, generateNonce } from '@/lib/csp';
-import { SUBJECT_COOKIE, SUBJECT_HEADER, SUBJECT_ID_PATTERN } from '@/lib/experiments/constants';
-import { generateSubjectId, serializeSubjectCookie } from '@/lib/experiments/cookies';
+import { SUBJECT_COOKIE, SUBJECT_HEADER } from '@/lib/experiments/constants';
+import { cookielessSubjectId, expireLegacySubjectCookie } from '@/lib/experiments/cookieless-subject';
 import { routing } from '@/i18n/routing';
 import { GUIDE_ROUTES } from '@/lib/invoices/landing.mjs';
 import {
@@ -194,23 +194,18 @@ export default async function proxy(request: NextRequest) {
   // reading headers() opts that route into dynamic rendering permanently.
   request.headers.set('x-nonce', nonce);
 
-  // The experiments subject id, on the same mechanism and for the same reason
-  // as the nonce above: a Server Component has to be able to read it during
-  // the render that is happening right now, and the browser will not echo the
-  // cookie back until the request after this one. Without the header, the
-  // first page view of every new visitor, which is exactly the homepage view
-  // an experiment exists to measure, would have no subject and never be
-  // bucketed.
+  // The experiments subject id, handed to the render as a request header on
+  // the same mechanism as the nonce above, so Server Components can bucket the
+  // visitor on the page being rendered now.
   //
-  // This is the app's first persistent anonymous visitor id. It is 32 random
-  // hex characters from the platform CSPRNG, derived from nothing about the
-  // visitor and containing no personal data. It is HttpOnly (no client script
-  // reads it), first-party, SameSite=Lax, and is never sent to any third
-  // party. All it can ever answer is "was this the same browser as before".
-  const existingSubject = request.cookies.get(SUBJECT_COOKIE)?.value;
-  const hasSubject = !!existingSubject && SUBJECT_ID_PATTERN.test(existingSubject);
-  const subjectId = hasSubject ? (existingSubject as string) : generateSubjectId();
-  request.headers.set(SUBJECT_HEADER, subjectId);
+  // Since 2026-12-14 the id is cookieless (src/lib/experiments/cookieless-subject.ts):
+  // an HMAC of IP + user agent + UTC day, so nothing is stored on the
+  // visitor's device and the site needs no consent banner. An incoming header
+  // is dropped first so only the proxy can set it.
+  request.headers.delete(SUBJECT_HEADER);
+  const subjectId = await cookielessSubjectId(request.headers, process.env.EXPERIMENT_SUBJECT_SECRET);
+  if (subjectId) request.headers.set(SUBJECT_HEADER, subjectId);
+  const hadLegacySubjectCookie = request.cookies.get(SUBJECT_COOKIE) !== undefined;
 
   // The visitor's AI assistant (src/lib/clients/preferred.mjs), on marketing
   // pages only. Same mechanism as the subject id: a request header for the
@@ -237,22 +232,14 @@ export default async function proxy(request: NextRequest) {
   // next.config.js or vercel.json any more: a static header cannot know it.
   response.headers.set('Content-Security-Policy', csp);
 
-  // Persist a NEWLY minted id, and only a newly minted id. Every request that
-  // already carried a valid subject cookie leaves here with no Set-Cookie at
-  // all, so marketing HTML does not grow a per-request cookie header.
-  //
-  // This runs after routeRequest deliberately. The marketing branch in there
-  // deletes the whole set-cookie header (see the comment on that line); this
-  // is the one carve-out from that strip, appended afterwards so the strip
-  // stays exactly as broad as it was.
-  //
-  // Appended as a raw header on purpose. `response.cookies.set` would re-emit
-  // every cookie the response was constructed with, including the NEXT_LOCALE
-  // one the strip just removed (verified locally: the first visit leaked it).
-  if (!hasSubject) {
+  // Delete the mx_subject cookie that browsers kept from before the
+  // experiments went cookieless. Appended as a raw header after routeRequest,
+  // for the same reason as the AI client cookie below: the marketing branch
+  // strips set-cookie, and response.cookies.set would resurrect NEXT_LOCALE.
+  if (hadLegacySubjectCookie) {
     response.headers.append(
       'set-cookie',
-      serializeSubjectCookie(subjectId, request.nextUrl.protocol === 'https:'),
+      expireLegacySubjectCookie(SUBJECT_COOKIE, request.nextUrl.protocol === 'https:'),
     );
   }
   // The second carve-out from the marketing set-cookie strip, appended the
