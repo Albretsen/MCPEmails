@@ -340,3 +340,19 @@ test('serializeOverrideCookie round-trips and refuses illegal values', () => {
   assert.equal(serializeOverrideCookie({}), '{}');
   assert.equal(serializeOverrideCookie({ homepage_demo_video: 'NOPE' }), '{}');
 });
+
+test('cookieless subject id is stable per day, rotates daily, and needs a secret and an IP', async () => {
+  const { cookielessSubjectId, clientIp, expireLegacySubjectCookie } = await import('./cookieless-subject.ts');
+  const h = new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1', 'user-agent': 'UA/1' });
+  const day1 = new Date('2026-12-14T08:00:00Z');
+  const a = await cookielessSubjectId(h, 'secret', day1);
+  assert.equal(isValidSubjectId(a), true);
+  assert.equal(await cookielessSubjectId(h, 'secret', new Date('2026-12-14T23:59:00Z')), a);
+  assert.notEqual(await cookielessSubjectId(h, 'secret', new Date('2026-12-15T00:00:00Z')), a);
+  assert.notEqual(await cookielessSubjectId(h, 'other', day1), a);
+  assert.notEqual(await cookielessSubjectId(new Headers({ 'x-forwarded-for': '203.0.113.8', 'user-agent': 'UA/1' }), 'secret', day1), a);
+  assert.equal(await cookielessSubjectId(h, undefined, day1), null);
+  assert.equal(await cookielessSubjectId(new Headers({ 'user-agent': 'UA/1' }), 'secret', day1), null);
+  assert.equal(clientIp(h), '203.0.113.7');
+  assert.equal(expireLegacySubjectCookie('mx_subject', true), 'mx_subject=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure');
+});

@@ -22,6 +22,7 @@ test('config: EU host, recording off, text masked', () => {
   assert.equal(POSTHOG_CONFIG.autocapture, true);
   assert.equal(POSTHOG_CONFIG.capture_pageview, 'history_change');
   assert.equal(POSTHOG_CONFIG.mask_all_text, true);
+  assert.equal(POSTHOG_CONFIG.persistence, 'memory');
   assert.equal(POSTHOG_CONFIG.disable_external_dependency_loading, true);
 });
 
