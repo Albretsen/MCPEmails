@@ -113,3 +113,26 @@ and `supabase test db supabase/tests/invoice_collection.sql` against
 a local database with all migrations. The edge tests are in
 `supabase/functions/mcp-server/invoice-collection.test.ts` and
 `invoice-status.test.ts`.
+
+## Release checks
+
+OWED: 2026-12-15 — Review collection starts, documents found, duplicates, review queue, delivery failures and stalled scans in the private growth dashboard. Check for unconfirmed deliveries before retrying.
+
+## Reviewing a scan
+
+The dashboard reports messages checked, including messages rejected by the
+filters. A message split over several pages counts once. The primary list
+separates documents from possible duplicates, notices without files and
+skipped results. Search and Activity keep the full history accessible.
+A portal notice needs evidence of an invoice link or retrieval instructions.
+Collection never follows the link.
+
+A preview can refresh undelivered review items with the same source and
+file hash. A missing company setting, a recovered identifier or an uncertain
+currency still requires review. Suspected reissues do not use an allowance
+slot until explicitly selected for delivery or ZIP in the scan month.
+Exact byte copies remain excluded. Leave previous deliveries untouched.
+
+OWED: 2026-12-16 — Check scan failures, review reasons, duplicate counts,
+usage, and portal notices against the previous release. Audit amount and
+currency accuracy on consented samples before easing review requirements.

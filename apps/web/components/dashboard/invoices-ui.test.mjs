@@ -201,6 +201,7 @@ test('skipped receipts explain how to rescan and cannot bypass review via send',
     ...scanned, items: [{ ...item, status: 'skipped', reason: 'disabled_kind', kind: 'receipt' }],
     settings: { ...defaults, inboxIds: [box.id], destinations: [email] },
   });
+  await click(q('.inv-list summary'));
   await click(q('.inv-row button'));
   assert.equal(q('dialog .inv-warning').textContent, c.includeHint);
   assert.equal(!!button(c.send), false);
@@ -379,10 +380,11 @@ test('excluded senders and disabled types cannot enter a file preview, selection
   const { q, posted, fileRequests, click } = await render(t, {
     ...scanned, items: [...restricted, item], settings: { ...defaults, inboxIds: [box.id], destinations: [email] },
   });
-  const rows = q('.inv-list').querySelectorAll('.inv-row');
+  await click(q('.inv-list summary'));
+  const rows = q('.inv-list').querySelectorAll('details .inv-row');
   for (const [index, doc] of restricted.entries()) {
     const row = rows[index];
-    assert.equal(row.querySelector('input').disabled, true);
+    assert.equal(row.querySelector('input'), null);
     assert.ok(row.textContent.includes(c[doc.reason]));
     await click(row.querySelector('button'));
     assert.equal(!!q('dialog .inv-file'), false);
@@ -391,7 +393,7 @@ test('excluded senders and disabled types cannot enter a file preview, selection
   }
   assert.deepEqual(fileRequests, []);
   await click(q('.inv-toolbar input'));
-  assert.deepEqual([...rows].map(row => row.querySelector('input').checked), [false, false, true]);
+  assert.equal(q('.inv-list > .inv-row input').checked, true);
   await click(c.send);
   await click(c.send + ' · 1');
   assert.deepEqual(posted, [{ action: 'send', ids: [item.id], destinations: [email] }]);
@@ -413,16 +415,22 @@ test('select-all on a mixed page picks only unique files, keeping notices and re
   await click(q('.inv-toolbar input'));
   assert.ok(button(c.zip));
   assert.ok(button(c.send));
-  const rows = q('.inv-list').querySelectorAll('.inv-row');
-  assert.deepEqual([...rows].map(r => r.querySelector('input').checked),
-    [false, false, false, false, false, false, true]);
+  const rows = q('.inv-list').querySelectorAll(':scope > .inv-row');
+  assert.deepEqual([...rows].map(r => r.querySelector('input').checked), [false, false, true]);
+  const groups = [...q('.inv-list').querySelectorAll('details')];
+  assert.deepEqual(groups.map(group => group.querySelector('summary').textContent),
+    [c.possibleDuplicates, c.fileNotices, c.duplicateFiles, c.skipped].map(label => label + ' · 1'));
+  assert.ok(groups.every(group => !group.open && !group.querySelector('input')));
   await click(c.send);
   await click(c.cancel);
   await click(q('.inv-toolbar input'));
-  await click(rows[1].querySelector('button'));
+  await click(groups[1].querySelector('summary'));
+  await click(groups[1].querySelector('button'));
   assert.ok(button(c.skip));
   await click(q('dialog .modal-h button'));
-  await click(rows[4].querySelector('button'));
+  await click(groups[3].querySelector('summary'));
+  await click(groups[3].querySelector('button'));
+  assert.ok(button(c.zip));
   assert.equal(!!button(c.send), false);
   assert.deepEqual(posted, []);
 });
@@ -431,9 +439,93 @@ test('metadata-only pages support bulk skip without offering ZIP or delivery', a
   const { q, click, button, posted } = await render(t, {
     ...scanned, items: ['a', 'b'].map(id => ({ ...item, id, hasFile: false, reason: 'portal' })),
   });
+  assert.equal(q('.inv-list > .inv-toolbar'), null);
+  assert.equal(q('.inv-list details').open, false);
+  await click(q('.inv-list summary'));
   await click(q('.inv-toolbar input'));
   assert.equal(!!button(c.zip), false);
   assert.equal(!!button(c.send), false);
+  await click(q('.inv-list summary'));
+  await waitFor(() => !q('.inv-toolbar input').checked);
+  await click(q('.inv-list summary'));
+  await click(q('.inv-toolbar input'));
   await click(c.skip);
   assert.deepEqual(posted, [{ action: 'skip', ids: ['a', 'b'] }]);
+});
+
+test('scan progress reports messages checked without assuming a total and disappears when idle', async t => {
+  const unknown = await render(t, { busy: true, progress: { scanned: 1234, total: null } });
+  assert.ok(unknown.q('.inv-meta [role="status"]').textContent.includes(c.messagesChecked + ' · 1,234'));
+  assert.equal(unknown.q('progress'), null);
+  const known = await render(t, { busy: true, progress: { scanned: 0, total: 10 } });
+  assert.equal(known.q('progress').value, 0);
+  assert.equal(known.q('progress').max, 10);
+  assert.ok(known.q('.inv-meta').textContent.includes('0 / 10'));
+  const idle = await render(t, { ...scanned, progress: { scanned: 10, total: 10 } });
+  assert.equal(idle.q('progress'), null);
+  assert.equal(idle.q('.inv-meta').textContent.includes(c.messagesChecked), false);
+});
+
+test('review count and bulk selection omit notices and possible duplicates, which still open individually', async t => {
+  const { q, click, fileRequests } = await render(t, { items: [
+    { ...item, reason: 'company_missing' },
+    { ...item, id: 'portal', reason: 'portal', hasFile: false },
+    { ...item, id: 'similar', reason: 'possible_duplicate' },
+    { ...item, id: 'retry', status: 'failed', reason: 'delivery_failed' },
+    { ...item, id: 'excluded', reason: 'excluded' },
+  ] });
+  await click(c.attention + ' 2');
+  assert.equal(q('.inv-list').querySelectorAll(':scope > .inv-row').length, 2);
+  assert.ok(q('.inv-list > .inv-row').textContent.includes(c.company_missing));
+  assert.notEqual(c.company_missing, c.company_mismatch);
+  const groups = [...q('.inv-list').querySelectorAll('details')];
+  assert.deepEqual(groups.map(group => group.querySelector('summary').textContent),
+    [c.possibleDuplicates + ' · 1', c.fileNotices + ' · 1']);
+  assert.ok(groups.every(group => !group.open && !group.querySelector('input')));
+  await click(q('.inv-toolbar input'));
+  assert.ok(q('.inv-toolbar').textContent.includes('1 / 25'));
+  await click(groups[1].querySelector('summary'));
+  await click(groups[1].querySelector('button'));
+  assert.ok(q('.inv-facts').textContent.includes(c.portal));
+  assert.equal(fileRequests.length, 0);
+});
+
+test('notice-only review tab stays accessible without a misleading all-clear', async t => {
+  const { q, click } = await render(t, { items: [{ ...item, reason: 'possible_duplicate' }] });
+  await click(c.attention);
+  assert.equal(q('.inv-empty'), null);
+  assert.equal(q('.inv-toolbar'), null);
+  await click(q('.inv-list summary'));
+  await click(q('.inv-list details button'));
+  assert.ok(q('.inv-facts').textContent.includes(c.possible_duplicate));
+});
+
+test('an incomplete amount remains visible with an explicit unknown currency in both list and review', async t => {
+  const { q, click } = await render(t, { items: [{ ...item, reason: 'incomplete', currency: null }] });
+  assert.equal(q('.inv-right strong').textContent, item.amount + ' ' + c.currencyUnknown);
+  await click(q('.inv-row button'));
+  assert.ok(q('.modal-body').textContent.includes(item.amount + ' ' + c.currencyUnknown));
+  assert.ok(q('.inv-facts').textContent.includes(c.incomplete));
+});
+
+test('activity and search show skipped files, exact copies and notices inline without enabling bulk file actions', async t => {
+  const { q, click, fill, button } = await render(t, {
+    items: [
+      { ...item, id: 'copy', status: 'duplicate' },
+      { ...item, id: 'link', hasFile: false, reason: 'portal' },
+      { ...item, id: 'skip', status: 'skipped' },
+    ],
+  });
+  assert.equal(q('.inv-list > .inv-row'), null);
+  await click(c.activity);
+  assert.equal(q('.inv-list').querySelectorAll(':scope > .inv-row').length, 3);
+  await click(c.all);
+  await fill('input[type=search]', item.sender);
+  await click(c.search);
+  assert.equal(q('.inv-list').querySelectorAll(':scope > .inv-row').length, 3);
+  assert.equal(q('.inv-list details'), null);
+  await click(q('.inv-toolbar input'));
+  assert.ok(button(c.skip));
+  assert.equal(!!button(c.send), false);
+  assert.equal(!!button(c.zip), false);
 });

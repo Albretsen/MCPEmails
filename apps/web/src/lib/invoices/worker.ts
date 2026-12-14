@@ -7,6 +7,7 @@ import {
   allowed,
   checked,
   collector,
+  countSelected,
   config,
   event,
   fingerprint,
@@ -59,6 +60,7 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
       .update({ ...values, updated_at: time() })
       .eq('workspace_id', c.workspace)
       .eq('id', doc.id);
+  if (manual) await countSelected(c, [doc]);
   const won = checked(
     await update({ status: 'sending', auto_revision: null })
       .eq('status', doc.status)
@@ -113,28 +115,34 @@ async function record(
   const docs = () =>
     c.db
       .from('invoice_documents')
-      .select('id,source_key,fingerprint,status,reason')
+      .select('id,source_key,fingerprint,status,reason,counted,free_preview,created_at,updated_at')
       .eq('workspace_id', c.workspace);
   const original = checked(await docs().eq('fingerprint', hash).neq('status', 'duplicate').maybeSingle());
   const existing = original?.source_key === source ? original : null;
   const ocrLanguages = job.ocrLanguages ?? config(row).settings.ocrLanguages ?? ['en'];
-  const retryImage = job.preview && existing?.status === 'review' &&
-    ['image', 'ocr_review'].includes(existing.reason) && item.reason === 'image';
-  // Explicit rescans can improve older English-only results without adding
-  // a duplicate, billing again, or modifying a previously delivered document.
+  const refresh = job.preview && existing && (
+    (existing.status === 'ready' && existing.reason === 'preview') ||
+    (existing.status === 'review' &&
+      ['image', 'ocr_review', 'incomplete', 'unreadable', 'company_missing', 'company_mismatch',
+        'possible_duplicate', 'matched', 'unverified_sender', 'approval_required'].includes(existing.reason))
+  );
+  // Only refresh a matching source AND digest. Never reopen a delivered,
+  // skipped-by-user or failed document, even when the classifier improves.
   let prior: Payload | undefined;
-  if (retryImage && existing?.reason === 'ocr_review') {
+  if (refresh && existing) {
     const doc = checked(await c.db.from('invoice_documents').select('payload')
       .eq('workspace_id', c.workspace).eq('id', existing.id).maybeSingle());
     if (!doc) return 'known';
     prior = open<Payload>(c.workspace, doc.payload);
-    if (prior.delivered.length || JSON.stringify(prior.ocrLanguages) === JSON.stringify(ocrLanguages)) return 'known';
+    if (prior.delivered.length) return 'known';
+    if (item.reason === 'image' && prior.item.reason === 'ocr_review' &&
+        JSON.stringify(prior.ocrLanguages) === JSON.stringify(ocrLanguages)) return 'known';
   }
   // Only a user-initiated scan can revive a previously disabled category.
   // Explicitly skipped files and previously sent files stay where they are.
   if (
     existing &&
-    !retryImage &&
+    !refresh &&
     !(job.preview && existing.status === 'skipped' && ['disabled_kind', 'excluded'].includes(existing.reason))
   )
     return 'known';
@@ -159,52 +167,52 @@ async function record(
   const similar =
     !!business &&
     !duplicate &&
-    !!checked(await docs().eq('business_key', business).neq('fingerprint', hash).limit(1).maybeSingle());
+    // A suspected copy must not turn the original itself into a duplicate
+    // on the next scan. Only an independent non-copy anchors a match.
+    !!checked(await docs().eq('business_key', business).neq('fingerprint', hash)
+      .eq('counted', true).neq('reason', 'possible_duplicate').neq('status', 'duplicate').limit(1).maybeSingle());
   const settings = config(row).settings;
   const decision = duplicate
     ? { status: 'duplicate', reason: 'possible_duplicate' }
     : classify(item, settings, job.preview, similar);
-  const counted = ['ready', 'review'].includes(decision.status) && !!item.attachmentId;
-  if (retryImage && existing) {
+  // Changing exclusions or turning off a category after viewing the file
+  // must not refund usage. A genuinely corrected document type can.
+  const retained = existing?.counted === true && (existing.reason === 'possible_duplicate' ||
+    (decision.status === 'skipped' && prior?.item.kind === item.kind));
+  const counted = retained || (decision.reason !== 'possible_duplicate' &&
+    ['ready', 'review'].includes(decision.status) && !!item.attachmentId);
+  if (refresh && existing && prior) {
     const completeness = (i: InvoiceCandidate) => [i.number, i.issueDate, i.currency, i.amount].filter(Boolean).length;
-    if (item.reason === 'ocr_review' && (!prior || completeness(item) >= completeness(prior.item))) {
-      checked(
-        await c.db
-          .from('invoice_documents')
-          .update({
-            ...decision,
-            counted,
-            payload,
-            business_key: business,
-            updated_at: time(),
-          })
-          .eq('workspace_id', c.workspace)
-          .eq('id', existing.id)
-          .eq('status', 'review')
-          .eq('reason', existing.reason),
-      );
-    }
-    return 'known';
+    if (item.reason === 'image' || completeness(item) < completeness(prior.item)) return 'known';
+    // Reclassify in the original scan period. A corrected number can release
+    // usage or require a slot. Never transfer a free preview to a paid scan.
+    const inPeriod = existing.created_at >= time().slice(0, 7) + '-01' && existing.free_preview === (c.plan === 'free');
+    const delta = inPeriod ? Number(counted) - Number(existing.counted) : 0;
+    if (delta > 0 && full) return 'full';
+    const changed = checked(await c.db.from('invoice_documents')
+      .update({
+        ...decision, counted, payload, business_key: business, updated_at: time(),
+        auto_revision: null, deliver_after: null,
+      })
+      .eq('workspace_id', c.workspace).eq('id', existing.id)
+      .eq('status', existing.status).eq('reason', existing.reason)
+      .eq('updated_at', existing.updated_at).eq('counted', existing.counted)
+      .select('id').maybeSingle());
+    if (!changed || !delta) return 'known';
+    return delta > 0 ? 'counted' : 'released';
   }
-  if (counted && full) return 'full';
+  if (counted && !existing?.counted && full) return 'full';
   if (existing) {
-    if (!counted) return 'known';
-    checked(
-      await c.db
-        .from('invoice_documents')
-        .update({
-          ...decision,
-          counted,
-          free_preview: c.plan === 'free',
-          created_at: time(),
-          updated_at: time(),
-          payload,
-        })
-        .eq('workspace_id', c.workspace)
-        .eq('id', existing.id)
-        .eq('status', 'skipped'),
-    );
-    return 'counted';
+    if (decision.status === 'skipped') return 'known';
+    const revived = checked(await c.db.from('invoice_documents')
+      .update({
+        ...decision, counted, business_key: business, updated_at: time(), payload,
+        ...(existing.counted ? {} : { created_at: time(), free_preview: c.plan === 'free' }),
+      })
+      .eq('workspace_id', c.workspace).eq('id', existing.id)
+      .eq('status', 'skipped').eq('reason', existing.reason)
+      .select('id').maybeSingle());
+    return revived && counted && !existing.counted ? 'counted' : 'known';
   }
   const auto = !job.preview && settings.mode === 'automatic' && decision.status === 'ready';
   const result = await c.db.from('invoice_documents').insert({
@@ -348,6 +356,9 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
         { workspaceId: workspace, userId: c.user, inboxId: job.inboxIds[0] },
         { since: job.since, until: job.until, company: job.company, cursor: job.cursor },
       );
+      // Retire only specific, positively re-evaluated portal hints. A missing
+      // search result is not evidence: a provider page may be incomplete.
+      const dismissed = new Set(page.dismissedPortalIds);
       let full = false;
       for (const item of page.items) {
         const outcome = await record(c, row, job, item, count >= cap, end);
@@ -356,7 +367,18 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
           break;
         }
         if (outcome === 'counted') count++;
+        if (outcome === 'released') count--;
+        if (item.attachmentId && outcome !== 'ignored') dismissed.add(item.messageId);
       }
+      if (job.preview && dismissed.size) {
+        const inbox = job.inboxIds[0];
+        const keys = Array.from(dismissed, id => fingerprint(workspace, inbox, id, ''));
+        checked(await db.from('invoice_documents')
+          .update({ status: 'skipped', updated_at: time() })
+          .eq('workspace_id', workspace).eq('inbox_id', inbox)
+          .eq('status', 'review').eq('reason', 'portal').in('source_key', keys));
+      }
+      job.scannedMessages = (job.scannedMessages ?? 0) + (page.scannedMessages ?? 0);
       if (full) {
         if (row.error_code !== 'limit_reached') await event(db, workspace, 'limit');
         await update({

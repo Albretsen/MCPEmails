@@ -28,12 +28,14 @@ import {
   change,
   checked,
   collector,
+  countSelected,
   config,
   event,
   fingerprint,
   open,
   pause,
   publicItem,
+  scanProgress,
   seal,
   selected,
   time,
@@ -155,7 +157,7 @@ export async function GET(request: NextRequest) {
       const docs = checked(await query) ?? [];
       for (const doc of docs) {
         const item = publicItem(doc);
-        if (history && cfg.settings.inboxIds.includes(item.inboxId)) history.add(item);
+        if (history && item.reason !== 'possible_duplicate' && cfg.settings.inboxIds.includes(item.inboxId)) history.add(item);
         if (items.length <= 100 && matches(item)) items.push(item);
       }
       if (docs.length < size) break;
@@ -183,6 +185,7 @@ export async function GET(request: NextRequest) {
       lastScan: row?.last_scan ?? null,
       errorCode: row?.error_code ?? null,
       busy,
+      progress: scanProgress(row),
       missing: history?.missing() ?? [],
       items: items.slice(0, 100),
       nextCursor: items.length > 100 ? items[99].id : null,
@@ -253,6 +256,7 @@ async function archive(c: Context, docs: Document[]) {
   }
   entries['invoices.csv'] = invoiceCsv(manifest);
   const bytes = zipSync(entries, { level: 0 });
+  await countSelected(c, docs);
   await event(c.db, c.workspace, 'zip');
   return file(bytes, 'application/zip', 'invoices-' + time().slice(0, 10) + '.zip');
 }

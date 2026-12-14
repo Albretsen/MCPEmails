@@ -2,6 +2,7 @@
 // addresses of other participants, URLs, quoted text or supplier art enters the PDF.
 import { classifyInvoice, documentKind, likelyDocument } from "./invoice-classifier.ts";
 import { quotedHtmlStart, quotedTextLine } from "./quoted-reply.ts";
+import { stripHtmlToText } from "./text-extract.ts";
 import { sha256Hex } from "./cloud-save.ts";
 
 export type BodySource = {
@@ -18,6 +19,72 @@ const quoted =
 
 export function couldBeBodyInvoice(subject: string) {
   return likelyDocument(subject) && !marker.test(subject.trim());
+}
+
+// A subject mentioning an invoice is a reason to inspect the message, not a
+// reason to create a task. Look for a document action near a visible link,
+// a direct document URL, or specific instructions for retrieving it after login.
+const retrieve =
+  /(?<!\p{L})(?:view|see|open|download|access|retrieve|vis|se|åpne|åbn|öppna|last ned|ladda ner|hent|downloaden|ansehen|anzeigen|herunterladen|abrufen|ver|descargar|consultar|voir|télécharger|consulter|baixar|visualizar|scarica|visualizza)\b|查看|下载|下載|表示|ダウンロード|확인|다운로드/iu;
+const location =
+  /\b(?:portal(?:en)?|kundeportal(?:en)?|kundportal(?:en)?|kundenportal|my account|your account|billing page|billing dashboard|log ?in|sign in|logg inn|logga in|min side|mine sider|mina sidor|mit konto|din konto|nettbank(?:en)?|netbank(?:en)?|ditt konto)\b/iu;
+const available =
+  /\b(?:ready|available|issued|klar|tilgjengelig|tilgængelig|tillgänglig|ligger|finnes|finns|finner|hittar|bereit|disponible|disponível|disponibile)\b/iu;
+const unrelated =
+  /\b(?:unsubscribe|preferences|privacy|terms|support|help|contact us|view (?:this )?(?:email|in browser)|web version|read receipt|return receipt|confirm receipt|acknowledge receipt|receipt of|how to|tutorial|webinar|newsletter|template|free trial|invoice software|invoice automation|learn more|visit our website|read more|avmeld|meld deg av|personvern|kundeservice|lesebekreftelse|les i nettleser)\b/iu;
+
+function actionableNotice(subject: string, text: string) {
+  const kind = documentKind(subject);
+  const matches = (s: string) => documentKind(s) === kind && likelyDocument(s);
+  // Bound the context of each link so a footer never supplies the action
+  // for a previous paragraph. Never request, store or send these URLs.
+  let previous = 0;
+  for (const hit of text.matchAll(/https?:\/\/[^\s<>"']+/giu)) {
+    const label = text.slice(Math.max(previous, hit.index - 130), hit.index).trim().split(/\n\s*\n/).pop() ?? "";
+    previous = hit.index + hit[0].length;
+    if (hit[0].length > 4096 || !URL.canParse(hit[0])) continue;
+    const url = new URL(hit[0]);
+    if (!url.hostname.includes(".") || url.username || url.password) continue;
+    const path = url.pathname.replace(/[-_/]+/g, " ");
+    if (unrelated.test(path) || unrelated.test(label.slice(-60))) continue;
+    if (matches(path) || /\.pdf$/i.test(url.pathname)) return true;
+    if (
+      matches(label) &&
+      (available.test(label) || /(?:\b(?:link|lenke|her|here|lien|enlace|PDF)\b|\d{2,})/iu.test(label))
+    ) {
+      return true;
+    }
+    if (retrieve.test(label) && (matches(label) || location.test(label) || /\bPDF\b/i.test(label))) return true;
+    if ((available.test(subject) || available.test(label)) && (retrieve.test(label) || location.test(label))) {
+      return true;
+    }
+  }
+  // A portal may deliberately send no clickable link. Require directions
+  // to a specific place, not just "your invoice is ready".
+  return text.split(/[.!?\n]+/).some((line) =>
+    line.length <= 300 && !unrelated.test(line) && matches(line) && location.test(line) &&
+    (retrieve.test(line) || available.test(line))
+  );
+}
+
+// null means the body cannot be assessed reliably. Never retire an older
+// notice on an unreadable, quoted, truncated or ambiguous message.
+export function hasInvoicePortal(source: BodySource): boolean | null {
+  const { text, subject, html } = source;
+  if (
+    source.reply || !couldBeBodyInvoice(subject) ||
+    (text && (text.length > 30_000 || quoted.test(text) || quotedTextLine(text) >= 0)) ||
+    (html &&
+      (html.length > 250_000 || quotedHtmlStart(html) >= 0 ||
+        /<blockquote\b|gmail_quote|divRplyFwdMsg|yahoo_quoted/i.test(html)))
+  ) return null;
+  const visible = html ? stripHtmlToText(html, { keepLinks: true }) : "";
+  if (!text?.trim() && !visible.trim()) return null;
+  if (
+    /\b(?:read receipt|return receipt|confirm receipt|acknowledge receipt|receipt of|how to|tutorial|webinar|newsletter|invoice software|invoice automation|lesebekreftelse)\b/iu
+      .test(subject)
+  ) return false;
+  return Boolean((text && actionableNotice(subject, text)) || (visible && actionableNotice(subject, visible)));
 }
 
 // The xref offsets and stream length are exact because the entire PDF source is
@@ -83,7 +150,8 @@ export async function bodyInvoice(source: BodySource) {
   if (
     !fields || !fields.number || !fields.amount || !fields.issueDate || !fields.currency ||
     !/^[a-z0-9][a-z0-9./_-]{1,59}$/i.test(fields.number) ||
-    fields.kind === "unknown" || documentKind(subject) !== fields.kind || documentKind(text.slice(0, 1000)) !== fields.kind
+    fields.kind === "unknown" || documentKind(subject) !== fields.kind ||
+    documentKind(text.slice(0, 1000)) !== fields.kind
   ) return null;
   const kind = fields.kind === "invoice" ? "Invoice" : fields.kind === "receipt" ? "Receipt" : "Credit note";
   const issueDate = fields.issueDate.replace(/[年月]/g, "-");
