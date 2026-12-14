@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveOrigins } from "./config";
+import { apiUrl, resolveConfig, resolveOrigins } from "./config";
 
 describe("resolveOrigins", () => {
   it("defaults to production", () => {
@@ -19,5 +19,28 @@ describe("resolveOrigins", () => {
       webAppUrl: "https://staging.mcpemails.com",
       appOrigin: "https://app-staging.mcpemails.com",
     });
+  });
+});
+
+describe("EU staging", () => {
+  const env = {
+    VITE_APP_ORIGIN: "https://app-staging.mcpemails.com",
+    VITE_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    VITE_SUPABASE_ANON_KEY: "test",
+    VITE_API_BASE: "https://other.example/api",
+  };
+  it("derives the function from the staging project, refusing production or malformed hosts", () => {
+    expect(resolveConfig(env).apiBase).toBe(env.VITE_SUPABASE_URL + "/functions/v1/client-api");
+    expect(resolveOrigins(env).webAppUrl).toBe("https://staging.mcpemails.com");
+    for (const url of ["", "https://swvaxorwumispmjaaszb.supabase.co", env.VITE_SUPABASE_URL + ".example"]) {
+      expect(resolveConfig({ ...env, VITE_SUPABASE_URL: url }).misconfigured).toBe(true);
+    }
+  });
+  it("pins HTTP and socket requests and replaces stale or repeated controls", () => {
+    for (const url of ["https://api.test/session", "wss://api.test/ws"]) {
+      const query = "?page=1&forceFunctionRegion=us-east-1&forceFunctionRegion=us-west-2";
+      expect(apiUrl(url + query, true)).toBe(url + "?page=1&forceFunctionRegion=eu-central-1");
+      expect(apiUrl(url, false)).toBe(url);
+    }
   });
 });

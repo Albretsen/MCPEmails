@@ -1,5 +1,7 @@
 'use client';
 
+import { StagingProcessingNotice } from './StagingProcessingNotice';
+
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
@@ -3405,6 +3407,7 @@ function ConnectAttempt({
                       ? tr('connect.titleConnectProvider', { provider: providerLabel() })
                       : tr('connect.titleConnectInbox')}
               </h2>
+              {!showLimitPanel && step !== 3 && <StagingProcessingNotice compact />}
               <div className="sub" style={{ marginTop: 4 }}>
                 {showLimitPanel
                   ? (typeof limitInboxCount === 'number' && typeof limitMaxInboxes === 'number'

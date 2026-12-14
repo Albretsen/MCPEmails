@@ -1,3 +1,4 @@
+import { mailEdgeHeaders } from '../deploy/mail-edge.ts';
 import type { OcrLanguage } from './policy.ts';
 import { extractOcrFields } from './ocr.ts';
 import { createHash } from 'node:crypto';
@@ -14,7 +15,7 @@ async function request(ctx: InvoiceContext, payload: Record<string, unknown>, ti
   if (!base || !key) throw new Error('invoice_service_unavailable');
   const response = await fetch(`${base}/functions/v1/mcp-server/invoice-collection`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    headers: mailEdgeHeaders(key),
     body: JSON.stringify({ ...payload, workspaceId: ctx.workspaceId, userId: ctx.userId, inboxId: ctx.inboxId }),
     cache: 'no-store',
     redirect: 'error',

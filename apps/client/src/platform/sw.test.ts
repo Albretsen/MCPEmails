@@ -37,6 +37,7 @@ function windowClient(visibilityState: "visible" | "hidden"): FakeClient {
 
 function worker(
   options: {
+    origin?: string;
     clients?: FakeClient[];
     userAgent?: string;
     badge?: boolean | "throws";
@@ -64,7 +65,7 @@ function worker(
   const cacheNames: string[] = [];
 
   const scope = {
-    location: { origin: ORIGIN },
+    location: { origin: options.origin ?? ORIGIN },
     navigator: {
       userAgent: options.userAgent ?? CHROME,
       ...(options.badge === false
@@ -351,6 +352,19 @@ describe("service worker: clicking a notification", () => {
 
 describe("service worker: the browser rotated the subscription", () => {
   const config = { [SW_CONFIG_URL]: { apiBase: "https://project.supabase.co/functions/v1/client-api", vapidPublicKey: "BPublicKey" } };
+
+  it("pins staging renewals to Frankfurt and refuses a cached production endpoint", async () => {
+    for (const ref of ["abcdefghijklmnopqrst", "swvaxorwumispmjaaszb"]) {
+      const apiBase = `https://${ref}.supabase.co/functions/v1/client-api`;
+      const w = worker({ origin: "https://app-staging.mcpemails.com", store: { [SW_CONFIG_URL]: { apiBase } } });
+      await w.dispatch("pushsubscriptionchange", {
+        oldSubscription: sub("https://fcm.googleapis.com/fcm/send/old", "old-auth"),
+        newSubscription: sub("https://fcm.googleapis.com/fcm/send/new", "new-auth"),
+      });
+      expect(w.fetched.map((r) => r.url)).toEqual(ref === "abcdefghijklmnopqrst" ?
+        [`${apiBase}/push/resubscribe?forceFunctionRegion=eu-central-1`] : []);
+    }
+  });
 
   it("with no page open: the new subscription is registered with the OLD one's auth secret as proof, and no token", async () => {
     const w = worker({ store: config });

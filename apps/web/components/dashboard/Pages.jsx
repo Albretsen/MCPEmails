@@ -1,5 +1,7 @@
 'use client';
 
+import { StagingProcessingNotice } from './StagingProcessingNotice';
+
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
@@ -8727,6 +8729,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
           {/* ── Workspace: settings that affect only the current workspace ─ */}
           <section id="settings-workspace" className="settings-section">
             <SettingsSectionLabel>{t('settings.sections.workspace')}</SettingsSectionLabel>
+            <StagingProcessingNotice />
             <WorkspaceSection workspace={workspace} onWorkspaceUpdate={onWorkspaceUpdate} />
             {/* Draft editor card: renders nothing unless gated into the rollout. */}
             <DraftEditorSection

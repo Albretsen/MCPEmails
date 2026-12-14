@@ -1,13 +1,8 @@
 // ---------------------------------------------------------------------------
 // Where each server function runs, checked against a written-down decision.
 //
-// WHY THIS EXISTS. The Postgres + Auth project is in Stockholm (eu-north-1). A
-// function in iad1 pays about 124 ms per database round trip, a function in
-// arn1 about 10 ms. Some functions must nevertheless stay in iad1, above all
-// the MCP proxy: the edge function it calls runs in the Supabase region
-// nearest its caller, so moving the proxy would move every IMAP session away
-// from the US mail hosts. Which function runs where is therefore a decision,
-// and this test makes it impossible to add a route without making it.
+// Staging pins all Node.js functions to Stockholm. A separate rewrite
+// routes MCP calls to Frankfurt. Global network ingress is out of scope.
 //
 // HOW THE REGION IS SET, and what this test therefore reads:
 //
@@ -41,6 +36,7 @@
 //
 // Run: node --test src/lib/deploy/function-regions.test.mjs
 // ---------------------------------------------------------------------------
+import { mailEdgeHeaders } from './mail-edge.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -61,7 +57,7 @@ const APP_DIR = path.join(WEB_ROOT, 'app');
 const VERCEL_JSON = path.join(WEB_ROOT, 'vercel.json');
 
 /** The only regions a function here has a reason to be in. */
-const KNOWN_REGIONS = ['iad1', 'arn1'];
+const KNOWN_REGIONS = ['arn1'];
 
 /** vercel.json schema: `functions` has maxProperties 50. */
 const MAX_FUNCTION_PATTERNS = 50;
@@ -250,15 +246,14 @@ test('vercel.json region config stays inside what this test can model', () => {
   // checked in the test below.
   assert.deepEqual(
     Object.keys(config).sort(),
-    ['$schema', 'functions', 'ignoreCommand'],
-    'apps/web/vercel.json may contain only "$schema", "functions" and "ignoreCommand"',
+    ['$schema', 'functions', 'ignoreCommand', 'regions'],
+    'apps/web/vercel.json may contain only "$schema", "functions", "regions" and "ignoreCommand"',
   );
   // Vercel rejects an ignoreCommand over 256 characters, and the deployment
   // then fails before the step runs: every preview AND production deploy.
   assert.ok(config.ignoreCommand.length <= 256, `ignoreCommand is ${config.ignoreCommand.length} characters; Vercel allows 256`);
-  // A top-level `regions` overrides the project's Function Region setting for
-  // every unmatched function, which would make PROJECT_DEFAULT_REGION a lie.
-  assert.equal(config.regions, undefined, 'top-level "regions" is not allowed; pin per function');
+  // Catch framework-generated functions with no source pattern too.
+  assert.deepEqual(config.regions, [PROJECT_DEFAULT_REGION]);
   assert.equal(config.functionFailoverRegions, undefined);
   assert.ok(patterns.length <= MAX_FUNCTION_PATTERNS, `vercel.json allows at most ${MAX_FUNCTION_PATTERNS} function patterns`);
 
@@ -374,8 +369,11 @@ test('the pattern matcher behaves like the builder (minimatch) for the syntax in
 test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says otherwise', async () => {
   const require = createRequire(import.meta.url);
   const configPath = path.join(WEB_ROOT, 'next.config.js');
-  const load = async (edgeUrl) => {
-    const saved = { CI: process.env.CI, VERCEL: process.env.VERCEL, MCP_EDGE_URL: process.env.MCP_EDGE_URL };
+  const load = async (edgeUrl, env = {}) => {
+    const keys = ['CI', 'VERCEL', 'VERCEL_GIT_COMMIT_REF', 'APP_ENV', 'NEXT_PUBLIC_APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EDGE_URL'];
+    const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+    for (const key of keys) delete process.env[key];
+    Object.assign(process.env, env);
     process.env.CI = '1';
     delete process.env.VERCEL;
     if (edgeUrl === undefined) delete process.env.MCP_EDGE_URL;
@@ -404,8 +402,31 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     { source: '/api/mcp', headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }] },
   );
 
-  const staging = await load('https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1');
-  assert.equal(staging.rewrites.beforeFiles[0].destination, 'https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1');
-
+  const stale = 'https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
+  assert.equal((await load(stale)).rewrites.beforeFiles[0].destination, stale);
+  const env = { APP_ENV: 'staging', NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co/' };
+  const staging = await load(stale, env);
+  assert.deepEqual(staging.rewrites.beforeFiles, [{
+    source: '/api/mcp',
+    missing: [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }],
+    destination: 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1',
+  }]);
+  assert.deepEqual((await load(undefined, env)).rewrites, staging.rewrites);
+  for (const invalid of ['', 'http://abcdefghijklmnopqrst.supabase.co', 'https://swvaxorwumispmjaaszb.supabase.co', 'https://abcdefghijklmnopqrst.supabase.co.example.org']) {
+    await assert.rejects(() => load(stale, { ...env, NEXT_PUBLIC_SUPABASE_URL: invalid }), /NEXT_PUBLIC_SUPABASE_URL/);
+  }
+  await assert.rejects(() => load(stale, { VERCEL_GIT_COMMIT_REF: 'staging' }), /NEXT_PUBLIC_SUPABASE_URL/);
   await assert.rejects(() => load('http://insecure.example/x'), /MCP_EDGE_URL/);
+});
+
+test('all web calls to the mail function pin Frankfurt on staging', () => {
+  const callers = [...sources, 'src/lib/invoices/engine.ts'].filter((file) => readSource(file).includes('/functions/v1/mcp-server/'));
+  const headers = mailEdgeHeaders('test', 'staging');
+  assert.equal(headers['x-region'], 'eu-central-1');
+  assert.equal(headers.Authorization, 'Bearer test');
+  assert.equal(mailEdgeHeaders('test', 'production')['x-region'], undefined);
+  assert.ok(callers.length >= 4);
+  for (const file of callers) {
+    assert.match(readSource(file), /headers: mailEdgeHeaders\(/, file);
+  }
 });

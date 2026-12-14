@@ -124,11 +124,25 @@ const path = require('path');
 // `beforeFiles` matters: without it the request would first match the
 // app/api/[[...unmatched]] catch-all and 404. proxy.ts excludes api/mcp in its
 // matcher, so no session or CSP work runs on these requests either.
-// Keep `?forceFunctionRegion=us-east-1` on any override: it pins the function
-// to the region it has always run in.
-const MCP_EDGE_URL =
-  process.env.MCP_EDGE_URL ||
-  'https://swvaxorwumispmjaaszb.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
+// Never inherit the legacy MCP_EDGE_URL (possibly pinned to Virginia) on
+// staging. Build from the same project as Auth, and reject a production URL.
+const staging = process.env.APP_ENV === 'staging' ||
+  process.env.NEXT_PUBLIC_APP_ENV === 'staging' ||
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') === 'https://staging.mcpemails.com' ||
+  process.env.VERCEL_GIT_COMMIT_REF === 'staging';
+const project = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') || '';
+if (staging && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(project) ||
+    project === 'https://swvaxorwumispmjaaszb.supabase.co')) {
+  throw new Error('Staging requires a non-production NEXT_PUBLIC_SUPABASE_URL');
+}
+if (staging && process.env.VERCEL && (process.env.APP_ENV !== 'staging' ||
+    process.env.NEXT_PUBLIC_APP_ENV !== 'staging')) {
+  throw new Error('Vercel staging requires both APP_ENV and NEXT_PUBLIC_APP_ENV set to staging');
+}
+const MCP_EDGE_URL = staging
+  ? `${project}/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1`
+  : process.env.MCP_EDGE_URL ||
+    'https://swvaxorwumispmjaaszb.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
 if (!/^https:\/\/[^/]+\/\S*$/.test(MCP_EDGE_URL)) {
   throw new Error(`MCP_EDGE_URL must be an absolute https URL, got: ${MCP_EDGE_URL}`);
 }
@@ -340,7 +354,18 @@ const nextConfig = {
   // vercel.json as the HSTS value above.
   async rewrites() {
     return {
-      beforeFiles: [{ source: '/api/mcp', destination: MCP_EDGE_URL }],
+      // A caller-supplied routing control must miss the rewrite entirely.
+      // The API catch-all returns 404 without forwarding the request.
+      beforeFiles: staging
+        ? [{
+            source: '/api/mcp',
+            missing: [
+              { type: 'header', key: 'x-region' },
+              { type: 'query', key: 'forceFunctionRegion' },
+            ],
+            destination: MCP_EDGE_URL,
+          }]
+        : [{ source: '/api/mcp', destination: MCP_EDGE_URL }],
       afterFiles: [],
       fallback: [],
     };

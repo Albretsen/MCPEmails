@@ -149,7 +149,7 @@ test('nothing in front of the card swallows it', () => {
   assert.equal(matcher.test('/api/mcp/server-cards'), true);
   // next.config.js: the rewrite to the MCP server is the exact path only.
   const nextConfig = readFileSync(new URL('../../../next.config.js', import.meta.url), 'utf8');
-  assert.match(nextConfig, /beforeFiles: \[\{ source: '\/api\/mcp', destination: MCP_EDGE_URL \}\]/);
+  assert.match(nextConfig, /beforeFiles:[\s\S]*?\[\{ source: '\/api\/mcp', destination: MCP_EDGE_URL \}\]/);
   // A static route beats app/api/[[...unmatched]].
   assert.ok(existsSync(new URL('../../../app/api/mcp/server-card/route.ts', import.meta.url)));
 });

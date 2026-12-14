@@ -1,3 +1,4 @@
+import { EU_STAGING } from "../../config";
 import { Minimize2, PanelRightClose, RotateCcw } from "lucide-react";
 import { cx } from "../../lib/cx";
 import { modKey } from "../../lib/platform";
@@ -23,6 +24,17 @@ export function AssistantPane() {
   const { phone } = useShell();
   const chatFull = useUiStore((u) => u.chatFull);
   const showBody = !phone || chatFull;
+  // The staging API deliberately has no external inference provider.
+  if (EU_STAGING) {
+    return (
+      <div className={s.root}>
+        {showBody ? <Header phone={phone} /> : null}
+        <div className={s.chat} role="note">
+          <span className={s.introText}>The built-in assistant is off during the EU processing test.</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={s.root}>
       {showBody ? (
@@ -55,7 +67,7 @@ function Header({ phone }: { phone: boolean }) {
       <div className={s.headText}>
         <h2 className={s.title}>Assistant</h2>
         <span className={cx(s.sub, sub.tone === "held" && s.subHeld, sub.tone === "busy" && s.subBusy)} role="status" aria-live="polite">
-          {sub.text}
+          {EU_STAGING ? "Disabled in staging" : sub.text}
         </span>
       </div>
       {busy && !held ? (

@@ -1,3 +1,4 @@
+import { mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -99,10 +100,8 @@ export async function POST(request: NextRequest) {
   try {
     upstream = await fetch(PREVIEW_ENDPOINT, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${serviceRoleKey}`,
-      },
+      headers: mailEdgeHeaders(serviceRoleKey),
+      redirect: 'error',
       body: JSON.stringify({
         workspace_id: c.workspaceId,
         inbox_id: body.inbox_id,

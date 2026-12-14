@@ -1,3 +1,4 @@
+import { mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { NextResponse } from 'next/server';
 
 /**
@@ -23,7 +24,8 @@ async function probe(): Promise<{ ok: boolean; reason: string | null }> {
   try {
     const upstream = await fetch(`${url}/functions/v1/mcp-server/triage-preview`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      headers: mailEdgeHeaders(key),
+      redirect: 'error',
       body: JSON.stringify({ probe: true }),
       signal: AbortSignal.timeout(15_000),
     });

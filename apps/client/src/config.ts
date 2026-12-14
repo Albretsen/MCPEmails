@@ -20,6 +20,8 @@ export interface AppConfig {
 
 export interface ConfigEnv {
   DEV?: boolean;
+  VITE_APP_ORIGIN?: string;
+  VITE_WEB_APP_URL?: string;
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_ANON_KEY?: string;
   VITE_API_BASE?: string;
@@ -27,6 +29,25 @@ export interface ConfigEnv {
 }
 
 const trim = (s: string | undefined): string => (s ?? "").trim().replace(/\/+$/, "");
+
+const STAGING_APP = "https://app-staging.mcpemails.com";
+const STAGING_WEB = "https://staging.mcpemails.com";
+
+function staging(env: ConfigEnv): boolean {
+  return trim(env.VITE_APP_ORIGIN) === STAGING_APP || trim(env.VITE_WEB_APP_URL) === STAGING_WEB ||
+    (typeof location !== "undefined" && location.origin === STAGING_APP);
+}
+
+export const EU_STAGING = staging(import.meta.env as ConfigEnv);
+
+// The HTTP, SSE and WebSocket transports all use the same region. WebSocket
+// handshakes cannot set arbitrary request headers in the browser.
+export function apiUrl(url: string, pin = EU_STAGING): string {
+  if (!pin) return url;
+  const target = new URL(url);
+  target.searchParams.set("forceFunctionRegion", "eu-central-1");
+  return target.toString();
+}
 
 export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
   const supabaseUrl = trim(env.VITE_SUPABASE_URL);
@@ -36,7 +57,11 @@ export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
   const dev = !!env.DEV;
   const urlMock = dev && new URLSearchParams(search).has("mock");
   const useMock = flag || urlMock || (dev && !hasEnv);
-  const apiBase = trim(env.VITE_API_BASE) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
+  if (staging(env) && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(supabaseUrl) ||
+      supabaseUrl === "https://swvaxorwumispmjaaszb.supabase.co")) {
+    return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
+  }
+  const apiBase = (!staging(env) && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
   return { supabaseUrl, supabaseAnonKey, apiBase, useMock, misconfigured: !useMock && !hasEnv };
 }
 
@@ -54,8 +79,8 @@ export function resolveOrigins(env: { VITE_WEB_APP_URL?: string; VITE_APP_ORIGIN
   appOrigin: string;
 } {
   return {
-    webAppUrl: trim(env.VITE_WEB_APP_URL) || "https://mcpemails.com",
-    appOrigin: trim(env.VITE_APP_ORIGIN) || "https://app.mcpemails.com",
+    webAppUrl: staging(env) ? STAGING_WEB : trim(env.VITE_WEB_APP_URL) || "https://mcpemails.com",
+    appOrigin: staging(env) ? STAGING_APP : trim(env.VITE_APP_ORIGIN) || "https://app.mcpemails.com",
   };
 }
 
