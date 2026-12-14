@@ -27,24 +27,32 @@ export function CloudStorageSection() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(null);
   const [status, setStatus] = useState(null);
+  const [target, setTarget] = useState(null);
+  const ready = state?.available?.[target] !== false && state?.connections?.some((x) => x.provider === target && x.status === 'active');
 
   useEffect(() => {
     let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setStatus(cloudReturnStatus(window.location.search));
-    try {
-      const url = new URL(window.location.href);
-      if (url.searchParams.has('cloud_connected') || url.searchParams.has('cloud_error')) {
-        url.searchParams.delete('cloud_connected');
-        url.searchParams.delete('cloud_error');
-        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-        document.getElementById('cloud-storage')?.scrollIntoView({ block: 'start' });
-      }
-    } catch { /* keep the address as it is */ }
+    const outcome = cloudReturnStatus(window.location.search);
+    const setup = new URLSearchParams(window.location.search).get('cloud_setup');
+    const provider = outcome?.provider ?? setup;
+    if (outcome || setup || window.location.hash === '#cloud-storage') {
+      document.getElementById('cloud-storage')?.scrollIntoView?.({ block: 'start' });
+    }
     fetch('/api/cloud-storage', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((body) => { if (live) setState(body); })
-      .catch(() => { if (live) setLoadFailed(true); });
+      .catch(() => { if (live) setLoadFailed(true); })
+      .finally(() => {
+        if (!live) return;
+        if (outcome) {
+          setStatus(outcome);
+          const url = new URL(window.location.href);
+          url.searchParams.delete('cloud_connected');
+          url.searchParams.delete('cloud_error');
+          window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+        }
+        if (ROWS.some((row) => row.provider === provider)) setTarget(provider);
+      });
     return () => { live = false; };
   }, []);
 
@@ -75,9 +83,10 @@ export function CloudStorageSection() {
         </div>
       </div>
       <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {status?.kind === 'connected' && (
+        {ready && status?.kind !== 'error' && (
           <div role="status" data-testid="cloud-connected" style={{ ...noticeStyle, background: 'var(--mint-50, #ecfdf5)', borderColor: 'var(--mint-200, #a7f3d0)', color: 'var(--mint-700, #15803d)' }}>
-            {fill(c.connectedNow, { provider: CLOUD_PROVIDER_NAMES[status.provider] })}
+            {fill(c.connectedNow, { provider: CLOUD_PROVIDER_NAMES[target] })}
+            <blockquote style={{ margin: '6px 0 0', userSelect: 'all' }}>{fill(c.resume, { provider: CLOUD_PROVIDER_NAMES[target] })}</blockquote>
           </div>
         )}
         {status?.kind === 'error' && (
@@ -87,22 +96,25 @@ export function CloudStorageSection() {
         )}
         {!state && !loadFailed && <div style={lineStyle}>{c.loading}</div>}
         {loadFailed && <div style={{ ...lineStyle, color: 'var(--red-700)' }}>{c.loadFailed}</div>}
-        {state && ROWS.filter((row) => state.available?.[row.provider] !== false).map((row) => {
+        {state && ROWS.map((row) => {
+          const available = state.available?.[row.provider] !== false;
+          const selected = row.provider === target;
           const conn = (state.connections ?? []).find((x) => x.provider === row.provider) ?? null;
           const broken = conn?.status === 'error';
           const name = CLOUD_PROVIDER_NAMES[row.provider];
           return (
-            <div key={row.provider} style={lineStyle} data-testid={`cloud-row-${row.provider}`}>
+            <div key={row.provider} style={selected ? { ...lineStyle, order: -1, background: 'var(--cobalt-50)', padding: 8, borderRadius: 8 } : lineStyle} data-testid={`cloud-row-${row.provider}`}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <strong style={{ color: 'var(--fg-1)', fontWeight: 500 }}>{name}</strong>
                 {' · '}
-                {!conn && c.notConnected}
-                {conn && !broken && (conn.account_email ? fill(c.connectedAs, { email: conn.account_email }) : c.connected)}
-                {broken && <span style={{ color: 'var(--red-700)' }}>{c.needsReconnect}</span>}
+                {!available && c.unavailable}
+                {available && !conn && c.notConnected}
+                {available && conn && !broken && (conn.account_email ? fill(c.connectedAs, { email: conn.account_email }) : c.connected)}
+                {available && broken && <span style={{ color: 'var(--red-700)' }}>{c.needsReconnect}</span>}
               </span>
-              {(!conn || broken) && (
+              {available && (!conn || broken) && (
                 <a className="btn btn-secondary btn-sm" href={`/auth/cloud-storage/${row.slug}`} data-testid={`cloud-connect-${row.provider}`}>
-                  {broken ? c.reconnect : c.connect}
+                  {broken ? c.reconnect : c.connect}{selected ? ' ' + name : ''}
                 </a>
               )}
               {conn && (

@@ -39,7 +39,7 @@ export const CLOUD_PROVIDER_SLUGS: Record<string, CloudProvider> = {
 
 export function cloudProviderFromSlug(slug: string | null | undefined): CloudProvider | null {
   if (!slug) return null;
-  return CLOUD_PROVIDER_SLUGS[slug] ?? (CLOUD_PROVIDERS.includes(slug as CloudProvider) ? (slug as CloudProvider) : null);
+  return Object.hasOwn(CLOUD_PROVIDER_SLUGS, slug) ? CLOUD_PROVIDER_SLUGS[slug] : (CLOUD_PROVIDERS.includes(slug as CloudProvider) ? (slug as CloudProvider) : null);
 }
 
 export const CLOUD_STATE_PREFIX = 'cs.';
@@ -97,10 +97,11 @@ export function cloudRedirectUri(provider: CloudProvider, appUrl: string = proce
 /** Where the person lands afterwards: Settings, on the card. */
 export function cloudSettingsUrl(
   appUrl: string,
-  outcome: { connected?: CloudProvider; error?: string },
+  outcome: { connected?: CloudProvider; error?: string; setup?: CloudProvider },
 ): string {
   const url = new URL('/dashboard/settings', appUrl);
   if (outcome.connected) url.searchParams.set('cloud_connected', outcome.connected);
+  if (outcome.setup) url.searchParams.set('cloud_setup', outcome.setup);
   if (outcome.error) url.searchParams.set('cloud_error', outcome.error);
   url.hash = 'cloud-storage';
   return url.toString();

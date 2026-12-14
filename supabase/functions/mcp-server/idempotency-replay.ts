@@ -44,6 +44,8 @@ const REPLAYABLE_SCALAR_FIELDS = [
   "id",
   // The send's own id (send-status.ts), so a replay names the same send.
   "send_id",
+  "file_id",
+  "saved",
   "message_id",
   "thread_id",
   "draft_id",
@@ -146,6 +148,7 @@ export interface ReplayEnvelopeInput {
   result?: Record<string, unknown> | null;
   /** True for the mailbox-mutation family, false for outbound sends. */
   isMutation: boolean;
+  cloudSave?: boolean;
 }
 
 /**
@@ -162,7 +165,11 @@ export function buildReplayEnvelope(
   const noNewEffect = noNewEffectPhrase(input.isMutation);
   const hasResult = !!input.result && Object.keys(input.result).length > 0;
 
-  const message = input.status === "pending_approval"
+  const message = input.cloudSave
+    ? input.status === "succeeded"
+      ? "The original file was saved. This retry created no new copy."
+      : "This retry created no new copy. Check the drive before attempting another save."
+    : input.status === "pending_approval"
     ? "This email has not been sent. It is awaiting dashboard approval; approve or reject the returned approval_id. After rejection, retry this exact request with the same idempotency_key to create a fresh approval."
     : input.status === "approval_approved"
     ? "This email was approved and is queued for delivery. No new email was sent by this retry."

@@ -81,6 +81,7 @@ interface World {
   entitlement: Row | null;
   allowance: Row;
   inboxes: Row[];
+  priorSave?: Row;
   /** activity_log rows per key in the trailing minute / hour / day. */
   keyCounts: { minute: number; hour: number; day: number };
   /** activity_log rows for the workspace in the trailing minute. */
@@ -338,6 +339,9 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     if (guard && w.workspace[guard] != null) return json([]);
     Object.assign(w.workspace, body ?? {});
     return json([{ id: WORKSPACE }]);
+  }
+  if (target === "outbound_idempotency" && method === "GET" && w.priorSave) {
+    return wantsObject ? one(w.priorSave) : json([w.priorSave]);
   }
   if (target === "inboxes" && method === "GET") {
     const id = eqValue(query, "id");
@@ -2054,4 +2058,35 @@ Deno.test("ping still skips the discovery bucket", async () => {
   const { status, labels } = await run(world({ bucketsOver: ["min", "hr"] }), rpcRequest("ping"));
   assertEquals(status, 200);
   assertEquals(count(labels, RATE_LIMIT_CHECK), 0);
+});
+
+Deno.test("cloud save checks permission first, releases setup refusals and never dispatches a replay", async () => {
+  const request = () => rpcRequest("tools/call", {
+    name: "email_save_to_cloud",
+    arguments: { inbox_id: INBOX, message_id: "m1", destination: "onedrive", idempotency_key: "save-once" },
+  });
+  const denied = world();
+  denied.key!.scopes = ["read:email"];
+  const refusal = await run(denied, request());
+  assertEquals(refusal.body.error.code, -32004);
+  assert(refusal.body.error.message.includes("/dashboard/keys"));
+  assert(!refusal.labels.includes(LEDGER_CLAIM));
+  assert(!refusal.labels.includes("GET cloud_storage_connections"));
+
+  await withLedgerKey(async () => {
+    const blocked = await run(world(), request());
+    assertEquals(blocked.body.result?._meta?.error_code, "cloud_storage_not_connected", JSON.stringify(blocked.body));
+    const claim = blocked.calls.find((call) => call.label === LEDGER_CLAIM)!.body!;
+    assertEquals(claim.operation, "email_save_to_cloud");
+    assert(blocked.calls.some((call) => call.label === "DELETE outbound_idempotency" &&
+      call.query.get("request_digest") === "eq." + claim.request_digest));
+    for (const status of ["succeeded", "unknown", "processing"]) {
+      const priorSave = { ...claim, status, result_snapshot: { file_id: "file-1", saved: true } };
+      const replay = await run(world({ priorSave }), request());
+      assert(!replay.labels.includes("GET cloud_storage_connections"));
+      assert(!replay.labels.includes(LEDGER_CLAIM));
+      assertEquals(replay.body.result?.structuredContent?.status, status, JSON.stringify(replay.body));
+      if (status === "succeeded") assertEquals(replay.body.result.structuredContent.result.file_id, "file-1");
+    }
+  });
 });

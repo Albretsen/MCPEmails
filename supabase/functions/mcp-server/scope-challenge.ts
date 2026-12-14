@@ -18,6 +18,7 @@ export const INSUFFICIENT_SCOPE_ERROR_CODE = "insufficient_scope";
 
 /** The `data` payload of a scope-denial JSON-RPC error. */
 export interface InsufficientScopeErrorData {
+  cloud_save_hint?: string;
   error_code: typeof INSUFFICIENT_SCOPE_ERROR_CODE;
   /** Scopes any ONE of which would have authorised the call. */
   required_scopes: string[];
@@ -283,7 +284,7 @@ export function insufficientScopeToolResult(
     jsonrpc: "2.0",
     id,
     result: {
-      content: [{ type: "text", text }],
+      content: [{ type: "text", text: data.cloud_save_hint ?? text }],
       isError: true,
       _meta: {
         [OPENAI_WWW_AUTHENTICATE_META_KEY]: [

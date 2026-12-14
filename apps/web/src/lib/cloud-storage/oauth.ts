@@ -40,12 +40,12 @@ export async function startCloudStorageConnect(provider: CloudProvider): Promise
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.redirect(`${appUrl()}/login?next=${encodeURIComponent('/dashboard/settings')}`);
+    return NextResponse.redirect(`${appUrl()}/login?redirect=${encodeURIComponent('/dashboard/settings?cloud_setup=' + provider)}`);
   }
   const workspaceId = await resolveActiveWorkspaceId(supabase, user.id);
-  if (!workspaceId) return NextResponse.redirect(cloudSettingsUrl(appUrl(), { error: 'no_workspace' }));
+  if (!workspaceId) return NextResponse.redirect(cloudSettingsUrl(appUrl(), { error: 'no_workspace', setup: provider }));
   const client = cloudOAuthClient(provider);
-  if (!client) return NextResponse.redirect(cloudSettingsUrl(appUrl(), { error: 'unavailable' }));
+  if (!client) return NextResponse.redirect(cloudSettingsUrl(appUrl(), { error: 'unavailable', setup: provider }));
 
   const state = `${CLOUD_STATE_PREFIX}${randomBytes(32).toString('base64url')}`;
   const redirectUri = cloudRedirectUri(provider, appUrl());
@@ -57,7 +57,7 @@ export async function startCloudStorageConnect(provider: CloudProvider): Promise
     redirect_uri: redirectUri,
     expires_at: new Date(Date.now() + STATE_TTL_MS).toISOString(),
   });
-  if (error) return NextResponse.redirect(cloudSettingsUrl(appUrl(), { error: 'state_store_failed' }));
+  if (error) return NextResponse.redirect(cloudSettingsUrl(appUrl(), { error: 'state_store_failed', setup: provider }));
 
   const response = NextResponse.redirect(cloudAuthorizeUrl(provider, { clientId: client.clientId, redirectUri, state }));
   response.headers.set('Cache-Control', 'no-store');
@@ -148,7 +148,7 @@ export async function handleCloudStorageCallback(request: NextRequest, provider:
   const code = params.get('code');
   const providerError = params.get('error');
   const back = (outcome: { connected?: CloudProvider; error?: string }) => {
-    const response = NextResponse.redirect(cloudSettingsUrl(appUrl(), outcome));
+    const response = NextResponse.redirect(cloudSettingsUrl(appUrl(), outcome.error ? { ...outcome, setup: provider } : outcome));
     response.headers.set('Cache-Control', 'no-store');
     return response;
   };
