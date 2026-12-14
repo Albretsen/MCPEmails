@@ -136,3 +136,5 @@ Exact byte copies remain excluded. Leave previous deliveries untouched.
 OWED: 2026-12-16 — Check scan failures, review reasons, duplicate counts,
 usage, and portal notices against the previous release. Audit amount and
 currency accuracy on consented samples before easing review requirements.
+
+OWED: 2026-12-17 — Check how often complete fields still require manual review and whether the document check prompt leads to successful reviews.

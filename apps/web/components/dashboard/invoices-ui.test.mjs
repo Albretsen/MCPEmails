@@ -529,3 +529,13 @@ test('activity and search show skipped files, exact copies and notices inline wi
   assert.equal(!!button(c.send), false);
   assert.equal(!!button(c.zip), false);
 });
+
+test('fully populated documents held for type conflicts do not claim missing fields', async t => {
+  const { q, click } = await render(t, {
+    items: [{ ...item, reason: 'incomplete', issueDate: '2026-10-01', number: 'EX-201' }],
+  });
+  assert.ok(q('.inv-row').textContent.includes(c.checkOriginal));
+  await click(q('.inv-row button'));
+  assert.ok(q('.inv-facts').textContent.includes(c.checkOriginal));
+  assert.ok(!q('.inv-facts').textContent.includes(c.incomplete));
+});
