@@ -103,3 +103,12 @@ test('OCR aligns adjacent localized headers without copying the due date', () =>
   assert.equal(result?.amount, '89,99');
   assert.equal(result?.confident, false);
 });
+
+test('OCR checks the printed rate even when net plus tax equals the corrupted total', () => {
+  const lines = 'FA C TU RE\nFacture n°: 91:32 576\nTotal HT 800,00 €\nTVA 20 % 40,00 €\nTotal TTC 840,00 €';
+  const result = parseOcr(scan, '', lines);
+  assert.equal(result?.number, null);
+  assert.equal(result?.amount, null);
+  assert.equal(parseOcr(scan, '', 'FA T T U RA\nTotale da pagare 20,00 EUR')?.kind, 'invoice');
+  assert.equal(parseOcr(scan, '', lines.replace('20 %', '5 %'))?.amount, '840,00');
+});
