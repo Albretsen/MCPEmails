@@ -1,0 +1,66 @@
+# Additive overlay. The original loopback listener and service names remain untouched.
+x-private: &private
+  networks: [shared]
+  read_only: true
+  logging: {driver: none}
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  user: "${RUN_UID:?}:${RUN_GID:?}"
+services:
+  eu-web:
+    <<: *private
+    image: eustack-mtls-web:local
+    env_file: ["${STATE_DIR:?}/web.env"]
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      EU_SELF_HOSTED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      APP_ENV: staging
+      NEXT_PUBLIC_APP_ENV: staging
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      NEXT_PUBLIC_APP_URL: https://eu-staging.mcpemails.com
+      NEXT_PUBLIC_SUPABASE_URL: https://eu-staging.mcpemails.com
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m","/app/apps/web/.next/cache:rw,noexec,nosuid,size=64m"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/favicon.svg').then(r=>process.exit(+!r.ok))"]
+      interval: 4s
+      timeout: 4s
+      retries: 10
+  eu-tls:
+    <<: *private
+    image: nginx:1.28-alpine
+    networks: [shared, public]
+    depends_on: {eu-web: {condition: service_healthy}}
+    ports: ["${INGRESS_IPV4:?}:443:8443"]
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    volumes:
+      - "${STATE_DIR:?}/operator-tls:/tls:ro"
+      - "./tls.conf:/etc/nginx/nginx.conf:ro"
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+  eu-storage:
+    <<: *private
+    image: public.ecr.aws/supabase/storage-api:v1.103.0
+    environment:
+      ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?}
+      SERVICE_KEY: ${SERVICE_ROLE_JWT:?}
+      POSTGREST_URL: http://postgrest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET:?}
+      DATABASE_URL: postgres://supabase_storage_admin:${STORAGE_PASSWORD:?}@db:5432/postgres
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /objects
+      TENANT_ID: eu-local
+      REGION: local
+      GLOBAL_S3_BUCKET: local
+      FILE_SIZE_LIMIT: 1048576
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes: ["${STATE_DIR:?}/private-storage:/objects"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/status').then(r=>process.exit(+!r.ok))"]
+      interval: 4s
+      timeout: 4s
+      retries: 10
+networks:
+  shared: {external: true, name: "${CORE_NETWORK:?}"}
+  public: {}

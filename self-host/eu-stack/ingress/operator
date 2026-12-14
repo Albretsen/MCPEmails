@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Client keys and admin passwords are never command arguments.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+base=${EU_OPERATOR_DIR:-$HOME/.config/mcpemails-staging/eu-core-staging}
+host=$(cat "$base/server.ip")
+[[ $host =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
+remote() {
+  ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+    -o ForwardAgent=no -o "UserKnownHostsFile=$base/known_hosts" -i "$base/operator" "deploy@$host" "$@"
+}
+name=eu-staging.mcpemails.com
+certs="$base/mtls"
+probe() {
+  curl --max-time 10 --silent --show-error --noproxy '*' --resolve "$name:443:$host" \
+    --cacert "$certs/server/ca.crt" --pinnedpubkey "sha256//$(cat "$certs/pin")" \
+    --output /dev/null --write-out '%{http_code}' "$@"
+}
+cert=(--cert "$certs/operator.crt" --key "$certs/operator.key")
+check() {
+  openssl x509 -noout -enddate -checkend 0 -in "$certs/operator.crt"
+  [[ $(probe "https://$name/healthz") = 400 ]]
+  [[ $(probe "${cert[@]}" "https://$name/healthz") = 200 ]]
+  [[ $(probe "${cert[@]}" -H 'Host: other.invalid' "https://$name/healthz") = 421 ]]
+  [[ $(probe "${cert[@]}" "https://$name/login") = 200 ]]
+  for path in auth/v1/signup storage/v1/object/sign functions/v1/mcp-server auth/cloud-storage/google-drive \
+    api/inboxes/imap api/approvals/slack api/webhook-endpoints auth/gmail rest/v1/workspaces \
+    api/stripe/webhook api/invoices upload 'api/mcp?forceFunctionRegion=us-east-1'; do
+    [[ $(probe "${cert[@]}" -X POST "https://$name/$path") = 403 ]] || { echo "Unexpected response on $path" >&2; exit 1; }
+  done
+  [[ $(probe "${cert[@]}" -H 'x-region: iad1' -X POST "https://$name/api/mcp") = 403 ]]
+  echo "Direct TLS, operator certificate and blocked paths verified."
+}
+case "${1:-open}" in
+  check) check ;;
+  renew)
+    # Build a new independent trust pair. The old pair is retained to
+    # permit rollback via pinned SSH until the operator verifies sign-in.
+    stamp=$(date -u +%Y%m%d%H%M%S)
+    next="$base/mtls-new-$stamp"
+    ./issue "$next"
+    COPYFILE_DISABLE=1 tar -C "$next/server" -cf - ca.crt front.crt front.key |
+      remote "set -eu; umask 077; cd eu-state; mkdir operator-next-$stamp
+        tar -xf - -C operator-next-$stamp
+        mv operator-tls operator-previous-$stamp
+        mv operator-next-$stamp operator-tls
+        cd ../eu-ingress
+        if ! ./control tls; then
+          cd ../eu-state
+          mv operator-tls operator-failed-$stamp
+          mv operator-previous-$stamp operator-tls
+          cd ../eu-ingress
+          ./control tls
+          exit 1
+        fi"
+    mv "$certs" "$base/mtls-previous-$stamp"
+    mv "$next" "$certs"
+    check
+    echo "Verify ./operator smoke before retiring the prior pair ($stamp)." ;;
+  smoke|open)
+    [[ $(probe "${cert[@]}" "https://$name/login") = 200 ]]
+    export NODE_PATH="${NODE_PATH:-$base/browser-tools/node_modules}" NO_PROXY='*' no_proxy='*'
+    if [[ -z ${CHROMIUM_PATH:-} && -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ]]; then
+      export CHROMIUM_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    fi
+    remote 'cat "$HOME/eu-state/admin.password"' |
+      NODE_EXTRA_CA_CERTS="$certs/server/ca.crt" node browser.mjs "$base" "${1:-open}" ;;
+  *) echo 'Use check, open, smoke or renew'; exit 2 ;;
+esac

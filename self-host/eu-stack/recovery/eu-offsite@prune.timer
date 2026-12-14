@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly EU staging retention and freshness checks
+
+[Timer]
+OnCalendar=*-*-* *:17:00 UTC
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

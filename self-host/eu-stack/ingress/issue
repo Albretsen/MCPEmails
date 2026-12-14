@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Run on the operator machine. Transfer only server/ to the German host.
+set -euo pipefail
+umask 077
+out=${1:?Pass a fresh private directory}
+mkdir -m 700 "$out"
+cd "$out"
+mkdir server
+tmp=$(mktemp -d ./issuer.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 32 \
+  -subj '/CN=EU staging private authority' -addext 'basicConstraints=critical,CA:TRUE' \
+  -keyout "$tmp/ca.key" -out server/ca.crt
+leaf() {
+  local stem=$1 cn=$2 usage=$3
+  openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+    -subj "/CN=$cn" -keyout "$stem.key" -out "$tmp/csr"
+  printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=%s\nsubjectAltName=DNS:%s\n' "$usage" "$cn" >"$tmp/ext"
+  openssl x509 -req -days 30 -CA server/ca.crt -CAkey "$tmp/ca.key" -CAserial "$tmp/serial" -CAcreateserial \
+    -in "$tmp/csr" -extfile "$tmp/ext" -out "$stem.crt"
+}
+leaf server/front eu-staging.mcpemails.com serverAuth
+leaf operator synthetic-operator.invalid clientAuth
+openssl verify -CAfile server/ca.crt -purpose sslclient operator.crt
+openssl verify -CAfile server/ca.crt -purpose sslserver -verify_hostname eu-staging.mcpemails.com server/front.crt
+openssl x509 -in server/front.crt -pubkey -noout | openssl pkey -pubin -outform DER | openssl dgst -sha256 -binary | openssl base64 -A >pin
+openssl x509 -in server/front.crt -noout -enddate
