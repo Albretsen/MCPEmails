@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Configuração",
     "title": "Conecte o {provider} em quatro etapas",
-    "sub": "Da criação da conta ao primeiro e-mail com IA em poucos minutos."
+    "sub": "Da criação da conta ao primeiro e-mail com IA em poucos minutos.",
+    "alternative": "Como usar outra caixa de entrada"
   },
   "gotchas": {
     "eyebrow": "Antes de começar",
@@ -80,18 +81,22 @@
   },
   "hub": {
     "meta": {
-      "title": "Conecte qualquer provedor de e-mail ao Claude e clientes MCP",
-      "description": "Configurações de IMAP e SMTP de {count} provedores de e-mail, verificadas em uma conexão real, e como dar ao Claude, Cursor ou ChatGPT acesso à sua caixa."
+      "title": "Guias de configuração de e-mail para Claude e clientes MCP",
+      "description": "{count} guias para Claude, Cursor e ChatGPT com configurações IMAP e SMTP verificadas, acesso e alternativas para provedores sem conexão direta."
     },
     "breadcrumb": "Provedores de e-mail",
     "eyebrow": "Todos os provedores",
-    "title": "Conecte qualquer caixa de e-mail à sua IA",
-    "lead": "O MCPEmails fala IMAP e SMTP puros, então conecta quase qualquer caixa de e-mail. Abaixo está cada provedor com um guia de configuração: os hosts e portas exatos, se você precisa de senha de app e o que costuma dar errado.",
-    "answer": "O MCPEmails se conecta a qualquer provedor de e-mail que ofereça acesso IMAP e SMTP, ou seja, quase todos. Cada guia abaixo lista os nomes de host, as portas e os requisitos de autenticação verificados desse provedor, e uma caixa de entrada é grátis para sempre.",
-    "verifiedIntro": "Todos os nomes de host destas páginas foram verificados em {date} abrindo uma conexão TLS real com cada um.",
+    "title": "Conecte sua caixa de entrada ao seu assistente de IA",
+    "lead": "Selecione seu provedor de e-mail para saber como entrar, quais configurações de servidor usar e como resolver problemas comuns de conexão.",
+    "answer": "O MCPEmails funciona com Gmail, Outlook e caixas de entrada compatíveis com IMAP e SMTP. Se o provedor bloquear o acesso direto, o guia explica suas opções.",
+    "verifiedIntro": "Verificamos os endereços de servidor listados usando TLS. A data da verificação aparece junto de cada tabela de configurações.",
     "countLabel": "{count} provedores",
     "genericTitle": "Seu provedor não está na lista?",
     "genericSub": "Qualquer caixa de e-mail com acesso IMAP funciona. O guia genérico mostra como encontrar seu host e porta.",
     "genericCta": "Conectar qualquer caixa IMAP"
+  },
+  "badges": {
+    "free": "1 caixa de entrada grátis · {count} ações de e-mail por mês",
+    "live": "E-mails consultados em tempo real no provedor"
   }
 }

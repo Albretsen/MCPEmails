@@ -33,7 +33,7 @@ Raten Sie die Servernamen nicht aus der Domain, wenn Ihr Anbieter Einstellungen 
 
 Verwenden Sie ein **App-Passwort**, wann immer der Anbieter eines anbietet. Es ist von Ihrem Hauptpasswort getrennt und lässt sich widerrufen, ohne das Passwort zu ändern, mit dem Sie sich anmelden. Anbieter verlangen oft die Zwei-Faktor-Authentifizierung, bevor Sie eines erstellen können. Manche verlangen außerdem, dass Sie zuerst den IMAP-Zugriff in den E-Mail-Einstellungen aktivieren.
 
-MCPEmails enthält Vorlagen für [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) und [Yandex](/connect/yandex) sowie einen eigenen Ablauf für [Fastmail](/connect/fastmail)-App-Passwörter. Diese Auswahl füllt die bekannten Hosts und Ports für Sie aus. Wählen Sie **Generic IMAP** für einen anderen Anbieter oder Ihren eigenen Mailserver und geben Sie die Werte selbst ein. Siehe die [Einrichtungsseite für allgemeines IMAP](/connect/imap).
+MCPEmails enthält Vorlagen für [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) und [Yandex](/connect/yandex) sowie einen eigenen Ablauf für [Fastmail](/connect/fastmail), per Fastmail-Anmeldung oder App-Passwort. Diese Auswahl füllt die bekannten Hosts und Ports für Sie aus. Wählen Sie **Generic IMAP** für einen anderen Anbieter oder Ihren eigenen Mailserver und geben Sie die Werte selbst ein. Siehe die [Einrichtungsseite für allgemeines IMAP](/connect/imap).
 
 ## Schritt 1: das IMAP/SMTP-Postfach verbinden
 

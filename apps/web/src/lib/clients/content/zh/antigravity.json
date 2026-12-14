@@ -86,7 +86,7 @@
     },
     {
       "q": "Antigravity 能读取 Outlook、Gmail 或 iCloud 邮件吗？",
-      "a": "能。MCPEmails 通过 Sign in with Microsoft 连接 Outlook.com 和 Microsoft 365，用应用专用密码连接 Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex，并通过 IMAP 和 SMTP 连接其他任意邮箱。Microsoft 工作账户可能需要 IT 批准一次。"
+      "a": "能。MCPEmails 通过 Sign in with Microsoft 连接 Outlook.com 和 Microsoft 365，用应用专用密码连接 Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex，并通过 IMAP 和 SMTP 连接其他任意邮箱。Microsoft 工作账户可能需要 IT 批准一次。"
     },
     {
       "q": "可以用 API 密钥代替 OAuth 吗？",

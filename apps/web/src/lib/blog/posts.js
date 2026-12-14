@@ -80,6 +80,7 @@ import connectChatgptToEmail from './posts/connect-chatgpt-to-email';
 import manageMultipleEmailAccounts from './posts/manage-multiple-email-accounts-with-ai';
 import automatedEmailTriageRules from './posts/automated-email-triage-rules';
 import connectBusinessCustomDomain from './posts/connect-business-email-custom-domain-to-ai-agent';
+import sharedInbox from './posts/shared-inbox-chatgpt-claude';
 import aiEmailForAgencies from './posts/ai-email-for-agencies-and-client-work';
 import multipleAccountsClaudeChatgpt from './posts/multiple-email-accounts-in-claude-and-chatgpt';
 import canClaudeReadMyEmail from './posts/can-claude-read-my-email';
@@ -131,6 +132,7 @@ const MODULE_POSTS = [
   manageMultipleEmailAccounts,
   automatedEmailTriageRules,
   connectBusinessCustomDomain,
+  sharedInbox,
   aiEmailForAgencies,
   multipleAccountsClaudeChatgpt,
   canClaudeReadMyEmail,
@@ -172,7 +174,7 @@ This post walks through why that last mile is deceptively hard, and how the [Mod
 
 Email looks like a solved problem. It is not — at least not for an autonomous agent. Three things get in the way:
 
-1. **Auth is provider-specific.** Gmail wants an app password and 2-Step Verification. Outlook wants Microsoft identity. Fastmail wants an app password. Each has its own token lifecycle and failure modes.
+1. **Auth is provider-specific.** Gmail wants an app password and 2-Step Verification. Outlook wants Microsoft identity. Fastmail wants its own sign-in or an app password. Each has its own token lifecycle and failure modes.
 2. **Credentials are radioactive.** You do not want a mailbox password sitting in a chat transcript, a log line, or a vector store. Ever.
 3. **The "shape" of email is messy.** MIME, threading, HTML vs. plain text, attachments, folders that are really labels. An agent needs a clean, predictable interface — not raw RFC 5322.
 
@@ -257,6 +259,7 @@ const RELEVANCE_ORDER = [
   // workspaces pay, against 8% for claude-code).
   'connect-chatgpt-to-email',
   'multiple-email-accounts-in-claude-and-chatgpt',
+  'shared-inbox-chatgpt-claude',
   // Added 2026-11-11: the roundup for "connect my Yahoo / IMAP / custom domain
   // / several mailboxes to Claude or ChatGPT", the questions answer engines
   // were answering with other vendors' names.

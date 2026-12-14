@@ -353,10 +353,37 @@ function SeasonalOfferLine({ offer, planKey }) {
   );
 }
 
-/**
- * @param {{ annual: boolean, stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap }} props
- */
-function PlanCards({ annual, stripePrices, user, highlightPlan, currency = 'usd', seasonalOffers = null, businessSeat = null }) {
+function FounderNote({ founder, currency }) {
+  const t = useTranslations('pricing');
+  const locale = useLocale();
+  const money = (text) => currency === 'eur' ? euroizeAmounts(text, locale) : text;
+  return (
+    <>
+      <p className="price-annual-note" data-founder-line="">
+        {money(
+          t('founder.line', {
+            price: formatAmountCents(founder.monthlyCents, locale),
+            addon: formatAmountCents(founder.addonMonthlyCents, locale),
+            total: founder.placesTotal,
+          }),
+        )}
+      </p>
+      <p className="price-annual-note" data-founder-places="">
+        {t('founder.places', { left: founder.placesLeft, total: founder.placesTotal })}
+      </p>
+    </>
+  );
+}
+
+// Indices in the existing translated feature lists. Put mailbox capacity first.
+const HIGHLIGHTS = {
+  free: [0, 1, 3],
+  personal: [1, 0, 4],
+  solo: [1, 0, 4],
+  pro: [1, 2, 3],
+};
+
+function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currency = 'usd', seasonalOffers = null, businessSeat = null }) {
   const t = useTranslations('pricing');
   const locale = useLocale();
   // EUR (an EU visitor, STRIPE_EUR_PRICES on): same digits, euro sign in the
@@ -426,6 +453,9 @@ function PlanCards({ annual, stripePrices, user, highlightPlan, currency = 'usd'
         const founder = plan.key === 'pro' ? stripePrices?.pro?.founder ?? null : null;
         const features = (seat ? seat.features : t.raw(`plans.${plan.key}.features`)).map(money);
 
+        const highlights = seat ? [2, 1, 3] : HIGHLIGHTS[plan.key];
+        const visibleFeatures = compact ? highlights.map(i => features[i]) : features;
+
         // The card the visitor was quoted at an in-product paywall, if they
         // arrived from one. It gets the ring .featured already uses and NOT the
         // "Most popular" badge, because those are two different claims: one is
@@ -475,34 +505,20 @@ function PlanCards({ annual, stripePrices, user, highlightPlan, currency = 'usd'
               {annual && seasonalOffers && (
                 <SeasonalOfferLine offer={seasonalOfferForPlan(seasonalOffers, plan.key)} planKey={plan.key} />
               )}
-              {/* The Business founder price, only while it is open. The page
-                  then prices the card from the founder pair, so the amount
-                  here is the amount checkout charges. Plain text: no badge,
-                  no strike-through, no colour change as places go. */}
-              {founder && (
+              {!compact && founder && <FounderNote founder={founder} currency={currency} />}
+              {compact ? (
+                <p className="price-tagline">{t(`compact.${plan.key}`)}</p>
+              ) : (
                 <>
-                  <p className="price-annual-note" data-founder-line="">
-                    {money(
-                      t('founder.line', {
-                        price: formatAmountCents(founder.monthlyCents, locale),
-                        addon: formatAmountCents(founder.addonMonthlyCents, locale),
-                        total: founder.placesTotal,
-                      }),
-                    )}
-                  </p>
-                  <p className="price-annual-note" data-founder-places="">
-                    {t('founder.places', { left: founder.placesLeft, total: founder.placesTotal })}
-                  </p>
+                  {t.has(`plans.${plan.key}.tagline`) && (
+                    <p className="price-tagline">{t(`plans.${plan.key}.tagline`)}</p>
+                  )}
+                  <p className="price-desc">{seat ? seat.desc : t(`plans.${plan.key}.desc`)}</p>
                 </>
               )}
-              {/* Pro only: the plan's one-line promise, above its description. */}
-              {t.has(`plans.${plan.key}.tagline`) && (
-                <p className="price-tagline">{t(`plans.${plan.key}.tagline`)}</p>
-              )}
-              <p className="price-desc">{seat ? seat.desc : t(`plans.${plan.key}.desc`)}</p>
             </div>
             <ul>
-              {features.map((f) => (
+              {visibleFeatures.map((f) => (
                 <li key={f}><MIcon name="check" size={14} color="var(--mint-600)" />{f}</li>
               ))}
             </ul>
@@ -654,7 +670,7 @@ function FaqItem({ q, a }) {
  * the page never asks for the visitor's country and renders USD exactly as
  * before. On, an EU visitor sees the same digits in EUR with "incl. VAT".
  */
-export default function PricingClient({ stripePrices, eurEnabled = false, businessSeat = null }) {
+export default function PricingClient({ compact = false, stripePrices, eurEnabled = false, businessSeat = null }) {
   // Annual is the default selection, not just an available option. Which
   // interval is preselected swings the annual mix far more than the size of
   // the discount does, and annual prepay is the cheapest working capital a
@@ -712,12 +728,7 @@ export default function PricingClient({ stripePrices, eurEnabled = false, busine
   const seasonalOffers = useSeasonalOffers();
 
   return (
-    <div>
-      {/* Suspense is required, not decorative: useSearchParams suspends during
-          prerender, and this boundary is what keeps that confined to a leaf
-          that renders nothing, leaving the rest of the page statically
-          generated and CDN cacheable. The fallback is null because the reader
-          has no output of its own. */}
+    <div className={compact ? 'pricing-compact' : undefined}>
       <Suspense fallback={null}>
         <UpgradeIntentReader onIntent={applyIntent} />
       </Suspense>
@@ -737,9 +748,9 @@ export default function PricingClient({ stripePrices, eurEnabled = false, busine
             {t('hero.titleLine1')}<br />
             {money(annual ? t('hero.titleLine2Yearly') : t('hero.titleLine2'))}
           </h1>
-          <p className="pricing-page-lead">
+          {!compact && <p className="pricing-page-lead">
             {money(businessSeat ? businessSeat.pricing.heroLead : t('hero.lead'))}
-          </p>
+          </p>}
           <BillingToggle annual={annual} onChange={setAnnual} />
         </div>
       </section>
@@ -753,7 +764,13 @@ export default function PricingClient({ stripePrices, eurEnabled = false, busine
             className="pricing-footnote"
             style={{ margin: '0 0 24px', maxWidth: 720, color: 'var(--fg-2)' }}
           />
-          <PlanCards annual={annual} stripePrices={stripePrices} user={user} highlightPlan={highlightPlan} currency={currency} seasonalOffers={seasonalOffers} businessSeat={businessSeat} />
+          <PlanCards compact={compact} annual={annual} stripePrices={stripePrices} user={user} highlightPlan={highlightPlan} currency={currency} seasonalOffers={seasonalOffers} businessSeat={businessSeat} />
+          {compact && stripePrices?.pro?.founder && (
+            <aside className="compact-founder">
+              <strong>{t('plans.pro.name')}</strong>
+              <FounderNote founder={stripePrices.pro.founder} currency={currency} />
+            </aside>
+          )}
           <p className="pricing-footnote" style={{ marginTop: 24 }}>
             {t('cardsFootnote.all')}
           </p>
@@ -774,19 +791,32 @@ export default function PricingClient({ stripePrices, eurEnabled = false, busine
               dpa: (chunks) => <Link href="/dpa">{chunks}</Link>,
             })}
           </p>
+          {/* Security reviewers start from the one-page summary (MCPE-14). */}
+          <p className="pricing-footnote" style={{ marginTop: 8 }}>
+            {t.rich('enterprise.trust', {
+              trust: (chunks) => <Link href="/trust">{chunks}</Link>,
+            })}
+          </p>
         </div>
       </section>
 
       {/* Comparison table */}
-      <section className="section" id="compare" style={{ paddingTop: 80, paddingBottom: 80 }}>
-        <div className="container">
-          <div className="section-head" style={{ marginBottom: 32 }}>
-            <div className="eye-label">{t('comparison.eyebrow')}</div>
-            <h2 style={{ fontSize: 36 }}>{t('comparison.title')}</h2>
-          </div>
+      {compact ? (
+        <details id="compare" className="container compact-comparison">
+          <summary>{t('compact.compare')}</summary>
           <ComparisonTable currency={currency} businessSeat={businessSeat} />
-        </div>
-      </section>
+        </details>
+      ) : (
+        <section className="section" id="compare" style={{ paddingTop: 80, paddingBottom: 80 }}>
+          <div className="container">
+            <div className="section-head" style={{ marginBottom: 32 }}>
+              <div className="eye-label">{t('comparison.eyebrow')}</div>
+              <h2 style={{ fontSize: 36 }}>{t('comparison.title')}</h2>
+            </div>
+            <ComparisonTable currency={currency} businessSeat={businessSeat} />
+          </div>
+        </section>
+      )}
 
       {/* FAQ */}
       <section className="section" id="faq" style={{ paddingTop: 64, paddingBottom: 80, background: 'var(--bg-page)' }}>

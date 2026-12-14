@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 
@@ -98,13 +99,17 @@ export function ProviderPanel({ kind, label, email, settings, funnelProvider, on
 
   // Fastmail, Zoho, Yandex and any other IMAP mailbox.
   const noteKey = panelNoteKey(settings);
+  const needsAppPassword = takesAppPassword(kind);
+  const instructions = kind === 'fastmail'
+    ? t('imap.fastmail')
+    : needsAppPassword ? t('fail.reason.app_password_required', { provider }) : t('imap.step1');
   return (
     <div className="onb-provider" data-kind={kind}>
       {noteKey && <p className="onb-note">{t(`imap.${noteKey}`)}</p>}
       <ol className="onb-checklist">
-        <li>{t('imap.step1')}</li>
+        <li>{instructions}</li>
         <li>
-          {t('imap.step2')}{' '}
+          {!needsAppPassword && t('imap.step2')}{' '}
           {ext('app_passwords', links.app_passwords, t('imap.appPasswordLink', { provider }))}
         </li>
       </ol>

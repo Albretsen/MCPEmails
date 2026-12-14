@@ -1,7 +1,7 @@
 // Run with: npm run test:account-erasure
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MAX_ATTEMPTS, runErasureNotices, settleStripe, type ErasureNoticeRow, type StripeOps } from './erasure-notices.ts';
+import { MAX_ATTEMPTS, erasureIdempotencyKey, runErasureNotices, settleStripe, type ErasureNoticeRow, type StripeOps } from './erasure-notices.ts';
 import { ACCOUNT_ERASED_COPY } from '../email/account-erased-copy.ts';
 import { buildAccountErasedEmail } from '../email/account-erased.ts';
 import { ACCOUNT_DELETED_LOCALES } from '../email/account-deleted.ts';
@@ -59,7 +59,7 @@ test('a never-paid customer is deleted and the email says so', async () => {
   assert.equal(h.closed[0].status, 'sent');
   assert.equal(h.closed[0].stripe_outcome, 'deleted');
   assert.match(h.sent[0].text, /customer record at our payment processor, Stripe, is deleted too/);
-  assert.equal(h.sent[0].idempotencyKey, 'account-erased-1');
+  assert.match(h.sent[0].idempotencyKey, /^account-erased-1-[0-9a-f]{16}$/);
 });
 
 test('a customer that paid is kept and the email names the 5-year rule', async () => {
@@ -179,4 +179,9 @@ test('sends are paced: one pause between two sends, none before the first', asyn
   });
   assert.equal(sent.length, 2);
   assert.equal(pauses, 1);
+});
+
+test('the idempotency key differs for the same id with another recipient (staging and prod share Resend)', () => {
+  assert.notEqual(erasureIdempotencyKey(1, 'a@example.invalid'), erasureIdempotencyKey(1, 'b@example.invalid'));
+  assert.equal(erasureIdempotencyKey(1, 'A@example.invalid '), erasureIdempotencyKey(1, 'a@example.invalid'));
 });

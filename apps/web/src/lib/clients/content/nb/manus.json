@@ -69,7 +69,7 @@
     },
     {
       "q": "Hvilke postkasser kan den nå?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

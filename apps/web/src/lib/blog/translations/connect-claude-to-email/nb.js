@@ -14,7 +14,7 @@ Du trenger ikke skrive kode, installere en SDK eller bruke en API-nøkkel når d
 
 - **Claude** i nettleseren (claude.ai) eller i Claude Desktop. Alle Claude-abonnementer kan legge til egendefinerte connectors: Free tillater én, Pro og Max har ingen grense.
 - En gratis **MCPEmails**-konto: [opprett en her](/signup).
-- En e-postinnboks. Outlook kobles til med Logg inn med Microsoft. Gmail, iCloud, Fastmail, Yahoo, Zoho og de fleste andre leverandører bruker et appspesifikt passord.
+- En e-postinnboks. Outlook kobles til med Logg inn med Microsoft. Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og de fleste andre leverandører bruker et appspesifikt passord.
 
 ## Steg 1: Koble innboksen til MCPEmails
 
@@ -34,7 +34,7 @@ Apple Mail er en e-postapp, så Claude kobles til kontoen bak den, ikke til appe
 
 ### Fastmail
 
-Opprett et app-passord med Mail-tilgang i Fastmail, velg **Fastmail**, og lim det inn i MCPEmails. Ta vare på passordet til tilkoblingstesten lykkes. Se [Fastmail-innstillinger for Claude](/connect/fastmail).
+Velg **Fastmail** og klikk **Logg inn med Fastmail**, eller opprett et app-passord med Mail-tilgang i Fastmail og lim det inn i MCPEmails. Ta vare på passordet til tilkoblingstesten lykkes. Se [Fastmail-innstillinger for Claude](/connect/fastmail).
 
 ### Outlook og Microsoft 365
 

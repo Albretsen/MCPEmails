@@ -16,7 +16,7 @@ Vá em **Painel → Caixas de entrada → Conectar caixa de entrada** e escolha 
 - **Outlook / Microsoft 365** → OAuth com Entrar com a Microsoft, sem senha de app. Contas pessoais do Outlook.com, Hotmail, Live e MSN conectam na hora. Uma conta corporativa ou educacional do Microsoft 365 pode precisar que um administrador de TI aprove o app uma vez para toda a organização antes; o painel oferece um link para você enviar a ele.
 - **iCloud, Fastmail, Yahoo, Zoho ou qualquer servidor IMAP genérico** → uma senha específica de app. Gere-a nas configurações do provedor (no iCloud, em appleid.apple.com) e cole.
 
-O Fastmail funciona só com senha de app, não com OAuth, então não procure por lá uma tela de consentimento no estilo do Google. Se você usa iCloud ou Fastmail, o [passo a passo de configuração de iCloud, Fastmail e IMAP](/blog/connect-icloud-fastmail-imap-to-claude) traz os detalhes de cada provedor. No Outlook, veja [como conectar o Outlook e o Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
+O Fastmail também oferece o login com o Fastmail, então lá você pode dispensar a senha de app. Se você usa iCloud ou Fastmail, o [passo a passo de configuração de iCloud, Fastmail e IMAP](/blog/connect-icloud-fastmail-imap-to-claude) traz os detalhes de cada provedor. No Outlook, veja [como conectar o Outlook e o Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
 
 Depois que uma caixa está conectada, o agente chega até ela pelas ferramentas. Você nunca cola um UUID nem uma senha na configuração do editor.
 

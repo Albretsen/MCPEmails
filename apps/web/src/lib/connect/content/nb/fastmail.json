@@ -15,21 +15,21 @@
   },
   "meta": {
     "title": "Koble Fastmail til Claude, Cursor og MCP-klienter",
-    "description": "Koble Fastmail til Claude, Cursor, ChatGPT og enhver MCP-klient over IMAP på imap.fastmail.com:993 med et Fastmail-app-passord. Én innboks gratis, for alltid."
+    "description": "Koble Fastmail til Claude, Cursor, ChatGPT og enhver MCP-klient med Fastmail-innlogging eller app-passord. Én innboks gratis, for alltid."
   },
   "hero": {
     "eyebrow": "Fastmail + AI",
     "titleLine1": "Koble Fastmail til Claude,",
     "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
-    "lead": "Gi AI-agenten din en ekte Fastmail-innboks på få minutter. Les, søk, send, svar, planlegg og organiser e-post med ett enkelt app-passord, og bruk den samme innboksen i alle MCP-klienter, ikke bare én.",
+    "lead": "Gi AI-agenten din en ekte Fastmail-innboks på få minutter. Les, søk, send, svar, planlegg og organiser e-post etter én innlogging med Fastmail eller med et app-passord, og bruk den samme innboksen i alle MCP-klienter, ikke bare én.",
     "meta0": "1 innboks gratis, for alltid",
-    "meta1": "App-passord, uten OAuth-oppsett",
+    "meta1": "Fastmail-innlogging eller app-passord",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Claude kan ikke nå Fastmail på egen hånd. MCPEmails er en hostet MCP-server som kobler den til over IMAP på imap.fastmail.com, port 993, og autentiserer med et Fastmail-app-passord i stedet for kontopassordet ditt, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i, sende og organisere e-posten. Fastmail har en egen MCP-server bare for Fastmail; grunnen til å bruke denne i stedet er at én enkelt URL også dekker de andre postkassene dine. Én innboks er gratis, for alltid."
+    "answer": "Claude kan ikke nå Fastmail på egen hånd. MCPEmails er en hostet MCP-server som kobler den til over IMAP på imap.fastmail.com, port 993, og autentiserer med Fastmail-innlogging eller et app-passord, aldri kontopassordet ditt, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i, sende og organisere e-posten. Fastmail har en egen MCP-server bare for Fastmail; grunnen til å bruke denne i stedet er at én enkelt URL også dekker de andre postkassene dine. Én innboks er gratis, for alltid."
   },
   "method": {
-    "title": "Slik kobles Fastmail til: et app-passord",
-    "body": "Fastmail kobles til over IMAP/SMTP med et <b>Fastmail-app-passord</b>. Lag et i Fastmail under Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password, lim det inn i MCPEmails, så er du koblet til. Ingen OAuth-runddans, ingen popup-vinduer i nettleseren."
+    "title": "Slik kobles Fastmail til: innlogging eller app-passord",
+    "body": "Fastmail kobles til over IMAP/SMTP på to måter. Velg <b>Logg inn med Fastmail</b> og godkjenn tilgangen på Fastmails egen side, uten noe passord å kopiere. Eller bruk et <b>Fastmail-app-passord</b>: lag et i Fastmail under Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password og lim det inn i MCPEmails."
   },
   "setup": [
     {
@@ -37,12 +37,12 @@
       "p": "Registrer deg hos MCPEmails, uten kort. Gratisplanen kobler til én innboks, for alltid."
     },
     {
-      "h": "Lag et Fastmail-app-passord",
-      "p": "Gå til Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password i Fastmail og lag et for e-post (IMAP/SMTP)."
+      "h": "Logg inn med Fastmail, eller lag et app-passord",
+      "p": "Velg Fastmail i MCPEmails og klikk Logg inn med Fastmail. Vil du heller bruke app-passord? Gå til Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password i Fastmail og lag et for e-post (IMAP/SMTP)."
     },
     {
-      "h": "Lim det inn i MCPEmails",
-      "p": "Legg inn Fastmail-adressen din og app-passordet for å koble til innboksen på en sikker måte."
+      "h": "Godkjenn tilgangen, eller lim inn app-passordet",
+      "p": "Godkjenn forespørselen på Fastmails side, eller legg inn Fastmail-adressen din og app-passordet, for å koble til innboksen på en sikker måte."
     },
     {
       "h": "Lim MCP-URL-en inn i AI-en",
@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "Fastmail har allerede en offisiell MCP-server. Hvorfor bruke MCPEmails?",
-      "p": "Det stemmer: i april 2026 lanserte Fastmail en egen MCP-server på <code>https://api.fastmail.com/mcp</code>. Du logger inn med OAuth og gir lese-, skrive- eller sendetilgang til e-post, kontakter og kalendere. Hvis Fastmail er den eneste postkassen du vil at en assistent skal nå, er det den mest direkte veien, og det sier vi rett ut. Fastmails egen hjelpeside nevner to begrensninger: vedlegg kan ikke leses gjennom MCP-serveren deres, og Claude kan ikke legge til mer enn én Fastmail-konto. MCPEmails kobler til Fastmail over IMAP med et app-passord og samler den bak <b>én</b> MCP-URL sammen med de andre Fastmail-kontoene dine og postkassene dine hos iCloud, Gmail, Yahoo eller på jobbens IMAP, med de samme verktøyene for alle, også lesing av vedlegg."
+      "p": "Det stemmer: i april 2026 lanserte Fastmail en egen MCP-server på <code>https://api.fastmail.com/mcp</code>. Du logger inn med OAuth og gir lese-, skrive- eller sendetilgang til e-post, kontakter og kalendere. Hvis Fastmail er den eneste postkassen du vil at en assistent skal nå, er det den mest direkte veien, og det sier vi rett ut. Fastmails egen hjelpeside nevner to begrensninger: vedlegg kan ikke leses gjennom MCP-serveren deres, og Claude kan ikke legge til mer enn én Fastmail-konto. MCPEmails kobler til Fastmail over IMAP, med Fastmail-innlogging eller et app-passord, og samler den bak <b>én</b> MCP-URL sammen med de andre Fastmail-kontoene dine og postkassene dine hos iCloud, Gmail, Yahoo eller på jobbens IMAP, med de samme verktøyene for alle, også lesing av vedlegg."
     },
     {
       "h": "Fastmail Basic-kontoer kan ikke bruke IMAP i det hele tatt",
@@ -70,7 +70,7 @@
   "faq": [
     {
       "q": "Fungerer Claude med Fastmail?",
-      "a": "Ja, på to forskjellige måter. Fastmail har sin egen MCP-server som Claude kan pekes direkte mot med OAuth. Alternativt kobler MCPEmails den samme postkassen til over IMAP med et app-passord og eksponerer den, sammen med alle andre postkasser du legger til, gjennom én enkelt MCP-URL som også fungerer i Cursor og ChatGPT. Uansett kan Claude lese, søke i, sende, svare på og organisere e-posten."
+      "a": "Ja, på to forskjellige måter. Fastmail har sin egen MCP-server som Claude kan pekes direkte mot med OAuth. Alternativt kobler MCPEmails den samme postkassen til over IMAP, med Fastmail-innlogging eller et app-passord, og eksponerer den, sammen med alle andre postkasser du legger til, gjennom én enkelt MCP-URL som også fungerer i Cursor og ChatGPT. Uansett kan Claude lese, søke i, sende, svare på og organisere e-posten."
     },
     {
       "q": "Bør jeg bruke Fastmails egen MCP-server eller denne?",
@@ -78,7 +78,7 @@
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for Fastmail?",
-      "a": "IMAP er imap.fastmail.com på port 993 med implisitt TLS. SMTP er smtp.fastmail.com på port 465, også med implisitt TLS. Brukernavnet er hele Fastmail-adressen din, og passordet er et app-passord, aldri kontopassordet. Begge vertene ble bekreftet via en faktisk TLS-tilkobling på datoen som vises på denne siden."
+      "a": "IMAP er imap.fastmail.com på port 993 med implisitt TLS. SMTP er smtp.fastmail.com på port 465, også med implisitt TLS. Brukernavnet er hele Fastmail-adressen din, og passordet er et app-passord, aldri kontopassordet. Logger du inn med Fastmail, trenger du ikke skrive inn noe av dette. Begge vertene ble bekreftet via en faktisk TLS-tilkobling på datoen som vises på denne siden."
     },
     {
       "q": "Hvorfor blir Fastmail-passordet mitt avvist?",
@@ -90,7 +90,7 @@
     },
     {
       "q": "Lagres Fastmail-e-posten min på serverne deres?",
-      "a": "Nei. Meldinger hentes direkte fra Fastmail over IMAP for hver forespørsel og overleveres til AI-klienten din. Påloggingsopplysninger er kryptert ved lagring, og meldingsinnhold beholdes ikke. Sletter du app-passordet i Fastmail, brytes tilkoblingen umiddelbart fra deres side."
+      "a": "Nei. Meldinger hentes direkte fra Fastmail over IMAP for hver forespørsel og overleveres til AI-klienten din. Påloggingsopplysninger er kryptert ved lagring, og meldingsinnhold beholdes ikke. Sletter du app-passordet i Fastmail, eller fjerner MCPEmails fra de tilkoblede appene der, brytes tilkoblingen umiddelbart fra deres side."
     }
   ],
   "ctaBand": {

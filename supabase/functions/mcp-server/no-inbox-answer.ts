@@ -89,7 +89,7 @@ const CONNECT_EFFORT: Record<ProviderGuess, string> = {
   icloud: "Connecting iCloud Mail takes an app-specific password, about 2 minutes.",
   yahoo: "Connecting Yahoo Mail takes an app password, about 2 minutes.",
   outlook: "Connecting Outlook is a Microsoft sign-in; there is no password to copy.",
-  fastmail: "Connecting Fastmail takes an app password from Fastmail's settings.",
+  fastmail: "Connecting Fastmail is a Fastmail sign-in, or an app password from Fastmail's settings.",
   zoho: "Connecting Zoho Mail takes the mailbox password, or an app-specific password when two-factor sign-in is on.",
   yandex: "Connecting Yandex Mail takes an app password.",
 };

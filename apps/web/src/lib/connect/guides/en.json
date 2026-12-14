@@ -3,6 +3,7 @@
   "claude": "How to connect Claude to your email",
   "imap": "Claude IMAP connector guide",
   "moreIntro": "More guides:",
+  "sharedInbox": "Share an inbox in ChatGPT or Claude",
   "personal": "Walkthrough for personal accounts",
   "connectors": "Custom connectors in Claude, explained",
   "schedule": "Schedule an email from the chat",

@@ -86,7 +86,7 @@
     },
     {
       "q": "AntigravityでOutlook、Gmail、iCloudのメールを読めますか？",
-      "a": "はい。MCPEmailsは、Outlook.comとMicrosoft 365を「Microsoftでサインイン」で、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexをアプリ パスワードで、そのほかのメールボックスをIMAPとSMTPで接続します。Microsoftの職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります。"
+      "a": "はい。MCPEmailsは、Outlook.comとMicrosoft 365を「Microsoftでサインイン」で、Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexをアプリ パスワードで、そのほかのメールボックスをIMAPとSMTPで接続します。Microsoftの職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります。"
     },
     {
       "q": "OAuthの代わりにAPIキーを使えますか？",

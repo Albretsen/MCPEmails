@@ -116,6 +116,8 @@ Turn on **Review before sending** for any mailbox and every send, reply, forward
 
 A company with info@, sales@ and invoices@ plus your own address is four mailboxes, which puts you on Pro. Current mailbox counts and prices are on the [pricing page](/pricing), and [MCPEmails for business](/for/business) shows how one person runs every company mailbox from one agent.
 
+If two people answer support@, [give each person their own mailbox permissions](/blog/shared-inbox-chatgpt-claude).
+
 ## FAQ
 
 **Can Claude use more than one email account at once?**

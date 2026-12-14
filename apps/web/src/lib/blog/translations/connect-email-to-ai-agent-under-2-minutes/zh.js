@@ -63,9 +63,9 @@ iCloud 不向第三方提供 OAuth，所以你要生成一个应用专用密码�
 
 iCloud 底层走 IMAP/SMTP，所以你能用到和其他人完全相同的工具集。
 
-### Fastmail（应用专用密码——不是 OAuth）
+### Fastmail（登录或应用专用密码）
 
-如果你读过旧文档，这里有一个快速纠正：**Fastmail 用应用密码连接，而不是 OAuth。** 别去找什么“用 Fastmail 登录”的按钮——这里没有。
+Fastmail 有两种连接方式。最快的是：在 MCPEmails 的 Fastmail 卡片上点击**使用 Fastmail 登录**，并在 Fastmail 的页面上批准访问。或者使用应用密码：
 
 1. 在 Fastmail 中，打开 **Settings → Privacy & Security → Integrations**（或 **App Passwords**）。
 2. 创建一个新的应用密码。给它邮件（IMAP/SMTP）访问权限，并命名为“MCPEmails”。

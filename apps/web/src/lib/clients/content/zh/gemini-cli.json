@@ -87,7 +87,7 @@
     },
     {
       "q": "Gemini CLI 用这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Sign in with Microsoft 连接，其中工作账户可能需要 IT 批准一次。Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 使用应用专用密码。其他任意邮箱通过 IMAP 和 SMTP 连接。"
+      "a": "Outlook.com 和 Microsoft 365 通过 Sign in with Microsoft 连接，其中工作账户可能需要 IT 批准一次。Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码。其他任意邮箱通过 IMAP 和 SMTP 连接。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",

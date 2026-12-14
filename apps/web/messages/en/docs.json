@@ -72,7 +72,7 @@
     "sub": "These are provider-aware capabilities of the same compact, action-based MCP interface, not a separate tool catalogue for every edge case.",
     "approval": {
       "heading": "Server-enforced send approval",
-      "body": "Enable approval per inbox in the dashboard to hold sends, replies, forwards, draft sends, and scheduled sends. The agent receives a pending result; a workspace member approves or rejects it in the dashboard before anything is sent."
+      "body": "Turn on approval to hold sends, replies, forwards, draft sends and scheduled sends. Only the mailbox owner can approve mail from a private inbox. For company inboxes, a workspace owner or admin decides. If the scheduled time has passed, approval queues the email for immediate sending."
     },
     "portable": {
       "heading": "Provider compatibility profiles",
@@ -657,7 +657,7 @@
       "supported": "Supported",
       "notSupported": "Not supported",
       "planned": "Planned (not yet shipped)",
-      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex, and Generic IMAP</b> all connect over the same IMAP/SMTP transport (Gmail, Fastmail and iCloud use an app-specific password) and share an identical feature set, including IMAP search syntax. The columns are shown separately for clarity. <b>Gmail (API)</b> is the one Gmail column that is not IMAP: the same mailbox, reached through Google sign-in and the Gmail API instead. <b>Outlook</b> is not IMAP either: it connects by signing in with Microsoft and works through Microsoft Graph."
+      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex, and Generic IMAP</b> all connect over the same IMAP/SMTP transport (Gmail and iCloud use an app-specific password; Fastmail uses one or Sign in with Fastmail) and share an identical feature set, including IMAP search syntax. The columns are shown separately for clarity. <b>Gmail (API)</b> is the one Gmail column that is not IMAP: the same mailbox, reached through Google sign-in and the Gmail API instead. <b>Outlook</b> is not IMAP either: it connects by signing in with Microsoft and works through Microsoft Graph."
     },
     "profiles": {
       "title": "Compatibility profiles",
@@ -703,6 +703,7 @@
         "googleOauth": "Google OAuth",
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "App-specific password",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth or app password",
         "mailboxPassword": "Mailbox password"
       },
       "api": "Provider API, no IMAP",
@@ -711,7 +712,7 @@
       "breaks": {
         "gmailImap": "The app password option does not exist on the Google account until 2-Step Verification is on, and it disappears again for everyone in a Workspace whose administrator switches app passwords off for the domain. Google shows the password in four blocks; the spaces are display only and are stripped before the login is sent.",
         "gmail": "Nothing at the transport layer: this row talks to gmail.googleapis.com rather than IMAP. What breaks is consent. The app is not verified by Google, so the sign-in screen carries a warning you have to click past, and Google lets an unverified app be granted consent by at most 100 accounts in its whole lifetime, a counter that cannot be reset. That ceiling is why the app password above is the default way in. The limits afterwards are semantic: labels instead of folders, no native copy, and no permanent expunge.",
-        "fastmail": "The ordinary account password is refused outright. Fastmail issues a 16-character app password, and submitting the login password instead is the most common single cause of a failed connection.",
+        "fastmail": "The ordinary account password is refused outright. Fastmail issues a 16-character app password, and submitting the login password instead is the most common single cause of a failed connection. Sign in with Fastmail avoids the password altogether.",
         "icloud": "Two-factor authentication has to be on before Apple will generate an app-specific password. Apple displays that password as four hyphenated blocks; the hyphens are display only and are stripped before the login is sent.",
         "yahoo": "Yahoo accepts at most 5 simultaneous connections. Its rejection text, “Incorrect username or password”, names both halves on purpose and will not tell you which one was wrong.",
         "zoho": "IMAP access ships switched off and has to be enabled first. Zoho also runs six regional data centres, and paid custom-domain mailboxes live on imappro/smtppro rather than imap/smtp, so the right host depends on both region and account type.",

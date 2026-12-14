@@ -50,7 +50,7 @@ Ese último punto es la razón de que un servicio de correo de terceros pueda co
 
 ## Cómo MCPEmails cubre ese hueco
 
-MCPEmails es un servidor MCP alojado para correo. Conectas cada buzón una vez, y ChatGPT llega a todos a través de una sola conexión: Gmail con una contraseña de aplicación de Google, [Outlook.com y Microsoft 365](/connect/outlook) con Iniciar sesión con Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail, Zoho y Yandex con una contraseña de aplicación, y cualquier buzón que use [IMAP y SMTP](/connect/imap).
+MCPEmails es un servidor MCP alojado para correo. Conectas cada buzón una vez, y ChatGPT llega a todos a través de una sola conexión: Gmail con una contraseña de aplicación de Google, [Outlook.com y Microsoft 365](/connect/outlook) con Iniciar sesión con Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (o iniciando sesión con Fastmail), Zoho y Yandex con una contraseña de aplicación, y cualquier buzón que use [IMAP y SMTP](/connect/imap).
 
 Hay dos formas de añadirlo:
 

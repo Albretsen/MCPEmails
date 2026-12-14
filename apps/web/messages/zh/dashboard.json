@@ -427,13 +427,13 @@
     "urlWarning": "请勿将 API 密钥放在 URL 中。只能通过 <code>Authorization: Bearer</code> 标头发送：",
     "authHeaderLabel": "MCP 客户端配置",
     "scopes": {
-      "readDesc": "列出、读取和搜索邮件",
+      "readDesc": "列出、读取和搜索邮件，并查找联系人",
       "searchDesc": "在收件箱内容中搜索",
       "sendDesc": "发送和回复邮件",
       "foldersDesc": "创建、重命名和删除文件夹；移动和复制邮件",
       "deleteDesc": "删除邮件，包括批量删除",
       "draftsDesc": "创建、更新和删除草稿",
-      "contactsDesc": "从你近期的邮件中搜索联系人",
+      "contactsDesc": "从近期邮件中查找联系人。read:email 也包含此权限。",
       "scheduleDesc": "安排发送并管理已计划的邮件",
       "automationsDesc": "创建并运行按计划自动整理邮件的自动化规则"
     },
@@ -477,10 +477,10 @@
       "title": "复制你的 API 密钥",
       "sub": "这是唯一一次显示你的密钥的机会。请立即复制。",
       "createdJustNow": "· 刚刚创建",
-      "urlLabel": "MCP 客户端配置（使用 Authorization 标头）",
-      "nextTitle": "下一步：在 Claude 中连接",
+      "urlLabel": "使用 API 密钥的客户端配置（包含你的密钥，请保密）",
+      "nextTitle": "通过 OAuth 连接 Claude",
       "nextStep1": "在 claude.ai 或 Claude Desktop 中，打开 Customize → Connectors，点击 \"+ Add\"，再点击 \"Add custom connector\"。",
-      "nextStep2": "粘贴上面的 URL。OAuth 客户端一键连接。",
+      "nextStep2": "只需粘贴下方的服务器网址并登录。Claude 无需使用你的 API 密钥。",
       "nextStep3": "然后直接问 Claude：",
       "nextGuide": "分步指南",
       "acknowledge": "我已复制我的 API 密钥，并了解它无法再次显示。",
@@ -689,10 +689,10 @@
     },
     "deleteAccount": {
       "title": "删除账户",
-      "sub": "永久删除你的整个账户以及你拥有的所有工作区，包括所有已连接的收件箱和 API 密钥。此操作无法撤销。",
+      "sub": "删除账号会永久删除你拥有的所有工作区，并立即终止你的订阅。",
       "button": "删除账户",
       "dialogTitle": "删除你的账户？",
-      "dialogSub": "此操作将删除你拥有的所有工作区、断开所有收件箱并撤销所有 API 密钥。你将被登出并永久失去访问权限。此操作无法撤销。",
+      "dialogSub": "你将立即失去访问权限。我们会断开你拥有的工作区中的邮箱连接，撤销 API 密钥，并取消定时发送和待审批的邮件发送请求。订阅会立即终止，剩余期限的费用不会自动退还。此操作无法撤销。",
       "typeToConfirm": "以确认：",
       "typePrefix": "输入",
       "cancel": "取消",
@@ -1029,7 +1029,7 @@
       "working": "处理中…",
       "toDashboard": "打开控制台",
       "readOnly": "你可以查看此次发送，但只有工作区的所有者或管理员能批准或拒绝。",
-      "footnote": "只有已登录的工作区所有者或管理员可以批准。你的助手可以准备或拒绝发送，但永远不能批准。",
+      "footnote": "个人邮箱的邮件只能由邮箱所有者批准。企业邮箱的邮件由工作区所有者或管理员批准。",
       "backToConversation": "你可以关闭此标签页，返回对话。",
       "notFoundTitle": "无法打开此审核",
       "notFoundBody": "链接可能已过期，或属于你未加入的工作区。请确认你使用的是正确的账号。",
@@ -1073,17 +1073,24 @@
         "changedLoading": "未发送任何内容。正在加载当前版本…"
       },
       "done": {
-        "approvedTitle": "已批准，正在发送。",
-        "approvedBody": "几秒钟内会从你的收件箱发出。",
+        "approvedTitle": "邮件已批准",
+        "approvedBody": "邮件已进入队列，等待立即发送。",
         "rejectedTitle": "已拒绝，未发送任何内容。",
-        "rejectedBody": "此请求已关闭，邮件不会被投递。"
+        "rejectedBody": "此请求已关闭，邮件不会被投递。",
+        "scheduledTitle": "已批准并设置定时发送",
+        "scheduledBody": "邮件已进入队列，将按下方所示时间发送。"
       },
       "errors": {
         "csrf": "本页打开时间过长。请重新加载后再做决定。",
         "role": "只有工作区的所有者或管理员能处理此次发送。",
-        "generic": "无法记录该决定。未发送任何内容，请重试。"
+        "generic": "无法确认操作结果。请刷新页面并检查状态后再试。"
       },
-      "details": "详细信息"
+      "details": "详细信息",
+      "scheduleTitle": "要定时发送这封邮件吗？",
+      "scheduleSub": "批准前请核对发送时间和收件人。",
+      "schedule": "批准并定时发送",
+      "timePassed": "预定时间已过。批准后，邮件将进入队列等待立即发送。",
+      "footnoteRule": "个人邮箱的邮件只能由邮箱所有者批准。企业邮箱的邮件由工作区所有者或管理员批准。"
     },
     "mode": {
       "label": "发送前审核",
@@ -1095,7 +1102,7 @@
       "inlineHint": "AI 对话中的卡片会准确显示将要发送的内容。你可以在卡片中拒绝；批准会打开 mcpemails.com，需要登录。",
       "dashboard": "仅在 mcpemails.com 上批准",
       "dashboardHint": "对话中不显示卡片。助手会被告知发送正在等待，而你在此处决定。",
-      "guarantee": "在两种审核模式下，邮件都只会被起草而不会投递。批准只发生在工作区所有者或管理员已登录的浏览器会话中，而助手并不拥有这种会话。审核卡片只是便利工具，不是权限边界。",
+      "guarantee": "个人邮箱的邮件只能由邮箱所有者批准。企业邮箱的邮件由工作区所有者或管理员批准。",
       "ownerAdminOnly": "只有工作区所有者和管理员可以更改审核设置。",
       "fanoutHold": "自动安全暂停：此收件箱的一封邮件在一小时内发给了许多收件人，因此该邮件的后续副本需等待批准，直到 {time}。其他邮件不受下方设置影响，照常发送。 所有者或管理员可以在“审批”页面调高此上限。"
     },
@@ -1114,8 +1121,8 @@
       "detailsFailed": "无法加载此请求的详细信息。未发送任何内容。你仍可以拒绝它，或关闭后重试。",
       "loadingDetails": "正在加载…",
       "approveAndSend": "批准并发送",
-      "approveSub": "这会立即发送准备好的邮件。",
-      "approvedToast": "邮件已批准，正在发送。",
+      "approveSub": "批准后，邮件将进入队列等待立即发送。",
+      "approvedToast": "邮件已批准并加入发送队列。",
       "settingsTitle": "设置",
       "settingsReadOnly": "只有所有者或管理员可以更改这些设置。",
       "settingHelp": "说明",
@@ -1124,7 +1131,8 @@
       "filterClear": "显示全部审批",
       "filterEmpty": "此自动化没有待处理的内容。",
       "sentWithoutApproval": "无需审批已发送({rule})",
-      "sentWithoutApprovalUnnamed": "无需审批已发送"
+      "sentWithoutApprovalUnnamed": "无需审批已发送",
+      "guide3": "个人邮箱的邮件只能由邮箱所有者批准。企业邮箱的邮件由工作区所有者或管理员批准。"
     },
     "fanoutLimit": {
       "before": "每小时发给超过",

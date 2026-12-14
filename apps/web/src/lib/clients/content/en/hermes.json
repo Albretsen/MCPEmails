@@ -120,7 +120,7 @@
     },
     {
       "q": "Which mailboxes can it reach?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
     },
     {
       "q": "Is my email stored on your servers?",

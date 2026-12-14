@@ -53,7 +53,7 @@
       },
       {
         "data": "승인 대기 중인 발송",
-        "accessed": "검토자가 승인 또는 거부할 때까지, 또는 만료될 때까지 보관(AI 어시스턴트의 발송은 24시간, 자동화의 전달은 7일 후 만료)",
+        "accessed": "승인 대기 중인 발송, 답장, 전달 및 초안 발송 요청은 승인, 거부 또는 만료될 때까지 암호화하여 저장합니다. 승인 기한은 워크스페이스에서 설정할 수 있습니다. 기본값은 24시간이며 최대 14일까지 연장할 수 있습니다. 자동 전달의 승인 기한은 최소 7일입니다.",
         "stored": "예, 암호화해 저장. 내용은 결정 7일 후 삭제되며, 승인 기록(수신자와 제목, 암호화)은 90일간 보관"
       },
       {
@@ -165,7 +165,7 @@
     "title": "7. Google, Microsoft 및 이메일 서비스 인증",
     "p1": "Gmail 접근에는 Google이 가장 엄격하게 심사하는 등급인 제한된 범위(restricted scopes)를 사용합니다.",
     "p2": "MCPEmails가 Google API에서 받은 정보를 사용하고 다른 앱으로 전송하는 방식은 제한적 사용(Limited Use) 요건을 포함한 <link>Google API 서비스 사용자 데이터 정책</link>을 준수합니다.",
-    "p3": "Outlook과 Microsoft 365 접근은 Microsoft가 게시자를 인증한 앱에서 Microsoft Graph를 통해 이루어지며, Microsoft 동의 화면에 표시되는 정해진 권한만 요청합니다. Mail.ReadWrite, Mail.Send, offline_access, openid, profile, email입니다. Fastmail, iCloud, Yahoo, Zoho, Yandex 및 기타 IMAP 서비스는 해당 서비스에서 발급한 앱 비밀번호로 연결하며, 이 비밀번호는 언제든지 폐기할 수 있습니다. 저희가 과도하게 요청할 광범위한 OAuth 권한 자체가 없습니다."
+    "p3": "Outlook과 Microsoft 365 접근은 Microsoft가 게시자를 인증한 앱에서 Microsoft Graph를 통해 이루어지며, Microsoft 동의 화면에 표시되는 정해진 권한만 요청합니다. Mail.ReadWrite, Mail.Send, offline_access, openid, profile, email입니다. Fastmail, iCloud, Yahoo, Zoho, Yandex 및 기타 IMAP 서비스는 해당 서비스에서 발급한 앱 비밀번호로 연결하며, 이 비밀번호는 언제든지 폐기할 수 있습니다. Fastmail은 Fastmail 로그인으로도 연결할 수 있으며, 이때 요청하는 권한은 메일 권한 하나뿐입니다. 저희가 과도하게 요청할 광범위한 OAuth 권한 자체가 없습니다."
   },
   "subprocessors": {
     "title": "8. 하위 처리자",
@@ -198,6 +198,11 @@
         "provider": "Migadu",
         "purpose": "저희 자체 고객 지원 및 noreply 메일함(가입 및 비밀번호 이메일, 고객 지원 메시지)",
         "location": "스위스 / EU"
+      },
+      {
+        "provider": "PostHog",
+        "purpose": "제품 분석: 페이지 조회와 클릭, 로그인한 경우 계정과 연결됨(세션 녹화 없음, 메일함 내용은 절대 포함하지 않음)",
+        "location": "EU(독일 프랑크푸르트), PostHog Inc.는 미국 회사"
       },
       {
         "provider": "Stripe",

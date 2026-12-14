@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Configuration",
     "title": "Connectez {provider} en quatre étapes",
-    "sub": "De l'inscription au premier e-mail IA en quelques minutes."
+    "sub": "De l'inscription au premier e-mail IA en quelques minutes.",
+    "alternative": "Comment utiliser une autre boîte mail"
   },
   "gotchas": {
     "eyebrow": "Avant de commencer",
@@ -80,18 +81,22 @@
   },
   "hub": {
     "meta": {
-      "title": "Connecter n'importe quel e-mail à Claude et MCP",
-      "description": "Réglages IMAP et SMTP de {count} fournisseurs e-mail, vérifiés par une connexion réelle, et comment donner à Claude, Cursor ou ChatGPT accès à la boîte."
+      "title": "Configurer sa messagerie pour Claude et les clients MCP",
+      "description": "Consultez {count} guides pour Claude, Cursor et ChatGPT avec des réglages IMAP et SMTP vérifiés, des conseils de connexion et des solutions de remplacement."
     },
     "breadcrumb": "Fournisseurs d'e-mail",
     "eyebrow": "Tous les fournisseurs",
-    "title": "Connectez n'importe quelle boîte à votre IA",
-    "lead": "MCPEmails parle simplement IMAP et SMTP, donc il se connecte à presque toutes les boîtes. Ci-dessous, chaque fournisseur avec son guide de configuration : les serveurs et ports exacts, la nécessité ou non d'un mot de passe d'application, et ce qui coince en général.",
-    "answer": "MCPEmails se connecte à tout fournisseur e-mail proposant un accès IMAP et SMTP, c'est-à-dire presque tous. Chaque guide ci-dessous liste les serveurs vérifiés du fournisseur, ses ports et ses exigences d'authentification, et une boîte est gratuite pour toujours.",
-    "verifiedIntro": "Chaque nom de serveur de ces pages a été contrôlé le {date} en ouvrant une véritable connexion TLS.",
+    "title": "Connectez votre boîte mail à votre assistant IA",
+    "lead": "Choisissez votre fournisseur pour savoir comment vous identifier, quels réglages utiliser et comment résoudre les problèmes de connexion courants.",
+    "answer": "MCPEmails fonctionne avec Gmail, Outlook et les boîtes compatibles avec IMAP et SMTP. Si votre fournisseur bloque l’accès direct, le guide présente les autres possibilités.",
+    "verifiedIntro": "Nous avons vérifié les adresses des serveurs via TLS. La date de vérification figure à côté de chaque tableau de réglages.",
     "countLabel": "{count} fournisseurs",
     "genericTitle": "Votre fournisseur n'est pas listé ?",
     "genericSub": "Toute boîte avec un accès IMAP fonctionne. Le guide générique explique comment trouver votre serveur et votre port.",
     "genericCta": "Connecter n'importe quelle boîte IMAP"
+  },
+  "badges": {
+    "free": "1 boîte gratuite · {count} actions par mois",
+    "live": "E-mails récupérés en direct chez votre fournisseur"
   }
 }

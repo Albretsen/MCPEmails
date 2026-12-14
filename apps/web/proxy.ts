@@ -6,6 +6,7 @@ import { buildContentSecurityPolicy, generateNonce } from '@/lib/csp';
 import { SUBJECT_COOKIE, SUBJECT_HEADER, SUBJECT_ID_PATTERN } from '@/lib/experiments/constants';
 import { generateSubjectId, serializeSubjectCookie } from '@/lib/experiments/cookies';
 import { routing } from '@/i18n/routing';
+import { GUIDE_ROUTES } from '@/lib/invoices/landing.mjs';
 import {
   AI_CLIENT_COOKIE, AI_CLIENT_HEADER, aiClientFromRequest, normalizeAiClient, serializeAiClientCookie,
 } from '@/lib/clients/preferred.mjs';
@@ -73,6 +74,7 @@ const MARKETING_PATHS = new Set([
   '/for/founders',
   '/for/business',
   '/invoice-collection',
+  ...GUIDE_ROUTES.map(({ path }) => path),
   // Use-case pages per profession (src/lib/personas/verticals.mjs). English
   // only; the route redirects other locales.
   '/for/law-firms',
@@ -88,6 +90,8 @@ const MARKETING_PATHS = new Set([
   '/withdrawal',
   // The Data Processing Agreement. Part of the terms, so public like them.
   '/dpa',
+  // The trust summary for business buyers (MCPE-14).
+  '/trust',
   // The optional cancel reason, opened from the post-cancel email by a signed
   // link (no login). noindex; the page itself never writes on GET.
   '/billing/feedback',
@@ -425,7 +429,7 @@ export const config = {
      *                                    api/oauth/authorize is NOT excluded:
      *                                    the consent POST reads the session.
      *      .well-known/*                 static discovery documents
-     *      sitemap.xml, robots.txt, opengraph-image
+     *      sitemap.xml, robots.txt, llms.txt, public Markdown guides, opengraph-image
      *      u/<token>                     the chat checkout link
      *                                    (app/u/[token]/route.ts). It must
      *                                    never set a cookie, and this proxy
@@ -439,6 +443,6 @@ export const config = {
      *    None of these is a protected path in updateSession, so the dashboard
      *    guard is untouched by this list.
      */
-    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/mcp/server-card/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/mcp/server-card/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|llms\\.txt$|data/guides/[^/]+/[^/]+\\.md$|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
   ],
 };

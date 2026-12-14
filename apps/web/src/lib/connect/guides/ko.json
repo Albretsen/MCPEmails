@@ -3,6 +3,7 @@
   "claude": "Claude를 이메일에 연결하는 방법",
   "imap": "Claude IMAP 커넥터 가이드",
   "moreIntro": "가이드 더 보기:",
+  "sharedInbox": "ChatGPT 또는 Claude에서 받은편지함 공유하기",
   "personal": "개인 계정용 따라 하기 안내",
   "connectors": "Claude 커스텀 커넥터 알아보기",
   "schedule": "채팅에서 이메일 예약 발송하기",

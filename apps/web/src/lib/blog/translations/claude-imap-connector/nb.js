@@ -33,7 +33,7 @@ Ikke gjett servernavnene ut fra domenet dersom leverandøren publiserer innstill
 
 Bruk et **app-passord** når leverandøren støtter det. Det er atskilt fra hovedpassordet til kontoen og kan tilbakekalles uten å endre passordet du logger inn med. Leverandører krever ofte tofaktorautentisering før du kan opprette et. Noen krever også at du først aktiverer IMAP-tilgang i e-postinnstillingene.
 
-MCPEmails har forhåndsinnstillinger for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) og [Yandex](/connect/yandex), samt en egen app-passordflyt for [Fastmail](/connect/fastmail). Disse valgene fyller inn kjente verter og porter for deg. Velg **Generic IMAP** for en annen leverandør eller din egen e-postserver, og skriv inn verdiene selv. Se [oppsettsiden for generisk IMAP](/connect/imap).
+MCPEmails har forhåndsinnstillinger for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) og [Yandex](/connect/yandex), samt en egen flyt for [Fastmail](/connect/fastmail), med innlogging eller app-passord. Disse valgene fyller inn kjente verter og porter for deg. Velg **Generic IMAP** for en annen leverandør eller din egen e-postserver, og skriv inn verdiene selv. Se [oppsettsiden for generisk IMAP](/connect/imap).
 
 ## Steg 1: Koble til IMAP-/SMTP-postkassen
 

@@ -119,7 +119,7 @@ MCPEmails is a hosted MCP server. You connect each mailbox to it once, then add 
 https://mcpemails.com/api/mcp
 \`\`\`
 
-- **Any provider.** [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [personal Outlook.com](/connect/outlook) and [work Microsoft 365](/connect/office365) (both with Sign in with Microsoft), [Gmail](/connect/gmail) with a Google app password, [Fastmail](/connect/fastmail) with an app password, [Zoho Mail](/connect/zoho), and any mailbox that speaks [IMAP and SMTP](/connect/imap). The [full provider list](/connect) has a settings page for each host.
+- **Any provider.** [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [personal Outlook.com](/connect/outlook) and [work Microsoft 365](/connect/office365) (both with Sign in with Microsoft), [Gmail](/connect/gmail) with a Google app password, [Fastmail](/connect/fastmail) with Sign in with Fastmail or an app password, [Zoho Mail](/connect/zoho), and any mailbox that speaks [IMAP and SMTP](/connect/imap). The [full provider list](/connect) has a settings page for each host.
 - **Several mailboxes in one chat.** Claude calls \`inbox_list\` and sees every connected address by name, so "search sales@ and my Gmail" works in one conversation. [Multiple email accounts in Claude](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers that setup.
 - **Send from the right address.** Each mailbox sends through its own provider, with its own sender name and signature.
 - **Schedule and organize.** Claude can schedule a send for later, and move, flag, archive or delete mail in every connected mailbox, once you give it Full access.

@@ -99,7 +99,8 @@ const CONNECTION = [
   },
   {
     key: 'fastmail', label: 'Fastmail', href: '/connect/fastmail',
-    auth: 'appPassword',
+    // Sign in with Fastmail (OAuth over IMAP/SMTP) or an app password.
+    auth: 'fastmailOauthOrAppPassword',
     imap: { host: 'imap.fastmail.com', port: '993', security: 'TLS' },
     smtp: { host: 'smtp.fastmail.com', port: '465', security: 'TLS' },
   },

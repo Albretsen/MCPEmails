@@ -91,6 +91,8 @@ Activa **Revisión antes de enviar** en cualquier buzón y cada envío, respuest
 
 Una empresa con info@, ventas@ y facturas@ más tu propia dirección son cuatro buzones, lo que te sitúa en Pro. El número de buzones y los precios actuales están en la [página de precios](/pricing), y [MCPEmails para empresas](/for/business) muestra cómo una sola persona lleva todos los buzones de la empresa desde un solo agente.
 
+Si dos personas responden desde support@, [asigna permisos individuales sobre el buzón](/blog/shared-inbox-chatgpt-claude).
+
 ## Preguntas frecuentes
 
 **¿Puede Claude usar más de una cuenta de correo a la vez?**

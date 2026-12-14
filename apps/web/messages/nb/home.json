@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "MCP-server for e-post: Gmail, Outlook og IMAP",
-    "description": "Vertsbasert MCP-server for e-post til Claude, ChatGPT og Cursor. Koble til Gmail, Outlook eller IMAP, flere postkasser samtidig. E-post lagres aldri."
+    "title": "MCP-server for e-post med Gmail, Outlook og IMAP",
+    "description": "Koble Gmail, Outlook eller IMAP til Claude, ChatGPT eller Cursor. Søk, skriv utkast og send e-post fra flere innbokser. Start gratis med én innboks."
   },
   "nav": {
     "features": "Funksjoner",
@@ -21,15 +21,11 @@
   },
   "hero": {
     "eyebrow": "Vertsbasert MCP-server for e-post",
-    "titleLine1": "Gi AI-agenten",
-    "titleLine2": "din en",
-    "titleAccent": "innboks.",
-    "lead": "Koble til Gmail, Outlook, iCloud, Fastmail eller en hvilken som helst IMAP-innboks én gang. Lim inn én MCP-endepunkt-URL i Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make eller en hvilken som helst MCP-klient. OAuth-klienter kobler til med ett klikk, uten oppsett av API-nøkkel. Agenten din leser, søker og sender e-post i sanntid, og e-posten den leser lagres aldri.",
+    "lead": "Be Claude, ChatGPT eller Cursor finne ubesvarte e-poster, skrive utkast og sende svar fra din egen adresse. Koble til Gmail, Outlook eller en støttet IMAP-konto.",
     "ctaPrimary": "Koble til innboksen din",
     "ctaSecondary": "Les dokumentasjonen",
-    "metaFreeInbox": "1 innboks gratis, for alltid",
+    "metaFreeInbox": "Én gratis innboks",
     "metaNoCard": "Ingen kort kreves",
-    "metaNeverStored": "E-post hentes i sanntid",
     "businessLine": "Tar du deg av post@, salg@ og faktura@ for et firma? <business>Alle jobbpostkassene dine på én agent</business>.",
     "pipe": {
       "flow": "Slik flyter et kall",
@@ -46,7 +42,9 @@
       "legendPipe": "MCPEmails (røret)",
       "legendLive": "sanntidsforespørsel",
       "legendData": "dine data, din leverandør"
-    }
+    },
+    "title": "Koble KI-assistenten til <accent>innboksen din.</accent>",
+    "metaActions": "{count} e-posthandlinger i måneden"
   },
   "trusted": {
     "label": "Fungerer med alle MCP-kompatible agenter og klienter"
@@ -86,7 +84,7 @@
       "3": {
         "tag": "Leverandører",
         "h": "Gmail, Outlook, iCloud, Fastmail og alle IMAP-innbokser.",
-        "p": "Google-app-passord over IMAP for Gmail; Microsoft-innlogging (OAuth 2.0) for Outlook / Microsoft 365 (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang); app-spesifikke passord for Fastmail, iCloud, Yahoo, Zoho og Yandex; en generisk IMAP-/SMTP-kobling for alt annet. Koble til flere innbokser, merk dem etter bruksområde (work-gmail, ops-fastmail, support-imap), og begrens hver API-nøkkel til innboksene du vil at agenten skal nå. Team og byråer kan administrere alle klientinnbokser i ett delt arbeidsområde med roller og revisjonslogg."
+        "p": "Google-app-passord over IMAP for Gmail; Microsoft-innlogging (OAuth 2.0) for Outlook / Microsoft 365 (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang); app-spesifikke passord for Fastmail (eller ved å logge inn med Fastmail), iCloud, Yahoo, Zoho og Yandex; en generisk IMAP-/SMTP-kobling for alt annet. Koble til flere innbokser, merk dem etter bruksområde (work-gmail, ops-fastmail, support-imap), og begrens hver API-nøkkel til innboksene du vil at agenten skal nå. Team og byråer kan administrere alle klientinnbokser i ett delt arbeidsområde med roller og revisjonslogg."
       },
       "4": {
         "tag": "Tilgang",
@@ -140,8 +138,8 @@
         "outcome": "7 åpne henvendelser i begge innboksene, eldste først. To har ventet siden mandag."
       },
       {
-        "prompt": "Meld meg av alle nyhetsbrev jeg ikke har åpnet på 3 måneder",
-        "outcome": "Arkiverte 14 nyhetsbrev du ikke har rørt siden april."
+        "prompt": "Arkiver uleste nyhetsbrev som er eldre enn tre måneder",
+        "outcome": "Arkiverte 14 uleste nyhetsbrev."
       },
       {
         "prompt": "Videresend denne månedens fakturaer fra invoices@ til regnskapsføreren vår",
@@ -182,7 +180,7 @@
   "pricing": {
     "mostPopular": "Mest populær",
     "eyebrow": "Priser",
-    "title": "Prisen følger innboksene. Ingen måling på betalte planer.",
+    "title": "Ubegrensede e-posthandlinger med alle betalte abonnementer",
     "sub": "Gratis kobler til én innboks med 150 e-posthandlinger i måneden. Personal kobler til tre. Pro kobler til opptil 10 for én person som driver en bedrift. Business har 10 postkasser inkludert, $3 i måneden for hver ekstra, og plass til hele teamet.",
     "perForever": "/for alltid",
     "perMonth": "/måned",
@@ -193,6 +191,7 @@
         "desc": "Koble til én innboks og gi agenten din en ekte postkasse.",
         "features": [
           "1 tilkoblet innboks",
+          "150 e-posthandlinger i måneden, de første 3 dagene telles ikke",
           "Les, søk, organiser, skriv, planlegg og send",
           "Godkjenning før sending",
           "Bruksanalyse",
@@ -204,10 +203,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Tre postkasser for én person eller et lite firma: jobb, privat eller firmaets første adresser.",
+        "desc": "Agenten kan fortsette etter 150 handlinger i måneden, selv om du bare bruker én innboks.",
         "features": [
-          "Alt i Gratis",
+          "Ubegrensede e-posthandlinger (rimelig bruk)",
           "3 tilkoblede innbokser",
+          "Alt i Gratis",
           "2x høyere burst-grense",
           "Prioritert e-poststøtte"
         ],
@@ -270,7 +270,7 @@
       },
       {
         "q": "Bruker dere analyseverktøy?",
-        "a": "Vi bruker personvernvennlig, informasjonskapsel-fri produktanalyse for å forstå nettstedet og oppsettet. Vi samler aldri inn e-postinnhold, adresser, API-nøkler, OAuth-tokener eller MCP-forespørselsdata."
+        "a": "Vi måler trafikk uten informasjonskapsler. Vi bruker en førsteparts informasjonskapsel for å se hvordan endringer på nettstedet påvirker registreringer."
       },
       {
         "q": "Hvilke AI-klienter fungerer det med?",
@@ -278,15 +278,15 @@
       },
       {
         "q": "Hvilke e-postleverandører kan jeg koble til?",
-        "a": "Gmail og Google Workspace med et Google-app-passord over IMAP, Outlook og Microsoft 365 ved å logge inn med Microsoft (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang), Fastmail, iCloud, Yahoo, Zoho og Yandex med et app-spesifikt passord, og enhver annen innboks via en generisk IMAP-/SMTP-kobling. Koble til så mange innbokser du vil, og merk dem etter bruksområde."
+        "a": "Gmail og Google Workspace med et Google-app-passord over IMAP, Outlook og Microsoft 365 ved å logge inn med Microsoft (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang), Fastmail (eller ved å logge inn med Fastmail), iCloud, Yahoo, Zoho og Yandex med et app-spesifikt passord, og enhver annen innboks via en generisk IMAP-/SMTP-kobling. Business inkluderer 10 innbokser, og du kan legge til flere mot betaling."
       },
       {
         "q": "Lagres e-posten min noe sted?",
-        "a": "Nei. E-posten agenten din leser hentes i sanntid fra leverandøren din ved hvert kall, og lagres aldri på serverne våre. Unntakene er utgående meldinger som må vente: en melding du planlegger til senere, eller en sending som holdes tilbake for godkjenning, lagres kryptert."
+        "a": "MCPEmails henter e-post direkte fra leverandøren uten å kopiere innboksen. Vi lagrer planlagte e-poster og meldinger som venter på godkjenning, kryptert i en begrenset periode. Oppfølging, utsettelse og automatiseringslogger lagrer også noen meldingsopplysninger."
       },
       {
         "q": "Er det virkelig gratis?",
-        "a": "Ja. Gratisplanen kobler til én innboks, for alltid og uten kort, og agenten din kan lese, søke, sende, svare, planlegge og organisere i den. Personal koster $9 i måneden for postkasse nummer to og tre på samme agent, Pro dekker opptil 10 for $19, og Business er for flere postkasser eller når andre folk skal inn."
+        "a": "Ja. Du får én innboks og 150 e-posthandlinger per kalendermåned uten å oppgi kortinformasjon. De første 3 dagene teller ikke. Personal gir deg tre innbokser for $9 i måneden og Pro opptil 10 for $19. Business passer for team og flere innbokser."
       },
       {
         "q": "Hva kan AI-en faktisk gjøre med innboksen min?",
@@ -337,6 +337,7 @@
     "copyAria": "Kopier {label}",
     "linkAbout": "Om",
     "linkSecurity": "Sikkerhet",
+    "linkTrust": "Tillitssenter",
     "linkStatus": "Status",
     "linkHelp": "Hjelp og kundestøtte",
     "linkSelfHost": "Selvhosting",

@@ -88,7 +88,7 @@
     },
     {
       "q": "この方法でGeminiが使えるメールアカウントは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで、そしてIMAPとSMTPに対応するその他のメールボックスも使えます。MCPEmailsに接続したすべての受信トレイを、同じコネクタ経由でGeminiが使えます。ただし、ログイン時に選んだ受信トレイに限られます。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で、Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで、そしてIMAPとSMTPに対応するその他のメールボックスも使えます。MCPEmailsに接続したすべての受信トレイを、同じコネクタ経由でGeminiが使えます。ただし、ログイン時に選んだ受信トレイに限られます。"
     },
     {
       "q": "APIキーやGoogle Cloudプロジェクトは必要ですか？",

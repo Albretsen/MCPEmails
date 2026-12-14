@@ -64,13 +64,14 @@ export async function getGuideCopy(locale) {
  * Each page shows two of ROTATING, chosen by the provider slug, so the ~100
  * provider pages spread their links across all four posts instead of every
  * page carrying the same list. The personal Microsoft account page also leads
- * with the personal-account walkthrough.
+ * with the personal-account walkthrough. IMAP leads with team setup.
  *
  * Not every post is translated into every locale, so each link says whether
  * it exists in the page's locale: `localized` links render as locale-aware
  * Links, the rest as plain anchors to the English post.
  */
 export const MORE_GUIDE_POSTS = Object.freeze({
+  sharedInbox: '/blog/shared-inbox-chatgpt-claude',
   personal: '/blog/connect-claude-to-outlook-com-hotmail',
   connectors: '/blog/claude-custom-connectors-explained',
   schedule: '/blog/schedule-email-with-claude-and-chatgpt',
@@ -97,6 +98,7 @@ export function moreGuideLinksFor({ providerSlug, content, locale, postLocales }
   const start = slugHash(providerSlug) % ROTATING.length;
   const keys = [ROTATING[start], ROTATING[(start + 1) % ROTATING.length]];
   if (PERSONAL_MICROSOFT.has(providerSlug)) keys.unshift('personal');
+  if (providerSlug === 'imap') keys.unshift('sharedInbox');
   const own = content.guide?.href;
   return keys
     .filter((k) => MORE_GUIDE_POSTS[k] !== own)

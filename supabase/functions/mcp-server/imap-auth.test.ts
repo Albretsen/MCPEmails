@@ -392,6 +392,26 @@ Deno.test("T-Online: PLAIN refused as a mechanism, so LOGIN follows on the same 
   assertEquals(conn.written[1], `${tagOf(conn.written[1])} LOGIN "someone@t-online.de" "pw"\r\n`);
 });
 
+// imap.lzu.edu.cn (Coremail), probed 2026-12-09 with a made-up account.
+const COREMAIL_GREETING = "* OK Coremail System IMap Server Ready(lzu[a58f494b03414849adef81c47cd4f1fa])";
+
+Deno.test("Coremail: inline PLAIN is BAD, bare PLAIN a tagged NO, so LOGIN follows", async () => {
+  const conn: ScriptedConn = new ScriptedConn((chunk): string | undefined => {
+    if (chunk.includes(" CAPABILITY")) {
+      return `* CAPABILITY IMAP4rev1 XLIST SPECIAL-USE ID LITERAL+ STARTTLS APPENDLIMIT=20971520 UIDPLUS\r\n${tagOf(chunk)} OK CAPABILITY completed\r\n`;
+    }
+    if (chunk.includes(" AUTHENTICATE PLAIN ")) return `${tagOf(chunk)} BAD Request not ending with\r\n`;
+    if (chunk.endsWith(" AUTHENTICATE PLAIN\r\n")) return `${tagOf(chunk)} NO AUTHENTICATE Not support mechanism\r\n`;
+    if (chunk.includes(" LOGIN ")) return `${tagOf(chunk)} OK LOGIN completed\r\n`;
+    return `${tagOf(chunk)} BAD unexpected\r\n`;
+  });
+  const result = await loginOn(conn, COREMAIL_GREETING, "someone@lzu.edu.cn", "pw");
+  assertEquals(result.mechanism, "LOGIN");
+  assertEquals(result.resp.status, "OK");
+  assertEquals(conn.written.length, 4);
+  assertEquals(conn.written[3], `${tagOf(conn.written[3])} LOGIN "someone@lzu.edu.cn" "pw"\r\n`);
+});
+
 Deno.test("a PLAIN rejected on the credential is not retried with LOGIN", async () => {
   const conn = new ScriptedConn((chunk) => `${tagOf(chunk)} NO [AUTHENTICATIONFAILED] Authentication failed.\r\n`);
   const result = await loginOn(conn, TONLINE_GREETING, "me@example.com", "pw");

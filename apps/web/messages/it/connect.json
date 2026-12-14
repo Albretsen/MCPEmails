@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Configurazione",
     "title": "Collega {provider} in quattro passaggi",
-    "sub": "Dalla registrazione alla prima email con l'AI in un paio di minuti."
+    "sub": "Dalla registrazione alla prima email con l'AI in un paio di minuti.",
+    "alternative": "Come usare un’altra casella di posta"
   },
   "gotchas": {
     "eyebrow": "Prima di iniziare",
@@ -80,18 +81,22 @@
   },
   "hub": {
     "meta": {
-      "title": "Collega qualsiasi provider email a Claude e ai client MCP",
-      "description": "Impostazioni IMAP e SMTP di {count} provider di posta, verificate con una connessione reale, e come dare a Claude, Cursor o ChatGPT l'accesso a quella casella."
+      "title": "Configurare la posta per Claude e i client MCP",
+      "description": "Consulta {count} guide per Claude, Cursor e ChatGPT con impostazioni IMAP e SMTP verificate, istruzioni di accesso e alternative per i provider non supportati."
     },
     "breadcrumb": "Provider di posta",
     "eyebrow": "Tutti i provider",
-    "title": "Collega qualsiasi casella alla tua AI",
-    "lead": "MCPEmails parla IMAP e SMTP standard, quindi collega quasi ogni casella. Qui sotto trovi tutti i provider con una guida alla configurazione: host e porte esatti, se serve una password per le app e che cosa di solito va storto.",
-    "answer": "MCPEmails si collega a qualsiasi provider di posta che offra l'accesso IMAP e SMTP, cioè quasi tutti. Ogni guida qui sotto elenca hostname, porte e requisiti di autenticazione verificati di quel provider, e una casella è gratis per sempre.",
-    "verifiedIntro": "Ogni hostname di queste pagine è stato controllato il {date} aprendo una vera connessione TLS.",
+    "title": "Collega la tua casella di posta al tuo assistente AI",
+    "lead": "Scegli il tuo provider di posta per scoprire come accedere, quali impostazioni del server usare e come risolvere i problemi di connessione più comuni.",
+    "answer": "MCPEmails funziona con Gmail, Outlook e le caselle che supportano IMAP e SMTP. Se il tuo provider blocca l’accesso diretto, la guida ti mostra le alternative.",
+    "verifiedIntro": "Abbiamo verificato gli indirizzi dei server elencati tramite TLS. Trovi la data di verifica sotto ogni tabella delle impostazioni.",
     "countLabel": "{count} provider",
     "genericTitle": "Il tuo provider non è in elenco?",
     "genericSub": "Funziona qualsiasi casella con accesso IMAP. La guida generica spiega come trovare host e porta.",
     "genericCta": "Collega qualsiasi casella IMAP"
+  },
+  "badges": {
+    "free": "1 casella gratis · {count} azioni email al mese",
+    "live": "Email lette in tempo reale dal tuo provider"
   }
 }

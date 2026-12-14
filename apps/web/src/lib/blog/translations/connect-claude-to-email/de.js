@@ -14,7 +14,7 @@ Sie schreiben keinen Code, installieren kein SDK und brauchen keinen API-Schlüs
 
 - **Claude** im Web (claude.ai) oder in Claude Desktop. Benutzerdefinierte Konnektoren gibt es in jedem Claude-Tarif: Free erlaubt einen, Pro und Max haben keine Begrenzung.
 - Ein kostenloses **MCPEmails**-Konto: [hier erstellen](/signup).
-- Ein E-Mail-Postfach. Outlook verbindet sich über „Mit Microsoft anmelden“. Gmail, iCloud, Fastmail, Yahoo, Zoho und die meisten anderen Anbieter nutzen ein App-Passwort.
+- Ein E-Mail-Postfach. Outlook verbindet sich über „Mit Microsoft anmelden“. Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und die meisten anderen Anbieter nutzen ein App-Passwort.
 
 ## Schritt 1: Postfach mit MCPEmails verbinden
 
@@ -34,7 +34,7 @@ Apple Mail ist ein E-Mail-Programm, daher verbindet sich Claude mit dem Konto da
 
 ### Fastmail
 
-Erstellen Sie in Fastmail ein App-Passwort mit Mail-Zugriff, wählen Sie **Fastmail** und fügen Sie es in MCPEmails ein. Bewahren Sie das erzeugte Passwort auf, bis der Verbindungstest erfolgreich war. Siehe [Fastmail-Einstellungen für Claude](/connect/fastmail).
+Wählen Sie **Fastmail** und klicken Sie auf **Mit Fastmail anmelden**, oder erstellen Sie in Fastmail ein App-Passwort mit Mail-Zugriff und fügen Sie es in MCPEmails ein. Bewahren Sie das erzeugte Passwort auf, bis der Verbindungstest erfolgreich war. Siehe [Fastmail-Einstellungen für Claude](/connect/fastmail).
 
 ### Outlook und Microsoft 365
 

@@ -15,21 +15,21 @@
   },
   "meta": {
     "title": "Conecta Fastmail a Claude, Cursor y clientes MCP",
-    "description": "Conecta Fastmail a Claude, Cursor, ChatGPT y cualquier cliente MCP por IMAP en imap.fastmail.com:993 con una contraseña de aplicación. Una bandeja gratis."
+    "description": "Conecta Fastmail a Claude, Cursor, ChatGPT y cualquier cliente MCP iniciando sesión con Fastmail o con una contraseña de aplicación. Una bandeja gratis."
   },
   "hero": {
     "eyebrow": "Fastmail + IA",
     "titleLine1": "Conecta Fastmail a Claude",
     "titleLine2": "y a Cursor, ChatGPT, cualquier cliente MCP",
-    "lead": "Dale a tu agente de IA una bandeja real de Fastmail en minutos. Lee, busca, envía, responde, programa y organiza correo con una sola contraseña de aplicación, y usa la misma bandeja en todos los clientes MCP, no solo en uno.",
+    "lead": "Dale a tu agente de IA una bandeja real de Fastmail en minutos. Lee, busca, envía, responde, programa y organiza correo tras iniciar sesión con Fastmail o con una contraseña de aplicación, y usa la misma bandeja en todos los clientes MCP, no solo en uno.",
     "meta0": "1 bandeja gratis, para siempre",
-    "meta1": "Contraseña de aplicación, sin configurar OAuth",
+    "meta1": "Inicio de sesión o contraseña de aplicación",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",
-    "answer": "Claude no puede acceder por sí solo a Fastmail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.fastmail.com en el puerto 993, autenticándose con una contraseña de aplicación de Fastmail y no con la contraseña de tu cuenta, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar el correo. Fastmail tiene un servidor MCP propio solo para Fastmail; la razón para usar este en su lugar es que una sola URL cubre también tus otros buzones. Una bandeja es gratis, para siempre."
+    "answer": "Claude no puede acceder por sí solo a Fastmail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.fastmail.com en el puerto 993, autenticándose con el inicio de sesión de Fastmail o con una contraseña de aplicación, nunca con la contraseña de tu cuenta, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar el correo. Fastmail tiene un servidor MCP propio solo para Fastmail; la razón para usar este en su lugar es que una sola URL cubre también tus otros buzones. Una bandeja es gratis, para siempre."
   },
   "method": {
-    "title": "Cómo se conecta Fastmail: una contraseña de aplicación",
-    "body": "Fastmail se conecta por IMAP/SMTP con una <b>contraseña de aplicación de Fastmail</b>. Genera una en Fastmail en Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password, pégala en MCPEmails y ya estás conectado. Sin flujos OAuth ni ventanas emergentes del navegador."
+    "title": "Cómo se conecta Fastmail: inicio de sesión o contraseña de aplicación",
+    "body": "Fastmail se conecta por IMAP/SMTP de dos maneras. Elige <b>Iniciar sesión con Fastmail</b> y aprueba el acceso en la página de Fastmail, sin copiar ninguna contraseña. O usa una <b>contraseña de aplicación de Fastmail</b>: genera una en Fastmail en Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password y pégala en MCPEmails."
   },
   "setup": [
     {
@@ -37,12 +37,12 @@
       "p": "Regístrate en MCPEmails, sin tarjeta. El plan gratuito conecta una bandeja, para siempre."
     },
     {
-      "h": "Genera una contraseña de aplicación de Fastmail",
-      "p": "En Fastmail, ve a Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password y crea una para correo (IMAP/SMTP)."
+      "h": "Inicia sesión con Fastmail o genera una contraseña de aplicación",
+      "p": "En MCPEmails, elige Fastmail y haz clic en Iniciar sesión con Fastmail. ¿Prefieres una contraseña de aplicación? En Fastmail, ve a Settings → Privacy & Security → Connected apps & API tokens → Manage app passwords and access → New app password y crea una para correo (IMAP/SMTP)."
     },
     {
-      "h": "Pégala en MCPEmails",
-      "p": "Añade tu dirección de Fastmail y la contraseña de aplicación para conectar la bandeja de forma segura."
+      "h": "Aprueba el acceso o pega la contraseña",
+      "p": "Aprueba la solicitud en la página de Fastmail, o añade tu dirección de Fastmail y la contraseña de aplicación, para conectar la bandeja de forma segura."
     },
     {
       "h": "Pega la URL MCP en tu IA",
@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "Fastmail ya tiene un servidor MCP oficial. ¿Para qué usar MCPEmails?",
-      "p": "Lo tiene: en abril de 2026 Fastmail lanzó un servidor MCP propio en <code>https://api.fastmail.com/mcp</code>. Inicias sesión con OAuth y concedes acceso de lectura, escritura o envío al correo, los contactos y los calendarios. Si Fastmail es el único buzón al que quieres que llegue un asistente, esa es la vía más directa, y lo decimos sin rodeos. La propia página de ayuda de Fastmail señala dos límites: los adjuntos no se pueden leer a través de su servidor MCP y Claude no puede añadir más de una cuenta de Fastmail. MCPEmails conecta Fastmail por IMAP con una contraseña de aplicación y lo reúne en <b>una sola</b> URL MCP junto con tus otras cuentas de Fastmail y tus buzones de iCloud, Gmail, Yahoo o IMAP de empresa, con las mismas herramientas para todos, incluida la lectura de adjuntos."
+      "p": "Lo tiene: en abril de 2026 Fastmail lanzó un servidor MCP propio en <code>https://api.fastmail.com/mcp</code>. Inicias sesión con OAuth y concedes acceso de lectura, escritura o envío al correo, los contactos y los calendarios. Si Fastmail es el único buzón al que quieres que llegue un asistente, esa es la vía más directa, y lo decimos sin rodeos. La propia página de ayuda de Fastmail señala dos límites: los adjuntos no se pueden leer a través de su servidor MCP y Claude no puede añadir más de una cuenta de Fastmail. MCPEmails conecta Fastmail por IMAP, iniciando sesión con Fastmail o con una contraseña de aplicación, y lo reúne en <b>una sola</b> URL MCP junto con tus otras cuentas de Fastmail y tus buzones de iCloud, Gmail, Yahoo o IMAP de empresa, con las mismas herramientas para todos, incluida la lectura de adjuntos."
     },
     {
       "h": "Las cuentas Fastmail Basic no pueden usar IMAP en absoluto",
@@ -70,7 +70,7 @@
   "faq": [
     {
       "q": "¿Funciona Claude con Fastmail?",
-      "a": "Sí, por dos vías distintas. Fastmail tiene su propio servidor MCP al que Claude se puede apuntar directamente con OAuth. Como alternativa, MCPEmails conecta el mismo buzón por IMAP con una contraseña de aplicación y lo expone, junto con cualquier otro buzón que añadas, a través de una sola URL MCP que también funciona en Cursor y ChatGPT. En ambos casos Claude puede leer, buscar, enviar, responder y organizar el correo."
+      "a": "Sí, por dos vías distintas. Fastmail tiene su propio servidor MCP al que Claude se puede apuntar directamente con OAuth. Como alternativa, MCPEmails conecta el mismo buzón por IMAP, iniciando sesión con Fastmail o con una contraseña de aplicación, y lo expone, junto con cualquier otro buzón que añadas, a través de una sola URL MCP que también funciona en Cursor y ChatGPT. En ambos casos Claude puede leer, buscar, enviar, responder y organizar el correo."
     },
     {
       "q": "¿Uso el servidor MCP propio de Fastmail o este?",
@@ -78,7 +78,7 @@
     },
     {
       "q": "¿Cuáles son los ajustes IMAP y SMTP de Fastmail?",
-      "a": "IMAP es imap.fastmail.com en el puerto 993 con TLS implícito. SMTP es smtp.fastmail.com en el puerto 465, también con TLS implícito. El nombre de usuario es tu dirección de Fastmail completa y la contraseña es una contraseña de aplicación, nunca la de tu cuenta. Ambos servidores se confirmaron con una conexión TLS real en la fecha que indica esta página."
+      "a": "IMAP es imap.fastmail.com en el puerto 993 con TLS implícito. SMTP es smtp.fastmail.com en el puerto 465, también con TLS implícito. El nombre de usuario es tu dirección de Fastmail completa y la contraseña es una contraseña de aplicación, nunca la de tu cuenta. Si inicias sesión con Fastmail, no tienes que escribir nada de esto. Ambos servidores se confirmaron con una conexión TLS real en la fecha que indica esta página."
     },
     {
       "q": "¿Por qué se rechaza mi contraseña de Fastmail?",
@@ -90,7 +90,7 @@
     },
     {
       "q": "¿Se almacena mi correo de Fastmail en sus servidores?",
-      "a": "No. Los mensajes se obtienen en vivo de Fastmail por IMAP en cada solicitud y se entregan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva. Eliminar la contraseña de aplicación en Fastmail corta la conexión en su lado de inmediato."
+      "a": "No. Los mensajes se obtienen en vivo de Fastmail por IMAP en cada solicitud y se entregan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva. Eliminar la contraseña de aplicación en Fastmail, o quitar MCPEmails de tus aplicaciones conectadas allí, corta la conexión en su lado de inmediato."
     }
   ],
   "ctaBand": {

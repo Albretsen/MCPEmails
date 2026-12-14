@@ -50,7 +50,7 @@
       "keywords": "连接 收件箱 邮箱 服务商 选择 方式 应用密码 app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail 哪种方式 数量限制",
       "steps": [
         "Outlook.com 或 Microsoft 365：选择 Outlook，并用 Microsoft 登录。",
-        "Gmail、iCloud、Yahoo、Zoho、Yandex 或 Fastmail：选择对应卡片并粘贴应用密码。",
+        "Gmail、iCloud、Yahoo、Zoho、Yandex 或 Fastmail：选择对应卡片并粘贴应用密码。在 Fastmail 卡片上也可以选择“使用 Fastmail 登录”。",
         "其他邮箱或你自己的域名：选择“IMAP / SMTP”。"
       ],
       "body": [

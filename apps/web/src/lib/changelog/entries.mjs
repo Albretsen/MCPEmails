@@ -43,6 +43,48 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-14',
+    kind: 'added',
+    title: 'Collect invoices and receipts across inboxes',
+    body:
+      'Choose which inboxes to scan and review matching documents in one place. Send them to your accounting inbox, Google Drive or OneDrive, with automatic delivery available for confident matches.',
+  },
+  {
+    date: '2026-12-13',
+    kind: 'added',
+    title: 'Sign in with Fastmail',
+    body:
+      "Fastmail inboxes can now connect with Sign in with Fastmail: you approve access on Fastmail's own page, and no app password is needed. Connecting with an app password still works.",
+  },
+  {
+    date: '2026-12-07',
+    kind: 'added',
+    title: 'Setup guides for seven more AI clients',
+    body:
+      'New setup guides walk you through adding MCPEmails in Kiro, Goose, Open WebUI, LM Studio, Hermes Agent, Microsoft Copilot Studio and Kakao PlayMCP. Each one is at mcpemails.com/docs with the steps for that client.',
+  },
+  {
+    date: '2026-12-09',
+    kind: 'fixed',
+    title: 'Mailboxes on servers without PLAIN sign-in now connect',
+    body:
+      'MCPEmails now signs in with the standard IMAP LOGIN command on mail servers that do not offer the PLAIN sign-in method, such as Coremail servers used by many universities in China. Before, connecting one of these mailboxes ended in a timeout even though the server was reachable.',
+  },
+  {
+    date: '2026-12-08',
+    kind: 'added',
+    title: 'Choose how MCPEmails connects to your mail server',
+    body:
+      "Each mailbox connected with a password now has a Connection route setting: send every connection through one fixed address your mail host can allow, or keep the mailbox on direct connections only. The new connection addresses page lists that address, and an error now says when your mail host refused the address we connected from.",
+  },
+  {
+    date: '2026-12-08',
+    kind: 'added',
+    title: 'See how MCPEmails handles your data on one page',
+    body:
+      'The new Trust center, linked in the footer, sums up how MCPEmails handles your mail and data: mail is read live and not stored, data stays in one region (Stockholm), credentials are encrypted, and personal mailboxes stay private from owners and admins. It also covers the audit log with CSV export, how access ends when someone leaves, the deletion schedule and the open source code, with links to the DPA, the subprocessor list, the Security page and vulnerability reporting.',
+  },
+  {
     date: '2026-12-08',
     kind: 'added',
     title: 'Choose how MCPEmails connects to your mail server',

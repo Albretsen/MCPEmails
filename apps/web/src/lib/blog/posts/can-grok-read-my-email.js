@@ -73,7 +73,7 @@ xAI's page describes signing in with a Microsoft work or school account, and say
 
 ## How MCPEmails fills the gap
 
-MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and Grok reaches all of them through one custom connector: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail, Zoho and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
+MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and Grok reaches all of them through one custom connector: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (or Sign in with Fastmail), Zoho and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
 
 ### Add it to Grok
 

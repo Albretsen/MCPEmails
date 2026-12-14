@@ -9,9 +9,9 @@ Dette er ruten for alle leverandører som ikke er Gmail eller Microsoft. iCloud,
 
 ## Hvorfor disse leverandørene bruker app-passord, ikke OAuth
 
-Outlook tilbyr et moderne OAuth-API, så MCPEmails kobler det til med Logg inn med Microsoft i stedet for et passord. (En jobb- eller skolekonto i Microsoft 365 kan trenge at en IT-ansvarlig først godkjenner appen én gang; [guiden for Outlook og Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp) forklarer det.) Gmail fungerer som leverandørene her: det kobles til med et Google-apppassord over IMAP, og Google lar deg bare lage et når totrinnsbekreftelse er slått på. iCloud og Fastmail tilbyr ikke den veien til tredjeparts e-postverktøy. I stedet gir de deg et **app-spesifikt passord**: et langt, tilfeldig generert passord som er begrenset til én enkelt applikasjon, atskilt fra det egentlige kontopassordet ditt og som kan tilbakekalles for seg.
+Outlook tilbyr et moderne OAuth-API, så MCPEmails kobler det til med Logg inn med Microsoft i stedet for et passord. (En jobb- eller skolekonto i Microsoft 365 kan trenge at en IT-ansvarlig først godkjenner appen én gang; [guiden for Outlook og Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp) forklarer det.) Gmail fungerer som leverandørene her: det kobles til med et Google-apppassord over IMAP, og Google lar deg bare lage et når totrinnsbekreftelse er slått på. iCloud tilbyr ikke den veien til tredjeparts e-postverktøy, og Fastmail tilbyr den ved siden av et passord. For passordveien gir de deg et **app-spesifikt passord**: et langt, tilfeldig generert passord som er begrenset til én enkelt applikasjon, atskilt fra det egentlige kontopassordet ditt og som kan tilbakekalles for seg.
 
-Én korrigering som er verdt å gjøre, fordi eldre omtaler tar feil her: **Fastmail bruker kun app-passord.** Fastmail støttet tidligere en OAuth-flyt for enkelte integrasjoner, men for å koble til MCPEmails i dag genererer du et app-passord i Fastmails innstillinger. Akkurat som iCloud. Hvis en guide ber deg "logge inn med Fastmail" via OAuth, er den utdatert.
+Fastmail lar deg velge: **Logg inn med Fastmail**, der du godkjenner tilgangen på Fastmails egen side og ikke har noe passord å kopiere, eller et app-passord generert i Fastmails innstillinger, akkurat som iCloud. Begge går over den samme IMAP/SMTP-transporten.
 
 App-passordet blir den ene legitimasjonen MCPEmails lagrer for den innboksen, [kryptert med AES-256-GCM i hvile](/blog/why-email-never-stored-matters) og dekryptert på serverne våre bare når en forespørsel trenger det. Det sendes aldri til Claude. Selve e-posten din blir aldri lagret: hvert verktøykall henter den live fra leverandøren og forkaster den.
 
@@ -25,6 +25,8 @@ App-passordet blir den ene legitimasjonen MCPEmails lagrer for den innboksen, [k
 Du må ha tofaktorautentisering slått på for Apple-kontoen din; app-spesifikke passord er ikke tilgjengelige uten det. IMAP-verten for iCloud er \`imap.mail.me.com\` og SMTP er \`smtp.mail.me.com\`, men MCPEmails fyller dem inn for deg når du velger iCloud som leverandør, så du trenger vanligvis ikke å røre dem. [Innstillingssiden for iCloud Mail](/connect/icloud) viser de samme verdiene.
 
 ## Generer et app-passord for Fastmail
+
+Hopp over denne delen hvis du bruker Logg inn med Fastmail.
 
 1. Logg inn på Fastmail og åpne **Settings → Privacy & Security → Connected apps & API tokens** (eldre kontoer kaller det **App Passwords**).
 2. Klikk på **New app password**.

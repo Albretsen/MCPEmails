@@ -279,6 +279,8 @@ function harness(
     approverAdmin?: boolean;
     /** Stand in the rule forward's ledger claim and lookup. */
     prepareRuleForward?: (id: string, stored: Row) => Promise<unknown>;
+    /** The tick budget (dispatch-budget.ts). Left out, the production limits. */
+    tickLimits?: { handoffs: number; rows: number; wallMs: number };
   } = {},
 ) {
   const rec = recordingClient(tables);
@@ -298,6 +300,7 @@ function harness(
       return Promise.resolve({ message_id: "<m@x>", sent_at: new Date().toISOString() });
     },
     ...(behaviour.prepareRuleForward ? { prepareRuleForward: behaviour.prepareRuleForward } : {}),
+    ...(behaviour.tickLimits ? { tickLimits: behaviour.tickLimits } : {}),
     ...(behaviour.brake
       ? {
         outboundBrake(_ws: string, _inbox: Row, _params: Row, _approved: boolean, alreadyCounted: boolean) {
@@ -784,7 +787,10 @@ Deno.test("visibility: the dispatcher selects created_by off scheduled_sends", a
     inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)],
   }, { reach: () => true });
   await h.run();
-  const q = h.queries.find((x) => x.table === "scheduled_sends" && x.op === "select");
+  // The pending-row fetch, not the stale-'sending' reclaim read before it.
+  const q = h.queries.find((x) =>
+    x.table === "scheduled_sends" && x.op === "select" && x.eq.some(([c, v]) => c === "status" && v === "pending")
+  );
   assert(q, "scheduled_sends select missing");
   assertStringIncludes(String(q.projection), "created_by");
 });
@@ -1264,4 +1270,140 @@ Deno.test("an AI's forward is not a rule forward: no marker, no second count", a
   assertEquals(h.seen.reserved, 0);
   assertEquals(h.seen.keys[0].ruleForwardDispatch, false);
   assertEquals(h.seen.settled.length, 0);
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// The tick budget and the interrupted-row reclaim (dispatch-budget.ts)
+// ═══════════════════════════════════════════════════════════════════════════
+
+Deno.test("the tick stops handing rows to the provider at its budget and leaves the rest untouched for the next tick", async () => {
+  const ids = [1, 2, 3, 4, 5].map((n) => `77777777-7777-4777-8777-00000000000${n}`);
+  const rows: Row[] = [];
+  for (const [i, id] of ids.entries()) {
+    rows.push(await encryptedSend(id, { send_at: new Date(Date.now() - 60_000 + i).toISOString(), updated_at: "2026-12-01T00:00:00.000Z" }));
+  }
+  const tables = { inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)], scheduled_sends: rows };
+  const h = harness(tables, { tickLimits: { handoffs: 2, rows: 25, wallMs: 60_000 } });
+
+  const first = await h.run();
+  assertEquals(first.dispatched, 2);
+  assertEquals(first.left, 3);
+  assertEquals(first.budget_stop, "handoffs");
+  assertEquals(h.calls.sent.length, 2);
+  // The rows the budget did not reach were never claimed: still pending,
+  // untouched (no status flip, no marker, no detail).
+  for (const id of ids.slice(2)) {
+    const r = sendRow(tables, id);
+    assertEquals(r.status, "pending");
+    assertEquals(r.updated_at, "2026-12-01T00:00:00.000Z");
+    assertEquals(r.handed_off_at ?? null, null);
+    assertEquals(r.error_detail, null);
+  }
+  // The sent rows carry the hand-off marker.
+  for (const id of ids.slice(0, 2)) {
+    assertEquals(sendRow(tables, id).status, "sent");
+    assert(typeof sendRow(tables, id).handed_off_at === "string");
+  }
+
+  // The next ticks take the rest, each exactly once.
+  await h.run();
+  await h.run();
+  assertEquals(h.calls.sent.length, 5);
+  for (const id of ids) assertEquals(sendRow(tables, id).status, "sent");
+});
+
+Deno.test("the tick also stops starting rows at its row budget", async () => {
+  const ids = [1, 2, 3].map((n) => `77777777-7777-4777-8777-00000000001${n}`);
+  const rows: Row[] = [];
+  for (const id of ids) rows.push(await encryptedSend(id));
+  const tables = { inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)], scheduled_sends: rows };
+  const h = harness(tables, { tickLimits: { handoffs: 99, rows: 1, wallMs: 60_000 } });
+  const res = await h.run();
+  assertEquals(res.dispatched, 1);
+  assertEquals(res.left, 2);
+  assertEquals(res.budget_stop, "rows");
+});
+
+Deno.test("a row a dead tick left in 'sending' before the hand-off is sent again, once", async () => {
+  const id = "77777777-7777-4777-8777-000000000021";
+  const tables = {
+    inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)],
+    scheduled_sends: [await encryptedSend(id, {
+      status: "sending",
+      send_at: new Date(Date.now() - 60 * 60_000).toISOString(),
+      updated_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+      handed_off_at: null,
+    })],
+  };
+  const h = harness(tables);
+  const res = await h.run();
+  assertEquals(res.dispatched, 1);
+  assertEquals(h.calls.sent.length, 1);
+  assertEquals(sendRow(tables, id).status, "sent");
+  await h.run();
+  assertEquals(h.calls.sent.length, 1);
+});
+
+Deno.test("a row a dead tick left in 'sending' after the hand-off is failed, never sent again", async () => {
+  const id = "77777777-7777-4777-8777-000000000022";
+  const tables = {
+    inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)],
+    scheduled_sends: [await encryptedSend(id, {
+      status: "sending",
+      updated_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+      handed_off_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+    })],
+  };
+  const h = harness(tables);
+  await h.run();
+  assertEquals(h.calls.sent.length, 0);
+  assertEquals(sendRow(tables, id).status, "error");
+  assertStringIncludes(String(sendRow(tables, id).error_detail), "dispatch interrupted; marked failed to avoid double-send");
+});
+
+Deno.test("an interrupted row is not retried forever: past the requeue window it fails, saying nothing was sent", async () => {
+  const id = "77777777-7777-4777-8777-000000000023";
+  const tables = {
+    inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)],
+    scheduled_sends: [await encryptedSend(id, {
+      status: "sending",
+      send_at: new Date(Date.now() - 7 * 60 * 60_000).toISOString(),
+      updated_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+      handed_off_at: null,
+    })],
+  };
+  const h = harness(tables);
+  await h.run();
+  assertEquals(h.calls.sent.length, 0);
+  assertEquals(sendRow(tables, id).status, "error");
+  assertStringIncludes(String(sendRow(tables, id).error_detail), "nothing was sent");
+});
+
+Deno.test("a 'sending' row that is not yet stale is left alone", async () => {
+  const id = "77777777-7777-4777-8777-000000000024";
+  const tables = {
+    inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)],
+    scheduled_sends: [await encryptedSend(id, {
+      status: "sending",
+      updated_at: new Date(Date.now() - 60_000).toISOString(),
+      handed_off_at: null,
+    })],
+  };
+  const h = harness(tables);
+  await h.run();
+  assertEquals(h.calls.sent.length, 0);
+  assertEquals(sendRow(tables, id).status, "sending");
+});
+
+Deno.test("a provable non-send that defers the row clears its hand-off marker", async () => {
+  const id = "77777777-7777-4777-8777-000000000025";
+  const tables = {
+    inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)],
+    scheduled_sends: [await encryptedSend(id)],
+  };
+  const h = harness(tables, { send: () => { throw new SmtpNotSentError("421 try later", true); } });
+  const res = await h.run();
+  assertEquals(res.deferred, 1);
+  assertEquals(sendRow(tables, id).status, "pending");
+  assertEquals(sendRow(tables, id).handed_off_at, null);
 });

@@ -96,7 +96,7 @@
   "providers": {
     "eyebrow": "Qualsiasi hosting",
     "title": "Collega ogni casella dell'azienda, chiunque la ospiti",
-    "sub": "Gran parte della posta aziendale sta presso il fornitore di hosting web o il registrar del dominio, e va benissimo così. Qualsiasi casella che supporta IMAP e SMTP sulle porte standard si collega con indirizzo, host e password. IONOS, Hostinger, OVH, Namecheap e altri host diffusi vengono riconosciuti dall'indirizzo, e le impostazioni si compilano da sole. Gmail e Google Workspace si collegano con una password per le app di Google. Microsoft 365 e Outlook si collegano accedendo con Microsoft; con un account Microsoft 365 aziendale, il tuo amministratore IT potrebbe dover approvare MCPEmails una volta per tutta l'organizzazione. iCloud, Fastmail, Yahoo, Zoho e Yandex si collegano con una password per le app.",
+    "sub": "Gran parte della posta aziendale sta presso il fornitore di hosting web o il registrar del dominio, e va benissimo così. Qualsiasi casella che supporta IMAP e SMTP sulle porte standard si collega con indirizzo, host e password. IONOS, Hostinger, OVH, Namecheap e altri host diffusi vengono riconosciuti dall'indirizzo, e le impostazioni si compilano da sole. Gmail e Google Workspace si collegano con una password per le app di Google. Microsoft 365 e Outlook si collegano accedendo con Microsoft; con un account Microsoft 365 aziendale, il tuo amministratore IT potrebbe dover approvare MCPEmails una volta per tutta l'organizzazione. iCloud, Fastmail (o accedendo con Fastmail), Yahoo, Zoho e Yandex si collegano con una password per le app.",
     "ctaImap": "Collega qualsiasi casella IMAP",
     "ctaGmail": "Collega Gmail o Google Workspace",
     "ctaMicrosoft": "Collega Microsoft 365",

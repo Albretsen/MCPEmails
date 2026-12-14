@@ -72,7 +72,7 @@
     "sub": "Son capacidades conscientes del proveedor dentro de la misma interfaz MCP compacta y basada en acciones, no un catálogo de herramientas aparte para cada caso límite.",
     "approval": {
       "heading": "Aprobación de envío aplicada en el servidor",
-      "body": "Activa la aprobación por bandeja en el panel para retener envíos, respuestas, reenvíos, envíos de borradores y envíos programados. El agente recibe un resultado pendiente y un miembro del espacio de trabajo lo aprueba o lo rechaza en el panel antes de que se envíe nada."
+      "body": "Activa la aprobación para envíos, respuestas, reenvíos, borradores listos para enviar y envíos programados. Solo el titular de un buzón privado puede aprobar sus envíos. En buzones de empresa decide un propietario o administrador del espacio de trabajo. Si la hora prevista ya pasó, al aprobar el mensaje se pone en cola para su envío inmediato."
     },
     "portable": {
       "heading": "Perfiles de compatibilidad por proveedor",
@@ -657,7 +657,7 @@
       "supported": "Compatible",
       "notSupported": "No compatible",
       "planned": "Planificado (aún no lanzado)",
-      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex e IMAP genérico</b> funcionan todos a través del mismo transporte IMAP/SMTP (Gmail, Fastmail e iCloud usan una contraseña específica de aplicación) y comparten un conjunto de funciones idéntico, incluida la sintaxis de búsqueda IMAP. Las columnas se muestran por separado para mayor claridad. <b>Gmail (API)</b> es la única columna de Gmail que no es IMAP: el mismo buzón, alcanzado mediante el inicio de sesión con Google y la API de Gmail. <b>Outlook</b> tampoco es IMAP: se conecta iniciando sesión con Microsoft y funciona a través de Microsoft Graph."
+      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex e IMAP genérico</b> funcionan todos a través del mismo transporte IMAP/SMTP (Gmail e iCloud usan una contraseña específica de aplicación; Fastmail, esa misma o el inicio de sesión con Fastmail) y comparten un conjunto de funciones idéntico, incluida la sintaxis de búsqueda IMAP. Las columnas se muestran por separado para mayor claridad. <b>Gmail (API)</b> es la única columna de Gmail que no es IMAP: el mismo buzón, alcanzado mediante el inicio de sesión con Google y la API de Gmail. <b>Outlook</b> tampoco es IMAP: se conecta iniciando sesión con Microsoft y funciona a través de Microsoft Graph."
     },
     "profiles": {
       "title": "Perfiles de compatibilidad",
@@ -703,6 +703,7 @@
         "googleOauth": "OAuth de Google",
         "microsoftOauth": "OAuth de Microsoft",
         "appPassword": "Contraseña de aplicación",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth o contraseña de aplicación",
         "mailboxPassword": "Contraseña del buzón"
       },
       "api": "API del proveedor, sin IMAP",
@@ -711,7 +712,7 @@
       "breaks": {
         "gmailImap": "La opción de contraseña de aplicación no existe en la cuenta de Google hasta que la verificación en dos pasos está activada, y vuelve a desaparecer para todos los de un Workspace cuyo administrador desactiva las contraseñas de aplicación en el dominio. Google muestra la contraseña en cuatro bloques; los espacios son solo visuales y se eliminan antes de enviar el acceso.",
         "gmail": "Nada en la capa de transporte: esta fila habla con gmail.googleapis.com y no con IMAP. Lo que falla es el consentimiento. La aplicación no está verificada por Google, así que la pantalla de acceso lleva un aviso que hay que saltarse, y Google permite que una aplicación sin verificar reciba el consentimiento de 100 cuentas como máximo en toda su vida, un contador que no se puede reiniciar. Ese techo es la razón de que la contraseña de aplicación de arriba sea la vía por defecto. Los límites posteriores son semánticos: etiquetas en lugar de carpetas, sin copia nativa y sin borrado permanente.",
-        "fastmail": "La contraseña normal de la cuenta se rechaza sin más. Fastmail genera una contraseña de aplicación de 16 caracteres, y enviar la de acceso en su lugar es la causa individual más común de una conexión fallida.",
+        "fastmail": "La contraseña normal de la cuenta se rechaza sin más. Fastmail genera una contraseña de aplicación de 16 caracteres, y enviar la de acceso en su lugar es la causa individual más común de una conexión fallida. Iniciar sesión con Fastmail evita la contraseña por completo.",
         "icloud": "La verificación en dos pasos debe estar activada antes de que Apple genere una contraseña de aplicación. Apple la muestra en cuatro bloques separados por guiones; los guiones son solo presentación y se eliminan antes de enviar el acceso.",
         "yahoo": "Yahoo acepta como máximo 5 conexiones simultáneas. Su texto de rechazo, “Incorrect username or password”, nombra las dos mitades a propósito y no dice cuál de ellas estaba mal.",
         "zoho": "El acceso IMAP viene desactivado y hay que habilitarlo primero. Zoho además opera seis centros de datos regionales, y los buzones de pago con dominio propio viven en imappro/smtppro en lugar de imap/smtp, así que el servidor correcto depende de la región y del tipo de cuenta.",

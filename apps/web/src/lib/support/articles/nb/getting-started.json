@@ -50,7 +50,7 @@
       "keywords": "koble til innboks postkasse leverandør velg alternativ app-passord app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail hvilken metode grense",
       "steps": [
         "Outlook.com eller Microsoft 365: velg Outlook og logg inn med Microsoft.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex eller Fastmail: velg kortet og lim inn et app-passord.",
+        "Gmail, iCloud, Yahoo, Zoho, Yandex eller Fastmail: velg kortet og lim inn et app-passord. På Fastmail-kortet kan du også velge Logg inn med Fastmail.",
         "Alle andre postkasser eller ditt eget domene: velg IMAP / SMTP."
       ],
       "body": [

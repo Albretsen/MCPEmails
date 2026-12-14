@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Try it with one inbox",
+    "personal": "For personal use",
+    "solo": "For solo business owners",
+    "pro": "For teams",
+    "compare": "Compare all features"
+  },
   "meta": {
     "title": "AI Email MCP Server Pricing: Free, Personal, Pro, Business",
     "description": "Free connects one inbox. Personal connects three for $9 a month. Pro connects up to 10 for $19. Business includes 10 mailboxes and any number of people for $39."
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "Pricing",
     "titleLine1": "One inbox, free.",
-    "titleLine2": "Three inboxes, $9.",
-    "titleLine2Yearly": "Three inboxes, $86.40 a year.",
+    "titleLine2": "Unlimited email actions, $9.",
+    "titleLine2Yearly": "Unlimited email actions, $86.40 a year.",
     "lead": "Connect a mailbox once and your agent can read, search, organise, draft, schedule and send. Free covers one inbox. Personal covers three for $9 a month. Pro covers up to 10 for one person running a business, on one login. Business includes 10 mailboxes, charges $3 a month for each one after that, and lets everyone on your team sign in at no extra cost."
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Three mailboxes for one person or one small business: work, personal, or your first company addresses.",
+      "desc": "Go beyond 150 email actions a month with up to three inboxes for yourself or your small business.",
       "cta": "Get Personal",
       "ctaGrandfathered": "You already have unlimited inboxes",
       "features": [
-        "Everything in Free",
+        "Unlimited email actions (fair use applies)",
         "3 connected inboxes",
-        "Unlimited email actions",
+        "Everything in Free",
         "2x higher burst rate limit",
         "Priority email support"
       ]
@@ -88,7 +95,8 @@
   },
   "enterprise": {
     "title": "Enterprise: talk to us",
-    "body": "A <dpa>DPA</dpa>, invoice billing, and help getting Microsoft 365 approved by your IT admin. Write to <contact>hello@mcpemails.com</contact>."
+    "body": "A <dpa>DPA</dpa>, invoice billing, and help getting Microsoft 365 approved by your IT admin. Write to <contact>hello@mcpemails.com</contact>.",
+    "trust": "Running a security review? Start with the <trust>trust center</trust>."
   },
   "comparison": {
     "eyebrow": "Full comparison",
@@ -125,7 +133,7 @@
         "rows": {
           "gmail": "Gmail (Google app password)",
           "outlook": "Outlook / Microsoft 365 (Sign in with Microsoft)",
-          "fastmail": "Fastmail (app password)",
+          "fastmail": "Fastmail (sign-in or app password)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (app password)",
           "imap": "Any IMAP / SMTP mailbox"
         }
@@ -236,7 +244,7 @@
       },
       {
         "q": "What email providers are supported?",
-        "a": "Gmail and Google Workspace connect with a Google app password over IMAP. Outlook and Microsoft 365 connect by signing in with Microsoft (OAuth): personal accounts connect directly, and a work or school account may need its IT admin to approve the app once. Fastmail connects with an app password. iCloud, Yahoo, Zoho, and Yandex connect with an app-specific password, and any other mailbox works through the generic IMAP / SMTP connector."
+        "a": "Gmail and Google Workspace connect with a Google app password over IMAP. Outlook and Microsoft 365 connect by signing in with Microsoft (OAuth): personal accounts connect directly, and a work or school account may need its IT admin to approve the app once. Fastmail connects with Sign in with Fastmail or an app password. iCloud, Yahoo, Zoho, and Yandex connect with an app-specific password, and any other mailbox works through the generic IMAP / SMTP connector."
       },
       {
         "q": "Is there a refund policy?",
@@ -244,7 +252,7 @@
       },
       {
         "q": "Can I self-host it instead of paying?",
-        "a": "Yes. MCPEmails is open source under AGPL-3.0 and free to self-host. A docker-compose stack runs the same MCP server, with your mailbox credentials encrypted under a key only you hold. Self-host covers IMAP and SMTP mailboxes. Gmail and Outlook sign-in (OAuth) and the dashboard stay on the hosted service, where they work on every plan, Free included; members and roles are on Business, and priority email support is on every paid plan."
+        "a": "Yes. MCPEmails is open source under AGPL-3.0 and free to self-host. A docker-compose stack runs the same MCP server, with your mailbox credentials encrypted under a key only you hold. Self-host covers IMAP and SMTP mailboxes. Every hosted plan includes the dashboard, Gmail via app password and Outlook via Microsoft sign-in. New Gmail connections can use Google sign-in on Pro and Business when available."
       }
     ]
   },
