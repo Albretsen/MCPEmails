@@ -1,0 +1,37 @@
+export const copy = {
+  brand: "MCPEmails",
+  nav: [["Docs", "/docs"], ["Security", "/security"], ["Pricing", "/pricing"]],
+  login: "Log in",
+  start: "Get started",
+  eyebrow: "Hosted MCP server",
+  title: ["Email tools for", "coding agents"],
+  lead: "Let your agent search your inbox, read attachments and draft replies without leaving your coding session.",
+  connect: "Connect a mailbox",
+  docs: "Read the docs",
+  note: "Free for one inbox. No credit card required.",
+  clients: ["Claude Code", "Codex", "Cursor", "ChatGPT"],
+  all: "All clients",
+  board: ["MCP", "01", "MAIL", "RX", "TX"],
+  demo: "Interactive example",
+  demoTitle: "From bug report to reply.",
+  demoLead: "Pick a task to see how your agent can work with email. Copy a prompt to try it in your own session.",
+  examples: [
+    {label: "Search inboxes", prompt: "Find the latest emails about the CSV export bug across my inboxes.", log: "Searching connected inboxes", result: "I found two related messages. The most recent one includes a reproduction guide.", items: [["Gmail", "Export fails with accented names"], ["Outlook", "CSV export issue on Windows"]]},
+    {label: "Read a PDF", prompt: "Read the PDF in the latest CSV export report and pull out the steps to reproduce.", log: "Reading reproduction-guide.pdf", result: "The export fails when a contact name contains an accented character.", items: [["01", "Add a contact named Renée."], ["02", "Export the contact list as CSV."], ["03", "Open the file in Excel on Windows."]]},
+    {label: "Draft a reply", prompt: "Draft a reply confirming we reproduced the CSV export bug. Leave it in my drafts.", log: "Saving draft to Gmail", result: "Thanks for the steps. We reproduced the issue with accented names in Excel on Windows. I’ll follow up when we have a fix ready to test.", items: [["Draft", "Re: Export fails with accented names"]]}
+  ],
+  copy: "Copy prompt", copied: "Copied", failed: "Select the prompt to copy manually",
+  safety: "Access controls",
+  safeTitle: "Set the limits.",
+  safe: "Start with read-only access or let your agent save drafts. You can require approval before sending. MCPEmails fetches mail on demand.",
+  access: "Explore read-only access",
+  setup: "Quick start",
+  setupTitle: "Bring your own inbox.",
+  steps: [
+    ["Connect your mailbox", "Use Gmail, Outlook, Fastmail, iCloud, Yahoo, Zoho or another IMAP account."],
+    ["Link your AI client", "Follow the setup guide for your client, then ask your agent to find a recent message."]
+  ],
+  plans: "Your first three days are unmetered. Then get 150 email actions per month free. Personal supports up to three inboxes, Pro up to ten and Business adds shared team inboxes.",
+  pricing: "Compare plans",
+  footer: [["Client guides", "/docs/clients"], ["Pricing", "/pricing"], ["Trust", "/trust"], ["Privacy", "/privacy"]],
+} as const

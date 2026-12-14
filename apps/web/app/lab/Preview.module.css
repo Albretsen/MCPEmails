@@ -1,0 +1,37 @@
+.picker, .picker div {
+  color-scheme: dark;
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: 12px;
+  background: #13182a;
+  color: white;
+  font: 500 13px/1 Geist,sans-serif;
+  border: 1px solid #ffffff36;
+  box-shadow: 0 5px 20px #08112926;
+  border-radius: 24px;
+  display:flex;
+  z-index:2147483646;
+  text-transform:capitalize;
+}
+.picker a,.picker summary {
+  display:grid;
+  place-items:center;
+  color:inherit;
+  text-decoration:none;
+  height:40px;
+  min-width:40px;
+  border-radius:20px;
+  cursor:pointer;
+  list-style:none;
+}
+.picker summary { padding:0 9px; }
+.picker summary::-webkit-details-marker { display:none }
+.picker > a { font-size:24px; padding-bottom:3px; }
+.picker div {position:absolute; inset:auto 0 48px; flex-direction:column; padding:6px; border-radius:16px}
+.picker div a {justify-content:start; padding-left:14px; border-radius:10px}
+.picker [aria-current],.picker a:hover,.picker summary:hover {background:#364466}
+@media (max-width:640px) {
+  .picker > a {display:none}
+  .picker summary {padding:0 13px}
+  .picker div {left:auto;min-width:146px}
+}

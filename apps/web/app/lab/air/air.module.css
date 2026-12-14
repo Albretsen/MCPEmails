@@ -1,0 +1,80 @@
+.air {background:white;color:#0b2445;color-scheme:light;font:400 16px/1.5 Geist,sans-serif;letter-spacing:-.018em}
+.air :is(h1,h2,p){margin:0;color:inherit}
+.air a {text-decoration:none;color:inherit}
+.air button {font:inherit;letter-spacing:inherit;cursor:pointer;border:0;color:inherit;background:none}
+.air a:hover {text-decoration:underline}
+.air :focus-visible {outline:3px solid #1460dc;outline-offset:3px}
+.scene {isolation:isolate;overflow:clip;position:relative;text-align:center;padding:0 20px}
+.sky {position:absolute;inset:0;width:105%;left:-5%;height:100%;z-index:-2;object-fit:fill;mask-image:linear-gradient(black 68%,transparent 99%)}
+.scene:before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#ffffff69,transparent 65%)}
+.bar,.bar div,.bar nav,.brand,.cta,.tabs,.apps {display:flex;align-items:center}
+.bar {height:88px;margin:auto;justify-content:space-between;width:min(1160px,100%);font-size:15px;font-weight:500}
+.bar nav {gap:36px}
+.bar div {gap:24px}
+.brand {font-weight:700;letter-spacing:-.055em;font-size:22px;gap:6px}
+.bar .start {background:#102744;color:white;border-radius:30px;padding:11px 21px}
+.hero {padding:clamp(48px,5vw,92px) 0 49px}
+.hero h1 {font:600 clamp(72px,7.1vw,118px)/.98 Geist,sans-serif;letter-spacing:-.072em}
+.hero em,.setup h2 {font:italic 400 1.11em/.98 'Instrument Serif',Georgia,serif;letter-spacing:-.035em}
+.hero p,.setup>p {margin:25px auto 28px;font-size:clamp(17px,1.4vw,21px);line-height:1.48;text-wrap:balance;max-width:32em}
+.air .cta {display:inline-flex;justify-content:center;gap:16px;font-size:17px;font-weight:550;background:linear-gradient(#315cf7,#2141dc);color:white;border:1px solid #2040c4;padding:15px 26px;border-radius:50px;box-shadow:inset 0 2px 1px #ffffff36,0 4px 8px #16379729,0 1px 1px #07174933}
+.air :is(.cta,.start):hover {background:#122fb4;text-decoration:none}
+.hero small,.response small {display:block;margin-top:13px;font-size:14px}
+.demo {width:min(636px,100%);margin:auto;background:#ffffffb0;border:1px solid white;padding:6px;border-radius:32px;box-shadow:0 22px 65px #17418421,0 2px 6px #22467512}
+.tabs {justify-content:center;gap:3px;padding:5px 0 10px}
+.tabs button {font-size:14px;font-weight:550;padding:10px 20px;border-radius:26px}
+.tabs button:hover,.tabs button[aria-pressed=true] {background:white;box-shadow:0 2px 5px #162d6217;color:#1d40cb}
+.chat {text-align:left;background:white;padding:26px 30px 32px;border-radius:26px;min-height:265px}
+.chat .prompt {margin-left:auto;width:fit-content;max-width:92%;padding:12px 18px;border-radius:22px 22px 5px;background:#ebf1ff}
+.response {display:flex;gap:12px;margin-top:22px}
+.response>div {flex:1}
+.response details {margin-top:14px;border:1px solid #dce3ef;border-radius:14px;padding:13px 16px;font-size:14px}
+.response small {margin-top:2px;color:#586680;font-size:13px}
+.air summary {display:flex;cursor:pointer;list-style:none;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
+.air summary::-webkit-details-marker {display:none}
+.air summary:after {content:'+';font:400 22px Geist}
+.air details[open] summary:after {content:'−'}
+.air details p {margin:14px 0 8px;color:#455670}
+.setup {text-align:center;max-width:790px;margin:auto;padding:115px 24px 78px}
+.setup h2 {font-size:clamp(48px,5vw,76px);font-style:normal}
+.setup>p {font-size:18px;color:#455670}
+.apps {justify-content:center;gap:12px;margin:34px auto;flex-wrap:wrap}
+.apps button {background:#f5f8fc;display:grid;justify-items:center;gap:12px;min-width:126px;padding:20px 8px;border-radius:18px;border:2px solid transparent;font-weight:500}
+.apps button:hover,.apps button[aria-pressed=true]{border-color:#2547e5;background:#eef2ff}
+.setup .more {display:block;margin:18px auto;width:fit-content;font-size:15px}
+.questions {text-align:left;margin-top:76px}
+.questions details {border-top:1px solid #dbe3ef;padding:22px 0}
+.questions summary {font-size:20px}
+.questions a,.setup .more {color:#1c42cb}
+.air footer {height:auto;border-top:1px solid #dbe3ef;padding:30px 20px 95px}
+@media(max-width:1100px){
+  .hero h1 {font-size:8vw}
+  .hero p {max-width:52vw}
+  .sky {height:85%;left:-7%;width:107%}
+}
+@media(max-width:780px){
+  .bar nav {display:none}
+  .bar {height:72px;font-size:14px}
+  .bar div {gap:14px}
+  .brand {font-size:19px;gap:3px}
+  .brand img {width:30px}
+  .bar .start {padding:9px 14px}
+  .hero {padding:90px 0 32px}
+  .hero h1 {font-size:min(13.4vw,75px)}
+  .hero p {max-width:460px;margin:20px auto 24px}
+  .scene {overflow:hidden;padding:0 14px;background:linear-gradient(#a3ddff 32%,white 78%)}
+  .sky {width:max(100%,600px);height:300px;left:-68px;mask-image:linear-gradient(black 43%,transparent 85%)}
+  .chat {padding:18px 14px;font-size:15px}
+  .tabs button {padding:10px 2vw;font-size:13px}
+  .setup {padding:60px 20px}
+  .apps {max-width:350px}
+  .questions summary {font-size:18px}
+  .air footer {flex-direction:column;gap:20px}
+  .demo {background:#edf5ff}
+}
+@media(max-width:380px){
+  .bar div {gap:8px}
+  .bar .start {padding:8px 10px}
+  .tabs button {padding:10px 6px}
+  .response {gap:5px}
+}

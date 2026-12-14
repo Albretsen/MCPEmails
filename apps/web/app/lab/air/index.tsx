@@ -1,0 +1,92 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+import { CLIENT_LOGOS } from '../../../components/dashboard/clientLogos';
+import { copy as c, examples } from './copy';
+import sky from './sky.webp';
+import s from './air.module.css';
+
+const clients = [
+  ['claude', 'Claude', '#cc5428'],
+  ['chatgpt', 'ChatGPT', '#14191d'],
+  ['cursor', 'Cursor', '#151b2a'],
+  ['vscode', 'VS Code', '#137ec5'],
+] as const;
+
+function Arrow() {
+  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h16m-7-7 7 7-7 7"/></svg>;
+}
+
+function Brand() {
+  return <a className={s.brand} href="#top"><Image src="/logo-mark.svg" width={36} height={36} alt=""/>MCPEmails</a>;
+}
+
+function Example() {
+  const [selected, select] = useState(0);
+  const example = examples[selected];
+  return <section className={s.demo} aria-label={c.demo}>
+    <div className={s.tabs}>
+      {examples.map(({label}, i) => <button key={label} aria-pressed={i === selected} onClick={() => select(i)}>{label}</button>)}
+    </div>
+    <div className={s.chat} aria-live="polite">
+      <p className={s.prompt}>{example.prompt}</p>
+      <div className={s.response}>
+        <Image src="/logo-mark.svg" width={30} height={30} alt=""/>
+        <div>
+          <p>{example.reply}</p>
+          <details key={selected}>
+            <summary><span>{example.subject}<small>{example.source}</small></span></summary>
+            <p>{example.detail}</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>;
+}
+
+export default function Air() {
+  const [app, setApp] = useState<number | null>(null);
+  const chosen = app === null ? null : clients[app];
+  return <div id="top" className={s.air}>
+    <div className={s.scene}>
+      <Image src={sky} alt="" className={s.sky} preload unoptimized />
+      <header className={s.bar}>
+        <Brand/>
+        <nav>
+          <a href="#setup">{c.setup}</a>
+          <a href="/pricing">{c.pricing}</a>
+          <a href="/docs">{c.docs}</a>
+        </nav>
+        <div><a href="/login">{c.login}</a><a className={s.start} href="/signup">{c.join}</a></div>
+      </header>
+      <div className={s.hero}>
+        <h1>{c.title}<br/><em>{c.emphasis}</em></h1>
+        <p>{c.body}</p>
+        <a className={s.cta} href="/signup">{c.start}<Arrow/></a>
+        <small>{c.free}</small>
+      </div>
+      <Example/>
+    </div>
+    <main id="setup" className={s.setup}>
+      <h2>{c.choose}</h2>
+      <p>{c.intro}</p>
+      <div role="group" aria-label={c.tools} className={s.apps}>
+        {clients.map(([id, name, color], i) => <button key={id} onClick={() => setApp(i)} aria-pressed={i === app}>
+          <svg width="28" height="28" fill={color} viewBox={CLIENT_LOGOS[id].viewBox} aria-hidden><path d={CLIENT_LOGOS[id].d}/></svg>{name}
+        </button>)}
+      </div>
+      <a className={s.cta} href={chosen ? '/signup?client=' + chosen[0] : '/signup'}>{chosen ? c.with + ' ' + chosen[1] : c.join}<Arrow/></a>
+      <a className={s.more} href="/docs/clients">{c.more}</a>
+      <div className={s.questions}>
+        {c.questions.map(([question, answer, label, url]) => <details key={url}>
+          <summary>{question}</summary>
+          <p>{answer}</p><a href={url}>{label} →</a>
+        </details>)}
+      </div>
+    </main>
+    <footer className={s.bar}>
+      <Brand/><div><a href="/pricing">{c.pricing}</a><a href="/security">{c.security}</a><a href="/privacy">{c.privacy}</a></div>
+    </footer>
+  </div>;
+}
