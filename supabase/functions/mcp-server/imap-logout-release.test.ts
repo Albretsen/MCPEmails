@@ -277,6 +277,7 @@ Deno.test("the read tools release their connection instead of awaiting LOGOUT", 
   assert(functionSource("imapListFolders").includes("if (client) await releaseImapClient(client);"));
   assert(functionSource("readImapMessage").includes("if (!sharedSession) await session.release();"));
   assert(functionSource("executeSearchEmails").includes("if (session) await session.release();"));
+  assert(functionSource("executeEmailThread").includes("await session?.release();"));
   assert(functionSource("executeReadEmails").includes("if (session) await session.release();"));
 });
 

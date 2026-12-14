@@ -134,7 +134,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | Tool | Actions | Scope(s) |
 | --- | --- | --- |
 | `inbox_list` | *(single action)* | `read:email` |
-| `email_read` | `list`, `read`, `read_batch`, `search`, `attachment`, `extract`, `original`, `invoice_status` | `read:email` (`search` also accepts `search:email`) |
+| `email_read` | `list`, `read`, `read_batch`, `thread`, `search`, `attachment`, `extract`, `original`, `invoice_status` | `read:email` (`search` also accepts `search:email`) |
 | `email_save_to_cloud` | *(single action)* | `manage:folders` |
 | `email_organize` | `move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive` | `manage:folders` |
 | `email_search_and_move` | *(single action)* | `manage:folders` |
@@ -164,6 +164,7 @@ A full-scope key sees **29** tools in `tools/list`: the 21 above plus eight app-
 
 Notes:
 - Tools accept either an explicit `inbox_id` (UUID) or an `inbox` email address; single‑inbox keys auto‑resolve the target.
+- To read a conversation, call `email_read` with `action: "thread"`, the same `inbox_id` and any `message_id` from a list or search. It returns the newest 20 messages in chronological order (set `limit` from 1 to 50). Set `body_max_chars` to 0 for headers only. Check `partial`, `partial_reason` and per-message errors before drawing conclusions. On standard IMAP, a changed subject or a message outside the searched folders can leave gaps even when the search finishes.
 - Batch actions cap at 50 (`email_read`'s `read_batch`) to 500 (move/delete/flag) messages per call.
 - For a targeted mutation, first use `email_read` with `action: "search"`, then pass the returned `message_id` or `message_ids` to `email_organize` or `email_delete`. Search fields are accepted only by `email_search_and_move` and `email_delete`'s `search_and_delete` action.
 - `contact_search` scans recent mail live, so there is no stored address book.
