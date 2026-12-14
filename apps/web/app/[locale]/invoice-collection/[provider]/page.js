@@ -3,14 +3,14 @@ import { setRequestLocale } from 'next-intl/server';
 import { requireLocale } from '@/i18n/require-locale';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
 import { pageTitle } from '@/lib/seo/title.mjs';
-import { GUIDES, PATH } from '@/lib/invoices/landing.mjs';
+import { PATH } from '@/lib/invoices/landing.mjs';
 import { copy } from '../content.mjs';
 import InvoiceCollection from '../InvoiceCollection';
 import { guideFor } from './guides.mjs';
 
-export function generateStaticParams({ params: { locale } }) {
-  return Object.hasOwn(GUIDES, locale) ? [{ provider: GUIDES[locale] }] : [];
-}
+// The marketing layout reads request headers and cookies for client preferences.
+// These two locale/provider pairs must not fall back to on-demand static generation.
+export const dynamic = 'force-dynamic';
 
 function getGuide(locale, provider) {
   const guide = guideFor(locale);
