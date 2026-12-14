@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -408,7 +409,8 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
     .select(ROW_COLUMNS)
     .single<InboxRow>();
   if (saveError || !saved) {
-    console.error('[inbox-connection] save failed:', saveError?.message);
+    if (isStaging()) console.error('[inbox-connection] save failed:');
+    else console.error('[inbox-connection] save failed:', saveError?.message);
     return fail('Failed to save the connection type.', 500, { error_code: 'save_failed' });
   }
 

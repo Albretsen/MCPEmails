@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -135,7 +136,8 @@ export async function PUT(request: NextRequest, { params }: Params): Promise<Nex
     if (known) {
       return NextResponse.json({ error: known.error, error_code: rpcError.message.trim() }, { status: known.status });
     }
-    console.error('[inbox-access] set_inbox_access failed:', rpcError.message);
+    if (isStaging()) console.error('[inbox-access] set_inbox_access failed:');
+    else console.error('[inbox-access] set_inbox_access failed:', rpcError.message);
     return NextResponse.json({ error: 'Could not change who can use this mailbox.' }, { status: 500 });
   }
 

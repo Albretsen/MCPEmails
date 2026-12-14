@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
 import { createClient } from '@/lib/supabase/server';
@@ -169,7 +170,8 @@ export async function DELETE(
     } catch (err) {
       // Local cleanup proceeds regardless; the provider token expires naturally
       // if revocation failed.
-      console.error(
+      if (isStaging()) console.error('[disconnect-inbox] operation failed');
+      else console.error(
         `[disconnect-inbox] Provider revocation failed for inbox ${inboxId}:`,
         (err as Error).message
       );
@@ -197,7 +199,8 @@ export async function DELETE(
     .eq('workspace_id', workspaceId);
 
   if (updateError) {
-    console.error('[disconnect-inbox] Failed to disconnect inbox:', updateError.message);
+    if (isStaging()) console.error('[disconnect-inbox] Failed to disconnect inbox:');
+    else console.error('[disconnect-inbox] Failed to disconnect inbox:', updateError.message);
     return NextResponse.json({ error: 'Failed to disconnect inbox.' }, { status: 500 });
   }
 
@@ -222,7 +225,8 @@ export async function DELETE(
   });
 
   if (auditError) {
-    console.error('[disconnect-inbox] Failed to write audit log:', auditError.message);
+    if (isStaging()) console.error('[disconnect-inbox] Failed to write audit log:');
+    else console.error('[disconnect-inbox] Failed to write audit log:', auditError.message);
   }
 
   return NextResponse.json({ success: true });
@@ -589,7 +593,8 @@ export async function PATCH(
   );
 
   if (updateError || !saved) {
-    console.error('[update-inbox-signature] Failed to save signature:', updateError?.message);
+    if (isStaging()) console.error('[update-inbox-signature] Failed to save signature:');
+    else console.error('[update-inbox-signature] Failed to save signature:', updateError?.message);
     return NextResponse.json({ error: 'Failed to save signature.' }, { status: 500 });
   }
 
@@ -606,7 +611,8 @@ export async function PATCH(
       .eq('workspace_id', workspaceId)
       .is('deleted_at', null);
     if (staleError) {
-      console.warn('[update-inbox] card listing invalidation failed:', staleError.message);
+      if (isStaging()) console.warn('[update-inbox] card listing invalidation failed:');
+      else console.warn('[update-inbox] card listing invalidation failed:', staleError.message);
     }
   }
 

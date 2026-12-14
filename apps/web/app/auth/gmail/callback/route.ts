@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -177,7 +178,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     tokens = await exchangeGmailCode(code, expectedRedirectUri);
   } catch (err) {
-    console.error('[gmail/callback] token exchange failed:', err);
+    if (isStaging()) console.error('[gmail/callback] token exchange failed:');
+    else console.error('[gmail/callback] token exchange failed:', err);
     // Recorded so the activation-funnel drop-off at this step is measurable
     // (this table previously had zero writes anywhere in the codebase).
     await captureError(err, {
@@ -284,7 +286,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   );
 
   if (upsertError) {
-    console.error('[gmail/callback] inbox upsert failed:', upsertError);
+    if (isStaging()) console.error('[gmail/callback] inbox upsert failed:');
+    else console.error('[gmail/callback] inbox upsert failed:', upsertError);
     await captureError(new Error(upsertError.message), {
       severity: 'high',
       route: 'auth/gmail/callback',

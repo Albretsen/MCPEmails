@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -105,7 +106,8 @@ export async function GET(_request: NextRequest, { params }: Params): Promise<Ne
   try {
     return NextResponse.json({ aliases: await listAliases(deps(auth.inbox.workspace_id), auth.inbox) });
   } catch (err) {
-    console.error('[send-as] list failed:', (err as Error).message);
+    if (isStaging()) console.error('[send-as] list failed:');
+    else console.error('[send-as] list failed:', (err as Error).message);
     return NextResponse.json({ error: 'Failed to load Send As addresses.' }, { status: 500 });
   }
 }
@@ -145,7 +147,8 @@ export async function POST(request: NextRequest, { params }: Params): Promise<Ne
     if (action === 'resend') return respond(await resendCode(d, auth.inbox, body.alias_id as string), 'alias');
     return respond(await verifyAlias(d, auth.inbox, body.alias_id as string, body.code), 'alias');
   } catch (err) {
-    console.error(`[send-as] ${action} failed:`, (err as Error).message);
+    if (isStaging()) console.error('[send-as] operation failed');
+    else console.error(`[send-as] ${action} failed:`, (err as Error).message);
     return NextResponse.json({ error: 'Failed to update Send As addresses.' }, { status: 500 });
   }
 }
@@ -162,7 +165,8 @@ export async function DELETE(request: NextRequest, { params }: Params): Promise<
     const result = await removeAlias(deps(auth.inbox.workspace_id), auth.inbox, aliasId);
     return result.ok ? NextResponse.json({ success: true }) : respond(result, 'alias');
   } catch (err) {
-    console.error('[send-as] delete failed:', (err as Error).message);
+    if (isStaging()) console.error('[send-as] delete failed:');
+    else console.error('[send-as] delete failed:', (err as Error).message);
     return NextResponse.json({ error: 'Failed to remove the Send As address.' }, { status: 500 });
   }
 }

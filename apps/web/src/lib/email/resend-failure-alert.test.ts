@@ -137,3 +137,23 @@ test('every lifecycle send sets a reply-to next to its From', () => {
   for (const dir of ['app', 'src', 'scripts']) walk(path.join(root, dir));
   assert.deepEqual(offenders, [], 'add replyTo: lifecycleReplyTo() so replies never go to a sending-only domain');
 });
+
+test('staging strips recipient domains and provider text before reporting and returning failures', async t => {
+  const previous = process.env;
+  process.env = { ...previous, APP_ENV: 'staging', EMAIL_RECIPIENT_ALLOWLIST: '@allowed.test' };
+  t.after(() => { process.env = previous; });
+  const logs: unknown[] = [];
+  for (const method of ['warn', 'error'] as const) t.mock.method(console, method, (...args: unknown[]) => logs.push(args));
+  const { captureError } = await import('../errors/capture.ts');
+  await captureError(new Error('private provider details'), { userId: 'private' });
+  const { reports, report } = collector();
+  const client = createResend('fake', process.env, report);
+  nextAnswer = async () => ({ data: null, error: { message: 'private refusal', name: 'private', statusCode: 422 } });
+  const result = await client.emails.send({
+    from: 'sender@private.test', to: ['a@private.test', 'user@allowed.test'], subject: 'private', text: 'private',
+  });
+  assert.equal(result.error?.statusCode, 422);
+  assert.equal(reports.length, 1);
+  assert.ok(logs.length >= 2);
+  assert.doesNotMatch(JSON.stringify([logs, reports, result]), /private|allowed/);
+});

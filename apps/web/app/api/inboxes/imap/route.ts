@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -705,7 +706,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (upsertError) {
     await recordProductFunnelEvent(db, { workspaceId, stage: 'inbox_connection', outcome: 'failure', category: 'generic_imap', errorCategory: 'persistence_failed' });
-    console.error('[imap] Upsert failed:', upsertError.message);
+    if (isStaging()) console.error('[imap] Upsert failed:');
+    else console.error('[imap] Upsert failed:', upsertError.message);
     await captureError(new Error(upsertError.message), {
       severity: 'high',
       route: 'api/inboxes/imap',

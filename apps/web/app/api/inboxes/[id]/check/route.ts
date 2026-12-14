@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { decryptToken, encryptToken } from '@/lib/crypto';
@@ -437,7 +438,8 @@ export async function POST(
     } else {
       // Network / TLS / provider-outage errors are inconclusive: leave the
       // inbox status untouched and ask the user to retry.
-      console.error(`[check-inbox] Inconclusive check for inbox ${inboxId}:`, (err as Error).message);
+      if (isStaging()) console.error('[check-inbox] operation failed');
+      else console.error(`[check-inbox] Inconclusive check for inbox ${inboxId}:`, (err as Error).message);
       return NextResponse.json({
         ok: false,
         transient: true,

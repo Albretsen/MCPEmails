@@ -18,6 +18,7 @@
  * message with every address masked: never a recipient (system_events
  * contract).
  */
+import { isStaging } from '@/lib/env/app-env';
 import { captureError } from '@/lib/errors/capture';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 
@@ -59,6 +60,10 @@ export function shouldAlert(failure: ResendFailure, now: number, seen: Map<strin
 }
 
 export async function reportResendFailure(failure: ResendFailure): Promise<void> {
+  if (isStaging()) {
+    console.error('[resend] send refused', { kind: failure.kind, count: failure.count, statusCode: failure.statusCode });
+    return;
+  }
   const message = maskAddresses(failure.message).slice(0, 500);
   console.error('[resend] send refused', { ...failure, message });
   if (TRANSIENT.has(failure.name)) return;

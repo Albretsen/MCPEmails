@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { syncMailboxAddonForWorkspace } from '@/lib/stripe/mailbox-addon';
 import { createClient } from '@/lib/supabase/server';
@@ -53,7 +54,8 @@ function scheduleAddonSync(workspaceId: string): void {
     syncMailboxAddonForWorkspace(workspaceId)
       .then(() => undefined)
       .catch((err: unknown) => {
-        console.error('[inbox-visibility] mailbox add-on sync failed:', err instanceof Error ? err.message : String(err));
+        if (isStaging()) console.error('[inbox-visibility] mailbox add-on sync failed:');
+        else console.error('[inbox-visibility] mailbox add-on sync failed:', err instanceof Error ? err.message : String(err));
       }),
   );
 }
@@ -139,7 +141,8 @@ async function setWorkspaceInstructionsOptIn(inboxId: string, value: unknown): P
     .select('workspace_instructions_opt_in')
     .maybeSingle();
   if (error || !saved) {
-    console.error('[inbox-visibility] opt-in update failed:', error?.message ?? 'no row');
+    if (isStaging()) console.error('[inbox-visibility] opt-in update failed:');
+    else console.error('[inbox-visibility] opt-in update failed:', error?.message ?? 'no row');
     return NextResponse.json({ error: 'Could not save this setting.' }, { status: 500 });
   }
   return NextResponse.json({ workspace_instructions_opt_in: (saved as { workspace_instructions_opt_in: boolean }).workspace_instructions_opt_in });
@@ -226,7 +229,8 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
     if (rpcError) {
       const known = MAKE_PERSONAL_ERRORS[String(rpcError.message ?? '').trim()];
       if (known) return NextResponse.json({ error: known.error, error_code: rpcError.message.trim() }, { status: known.status });
-      console.error('[inbox-visibility] make_inbox_personal failed:', rpcError.message);
+      if (isStaging()) console.error('[inbox-visibility] make_inbox_personal failed:');
+      else console.error('[inbox-visibility] make_inbox_personal failed:', rpcError.message);
       return NextResponse.json({ error: 'Could not change who can use this mailbox.' }, { status: 500 });
     }
     const result = (moved ?? {}) as { from_owner?: unknown; to_owner?: unknown };
@@ -266,7 +270,8 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
     .select('visibility')
     .maybeSingle();
   if (updateError || !saved) {
-    console.error('[inbox-visibility] update failed:', updateError?.message ?? 'no row');
+    if (isStaging()) console.error('[inbox-visibility] update failed:');
+    else console.error('[inbox-visibility] update failed:', updateError?.message ?? 'no row');
     return NextResponse.json({ error: 'Could not change who can use this mailbox.' }, { status: 500 });
   }
   // Security audit view (never throws).

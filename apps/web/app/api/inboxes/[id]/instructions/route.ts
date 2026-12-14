@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -88,7 +89,8 @@ export async function GET(_request: NextRequest, { params }: Params): Promise<Ne
   if (error) {
     // 42703: the column is not there yet (migration not applied).
     if (error.code === '42703') return NextResponse.json({ error: 'unavailable' }, { status: 503 });
-    console.error('[instructions] load failed:', error.message);
+    if (isStaging()) console.error('[instructions] load failed:');
+    else console.error('[instructions] load failed:', error.message);
     return NextResponse.json({ error: 'load_failed' }, { status: 500 });
   }
   if (!data) return NextResponse.json({ error: 'Inbox not found.' }, { status: 404 });
@@ -140,7 +142,8 @@ export async function PUT(request: NextRequest, { params }: Params): Promise<Nex
     .is('deleted_at', null);
   if (error) {
     if (error.code === '42703') return NextResponse.json({ error: 'unavailable' }, { status: 503 });
-    console.error('[instructions] save failed:', error.message);
+    if (isStaging()) console.error('[instructions] save failed:');
+    else console.error('[instructions] save failed:', error.message);
     return NextResponse.json({ error: 'save_failed' }, { status: 500 });
   }
   return NextResponse.json({ instructions: input.value, updated_at: updatedAt });

@@ -20,6 +20,7 @@
  *   LIMIT 50;
  */
 
+import { isStaging } from '../env/app-env.ts';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import type { Json } from '@/types/database.types';
 
@@ -35,6 +36,11 @@ export async function captureError(
   context: CaptureErrorContext = {},
 ): Promise<void> {
   const { severity = 'medium', ...rest } = context;
+  // Provider messages, stacks and context can all contain mailbox data.
+  if (isStaging()) {
+    console.error('[captureError] staging server error', { severity });
+    return;
+  }
 
   const message =
     err instanceof Error ? err.message : String(err);
