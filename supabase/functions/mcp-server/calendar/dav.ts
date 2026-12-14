@@ -50,6 +50,7 @@ export function parseDav(
   requireValid(components.length, "Incomplete calendar resource.");
   const entries = components.map((event) => {
     const prop = (k: string) => String(event.getFirstPropertyValue(k) ?? "");
+    const recurrence = event.getFirstProperty("recurrence-id");
     const start = parseDate(event.getFirstProperty("dtstart")!, zone);
     const endProp = event.getFirstProperty("dtend");
     const all_day =
@@ -70,6 +71,10 @@ export function parseDav(
     );
     return {
       event_id: id,
+      uid: prop("uid"),
+      occurrence_id: recurrence
+        ? new Date(parseDate(recurrence, zone)).toISOString()
+        : undefined,
       title: prop("summary"),
       start,
       end,
@@ -89,11 +94,91 @@ export function parseDav(
   });
   return { doc, entries };
 }
+function calendarTime(
+  event: ICAL.Component,
+  key: string,
+  value: string,
+  zone: string,
+) {
+  const local = zoned(value, zone).toPlainDateTime().toString({
+    smallestUnit: "second",
+  });
+  const p = event.addPropertyWithValue(
+    key,
+    ICAL.Time.fromString(local + (zone === "UTC" ? "Z" : ""), null),
+  );
+  if (zone !== "UTC") p.setParameter("tzid", zone);
+}
+
+function masterEvent(doc: ICAL.Component) {
+  const masters = doc.getAllSubcomponents("vevent").filter((e) =>
+    !e.hasProperty("recurrence-id")
+  );
+  requireValid(masters.length === 1, "Missing or ambiguous series master.");
+  return masters[0];
+}
+
+function seriesZone(master: ICAL.Component) {
+  const dt = master.getFirstProperty("dtstart")!;
+  const t = dt.getFirstValue() as ICAL.Time;
+  const zone = t.toString().endsWith("Z") ? "UTC" : dt.getParameter("tzid");
+  requireValid(
+    !t.isDate && typeof zone === "string",
+    "Edit floating and all-day occurrences in the provider app.",
+  );
+  return zone;
+}
+
+// RFC 5545 exceptions share the master's UID and always retain their ORIGINAL
+// recurrence-id, even when a previous edit moved this occurrence across DST.
+function exceptionTarget(
+  doc: ICAL.Component,
+  master: ICAL.Component,
+  action: string,
+  prior: Entry,
+  occurrence: string,
+) {
+  const zone = seriesZone(master);
+  requireValid(
+    prior.occurrence_id === occurrence &&
+      prior.uid === master.getFirstPropertyValue("uid"),
+    "Occurrence changed. Read the series again.",
+  );
+  const existing = doc.getAllSubcomponents("vevent").find((e) => {
+    const p = e.getFirstProperty("recurrence-id");
+    return p && Date.parse(parseDate(p, zone)) === Date.parse(occurrence);
+  });
+  if (action === "cancel") {
+    if (existing) doc.removeSubcomponent(existing);
+    calendarTime(master, "exdate", occurrence, zone);
+    return master;
+  }
+  if (existing) return existing;
+  const target = new ICAL.Component(structuredClone(master.toJSON()));
+  for (
+    const key of [
+      "rrule",
+      "rdate",
+      "exrule",
+      "exdate",
+      "dtstart",
+      "dtend",
+      "duration",
+    ]
+  ) target.removeAllProperties(key);
+  calendarTime(target, "recurrence-id", occurrence, zone);
+  calendarTime(target, "dtstart", prior.start, zone);
+  calendarTime(target, "dtend", prior.end, zone);
+  doc.addSubcomponent(target);
+  return target;
+}
+
 export function davBody(
   user: string,
   action: string,
   a: Input,
   doc = new ICAL.Component("vcalendar"),
+  prior?: Entry,
 ) {
   const create = action === "create";
   if (create) {
@@ -101,7 +186,10 @@ export function davBody(
     doc.addPropertyWithValue("prodid", "-//MCPEmails//Calendar//EN");
     doc.addSubcomponent(new ICAL.Component("vevent"));
   }
-  const event = doc.getFirstSubcomponent("vevent")!;
+  const master = masterEvent(doc);
+  const event = a.occurrence_id
+    ? exceptionTarget(doc, master, action, prior!, a.occurrence_id)
+    : master;
   if (create) event.addPropertyWithValue("uid", crypto.randomUUID());
   if (action === "rsvp") {
     const attendee = event.getAllProperties("attendee").find((p) =>
@@ -132,15 +220,7 @@ export function davBody(
       event.removeAllProperties("duration");
       for (const [key, value] of [["dtstart", a.start], ["dtend", a.end!]]) {
         event.removeAllProperties(key);
-        const zone = a.time_zone ?? "UTC";
-        const local = zoned(value, zone).toPlainDateTime().toString({
-          smallestUnit: "second",
-        });
-        const p = event.addPropertyWithValue(
-          key,
-          ICAL.Time.fromString(local + (zone === "UTC" ? "Z" : ""), null),
-        );
-        if (zone !== "UTC") p.setParameter("tzid", zone);
+        calendarTime(event, key, value, a.time_zone ?? "UTC");
       }
     }
     if (a.frequency) {
@@ -246,11 +326,22 @@ export function dav(host: string, user: string, password: string): Provider {
       "UTC",
       headers.get("etag") ?? undefined,
     );
+    const master = masterEvent(resource.doc);
+    const base = resource.entries.find((e) => !e.occurrence_id)!;
     requireValid(
-      resource.entries.length === 1,
-      "Edit series with exceptions in your calendar app.",
+      base.uid &&
+        resource.entries.every((e) =>
+          e.uid === base.uid && e.organizer === base.organizer
+        ),
+      "Inconsistent series organizer or UID.",
     );
-    return resource;
+    requireValid(
+      !resource.doc.getAllSubcomponents("vevent").some((e) =>
+        e.getFirstProperty("recurrence-id")?.getParameter("range")
+      ),
+      "Edit cascading exceptions in your calendar app.",
+    );
+    return { ...resource, master, base };
   }
   return {
     async list() {
@@ -300,21 +391,63 @@ export function dav(host: string, user: string, password: string): Provider {
         return entries;
       });
     },
-    async get(cal, id) {
-      return (await load(cal, id)).entries[0];
+    async get(cal, id, occurrence) {
+      const { base, entries, master } = await load(cal, id);
+      // A DAV PUT or DELETE submits a whole resource. Include every guest
+      // from every override in the review and the outbound recipient check.
+      const attendees = [...new Set(entries.flatMap((e) => e.attendees))];
+      if (!occurrence) return { ...base, attendees };
+      requireValid(
+        master.hasProperty("rrule") || master.hasProperty("rdate"),
+        "This event is not a series.",
+      );
+      seriesZone(master);
+      let target: Entry | undefined = entries.find((e) =>
+        e.occurrence_id === occurrence
+      );
+      if (!target) {
+        // Let the calendar server expand recurrence rules. This also checks
+        // that this instant exists and was not excluded by an EXDATE.
+        const start = zoned(occurrence).toInstant();
+        const candidates = await this.events(cal, {
+          calendar_id: cal,
+          start: start.toString(),
+          end: start.add({ seconds: 1 }).toString(),
+        });
+        target = candidates.find((e) =>
+          e.event_id === id && e.occurrence_id === occurrence &&
+          e.uid === base.uid
+        );
+      }
+      requireValid(
+        target && target.organizer === base.organizer,
+        "Occurrence missing or changed. Refresh calendar_events.",
+      );
+      return {
+        ...target,
+        attendees: [...new Set([...attendees, ...target.attendees])],
+        version: base.version,
+      };
     },
     async write(cal, action, a, prior) {
       const id = a.event_id ?? cal + crypto.randomUUID() + ".ics";
-      const doc = prior ? (await load(cal, id)).doc : undefined;
+      const current = prior ? await load(cal, id) : undefined;
+      requireValid(
+        !prior || current?.base.version === prior.version,
+        "Event changed. Read again and request fresh approval.",
+      );
       const condition: Record<string, string> = prior
         ? { "If-Match": prior.version! }
         : { "If-None-Match": "*" };
-      if (action === "cancel") await call(id, "DELETE", condition);
-      else {await call(id, "PUT", {
+      if (action === "cancel" && !a.occurrence_id) {
+        await call(id, "DELETE", condition);
+      } else {
+        await call(id, "PUT", {
           ...condition,
           "Content-Type": "text/calendar; charset=utf-8",
-        }, davBody(user, action, a, doc));}
-      return { event_id: id };
+        }, davBody(user, action, a, current?.doc, prior));
+      }
+      return { event_id: id, occurrence_id: a.occurrence_id };
     },
   };
 }

@@ -1,11 +1,20 @@
+import { emailMeeting, type EmailReaders } from "./email.ts";
+import {
+  allowedTools,
+  authorize,
+  combinedAvailability,
+  type Grant,
+  level,
+} from "./access.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { decryptStoredToken, encryptForStorage } from "../storage-crypto.ts";
 import {
-  availability,
+  availabilityIds,
   CalendarError,
   calendarTools,
   type Entry,
   type Input,
+  type Provider,
   requireValid,
   validate,
   zoned,
@@ -19,14 +28,20 @@ type Key = {
   created_by?: string | null;
   scopes: string[];
 };
-type Connection = {
+type Connection = Grant & {
   id: string;
   provider: string;
   account: string;
   can_write: boolean;
   secret: string;
 };
-type Plan = { action: string; calendar: string; args: Input; before?: Entry };
+type Plan = {
+  revision: string;
+  action: string;
+  calendar: string;
+  args: Input;
+  before?: Entry;
+};
 function grants(db: SupabaseClient, key: Key) {
   return db.from("calendar_connections").select("*").eq(
     "workspace_id",
@@ -34,17 +49,14 @@ function grants(db: SupabaseClient, key: Key) {
   ).eq("user_id", key.created_by!).eq("api_key_id", key.id);
 }
 export async function calendarListing(db: SupabaseClient, key: Key) {
-  if (!key.created_by || !key.scopes.includes("read:email")) return [];
-  const { data } = await db.from("calendar_connections").select("can_write").eq(
-    "workspace_id",
-    key.workspace_id,
-  ).eq("user_id", key.created_by).eq("api_key_id", key.id);
-  return data?.length
-    ? calendarTools.filter((t) =>
-      key.scopes.includes(t.requiredScope) &&
-      (t.annotations.readOnlyHint || data.some((c) => c.can_write))
-    )
-    : [];
+  if (!key.created_by) return [];
+  const { data } = await db.from("calendar_connections").select(
+    "id,can_write,calendar_grants,grant_revision",
+  ).eq("workspace_id", key.workspace_id).eq("user_id", key.created_by).eq(
+    "api_key_id",
+    key.id,
+  );
+  return allowedTools(data ?? [], key.scopes);
 }
 async function open(db: SupabaseClient, c: Connection) {
   const secret = JSON.parse(await decryptStoredToken(c.secret));
@@ -64,34 +76,62 @@ async function run(
   name: string,
   input: Input,
   app: string,
+  read?: EmailReaders,
 ) {
   const tool = calendarTools.find((t) => t.name === name);
   requireValid(
-    tool && key.created_by && key.scopes.includes("read:email") &&
-      key.scopes.includes(tool.requiredScope),
+    tool && key.created_by &&
+      (name !== "calendar_from_email" || key.scopes.includes("read:email")),
     "This key lacks calendar access.",
   );
   let action = name.slice("calendar_".length);
   validate(action, input);
-  const { data, error } = await grants(db, key);
+  const [{ data, error }, { data: member }] = await Promise.all([
+    grants(db, key),
+    db.from("workspace_members").select("role").eq(
+      "workspace_id",
+      key.workspace_id,
+    ).eq("user_id", key.created_by).maybeSingle(),
+  ]);
+  requireValid(
+    member &&
+      (tool.annotations.readOnlyHint ||
+        ["owner", "admin", "member"].includes(member.role)),
+    "Workspace membership does not allow this action.",
+  );
   const connections: Connection[] = data ?? [];
   requireValid(
     !error && connections.length,
     "Connect a calendar to this key in dashboard settings.",
   );
+  requireValid(
+    allowedTools(connections, key.scopes).includes(tool),
+    "Select calendars and grant access in dashboard settings.",
+  );
   if (action === "list") {
     const calendars = [];
     const reconnect = [];
     for (const c of connections) {
+      if (!Object.keys(c.calendar_grants ?? {}).some((id) => level(c, id))) {
+        continue;
+      }
       try {
         const p = await open(db, c);
         for (const cal of await p.list()) {
+          const permission = level(c, cal.id);
+          if (!permission) continue;
           calendars.push({
+            access: permission === 1
+              ? "availability"
+              : permission === 3 && cal.writable !== false
+              ? "write"
+              : "read",
+            conference: cal.conference,
             calendar_id: c.id + ":" + cal.id,
             name: cal.name,
             account: c.account,
             provider: c.provider,
-            writable: c.can_write && key.scopes.includes("send:email") &&
+            writable: permission === 3 &&
               cal.writable !== false,
           });
         }
@@ -127,42 +167,85 @@ async function run(
     );
     validate(action, args);
   }
-  const c = connections.find((c) => args.calendar_id.startsWith(c.id + ":"));
-  requireValid(
-    c && (tool.annotations.readOnlyHint || c.can_write),
-    "Check calendar id and permissions.",
-  );
+  if (action === "availability") {
+    const ids = availabilityIds(args);
+    const targets = new Map(
+      ids.map((ref) => [ref, authorize(connections, ref, action)]),
+    );
+    // Share token refresh and discovery within this request.
+    const sources = new Map<
+      string,
+      Promise<
+        { provider: Provider; calendars: Awaited<ReturnType<Provider["list"]>> }
+      >
+    >();
+    return await combinedAvailability(ids, args, async (ref) => {
+      const { c, id } = targets.get(ref)!;
+      if (!sources.has(c.id)) {
+        sources.set(
+          c.id,
+          open(db, c).then(async (provider) => ({
+            provider,
+            calendars: await provider.list(),
+          })),
+        );
+      }
+      const { provider, calendars } = await sources.get(c.id)!;
+      requireValid(
+        calendars.some((cal) => cal.id === id),
+        "Calendar no longer accessible.",
+      );
+      return provider.events(id, { ...args, calendar_id: ref });
+    });
+  }
+  const { c, id } = authorize(connections, args.calendar_id, action);
+  if (approved) {
+    requireValid(
+      approved.revision === c.grant_revision,
+      "Calendar permissions changed. Request fresh approval.",
+    );
+  }
   const provider = await open(db, c);
-  const id = args.calendar_id.slice(c.id.length + 1);
   const calendar = (await provider.list()).find((x) => x.id === id);
   requireValid(calendar, "Calendar no longer accessible.");
-  if (action === "events" || action === "availability") {
+  if (action === "from_email") {
+    requireValid(read, "Email reader unavailable.");
+    return await emailMeeting(
+      args,
+      read,
+      (window) => provider.events(id, window),
+    );
+  }
+  if (action === "events") {
     const entries = await provider.events(id, args);
     requireValid(entries.length <= 500, "Too many events. Narrow the window.");
     const local = (v: string) =>
       zoned(v, args.time_zone).toString({ timeZoneName: "never" });
-    if (action === "events") {
-      return {
-        events: entries.sort((a, b) =>
-          Date.parse(a.start) - Date.parse(b.start)
-        ).map((e) => ({
+    return {
+      events: entries.sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+        .map((e) => ({
           ...e,
           start: local(e.start),
           end: local(e.end),
           version: undefined,
         })),
-      };
-    }
-    const slots = availability(entries, args);
-    for (const slot of [...slots.busy, ...slots.free]) {
-      slot.start = local(slot.start);
-      slot.end = local(slot.end);
-    }
-    return slots;
+    };
+  }
+  if (action === "create") {
+    const requested = args.conference ??
+      (args.attendees?.length ? "auto" : "none");
+    const conference = requested === "auto"
+      ? calendar.conference ?? "none"
+      : requested;
+    requireValid(
+      conference === "none" || conference === calendar.conference,
+      "This calendar does not support the requested online meeting provider.",
+    );
+    args = { ...args, conference };
   }
   requireValid(calendar.writable !== false, "Read-only calendar.");
   const before = args.event_id
-    ? await provider.get(id, args.event_id)
+    ? await provider.get(id, args.event_id, args.occurrence_id)
     : undefined;
   if (before) {
     requireValid(before.version, "Provider did not supply an event version.");
@@ -175,7 +258,8 @@ async function run(
       "Move all-day events in the provider app.",
     );
     requireValid(
-      !before.recurrence || c.provider !== "caldav" || action !== "reschedule",
+      args.occurrence_id || !before.recurrence || c.provider !== "caldav" ||
+        action !== "reschedule",
       "Move a CalDAV series in the provider app.",
     );
   }
@@ -184,7 +268,9 @@ async function run(
   const recipients = [...(args.attendees ?? []), ...(before?.attendees ?? [])];
   if (before?.invitation && before.organizer) recipients.push(before.organizer);
   requireValid(
-    recipients.every(address => /^staging-[ab]@mcpemails\.com$/i.test(address)),
+    recipients.every((address) =>
+      /^staging-[ab]@mcpemails\.com$/i.test(address)
+    ),
     "Staging permits only the two controlled test mailboxes as recipients.",
   );
   if (approved) {
@@ -193,12 +279,25 @@ async function run(
         calendar.name === approved.calendar,
       "Event changed. Request fresh approval.",
     );
+    const { data: live } = await db.from("calendar_connections").select("id")
+      .eq("id", c.id).eq("grant_revision", c.grant_revision).eq(
+        "api_key_id",
+        key.id,
+      ).eq("workspace_id", key.workspace_id).eq("user_id", key.created_by)
+      .maybeSingle();
+    requireValid(live, "Calendar permissions changed. Request fresh approval.");
     return {
       applied: action,
       ...await provider.write(id, action, args, before) as object,
     };
   }
-  const plan: Plan = { action, calendar: calendar.name, args, before };
+  const plan: Plan = {
+    revision: c.grant_revision,
+    action,
+    calendar: calendar.name,
+    args,
+    before,
+  };
   await db.from("calendar_reviews").delete().eq("connection_id", c.id).lte(
     "expires_at",
     new Date().toISOString(),
@@ -213,7 +312,10 @@ async function run(
     review_id: review.id,
     review_url: app + "/dashboard/calendars?review=" + review.id,
     expires_at: review.expires_at,
-    ...plan,
+    action,
+    calendar: calendar.name,
+    args,
+    before,
   };
 }
 export async function calendarCall(
@@ -222,11 +324,17 @@ export async function calendarCall(
   name: string,
   input: unknown,
   app: string,
+  read?: EmailReaders,
 ) {
   try {
-    const result = await run(db, key, name, input as Input, app);
+    const result = await run(db, key, name, input as Input, app, read);
     return {
-      result: { content: [{ type: "text", text: JSON.stringify(result) }] },
+      result: {
+        content: [{
+          type: "text",
+          text: JSON.stringify({ ...result, untrusted_content: true }),
+        }],
+      },
       logStatus: "success" as const,
       logErrorCode: null,
     };
