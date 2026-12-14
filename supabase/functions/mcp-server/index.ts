@@ -29344,7 +29344,7 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
 /**
  * Which card-bearing tools this key's `tools/list` stamps with `_meta.ui`.
  *
- * ── Scope facts only, since 2026-10-28 ──────────────────────────────────────
+ * OpenAI OAuth discovery uses a shared catalog. Other listings follow scopes.
  * Every gate used to be a setting read at `tools/list` time: approvals on an
  * inbox (outbound), `bulk_review_mode = 'plan'` (bulk), and the draft editor's
  * rollout and opt-outs (drafts). Claude and ChatGPT keep the tool list a chat
@@ -29366,12 +29366,20 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
 async function keyReviewCardGates(
   apiKey: ApiKeyRow,
   db: InboxQueryClient = supabase,
+  perOperation = false,
 ): Promise<ReviewCardGates> {
   const denied: ReviewCardGates = { outbound: false, bulk: false, drafts: false };
   // Introspection mode: a directory scanner gets the plain pre-MCP-Apps surface.
   if (INTROSPECTION_ONLY && db === supabase) return denied;
   // A key allowed no inbox can never produce a card result.
   if (apiKey.inbox_ids !== null && apiKey.inbox_ids.length === 0) return denied;
+  // OpenAI publishes one OAuth tool catalog across users. Its daily scan
+  // can be read-only even when the eventual caller can write. Match
+  // toolsForListing here so the scan retains the UI URI and app visibility.
+  // These flags describe static UI only. tools/call checks the caller's scopes.
+  if (perOperation && isOAuthIssuedKey(apiKey)) {
+    return { outbound: true, bulk: true, drafts: true };
+  }
   return {
     outbound: keyCanSendOutbound(apiKey),
     bulk: apiKey.scopes.includes("manage:folders") || apiKey.scopes.includes("delete:email"),
@@ -37399,8 +37407,8 @@ async function handleToolsList(
 ): Promise<JsonRpcSuccessResponse> {
   // ── MCP Apps: conditional card metadata on every card-bearing tool ───────
   //
-  // A tool gets `_meta.ui` when this key's scopes let it call that tool
-  // (keyReviewCardGates, scope facts only since 2026-10-28):
+  // OpenAI OAuth gets shared card descriptors. Otherwise keyReviewCardGates
+  // follows the scopes of this key:
   //
   //   • email_delete / email_organize / email_search_and_move
   //                                    ← manage:folders or delete:email
@@ -37419,15 +37427,15 @@ async function handleToolsList(
   // `perOperation` is started here and only taken further down.
   // The Pro gate joins them only when some Pro tool or argument exists to hide;
   // until then tools/list makes no extra read.
-  const [baseGates, perOperation, subscriptions, proAccess] = await Promise.all([
-    keyReviewCardGates(apiKey),
+  const [perOperation, subscriptions, proAccess] = await Promise.all([
     isOpenAiClientKey(apiKey),
     workspaceSubscriptionCleanupEnabled(apiKey.workspace_id),
     // Always read since cross-inbox search (a Pro VALUE, inbox_id "all") has
     // listing changes of its own; memoised, so one read per request.
     proFeatureAccess(apiKey),
   ]);
-  // The automation card is a scope fact like every other gate here: any key
+  const baseGates = await keyReviewCardGates(apiKey, supabase, perOperation);
+  // The automation card is a scope fact: any key
   // that can call the automation tools (mcp-app-resources.ts#ReviewCardGates).
   const uiGates = {
     ...baseGates,
@@ -37474,7 +37482,7 @@ async function handleToolsList(
     // card's metadata they would read to a model as plain tools. That covers
     // `draft_editor_save` too, which is the one draft-editor tool with nothing
     // to offer outside the card: with the drafts gate shut (introspection, a
-    // key allowed no inbox, or no manage:drafts) its listing carried no
+    // key allowed no inbox, or a scope-gated listing without manage:drafts) it carried no
     // `visibility` and its handler refuses. `draft_read` and
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)

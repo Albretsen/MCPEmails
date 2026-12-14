@@ -53,6 +53,7 @@ const {
   CONSOLIDATED_SPECS,
   handleToolsCall,
   handleToolsList,
+  keyReviewCardGates,
   PER_OPERATION_LISTING,
   PER_OPERATION_ONLY_TOOLS,
   PER_OPERATION_SERVER_INSTRUCTIONS,
@@ -205,8 +206,7 @@ Deno.test("an OpenAI key is listed exactly one tool per operation", async () => 
       "bulk_execute",
       "bulk_cancel",
       "draft_read",
-      // No draft_editor_save: a read:email key has the drafts gate shut, and
-      // the save is listed only while the draft card is (2026-12-13).
+      // This harness runs in introspection mode, which disables all cards.
       "draft_editor_hide",
     ],
   );
@@ -541,6 +541,29 @@ Deno.test("a per-operation tool refuses an argument it does not list", async () 
 // ═══════════════════════════════════════════════════════════════════════════
 // 6. The review card
 // ═══════════════════════════════════════════════════════════════════════════
+
+Deno.test("OpenAI read-only OAuth scan retains cards without granting writes", async () => {
+  const scan = chatGpt(["read:email", "search:email", "openid", "email"]);
+  // Inject a client to exercise production gates in the introspection harness.
+  const db = { from: () => { throw new Error("unexpected database access"); } };
+  const gates = await keyReviewCardGates(scan, db, true);
+  const meta = new Map(withListingCardMeta(toolsForListing(scan, true), gates, "per_operation")
+    .map((t) => [t.name, t._meta]));
+  for (const name of Object.values(PER_OPERATION_CARD_TOOL_NAMES).flat()) {
+    assertEquals(meta.get(name), { ...fileParamsMeta(name), ...reviewCardToolMeta() }, name);
+  }
+  assertEquals(meta.get("draft_editor_save"), appOnlyReviewCardToolMeta());
+  assertEquals(meta.get("draft_read"), { ui: { visibility: ["model", "app"] } });
+  for (const name of ["draft_create", "draft_editor_save", "email_send"]) {
+    const response = await call(scan, name, { body: "test" });
+    assertEquals(response.error?.code, -32004, name);
+  }
+  const shut = { outbound: false, bulk: false, drafts: false };
+  assertEquals(await keyReviewCardGates(scan, db, false), shut);
+  assertEquals(await keyReviewCardGates({ ...scan, expires_at: null }, db, true), shut);
+  assertEquals(await keyReviewCardGates({ ...scan, inbox_ids: [] }, db, true), shut);
+  assertEquals(await keyReviewCardGates(scan, undefined, true), shut);
+});
 
 Deno.test("with every gate open, only operations that can fill the card claim it", () => {
   const open = { outbound: true, bulk: true, drafts: true };
