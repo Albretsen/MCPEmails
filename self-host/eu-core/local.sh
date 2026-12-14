@@ -11,7 +11,7 @@ case "${1:-}" in
     ;;
   --germany)
     read -r site addr < <(node site.mjs --germany)
-    host=eu-core-staging.mcpemails.com
+    host=eu-staging.mcpemails.com
     port=443
     ;;
   *) echo 'Disabled. Use --synthetic to run a local test.'; exit 2 ;;

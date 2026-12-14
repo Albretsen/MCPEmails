@@ -45,7 +45,7 @@ if (process.argv[2] === "--test") {
     ]
   ) assert.throws(() => check(...args));
 } else if (process.argv[2] === "--germany") {
-  const hostname = "eu-core-staging.mcpemails.com";
+  const hostname = "eu-staging.mcpemails.com";
   const server = JSON.parse(
     execFileSync("hcloud", [
       "--endpoint",
