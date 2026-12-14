@@ -26,6 +26,7 @@ export type Job = {
   company: string;
   preview: boolean;
   cursor?: string;
+  scannedMessages?: number;
 };
 export const time = (ms = 0) => new Date(Date.now() + ms).toISOString();
 export function seal(workspace: string, value: unknown) {
@@ -126,6 +127,12 @@ export async function change(
 export async function event(db: Db, workspace: string, name: string) {
   await db.from('invoice_events').insert({ workspace_id: workspace, event: name });
 }
+export function scanProgress(row: Collector | null) {
+  if (!row?.job) return null;
+  const job = open<Job>(row.workspace_id, row.job);
+  return { scanned: job.scannedMessages ?? 0, total: null };
+}
+
 export async function used(c: Context) {
   const result = await c.db
     .from('invoice_documents')
@@ -137,6 +144,33 @@ export async function used(c: Context) {
   checked(result);
   return result.count ?? 0;
 }
+// Identical copies are never metered. A possible reissue first counts when
+// deliberately selected for send or ZIP, within its original scan month.
+// Share the scan lease so two concurrent exports cannot race the plan limit.
+export async function countSelected(c: Context, docs: Document[]) {
+  const month = time().slice(0, 7) + '-01';
+  const pending = docs.filter(d => !d.counted && d.reason === 'possible_duplicate' &&
+    d.status !== 'duplicate' && d.created_at >= month);
+  if (!pending.length) return;
+  requireInput(c.plan !== 'free' && allowed(c, pending.map(d => d.inbox_id)));
+  const lease = time(60_000);
+  const collectors = () => c.db.from('invoice_collectors');
+  const claimed = checked(await collectors().update({ lease_until: lease })
+    .eq('workspace_id', c.workspace).lte('lease_until', time()).select('workspace_id').maybeSingle());
+  requireInput(claimed, 'Collection is busy. Try again when the scan finishes.');
+  try {
+    requireInput((await used(c)) + pending.length <= plans[c.plan].limit, 'Monthly document limit reached.');
+    checked(await c.db.from('invoice_documents')
+      .update({ counted: true, free_preview: false })
+      .eq('workspace_id', c.workspace).eq('counted', false)
+      .eq('reason', 'possible_duplicate').neq('status', 'duplicate')
+      .in('id', pending.map(d => d.id)));
+  } finally {
+    checked(await collectors().update({ lease_until: time() })
+      .eq('workspace_id', c.workspace).eq('lease_until', lease));
+  }
+}
+
 export function publicItem(
   row: Pick<Document, 'workspace_id' | 'id' | 'inbox_id' | 'payload' | 'status' | 'reason' | 'updated_at'>,
 ) {

@@ -26,7 +26,7 @@ Deno.test("only a complete, verified, unambiguous company invoice is automatic",
     const [input, reason] of [
       [{ verified: false }, "unverified_sender"],
       [{ company: "Widgets AS" }, "company_mismatch"],
-      [{ company: "" }, "company_mismatch"],
+      [{ company: "" }, "company_missing"],
       [{ text: "" }, "incomplete"],
       [{ text: text.replace("2026-10-13", "2026-02-30") }, "incomplete"],
       [{ text: text + "\nInvoice number: A-103" }, "incomplete"],
@@ -134,6 +134,7 @@ Deno.test("multiple file cursor continues within a message without missing or du
   assert(page.cursor);
   const next = await scanInvoicePage(box, { ...scan, cursor: page.cursor });
   assertEquals(next.cursor, null);
+  assertEquals([page.scannedMessages, next.scannedMessages], [0, 1]);
   const items = page.items.concat(next.items);
   assertEquals(items.length, 9);
   assertEquals(new Set(items.map((d) => d.hash)).size, 9);
@@ -168,7 +169,9 @@ Deno.test("do not fetch outside period, self-sends, portals, unsupported or over
     },
   });
   const page = await scanInvoicePage(box, scan);
-  assertEquals(page.items.map((i) => i.reason), ["portal", "too_large"]);
+  assertEquals(page.scannedMessages, 4);
+  assertEquals(page.dismissedPortalIds, []);
+  assertEquals(page.items.map((i) => i.reason), ["too_large"]);
   assert(page.items.every((i) => !i.attachmentId && !i.confident));
 });
 
@@ -584,4 +587,82 @@ Deno.test("empty Graph pages still advance and repeated provider tokens are reje
   const first = await scanInvoicePage(box, scan);
   assertEquals(first.cursor, "0:0:" + link);
   await assertRejects(() => scanInvoicePage(box, { ...scan, cursor: first.cursor! }), Error, "incomplete_search");
+});
+
+Deno.test("portal tasks need document links or concrete retrieval instructions, including Nordic notices", async () => {
+  const cases = [
+    ["Invoice INV-12", "View invoice: https://example.test/link/abc"],
+    ["Your invoice is ready", "Download PDF https://example.test/doc/abc"],
+    ["Faktura fra Papir AS", "Se fakturaen her: https://example.test/abcd"],
+    ["Din faktura", "Åpne fakturaen https://example.test/redirect"],
+    ["Ny faktura", "Fakturaen er klar: https://example.test/redirect"],
+    ["Your invoice", "Invoice 54231: https://example.test/redirect"],
+    ["Your invoice", "Your invoice is available here: https://example.test/redirect"],
+    ["Din faktura", "Logg inn på Min side for å se fakturaen."],
+    ["Ny faktura", "Fakturaen ligger i nettbanken."],
+    ["Ny faktura", "Hent din faktura https://example.test/ab"],
+    ["Din faktura", "Din faktura finns på Mina sidor."],
+    ["Kvittering", "Last ned kvitteringen https://example.test/d/1"],
+    ["Kreditnota", "https://example.test/kreditnota/A-1"],
+    ["Rechnung", "Rechnung herunterladen https://example.test/doc"],
+    ["Factura", "Ver factura https://example.test/doc"],
+    ["Votre facture", "Télécharger la facture https://example.test/doc"],
+    ["請求書", "請求書をダウンロード https://example.test/doc"],
+    ["发票", "查看发票 https://example.test/doc"],
+    ["영수증", "영수증 확인 https://example.test/doc"],
+    ["Receipt", null, '<a href="https://example.test/get?private=abcdef"><b>View receipt</b></a>'],
+  ];
+  for (const [subject, text, html] of cases) {
+    const box = mailbox({
+      search: () =>
+        Promise.resolve({ messages: [{ ...message, subject: subject!, hasAttachments: false }], more: false }),
+      readBody: () => Promise.resolve({ subject: subject!, text, html, sender: message.sender, reply: false }),
+    });
+    const page = await scanInvoicePage(box, scan);
+    assertEquals(page.items.map((item) => item.reason), ["portal"], String(text ?? html));
+    assertEquals(page.dismissedPortalIds, []);
+    assert(!page.items[0].attachmentId && !page.items[0].confident);
+    assert(!JSON.stringify(page).includes("https://"));
+    assert(!JSON.stringify(page).includes("abcdef"));
+  }
+});
+
+Deno.test("portal rescans retire only definitively irrelevant standalone notices", async () => {
+  const bodies = [
+    { text: "Can you confirm the due date?" },
+    { text: "View in browser https://example.test/blog\nUnsubscribe https://example.test/unsubscribe" },
+    { text: "Contact support https://example.test/help/invoices" },
+    { text: "Invoice processing webinar. Register today at https://example.test/event" },
+    { text: "No attachments this time.", html: '<img src="https://example.test/invoice/read">' },
+    { text: "Invoice is ready." },
+    { text: "Download invoice", html: '<a href="javascript:alert(1)">Download invoice</a>' },
+    { text: null },
+    { text: "", html: "<script>invoice</script>" },
+    { text: "View invoice https://example.test/link", reply: true },
+    { text: "View invoice https://example.test/link", sender: "unknown@example.test" },
+    { text: "> View invoice https://example.test/old" },
+    { text: "x".repeat(30001) },
+    { text: "Nothing here.", subject: "Invoice issue" },
+  ];
+  const box = mailbox({
+    search: (_since, _until, _limit, offset) =>
+      Promise.resolve({
+        messages: bodies.map((_, i) => ({ ...message, id: String(i), hasAttachments: false })).slice(offset),
+        more: false,
+      }),
+    readBody: (id) =>
+      Promise.resolve({ sender: message.sender, subject: message.subject, reply: false, ...bodies[Number(id)] }),
+  });
+  const dismissed = [];
+  let scanned = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await scanInvoicePage(box, { ...scan, cursor });
+    assertEquals(page.items, []);
+    dismissed.push(...page.dismissedPortalIds);
+    scanned += page.scannedMessages;
+    cursor = page.cursor ?? undefined;
+  } while (cursor);
+  assertEquals(dismissed, ["0", "1", "2", "3", "4", "5", "6"]);
+  assertEquals(scanned, bodies.length);
 });

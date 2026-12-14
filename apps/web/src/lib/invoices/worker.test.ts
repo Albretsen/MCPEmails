@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import test, { type TestContext } from 'node:test';
 import { defaults, type Settings } from './policy.ts';
-import { access, open, pause, seal, type Collector, type Db, type Document, type Payload } from './store.ts';
+import { access, countSelected, open, pause, scanProgress, seal, used, type Collector, type Db, type Document, type Payload } from './store.ts';
 import { runCollector, sendDocument } from './worker.ts';
 import type { InvoiceCandidate } from './engine.ts';
 
@@ -35,6 +35,7 @@ class Query {
   order() { return this; } // Inserts are already chronological.
   limit(n: number) { this.max = n; return this; }
   eq(k: string, v: unknown) { this.filters.push(row => row[k] === v); return this; }
+  in(k: string, values: unknown[]) { this.filters.push(row => values.includes(row[k])); return this; }
   is(k: string, v: null) { return this.eq(k, v); }
   neq(k: string, v: unknown) { this.filters.push(row => row[k] !== v); return this; }
   lte(k: string, v: string) { this.filters.push(row => row[k] != null && String(row[k]) <= v); return this; }
@@ -96,7 +97,7 @@ function fixture(t: TestContext, options: Partial<Settings> = {}) {
   const scans: Scan[] = [];
   const deliveries: Delivery[] = [];
   const provider: {
-    scan: (req: Scan) => Promise<{ items: InvoiceCandidate[]; cursor?: string }>;
+    scan: (req: Scan) => Promise<{ items: InvoiceCandidate[]; cursor?: string; scannedMessages?: number; dismissedPortalIds?: string[] }>;
     deliver: (req: Delivery) => Promise<number>;
   } = { scan: async () => ({ items: [invoice] }), deliver: async () => 204 };
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
@@ -130,7 +131,7 @@ test('scheduled pages share a watermark, deduplicate across inboxes, and review 
   assert.equal(f.row.checkpoint, start);
   assert.equal(f.row.job, null);
   assert.deepEqual(f.docs.map(d => [d.inbox_id, d.status, d.counted]), [
-    [a, 'sent', true], [b, 'duplicate', false], [b, 'review', true],
+    [a, 'sent', true], [b, 'duplicate', false], [b, 'review', false],
   ]);
   assert.equal(f.docs[2].reason, 'possible_duplicate');
   assert.deepEqual(f.deliveries.map(d => [d.inboxId, d.revision, d.manual]), [[a, 'rev-1', false]]);
@@ -261,11 +262,12 @@ test('an interrupted page resumes at the saved cursor without advancing its orig
   f.provider.scan = async ({ scan }) => {
     if (scan.cursor) return { items: [] };
     t.mock.timers.tick(170_000);
-    return { items: [invoice], cursor: 'page-2' };
+    return { items: [invoice], cursor: 'page-2', scannedMessages: 41 };
   };
   await f.run();
   assert.equal(f.row.checkpoint, checkpoint);
   assert.ok(f.row.job);
+  assert.deepEqual(scanProgress(f.row), { scanned: 41, total: null });
   assert.equal(f.scans.length, 1);
   await f.run();
   assert.equal(f.scans[1].scan.cursor, 'page-2');
@@ -273,5 +275,127 @@ test('an interrupted page resumes at the saved cursor without advancing its orig
   assert.equal(f.row.checkpoint, start);
   assert.equal(f.row.job, null);
   assert.equal(f.docs[0].status, 'review');
+  assert.equal(f.deliveries.length, 0);
+});
+
+const reissue = { ...invoice, messageId: 'replacement', hash: 'b'.repeat(64) };
+
+async function preview(f: ReturnType<typeof fixture>, items: InvoiceCandidate[], dismissedPortalIds: string[] = []) {
+  f.row.job = seal(workspace, { inboxIds: [a], preview: true, company: 'Test AS', since: checkpoint, until: start });
+  f.row.next_run = new Date().toISOString();
+  f.provider.scan = async () => ({ items, dismissedPortalIds });
+  await f.run();
+  assert.equal(f.row.job, null);
+  assert.equal(scanProgress(f.row), null);
+}
+
+test('possible duplicates stay reviewable and only count on deliberate export, once', async t => {
+  const f = fixture(t);
+  await preview(f, [invoice, reissue, { ...invoice, messageId: 'identical' }]);
+  const ctx = await f.context();
+  assert.equal(await used(ctx), 1);
+  const [, possible, exact] = f.docs;
+  assert.equal(possible.status, 'review');
+  assert.equal(possible.reason, 'possible_duplicate');
+  assert.equal(exact.status, 'duplicate');
+  await countSelected(ctx, [exact]);
+  assert.equal(await used(ctx), 1);
+  await countSelected(ctx, [possible]);
+  assert.equal(await used(ctx), 2);
+  await preview(f, [invoice, reissue]);
+  assert.equal(await used(ctx), 2);
+  assert.equal(await sendDocument(ctx, f.row, structuredClone(possible), true), true);
+  assert.equal(await used(ctx), 2);
+  assert.equal(f.deliveries.length, 1);
+});
+
+test('sending a possible duplicate requires a slot and never charges prior months', async t => {
+  const f = fixture(t);
+  f.permissions.plan = 'personal';
+  await preview(f, [invoice, reissue]);
+  const ctx = await f.context();
+  const [, copy] = f.docs;
+  for (let i = 0; i < 49; i++) f.docs.push({ ...f.docs[0], id: 'other-' + i });
+  assert.equal(await used(ctx), 50);
+  await assert.rejects(sendDocument(ctx, f.row, structuredClone(copy), true), /limit/);
+  assert.equal(f.deliveries.length, 0);
+  assert.equal(copy.status, 'review');
+  assert.equal(copy.counted, false);
+  t.mock.timers.tick(31 * 86400000);
+  assert.equal(await sendDocument(ctx, f.row, structuredClone(copy), true), true);
+  assert.equal(await used(ctx), 0);
+  assert.equal(copy.counted, false);
+});
+
+test('corrected identifiers restore a unique review within the limit and release newly detected copies', async t => {
+  const f = fixture(t);
+  f.permissions.plan = 'personal';
+  const clipped = { ...reissue, reason: 'incomplete', confident: false };
+  const corrected = { ...clipped, number: 'INV-123-002' };
+  await preview(f, [invoice, clipped]);
+  const ctx = await f.context();
+  const copy = f.docs[1];
+  for (let i = 0; i < 49; i++) f.docs.push({ ...f.docs[0], id: 'other-' + i, fingerprint: 'other-' + i, business_key: null });
+  await preview(f, [corrected]);
+  assert.equal(f.row.error_code, 'limit_reached');
+  assert.equal(copy.counted, false);
+  f.docs.pop();
+  await preview(f, [corrected]);
+  assert.equal(await used(ctx), 50);
+  assert.equal(copy.reason, 'incomplete');
+  assert.equal(open<Payload>(workspace, copy.payload).item.number, corrected.number);
+  await preview(f, [clipped]);
+  assert.equal(copy.reason, 'possible_duplicate');
+  assert.equal(await used(ctx), 49);
+  assert.equal(f.deliveries.length, 0);
+});
+
+test('manual rescans can improve missing fields and company holds without auto-sending or reopening skipped items', async t => {
+  const f = fixture(t);
+  const partial = { ...invoice, reason: 'incomplete', confident: false, amount: null };
+  await preview(f, [partial]);
+  for (const reason of ['company_missing', 'company_mismatch']) {
+    await preview(f, [{ ...invoice, reason, confident: false }]);
+    assert.equal(f.docs[0].reason, reason);
+    assert.equal(f.docs[0].status, 'review');
+  }
+  await preview(f, [partial]);
+  assert.equal(f.docs[0].reason, 'company_mismatch');
+  await preview(f, [invoice]);
+  assert.equal(f.docs[0].reason, 'preview');
+  assert.equal(f.docs[0].auto_revision, null);
+  assert.equal(await used(await f.context()), 1);
+  assert.equal(f.deliveries.length, 0);
+  f.docs[0].status = 'skipped';
+  await preview(f, [invoice]);
+  assert.equal(f.docs[0].status, 'skipped');
+});
+
+test('only positively re-evaluated portal hints are retired, preserving every row', async t => {
+  const f = fixture(t);
+  const hint = { ...invoice, attachmentId: '', reason: 'portal', confident: false, number: null };
+  await preview(f, [hint, { ...hint, messageId: 'other', hash: 'b'.repeat(64) },
+    { ...hint, messageId: 'recovered', hash: 'c'.repeat(64) }]);
+  await preview(f, [{ ...invoice, messageId: 'recovered', hash: 'd'.repeat(64) }], ['other']);
+  assert.deepEqual(f.docs.map(d => d.status), ['review', 'skipped', 'skipped', 'ready']);
+  assert.equal(await used(await f.context()), 1);
+});
+
+test('rescan with a changed exclusion cannot refund or double charge previously reviewed files', async t => {
+  const f = fixture(t);
+  const ctx = await f.context();
+  await preview(f, [invoice]);
+  const saved = f.row.config;
+  const cfg = open<{ settings: Settings }>(workspace, saved);
+  cfg.settings.excludedSenders = [invoice.sender];
+  f.row.config = seal(workspace, cfg);
+  await preview(f, [invoice]);
+  assert.equal(f.docs[0].reason, 'excluded');
+  assert.equal(await used(ctx), 1);
+  f.row.config = saved;
+  await preview(f, [invoice]);
+  assert.equal(f.docs[0].reason, 'preview');
+  assert.equal(await used(ctx), 1);
+  assert.equal(f.docs.length, 1);
   assert.equal(f.deliveries.length, 0);
 });

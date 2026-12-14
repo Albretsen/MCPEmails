@@ -27,10 +27,20 @@ async function request(ctx: InvoiceContext, payload: Record<string, unknown>, ti
   return response;
 }
 
-export async function scanInvoices(ctx: InvoiceContext, scan: InvoiceScan): Promise<{ items: InvoiceCandidate[]; cursor: string | null }> {
+export async function scanInvoices(ctx: InvoiceContext, scan: InvoiceScan): Promise<{
+  items: InvoiceCandidate[];
+  cursor: string | null;
+  scannedMessages?: number;
+  dismissedPortalIds?: string[];
+}> {
   const response = await request(ctx, { operation: 'scan', scan });
   const page = await response.json();
   if (!Array.isArray(page?.items) || !(page.cursor === null || typeof page.cursor === 'string')) throw new Error('invoice_service_failed');
+  if (page.scannedMessages !== undefined && (!Number.isSafeInteger(page.scannedMessages) || page.scannedMessages < 0))
+    throw new Error('invoice_service_failed');
+  if (page.dismissedPortalIds !== undefined &&
+      (!Array.isArray(page.dismissedPortalIds) || !page.dismissedPortalIds.every((id: unknown) => typeof id === 'string' && id)))
+    throw new Error('invoice_service_failed');
   return page;
 }
 

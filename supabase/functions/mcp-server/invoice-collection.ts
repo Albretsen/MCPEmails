@@ -1,4 +1,4 @@
-import { bodyInvoice, type BodySource, couldBeBodyInvoice } from "./invoice-body.ts";
+import { bodyInvoice, type BodySource, couldBeBodyInvoice, hasInvoicePortal } from "./invoice-body.ts";
 import { neutralizeText } from "./text-safety.ts";
 import {
   classifyInvoice,
@@ -104,7 +104,9 @@ export async function readInvoiceFile(
   return file && file.hash === source.hash ? file : null;
 }
 
-type Page = { items: InvoiceCandidate[]; cursor: string | null };
+// Count only completed rows, including filtered messages. A message split
+// across attachment pages counts once, after processing the last attachment.
+type Page = { items: InvoiceCandidate[]; cursor: string | null; scannedMessages: number; dismissedPortalIds: string[] };
 export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan): Promise<Page> {
   const since = Date.parse(scan.since);
   const until = Date.parse(scan.until);
@@ -121,6 +123,13 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
   const { messages, more, nextToken } = await mailbox.search(since, until, PAGE_SIZE, offset, token);
   if (!messages.length && more && !nextToken) throw new Error("incomplete_search");
   const items: InvoiceCandidate[] = [];
+  const dismissedPortalIds: string[] = [];
+  const page = (scannedMessages: number, cursor: string | null): Page => ({
+    items,
+    scannedMessages,
+    dismissedPortalIds,
+    cursor,
+  });
   let bytesRead = 0;
   let files = 0;
   let sources = 0;
@@ -136,7 +145,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
     // Always advance at least one message. Cut a page before another costly
     // provider request, including messages with only unsupported attachments.
     if (index && (sources >= MAX_SOURCE_MESSAGES || files >= MAX_FILES || performance.now() - started > 16_000)) {
-      return { items, cursor: resume(index) };
+      return page(index, resume(index));
     }
     const supplier = neutralizeText(message.supplier ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
     const common = {
@@ -164,7 +173,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
         }
         continue;
       }
-      if (wireBytes + size > MAX_WIRE_BYTES) return { items, cursor: resume(index) };
+      if (wireBytes + size > MAX_WIRE_BYTES) return page(index, resume(index));
       wireBytes += size;
       sources++;
     }
@@ -186,6 +195,9 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
           items.push({ ...common, ...summary.fields, attachmentId: "body", filename, contentType, hash });
           continue;
         }
+        const portal = hasInvoicePortal(body);
+        if (portal === false && body.subject.trim() === message.subject.trim()) dismissedPortalIds.push(message.id);
+        if (!portal) continue;
         const result = classifyInvoice({ ...evidence, text: "", filename: "", verified: false, obstacle: "portal" });
         if (result) {
           items.push({
@@ -204,7 +216,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
     for (const [position, entry] of eligible.entries()) {
       if (index === 0 && position < Number(cursor[2])) continue;
       if (files >= MAX_FILES || (files > 0 && performance.now() - started > 24_000)) {
-        return { items, cursor: resume(index, position) };
+        return page(index, resume(index, position));
       }
       if (entry.size_bytes > SEND_MAX_BYTES) {
         const result = classifyInvoice({
@@ -229,7 +241,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
         continue;
       }
       if (bytesRead > 0 && bytesRead + entry.size_bytes > SEND_MAX_BYTES) {
-        return { items, cursor: resume(index, position) };
+        return page(index, resume(index, position));
       }
       files++;
       const data = await attachments.load(entry.index);
@@ -274,7 +286,7 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
       });
     }
   }
-  return { items, cursor: nextToken ? "0:0:" + nextToken : more ? resume(messages.length) : null };
+  return page(messages.length, nextToken ? "0:0:" + nextToken : more ? resume(messages.length) : null);
 }
 
 // This path is deliberately separate from MCP tool dispatch. The bearer is

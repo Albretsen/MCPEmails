@@ -72,6 +72,8 @@
 .inv-tabs button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); }
 .inv-tabs span:not(.sk) { background: var(--amber-100); color: var(--amber-700); border-radius: 6px; padding: 2px 5px; font-size: 12px; }
 .inv-toolbar { padding: 8px 20px; min-height: 54px; background: var(--ink-25); color: var(--fg-3); font-size: 13px; }
+.inv-list summary { cursor: pointer; font-weight: 500; padding: 14px 20px; border-top: 1px solid var(--border-1); }
+.inv-meta progress { accent-color: var(--cobalt-600); max-width: 100%; }
 .inv-row { display: flex; gap: 14px; align-items: center; padding: 0 20px; border-top: 1px solid var(--border-1); }
 .inv-row:hover { background: var(--ink-25); }
 .inv-row button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 15px 0; }

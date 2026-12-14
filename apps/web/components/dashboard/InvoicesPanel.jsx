@@ -151,6 +151,11 @@ function FilePreview({ url, c, filename, summary }) {
   </>;
 }
 
+function Amount({ item, c }) {
+  if (item.amount == null || item.amount === '') return null;
+  return <strong>{item.amount} {item.currency || <span className="inv-sub">{c.currencyUnknown}</span>}</strong>;
+}
+
 function Details({ item, locale, endpoint, error, ...actions }) {
   const { data, c } = actions;
   const box = data.inboxes.find(i => i.id === item.inboxId);
@@ -160,7 +165,7 @@ function Details({ item, locale, endpoint, error, ...actions }) {
       <div className="inv-inline">
         <strong className="inv-grow">{c[item.kind]} <bdi>{item.number}</bdi></strong>
         <Badge tone={tones[item.status]}>{c[item.status]}</Badge>
-        <strong>{item.amount} {item.currency}</strong>
+        <Amount item={item} c={c} />
       </div>
       <dl className="inv-facts">
         <dt>{c.sender}</dt><dd>{item.supplier && <><bdi>{item.supplier}</bdi> · </>}<bdi>{item.sender}</bdi></dd>
@@ -236,65 +241,108 @@ function MissingInvoices({ missing, locale, c, pending, search }) {
   </details>;
 }
 
+function ScanProgress({ progress, c, locale }) {
+  const { scanned, total } = progress ?? {};
+  const knownTotal = total > 0 && total >= scanned;
+  const numbers = new Intl.NumberFormat(locale);
+  return <>
+    <span className="cm-check-spinner" />
+    {c.scanning}
+    {scanned != null && <span>{c.messagesChecked} · {numbers.format(scanned)}
+      {knownTotal && <> / {numbers.format(total)}</>}
+    </span>}
+    {knownTotal && <progress aria-label={c.messagesChecked} value={scanned} max={total} />}
+  </>;
+}
+
 function Documents({ locale, selected, select, tab, changeTab, loadMore, filtered, ...actions }) {
   const { c, data, open, pending } = actions;
-  const review = data.items.filter(needsReview);
   const activity = tab === 'activity';
-  const rows = activity ? [...data.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    : tab === 'attention' ? review : data.items;
-  // A batch always shares an action. Prefer files (ZIP). On a page with
-  // only missing attachments, allow a batch of notices to be skipped.
+  const reviewOnly = tab === 'attention';
+  const grouped = !activity && !filtered;
+  const buckets = { possibleDuplicates: [], fileNotices: [], duplicateFiles: [], skipped: [] };
+  const rows = [];
+  let reviewCount = 0;
+  for (const item of data.items) {
+    const review = needsReview(item) && !excluded(item);
+    if (reviewOnly && !review) continue;
+    let group;
+    if (excluded(item) || item.status === 'skipped') group = 'skipped';
+    else if (item.status === 'duplicate') group = 'duplicateFiles';
+    else if (review && !item.hasFile) group = 'fileNotices';
+    else if (review && item.reason === 'possible_duplicate') group = 'possibleDuplicates';
+    else if (review) reviewCount++;
+    if (grouped && group) buckets[group].push(item);
+    else rows.push(item);
+  }
+  if (activity) rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const groups = Object.entries(buckets).filter(([, items]) => items.length);
+  // Never mix file actions with metadata-only skip. If only notices can
+  // be selected, keep the entire toolbar inside their disclosure.
   const files = rows.filter(canBatchFile);
-  const candidates = files.length ? files : rows.filter(i => !i.hasFile && canSkip(i));
+  const noticeBatch = !reviewOnly && !files.length && buckets.fileNotices.length > 0;
+  const candidates = noticeBatch ? buckets.fileNotices : files.length ? files : rows.filter(i => !i.hasFile && canSkip(i));
   const eligible = new Set(candidates.map(i => i.id));
   const picked = candidates.filter(i => selected.includes(i.id));
   const pickedIds = picked.map(i => i.id);
   const selectable = data.plan !== 'free' && !activity;
   const choices = candidates.slice(0, 25);
+  const toolbar = selectable && !!choices.length && <div className="inv-inline inv-toolbar">
+    <label className="inv-check inv-grow">
+      <input type="checkbox" checked={choices.every(i => selected.includes(i.id))}
+        onChange={e => select(e.target.checked ? choices.map(i => i.id) : [])} />
+      {c.selected} · {picked.length} / 25
+    </label>
+    <Decisions items={picked} {...actions} />
+  </div>;
+  function row(item, secondary = false) {
+    const checked = pickedIds.includes(item.id);
+    return <div className="inv-row" key={item.id}>
+      {selectable && !secondary && <input type="checkbox" checked={checked} aria-label={item.filename || item.sender}
+        disabled={(!checked && picked.length >= 25) || !eligible.has(item.id)}
+        onChange={() => select(checked ? pickedIds.filter(id => id !== item.id) : [...pickedIds, item.id])} />}
+      <button type="button" onClick={() => open({ type: 'details', item })}>
+        <span className="inv-symbol"><Icon name={activity ? 'activity' : 'invoice'} size={19} /></span>
+        <span className="inv-grow">
+          <strong><bdi>{item.sender}</bdi></strong>
+          <span className="inv-sub">
+            {item.supplier && <><bdi>{item.supplier}</bdi> · </>}
+            {item.number && <><bdi>{item.number}</bdi> · </>}
+            {excluded(item) ? why(item, c) : sourceLabel(item, c) || (activity || needsReview(item) ? why(item, c) : item.filename || c[item.kind])}
+          </span>
+        </span>
+        <span className="inv-right">
+          {!activity && <Amount item={item} c={c} />}
+          <span className="inv-sub">{when(activity ? item.updatedAt : item.receivedAt, locale, activity)}</span>
+        </span>
+        <Badge tone={tones[item.status]}>{c[item.status]}</Badge>
+        <Icon name="chevron" size={15} />
+      </button>
+    </div>;
+  }
   return <div className="card inv-list">
     <div className="inv-tabs">
       {['all', 'attention', 'activity'].map(t =>
         <button type="button" key={t} aria-pressed={tab === t}
           onClick={() => { changeTab(t); select([]); }}>
-          {c[t]} {t === 'attention' && review.length > 0 && <span>{review.length}{data.nextCursor ? '+' : ''}</span>}
+          {c[t]} {t === 'attention' && reviewCount > 0 && <span>{reviewCount}{data.nextCursor ? '+' : ''}</span>}
         </button>)}
     </div>
-    {selectable && !!choices.length && <div className="inv-inline inv-toolbar">
-      <label className="inv-check inv-grow">
-        <input type="checkbox" checked={choices.every(i => selected.includes(i.id))}
-          onChange={e => select(e.target.checked ? choices.map(i => i.id) : [])} />
-        {c.selected} · {picked.length} / 25
-      </label>
-      <Decisions items={picked} {...actions} />
-    </div>}
-    {!rows.length && !data.nextCursor && <div className="inv-empty">
+    {!noticeBatch && toolbar}
+    {!rows.length && !groups.length && !data.nextCursor && <div className="inv-empty">
       <Icon name={filtered ? 'search' : tab === 'attention' ? 'check' : 'invoice'} size={24} />
       {filtered ? c.noResults : tab === 'attention' ? c.clear : c.empty}
     </div>}
-    {rows.map(item => {
-      const checked = pickedIds.includes(item.id);
-      return <div className="inv-row" key={item.id}>
-        {selectable && <input type="checkbox" checked={checked} aria-label={item.filename || item.sender}
-          disabled={(!checked && picked.length >= 25) || !eligible.has(item.id)}
-          onChange={() => select(checked ? pickedIds.filter(id => id !== item.id) : [...pickedIds, item.id])} />}
-        <button type="button" onClick={() => open({ type: 'details', item })}>
-          <span className="inv-symbol"><Icon name={activity ? 'activity' : 'invoice'} size={19} /></span>
-          <span className="inv-grow">
-            <strong><bdi>{item.sender}</bdi></strong>
-            <span className="inv-sub">
-              {item.supplier && <><bdi>{item.supplier}</bdi> · </>}
-              {item.number && <><bdi>{item.number}</bdi> · </>}
-              {excluded(item) ? why(item, c) : sourceLabel(item, c) || (activity || needsReview(item) ? why(item, c) : item.filename || c[item.kind])}
-            </span>
-          </span>
-          <span className="inv-right">
-            {!activity && <strong>{item.amount} {item.currency}</strong>}
-            <span className="inv-sub">{when(activity ? item.updatedAt : item.receivedAt, locale, activity)}</span>
-          </span>
-          <Badge tone={tones[item.status]}>{c[item.status]}</Badge>
-          <Icon name="chevron" size={15} />
-        </button>
-      </div>;
+    {rows.map(item => row(item))}
+    {groups.map(([group, items]) => {
+      const selectableNotices = noticeBatch && group === 'fileNotices';
+      return <details key={tab + group} onToggle={event => {
+        if (selectableNotices && !event.currentTarget.open) select([]);
+      }}>
+        <summary>{c[group]} · {items.length}{data.nextCursor ? '+' : ''}</summary>
+        {selectableNotices && toolbar}
+        {items.map(item => row(item, !selectableNotices))}
+      </details>;
     })}
     {data.nextCursor && <div className="inv-more"><Btn variant="ghost" busy={pending === 'more'} disabled={!!pending} onClick={loadMore}>{c.more}</Btn></div>}
   </div>;
@@ -463,7 +511,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
       {!first && <>
         <div className="inv-inline inv-meta">
           <div className="inv-grow inv-inline" role="status">
-            {data.busy || pending === 'scan' ? <><span className="cm-check-spinner" />{c.scanning}</> : <>
+            {data.busy || pending === 'scan' ? <ScanProgress progress={data.busy ? data.progress : null} {...{ c, locale }} /> : <>
               {lastScan && <span>{c.checked} · {when(lastScan, locale, true)}</span>}
               <Btn icon="refresh" variant="ghost" size="sm" aria-label={c.retry} disabled={!!pending}
                 onClick={() => { select([]); refresh(); }} />
