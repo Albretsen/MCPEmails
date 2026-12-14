@@ -106,7 +106,8 @@ const snapshot = await call("draft_read", {
   draft_id: draft.draft_id,
 });
 assert.equal(
-  (snapshot.body_text ?? snapshot.body?.text ?? snapshot.body)?.trim(),
+  (snapshot.body_text ?? snapshot.draft?.body?.text ?? snapshot.body?.text ??
+    snapshot.body)?.trim(),
   content.body,
 );
 console.log("Draft create, list and read passed");
