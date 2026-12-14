@@ -9,7 +9,8 @@
  *
  *  - URL properties (current URL, referrer, initial URL, clicked link) lose
  *    their query string and hash, and any email address left in the path is
- *    replaced with [email].
+ *    replaced with [email]. Sensitive route segments and query-derived
+ *    campaign/search properties are removed too.
  *  - Autocapture element data keeps only structural attributes (id, class,
  *    role, type, data-testid and a few of our own data-* markers) plus hrefs
  *    without their query. aria-label, title, alt, name, placeholder, style,
@@ -67,17 +68,42 @@ const SAFE_ELEMENT_KEYS = new Set([
 const PERSON_KEYS_DROPPED = new Set(['email', '$email', 'name']);
 
 function redactEmails(value: string): string {
-  return value.replace(EMAIL, '[email]');
+  // Skip regex work on long opaque paths without an address.
+  return value.includes('@') || value.includes('%40') ? value.replace(EMAIL, '[email]') : value;
 }
 
-/** Origin + path only, with email addresses in the path redacted. */
+// Include the short unsubscribe/referral links and API invite URL, which
+// can appear in links, referrers and exceptions even without a page view.
+const PRIVATE_ROUTE = /(^|\/)(invite|approvals\/+link|u|r|admin\/+growth\/+users)\/+[^\s"'<>]*/gi;
+const UUID = /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi;
+
+function redactRoutes(value: string): string {
+  return value.replace(PRIVATE_ROUTE, '$1$2/[token]').replace(UUID, '[id]');
+}
+
+/** Ignore malformed and deeply encoded paths instead of leaking opaque values. */
 export function sanitizeUrl(value: string): string {
-  const cut = value.search(/[?#]/);
-  return redactEmails(cut === -1 ? value : value.slice(0, cut));
+  if (value.length > 4096) return '[redacted]';
+  let path = value;
+  for (let i = 0; i <= 2; i++) {
+    const cut = path.search(/[?#]/);
+    if (cut !== -1) path = path.slice(0, cut);
+    if (!path.includes('%')) break;
+    if (i === 2) return '[redacted]';
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      return '[redacted]';
+    }
+  }
+  // A deep link may embed credentials or entire payloads outside a query.
+  if (/^[a-z][\w+.-]*:/i.test(path) && !/^https?:\/\//i.test(path)) return '[redacted]';
+  path = path.replace(/\\/g, '/').replace(/^((?:https?:)?\/\/)[^/]*@/i, '$1');
+  return redactEmails(redactRoutes(path));
 }
 
 function cleanAttribute(key: string, value: string): string {
-  return /href/i.test(key) ? sanitizeUrl(value) : redactEmails(value);
+  return /href/i.test(key) ? sanitizeUrl(value).replace(/[";\s]/g, '_') : redactEmails(redactRoutes(value));
 }
 
 /**
@@ -85,11 +111,12 @@ function cleanAttribute(key: string, value: string): string {
  * selector part and the safe key="value" pairs, drops the rest.
  */
 export function sanitizeElementsChain(chain: string): string {
-  return chain
-    .split(';')
+  return (chain
+    // The SDK escapes quotes, but not semicolons in labels or hrefs.
+    .match(/(?:[^;"]|"(?:[^"\\]|\\.)*")+/g) ?? [])
     .map((element) => {
       const colon = element.search(/:(?=[\w$-]+=")/);
-      if (colon === -1) return redactEmails(element);
+      if (colon === -1) return /^[\w.-]+$/.test(element) ? element : '';
       const selector = element.slice(0, colon);
       const pairs = element.slice(colon + 1);
       const kept: string[] = [];
@@ -97,7 +124,7 @@ export function sanitizeElementsChain(chain: string): string {
         const [, key, value] = match;
         if (SAFE_CHAIN_KEYS.has(key)) kept.push(`${key}="${cleanAttribute(key, value)}"`);
       }
-      return `${redactEmails(selector)}:${kept.join('')}`;
+      return `${redactEmails(redactRoutes(selector))}:${kept.join('')}`;
     })
     .join(';');
 }
@@ -112,11 +139,15 @@ function sanitizeElement(element: unknown): unknown {
   return out;
 }
 
+// posthog-js extracts query values before before_send, including copies
+// under $initial_* and $session_entry_* even with memory-only persistence.
+const QUERY_PROPERTY = /^\$?(?:initial_|session_entry_)?(?:utm_\w+|ph_keyword|gad_source|mc_cid|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|sscid|oppref|bfcid|irclid|_kx)$/i;
+
 function sanitizeProps(props: Props | undefined, isPerson: boolean): Props | undefined {
   if (!props) return props;
   const out: Props = {};
   for (const [key, value] of Object.entries(props)) {
-    if (key === '$el_text') continue;
+    if (key === '$el_text' || QUERY_PROPERTY.test(key)) continue;
     if (isPerson && PERSON_KEYS_DROPPED.has(key)) continue;
     if (key === '$exception_list' && Array.isArray(value)) {
       out[key] = value.map(sanitizeException);
@@ -142,7 +173,7 @@ const QUOTED = /(^|[\s(\[:=,])(["'`])(?:(?!\2)[^\n])*\2/g;
 const TOKEN = /[A-Za-z0-9_\-.]{16,}/g;
 
 function scrubPlainText(text: string): string {
-  return redactEmails(text)
+  return redactEmails(redactRoutes(text))
     .replace(QUOTED, (_m, lead: string, quote: string) => `${lead}${quote}…${quote}`)
     .replace(TOKEN, (word) => (/\d/.test(word) ? '[token]' : word));
 }
@@ -195,13 +226,17 @@ function sanitizeException(entry: unknown): unknown {
   return out;
 }
 
-/** The before_send hook. Never drops an event, only cleans it. */
+/** Invalid analytics input must never break the UI or send an unsanitized event. */
 export function sanitizePostHogEvent<T extends SanitizableEvent>(event: T | null): T | null {
-  if (!event) return event;
-  return {
-    ...event,
-    properties: sanitizeProps(event.properties, false) ?? {},
-    ...(event.$set ? { $set: sanitizeProps(event.$set, true) } : {}),
-    ...(event.$set_once ? { $set_once: sanitizeProps(event.$set_once, true) } : {}),
-  };
+  if (!event) return null;
+  try {
+    return {
+      ...event,
+      properties: sanitizeProps(event.properties, false) ?? {},
+      ...(event.$set ? { $set: sanitizeProps(event.$set, true) } : {}),
+      ...(event.$set_once ? { $set_once: sanitizeProps(event.$set_once, true) } : {}),
+    };
+  } catch {
+    return null;
+  }
 }

@@ -23,6 +23,8 @@
 import type { CaptureResult, PostHog, PostHogConfig } from 'posthog-js';
 import { sanitizePostHogEvent, type SanitizableEvent } from './posthog-sanitize.ts';
 
+export { posthogKey } from './posthog-idle.ts';
+
 export const POSTHOG_API_HOST = 'https://eu.i.posthog.com';
 export const POSTHOG_UI_HOST = 'https://eu.posthog.com';
 
@@ -37,8 +39,21 @@ export const POSTHOG_CONFIG: Partial<PostHogConfig> = {
   capture_pageleave: true,
   disable_session_recording: true,
   disable_surveys: true,
-  // Keeps every request on eu.i.posthog.com (no toolbar, recorder or surveys
-  // bundles from the assets CDN), so the CSP needs only one connect-src entry.
+  // Local settings only. No remote config, flags or optional extensions.
+  advanced_disable_flags: true,
+  disable_product_tours: true,
+  disable_conversations: true,
+  disable_web_experiments: true,
+  disable_scroll_properties: true,
+  capture_heatmaps: false,
+  capture_dead_clicks: false,
+  capture_performance: false,
+  save_campaign_params: false,
+  save_referrer: false,
+  disable_capture_url_hashes: true,
+  request_batching: true,
+  debug: false,
+  on_request_error: () => {},
   disable_external_dependency_loading: true,
   mask_all_text: true,
   persistence: 'memory',
@@ -49,17 +64,16 @@ export const POSTHOG_CONFIG: Partial<PostHogConfig> = {
     capture_unhandled_rejections: true,
     capture_console_errors: false,
   },
-  before_send: (event: CaptureResult | null) =>
-    sanitizePostHogEvent(event as SanitizableEvent | null) as CaptureResult | null,
+  before_send: (event: CaptureResult | null) => {
+    try {
+      return sanitizePostHogEvent(event as SanitizableEvent | null) as CaptureResult | null;
+    } catch {
+      return null; // Discard the entire event if redaction fails.
+    }
+  },
   // Anonymous visitors create no person profile until they sign in.
   person_profiles: 'identified_only',
 };
-
-/** The project key, or null when analytics should stay off. */
-export function posthogKey(value: string | undefined = process.env.NEXT_PUBLIC_POSTHOG_KEY): string | null {
-  const key = value?.trim();
-  return key ? key : null;
-}
 
 type IdentityClient = Pick<PostHog, 'identify' | 'reset' | 'get_property'>;
 
@@ -78,16 +92,18 @@ export function syncPostHogIdentity(
   // email is accepted (it is on the Supabase user) and deliberately not sent.
   user: { id: string; email?: string | null } | null | undefined,
 ): void {
-  if (event === 'SIGNED_OUT') {
-    posthog.reset();
-    return;
-  }
-  if (user?.id) {
-    if (event === 'TOKEN_REFRESHED') return;
-    posthog.identify(user.id);
-    return;
-  }
-  if (event === 'INITIAL_SESSION' && posthog.get_property('$user_state') === 'identified') {
-    posthog.reset();
-  }
+  try {
+    if (event === 'SIGNED_OUT') {
+      posthog.reset();
+      return;
+    }
+    if (user?.id) {
+      if (event === 'TOKEN_REFRESHED') return;
+      posthog.identify(user.id);
+      return;
+    }
+    if (event === 'INITIAL_SESSION' && posthog.get_property('$user_state') === 'identified') {
+      posthog.reset();
+    }
+  } catch { /* Keep SDK failures out of the auth callback. */ }
 }

@@ -60,7 +60,7 @@ test('sanitizePostHogEvent cleans URL properties, $set copies, elements and el_t
   assert.equal(p.$el_text, undefined);
   assert.equal(p.$elements_chain, 'a:attr__href="/x"href="/x"');
   assert.deepEqual(p.$elements, [{ tag_name: 'a', attr__href: '/x', nth_child: 1 }]);
-  assert.equal(p.utm_source, 'newsletter');
+  assert.equal(p.utm_source, undefined);
   assert.equal(p.$browser, 'Chrome');
   assert.equal(out.$set?.$current_url, 'https://mcpemails.com/a');
   assert.equal(out.$set?.email, undefined);
@@ -128,4 +128,45 @@ test('sanitizePostHogEvent scrubs $exception events', () => {
     colno: 2,
     in_app: true,
   });
+});
+
+test('redacts token paths, including locale, API, repeated slash and encoded variants', () => {
+  for (const path of [
+    '/invite/PRIVATE', '/nb/APPROVALS/link/PRIVATE?d=approve', '/approvals//link//PRIVATE',
+    'https://mcpemails.com/api/workspaces/invite/PRIVATE/accept', 'invite/PRIVATE',
+    '//mcpemails.com/u/PRIVATE', '/r/PRIVATE', '/admin/growth/users/PRIVATE',
+    '/%69nvite%2FPRIVATE', '%252Finvite%252FPRIVATE', '/invite/PRIVATE%XX',
+    'data:text/plain,PRIVATE', 'https://name:PRIVATE@mcpemails.com/dashboard',
+  ]) assert.doesNotMatch(sanitizeUrl(path), /PRIVATE/);
+  assert.equal(sanitizeUrl('/invite/short'), '/invite/[token]');
+  assert.equal(sanitizeUrl('/approvals/link/short?d=approve'), '/approvals/link/[token]');
+  assert.equal(sanitizeUrl('/approvals/b4ce7e18-a580-4a94-9951-731fd8492bc1'), '/approvals/[id]');
+  assert.equal(sanitizeUrl('/dashboard/approvals'), '/dashboard/approvals');
+  assert.equal(sanitizeUrl('/docs/claude'), '/docs/claude');
+});
+
+test('scrubs route tokens and copied query fields throughout SDK events', () => {
+  const url = 'https://mcpemails.com/invite/PRIVATE?q=PRIVATE';
+  const out = sanitizePostHogEvent({
+    properties: {
+      $current_url: url, $pathname: '/invite/PRIVATE', $session_entry_url: url,
+      $session_entry_pathname: '/approvals/link/PRIVATE', $referrer: url,
+      $external_click_url: url, $initial_gclid: 'PRIVATE', $session_entry_utm_term: 'PRIVATE',
+      $elements_chain: 'a:attr__href="/invite/PRIVATE"attr__aria-label="x;PRIVATE"attr__data-testid="onb-connect";div:nth-child="1"',
+      $elements: [{ attr__href: url, attr__title: 'PRIVATE' }],
+      $exception_message: 'Not found /invite/PRIVATE',
+      $exception_list: [{ value: 'Request failed at ' + url, stacktrace: { frames: [{ filename: url, abs_path: url }] } }],
+      $set_once: { $initial_referrer: url, $initial_ph_keyword: 'PRIVATE' },
+    },
+    $set: { $current_url: url, utm_source: 'PRIVATE' },
+    $set_once: { $initial_current_url: url, $initial_utm_campaign: 'PRIVATE' },
+  });
+  assert.ok(out);
+  assert.doesNotMatch(JSON.stringify(out), /PRIVATE/);
+  assert.equal(out.properties.$elements_chain, 'a:attr__href="/invite/[token]"attr__data-testid="onb-connect";div:nth-child="1"');
+});
+
+test('throws from analytics input are isolated and drop the event', () => {
+  const event = { get properties(): Record<string, unknown> { throw new Error('invalid analytics'); } };
+  assert.equal(sanitizePostHogEvent(event), null);
 });
