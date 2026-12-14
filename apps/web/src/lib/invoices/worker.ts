@@ -24,6 +24,8 @@ import {
   type Payload,
 } from './store.ts';
 
+// Refresh older OCR suggestions once, on an explicit preview only.
+const ocrVersion = 2;
 const minute = 60000;
 const delay = 15 * minute;
 export function storageMatches(c: Context, cfg: Config) {
@@ -135,7 +137,7 @@ async function record(
     if (!doc) return 'known';
     prior = open<Payload>(c.workspace, doc.payload);
     if (prior.delivered.length) return 'known';
-    if (item.reason === 'image' && prior.item.reason === 'ocr_review' &&
+    if (item.reason === 'image' && prior.item.reason === 'ocr_review' && prior.ocrVersion === ocrVersion &&
         JSON.stringify(prior.ocrLanguages) === JSON.stringify(ocrLanguages)) return 'known';
   }
   // Only a user-initiated scan can revive a previously disabled category.
@@ -161,7 +163,7 @@ async function record(
     item = enriched;
   }
   const payload = seal(c.workspace, {
-    item, delivered: [], ...(item.reason === 'ocr_review' ? { ocrLanguages } : {}),
+    item, delivered: [], ...(item.reason === 'ocr_review' ? { ocrLanguages, ocrVersion } : {}),
   });
   const business = item.number ? key(item.sender.toLowerCase(), item.kind, item.number.toLowerCase()) : null;
   const similar =
@@ -183,7 +185,12 @@ async function record(
     ['ready', 'review'].includes(decision.status) && !!item.attachmentId);
   if (refresh && existing && prior) {
     const completeness = (i: InvoiceCandidate) => [i.number, i.issueDate, i.currency, i.amount].filter(Boolean).length;
-    if (item.reason === 'image' || completeness(item) < completeness(prior.item)) return 'known';
+    // A new arithmetic check can intentionally withdraw an unsafe total.
+    // Keep prior values on download or recognition failure, or a language change.
+    const revisedOcr = item.reason === 'ocr_review' && prior.item.reason === 'ocr_review' &&
+      prior.ocrVersion !== ocrVersion && JSON.stringify(prior.ocrLanguages) === JSON.stringify(ocrLanguages) &&
+      item.number === prior.item.number && item.issueDate === prior.item.issueDate && !!item.number;
+    if (item.reason === 'image' || (!revisedOcr && completeness(item) < completeness(prior.item))) return 'known';
     // Reclassify in the original scan period. A corrected number can release
     // usage or require a slot. Never transfer a free preview to a paid scan.
     const inPeriod = existing.created_at >= time().slice(0, 7) + '-01' && existing.free_preview === (c.plan === 'free');

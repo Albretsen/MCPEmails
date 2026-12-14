@@ -138,3 +138,25 @@ usage, and portal notices against the previous release. Audit amount and
 currency accuracy on consented samples before easing review requirements.
 
 OWED: 2026-12-17 — Check how often complete fields still require manual review and whether the document check prompt leads to successful reviews.
+
+## Regional extraction checks
+
+Use labelled fixtures from [EuroDocBench](https://github.com/sinceaihq/eurodocbench),
+[Hyperbots](https://huggingface.co/datasets/hyperbots-inc/synthetic-invoice-extraction),
+[the supplier test pack](https://github.com/SalorWorks/shopify-invoice-test-pack)
+and [invoice2data](https://github.com/invoice-x/invoice2data/tree/master/tests/compare)
+outside the checkout. Run digital PDFs through the local attachment extractor
+and images through the dashboard OCR worker. Compare the identifier, issue
+date, gross total and currency independently. Track withheld fields separately
+from incorrect values and report generated layouts separately from vendor
+fixtures. A matching field does not establish delivery eligibility.
+
+Regional labels, reconstructed table columns and applied credits can produce
+review suggestions. A bare dollar sign or kr does not establish currency.
+Do not substitute a posting date or order date for a missing issue date.
+A manual preview can refresh earlier OCR suggestions once after a parser
+upgrade without recharging the same document. Delivered records stay closed.
+
+OWED: 2026-12-18 — Check review rate by reason, duplicate usage, failed scans
+and delivery errors after the regional parser update. Recheck ambiguous
+currencies and OCR arithmetic on consented examples.
