@@ -42,6 +42,13 @@ export const POSTHOG_CONFIG: Partial<PostHogConfig> = {
   disable_external_dependency_loading: true,
   mask_all_text: true,
   persistence: 'memory',
+  // Uncaught errors and promise rejections go to PostHog error tracking, scrubbed
+  // by before_send. Console errors stay off: they carry far more free text.
+  capture_exceptions: {
+    capture_unhandled_errors: true,
+    capture_unhandled_rejections: true,
+    capture_console_errors: false,
+  },
   before_send: (event: CaptureResult | null) =>
     sanitizePostHogEvent(event as SanitizableEvent | null) as CaptureResult | null,
   // Anonymous visitors create no person profile until they sign in.

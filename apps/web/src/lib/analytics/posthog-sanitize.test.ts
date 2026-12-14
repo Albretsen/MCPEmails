@@ -71,3 +71,61 @@ test('sanitizePostHogEvent cleans URL properties, $set copies, elements and el_t
 test('sanitizePostHogEvent passes null through', () => {
   assert.equal(sanitizePostHogEvent(null), null);
 });
+
+test('scrubErrorMessage removes emails, quoted text, URLs queries and tokens', async () => {
+  const { scrubErrorMessage } = await import('./posthog-sanitize.ts');
+  const out = scrubErrorMessage(
+    `Failed to send to jane@example.com: subject "Quarterly numbers" at https://mcpemails.com/api/x?token=abc123 with key eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig and 'Jane Doe'`,
+  );
+  assert.doesNotMatch(out, /jane|Quarterly|abc123|eyJhbGci|Jane Doe/);
+  assert.match(out, /^Failed to send to \[email\]: subject "…" at https:\/\/mcpemails\.com\/api\/x with key \[token\] and '…'$/);
+  assert.equal(scrubErrorMessage("Cannot read properties of undefined (reading 'map')"), "Cannot read properties of undefined (reading '…')");
+});
+
+test('sanitizePostHogEvent scrubs $exception events', () => {
+  const event = {
+    uuid: 'u',
+    event: '$exception',
+    properties: {
+      $current_url: 'https://mcpemails.com/dashboard?draft=1',
+      $exception_message: 'Draft for bob@example.com failed',
+      $exception_list: [
+        {
+          type: 'TypeError',
+          value: 'Subject "Hi Bob" is invalid for bob@example.com',
+          mechanism: { handled: false, type: 'onerror' },
+          stacktrace: {
+            type: 'raw',
+            frames: [
+              {
+                filename: 'https://mcpemails.com/_next/static/chunks/app.js?dpl=abc',
+                function: 'send',
+                lineno: 1,
+                colno: 2,
+                in_app: true,
+                context_line: 'const to = "bob@example.com"',
+                vars: { to: 'bob@example.com' },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  };
+  const out = sanitizePostHogEvent(event as SanitizableEvent)!;
+  const json = JSON.stringify(out);
+  assert.doesNotMatch(json, /bob|Hi Bob|dpl=abc|context_line|vars/);
+  type Ex = { type: string; value: string; mechanism: unknown; stacktrace: { frames: unknown[] } };
+  const p = out.properties as { $exception_message: string; $exception_list: Ex[] };
+  assert.equal(p.$exception_message, 'Draft for [email] failed');
+  assert.equal(p.$exception_list[0].type, 'TypeError');
+  assert.equal(p.$exception_list[0].value, 'Subject "…" is invalid for [email]');
+  assert.deepEqual(p.$exception_list[0].mechanism, { handled: false, type: 'onerror' });
+  assert.deepEqual(p.$exception_list[0].stacktrace.frames[0], {
+    filename: 'https://mcpemails.com/_next/static/chunks/app.js',
+    function: 'send',
+    lineno: 1,
+    colno: 2,
+    in_app: true,
+  });
+});

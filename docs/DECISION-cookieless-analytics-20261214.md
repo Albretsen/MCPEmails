@@ -54,3 +54,9 @@ email query parameters. Fixed in the browser before sending
 Already in place: session replay off (project and client), client IP discarded
 (`anonymize_ips`), EU host only. PostHog's DPA is generated and signed by the
 owner under Settings > Legal documents.
+
+Exception autocapture is on (uncaught errors and promise rejections, not
+console errors), set explicitly in the client so it does not depend on the
+project toggle. `before_send` keeps the error type, mechanism and stack frame
+locations, and scrubs messages: email addresses, quoted text, long tokens and
+URL queries are removed; frame source context and variables are dropped.

@@ -24,6 +24,11 @@ test('config: EU host, recording off, text masked', () => {
   assert.equal(POSTHOG_CONFIG.mask_all_text, true);
   assert.equal(POSTHOG_CONFIG.persistence, 'memory');
   assert.equal(typeof POSTHOG_CONFIG.before_send, 'function');
+  assert.deepEqual(POSTHOG_CONFIG.capture_exceptions, {
+    capture_unhandled_errors: true,
+    capture_unhandled_rejections: true,
+    capture_console_errors: false,
+  });
   assert.equal(POSTHOG_CONFIG.disable_external_dependency_loading, true);
 });
 
