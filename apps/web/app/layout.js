@@ -9,6 +9,7 @@ import { languageTag } from '../src/i18n/locale-policy.mjs';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import AcquisitionCapture from '../components/analytics/AcquisitionCapture';
+import PostHogAnalytics from '../components/analytics/PostHogAnalytics';
 import { THEME_BOOTSTRAP_SCRIPT } from '../src/lib/theme-bootstrap';
 import { isStaging } from '../src/lib/env/app-env';
 import StagingRibbon from '../components/StagingRibbon';
@@ -118,6 +119,11 @@ export default async function RootLayout({ children }) {
           {children}
         </NextIntlClientProvider>
         <AcquisitionCapture />
+        {/*
+          PostHog EU product analytics (src/lib/analytics/posthog.ts). Off
+          unless NEXT_PUBLIC_POSTHOG_KEY is set, which only production sets.
+        */}
+        <PostHogAnalytics />
         {/*
           APP_ENV=staging only: a fixed ribbon so nobody mistakes the staging
           copy for production, and no Web Analytics so staging traffic never

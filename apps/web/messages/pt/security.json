@@ -200,6 +200,11 @@
         "location": "Suíça / UE"
       },
       {
+        "provider": "PostHog",
+        "purpose": "Análise de produto: visualizações de página e cliques, vinculados à sua conta quando você está conectado (sem gravação de sessão, nunca o conteúdo da caixa de correio)",
+        "location": "UE (Frankfurt, Alemanha); a PostHog Inc. é uma empresa dos EUA"
+      },
+      {
         "provider": "Stripe",
         "purpose": "Processamento de pagamentos (somente cobrança, nenhum dado de e-mail)",
         "location": "EUA; certificação PCI-DSS"

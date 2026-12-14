@@ -200,6 +200,11 @@
         "location": "Sveits / EU"
       },
       {
+        "provider": "PostHog",
+        "purpose": "Produktanalyse: sidevisninger og klikk, koblet til kontoen din når du er innlogget (ingen øktopptak, aldri innhold fra postkassen din)",
+        "location": "EU (Frankfurt, Tyskland); PostHog Inc. er et amerikansk selskap"
+      },
+      {
         "provider": "Stripe",
         "purpose": "Betalingsbehandling (kun fakturering, ingen e-postdata)",
         "location": "USA; PCI-DSS-sertifisert"
