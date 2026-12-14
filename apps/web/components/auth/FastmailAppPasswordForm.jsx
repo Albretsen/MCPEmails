@@ -1,5 +1,6 @@
 'use client';
 
+import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
@@ -26,7 +27,9 @@ export function FastmailAppPasswordForm() {
   const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
   const [errorMessage, setErrorMessage] = useState('');
 
-  async function handleSubmit(e) {
+  const [charge, setCharge] = useState(null);
+
+  async function handleSubmit(e, token) {
     e.preventDefault();
     setStatus('loading');
     setErrorMessage('');
@@ -34,12 +37,17 @@ export function FastmailAppPasswordForm() {
     try {
       const res = await fetch('/api/inboxes/fastmail-app-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Mailbox-Consent': token } : {}) },
         body: JSON.stringify({ email, appPassword }),
       });
 
       const data = await res.json();
 
+      if (data.quote) {
+        setStatus('idle');
+        setCharge(data.quote);
+        return;
+      }
       if (!res.ok || !data.success) {
         setErrorMessage(data.error ?? t('fastmail.errorConnection'));
         setStatus('error');
@@ -178,6 +186,8 @@ export function FastmailAppPasswordForm() {
         {status === 'loading' ? t('fastmail.verifying') : t('fastmail.connectInbox')}
       </Btn>
 
+      {charge && <MailboxChargeDialog quote={charge} onCancel={() => setCharge(null)}
+        onApprove={e => { setCharge(null); handleSubmit(e, charge.token); }} />}
     </form>
   );
 }

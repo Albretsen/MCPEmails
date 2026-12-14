@@ -86,6 +86,10 @@ nodeMock.module('@/lib/plans/check-private-inbox-limit', {
   namedExports: { checkPrivateInboxLimit: async () => ({ atLimit: false, currentCount: 0, maxPrivateInboxes: null }) },
 });
 nodeMock.module('@/lib/plans/inbox-cap-events', { namedExports: { recordInboxCapHit: async () => {} } });
+let needsConsent = false;
+nodeMock.module('@/lib/stripe/mailbox-consent', {
+  namedExports: { mailboxConsent: async () => needsConsent ? { quote: { due: '$26.15' } } : {} },
+});
 nodeMock.module('@/lib/stripe/mailbox-addon', { namedExports: { syncMailboxAddonForWorkspace: async () => {} } });
 nodeMock.module('@/lib/inboxes/provider-conflict', {
   namedExports: { findOtherProviderInbox: async () => ({ conflict: false }), otherProviderErrorBody: () => ({}) },
@@ -230,4 +234,18 @@ test('app-password route: a sending failure says imap_ok and the smtp phase', as
   assert.equal(body.phase, 'smtp_tls');
   assert.equal(body.host, 'smtp.gmail.com');
   assert.equal(body.imap_ok, true);
+});
+
+test('a paid IMAP connection returns the quote before validating or storing credentials', async () => {
+  needsConsent = true;
+  try {
+    const res = await post(imapPOST, '/api/inboxes/imap', GENERIC);
+    assert.equal(res.status, 409);
+    const body = await res.json();
+    assert.equal(body.error_code, 'mailbox_confirmation_required');
+    assert.equal(body.quote.due, '$26.15');
+    assertNoSecrets(body);
+  } finally {
+    needsConsent = false;
+  }
 });

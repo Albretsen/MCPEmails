@@ -1,3 +1,4 @@
+import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
@@ -18,7 +19,7 @@ import { fastmailAuthorizeUrl, fastmailClientId, fastmailPkceVerifier } from '@/
  * the client is configured (the dashboard hides the button on the same check).
  * The app-password form at /auth/fastmail/app-password is unaffected.
  */
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   const clientId = fastmailClientId();
   if (!clientId) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
@@ -34,6 +35,8 @@ export async function GET(): Promise<NextResponse> {
   }
 
   // The plan inbox cap is enforced in the callback, where the address is known.
+  const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'fastmail');
+  if (consent.response) return consent.response;
   const state = randomBytes(32).toString('base64url');
   const redirectUri = `${appUrl}/auth/fastmail/callback`;
   const { error: stateError } = await supabase.from('oauth_states').insert({
@@ -55,7 +58,8 @@ export async function GET(): Promise<NextResponse> {
     phase: 'authorization',
   });
 
-  return NextResponse.redirect(
-    fastmailAuthorizeUrl({ clientId, redirectUri, state, verifier: fastmailPkceVerifier(state) }),
-  );
+  return consent.redirect(
+    fastmailAuthorizeUrl({ clientId, redirectUri, state, verifier: fastmailPkceVerifier(state) }), state);
 }
+
+export const POST = GET;

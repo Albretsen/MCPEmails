@@ -1,0 +1,52 @@
+import { mailboxCopy } from '@/lib/stripe/mailbox-copy';
+import { NextResponse, type NextRequest } from 'next/server';
+import { createHash } from 'node:crypto';
+import { mailboxConsent } from '@/lib/stripe/mailbox-consent';
+import type { MailboxAddonDeps } from '@/lib/stripe/mailbox-addon';
+
+function cookieName(state: string) {
+  return 'mailbox-' + createHash('sha256').update(state).digest('hex').slice(0, 24);
+}
+
+export function oauthApproval(request: NextRequest, state: string) {
+  return request.cookies.get(cookieName(state))?.value;
+}
+
+// Before leaving for the provider, get an explicit POST. Only the browser
+// starting this particular OAuth flow can carry approval back to its callback.
+export async function beginMailboxOAuth(
+  request: Request, db: MailboxAddonDeps['db'], workspaceId: string, userId: string, provider: string,
+) {
+  const token = request.method === 'POST' ? String((await request.formData()).get('quote') ?? '') : '';
+  const language = request.headers.get('Accept-Language');
+  const copy = mailboxCopy(language);
+  const result = await mailboxConsent({ language, db, workspaceId, userId, target: provider, token });
+  const q = result.quote;
+  if (q || result.error) {
+    const content = q ? `
+      <h1>${copy.title}</h1>
+      <p>${copy.detail}</p>
+      <p>${q.rate}<br>${copy.renews} ${q.renewal}</p>
+      <p><strong>${copy.today} · ${q.due}</strong></p>
+      <p>${copy.notice}</p>
+      <form method="post"><input type="hidden" name="quote" value="${q.token}">
+      <button>${copy.continue} · ${q.due}</button></form>` : `<p>${result.error}</p>`;
+    return { response: new NextResponse(`<!doctype html><html lang="${copy.locale}"><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.title} · MCP Emails</title>
+      <style>body{max-width:30rem;margin:10vh auto;padding:1.5rem;font:17px/1.5 system-ui;color:#163530}
+      button{background:#134e43;color:white;font:inherit;border:0;border-radius:8px;padding:12px 18px;cursor:pointer}
+      a{color:inherit;display:inline-block;margin-top:16px}</style><main>MCP Emails${content}
+      <a href="/dashboard">${copy.cancel}</a></main></html>`, { headers: {
+      'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+      'Referrer-Policy': 'no-referrer',
+    } }) };
+  }
+  return { redirect(url: string | URL, state: string) {
+    const response = NextResponse.redirect(url, 303);
+    if (result.approval) response.cookies.set(cookieName(state), token, {
+      httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/' + provider + '/callback', maxAge: 600,
+    });
+    return response;
+  } };
+}

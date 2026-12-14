@@ -1,3 +1,5 @@
+import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
+import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -175,6 +177,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return redirectWithError(target.reason === 'owned_by_other' ? INBOX_OWNED_BY_OTHER_CODE : 'save_failed');
   }
 
+  let approval: MailboxApproval | undefined;
   const alreadyConnected = await inboxExistsForEmail(serviceClient, workspaceId, mailbox.email);
   if (!alreadyConnected) {
     const inboxLimit = await checkInboxLimit(supabase, workspaceId, serviceClient);
@@ -185,6 +188,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     const privateLimit = await checkPrivateInboxLimit({ db: serviceClient, workspaceId, userId: user.id });
     if (privateLimit.atLimit) return redirectWithError(PRIVATE_INBOX_LIMIT_CODE);
+    if (inboxLimit.plan === 'pro') {
+      const gate = await mailboxConsent({ db: serviceClient, workspaceId: workspaceId, userId: user.id, target: 'zoho', token: oauthApproval(request, state) });
+      if (gate.error || gate.quote) return redirectWithError('mailbox_confirmation_required');
+      approval = gate.approval;
+    }
   }
 
   // An app-password Zoho row for the same address becomes an OAuth row: the
@@ -225,7 +233,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   await recordProductFunnelEvent(serviceClient, { workspaceId, stage: 'inbox_connection', outcome: 'success', category: 'zoho', phase: 'complete', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });
-  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(workspaceId).then(() => undefined));
+  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(workspaceId, undefined, approval).then(() => undefined));
   const { data: onboarding } = await serviceClient.from('workspaces').select('onboarding_client').eq('id', workspaceId).maybeSingle();
   const guide = new URL(clientGuidePath(onboarding?.onboarding_client), DASHBOARD);
   guide.searchParams.set('connected', 'zoho');
