@@ -18,3 +18,10 @@
 .shell [role=status]:not(:empty){padding:12px;background:#eef7f4;border-radius:8px;margin:18px 0 0;color:#164b44}
 .shell [role=status]:empty{margin:0}
 @media(prefers-color-scheme:dark){.shell{background:#fafdfc;border-radius:16px}}
+.shell code{display:block;margin-bottom:14px;overflow-wrap:anywhere;color:#075f54;background:#eef7f4;padding:10px 14px;border-radius:8px;font-size:14px}
+.labels{margin-top:20px;padding-top:10px;border-top:1px solid #d6e2df}
+.approval{overflow-wrap:anywhere}
+.message{white-space:pre-wrap;border-inline-start:3px solid #075f54;padding:10px 16px;margin:14px 0;background:#eef7f4}
+.choices{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.choices button{white-space:pre-wrap;max-width:100%}
+.choices button:disabled{cursor:not-allowed}

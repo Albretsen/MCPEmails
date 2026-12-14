@@ -2,6 +2,7 @@
 // both the tools and their inputs private to this module. Never replay a
 // failed write, persist provider payloads, or fall back to Gmail REST.
 // https://developers.google.com/workspace/guides/mcp-elicitation
+import { parseApproval, resumeParams, type GoogleApproval } from './elicitation.ts';
 import { isStaging } from '../env/app-env.ts';
 import { GMAIL_AGENT_BODY, GMAIL_AGENT_MARKER, GMAIL_AGENT_PROMPTS, GMAIL_AGENT_SUBJECT } from './constants.ts';
 export * from './constants.ts';
@@ -28,14 +29,32 @@ const CREATE = Object.freeze({
   arguments: Object.freeze({ subject: GMAIL_AGENT_SUBJECT, body: GMAIL_AGENT_BODY }),
 } as const);
 
+// https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/search_threads
+const THREADS = Object.freeze({
+  name: 'search_threads',
+  arguments: Object.freeze({
+    query: CHECK.arguments.query,
+    view: 'THREAD_VIEW_IDS_ONLY',
+    pageSize: 50,
+  }),
+} as const);
+// https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/list_labels
+const LABELS = Object.freeze({ name: 'list_labels', arguments: Object.freeze({}) } as const);
+const PLANS = { search: [CHECK], create: [CHECK, CREATE], threads: [THREADS], labels: [LABELS] } as const;
+
+export function readPlanKey(operation: GmailAgentOperation): string {
+  return JSON.stringify(PLANS[operation]);
+}
+
 type Fields = Record<string, unknown>;
-export type GmailMcpCall = typeof CHECK | typeof CREATE;
+export type GmailMcpCall = (typeof PLANS)[GmailAgentOperation][number];
 export type GmailMcpContext = Readonly<{ workspaceId: string; userId: string; inboxId: string }>;
 export type GmailMcpGrant = GmailMcpContext & { agentic: true; accessToken: string; scope: string; expiresAt?: number };
 export type GmailAgentOperation = keyof typeof GMAIL_AGENT_PROMPTS;
 export type GmailAgentOperationOptions = Readonly<{
   operation: GmailAgentOperation;
   approved: boolean;
+  elicitation?: { resume?: { requestState: string; choice: string } };
   context: GmailMcpContext;
   // The route owns the session, identity, CSRF, explicit consent and a
   // cross-instance create lock. Recheck eligibility for each tool.
@@ -47,10 +66,11 @@ export type GmailAgentOperationOptions = Readonly<{
 }>;
 
 type FailureCode =
-  | 'not_authorized' | 'screening_failed' | 'approval_required' | 'rate_limited'
+  | 'denied' | 'not_authorized' | 'screening_failed' | 'approval_required' | 'rate_limited'
   | 'invalid_response' | 'upstream_error' | 'write_unconfirmed';
 export type GmailAgentResult =
-  | { ok: true; code: 'searched' | 'created' | 'already_exists'; count: number }
+  | GoogleApproval
+  | { ok: true; code: 'threads' | 'labels' | 'searched' | 'created' | 'already_exists'; count: number }
   | { ok: false; code: FailureCode };
 
 function object(value: unknown): value is Fields {
@@ -123,8 +143,8 @@ function passed(value: unknown): boolean {
 }
 
 // Screen exactly the fixed prompt and fixed tool name/arguments before each
-// call. Screen only the normalized {ok,code,count} before use or release.
-// No addresses, ids, text or other provider fields are passed to Model Armor.
+// call. Response screening receives only {ok,code,count} or the display
+// fields of a Google approval. Never send mailbox records or requestState.
 async function screen(
   options: GmailAgentOperationOptions,
   text: string,
@@ -161,6 +181,21 @@ function summarize(data: Fields, call: GmailMcpCall, operation: GmailAgentOperat
       ? { ok: true, code: 'created', count: 1 }
       : { ok: false, code: 'write_unconfirmed' };
   }
+  if (call === THREADS || call === LABELS) {
+    const key = call === THREADS ? 'threads' : 'labels';
+    // The estimate is not an exact count. Use only returned rows. Reject
+    // pagination, omissions and unrecognized response envelopes.
+    if (Object.keys(data).some(field => field !== key && !(call === THREADS &&
+      field === 'resultCountEstimate' && typeof data[field] === 'string' && /^\d+$/.test(data[field])))) {
+      return { ok: false, code: 'invalid_response' };
+    }
+    const rows = key in data ? data[key] : [];
+    if (!Array.isArray(rows) || (call === THREADS && rows.length > THREADS.arguments.pageSize) ||
+      rows.some(row => !object(row) || !validToken(call === THREADS ? row.id : row.labelId))) {
+      return { ok: false, code: 'invalid_response' };
+    }
+    return { ok: true, code: key, count: rows.length };
+  }
   const rows = Object.keys(data).length === 0 ? [] : data.drafts;
   if (Object.keys(data).some(key => key !== 'drafts') || !Array.isArray(rows) ||
     rows.length > CHECK.arguments.pageSize || rows.some(row => !object(row) || !validToken(row.id))) {
@@ -169,7 +204,7 @@ function summarize(data: Fields, call: GmailMcpCall, operation: GmailAgentOperat
   return { ok: true, code: operation === 'create' && rows.length ? 'already_exists' : 'searched', count: rows.length };
 }
 
-function normalize(rpc: unknown, id: string, call: GmailMcpCall, operation: GmailAgentOperation): GmailAgentResult {
+function normalize(rpc: unknown, id: string, call: GmailMcpCall, operation: GmailAgentOperation, allowPrompt: boolean): GmailAgentResult {
   const invalid = { ok: false, code: call === CREATE ? 'write_unconfirmed' : 'invalid_response' } as const;
   if (!object(rpc) || rpc.jsonrpc !== '2.0' || rpc.id !== id || 'method' in rpc) return invalid;
   if ('error' in rpc) {
@@ -178,7 +213,8 @@ function normalize(rpc: unknown, id: string, call: GmailMcpCall, operation: Gmai
   const r = rpc.result;
   if (!object(r)) return invalid;
   if (r.resultType === 'input_required' || 'requestState' in r || 'inputRequests' in r) {
-    return { ok: false, code: 'approval_required' };
+    const challenge = allowPrompt ? parseApproval(r, call.name) : null;
+    return challenge ?? { ok: false, code: 'approval_required' };
   }
   if (r.resultType !== 'complete') return invalid;
   if (r.isError !== undefined && r.isError !== false) return { ok: false, code: 'upstream_error' };
@@ -197,13 +233,18 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
   let code: FailureCode = 'not_authorized';
   try {
     const { operation, approved, context, authorize, fetch: send = fetch } = options;
-    if (!isStaging() || approved !== true || (operation !== 'search' && operation !== 'create')) return { ok: false, code };
+    if (!isStaging() || approved !== true || typeof operation !== 'string' || !Object.prototype.hasOwnProperty.call(PLANS, operation)) return { ok: false, code };
+    const forms = operation !== 'create' && PLANS[operation].length === 1 && object(options.elicitation);
+    const resume = options.elicitation?.resume;
+    const continuation = forms ? resumeParams(resume) : null;
+    if (resume !== undefined && !continuation) return { ok: false, code };
+    const denied = continuation?.inputResponses.approval_choice.content.approval_choice === 'DENY_ONCE';
     const { workspaceId, userId, inboxId } = context;
     if (![workspaceId, userId, inboxId].every(validToken)) return { ok: false, code };
     const identity = Object.freeze({ workspaceId, userId, inboxId });
     const prompt = GMAIL_AGENT_PROMPTS[operation];
     let checkedToken: string | undefined;
-    for (const call of [CHECK, CREATE]) {
+    for (const call of PLANS[operation]) {
       code = 'not_authorized';
       const grant = await authorize(identity, call);
       if (!grant || grant.workspaceId !== workspaceId || grant.userId !== userId || grant.inboxId !== inboxId ||
@@ -234,27 +275,37 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
           jsonrpc: '2.0', id, method: 'tools/call',
           params: {
             ...call,
+            ...continuation,
             _meta: {
               'io.modelcontextprotocol/protocolVersion': VERSION,
               'io.modelcontextprotocol/clientInfo': { name: 'MCPEmails', version: '1.0.0' },
-              // No form UI in this flow. Never manufacture a Google approval.
-              'io.modelcontextprotocol/clientCapabilities': {},
+              'io.modelcontextprotocol/clientCapabilities': forms ? { elicitation: { form: {} } } : {},
             },
           },
         }),
       });
+      if (denied) {
+        await res.body?.cancel().catch(() => {});
+        return { ok: false, code: 'denied' };
+      }
       if (!res.ok) {
         await res.body?.cancel().catch(() => {});
         if (res.status === 401 || res.status === 403) return { ok: false, code: 'not_authorized' };
         if (res.status === 429) return { ok: false, code: 'rate_limited' };
         return { ok: false, code };
       }
-      if (call === CHECK) code = 'invalid_response';
-      const result = normalize(await readRpc(res), id, call, operation);
+      if (call !== CREATE) code = 'invalid_response';
+      const result = normalize(await readRpc(res), id, call, operation, forms && !continuation);
+      if (result.code === 'input_required') {
+        code = 'screening_failed';
+        const { message, title, choices } = result.form;
+        if (!await screen(options, JSON.stringify({ message, title, choices }), true, token)) return { ok: false, code };
+        return result;
+      }
       if (!result.ok) return result;
-      if (call === CHECK) code = 'screening_failed';
+      if (call !== CREATE) code = 'screening_failed';
       if (!await screen(options, JSON.stringify(result), true, token)) return { ok: false, code };
-      if (operation === 'search' || result.code !== 'searched' || result.count !== 0) return result;
+      if (operation !== 'create' || result.code !== 'searched' || result.count !== 0) return result;
       checkedToken = token;
     }
     return { ok: false, code: 'invalid_response' };
