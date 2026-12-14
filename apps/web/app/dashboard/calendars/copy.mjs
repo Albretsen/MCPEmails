@@ -10,3 +10,16 @@ export function calendarCopy(locale) {
  const values = (rows[locale]??rows.en).split('|');
  return Object.fromEntries(names.map((name,i)=>[name,values[i]]));
 }
+
+const fieldNames = 'title start end time_zone location description attendees organizer response recurrence frequency interval count empty access accept tentative decline daily weekly monthly yearly'.split(' ');
+const labels = {
+  en: 'Title|Start|End|Time zone|Location|Description|Attendees|Organizer|Response|Recurrence|Repeat|Interval|Occurrences|None|Access|Accept|Tentative|Decline|Daily|Weekly|Monthly|Yearly',
+  nb: 'Tittel|Start|Slutt|Tidssone|Sted|Beskrivelse|Deltakere|Arrangør|Svar|Gjentakelse|Gjenta|Intervall|Antall ganger|Ingen|Tilgang|Godta|Foreløpig|Avslå|Daglig|Ukentlig|Månedlig|Årlig',
+  de: 'Titel|Beginn|Ende|Zeitzone|Ort|Beschreibung|Teilnehmer|Organisator|Antwort|Serie|Wiederholung|Intervall|Termine|Keine|Zugriff|Zusagen|Mit Vorbehalt|Absagen|Täglich|Wöchentlich|Monatlich|Jährlich',
+  fr: 'Titre|Début|Fin|Fuseau horaire|Lieu|Description|Participants|Organisateur|Réponse|Récurrence|Répéter|Intervalle|Occurrences|Aucun|Accès|Accepter|Provisoire|Refuser|Chaque jour|Chaque semaine|Chaque mois|Chaque année',
+  es: 'Título|Inicio|Fin|Zona horaria|Lugar|Descripción|Participantes|Organizador|Respuesta|Recurrencia|Repetir|Intervalo|Ocurrencias|Ninguno|Acceso|Aceptar|Provisional|Rechazar|Diariamente|Semanalmente|Mensualmente|Anualmente'
+};
+export function fieldCopy(locale) {
+  const values = (labels[locale] ?? labels.en).split('|');
+  return Object.fromEntries(fieldNames.map((name,i)=>[name,values[i]]));
+}
