@@ -1,0 +1,16 @@
+# Private provider and inference checks
+
+These optional checks run outside the application network on the pinned German staging host. They never change the private stack's routing, accounts, secrets or assistant configuration. Use the operator machine and verified host identity from the [deployment guide](../README.md). Deploy the reviewed code under `~/eu-release` first. The checks require the existing Deno 2.6.10 container image and the dedicated staging-b Migadu account with the synthetic corpus defined in `scripts/seed-reviewer-mailbox.py`. Do not reset an inbox to run these checks.
+
+From this directory, use `./check.sh prepare` once to fetch the digest-pinned CPU server and checksum-verified [Qwen 0.5B model](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67). Preparation downloads public artifacts only. Docker image layers and the model remain cached on the encrypted host volume.
+
+| Command | Evidence |
+| --- | --- |
+| `./check.sh inference` | Two synthetic references are extracted through the shared streaming Responses adapter against a private [llama.cpp server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server). |
+| `./check.sh migadu` | The shared IMAP client searches only for the seeded invoice in read-only mode. A single match must pass the exact sender, subject and body marker checks. |
+| `./check.sh smtp` | The TLS probe authenticates and quits. It never issues an envelope or a delivery command. |
+| `./check.sh invoice` | After the IMAP check exits successfully, only the exact expected synthetic invoice reference may enter inference. The model must reproduce it exactly. |
+
+The operator wrapper pipes only the test mailbox password over pinned SSH into a short-lived process. The Deno network allowlist restricts provider access to specific IMAPS or SMTPS addresses and the host's DNS resolvers. Recheck address allocations and provider documentation before changing those pins. [Migadu describes French data centers](https://www.migadu.com/procon/) and [Swiss company operations](https://www.migadu.com/privacy/). This external mailbox provider remains outside the isolated deployment.
+
+The model and inference client share a temporary Docker network namespace with loopback only. No mailbox credentials, tools or email bodies are passed to inference. The application assistant remains disabled and ordinary MCP clients retain their own AI and data policies. A small model completing these examples establishes protocol compatibility only. In early trials, a less specific prompt produced an extra digit. Use strict verification and never treat generated text as a trusted mailbox action.
