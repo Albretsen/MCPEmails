@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { canReviewGmail, reviewLink, reviewLinkTool } from "./gmail-review-link.ts";
 import { policy, regionUnavailable, STAGING_REGION } from "./staging-region.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
@@ -37651,6 +37652,20 @@ async function handleInitialize(
   };
 }
 
+async function stagingReviewAllowed(apiKey: ApiKeyRow): Promise<boolean> {
+  return await canReviewGmail(apiKey, {
+    stagingAllowed: !INTROSPECTION_ONLY && policy.staging && policy.allowed,
+    projectUrl: supabaseUrl,
+    env: (name) => Deno.env.get(name),
+  }, async (workspaceId, userId) => {
+    const owner = await supabase.from("workspaces").select("owner_id")
+      .eq("id", workspaceId).eq("owner_id", userId).maybeSingle();
+    if (owner.error || owner.data?.owner_id !== userId) return null;
+    const account = await supabase.auth.admin.getUserById(userId);
+    return account.error ? null : account.data.user;
+  });
+}
+
 /**
  * `tools/list` — returns the scope-filtered catalogue of available MCP tools.
  *
@@ -37674,6 +37689,13 @@ async function handleToolsList(
   apiKey: ApiKeyRow,
   protocolHeader: string | null = null,
 ): Promise<JsonRpcSuccessResponse> {
+  // A staging review credential is isolated from both normal catalogues,
+  // including OAuth step-up listings. Mixed grants fail closed too.
+  if (apiKey.scopes.includes(reviewLinkTool.requiredScope)) {
+    const tools = await stagingReviewAllowed(apiKey) ? [serializeToolForList(reviewLinkTool)] : [];
+    return { jsonrpc: "2.0", id, result: { tools } };
+  }
+
   // ── MCP Apps: conditional card metadata on every card-bearing tool ───────
   //
   // OpenAI OAuth gets shared card descriptors. Otherwise keyReviewCardGates
@@ -38537,6 +38559,16 @@ async function handleToolsCall(
   // `inbox_id` is the standard first argument for all MCPEmails tools.
   // Extracted here for activity logging; tools also validate it internally.
   const rawArgs = params?.["arguments"];
+  // Recheck even if a client cached an earlier listing. Unauthorized calls
+  // follow the ordinary unknown-tool path. No inbox resolution or executor.
+  if (apiKey.scopes.includes(reviewLinkTool.requiredScope)) {
+    if (toolName !== reviewLinkTool.name || !await stagingReviewAllowed(apiKey)) {
+      return jsonRpcErrorBody(id, -32602, `Unknown tool: ${toolName}`);
+    }
+    const url = reviewLink(rawArgs);
+    if (!url) return jsonRpcErrorBody(id, -32602, "Expected exactly one valid task.");
+    return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: url }] } };
+  }
   const inboxId =
     rawArgs !== null &&
     typeof rawArgs === "object" &&
