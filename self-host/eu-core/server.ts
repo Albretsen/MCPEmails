@@ -19,14 +19,42 @@ const listener = Deno.listenTls({
   cert: cert("fixture.crt"),
   key: cert("fixture.key"),
 });
+// One fixed multipart/mixed message. Its bytes exist only in this test
+// process. No message store, SMTP listener or writable mailbox is involved.
+const message = [
+  "From: Fixture Sender <sender@fixture.invalid>",
+  "To: Probe <probe@fixture.invalid>",
+  "Date: Mon, 14 Dec 2026 12:00:00 +0000",
+  "Message-ID: <one@fixture.invalid>",
+  "Subject: Fixture receipt",
+  "MIME-Version: 1.0",
+  'Content-Type: multipart/mixed; boundary="probe-boundary"',
+  "",
+  "--probe-boundary",
+  "Content-Type: text/plain; charset=UTF-8",
+  "Content-Transfer-Encoding: quoted-printable",
+  "",
+  "Synthetic receipt =E2=82=AC42",
+  "--probe-boundary",
+  'Content-Type: application/octet-stream; name="proof.bin"',
+  'Content-Disposition: attachment; filename="proof.bin"',
+  "Content-Transfer-Encoding: base64",
+  "",
+  "AAECf4D/",
+  "--probe-boundary--",
+  "",
+].join("\r\n");
+const octets = new TextEncoder().encode(message).byteLength;
+
 async function serveFixture(conn: Deno.TlsConn) {
   const writer = conn.writable.getWriter();
   const reply = (s: string) =>
     writer.write(new TextEncoder().encode(s + "\r\n"));
   let loggedIn = false;
+  let examined = false;
   try {
     await reply(
-      "* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR] empty synthetic inbox",
+      "* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR] synthetic inbox",
     );
     let buf = "";
     for await (
@@ -62,6 +90,20 @@ async function serveFixture(conn: Deno.TlsConn) {
           await reply("* CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR");
         } else if (loggedIn && verb === "LIST") {
           await reply('* LIST (\\HasNoChildren) "/" "INBOX"');
+        } else if (loggedIn && line === tag + ' EXAMINE "INBOX"') {
+          examined = true;
+          await reply("* 1 EXISTS");
+          await reply("* OK [UIDVALIDITY 1] stable");
+          await reply(tag + " OK [READ-ONLY] examined");
+          continue;
+        } else if (
+          loggedIn && examined &&
+          line === tag + " UID FETCH 1 (FLAGS BODY.PEEK[])"
+        ) {
+          await reply(
+            "* 1 FETCH (UID 1 FLAGS () BODY[] {" + octets + "}\r\n" + message +
+              ")",
+          );
         } else {
           await reply(tag + " BAD");
           continue;
@@ -79,7 +121,7 @@ void (async () => {
   for await (const c of listener) void serveFixture(c).catch(() => {});
 })();
 
-const allowedTools = new Set(["inbox_list", "folder_list"]);
+const allowedTools = new Set(["inbox_list", "folder_list", "email_read"]);
 const deny = (status = 403) => new Response(null, { status });
 Deno.serve({
   hostname: "0.0.0.0",
@@ -114,6 +156,20 @@ Deno.serve({
   if (rpc.method === "tools/call" && !allowedTools.has(rpc.params?.name)) {
     return deny();
   }
+  if (rpc.method === "tools/call" && rpc.params.name === "email_read") {
+    const args = rpc.params.arguments;
+    if (
+      !args || args.message_id !== "INBOX:1" ||
+      !["read", "attachment"].includes(args.action) ||
+      typeof args.inbox_id !== "string" ||
+      Object.keys(args).some((key) =>
+        !["action", "inbox_id", "message_id", "attachment_index"].includes(key)
+      ) ||
+      (args.action === "attachment"
+        ? args.attachment_index !== 0
+        : "attachment_index" in args)
+    ) return deny();
+  }
   // Forward only known headers and a fresh fixed path. No URL keys, service
   // role headers, dispatch paths, or client-selected infrastructure.
   const result = await handleRequest(
@@ -135,6 +191,23 @@ Deno.serve({
     out.result.tools = out.result.tools.filter((t: { name: string }) =>
       allowedTools.has(t.name)
     );
+    const mail = out.result.tools.find((t: { name: string }) =>
+      t.name === "email_read"
+    );
+    if (!mail) return deny(500);
+    mail.description =
+      "Read fixture message INBOX:1 or its attachment at index 0.";
+    mail.inputSchema = {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["read", "attachment"] },
+        inbox_id: { type: "string" },
+        message_id: { type: "string", const: "INBOX:1" },
+        attachment_index: { type: "integer", const: 0 },
+      },
+      required: ["action", "inbox_id", "message_id"],
+      additionalProperties: false,
+    };
     return Response.json(out, { headers });
   }
   return new Response(result.body, { headers, status: result.status });
