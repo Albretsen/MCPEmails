@@ -208,7 +208,7 @@ Deno.test("address books: People and Graph token rotation, page bounds and hosti
 Deno.test("address books: scoped grants, current membership, explicit authorized mailbox enrichment only", async () => {
   await withEnv(["ENCRYPTION_KEY"], async () => {
     const token = await encryptForStorage(JSON.stringify(secret));
-    let role = "member", granted = true, reads = 0;
+    let role = "member", granted = true, reads = 0, enabled = true;
     const db = {
       from(table: string) {
         return {
@@ -223,7 +223,19 @@ Deno.test("address books: scoped grants, current membership, explicit authorized
             }
             return this;
           },
-          maybeSingle: () => ({ data: { role } }),
+          eq() {
+            return this;
+          },
+          in(field: string, providers: string[]) {
+            assertEquals(field, "provider");
+            assertEquals(providers, ["carddav"]);
+            return this;
+          },
+          maybeSingle: () => ({
+            data: table === "calendar_rollout"
+              ? { enabled, workspace_ids: null, contact_providers: ["carddav"] }
+              : { role },
+          }),
           order() {
             return this;
           },
@@ -270,6 +282,10 @@ Deno.test("address books: scoped grants, current membership, explicit authorized
         );
       }
       assertEquals(reads, 2);
+      enabled = false;
+      assertEquals(await contactListing(db, key), []);
+      assertEquals((await run(["read:email"], id)).logStatus, "error");
+      enabled = true;
       role = "viewer";
       assertEquals(await contactListing(db, key), []);
       assertEquals((await run(["read:email"], id)).logStatus, "error");
@@ -281,4 +297,29 @@ Deno.test("address books: scoped grants, current membership, explicit authorized
       globalThis.fetch = previous;
     }
   });
+});
+
+Deno.test("address books: display names cannot redirect exact addresses or hide duplicate names", () => {
+  const spoof = (name: string) => ({
+    ...source,
+    id: "other",
+    rows: [{ name, email: "other@example.org" }],
+  });
+  const forgedAddress = spoof(person.email);
+  assertEquals(
+    matches([forgedAddress], person.email, 1, true, false).resolved_email,
+    null,
+  );
+  assertEquals(
+    matches([source, forgedAddress], person.email, 1, true, false)
+      .resolved_email,
+    person.email,
+  );
+  const invisible = spoof("A\u200blice Smith");
+  for (const records of [[invisible], [source, invisible]]) {
+    const result = matches(records, person.name, 1, true, false);
+    assertEquals(result.resolved_email, null);
+    assertEquals(result.requires_selection, true);
+    assertEquals(result.contacts[0].display_name, person.name);
+  }
 });

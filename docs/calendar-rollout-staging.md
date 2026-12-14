@@ -1,0 +1,55 @@
+# Staging calendar and address book controls
+
+The dashboard and MCP server require the exact staging app URL. A single database row narrows that access. It cannot enable production. Existing calendar permissions, address book grants, membership checks, dashboard reviews, rate limits and the two controlled notification recipients still apply.
+
+## Before testing
+
+1. Confirm the target is the staging project identified by the repository variable `SUPABASE_REF_STAGING`. Use a database operator session for policy changes. Browser roles have no access and the service role only has SELECT.
+2. Verify the staging migration and then the staging web and edge deployments. Earlier versions ignore the switches. Keep the values below in a private operator session for rollback. Workspace IDs must stay out of tickets and shared logs.
+
+```sql
+select enabled, writes, calendar_providers, contact_providers, workspace_ids
+from public.calendar_rollout where id;
+```
+
+3. First installation preserves the existing staging cohort. A missing row or failed policy read disables both features. The application reads a fresh policy on each request. The MCP server also checks before submitting a calendar change. Requests already sent to a provider can still complete.
+4. Set `workspace_ids` to an array of permitted staging workspace UUIDs for a private cohort. An empty array permits nobody. NULL admits all staging workspaces subject to individual grants. Only expand the cohort after testing a permitted key and a key outside the cohort.
+
+## Pause and recovery
+
+These commands are separate options. Apply only the intended change in the confirmed staging database. Every global, workspace, calendar provider or write policy change invalidates pending calendar approvals across staging. Contact provider changes alone leave calendar approvals intact. Use UPDATE to pause. Keep the policy row and saved permissions in place.
+
+| Effect | Statement |
+| --- | --- |
+| Pause all calendar and address book operations | `update public.calendar_rollout set enabled=false where id;` |
+| Keep calendar reads, pause proposals and confirmations | `update public.calendar_rollout set writes=false where id;` |
+| Pause a calendar provider | `update public.calendar_rollout set calendar_providers=array_remove(calendar_providers,'zoho') where id;` |
+| Pause all address books | `update public.calendar_rollout set contact_providers='{}' where id;` |
+| Restrict to a single test workspace | `update public.calendar_rollout set workspace_ids=array['<workspace UUID>'::uuid] where id;` |
+
+Calendar values are `graph`, `google`, `icloud`, `fastmail`, `migadu`, `mailbox`, `zoho` and `custom`. Nextcloud and other custom servers share the custom control. Recognized built-in DAV hosts retain their own controls even when entered manually. Address book values are `graph`, `google` and `carddav`. All CardDAV hosts share the CardDAV control.
+
+Refresh the dashboard and MCP tools. Confirm paused sources cannot be used through cached tool names. Check that a paused write cannot be confirmed, unrelated email tools still work, and the connection owner can disconnect. Before resuming, verify provider state for any outstanding requests. Restore the prior policy fields from the private snapshot and repeat permission checks. Create fresh proposals.
+
+For an application rollback, keep operations paused. Restore a compatible staging web and edge revision that enforces the policy. If no suitable version exists, deploy a staging build with the feature disabled. Keep the migrations intact.
+
+## Monitor
+
+Run the [tool outcome and latency query](calendar-staging.md#staging-release-checks) and compare with the prior controlled batch. Check `calendar_limit` and provider errors separately. Investigate unexpected failures, a missing approval, duplicate mutations, notification recipients outside the controlled pair or any access after revocation. Pause affected operations before reproducing an unsafe result.
+
+Reviews expire after ten minutes. Both decision and confirmation reject expired reviews independently of cleanup. A [Supabase Cron](https://supabase.com/docs/guides/cron/quickstart) job removes expired rows every five minutes, including on inactive accounts. Check for missed runs and overdue rows using these aggregate queries.
+
+```sql
+select count(*) filter (where expires_at <= now() - interval '10 minutes') as overdue,
+       count(*) filter (where expires_at > now() and approved) as approved_pending
+from public.calendar_reviews;
+
+select j.active, j.schedule, max(r.end_time) filter (where r.status='succeeded') as last_success,
+       count(*) filter (where r.status='failed') as failures
+from cron.job j left join cron.job_run_details r
+  on r.jobid=j.jobid and r.start_time >= now() - interval '1 hour'
+where j.jobname='calendar-expire-reviews'
+group by j.jobid, j.active, j.schedule;
+```
+
+Investigate any overdue rows, a missing or inactive job, or no success in ten minutes after the first run. These checks are manual and do not send alerts.

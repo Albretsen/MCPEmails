@@ -1,3 +1,4 @@
+import { getRollout, type Rollout } from "../calendar-rollout.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { decryptStoredToken, encryptForStorage } from "../storage-crypto.ts";
 import { CalendarError, requireValid } from "../calendar/model.ts";
@@ -87,21 +88,35 @@ async function books(
   key: Key,
   connection?: string,
   listing = false,
+  policy?: Rollout,
 ): Promise<Book[]> {
   if (!key.created_by) return [];
+  policy ??= await getRollout(db, key.workspace_id);
+  if (!policy.contactProviders.length) return [];
   const filter = { workspace_id: key.workspace_id, user_id: key.created_by };
   const { data: member } = await db.from("workspace_members").select("role")
     .match(filter).maybeSingle();
   if (!member || !["owner", "admin", "member"].includes(member.role)) return [];
   let query = db.from("address_book_connections").select(
-    listing ? "id" : "id,provider,label,secret",
-  ).match({ ...filter, api_key_id: key.id });
+    listing ? "id,provider" : "id,provider,label,secret",
+  ).match({ ...filter, api_key_id: key.id }).in(
+    "provider",
+    policy.contactProviders,
+  );
   if (connection) query = query.eq("id", connection);
   const { data } = await query.order("id").limit(listing ? 1 : 7);
-  return (data ?? []) as unknown as Book[];
+  return ((data ?? []) as unknown as Book[]).filter((book) =>
+    policy.contact(book.provider)
+  );
 }
-export async function contactListing(db: SupabaseClient, key: Key) {
-  return (await books(db, key, undefined, true)).length ? contactTools : [];
+export async function contactListing(
+  db: SupabaseClient,
+  key: Key,
+  policy?: Rollout,
+) {
+  return (await books(db, key, undefined, true, policy)).length
+    ? contactTools
+    : [];
 }
 
 export function matches(
@@ -129,9 +144,12 @@ export function matches(
         typeof email !== "string" || email.length > 254 ||
         !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)
       ) continue;
-      const key = email.toLowerCase(), label = normal(name || "");
+      // Search the same visible text that the user sees. A display name
+      // that looks like an address cannot redirect an exact address lookup.
+      const key = email.toLowerCase(), visible = neutralizeText(name || "");
+      const label = normal(visible);
       if (!key.includes(q) && !label.includes(q)) continue;
-      const exact = q === label || q === key;
+      const exact = q === key || (!q.includes("@") && q === label);
       const row = candidates.get(key) ??
         {
           email: key,
@@ -141,7 +159,8 @@ export function matches(
         };
       if (exact && !row.exact) row.display_name = safe(name || "");
       row.exact ||= exact;
-      exactSaved ||= exact && source.id !== "correspondents";
+      exactSaved ||= exact && source.id !== "correspondents" &&
+        (q === key || visible === name);
       if (!row.source_ids.includes(source.id)) row.source_ids.push(source.id);
       candidates.set(key, row);
     }
@@ -184,7 +203,8 @@ async function run(
   >;
   requireValid(
     typeof query === "string" && normal(query).length >= 2 &&
-      query.length <= 100 && !/[\u0000-\u001f\u007f]/.test(query) &&
+      query.length <= 100 && neutralizeText(query) === query &&
+      !/[\u0000-\u001f\u007f]/.test(query) &&
       typeof limit === "number" && Number.isInteger(limit) && limit >= 1 &&
       limit <= 50,
     "Supply a name or address of 2 to 100 characters and a limit of 1 to 50.",

@@ -3878,3 +3878,17 @@ create table if not exists public.address_book_connections (
 alter table public.address_book_connections enable row level security;
 revoke all on public.address_book_connections from public, anon, authenticated;
 grant select, insert, update, delete on public.address_book_connections to service_role;
+-- Operator-only staging controls. Service tokens may read, never modify, policy.
+CREATE TABLE IF NOT EXISTS public.calendar_rollout (
+  id boolean primary key default true check (id),
+  enabled boolean not null default false,
+  calendar_providers text[] not null default '{}' check (calendar_providers <@
+    array['graph','google','fastmail','icloud','migadu','zoho','mailbox','custom']),
+  contact_providers text[] not null default '{}' check (contact_providers <@
+    array['graph','google','carddav']),
+  writes boolean not null default false,
+  workspace_ids uuid[]
+);
+alter table public.calendar_rollout enable row level security;
+revoke all on public.calendar_rollout from public, anon, authenticated, service_role;
+grant select on public.calendar_rollout to service_role;

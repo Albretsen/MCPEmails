@@ -1,3 +1,12 @@
+import { getRollout, type Rollout } from "../calendar-rollout.ts";
+import { neutralizeText } from "../text-safety.ts";
+import {
+  CalendarLimitError,
+  displayEntry,
+  eventSnapshot,
+  notificationRecipients,
+  reserveCalendarAction,
+} from "./safety.ts";
 import { conflicts, findTimes } from "./scheduling.ts";
 import { checkProviderEvent, expandEvent } from "./recurrence.ts";
 import { prepareMeeting } from "./prep.ts";
@@ -40,6 +49,7 @@ type Connection = Grant & {
   secret: string;
 };
 type Plan = {
+  reviewId: string;
   revision: string;
   action: string;
   calendar: string;
@@ -55,15 +65,47 @@ function grants(db: SupabaseClient, key: Key) {
     key.workspace_id,
   ).eq("user_id", key.created_by!).eq("api_key_id", key.id);
 }
-export async function calendarListing(db: SupabaseClient, key: Key) {
+// Downgrade effective grants only. OAuth refresh still needs the originally
+// consented scope, and resuming writes must preserve the owner's selections.
+function effective<T extends Grant & { provider: string; account: string }>(
+  rows: T[],
+  policy: Rollout,
+): T[] {
+  return rows.filter((row) => policy.calendar(row.provider, row.account))
+    .map((row) =>
+      policy.writes ? row : ({
+        ...row,
+        calendar_grants: Object.fromEntries(
+          Object.entries(row.calendar_grants ?? {}).map((
+            [id, value],
+          ) => [id, value === "write" ? "read" : value]),
+        ),
+      })
+    );
+}
+export async function calendarListing(
+  db: SupabaseClient,
+  key: Key,
+  policy?: Rollout,
+) {
   if (!key.created_by) return [];
-  const { data } = await db.from("calendar_connections").select(
-    "id,can_write,calendar_grants,grant_revision",
-  ).eq("workspace_id", key.workspace_id).eq("user_id", key.created_by).eq(
-    "api_key_id",
-    key.id,
-  );
-  return allowedTools(data ?? [], key.scopes);
+  policy ??= await getRollout(db, key.workspace_id);
+  if (!policy.calendarProviders.length) return [];
+  const [{ data, error }, { data: member }] = await Promise.all([
+    db.from("calendar_connections").select(
+      "id,can_write,calendar_grants,grant_revision,provider,account",
+    ).eq("workspace_id", key.workspace_id).eq("user_id", key.created_by)
+      .eq("api_key_id", key.id),
+    db.from("workspace_members").select("role").eq(
+      "workspace_id",
+      key.workspace_id,
+    )
+      .eq("user_id", key.created_by).maybeSingle(),
+  ]);
+  if (error || !member || !["owner", "admin", "member"].includes(member.role)) {
+    return [];
+  }
+  return allowedTools(effective(data ?? [], policy), key.scopes);
 }
 async function open(db: SupabaseClient, c: Connection) {
   const secret = JSON.parse(await decryptStoredToken(c.secret));
@@ -112,7 +154,8 @@ async function run(
   );
   let action = name.slice("calendar_".length);
   validate(action, input);
-  const [{ data, error }, { data: member }] = await Promise.all([
+  const [policy, { data, error }, { data: member }] = await Promise.all([
+    getRollout(db, key.workspace_id),
     grants(db, key),
     db.from("workspace_members").select("role").eq(
       "workspace_id",
@@ -120,12 +163,10 @@ async function run(
     ).eq("user_id", key.created_by).maybeSingle(),
   ]);
   requireValid(
-    member &&
-      (tool.annotations.readOnlyHint ||
-        ["owner", "admin", "member"].includes(member.role)),
+    member && ["owner", "admin", "member"].includes(member.role),
     "Workspace membership does not allow this action.",
   );
-  const connections: Connection[] = data ?? [];
+  const connections: Connection[] = effective(data ?? [], policy);
   requireValid(
     !error && connections.length,
     "Connect a calendar to this key in dashboard settings.",
@@ -154,7 +195,7 @@ async function run(
               : "read",
             conference: cal.conference,
             calendar_id: c.id + ":" + cal.id,
-            name: cal.name,
+            name: neutralizeText(cal.name),
             account: c.account,
             provider: c.provider,
             writable: permission === 3 &&
@@ -173,6 +214,7 @@ async function run(
   }
   const confirming = action === "confirm";
   let approved: Plan | undefined;
+  let expiresAt = 0;
   let args = input;
   if (confirming) {
     const { data: row } = await db.from("calendar_reviews").delete().eq(
@@ -184,7 +226,15 @@ async function run(
     ).eq("approved", true).gt("expires_at", new Date().toISOString()).select()
       .maybeSingle();
     requireValid(row, "Review not approved, expired or already used.");
+    expiresAt = Date.parse(row.expires_at);
     approved = JSON.parse(await decryptStoredToken(row.payload)) as Plan;
+    requireValid(
+      approved.reviewId === row.id &&
+        ["create", "update", "reschedule", "cancel", "rsvp"].includes(
+          approved.action,
+        ),
+      "Invalid review. Request fresh approval.",
+    );
     args = approved.args;
     action = approved.action;
     requireValid(
@@ -232,6 +282,9 @@ async function run(
       "Calendar permissions changed. Request fresh approval.",
     );
   }
+  if (!tool.annotations.readOnlyHint && !approved) {
+    await reserveCalendarAction(db, "proposal", key.id);
+  }
   const provider = await open(db, c);
   const visible = await provider.list();
   const calendar = visible.find((x) => x.id === id);
@@ -260,7 +313,7 @@ async function run(
     return {
       events: entries.sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
         .map((e) => ({
-          ...e,
+          ...displayEntry(e),
           start: local(e.start),
           end: local(e.end),
           version: undefined,
@@ -300,16 +353,14 @@ async function run(
       "Move a CalDAV series in the provider app.",
     );
   }
-  // Calendar providers may send invitations outside the mail transport.
-  // Check removed guests too, since they can receive cancellations.
-  const recipients = [...(args.attendees ?? []), ...(before?.attendees ?? [])];
-  if (before?.invitation && before.organizer) recipients.push(before.organizer);
-  requireValid(
-    recipients.every((address) =>
-      /^staging-[ab]@mcpemails\.com$/i.test(address)
-    ),
-    "Staging permits only the two controlled test mailboxes as recipients.",
-  );
+  const recipients = notificationRecipients(args, before);
+  const calendarName = neutralizeText(calendar.name);
+  const affected = before?.future_instances?.length;
+  const preview = before && displayEntry(before);
+  if (preview) {
+    delete preview.future_instances;
+    delete preview.version;
+  }
   let check;
   if (action === "create" || action === "reschedule") {
     const refs = [args.calendar_id, ...(args.check_calendar_ids ?? [])];
@@ -357,41 +408,81 @@ async function run(
   }
   if (approved) {
     requireValid(
-      before?.version === approved.before?.version &&
-        calendar.name === approved.calendar,
+      eventSnapshot(before && displayEntry(before)) ===
+          eventSnapshot(approved.before) &&
+        affected === approved.affected && calendarName === approved.calendar,
       "Event changed. Request fresh approval.",
     );
-    const { data: live } = await db.from("calendar_connections").select("id")
-      .eq("id", c.id).eq("grant_revision", c.grant_revision).eq(
-        "api_key_id",
-        key.id,
-      ).eq("workspace_id", key.workspace_id).eq("user_id", key.created_by)
-      .maybeSingle();
-    requireValid(live, "Calendar permissions changed. Request fresh approval.");
+    if (recipients.size) {
+      await reserveCalendarAction(db, "notification", key.workspace_id);
+    }
+    // Provider calls may take seconds. Recheck every participating grant, the
+    // key and the role after those reads, just before submitting the change.
+    const touched = new Set(
+      [args.calendar_id, ...(args.check_calendar_ids ?? [])].map((ref) =>
+        ref.split(":")[0]
+      ),
+    );
+    const [current, { data: live }, { data: operator }, { data: activeKey }] =
+      await Promise.all([
+        getRollout(db, key.workspace_id),
+        db.from("calendar_connections").select("id,grant_revision")
+          .in("id", [...touched]).eq("api_key_id", key.id)
+          .eq("workspace_id", key.workspace_id).eq("user_id", key.created_by),
+        db.from("workspace_members").select("role")
+          .eq("workspace_id", key.workspace_id).eq("user_id", key.created_by)
+          .maybeSingle(),
+        db.from("api_keys").select("expires_at").eq("id", key.id)
+          .eq("workspace_id", key.workspace_id).eq("created_by", key.created_by)
+          .is("deleted_at", null).maybeSingle(),
+      ]);
+    requireValid(
+      current.writes && live && live.length === touched.size &&
+        live.every((row) =>
+          connections.some((source) =>
+            row.id === source.id &&
+            row.grant_revision === source.grant_revision &&
+            current.calendar(source.provider, source.account)
+          )
+        ) && operator && ["owner", "admin", "member"].includes(operator.role) &&
+        activeKey &&
+        (!activeKey.expires_at ||
+          Date.parse(activeKey.expires_at) > Date.now()),
+      "Calendar permissions changed. Request fresh approval.",
+    );
+    requireValid(
+      expiresAt > Date.now(),
+      "Review expired. Request fresh approval.",
+    );
     return {
       applied: action,
       ...await provider.write(id, action, args, before) as object,
     };
   }
-  const affected=before?.future_instances?.length;
-  if (before) delete before.future_instances;
   const plan: Plan = {
+    reviewId: crypto.randomUUID(),
     revision: c.grant_revision,
     affected,
     conflicts: check?.summary,
     conflictFingerprint: check?.fingerprint,
     action,
-    calendar: calendar.name,
+    calendar: calendarName,
     args,
-    before,
+    before: preview && { ...preview, version: before?.version },
   };
+  const payload = JSON.stringify(plan);
+  requireValid(
+    new TextEncoder().encode(payload).length <= 128 * 1024,
+    "Review too large. Edit this event in the provider app.",
+  );
   await db.from("calendar_reviews").delete().eq("connection_id", c.id).lte(
     "expires_at",
     new Date().toISOString(),
   );
   const { data: review } = await db.from("calendar_reviews").insert({
+    id: plan.reviewId,
     connection_id: c.id,
-    payload: await encryptForStorage(JSON.stringify(plan)),
+    payload: await encryptForStorage(payload),
   }).select("id,expires_at").single();
   requireValid(review, "Could not create review.");
   return {
@@ -402,9 +493,9 @@ async function run(
     review_url: app + "/dashboard/calendars?review=" + review.id,
     expires_at: review.expires_at,
     action,
-    calendar: calendar.name,
+    calendar: calendarName,
     args,
-    before,
+    before: preview,
   };
 }
 export async function calendarCall(
@@ -434,7 +525,9 @@ export async function calendarCall(
     return {
       result: { content: [{ type: "text", text }], isError: true },
       logStatus: "error" as const,
-      logErrorCode: "calendar_error",
+      logErrorCode: e instanceof CalendarLimitError
+        ? "calendar_limit"
+        : "calendar_error",
     };
   }
 }

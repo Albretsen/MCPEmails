@@ -906,6 +906,7 @@ import {
 import { type ContextRow, contextNote, contextSelector, rosterContext } from "./agent-context.ts";
 import { memoryParams, unpackMemory } from "./inbox-memory.ts";
 import { contactCall, contactListing, contactTools } from "./contacts/service.ts";
+import { calendarStaging, getRollout } from "./calendar-rollout.ts";
 import { calendarCall, calendarListing } from "./calendar/service.ts";
 import { calendarTools } from "./calendar/model.ts";
 import { decryptStoredToken, encryptForStorage } from "./storage-crypto.ts";
@@ -37778,8 +37779,12 @@ async function handleToolsList(
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
-  if (!INTROSPECTION_ONLY && APP_URL === "https://staging.mcpemails.com") {
-    const [calendar, contacts] = await Promise.all([calendarListing(supabase, apiKey), contactListing(supabase, apiKey)]);
+  if (!INTROSPECTION_ONLY && calendarStaging(APP_URL)) {
+    const policy = await getRollout(supabase, apiKey.workspace_id);
+    const [calendar, contacts] = await Promise.all([
+      calendarListing(supabase, apiKey, policy),
+      contactListing(supabase, apiKey, policy),
+    ]);
     listed.push(...calendar, ...contacts);
   }
   const visibleTools = withListingCardMeta(
@@ -38235,10 +38240,10 @@ async function runExecutor(
       return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: "eu_core_unavailable" };
     }
   }
-  if (APP_URL === "https://staging.mcpemails.com" && contactTools.some(t => t.name === dispatchName)) {
+  if (calendarStaging(APP_URL) && contactTools.some(t => t.name === dispatchName)) {
     return await contactCall(supabase, apiKeyIn, dispatchName, rawArgs, (args) => executeSearchContacts(args, apiKeyIn));
   }
-  if (APP_URL === "https://staging.mcpemails.com" && calendarTools.some(t => t.name === dispatchName)) {
+  if (calendarStaging(APP_URL) && calendarTools.some(t => t.name === dispatchName)) {
     return await calendarCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL, async (op, args) => {
       if (!apiKeyIn.scopes.includes("read:email")) return { result: { isError: true } };
       if (op === "email_search") return await executeSearchEmails(args, apiKeyIn);
@@ -38586,7 +38591,7 @@ async function handleToolsCall(
   // operations. See PER_OPERATION_LISTING.
   let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
     PER_OPERATION_ONLY_TOOLS.get(toolName) ??
-    (APP_URL === "https://staging.mcpemails.com" ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
+    (calendarStaging(APP_URL) ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a

@@ -1,0 +1,155 @@
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
+  calendarStaging,
+  getRollout,
+  rolloutPolicy,
+} from "./calendar-rollout.ts";
+import { calendarCall, calendarListing } from "./calendar/service.ts";
+
+const active = {
+  enabled: true,
+  calendar_providers: ["google", "migadu"],
+  contact_providers: ["graph"],
+  writes: true,
+  workspace_ids: null,
+};
+const key = {
+  created_by: crypto.randomUUID(),
+  workspace_id: crypto.randomUUID(),
+  id: crypto.randomUUID(),
+  scopes: [],
+};
+
+Deno.test("calendar rollout is staging only, fail closed and independent by workspace and provider", async () => {
+  assert(calendarStaging("https://staging.mcpemails.com"));
+  for (
+    const url of [
+      undefined,
+      "https://mcpemails.com",
+      "https://staging.mcpemails.com.example.com",
+    ]
+  ) {
+    assert(!calendarStaging(url));
+  }
+  for (
+    const row of [
+      null,
+      { ...active, enabled: false },
+      { ...active, workspace_ids: [] },
+      { ...active, workspace_ids: [crypto.randomUUID()] },
+      { ...active, workspace_ids: undefined },
+    ]
+  ) {
+    const deny = rolloutPolicy(row, key.workspace_id);
+    assert(
+      !deny.writes && !deny.contact("graph") && !deny.calendar("google", ""),
+    );
+  }
+  const denied = await getRollout({
+    from() {
+      throw Error("timeout");
+    },
+  }, key.workspace_id);
+  assert(
+    !denied.writes && !denied.contactProviders.length &&
+      !denied.calendarProviders.length,
+  );
+  const policy = rolloutPolicy(
+    { ...active, workspace_ids: [key.workspace_id] },
+    key.workspace_id,
+  );
+  assert(
+    policy.writes && policy.contact("graph") && policy.calendar("google", ""),
+  );
+  assert(!policy.contact("google") && !policy.calendar("graph", ""));
+  assert(policy.calendar("caldav", "a@example.org · cdav.migadu.com"));
+  assert(!policy.calendar("caldav", "a@example.org · dav.example.org"));
+  assert(!policy.calendar("caldav", "cdav.migadu.com"));
+  const custom = rolloutPolicy(
+    { ...active, calendar_providers: ["custom"] },
+    key.workspace_id,
+  );
+  for (
+    const host of [
+      "calendar.zoho.eu",
+      "caldav.fastmail.com",
+      "cdav.migadu.com.",
+      "caldav.icloud.com",
+      "p32-caldav.icloud.com",
+      "dav.mailbox.org",
+    ]
+  ) {
+    assert(!custom.calendar("caldav", "a@example.org · " + host));
+  }
+  assert(custom.calendar("caldav", "a@example.org · dav.example.org"));
+});
+
+Deno.test("a paused provider or calendar write denies direct calls even for a cached tool list", async () => {
+  const grant = {
+    id: crypto.randomUUID(),
+    provider: "google",
+    account: "a@example.org",
+    can_write: true,
+    calendar_grants: { primary: "write" },
+    grant_revision: crypto.randomUUID(),
+  };
+  let writes = true, enabled = true, role = "owner";
+  let provider = "google";
+  const db = {
+    from(table: string) {
+      assert(
+        ["calendar_connections", "workspace_members", "calendar_rollout"]
+          .includes(table),
+        "no approval consumption",
+      );
+      return {
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        maybeSingle() {
+          return {
+            data: table === "calendar_rollout"
+              ? { ...active, enabled, writes, calendar_providers: [provider] }
+              : { role },
+          };
+        },
+        data: [grant],
+      };
+    },
+  } as unknown as Parameters<typeof calendarListing>[0];
+  const names = async () => (await calendarListing(db, key)).map((t) => t.name);
+  const direct = async () => {
+    const result = await calendarCall(db, key, "calendar_confirm", {
+      review_id: crypto.randomUUID(),
+    }, "https://staging.mcpemails.com");
+    assertEquals(result.logStatus, "error");
+    assert(result.result.content[0].text.includes("dashboard settings"));
+  };
+  assert((await names()).includes("calendar_confirm"));
+  writes = false;
+  const limited = await names();
+  assert(
+    limited.includes("calendar_events") &&
+      !limited.includes("calendar_confirm") &&
+      !limited.includes("calendar_create"),
+  );
+  await direct();
+  assertEquals(grant.calendar_grants.primary, "write");
+  writes = true;
+  provider = "graph";
+  assertEquals(await names(), []);
+  await direct();
+  provider = "google";
+  enabled = false;
+  assertEquals(await names(), []);
+  await direct();
+  enabled = true;
+  role = "viewer";
+  assertEquals(await names(), []);
+});

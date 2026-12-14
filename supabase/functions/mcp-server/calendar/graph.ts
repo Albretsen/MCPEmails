@@ -58,6 +58,14 @@ type GraphEvent = {
   responseStatus?: { response: string };
   "@odata.etag": string;
 };
+// Only advertise provider-hosted Teams URLs. Event bodies and arbitrary
+// conference strings are untrusted and must never be promoted to join links.
+function teamsLink(url?: string) {
+  if (
+    url &&
+    /^https:\/\/teams\.(?:microsoft\.com|live\.com)\/[^\s\\]+$/i.test(url)
+  ) return url;
+}
 function entry(e: GraphEvent): Entry {
   const utc = (time: string) =>
     new Date(time.replace(/Z?$/, "Z")).toISOString();
@@ -66,7 +74,7 @@ function entry(e: GraphEvent): Entry {
     // Keep that id for writes. seriesMasterId is metadata only.
     event_id: e.id,
     uid: e.iCalUId,
-    join_url: e.onlineMeeting?.joinUrl,
+    join_url: teamsLink(e.onlineMeeting?.joinUrl),
     title: e.subject,
     start: utc(e.start.dateTime),
     end: utc(e.end.dateTime),
@@ -300,8 +308,9 @@ export function graph(token: string, delegate?: string): Provider {
         return {
           event_id: created.id,
           ...delivery,
-          join_url: created.onlineMeeting?.joinUrl,
-          ...(a.conference === "teams" && !created.onlineMeeting?.joinUrl
+          join_url: teamsLink(created.onlineMeeting?.joinUrl),
+          ...(a.conference === "teams" &&
+              !teamsLink(created.onlineMeeting?.joinUrl)
             ? {
               warning:
                 "Microsoft created the event without returning a join link. Check the event before retrying.",
