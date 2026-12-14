@@ -30,6 +30,8 @@
  */
 
 import { revalidateTag, unstable_cache } from 'next/cache';
+import { after } from 'next/server';
+import { trackGrowthLoad } from '@/lib/analytics/growth-refresh';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import type { Database } from '@/types/database.types';
 import type {
@@ -165,7 +167,10 @@ export async function cachedSection<T>(
 ): Promise<GrowthResult<T>> {
   try {
     const cached = unstable_cache(
-      async () => ({ payload: await load(), fetchedAt: new Date().toISOString() }),
+      async () => ({
+        payload: await trackGrowthLoad(keyParts[0], load, after),
+        fetchedAt: new Date().toISOString(),
+      }),
       ['growth', CACHE_GENERATION, ...keyParts],
       { revalidate: GROWTH_REVALIDATE_SECONDS, tags: [GROWTH_TAG, tag] },
     );

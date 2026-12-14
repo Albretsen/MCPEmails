@@ -14,7 +14,7 @@
 
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(18);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -121,6 +121,14 @@ SELECT ok(
   'an error row with no auth_failed call is dated by the row');
 SELECT ok(NOT has_function_privilege('authenticated', 'public.inbox_alert_candidates(integer)', 'EXECUTE'),
   'authenticated cannot call the candidate list');
+
+-- The last success is outside this window. A failure exactly on its
+-- boundary must still count when there is no previous closure or success.
+SELECT results_eq(
+  $$SELECT first_auth_failed_at, last_success_at FROM public.inbox_alert_candidates(1)
+     WHERE inbox_id = 'ab101111-0000-0000-0000-000000000001'$$,
+  $$VALUES (now() - interval '1 day', NULL::timestamptz)$$,
+  'a first failure on the lookback boundary survives without an earlier success');
 
 -- 8-10: one row per (inbox, break, phase); a closed break moves the next break start
 INSERT INTO public.inbox_alert_sends (inbox_id, workspace_id, user_id, break_started_at, phase, arm, status, provider)

@@ -104,7 +104,7 @@
     "test:relay": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/email/relay-fallback.test.ts src/lib/email/direct-only-logins.test.ts src/lib/email/relay-mode.test.ts src/lib/analytics/mail-relay-health.test.ts",
     "test:host-guard": "node --test --experimental-strip-types src/lib/email/host-guard.test.ts",
     "test:legacy-tls-bridge": "node --test --experimental-strip-types src/lib/email/legacy-tls-bridge.test.ts",
-    "test:growth": "node --test --experimental-strip-types src/lib/analytics/growth-metrics.test.mjs src/lib/analytics/growth-records.test.ts src/lib/analytics/growth-attention.test.ts src/lib/analytics/growth-achievements.test.ts src/lib/analytics/signup-trend.test.ts src/lib/analytics/usage-cap.test.ts src/lib/analytics/user-table.test.ts src/lib/analytics/draft-card.test.ts src/lib/analytics/onboarding-test.test.ts",
+    "test:growth": "node --test --experimental-strip-types src/lib/analytics/growth-refresh.test.ts src/lib/analytics/growth-metrics.test.mjs src/lib/analytics/growth-records.test.ts src/lib/analytics/growth-attention.test.ts src/lib/analytics/growth-achievements.test.ts src/lib/analytics/signup-trend.test.ts src/lib/analytics/usage-cap.test.ts src/lib/analytics/user-table.test.ts src/lib/analytics/draft-card.test.ts src/lib/analytics/onboarding-test.test.ts",
     "test:health": "node --test --experimental-strip-types src/lib/analytics/health-math.test.ts",
     "test:card-listing": "node --test --experimental-strip-types src/lib/mcp/card-listing.test.ts",
     "test:sanitizer": "node --test src/lib/sanitizeSignatureHtml.test.mjs",
