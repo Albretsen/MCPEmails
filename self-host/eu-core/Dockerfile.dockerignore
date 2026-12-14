@@ -1,0 +1,6 @@
+**
+!deno.lock
+!supabase/functions/mcp-server/**
+!self-host/cli/mcpe.ts
+!self-host/eu-core/*.ts
+!self-host/eu-core/import-map.json

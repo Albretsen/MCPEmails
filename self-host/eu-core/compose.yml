@@ -1,0 +1,62 @@
+# Always use the wrapper. No inherited .env, default profile, SMTP or scheduler.
+x-base: &base
+  profiles: ["synthetic"]
+  networks: [data]
+  logging: {driver: "none"}
+  security_opt: ["no-new-privileges:true"]
+services:
+  db:
+    <<: *base
+    build: ../db
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:?}
+    volumes: ["pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -h 127.0.0.1"]
+      interval: 2s
+      retries: 20
+  postgrest:
+    <<: *base
+    image: postgrest/postgrest:v12.2.3
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:?}
+  gateway:
+    <<: *base
+    image: nginx:1.28-alpine
+    depends_on: [postgrest]
+    volumes: ["../gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+  api:
+    <<: *base
+    depends_on: [gateway]
+    build:
+      context: ../..
+      dockerfile: self-host/eu-core/Dockerfile
+    user: "${RUN_UID:?}:${RUN_GID:?}"
+    read_only: true
+    cap_drop: [ALL]
+    networks: [data, ingress]
+    ports: ["${BIND_ADDRESS:?}:${TLS_PORT:?}:8443"]
+    volumes: ["${TLS_PATH:?}:/tls:ro"]
+    environment:
+      MCP_EU_CORE: "1"
+      MCP_SERVER_NO_LISTEN: "1"
+      APP_URL: ${BASE_URL:?}
+      EU_SITE: ${EU_SITE:?}
+      FIXTURE_PASSWORD: ${FIXTURE_PASSWORD:?}
+      IMAP_PASSWORD: ${FIXTURE_PASSWORD:?}
+      DENO_CERT: /tls/ca.crt
+      DENO_NO_UPDATE_CHECK: "1"
+      SUPABASE_URL: http://gateway
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_JWT:?}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      ATTACHMENT_EXTRACT_URL: local
+volumes:
+  pg: {}
+networks:
+  data: {internal: true}
+  ingress: {}
