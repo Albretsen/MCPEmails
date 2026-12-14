@@ -6,7 +6,8 @@ export function usableKeys(rows, operator, now = Date.now()) {
     .map(key => ({ id: key.id, label: key.name + ' · ' + key.key_prefix, write: operator }));
 }
 
-export function mayReview(connection, keys, plan) {
+export function mayReview(connection, keys, plan, reviewId) {
+  if (!reviewId || plan?.reviewId !== reviewId) return false;
   if (!connection?.can_write || plan?.revision !== connection.grant_revision || !keys.some(k => k.id === connection.api_key_id && k.write)) return false;
   const prefix = connection.id + ':';
   const target = plan?.args?.calendar_id;
@@ -34,4 +35,23 @@ export function requestedGrants(form, calendars, canWrite) {
     entries.push([id, grant]);
   }
   return Object.fromEntries(entries);
+}
+
+// Bind the two-step confirmation to one revision of the owner's connection.
+// A preexisting write selection must never come back to life on an upgrade.
+export function davAccessChange(ctx, c, revision, write) {
+  if (!ctx?.operator || !ctx.rollout.writes || !c || c.provider !== 'caldav' ||
+      !ctx.rollout.calendar(c.provider, c.account) || !ctx.keys.some(k => k.id === c.api_key_id && k.write) ||
+      !revision || revision !== c.grant_revision || typeof write !== 'boolean' || c.can_write !== !write ||
+      !c.calendar_grants || Object.values(c.calendar_grants).includes('write')) return null;
+  return {
+    purpose:'dav-access', workspace:ctx.owner.workspace_id, user:ctx.owner.user_id,
+    id:c.id, key:c.api_key_id, account:c.account, revision, write,
+  };
+}
+
+export function validDavConfirmation(ctx, c, pending, now = Date.now()) {
+  if (!Number.isFinite(pending?.expires) || pending.expires <= now) return false;
+  const binding = davAccessChange(ctx, c, pending.revision, pending.write);
+  return !!binding && Object.entries(binding).every(([key, value]) => pending[key] === value);
 }

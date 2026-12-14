@@ -1,0 +1,143 @@
+import test, {mock} from 'node:test';
+import assert from 'node:assert/strict';
+import {createElement as h} from 'react';
+import {installDom, mount, flush, waitFor} from '../../../scripts/test-dom.mjs';
+import {connectionCopy} from './connection-copy.mjs';
+
+installDom();
+const noop = () => {};
+const davPreparations = [], davConfirmations = [];
+mock.module(new URL('./actions.js', import.meta.url).href, { namedExports: {
+  manage:noop, startSignIn:noop, addDav:noop, checkConnection:noop, saveSelection:noop, reconnectDav:noop,
+  prepareDavAccess:async (...args) => { davPreparations.push(args); return {challenge:'test-challenge'}; },
+  confirmDavAccess:async token => { davConfirmations.push(token); return {status:'davReadOnly'}; },
+  loadCalendars:async () => [{id:'one',name:'Team'}],
+}});
+mock.module(new URL('../contacts/actions.js', import.meta.url).href, {namedExports:{manageContacts:noop}});
+const {default: Calendars} = await import('./Panel.jsx');
+const {default: Contacts} = await import('../contacts/Panel.jsx');
+const keys = [{id:'k',label:'My key',write:true}];
+const connection = {account:'Work',provider:'graph',id:'c',api_key_id:'k',can_write:true,grant_revision:'v1',calendar_grants:{}};
+const props = {keys, connections:[connection], providers:['graph','fastmail'], operator:true, writes:true};
+
+test('setup respects provider gates and private calendars do not suggest a test until shared', async t => {
+  const view = await mount(h(Calendars,props));
+  t.after(view.unmount);
+  const root = view.container;
+  assert.equal(root.querySelectorAll('button[value="google"], blockquote').length,0);
+  assert.equal(root.querySelectorAll('button[value="graph"]').length,1);
+  assert.equal(root.querySelector('.calendar-providers').textContent,'+ Fastmail');
+  assert.match(root.querySelector('article').textContent,/No calendars shared/);
+  const add = root.querySelector('.calendar-providers button');
+  await flush(() => {add.click();});
+  await flush(() => {add.click();});
+  assert.equal(root.querySelectorAll('[data-account]').length,2);
+  await flush(() => root.querySelector('[value="configure"]').click());
+  assert.equal(root.querySelector('[name="grant"]').value,'off');
+  assert.equal(root.querySelectorAll('[name="grant"] option[value="write"]').length,1);
+  const granted = {...connection,grant_revision:'v2',calendar_grants:{one:'availability',two:'read',three:'availability'}};
+  await view.update(h(Calendars,{...props,connections:[granted]}));
+  assert.equal(root.querySelectorAll('[data-account]').length,2);
+  assert.equal(root.querySelectorAll('[name="grant"]').length,0);
+  assert.deepEqual(Array.from(root.querySelectorAll('.calendar-levels li'),li => li.textContent),['Availability only · 2','Read only · 1']);
+  const prompt = root.querySelector('blockquote');
+  assert.equal(prompt.textContent,connectionCopy('en').prompt);
+  await flush(() => prompt.parentElement.querySelector('button').click());
+  assert.match(prompt.parentElement.textContent,/copy the prompt manually/);
+});
+
+test('paused provider keeps revocation and disconnect but hides setup, editing, renewals and chat prompts', async t => {
+  const paused = {...connection,disabled:true,providerDisabled:true,calendar_grants:{one:'write'}};
+  const view = await mount(h(Calendars,{...props,connections:[paused],providers:[],writes:false}));
+  t.after(view.unmount);
+  const root = view.container;
+  assert.match(root.textContent,/Access is paused/);
+  await flush(() => root.querySelector('.calendar-repair summary').click());
+  await waitFor(() => root.querySelector('[value="ask-disconnect"]'));
+  assert.equal(root.querySelectorAll('[value="ask-revoke"]').length,1);
+  assert.equal(root.querySelectorAll('.calendar-setup, blockquote, [value="configure"], [value="reconnect"], [value="upgrade"], [value="check"]').length,0);
+});
+
+test('read-only rollout offers no writes, and contacts select only enabled providers', async t => {
+  const view = await mount(h(Calendars,{...props,providers:['custom'],writes:false,keys:[{...keys[0],write:false}],
+    connections:[{...connection,can_write:false}],configure:'c',calendars:[{id:'one',name:'Home'}]}));
+  t.after(view.unmount);
+  const root = view.container;
+  assert.equal(root.querySelectorAll('[value="upgrade"], option[value="write"], [name="shared"]').length,0);
+  assert.equal(root.querySelectorAll('.calendar-providers button').length,2);
+  const contacts = {keys,connections:[{id:'b',label:'Friends',provider:'graph',api_key_id:'k'}],providers:['graph']};
+  await view.update(h(Contacts,contacts));
+  assert.equal(root.querySelector('[name="provider"]').value,'graph');
+  assert.equal(root.querySelectorAll('[name="provider"] option').length,1);
+  assert.equal(root.querySelector('blockquote').textContent,connectionCopy('en').contactsPrompt);
+  await view.update(h(Contacts,{...contacts,providers:[],connections:[{...contacts.connections[0],disabled:true}]}));
+  assert.equal(root.querySelectorAll('[name="provider"], blockquote').length,0);
+  assert.equal(root.querySelectorAll('[name="disconnect"]').length,1);
+});
+
+test('all dashboard locales provide complete setup and chat guidance', () => {
+  for (const locale of ['nb','es','fr','de']) {
+    const labels = connectionCopy(locale);
+    assert.deepEqual(Object.keys(labels),Object.keys(connectionCopy('en')));
+    for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
+    assert.notEqual(labels.prompt,connectionCopy('en').prompt);
+  }
+});
+
+test('privacy guide follows available providers, workspace write status and the feature’s actual limits', async t => {
+  const {guideCopy} = await import('./access-guide.mjs');
+  const view = await mount(h(Calendars,props));
+  t.after(view.unmount);
+  const root = view.container;
+  const guide = () => root.querySelector('a[href="/dashboard/security"]').closest('details');
+  assert.match(guide().textContent,/12 calendars and 31 days/);
+  assert.match(guide().textContent,/30\/min, 180\/h/);
+  assert.match(guide().textContent,/10\/min, 60\/h/);
+  assert.match(guide().textContent,/Microsoft Outlook · Fastmail/);
+  assert.doesNotMatch(guide().textContent,/Google|iCloud/);
+  assert.equal(guide().querySelectorAll('a[href="/dashboard/usage"]').length,1);
+  await view.update(h(Calendars,{...props,writes:false}));
+  assert.doesNotMatch(guide().textContent,/Proposals per key/);
+  await view.update(h(Contacts,{keys,providers:['carddav'],connections:[]}));
+  assert.match(guide().textContent,/6 connections.*50 matches/);
+  assert.match(guide().textContent,/CardDAV/);
+  assert.doesNotMatch(guide().textContent,/Google|Outlook|Proposals per key/);
+  for (const locale of ['nb','es','fr','de']) {
+    const labels = guideCopy(locale);
+    assert.deepEqual(Object.keys(labels),Object.keys(guideCopy('en')));
+    for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
+    assert.notEqual(labels.summary,guideCopy('en').summary);
+  }
+});
+
+test('CalDAV access needs two decisions and cannot be downgraded with a writable calendar', async t => {
+  const c = {...connection,provider:'caldav',can_write:false};
+  const view = await mount(h(Calendars,{...props,connections:[c]}));
+  t.after(view.unmount);
+  const root = view.container;
+  const open = async () => {
+    await flush(() => root.querySelector('.calendar-repair summary').click());
+    await waitFor(() => root.querySelector('[value="ask-disconnect"]'));
+  };
+  await open();
+  assert.equal(root.querySelectorAll('.calendar-repair [name="access"],[value="confirm-dav-access"]').length,0);
+  await flush(() => root.querySelector('[value="ask-dav-access"]').click());
+  assert.deepEqual(davPreparations,[['c','v1',true]]);
+  assert.deepEqual(davConfirmations,[]);
+  const confirm = root.querySelector('[value="confirm-dav-access"]');
+  assert.match(root.querySelector('.calendar-repair').textContent,/Work · My key/);
+  await flush(() => confirm.nextElementSibling.click());
+  assert.deepEqual(davConfirmations,[]);
+  await flush(() => root.querySelector('[value="ask-dav-access"]').click());
+  await flush(() => root.querySelector('[value="confirm-dav-access"]').click());
+  assert.deepEqual(davConfirmations,['test-challenge']);
+  assert.match(root.querySelector('.calendar-repair [role="alert"]').textContent,/No editable calendar/);
+  await view.update(h(Calendars,{...props,connections:[{...c,can_write:true,grant_revision:'v2',calendar_grants:{one:'write'}}]}));
+  await open();
+  assert.equal(root.querySelectorAll('[value="ask-dav-access"]').length,0);
+  assert.match(root.querySelector('.calendar-repair').textContent,/Remove change permission/);
+  await view.update(h(Calendars,{...props,connections:[{...c,can_write:true,grant_revision:'v3'}]}));
+  await open();
+  await flush(() => root.querySelector('[value="ask-dav-access"]').click());
+  assert.deepEqual(davPreparations.at(-1),['c','v3',false]);
+});

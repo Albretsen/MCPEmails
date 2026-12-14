@@ -3892,3 +3892,49 @@ CREATE TABLE IF NOT EXISTS public.calendar_rollout (
 alter table public.calendar_rollout enable row level security;
 revoke all on public.calendar_rollout from public, anon, authenticated, service_role;
 grant select on public.calendar_rollout to service_role;
+
+-- Workspace audit events for confirmed calendar changes. No browser reads
+-- or writes on self-host installations. Service role inserts only.
+CREATE TABLE IF NOT EXISTS public.workspace_audit_events (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references public.workspaces(id) on delete cascade,
+  actor_user_id uuid references public.users(id) on delete set null,
+  kind text not null check (kind in (
+    'invite_sent',
+    'invite_cancelled',
+    'invite_accepted',
+    'member_removed',
+    'member_left',
+    'role_changed',
+    'inbox_visibility_changed',
+    'recipient_rule_changed',
+    'approval_window_changed',
+    'ownership_transferred',
+    'inbox_access_changed',
+    'inbox_made_personal',
+    'fanout_limit_changed',
+    'approval_decided',
+    'slack_approvals_changed',
+    'mail_settings_changed',
+    'calendar_connected',
+    'calendar_reconnected',
+    'calendar_permissions_changed',
+    'calendar_disconnected',
+    'calendar_approved',
+    'calendar_rejected',
+    'address_book_connected',
+    'address_book_disconnected',
+    'calendar_event_created',
+    'calendar_event_updated',
+    'calendar_event_rescheduled',
+    'calendar_event_cancelled',
+    'calendar_rsvp_saved'
+  )),
+  target text check (target is null or length(target) <= 320),
+  details jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 16384),
+  created_at timestamptz not null default now()
+);
+alter table public.workspace_audit_events enable row level security;
+revoke all on public.workspace_audit_events from public, anon, authenticated, service_role;
+grant insert on public.workspace_audit_events to service_role;

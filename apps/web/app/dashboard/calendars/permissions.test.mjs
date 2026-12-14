@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { usableKeys, requestedGrants, mayReview } from './permissions.mjs';
+import { davAccessCopy } from './dav-access-copy.mjs';
+import { usableKeys, requestedGrants, mayReview, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { googleScopes, davAccount } from './providers.mjs';
 import { calendarCopy } from './copy.mjs';
 import { davCalendars, googleCalendars, graphCalendars } from './discovery.mjs';
@@ -40,15 +41,17 @@ test('replacing a grant never enables an omitted, newly discovered or read-only 
 test('reviews require the bound key, current version and explicit write access', () => {
   const connection = { id: 'c', api_key_id: 'k', can_write: true, grant_revision: 'v', calendar_grants: {a: 'write', b: 'availability', c: 'read'} };
   const keys = [{id: 'k', write: true}];
-  const plan = {revision: 'v', args: {calendar_id: 'c:a'}};
-  assert.equal(mayReview(connection, keys, plan), true);
+  const plan = {reviewId: 'review', revision: 'v', args: {calendar_id: 'c:a'}};
+  assert.equal(mayReview(connection, keys, plan, 'review'), true);
+  assert.equal(mayReview(connection, keys, plan, 'other'), false);
+  assert.equal(mayReview(connection, keys, {...plan, reviewId:undefined}, 'review'), false);
   for (const id of ['other:a','c:b','c:c','c:d','c:__proto__']) {
-    assert.equal(mayReview(connection, keys, {...plan,args:{calendar_id:id}}), false);
+    assert.equal(mayReview(connection, keys, {...plan,args:{calendar_id:id}}, 'review'), false);
   }
-  assert.equal(mayReview(connection, keys, {...plan,revision:'old'}), false);
-  assert.equal(mayReview({...connection,can_write:false}, keys, plan), false);
-  assert.equal(mayReview(connection, [], plan), false);
-  assert.equal(mayReview(connection, [{ id: 'k', write: false }], plan), false);
+  assert.equal(mayReview(connection, keys, {...plan,revision:'old'}, 'review'), false);
+  assert.equal(mayReview({...connection,can_write:false}, keys, plan, 'review'), false);
+  assert.equal(mayReview(connection, [], plan, 'review'), false);
+  assert.equal(mayReview(connection, [{ id: 'k', write: false }], plan, 'review'), false);
 });
 
 test('every language has the same calendar permission, provider and review fields', () => {
@@ -283,4 +286,59 @@ test('a DAV failure is never counted as a connection and clears the submitted pa
   });
   assert.equal(count,0);
   assert.equal(password.value,'');
+});
+
+test('CalDAV access changes bind both steps to the active owner, key, account, mode and revision', () => {
+  const ctx = {
+    operator:true, owner:{workspace_id:'workspace',user_id:'user'},
+    keys:[{id:'key',write:true}], rollout:{writes:true,calendar:() => true},
+  };
+  const c = {id:'id',account:'account',api_key_id:'key',grant_revision:'v1',provider:'caldav',can_write:false,calendar_grants:{one:'read'}};
+  const pending = {...davAccessChange(ctx,c,'v1',true),expires:200};
+  assert.equal(validDavConfirmation(ctx,c,pending,100),true);
+  assert.equal(validDavConfirmation(ctx,c,pending,200),false);
+  assert.equal(validDavConfirmation(ctx,c,{...pending,write:false},100),false);
+  assert.equal(validDavConfirmation(ctx,c,{...pending,purpose:'other'},100),false);
+  for (const change of [{operator:false},{keys:[]},{keys:[{id:'key',write:false}]},
+    {owner:{...ctx.owner,user_id:'other'}},{owner:{...ctx.owner,workspace_id:'other'}},
+    {rollout:{...ctx.rollout,writes:false}},{rollout:{...ctx.rollout,calendar:() => false}}]) {
+    assert.equal(validDavConfirmation({...ctx,...change},c,pending,100),false);
+  }
+  for (const change of [{id:'other'},{account:'other'},{api_key_id:'other'},{provider:'google'},
+    {grant_revision:'v2'},{can_write:true},{calendar_grants:{one:'write'}}]) {
+    assert.equal(validDavConfirmation(ctx,{...c,...change},pending,100),false);
+  }
+  const enabled = {...c, can_write:true};
+  assert.equal(davAccessChange(ctx,{...enabled,calendar_grants:{one:'write'}},'v1',false),null);
+  assert.equal(davAccessChange(ctx,enabled,'v1',false).write,false);
+  assert.equal(davAccessChange(ctx,c,'v1','write'),null);
+  assert.deepEqual(c.calendar_grants,{one:'read'});
+});
+
+test('CalDAV access guidance is translated in every dashboard language', () => {
+  for (const locale of ['nb','es','fr','de']) {
+    const labels = davAccessCopy(locale);
+    assert.deepEqual(Object.keys(labels),Object.keys(davAccessCopy('en')));
+    for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
+    assert.notEqual(labels.up,davAccessCopy('en').up);
+  }
+});
+
+test('calendar audit kinds have localized labels, match SQL and never carry a target or details', async () => {
+  const { WORKSPACE_AUDIT_KINDS, workspaceAuditRow } = await import('../../../src/lib/workspace/audit-events.ts');
+  const { readFileSync } = await import('node:fs');
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const migration = read('../../../../../supabase/migrations/20261214204100_calendar_audit.sql');
+  const ui = read('../../../components/dashboard/AuditTeamChanges.jsx');
+  const kinds = WORKSPACE_AUDIT_KINDS.filter(k => /^(calendar_|address_book_)/.test(k));
+  assert.equal(kinds.length, 13);
+  for (const kind of kinds) {
+    assert.ok(migration.includes("'" + kind + "'") && ui.includes("'" + kind + "'"), kind);
+    assert.deepEqual(workspaceAuditRow({workspaceId:'w', actorUserId:'u', kind}),
+      {workspace_id:'w', actor_user_id:'u', kind, target:null, details:{}});
+  }
+  for (const locale of ['en','nb','es','fr','de','it','pt','ja','ko']) {
+    const labels = JSON.parse(read(`../../../messages/${locale}/dashboard.json`)).security.events.kinds;
+    for (const kind of kinds) assert.ok(labels[kind], locale + ' ' + kind);
+  }
 });

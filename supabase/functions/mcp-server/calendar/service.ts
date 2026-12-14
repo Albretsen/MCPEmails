@@ -454,10 +454,28 @@ async function run(
       expiresAt > Date.now(),
       "Review expired. Request fresh approval.",
     );
-    return {
-      applied: action,
-      ...await provider.write(id, action, args, before) as object,
-    };
+    const result = await provider.write(id, action, args, before) as object;
+    // A completed provider mutation must never look retryable if auditing fails.
+    const kind = new Map([
+      ["create", "calendar_event_created"],
+      ["update", "calendar_event_updated"],
+      ["reschedule", "calendar_event_rescheduled"],
+      ["cancel", "calendar_event_cancelled"],
+      ["rsvp", "calendar_rsvp_saved"],
+    ]).get(action);
+    if (kind) {
+      try {
+        const { error } = await db.from("workspace_audit_events").insert({
+          workspace_id: key.workspace_id,
+          actor_user_id: key.created_by,
+          kind,
+        }).abortSignal(AbortSignal.timeout(1500));
+        if (error) console.error("Calendar audit insert failed", kind);
+      } catch {
+        console.error("Calendar audit unavailable", kind);
+      }
+    }
+    return { applied: action, ...result };
   }
   const plan: Plan = {
     reviewId: crypto.randomUUID(),

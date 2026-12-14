@@ -4,9 +4,9 @@ import { cookies } from 'next/headers';
 import { randomBytes, createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint } from '@/lib/email-providers/outlook-oauth';
-import { context, connect, discover, credentialsFor, inspectConnection, path, callback, googleCallback, scope, cookie } from './store';
+import { recordCalendarAudit, paused, context, connect, discover, credentialsFor, inspectConnection, path, callback, googleCallback, scope, cookie } from './store';
 import { connectionHealth, delegateLocked, failureDetails, renewDav, sharing } from './health.mjs';
-import { mayReview, requestedGrants } from './permissions.mjs';
+import { mayReview, requestedGrants, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { davCalendars } from './discovery.mjs';
 import { davAccount, googleScopes } from './providers.mjs';
 import { customDav } from './custom-dav';
@@ -22,6 +22,7 @@ export async function manage(form) {
     const { error } = await db.from('calendar_connections').delete().match(owner).eq('id', id)
       .eq('grant_revision', form.get('revision')).select('id').single();
     if (error) return fail();
+    await recordCalendarAudit(ctx, 'calendar_disconnected');
     redirect(path);
   }
   if (!ctx.operator) return fail();
@@ -32,6 +33,7 @@ export async function manage(form) {
       .select('id,api_key_id,provider,account,can_write,grant_revision,calendar_grants')
       .match(owner).eq('id', id).maybeSingle();
     if (!data || !keys.some(k => k.id === data.api_key_id)) return fail();
+    if (!['reject','revoke'].includes(action) && paused(ctx, data)) return fail();
     connection = data;
   }
   if (action === 'permissions') {
@@ -45,11 +47,12 @@ export async function manage(form) {
       .gt('expires_at', new Date().toISOString());
     if (action === 'approve') {
       const { data } = await unexpired(source.select('payload')).maybeSingle();
-      if (!data || !mayReview(connection, keys, JSON.parse(decryptToken(data.payload)))) return fail();
+      if (!data || !mayReview(connection, keys, JSON.parse(decryptToken(data.payload)), review)) return fail();
     }
     const query = action === 'approve' ? source.update({ approved: true }) : source.delete();
     const { error } = await unexpired(query).select('id').single();
     if (error) return fail();
+    await recordCalendarAudit(ctx, action === 'approve' ? 'calendar_approved' : 'calendar_rejected');
     redirect(path + '?status=' + (action === 'approve' ? 'approved' : 'rejected'));
   }
   if (!connection || form.get('revision') !== connection.grant_revision) return fail();
@@ -57,6 +60,7 @@ export async function manage(form) {
     const { error } = await db.from('calendar_connections').update({calendar_grants: {}})
       .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('id').single();
     if (error) return fail();
+    await recordCalendarAudit(ctx, 'calendar_permissions_changed');
     redirect(path + '?status=revoked');
   }
   const provider = connection.provider;
@@ -101,7 +105,7 @@ async function consent(owner, provider, key, write, connection, options) {
 export async function startSignIn(provider, key, access, shared = false, delegate = '') {
   const ctx = await context();
   const write = access === 'write';
-  if (!ctx?.operator || !['graph', 'google'].includes(provider) ||
+  if (!ctx?.operator || !['graph', 'google'].includes(provider) || !ctx.rollout.calendar(provider, '') ||
       !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
   const options = sharing(provider, shared, delegate);
   return options ? consent(ctx.owner, provider, key, write, null, options) : null;
@@ -114,12 +118,14 @@ export async function addDav(form) {
   if (!ctx?.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return {status:'keyUnavailable'};
   const credentials = davAccount(form);
   if (!credentials) return {status:'davInput'};
+  const account = credentials.user + ' · ' + credentials.host;
+  if ((['custom','nextcloud'].includes(form.get('dav_provider')) && !ctx.rollout.calendarProviders.includes('custom')) ||
+      !ctx.rollout.calendar('caldav', account)) return {status:'keyUnavailable'};
   try {
     await davCalendars(credentials, customDav);
   } catch (error) {
     return failureDetails(error);
   }
-  const account = credentials.user + ' · ' + credentials.host;
   return await connect(ctx, key, write, 'caldav', account, credentials).catch(() => null) || {status:'davSave'};
 }
 
@@ -134,6 +140,7 @@ async function saveGrants(ctx, connection, form) {
   const { error } = await db.from('calendar_connections').update({ calendar_grants: grants })
     .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('id').single();
   if (error) return false;
+  await recordCalendarAudit(ctx, 'calendar_permissions_changed');
   return true;
 }
 
@@ -142,7 +149,7 @@ async function editable(ctx, id) {
   const { data } = await ctx.db.from('calendar_connections')
     .select('id,api_key_id,provider,account,can_write,grant_revision,calendar_grants')
     .match(ctx.owner).eq('id', id).maybeSingle();
-  return data && ctx.keys.some(k => k.id === data.api_key_id) ? data : null;
+  return data && !paused(ctx, data) && ctx.keys.some(k => k.id === data.api_key_id) ? data : null;
 }
 
 export async function loadCalendars(id, revision) {
@@ -172,17 +179,55 @@ export async function checkConnection(id, revision) {
 export async function reconnectDav(form) {
   const ctx = await context();
   const connection = await editable(ctx, form.get('id'));
-  if (!connection || connection.provider !== 'caldav' || connection.grant_revision !== form.get('revision')) return 'stale';
+  if (form.has('access') || !connection || connection.provider !== 'caldav' || connection.grant_revision !== form.get('revision')) return 'stale';
   try {
     const { credentials } = await credentialsFor(ctx, connection);
     const renewed = renewDav(credentials, form.get('password'));
     if (!renewed) return 'expired';
     await davCalendars(renewed, customDav);
-    const write = connection.can_write || form.get('access') === 'write';
-    const saved = await connect(ctx, connection.api_key_id, write, 'caldav', connection.account, renewed,
+    const saved = await connect(ctx, connection.api_key_id, connection.can_write, 'caldav', connection.account, renewed,
       {id:connection.id, revision:connection.grant_revision});
     return saved ? 'reconnected' : 'stale';
   } catch (error) {
     return failureDetails(error);
   }
+}
+
+export async function prepareDavAccess(id, revision, write) {
+  const ctx = await context();
+  const connection = await editable(ctx, id);
+  const binding = davAccessChange(ctx, connection, revision, write);
+  if (!binding) return {status:'stale'};
+  return {challenge:encryptToken(JSON.stringify({...binding, expires:Date.now() + 120000}))};
+}
+
+export async function confirmDavAccess(challenge) {
+  let pending;
+  try {
+    if (typeof challenge !== 'string' || challenge.length > 4096) return {status:'stale'};
+    pending = JSON.parse(decryptToken(challenge));
+  } catch {
+    return {status:'stale'};
+  }
+  if (pending?.purpose !== 'dav-access') return {status:'stale'};
+  const ctx = await context();
+  const connection = await editable(ctx, pending.id);
+  if (!validDavConfirmation(ctx, connection, pending)) return {status:'stale'};
+  const { calendars, error } = await inspectConnection(ctx, connection);
+  if (error) return error;
+  if (pending.write && !calendars?.some(c => c.writable === true)) return {status:'davReadOnly'};
+
+  // Discovery can take several seconds. Revalidate the owner, workspace, active
+  // key, rollout, version and grants again before the conditional update.
+  const current = await context();
+  const live = await editable(current, pending.id);
+  if (!validDavConfirmation(current, live, pending)) return {status:'stale'};
+  const { data } = await current.db.from('calendar_connections')
+    .update({can_write:pending.write}).match(current.owner)
+    .eq('id',pending.id).eq('provider','caldav').eq('account',pending.account)
+    .eq('api_key_id',pending.key).eq('grant_revision',pending.revision)
+    .eq('can_write',!pending.write).select('id').maybeSingle();
+  if (data) await recordCalendarAudit(current, 'calendar_permissions_changed');
+  // The DB rotates the revision and purges old approvals on can_write changes.
+  return {status:data ? 'saved' : 'stale'};
 }

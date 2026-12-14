@@ -165,6 +165,7 @@ Deno.test("approved reviews allow one provider write and recheck authorization a
       }
     >();
     let role = "owner", active = true, writes = 0, throttled = false;
+    const audit: unknown[] = [];
     let afterRead = () => {};
     const db = {
       rpc: () => ({ data: !throttled }),
@@ -196,7 +197,11 @@ Deno.test("approved reviews allow one provider write and recheck authorization a
             removing = true;
             return this;
           },
+          abortSignal() {
+            return this;
+          },
           insert(value: typeof row) {
+            if (table === "workspace_audit_events") audit.push(value);
             row = value;
             return this;
           },
@@ -278,10 +283,16 @@ Deno.test("approved reviews allow one provider write and recheck authorization a
     const review = await propose();
     const confirm = (id: string) => run("confirm", { review_id: id });
     assertEquals((await confirm(review.id)).logStatus, "error");
+    assertEquals(audit, []);
     review.approved = true;
     const raced = await Promise.all([confirm(review.id), confirm(review.id)]);
     assertEquals(raced.map((r) => r.logStatus).sort(), ["error", "success"]);
     assertEquals(writes, 1);
+    assertEquals(audit, [{
+      workspace_id: key.workspace_id,
+      actor_user_id: key.created_by,
+      kind: "calendar_event_created",
+    }]);
     for (
       const invalidate of [
         () => role = "viewer",

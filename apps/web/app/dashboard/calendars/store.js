@@ -1,4 +1,6 @@
 import 'server-only';
+import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
+import { calendarStaging, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import { randomUUID } from 'node:crypto';
 import { CalendarConnectionError, failureDetails, healthFailure, msScope, sharing } from './health.mjs';
 import { cookies } from 'next/headers';
@@ -14,6 +16,7 @@ import { googleScopes } from './providers.mjs';
 import { customDav } from './custom-dav';
 import { usableKeys } from './permissions.mjs';
 
+export const isStaging = calendarStaging(process.env.NEXT_PUBLIC_APP_URL);
 export const path = '/dashboard/calendars';
 export const callback = process.env.NEXT_PUBLIC_APP_URL + '/auth/outlook/callback';
 export const googleCallback = process.env.NEXT_PUBLIC_APP_URL + '/auth/gmail/callback';
@@ -21,8 +24,14 @@ export const cookie = provider => '__Host-calendar-' + provider;
 export const scope = msScope;
 export const configurePath = id => path + '?configure=' + encodeURIComponent(id);
 
+export async function recordCalendarAudit(ctx, kind) {
+  return recordWorkspaceAuditEvent(ctx.db, {
+    workspaceId: ctx.owner.workspace_id, actorUserId: ctx.owner.user_id, kind,
+  });
+}
+
 export async function context() {
-  if (process.env.NEXT_PUBLIC_APP_URL !== 'https://staging.mcpemails.com') return null;
+  if (!isStaging) return null;
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) return null;
@@ -36,11 +45,12 @@ export async function context() {
     .eq('workspace_id', workspace).eq('created_by', user.id).is('deleted_at', null);
   if (error) throw new Error('Calendar keys unavailable');
   const operator = canOperateWorkspace(role);
-  return { owner, keys: usableKeys(data, operator), operator, db };
+  const rollout = await getRollout(db, workspace);
+  return { owner, keys: usableKeys(data, operator && rollout.writes), operator, db, rollout };
 }
 
 export async function connect(ctx, key, write, provider, account, credentials, replacement = null) {
-  if (!ctx.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
+  if (!ctx.rollout.calendar(provider, account) || !ctx.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
   const secret = encryptToken(JSON.stringify(credentials));
   const source = ctx.db.from('calendar_connections');
   // Reconnects and upgrades must stay with the account and key that requested them. A different
@@ -51,6 +61,7 @@ export async function connect(ctx, key, write, provider, account, credentials, r
       .eq('api_key_id', key).eq('provider', provider).eq('account', account)
     : source.insert({ ...ctx.owner, api_key_id: key, provider, account, can_write: write, secret });
   const { data } = await query.select('id').single();
+  if (data?.id) await recordCalendarAudit(ctx, replacement ? 'calendar_reconnected' : 'calendar_connected');
   return data?.id;
 }
 
@@ -102,7 +113,12 @@ export function connectionSummary({ secret, ...connection }) {
   }
 }
 
+export function paused(ctx, connection) {
+  return !ctx.rollout.calendar(connection.provider, connection.account) || (!ctx.rollout.writes && connection.can_write);
+}
+
 export async function credentialsFor(ctx, connection) {
+  if (paused(ctx, connection)) throw new Error('Calendar temporarily unavailable');
   if (!ctx.operator || !ctx.keys.some(k => k.id === connection.api_key_id)) throw new Error('Unavailable key');
   const { data } = await ctx.db.from('calendar_connections').select('secret')
     .match(ctx.owner).eq('id', connection.id).eq('grant_revision', connection.grant_revision).single();
@@ -158,7 +174,7 @@ async function finishConsent(request, provider) {
     if (pending.provider !== provider || pending.state !== params.get('state')) return finish(false, failure);
     jar.set(cookie(provider), '', { httpOnly:true, secure:true, sameSite:'lax', path:'/', maxAge:0 });
     if (provider === 'google' && params.get('error') === 'access_denied') return finish(false, 'googleConsent');
-    if (!ctx?.operator || !params.get('code') ||
+    if (!ctx?.operator || !ctx.rollout.calendar(provider, '') || (pending.write && !ctx.rollout.writes) || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false, failure);
     if (pending.upgradeId) return finish(false); // Old consent without a bound revision
     reconnecting = !!pending.replacement;

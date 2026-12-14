@@ -1,6 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { context } from '../calendars/store';
+import { context, recordCalendarAudit } from '../calendars/store';
 import { path, save, consent } from './store';
 import { hosts, mayConnect } from './policy.mjs';
 
@@ -26,8 +26,11 @@ export async function manageContacts(form) {
   if (ctx && get('disconnect')) {
     const {data} = await ctx.db.from('address_book_connections').delete()
       .match(ctx.owner).eq('id',get('disconnect')).select('id').single();
-    if (data) destination = path + '?status=disconnected';
-  } else if (mayConnect(ctx,key,label,provider)) {
+    if (data) {
+      await recordCalendarAudit(ctx, 'address_book_disconnected');
+      destination = path + '?status=disconnected';
+    }
+  } else if (ctx?.rollout.contact(provider) && mayConnect(ctx,key,label,provider)) {
     if (provider === 'carddav') {
       const host = get('host'), user = get('user').trim(), password = get('password');
       if (await authenticate(host,user,password).catch(() => false) &&

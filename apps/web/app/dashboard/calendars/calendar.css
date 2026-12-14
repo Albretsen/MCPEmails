@@ -48,3 +48,11 @@
 .calendar-settings .calendar-actions:empty {display:none}
 .calendar-settings nav {justify-content:space-between}
 .calendar-settings button:is([value=disconnect],[value=revoke]) {color:var(--red-600,#b42318)}
+.calendar-settings :is(#connect, #accounts) {scroll-margin-top:20px}
+.calendar-settings #accounts {margin-top:24px}
+.calendar-settings .calendar-help + .calendar-help {margin-top:10px}
+.calendar-settings blockquote {margin:12px 0;padding:4px 14px;border-left:3px solid var(--border-default,#8885);user-select:all}
+.calendar-settings .calendar-levels {display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:5px 0 0;list-style:none}
+.calendar-settings .calendar-levels li {padding:4px 10px;border:1px solid var(--border-default,#8885);border-radius:12px;font-size:14px}
+.calendar-settings button[value=configure] {font-weight:600}
+.calendar-settings :is(a,button,summary,select,input):focus-visible {outline:2px solid var(--brand,currentColor);outline-offset:3px}

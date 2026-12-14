@@ -35,7 +35,7 @@ function Credentials({row, remove, t}) {
   </fieldset>;
 }
 
-export default function Setup({keys, t}) {
+export default function Setup({keys, t, providers, hasAccounts}) {
   const router = useRouter();
   const [chosen, setKey] = useState(keys[0]?.id ?? '');
   const key = chosen && !keys.some(k => k.id === chosen) ? '' : chosen || keys[0]?.id || '';
@@ -48,11 +48,12 @@ export default function Setup({keys, t}) {
   const [message, setMessage] = useState('');
   const next = useRef(0);
   const refreshOnFocus = useRef(false);
-  const providers = [
-    ['icloud', 'Apple iCloud'], ['nextcloud', 'Nextcloud'], ['zoho', 'Zoho Calendar'],
-    ['caldav', 'Migadu', davHosts[0]], ['caldav', 'Fastmail', davHosts[1]],
-    ['caldav', 'mailbox.org', davHosts[2]], ['custom', t.custom],
-  ];
+  const oauth = Object.entries({graph:'Microsoft Outlook', google:'Google Calendar'}).filter(([id]) => providers.includes(id));
+  const dav = [
+    ['icloud', 'Apple iCloud'], ['nextcloud', 'Nextcloud', undefined, 'custom'], ['zoho', 'Zoho Calendar'],
+    ['caldav', 'Migadu', davHosts[0], 'migadu'], ['caldav', 'Fastmail', davHosts[1], 'fastmail'],
+    ['caldav', 'mailbox.org', davHosts[2], 'mailbox'], ['custom', t.custom],
+  ].filter(([provider,,,gate = provider]) => providers.includes(gate));
 
   useEffect(() => {
     function refresh() {
@@ -95,14 +96,14 @@ export default function Setup({keys, t}) {
         : current.map(r => r.id === id ? {...r, failed:failure || {status:'error'}} : r));
     });
     if (connected) {
-      setMessage(t.connected + ' (' + connected + ')');
+      setMessage(connected);
       router.refresh();
     }
     setBusy(false);
   }
 
-  return <form className="calendar-setup" onSubmit={submit} method="post">
-    <h2>{t.batch}</h2>
+  return <form className="calendar-setup" id="connect" onSubmit={submit} method="post">
+    <div className="calendar-actions"><h2>{t.batch}</h2>{hasAccounts && <a href="#accounts">{t.accounts} ↑</a>}</div>
     {!keys.length && <p><a href="/dashboard/keys" target="_blank" rel="noreferrer"
       onClick={() => { refreshOnFocus.current = true; }}>{t.empty} ↗</a></p>}
     <fieldset disabled={busy || !!opening || !keys.length}>
@@ -116,28 +117,35 @@ export default function Setup({keys, t}) {
           {keys.find(k => k.id === key)?.write && <option value="write">{t.write}</option>}
         </select></label>
       </div>
-      <p>{t.setup}</p>
-      <h3>{t.signIn}</h3>
-      <label className="calendar-check">
-        <input type="checkbox" name="shared" checked={shared} onChange={e => setShared(e.target.checked)}/>{t.sharedHint}
-      </label>
-      {shared && <>
-        <p>{t.sharingHelp}</p>
-        <label>{t.delegate}<input name="delegate" type="text" inputMode="email" autoComplete="off" value={delegate} onChange={e => setDelegate(e.target.value)}/></label>
-        <p>{t.delegateHelp}</p>
+      <p>{t.setup} {t.sameKey}</p>
+      {!!oauth.length && <>
+        <h3>{t.signIn}</h3>
+        {providers.includes('graph') && <label className="calendar-check">
+          <input type="checkbox" name="shared" checked={shared} onChange={e => setShared(e.target.checked)}/>{t.sharedHint}
+        </label>}
+        {shared && <>
+          <p>{t.sharingHelp}</p>
+          <label>{t.delegate}<input name="delegate" type="text" inputMode="email" autoComplete="off" value={delegate} onChange={e => setDelegate(e.target.value)}/></label>
+          <p>{t.delegateHelp}</p>
+        </>}
+        <div className="calendar-pair">
+          {oauth.map(([id, label]) =>
+            <button key={id} type="button" disabled={!key} value={id} onClick={() => signIn(id)}>{label} {opening === id ? '…' : '↗'}</button>)}
+        </div>
       </>}
-      <div className="calendar-pair">
-        {Object.entries({graph:'Microsoft Outlook',google:'Google Calendar'}).map(([id, label]) =>
-          <button key={id} type="button" disabled={!key} value={id} onClick={() => signIn(id)}>{label} {opening === id ? '…' : '↗'}</button>)}
-      </div>
-      <h3>{t.queue}</h3>
-      <div className="calendar-providers">
-        {providers.map(([provider,label,host]) => <button key={label} type="button" onClick={() =>
-          setRows([...rows, {id:next.current++, provider, label, host}])}>+ {label}</button>)}
-      </div>
-      {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => setRows(rows.filter(r => r.id !== row.id))}/>)}
-      {!!rows.length && <button type="submit" disabled={!key} value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
+      {!!dav.length && <>
+        <h3>{t.queue}</h3>
+        <p>{t.davHint}</p>
+        <div className="calendar-providers">
+          {dav.map(([provider,label,host]) => <button key={label} type="button" onClick={() =>
+            setRows([...rows, {id:next.current++, provider, label, host}])}>+ {label}</button>)}
+        </div>
+        {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => setRows(rows.filter(r => r.id !== row.id))}/>)}
+        {!!rows.length && <button type="submit" disabled={!key} value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
+      </>}
     </fieldset>
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status">{typeof message === 'number'
+      ? <>{t.connected} ({message}) {hasAccounts && <a href="#accounts">{t.choose} ↑</a>}</>
+      : message}</p>}
   </form>;
 }

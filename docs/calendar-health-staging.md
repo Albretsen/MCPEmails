@@ -13,6 +13,14 @@ Open [Calendar settings](https://staging.mcpemails.com/dashboard/calendars) with
 
 Select calendars after sign-in, save and refresh tools in the MCP client. Every new calendar starts off. Availability exposes busy times while hiding event details and guests. Read access exposes event details. Write access also allows proposed changes that require dashboard approval. The provider must permit editing. Teams and Google Meet badges reflect advertised capabilities and do not guarantee meeting creation.
 
+## Change access on a saved CalDAV account
+
+Open **Reconnect and privacy** on the account for the intended key. Choose **Allow change requests**, verify the account and key, then choose **Confirm account access** within two minutes. MCPEmails checks the stored credential and provider permissions. You can cancel before confirming. Updating a password alone keeps the existing access mode.
+
+The calendar picker opens with your original choices. Select **Read and request changes** on just the calendar you want to edit and save. Each actual change still needs a dashboard approval. If no editable calendar is available, check access at the provider.
+
+To restore read-only access, remove change permission from every calendar and save. In **Reconnect and privacy**, choose **Switch to read only** and confirm. Read and availability selections stay in place.
+
 ## Check and repair
 
 **Check connection** requests calendar metadata and compares it with saved grants. It may refresh the OAuth token. It does not open events, write meetings or send invitations. Results describe that check only. Reloading resets the indicator.
