@@ -23,6 +23,8 @@ import {
   matchImapAliasMailbox,
   resolveImapAlias,
 } from "./imap-folder-target.ts";
+import { mailThread, ThreadMemory, type ThreadResult } from "../client-api/mail/thread.ts";
+import { ApiError as ThreadError } from "../client-api/errors.ts";
 import { fetchImapListPage } from "./imap-list-page.ts";
 import {
   type FolderOverrideRole,
@@ -37,6 +39,7 @@ import {
 } from "./folder-overrides.ts";
 import {
   firstPartyContext,
+  threadDiscovery,
   flaggedField,
   gmailThreadField,
   isHumanBulk,
@@ -4628,7 +4631,7 @@ const BILLABLE_TOOL_NAMES = new Set([
   "draft_send", "draft_update", "email_archive", "email_attachment", "email_copy",
   "email_copy_batch", "email_delete", "email_delete_batch", "email_extract",
   "email_flag", "email_forward", "email_list", "email_move", "email_move_batch",
-  "email_original", "email_read", "email_read_batch", "email_reply", "email_search",
+  "email_original", "email_read", "email_read_batch", "email_thread", "email_reply", "email_search",
   "email_search_and_delete", "email_search_and_move", "email_send", "folder_create",
   "folder_delete", "folder_list", "folder_rename", "schedule_cancel", "schedule_create",
   "schedule_list", "signature_get", "signature_set",
@@ -6021,13 +6024,13 @@ const INBOX_ID_PROPERTY = {
   // the per-operation surface), so every character is paid that many times.
   // `inbox` says it is the alternative; a conflicting pair is refused with an
   // error that says so.
-  description: "Inbox UUID. Optional with one inbox.",
+  description: "Inbox UUID if more than one.",
 } as const;
 
 /** Shared `inbox` property — the email-address alternative to `inbox_id`. */
 const INBOX_PROPERTY = {
   type: "string",
-  description: "Inbox email instead of inbox_id.",
+  description: "Email instead of inbox_id.",
 } as const;
 
 /**
@@ -6455,7 +6458,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           minimum: 0,
           maximum: BODY_MAX_CHARS_CEILING,
           description:
-            "Body chars per message. Default 8000 here, 2000 on read_batch. " +
+            "Body chars per message. Default 8000 on read, 2000 on read_batch and thread. " +
             "0 returns headers only: a complete answer with no continuation to follow.",
         },
       },
@@ -6509,11 +6512,36 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           minimum: 0,
           maximum: BODY_MAX_CHARS_CEILING,
           description:
-            "Body chars per message. Default 8000 here, 2000 on read_batch. " +
+            "Body chars per message. Default 8000 on read, 2000 on read_batch and thread. " +
             "0 returns headers only: a complete answer with no continuation to follow.",
         },
       },
       required: ["message_ids"],
+      additionalProperties: false,
+    },
+  },
+
+  {
+    name: "email_thread",
+    title: "Read Email Conversation",
+    description:
+      "Conversation across folders from one message_id, oldest first. Check partial and errors. " +
+      "IMAP may miss old or renamed replies. Continue truncated bodies with email_read.",
+    requiredScope: "read:email",
+    inputSchema: {
+      type: "object",
+      properties: {
+        inbox_id: INBOX_ID_PROPERTY,
+        inbox: INBOX_PROPERTY,
+        message_id: { type: "string", minLength: 1, description: "A message id from the conversation." },
+        limit: { type: "integer", minimum: 1, maximum: 50, default: 20, description: "How many recent messages to return." },
+        include_html: { type: "boolean", default: false, description: "Also return sanitized HTML." },
+        body_max_chars: {
+          type: "integer", minimum: 0, maximum: BODY_MAX_CHARS_CEILING,
+          description: "Body characters per message. Default 2000. Use 0 for headers only.",
+        },
+      },
+      required: ["message_id"],
       additionalProperties: false,
     },
   },
@@ -9305,6 +9333,19 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
     required: ["id", "thread_id", "from", "subject", "date"],
     additionalProperties: true,
   },
+  email_thread: {
+    type: "object",
+    properties: {
+      untrusted_content: UNTRUSTED_CONTENT_SCHEMA,
+      messages: { type: "array", items: { type: "object", additionalProperties: true } },
+      errors: { type: "array", items: { type: "object", additionalProperties: true } },
+      partial: { type: "boolean" },
+      partial_reason: { type: "string" },
+      strategy: { type: "string" },
+      folders: { type: "array", items: { type: "string" } },
+    },
+    additionalProperties: true,
+  },
   email_read_batch: {
     type: "object",
     properties: {
@@ -9999,6 +10040,7 @@ const TOOL_ANNOTATIONS: Record<
   inbox_list: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_list: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_read: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  email_thread: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_read_batch: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   email_search: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   folder_list: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -10280,6 +10322,11 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
         legacy: "email_read_batch",
         scope: "read:email",
         hint: "up to 50 message_ids, bodies windowed tighter than read",
+      },
+      thread: {
+        legacy: "email_thread",
+        scope: "read:email",
+        hint: "conversation around message_id across folders, oldest first (limit 1-50, default 20). Check partial",
       },
       search: {
         legacy: "email_search",
@@ -19277,6 +19324,75 @@ function attachmentExtractDeps() {
 /** Max number of message IDs email_read_batch will accept in one call. */
 const READ_EMAILS_MAX_IDS = 50;
 
+// Keep throttle backoff between calls, but never remember mailbox rows.
+const threadBackoff = new ThreadMemory({ max: 0 });
+
+async function executeEmailThread(rawArgs: unknown, apiKey: ApiKeyRow): Promise<ExecutorOutcome> {
+  const args = (rawArgs ?? {}) as Record<string, unknown>;
+  const messageId = typeof args.message_id === "string" ? args.message_id.trim() : "";
+  const limit = args.limit ?? 20;
+  if (!messageId || typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > READ_EMAILS_MAX_IDS) {
+    return {
+      result: { content: [{ type: "text", text: "Provide a message_id and, optionally, a limit of 1 to 50 messages." }], isError: true },
+      logStatus: "error", logErrorCode: "-32602",
+    };
+  }
+  const resolved = await resolveInboxArg(args, apiKey);
+  if (!resolved.ok) return inboxResolutionError(resolved, "email_thread");
+  const { inbox } = resolved;
+  if (!["gmail", "outlook", "imap", "fastmail"].includes(inbox.provider)) {
+    return {
+      result: { content: [{ type: "text", text: "This provider does not support conversation reads." }], isError: true },
+      logStatus: "error", logErrorCode: "provider_error",
+    };
+  }
+  const session = imapSessionFor(inbox);
+  const budget = createWorkBudget();
+  try {
+    // The web client borrows one pooled connection per folder. Here the
+    // entire call owns one session. No thread_key is accepted: the anchor
+    // supplies the provider id and discovery runs sequentially on this socket.
+    // Share even a failed LIST so a broken connection costs one reconnect,
+    // not one per optional role.
+    let listing: Promise<ImapMailboxInfo[]> | undefined;
+    const thread = await threadDiscovery.run(true, () => mailThread({
+      forBodyRead: true,
+      resolveInbox: async (id) => id === inbox.id ? inbox : null,
+      withFreshGmailToken,
+      withFreshOutlookToken,
+      imapSessionFor: () => session && ({
+        client: () => session.client(),
+        select: (folder) => session.select(folder),
+        close: async () => session.abortIfBusy(),
+      }),
+      resolveFolderId: async (_, alias) => {
+        const imapMailboxes = session && alias !== "inbox"
+          ? await (listing ??= imapMailboxListing(inbox, session))
+          : undefined;
+        return await resolveFolderId(inbox, alias, { strict: true, forRead: true, session, imapMailboxes });
+      },
+    }, apiKey, inbox.id, { message_id: messageId, limit }, Date.now, threadBackoff));
+    return await readResolvedMessages(
+      inbox, thread.messages.map((row) => row.id), args, apiKey, session, budget, thread,
+    );
+  } catch (error) {
+    if (error instanceof ThreadError) {
+      const code = error.body.tool_code ?? error.body.code;
+      if (code === "auth_failed") return authFailedResult(inbox.provider, inbox.id);
+      return {
+        result: { content: [{ type: "text", text: error.message }], isError: true },
+        logStatus: "error", logErrorCode: code,
+      };
+    }
+    return providerFailure({
+      tool: "email_thread", provider: inbox.provider, inboxId: inbox.id, error, boundary: "read",
+      text: "The conversation could not be read. Try again.",
+    });
+  } finally {
+    await session?.release();
+  }
+}
+
 /**
  * Executes the `email_read_batch` batch-read tool end-to-end.
  *
@@ -19360,8 +19476,51 @@ async function executeReadEmails(
     };
   }
 
+  // ── Inbox resolution + access control ─────────────────────────────────────
+  const resolved = await resolveInboxArg(args, apiKey);
+  if (!resolved.ok) return inboxResolutionError(resolved, "email_read_batch");
+  const inbox = resolved.inbox;
+
+  const supportedProviders = ["gmail", "outlook", "fastmail", "imap"];
+  if (!supportedProviders.includes(inbox.provider)) {
+    return {
+      result: {
+        content: [{
+          type: "text",
+          text:
+            `Provider '${inbox.provider}' is not yet supported by email_read_batch. ` +
+            "Supported providers: gmail, outlook, fastmail, imap.",
+        }],
+        isError: true,
+      },
+      logStatus: "error",
+      logErrorCode: "provider_error",
+    };
+  }
+
+  const session = imapSessionFor(inbox);
+  try {
+    return await readResolvedMessages(inbox, messageIds, args, apiKey, session, createWorkBudget());
+  } finally {
+    if (session) await session.release();
+  }
+}
+
+// Both entry points share body limits, continuations, per-id errors, read-only
+// provider calls and untrusted-content handling. Thread discovery spends from
+// the same time budget as the subsequent reads.
+async function readResolvedMessages(
+  inbox: InboxRow,
+  messageIds: string[],
+  args: Record<string, unknown>,
+  apiKey: ApiKeyRow,
+  session: ImapSession<ImapClient> | null,
+  budget: WorkBudget,
+  thread?: ThreadResult,
+): ReturnType<typeof executeReadEmails> {
+  const inboxId = inbox.id;
   const includeHtml = args["include_html"] === true;
-  const includeAttachments = args["include_attachments"] === true;
+  const includeAttachments = !thread && args["include_attachments"] === true;
   // Always false since 2026-09-16: `mark_as_read` was retired from the advertised
   // schema and is deleted from the arguments before validation runs
   // (argument-aliases.ts), because writing the \Seen flag from a tool annotated
@@ -19384,29 +19543,6 @@ async function executeReadEmails(
   // ceiling as well. See body-window.ts for why the asymmetry is deliberate.
   const perMessageBodyCap = clampBodyMaxChars(args["body_max_chars"], BATCH_READ_BODY_CHARS);
 
-  // ── Inbox resolution + access control ─────────────────────────────────────
-  const resolved = await resolveInboxArg(args, apiKey);
-  if (!resolved.ok) return inboxResolutionError(resolved, "email_read_batch");
-  const inbox = resolved.inbox;
-  const inboxId = inbox.id;
-
-  const supportedProviders = ["gmail", "outlook", "fastmail", "imap"];
-  if (!supportedProviders.includes(inbox.provider)) {
-    return {
-      result: {
-        content: [{
-          type: "text",
-          text:
-            `Provider '${inbox.provider}' is not yet supported by email_read_batch. ` +
-            "Supported providers: gmail, outlook, fastmail, imap.",
-        }],
-        isError: true,
-      },
-      logStatus: "error",
-      logErrorCode: "provider_error",
-    };
-  }
-
   // ── Read each message; collect successes + per-ID errors ──────────────────
   const messages: ReadEmailResult[] = [];
   const errors: { message_id: string; error: string }[] = [];
@@ -19428,8 +19564,6 @@ async function executeReadEmails(
   // that to one handshake, one decrypt and (for ids in a single folder) one
   // SELECT. The budget then guarantees an answer even when a batch of very
   // large messages is slow anyway.
-  const budget = createWorkBudget();
-  const session = imapSessionFor(inbox);
   const batches = new Map<string, SectionBatch>();
   if (session) {
     for (const id of messageIds) {
@@ -19506,13 +19640,13 @@ async function executeReadEmails(
               (inbox.provider === "imap" ? " Check the current folder first. If the message moved, use its new folder and ID instead of retrying the old ID." : ""),
           });
         } else {
-          console.error("[mcp-server] email_read_batch: provider_error", {
+          console.error(thread ? "[mcp-server] email_thread: provider_error" : "[mcp-server] email_read_batch: provider_error", {
             inbox_id: inboxId,
             provider: inbox.provider,
             message_id: messageId,
             error: message,
           });
-          errors.push({ message_id: messageId, error: `Provider error: ${message}` });
+          errors.push({ message_id: messageId, error: thread ? "The provider could not read this message." : `Provider error: ${message}` });
         }
         continue;
       }
@@ -19539,7 +19673,6 @@ async function executeReadEmails(
     }
   } finally {
     series?.close();
-    if (session) await session.release();
   }
 
   // A read is not destructive, so the partial wording is about completeness
@@ -19561,7 +19694,18 @@ async function executeReadEmails(
     ? await bulkAttachmentBlocks(apiKey, inboxId, messages as unknown as BulkMessage[])
     : null;
   const ok = jsonOk(markUntrusted(
-    { ...(partial ?? {}), messages, errors } as unknown as Record<string, unknown>,
+    {
+      ...(thread && {
+        strategy: thread.strategy,
+        folders: thread.folders.map(neutralizeText),
+        partial: thread.partial || errors.length > 0,
+        partial_reason: partial?.stopped_reason ?? thread.partial_reason ?? (errors.length ? "read_error" : undefined),
+        ...(thread.strategy.startsWith("imap_") && thread.strategy !== "imap_gmail_thrid" && {
+          coverage: "Matched by reply headers in the searched folders. Older messages and changed subjects may be missed.",
+        }),
+      }),
+      ...(partial ?? {}), messages, errors,
+    } as unknown as Record<string, unknown>,
   ));
   return {
     result: {
@@ -38107,6 +38251,7 @@ async function runExecutor(
   if (dispatchName === "inbox_list") return await executeListInboxes(rawArgs, apiKey);
   if (dispatchName === "email_list") return await executeListInbox(rawArgs, apiKey);
   if (dispatchName === "email_read") return await executeReadEmail(rawArgs, apiKey);
+  if (dispatchName === "email_thread") return await executeEmailThread(rawArgs, apiKey);
   if (dispatchName === "email_read_batch") return await executeReadEmails(rawArgs, apiKey);
   if (dispatchName === "email_attachment") return await executeReadAttachment(rawArgs, apiKey);
   if (dispatchName === "email_original") return await executeReadOriginal(rawArgs, apiKey);

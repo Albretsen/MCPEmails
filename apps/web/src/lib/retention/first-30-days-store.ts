@@ -53,7 +53,7 @@ function chunks<T>(items: T[], size = CHUNK): T[][] {
 /** activity_log tool names per summary line (plan, M3 Data). */
 export const WEEK1_TOOL_GROUPS = {
   search: ['email_search', 'email_list'],
-  opened: ['email_read', 'email_read_batch'],
+  opened: ['email_read', 'email_read_batch', 'email_thread'],
   drafts: ['draft_create', 'draft_reply'],
   sent: ['email_send', 'draft_send', 'email_reply'],
   scheduled: ['schedule_create'],

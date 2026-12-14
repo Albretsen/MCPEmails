@@ -305,7 +305,7 @@ Deno.test("the first consent grants no write, which is the point of narrowing it
       if (!reachable) continue;
       assert(
         legacy.endsWith("_list") || legacy.endsWith("_get") ||
-          ["email_read", "email_read_batch", "email_search", "email_attachment", "email_extract",
+          ["email_read", "email_read_batch", "email_thread", "email_search", "email_attachment", "email_extract",
             "email_original", "invoice_status", "send_status"].includes(legacy),
         `${tool.name}{action:"${action}"} dispatches to ${legacy} and is reachable with the ` +
           `first-consent scope, but is not a read`,
@@ -420,6 +420,7 @@ Deno.test("no tool other than contact_search changed which scopes authorize it",
     "email_read:list": ["read:email"],
     "email_read:read": ["read:email"],
     "email_read:read_batch": ["read:email"],
+    "email_read:thread": ["read:email"],
     "email_read:search": ["read:email", "search:email"],
     "email_read:attachment": ["read:email"],
     "email_read:extract": ["read:email"],

@@ -7,6 +7,9 @@ FROM denoland/deno:2.1.4
 WORKDIR /app
 
 COPY supabase/functions/mcp-server/ ./mcp-server/
+# The conversation reader is shared with the web client.
+COPY supabase/functions/client-api/errors.ts supabase/functions/client-api/imap-pool.ts supabase/functions/client-api/seam.ts ./client-api/
+COPY supabase/functions/client-api/mail/thread.ts supabase/functions/client-api/mail/thread-key.ts supabase/functions/client-api/mail/roles.ts supabase/functions/client-api/mail/health.ts ./client-api/mail/
 COPY self-host/cli/ ./cli/
 
 RUN deno cache mcp-server/index.ts ./cli/mcpe.ts || true

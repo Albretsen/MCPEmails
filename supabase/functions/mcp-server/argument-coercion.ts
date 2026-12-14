@@ -94,6 +94,8 @@ export interface CoercedArgument {
  */
 export const CLAMPED_TO_MAXIMUM: Readonly<Record<string, readonly string[]>> = {
   email_read: ["limit", "body_max_chars"],
+  // A thread has no next_offset. Never promise one by clamping its limit.
+  email_thread: ["body_max_chars"],
   draft: ["limit"],
   draft_list: ["limit"],
   schedule: ["limit"],

@@ -194,6 +194,11 @@ export class ImapSession<C extends SessionCapableImapClient> {
     client?.destroy?.();
   }
 
+  /** End a borrowed step without leaving a timed-out search on the socket. */
+  abortIfBusy(): void {
+    if (this.#client?.busy) this.abort();
+  }
+
   /**
    * Hand the live connection to a caller that will close it itself, and end
    * this session. Null when the session never connected, in which case the

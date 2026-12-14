@@ -147,6 +147,7 @@ const TRANSPORTS_BY_TOOL: Record<string, readonly MissingTransport[]> = {
   email_list: ["imap"],
   email_read: ["imap"],
   email_read_batch: ["imap"],
+  email_thread: ["imap"],
   email_attachment: ["imap"],
   email_original: ["imap"],
   email_extract: ["imap"],

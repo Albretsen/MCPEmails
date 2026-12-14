@@ -931,7 +931,7 @@ Deno.test("WRITE PROOF: a move to archive on that same mailbox behaves exactly a
   }
 });
 
-Deno.test("WRITE PROOF, wiring: only the two read call sites ask for the read-only fallback", () => {
+Deno.test("WRITE PROOF, wiring: only the three read call sites ask for the read-only fallback", () => {
   // The harness above mirrors resolveFolderId; this pins that index.ts is the
   // same shape, and that no destination resolve can reach All Mail.
   const resolver = codeOnly(functionBody("resolveFolderId"));
@@ -943,7 +943,8 @@ Deno.test("WRITE PROOF, wiring: only the two read call sites ask for the read-on
   assertStringIncludes(resolver, "resolveImapAlias(imapMailboxes ?? [], alias, { forRead })");
 
   const optIns = CODE.split("forRead: true").length - 1;
-  assertEquals(optIns, 2, "exactly two call sites may opt in to the read-only fallback");
+  assertEquals(optIns, 3, "exactly three call sites may opt in to the read-only fallback");
+  assertStringIncludes(codeOnly(functionBody("executeEmailThread")), "forRead: true");
   assertStringIncludes(codeOnly(functionBody("executeListInbox")), "forRead: true");
   assertStringIncludes(codeOnly(functionBody("resolveIncludeFolders")), "forRead: true");
 

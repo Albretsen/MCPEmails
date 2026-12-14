@@ -200,6 +200,14 @@ settings — see its block, which is the one place in this file a
 - **destructiveHint:** Nothing it does removes or alters a message.
 - **openWorldHint:** It reads one connected mailbox and fetches nothing else. Bodies pass through the same sanitizer as a single read.
 
+## email_thread (readOnly: true, destructive: false, openWorld: false)
+
+**Proposed text.**
+
+- **readOnlyHint:** Reads the conversation containing a selected message across folders without marking messages as read.
+- **destructiveHint:** No message or folder is changed or removed.
+- **openWorldHint:** All lookups stay within the selected connected mailbox.
+
 ## email_search (readOnly: true, destructive: false, openWorld: false)
 
 **Submitted text.**

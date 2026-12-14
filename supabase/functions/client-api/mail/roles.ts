@@ -73,7 +73,7 @@ export function forgetOutlookRolesForTests(): void {
   outlookRoleIds.clear();
 }
 
-async function outlookFolderRoles(mcp: McpSeam, inbox: InboxRow, now: number): Promise<Map<string, FolderRole>> {
+async function outlookFolderRoles(mcp: Pick<McpSeam, "withFreshOutlookToken">, inbox: InboxRow, now: number): Promise<Map<string, FolderRole>> {
   const hit = outlookRoleIds.get(inbox.id);
   if (hit && hit.complete && now - hit.at < OUTLOOK_ROLE_TTL_MS) return hit.roles;
   const token = await mcp.withFreshOutlookToken(inbox);
@@ -111,7 +111,7 @@ async function outlookFolderRoles(mcp: McpSeam, inbox: InboxRow, now: number): P
  * the remembered well-known ids when the `folders` op has run in this isolate.
  */
 export async function outlookRoleFolderIds(
-  mcp: McpSeam,
+  mcp: Pick<McpSeam, "withFreshOutlookToken">,
   inbox: InboxRow,
   now: number,
   roles: readonly FolderRole[],

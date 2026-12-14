@@ -276,7 +276,7 @@ Afficher l'exemple de requête et réponse
 email_read
 read:email
 search:email
-Lire, lister et rechercher des messages dans une boîte. Définissez action : 'list' pour des résumés de messages récents (les plus récents d'abord, avec filtrage par dossier/non lus et pagination), 'read' pour le contenu complet d'un message_id (corps texte, HTML assaini facultatif et pièces jointes), 'read_batch' pour récupérer jusqu'à 50 message_ids en un seul appel, 'search' pour des filtres structurés et indépendants du fournisseur (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), ou 'attachment' pour télécharger une seule pièce jointe (par attachment_index ou filename) en données base64, jusqu'à 25 Mo. En lecture seule : ne modifie jamais rien. L'action 'search' est aussi débloquée seule par la portée plus restreinte search:email. Les corps longs sont renvoyés par fenêtres : vérifiez body_truncated, puis renvoyez body_next_offset comme body_offset pour continuer. Sur Outlook, un critère texte (from, to, cc, subject, body, text ou query) ne peut pas être combiné avec unread, has_attachment, flagged, since ou before : ces filtres ne sont alors pas appliqués, et le résultat indique lesquels.
+Lire, lister et rechercher des messages dans une boîte. Définissez action : 'list' pour des résumés de messages récents (les plus récents d'abord, avec filtrage par dossier/non lus et pagination), 'read' pour le contenu complet d'un message_id (corps texte, HTML assaini facultatif et pièces jointes), 'read_batch' pour récupérer jusqu'à 50 message_ids en un seul appel, 'search' pour des filtres structurés et indépendants du fournisseur (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), ou 'attachment' pour télécharger une seule pièce jointe (par attachment_index ou filename) en données base64, jusqu'à 25 Mo. En lecture seule : ne modifie jamais rien. L'action 'search' est aussi débloquée seule par la portée plus restreinte search:email. Les corps longs sont renvoyés par fenêtres : vérifiez body_truncated, puis renvoyez body_next_offset comme body_offset pour continuer. Sur Outlook, un critère texte (from, to, cc, subject, body, text ou query) ne peut pas être combiné avec unread, has_attachment, flagged, since ou before : ces filtres ne sont alors pas appliqués, et le résultat indique lesquels. Avec thread, les messages les plus récents sont renvoyés par ordre chronologique. Vérifiez si partial indique des omissions. Avec IMAP, des réponses dont l’objet a changé peuvent manquer.
 Paramètre
 Type
 Requis
@@ -284,7 +284,7 @@ Description
 action
 enum
 requis
-Quelle opération effectuer : "list" (résumés de messages récents), "read" (contenu complet d'un message_id), "read_batch" (plusieurs message_ids), "search" (filtres structurés) ou "attachment" (télécharger une pièce jointe en base64). Détermine quels autres arguments s'appliquent.
+Quelle opération effectuer : "list" (résumés de messages récents), "read" (contenu complet d'un message_id), "read_batch" (plusieurs message_ids), "thread" (conversation à partir d’un message_id), "search" (filtres structurés) ou "attachment" (télécharger une pièce jointe en base64). Détermine quels autres arguments s'appliquent.
 inbox_id
 string (uuid)
 optionnel
@@ -296,7 +296,7 @@ Adresse e-mail de la boîte à utiliser, comme alternative pratique à inbox_id.
 message_id
 string
 optionnel
-ID de message du fournisseur à lire (action 'read' ou 'attachment'), issu d'un list ou search précédent.
+ID de message du fournisseur à lire (action 'read', 'thread' ou 'attachment'), issu d'un list ou search précédent.
 message_ids
 array[string]
 optionnel
@@ -308,7 +308,7 @@ Dossier à lister (action 'list'). Par défaut "INBOX". Autres valeurs : "SENT",
 limit
 integer
 optionnel
-Nombre max de résultats à renvoyer (action 'list' ou 'search'). Par défaut 20, max 100.
+Nombre max de résultats à renvoyer (action 'list' ou 'search'). Par défaut 20, max 100. thread: 1-50 (par défaut 20).
 offset
 integer
 optionnel
@@ -316,7 +316,7 @@ Décalage de pagination commençant à zéro (action 'list' ou 'search'). Par d�
 include_html
 boolean
 optionnel
-Inclure le corps HTML assaini (action 'read'/'read_batch'). Par défaut false.
+Inclure le corps HTML assaini (action 'read'/'read_batch'/'thread'). Par défaut false.
 include_attachments
 boolean
 optionnel
@@ -336,7 +336,7 @@ Comme body_offset, pour le corps HTML nettoyé lorsque include_html vaut true. P
 body_max_chars
 integer
 optionnel
-Nombre de caractères du corps renvoyés par message. Par défaut 8000 pour 'read' et 2000 pour 'read_batch'. Maximum 50000.
+Nombre de caractères du corps renvoyés par message. Par défaut 8000 pour 'read' et 2000 pour 'read_batch'. Maximum 50000. thread: par défaut 2000 (0 = en-têtes seuls).
 attachment_index
 integer
 optionnel
