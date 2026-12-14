@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { CLIENT_LOGOS } from '../../../components/dashboard/clientLogos';
-import { copy as c, examples } from './copy';
+import type { copy, examples } from './copy';
+
 import sky from './sky.webp';
 import s from './air.module.css';
+
+type AirProps = { copy: typeof copy; examples: typeof examples };
 
 const clients = [
   ['claude', 'Claude', '#cc5428'],
@@ -22,7 +25,7 @@ function Brand() {
   return <a className={s.brand} href="#top"><Image src="/logo-mark.svg" width={36} height={36} alt=""/>MCPEmails</a>;
 }
 
-function Example() {
+function Example({ copy: c, examples }: AirProps) {
   const [selected, select] = useState(0);
   const example = examples[selected];
   return <section className={s.demo} aria-label={c.demo}>
@@ -45,7 +48,7 @@ function Example() {
   </section>;
 }
 
-export default function Air() {
+export default function Air({ copy: c, examples }: AirProps) {
   const [app, setApp] = useState<number | null>(null);
   const chosen = app === null ? null : clients[app];
   return <div id="top" className={s.air}>
@@ -66,7 +69,7 @@ export default function Air() {
         <a className={s.cta} href="/signup">{c.start}<Arrow/></a>
         <small>{c.free}</small>
       </div>
-      <Example/>
+      <Example copy={c} examples={examples}/>
     </div>
     <main id="setup" className={s.setup}>
       <h2>{c.choose}</h2>
@@ -79,7 +82,7 @@ export default function Air() {
       <a className={s.cta} href={chosen ? '/signup?client=' + chosen[0] : '/signup'}>{chosen ? c.with + ' ' + chosen[1] : c.join}<Arrow/></a>
       <a className={s.more} href="/docs/clients">{c.more}</a>
       <div className={s.questions}>
-        {c.questions.map(([question, answer, label, url]) => <details key={url}>
+        {c.questions.map(([question, answer, label, url]) => <details key={question}>
           <summary>{question}</summary>
           <p>{answer}</p><a href={url}>{label} →</a>
         </details>)}

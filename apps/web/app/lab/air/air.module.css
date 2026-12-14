@@ -4,7 +4,7 @@
 .air button {font:inherit;letter-spacing:inherit;cursor:pointer;border:0;color:inherit;background:none}
 .air a:hover {text-decoration:underline}
 .air :focus-visible {outline:3px solid #1460dc;outline-offset:3px}
-.scene {isolation:isolate;overflow:clip;position:relative;text-align:center;padding:0 20px}
+.scene {isolation:isolate;overflow-x:clip;position:relative;text-align:center;padding:0 20px}
 .sky {position:absolute;inset:0;width:105%;left:-5%;height:100%;z-index:-2;object-fit:fill;mask-image:linear-gradient(black 68%,transparent 99%)}
 .scene:before {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#ffffff69,transparent 65%)}
 .bar,.bar div,.bar nav,.brand,.cta,.tabs,.apps {display:flex;align-items:center}
@@ -62,7 +62,7 @@
   .hero {padding:90px 0 32px}
   .hero h1 {font-size:min(13.4vw,75px)}
   .hero p {max-width:460px;margin:20px auto 24px}
-  .scene {overflow:hidden;padding:0 14px;background:linear-gradient(#a3ddff 32%,white 78%)}
+  .scene {overflow-x:clip;padding:0 14px;background:linear-gradient(#a3ddff 32%,white 78%)}
   .sky {width:max(100%,600px);height:300px;left:-68px;mask-image:linear-gradient(black 43%,transparent 85%)}
   .chat {padding:18px 14px;font-size:15px}
   .tabs button {padding:10px 2vw;font-size:13px}
@@ -78,3 +78,4 @@
   .tabs button {padding:10px 6px}
   .response {gap:5px}
 }
+.response details p {white-space:pre-line}
