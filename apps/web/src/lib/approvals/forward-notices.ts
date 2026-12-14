@@ -35,6 +35,8 @@ import { shell, p } from '@/lib/email/billing-lifecycle';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { SKIPPED_ID_PREFIX } from '@/lib/email/resend';
 import type { DeliveryReason } from '@/lib/approvals/delivery';
+import { isStaging } from '../env/app-env.ts';
+import { stagingNotice } from '../email/staging-notice.ts';
 import { APPROVAL_NOTICES_CATEGORY, formatDeadline, NOTICE_LOOP_GUARD_HEADER } from './notice-shared';
 
 // Shared with the held-send emails (request-notices.ts): one opt-out category,
@@ -459,7 +461,7 @@ async function dispatchOne(notice: ClaimedNotice, store: NoticeStore, send: Noti
   let failedCount = 0;
   let lastReason = '';
   for (const recipient of recipients) {
-    const composed = content.compose(recipient.unsubscribeToken);
+    const composed = isStaging() ? stagingNotice(true) : content.compose(recipient.unsubscribeToken);
     const result = await send({
       to: recipient.email,
       subject: composed.subject,

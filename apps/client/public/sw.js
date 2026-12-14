@@ -247,6 +247,7 @@ async function onPush(event) {
 }
 
 self.addEventListener("push", (event) => {
+  if (self.location.origin === "https://app-staging.mcpemails.com") return;
   event.waitUntil(onPush(event));
 });
 
@@ -319,12 +320,7 @@ async function onSubscriptionChange(event) {
   const oldAuth = old && old.keys ? old.keys.auth : null;
   if (!old || !old.endpoint || !oldAuth || !config || !config.apiBase) return;
   try {
-    // A worker can outlive a deployment and its cached API base.
-    const staging = self.location.origin === "https://app-staging.mcpemails.com";
-    if (staging && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co\/functions\/v1\/client-api$/.test(config.apiBase) ||
-        config.apiBase.startsWith("https://swvaxorwumispmjaaszb.supabase.co/"))) return;
-    const pin = staging ? "?forceFunctionRegion=eu-central-1" : "";
-    await fetch(`${config.apiBase}/push/resubscribe${pin}`, {
+    await fetch(`${config.apiBase}/push/resubscribe`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ old_endpoint: old.endpoint, old_auth: oldAuth, subscription: next.toJSON() }),
@@ -335,5 +331,6 @@ async function onSubscriptionChange(event) {
 }
 
 self.addEventListener("pushsubscriptionchange", (event) => {
+  if (self.location.origin === "https://app-staging.mcpemails.com") return;
   event.waitUntil(onSubscriptionChange(event));
 });

@@ -348,7 +348,7 @@ export function resendInvoiceSender(): SendFn {
   return async (payload, idempotencyKey) => {
     const key = process.env.RESEND_API_KEY;
     if (!key) return { id: null, error: 'RESEND_API_KEY missing' };
-    const resend = createResend(key);
+    const resend = createResend(key, undefined, undefined, 'account');
     const { data, error } = await resend.emails.send(
       {
         from: payload.from,

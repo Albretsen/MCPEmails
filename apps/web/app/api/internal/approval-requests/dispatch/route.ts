@@ -48,7 +48,7 @@ const resendSender: RequestSender = async (email) => {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, reason: 'no_api_key' };
   try {
-    const { data, error } = await createResend(key).emails.send(
+    const { data, error } = await createResend(key, undefined, undefined, 'approval').emails.send(
       {
         from: process.env.BILLING_EMAIL_FROM ?? DEFAULT_FROM,
         replyTo: SUPPORT_ADDRESS,
@@ -60,8 +60,10 @@ const resendSender: RequestSender = async (email) => {
           // A forward rule in the approver's own mailbox must never relay this
           // email, which carries a held message and live links.
           [NOTICE_LOOP_GUARD_HEADER]: 'notice',
-          'List-Unsubscribe': `<${email.unsubscribe}>`,
-          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+          ...(email.unsubscribe ? {
+            'List-Unsubscribe': `<${email.unsubscribe}>`,
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+          } : {}),
         },
       },
       { idempotencyKey: email.idempotencyKey },

@@ -32,9 +32,11 @@
  * a lifecycle sequence) and a batch fills the position with an id starting
  * `skipped-invalid-recipient`.
  */
+import { createHash } from 'node:crypto';
+import { stagingNotice } from './staging-notice.ts';
 import { Resend } from 'resend';
 
-import { isAllowlistedAddress, isProduction, recipientAllowlist } from '@/lib/env/app-env';
+import { isAllowlistedAddress, isProduction, isStaging, recipientAllowlist } from '@/lib/env/app-env';
 
 import { fromDomain, reportResendFailure, type ResendFailure } from '@/lib/email/resend-failure-alert';
 
@@ -217,12 +219,32 @@ export function createResend(
   key: string,
   env: Record<string, string | undefined> = process.env,
   report: Reporter = reportResendFailure,
+  purpose: 'notice' | 'approval' | 'account' = 'notice',
 ): Resend {
   const resend = new Resend(key);
   watchFailures(resend, report);
   guardRecipients(resend);
   if (isProduction(env)) return resend;
 
+  // Rebuild from a fixed template after recipient filtering. New senders default
+  // to a content-free notice. Only reviewed transactional senders keep their body.
+  const staging = isStaging(env);
+  function safePayload<T extends Addressed>(payload: T): T {
+    if (!staging || purpose === 'account') return payload;
+    const { subject, text, html } = stagingNotice(purpose === 'approval');
+    return {
+      from: env.BILLING_EMAIL_FROM ?? env.RESEND_FROM_EMAIL ?? 'MCPEmails <hello@mcpemails.com>',
+      to: asList(payload.to).map(address => (/<([^<>]+)>\s*$/.exec(address)?.[1] ?? address).trim()),
+      subject, text, html,
+      headers: { 'X-MCPEmails-Rule-Forward': 'notice' },
+    } as unknown as T;
+  }
+  function safeOptions<T extends { idempotencyKey?: string }>(options?: T) {
+    if (!staging) return options;
+    return options?.idempotencyKey
+      ? { idempotencyKey: createHash('sha256').update(options.idempotencyKey).digest('hex') }
+      : undefined;
+  }
   const allowlist = recipientAllowlist(env);
   const sendOne = resend.emails.send.bind(resend.emails);
 
@@ -232,7 +254,7 @@ export function createResend(
       console.warn('[resend] non-production: no allowlisted recipient left; send skipped');
       return { data: { id: skippedId() }, error: null, headers: null };
     }
-    return sendOne(filtered as typeof payload, options);
+    return sendOne(safePayload(filtered) as typeof payload, safeOptions(options));
   }) as typeof resend.emails.send;
 
   // Test doubles of the client may have no batch API.
@@ -247,7 +269,7 @@ export function createResend(
     if (live.length === 0) {
       return { data: { data: payloads.map(() => ({ id: skippedId() })) }, error: null, headers: null };
     }
-    const result = await sendBatch(live, options);
+    const result = await sendBatch(live.map(safePayload), safeOptions(options) as typeof options);
     if (result.error || !result.data) return result;
     const sentIds = [...result.data.data];
     const data = filtered.map((p) => (p === null ? { id: skippedId() } : sentIds.shift() ?? { id: skippedId() }));

@@ -456,3 +456,32 @@ test('store recipients: a rule on a company mailbox tells the workspace owners a
   const ids = (await storeDb('company').recipients('ws-1', 'approval_notices', 'rule-1')).map((r) => r.userId).sort();
   assert.deepEqual(ids, ['admin-1', 'owner-1']);
 });
+
+test('EU staging sends only an authenticated dashboard destination', async t => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = { ...previous, APP_ENV: 'staging' };
+  const seen: string[] = [];
+  const { store, send, state } = harness({
+    notices: [
+      { id: 'n1', workspace_id: 'w1', triage_rule_id: RULE, kind: 'receipt', attempts: 1 },
+      { id: 'n2', workspace_id: 'w1', triage_rule_id: RULE, kind: 'queued', attempts: 1 },
+      { id: 'n3', workspace_id: 'w1', triage_rule_id: RULE, kind: 'failed', attempts: 1 },
+    ],
+  });
+  store.receipt = async () => ({ count: 1, addresses: ['a@example.test'], noApprovalRuleName: null });
+  store.failed = async () => ({ count: 1, addresses: ['a@example.test'], canRetry: 1, mayHaveSent: 0, reason: 'refused' });
+  store.recipients = async (_workspace: string, category: string) => {
+    seen.push(category);
+    return [{ userId: 'u1', email: 'owner@example.test', unsubscribeToken: TOKEN }];
+  };
+  await dispatchForwardNotices(store, send);
+  const sent = state.sent;
+  assert.equal(sent.length, 3);
+  for (const email of sent) {
+    assert.equal(email.subject, 'MCPEmails staging update');
+    assert.equal(email.text, 'Sign in to review your update. https://staging.mcpemails.com/dashboard/approvals');
+    assert.equal(email.html, '<a href="https://staging.mcpemails.com/dashboard/approvals">Sign in to review your update</a>');
+    assert.equal(email.unsubscribe, '');
+  }
+});

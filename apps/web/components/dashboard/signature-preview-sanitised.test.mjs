@@ -362,3 +362,14 @@ test('the source: one dangerouslySetInnerHTML for signatures, fed only by saniti
   assert.match(editor, /getHTML\(\) \{\s*if \(mode === 'html'\) return sanitizeSignatureHtml\(htmlSource\);\s*if \(!editor\) return '';\s*return sanitizeSignatureHtml\(editor\.getHTML\(\)\);/,
     'the editor handle\'s getHTML() returns sanitiser output in both modes');
 });
+
+test('EU staging removes hosted images in both signature sanitisers', async t => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = { ...previous, NEXT_PUBLIC_APP_ENV: 'staging', APP_ENV: 'staging' };
+  const server = await import('../../src/lib/sanitizeSignatureHtmlServer.js');
+  const source = '<p>Best regards<img src="https://example.com/logo.png"></p>';
+  for (const sanitizer of [real, server]) {
+    assert.equal(sanitizer.sanitizeSignatureHtml(source), '<p>Best regards</p>');
+  }
+});

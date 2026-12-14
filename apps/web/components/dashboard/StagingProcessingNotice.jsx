@@ -11,7 +11,7 @@ export function StagingProcessingNotice({ compact = false }) {
       <div>
         {compact
           ? 'Use test mailboxes only. Our mailbox software runs in Stockholm and Frankfurt. Other services may process data outside the EU.'
-          : 'Mailbox setup runs in Stockholm. MCP and webmail requests run in Frankfurt. Network gateways, support, your mail provider and AI app may handle data outside the EU. Use test data only.'}
+          : 'Mailbox setup runs in Stockholm. MCP and webmail requests run in Frankfurt. Network gateways, support, your mail provider and AI app may handle data outside the EU. Use test data only. Mailbox notices link to the dashboard and omit message details. Push, Slack, webhooks, hosted signature images, file uploads, invoice delivery and cloud exports are disabled.'}
       </div>
     </aside>
   );

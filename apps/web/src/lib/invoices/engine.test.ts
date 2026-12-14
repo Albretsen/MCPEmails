@@ -51,3 +51,13 @@ test('private edge bridge binds each call to one actor and strips document metad
   await assert.rejects(readInvoice(ctx, { ...source, attachmentId: '' }), /invoice_unavailable/);
   assert.equal(requests.length, 8);
 });
+
+test('EU staging rejects invoice delivery before fetching the document', async t => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = { ...previous, APP_ENV: 'staging' };
+  const request = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected fetch'));
+  const target = { type: 'onedrive', value: 'Invoices' } as const;
+  await assert.rejects(deliverInvoice(ctx, source, target), /invoice_delivery_disabled_on_staging/);
+  assert.equal(request.mock.callCount(), 0);
+});

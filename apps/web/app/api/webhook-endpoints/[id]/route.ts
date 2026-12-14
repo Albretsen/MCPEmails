@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -26,6 +27,7 @@ import { validateWebhookUrl } from '@/lib/webhooks/url';
 type Params = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: NextRequest, { params }: Params): Promise<NextResponse> {
+  if (isStaging()) return NextResponse.json({ error: 'Webhooks are disabled on EU staging.' }, { status: 403 });
   const { id } = await params;
   if (!isUuid(id)) return NextResponse.json({ error: 'Webhook not found.' }, { status: 404 });
 

@@ -377,7 +377,7 @@ export function ApprovalsPanel({ userRole, ruleFilter = null, onClearRuleFilter 
           <div className="card approvals-settings-list">
             <ApprovalWindowSetting />
             <FanoutLimitSetting />
-            <SlackApprovalsSetting />
+            {process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? <p>Slack delivery is disabled on EU staging.</p> : <SlackApprovalsSetting />}
           </div>
         </StableBlock>
       </section>

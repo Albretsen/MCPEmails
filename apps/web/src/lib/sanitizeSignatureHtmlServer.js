@@ -845,7 +845,10 @@ export function sanitizeSignatureHtml(dirtyHtml) {
   }
   if (dirtyHtml === "") return "";
 
-  const clean = rebuildFromAllowList(dirtyHtml, SIGNATURE_POLICY);
+  const staging = process.env.APP_ENV === "staging" || process.env.NEXT_PUBLIC_APP_ENV === "staging";
+  const clean = rebuildFromAllowList(dirtyHtml, staging
+    ? { ...SIGNATURE_POLICY, allowedTags: new Set([...SIGNATURE_ALLOWED_TAGS].filter(tag => tag !== "img")) }
+    : SIGNATURE_POLICY);
 
   if (clean.length > SIGNATURE_HTML_MAX_LENGTH) {
     throw new Error(

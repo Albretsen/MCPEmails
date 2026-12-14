@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { headers } from 'next/headers';
 import UploadClient from './UploadClient';
 import { uploadCopy, uploadLocale } from './copy.mjs';
@@ -21,6 +22,7 @@ export async function generateMetadata() {
 }
 
 export default async function UploadPage() {
+  if (isStaging()) return <main>File uploads are disabled on EU staging.</main>;
   const c = uploadCopy(uploadLocale((await headers()).get('accept-language')));
   return <UploadClient copy={c} supabaseOrigin={process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''} />;
 }

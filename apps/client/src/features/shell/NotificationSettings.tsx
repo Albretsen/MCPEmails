@@ -5,6 +5,7 @@ import type { Inbox } from "../../api/types";
 import { getPushController } from "../../app/backend";
 import type { InboxPushPreference, PayloadMode, PushController, PushPreferences, PushState } from "../../app/push";
 import { useSessionStore } from "../../auth";
+import { EU_STAGING } from "../../config";
 import { showToast } from "../../state/toast-store";
 import { useUiStore } from "../../state/ui-store";
 import { Button, IconButton, Spinner } from "../../ui";
@@ -191,7 +192,7 @@ export function NotificationSettings({ controller = getPushController() }: { con
 
         <div className={s.settingsBody} data-scroller="">
           {!controller ? (
-            <p className={s.dialogNote}>Notifications are not available in the demo.</p>
+            <p className={s.dialogNote}>{EU_STAGING ? "Push notifications are disabled on EU staging." : "Notifications are not available in the demo."}</p>
           ) : !state ? (
             <Spinner />
           ) : (

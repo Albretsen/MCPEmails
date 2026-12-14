@@ -1,3 +1,4 @@
+import { isStaging } from '../env/app-env.ts';
 /**
  * Slack for held sends (MCPE-12): a workspace's incoming webhook, set by an
  * owner or admin on the Approvals page (workspace_slack_settings, migration
@@ -103,6 +104,7 @@ export type SlackPoster = (url: string, message: Record<string, unknown>) => Pro
 
 /** Posts to a validated webhook. Never throws; never logs the URL. */
 export const postToSlack: SlackPoster = async (url, message) => {
+  if (isStaging()) return { ok: false, reason: 'staging_disabled' };
   if (!isSlackWebhookUrl(url)) return { ok: false, reason: 'bad_webhook' };
   try {
     const response = await fetch(url, {

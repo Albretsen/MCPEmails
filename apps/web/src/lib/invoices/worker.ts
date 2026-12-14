@@ -1,3 +1,4 @@
+import { isStaging } from '../env/app-env.ts';
 import { previewLimit } from './limits.ts';
 import { createResend } from '@/lib/email/resend';
 import { classify, nextMonday, plans, requireInput, validateSettings } from './policy.ts';
@@ -37,6 +38,7 @@ export function storageMatches(c: Context, cfg: Config) {
 // A compare-and-set before any network side effect. A timed-out provider may
 // have accepted the file. Never automatically replay an uncertain delivery.
 export async function sendDocument(c: Context, row: Collector, doc: Document, manual: boolean) {
+  if (isStaging()) return false;
   const cfg = config(row);
   const s = cfg.settings;
   requireInput(
@@ -416,7 +418,7 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
       )
         return;
     }
-    if (row.enabled && !job.preview && s.mode === 'automatic') {
+    if (!isStaging() && row.enabled && !job.preview && s.mode === 'automatic') {
       const due =
         checked(
           await db

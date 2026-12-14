@@ -1,3 +1,4 @@
+import { isStaging } from '../env/app-env.ts';
 import { createHash, randomBytes } from 'node:crypto';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -93,6 +94,7 @@ export function checkLink(link: ApprovalLinkRow | null, userId: string, now = Da
 }
 
 export async function loadApprovalLink(db: any, token: string): Promise<ApprovalLinkRow | null> {
+  if (isStaging()) return null;
   if (!isLinkTokenShape(token)) return null;
   const { data, error } = await db
     .from('approval_links')

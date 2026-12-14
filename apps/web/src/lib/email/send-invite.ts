@@ -1,4 +1,5 @@
 import type { Resend } from 'resend';
+import { isStaging } from '@/lib/env/app-env';
 import { createResend } from '@/lib/email/resend';
 import { emailLocale, type EmailLocale } from '@/lib/email/email-locale';
 import { boldValues, transactionalCopy } from '@/lib/email/transactional-copy';
@@ -26,7 +27,7 @@ import {
 function getResend(): Resend {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error('RESEND_API_KEY is not set');
-  return createResend(key);
+  return createResend(key, undefined, undefined, 'account');
 }
 
 const FROM =
@@ -170,7 +171,9 @@ export function buildInviteEmail(params: Omit<SendInviteEmailParams, 'to'>): Inv
  * routes store on the invite row and show the admin.
  */
 export async function sendInviteEmail(params: SendInviteEmailParams): Promise<InviteDeliveryOutcome> {
-  const { subject, text, html } = buildInviteEmail(params);
+  const { subject, text, html } = buildInviteEmail(
+    isStaging() ? { ...params, inviterName: 'An administrator', workspaceName: 'MCPEmails staging' } : params,
+  );
 
   try {
     const resend = getResend();

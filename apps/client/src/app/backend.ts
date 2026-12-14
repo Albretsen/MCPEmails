@@ -27,7 +27,7 @@ import {
   useSessionStore,
   writeIdentity,
 } from "../auth";
-import { config } from "../config";
+import { config, EU_STAGING } from "../config";
 import { findRow, refreshLists } from "../data/cache";
 import { keys } from "../data/keys";
 import { flushPendingSends, mailActions } from "../data/mail-actions";
@@ -374,19 +374,21 @@ export function installHttpBackend(): HttpMailApi {
   const mail = new HttpMailApi({ client });
   api = mail;
   mail.onSession(applySession);
-  const pushClient = client;
-  push = createPushController({
-    platform: getPlatform,
-    request: (method, path, body) => pushClient.request(method, path, body),
-    apiBase: config.apiBase,
-    vapidPublicKey: VAPID_PUBLIC_KEY,
-    workspaceId: () => workspaceId,
-  });
-  // Every session the server answers with: make sure it has this browser's
-  // current push subscription for this workspace (a no-op unless
-  // notifications were turned on here).
-  const pushSync = push;
-  mail.onSession(() => void pushSync.sync().catch(() => {}));
+  if (!EU_STAGING) {
+    const pushClient = client;
+    push = createPushController({
+      platform: getPlatform,
+      request: (method, path, body) => pushClient.request(method, path, body),
+      apiBase: config.apiBase,
+      vapidPublicKey: VAPID_PUBLIC_KEY,
+      workspaceId: () => workspaceId,
+    });
+    // Every session the server answers with: make sure it has this browser's
+    // current push subscription for this workspace (a no-op unless
+    // notifications were turned on here).
+    const pushSync = push;
+    mail.onSession(() => void pushSync.sync().catch(() => {}));
+  }
   transport = new HttpAssistantTransport({
     client,
     sendApproved,

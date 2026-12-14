@@ -76,13 +76,17 @@ test('production returns the plain client and sends to anyone', async () => {
   assert.deepEqual((sent[0].payload as { to: string }).to, 'customer@gmail.com');
 });
 
-test('staging drops non-allowlisted to/cc/bcc and sends to the rest', async () => {
+test('staging rebuilds notices without mailbox fields, tokens, display names, cc or bcc', async () => {
   sent.length = 0;
   const client = createResend('re_key', STAGING);
   const result = await client.emails.send(
     {
       from: 'x@staging.example',
-      to: ['owner@example.com', 'customer@gmail.com'],
+      to: ['secret <owner@example.com>', 'customer@gmail.com'],
+      replyTo: 'secret@example.com',
+      attachments: [{ filename: 'secret', content: 'secret' }],
+      headers: { 'List-Unsubscribe': 'secret' },
+      html: '<p>secret</p>',
       cc: 'cc@gmail.com',
       bcc: ['qa@tests.example'],
       subject: 's',
@@ -93,14 +97,26 @@ test('staging drops non-allowlisted to/cc/bcc and sends to the rest', async () =
   assert.equal(result.data?.id, 'real-1');
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].payload, {
-    from: 'x@staging.example',
+    from: 'MCPEmails <hello@mcpemails.com>',
     to: ['owner@example.com'],
-    cc: [],
-    bcc: ['qa@tests.example'],
-    subject: 's',
-    text: 't',
+    subject: 'MCPEmails staging update',
+    text: 'Sign in to review your update. https://staging.mcpemails.com/dashboard',
+    html: '<a href="https://staging.mcpemails.com/dashboard">Sign in to review your update</a>',
+    headers: { 'X-MCPEmails-Rule-Forward': 'notice' },
   });
-  assert.deepEqual(sent[0].options, { idempotencyKey: 'k1' });
+  assert.match((sent[0].options as { idempotencyKey: string }).idempotencyKey, /^[a-f0-9]{64}$/);
+});
+
+test('staging sends verification codes without revealing the connected mailbox', async t => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = { ...previous, ...STAGING, RESEND_API_KEY: 'fake' };
+  sent.length = 0;
+  const { sendSendAsCode } = await import('./send-as-code.ts');
+  await sendSendAsCode({ to: 'owner@example.com', inboxAddress: 'secret@example.com', code: '123456' });
+  assert.equal(sent.length, 1);
+  assert.match(JSON.stringify(sent[0].payload), /123456/);
+  assert.doesNotMatch(JSON.stringify(sent[0].payload), /secret/);
 });
 
 test('staging with no allowlisted recipient skips the send and reports success', async () => {
@@ -128,7 +144,7 @@ test('staging batch keeps positions: skipped emails get ids in place', async () 
     { from: 'x@y.z', to: 'b@tests.example', subject: '3', text: '3' },
   ]);
   assert.equal(sent.length, 1);
-  assert.deepEqual((sent[0].payload as { subject: string }[]).map((p) => p.subject), ['2', '3']);
+  assert.deepEqual((sent[0].payload as { subject: string }[]).map((p) => p.subject), ['MCPEmails staging update', 'MCPEmails staging update']);
   const ids = result.data?.data.map((d) => d.id) ?? [];
   assert.equal(ids.length, 3);
   assert.ok(ids[0].startsWith(SKIPPED_ID_PREFIX));

@@ -5324,7 +5324,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
       </div>
 
       {/* Webhooks for new mail sit with the keys: both are how your own agents use MCPEmails. */}
-      <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />
+      {process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? <p>Webhook delivery is disabled on EU staging.</p> : <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />}
 
       {confirmKey && (
         <RevokeDialog
@@ -8746,7 +8746,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
             <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} userRole={userRole} />
             {/* Google Drive / OneDrive for email_save_to_cloud (MCPE-33): the
                 signed-in person's own drives in this workspace. */}
-            <CloudStorageSection />
+            {process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? <p>Cloud export is disabled on EU staging.</p> : <CloudStorageSection />}
           </section>
 
           {/* ── Danger zone: this workspace, then the whole account ───────── */}

@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -49,6 +50,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
+  if (isStaging()) return NextResponse.json({ error: 'Signature images are disabled on EU staging.' }, { status: 403 });
   const { id: inboxId } = await params;
 
   if (!inboxId || typeof inboxId !== 'string' || inboxId.length > 100) {

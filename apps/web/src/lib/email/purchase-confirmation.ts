@@ -467,7 +467,7 @@ ${referral ? `
  */
 function getResend(): Resend | null {
   const key = process.env.RESEND_API_KEY;
-  return key ? createResend(key) : null;
+  return key ? createResend(key, undefined, undefined, 'account') : null;
 }
 
 /** Keep anything unexpected out of the logs verbatim; short safe strings only. */

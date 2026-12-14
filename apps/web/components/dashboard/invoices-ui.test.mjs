@@ -539,3 +539,14 @@ test('fully populated documents held for type conflicts do not claim missing fie
   assert.ok(q('.inv-facts').textContent.includes(c.checkOriginal));
   assert.ok(!q('.inv-facts').textContent.includes(c.incomplete));
 });
+
+test('EU staging retains local ZIP downloads and hides delivery controls', async t => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = { ...previous, NEXT_PUBLIC_APP_ENV: 'staging' };
+  const { q, button, click } = await render(t, { ...scanned });
+  await click(q('.inv-toolbar input'));
+  assert.match(q('.page-sub').textContent, /disabled on EU staging/);
+  assert.ok(button(c.zip));
+  assert.ok(!button(c.send) && !button(c.settings) && !button(c.setup));
+});

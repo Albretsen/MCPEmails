@@ -72,7 +72,7 @@ export const resendErasureSender: Sender = async (email) => {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, reason: 'no_api_key' };
   try {
-    const { data, error } = await createResend(key).emails.send(
+    const { data, error } = await createResend(key, undefined, undefined, 'account').emails.send(
       {
         from: lifecycleFrom(),
         replyTo: SUPPORT_INBOX,

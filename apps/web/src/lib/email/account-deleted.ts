@@ -257,7 +257,7 @@ export async function sendAccountDeletedEmail(params: {
   }
   try {
     const email = buildAccountDeletedEmail({ email: params.to, deletedAt: params.deletedAt, locale: params.locale });
-    const { error } = await createResend(key).emails.send({
+    const { error } = await createResend(key, undefined, undefined, 'account').emails.send({
       from: process.env.ACCOUNT_EMAIL_FROM || SUPPORT_FROM,
       to: params.to,
       replyTo: SUPPORT_INBOX,

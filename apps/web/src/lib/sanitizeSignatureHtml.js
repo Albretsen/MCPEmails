@@ -176,7 +176,7 @@ export function sanitizeSignatureHtml(dirtyHtml) {
   registerHooks(DOMPurify);
 
   const clean = DOMPurify.sanitize(dirtyHtml, {
-    ALLOWED_TAGS,
+    ALLOWED_TAGS: process.env.NEXT_PUBLIC_APP_ENV === "staging" ? ALLOWED_TAGS.filter(tag => tag !== "img") : ALLOWED_TAGS,
     ALLOWED_ATTR,
     FORBID_TAGS,
     // Belt-and-suspenders: drop all on* handlers even if a browser-specific

@@ -355,3 +355,32 @@ test('dispatch: a failing claim answers zero, never throws', async () => {
     console.error = original;
   }
 });
+
+test('EU staging sends only an authenticated dashboard destination', async t => {
+  const previous = process.env;
+  t.after(() => { process.env = previous; });
+  process.env = { ...previous, APP_ENV: 'staging' };
+  const held = { id: 'a-1', workspace_id: 'w', status: 'pending', expires_at: '2026-12-02T10:00:00.000Z', hold_reason: null, inbox_id: 'inbox-1', inbox: { visibility: 'company', owner_user_id: 'u-m', everyone_access: 'send' } };
+  const { store, minted } = fakeStore({
+    held,
+    members: [{ userId: 'u-o', role: 'owner' }, { userId: 'u-a', role: 'admin' }, { userId: 'u-m', role: 'member' }],
+    webhook: 'https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXX',
+  });
+  const sent: any[] = [];
+  const posts: any[] = [];
+  const summary = await dispatchApprovalRequests(
+    store,
+    async (email) => { sent.push(email); return { ok: true, id: 'id' }; },
+    async (url, message) => { posts.push({ url, message }); return { ok: true }; },
+  );
+  assert.deepEqual(sent.map((s) => s.to).sort(), ['u-a@example.com', 'u-o@example.com']);
+  assert.equal(minted.length, 0);
+  assert.equal(posts.length, 0);
+  assert.equal(summary.emailed, 2);
+  for (const email of sent) {
+    assert.equal(email.subject, 'MCPEmails staging update');
+    assert.equal(email.text, 'Sign in to review your update. https://staging.mcpemails.com/dashboard/approvals');
+    assert.equal(email.html, '<a href="https://staging.mcpemails.com/dashboard/approvals">Sign in to review your update</a>');
+    assert.equal(email.unsubscribe, '');
+  }
+});

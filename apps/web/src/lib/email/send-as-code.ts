@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { createResend } from '@/lib/email/resend';
 import { emailLocale, type EmailLocale } from '@/lib/email/email-locale';
 import { boldValues, transactionalCopy } from '@/lib/email/transactional-copy';
@@ -79,8 +80,10 @@ export function buildSendAsCodeEmail(params: SendAsCodeParams): SendAsCodeEmail 
 export async function sendSendAsCode(params: SendAsCodeParams): Promise<void> {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error('RESEND_API_KEY is not set');
-  const email = buildSendAsCodeEmail(params);
-  const { error } = await createResend(key).emails.send({
+  const email = buildSendAsCodeEmail(
+    isStaging() ? { ...params, inboxAddress: 'your staging mailbox' } : params,
+  );
+  const { error } = await createResend(key, undefined, undefined, 'account').emails.send({
     from: FROM,
     to: params.to,
     // A reply is usually someone stuck, so it goes to the support mailbox.
