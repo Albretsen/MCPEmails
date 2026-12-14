@@ -1,0 +1,43 @@
+# EU execution on staging
+
+Use synthetic mailboxes only. The goal is to exercise the existing connector and webmail application with EU application servers. Regional execution does not establish where TLS terminates, where service metadata travels, who can access diagnostics, or where mail and AI providers operate.
+
+## Before rollout
+
+* Verify the staging branch and the separate Vercel projects mcp-emails-web-staging and mcp-emails-client-staging. Both use their own production environment for this branch. Keep the web default and route regions on arn1, with no non-EU failover. The web settings APP_ENV and NEXT_PUBLIC_APP_ENV must both equal staging.
+* Compare the public Supabase URLs for both apps with the repository variable SUPABASE_REF_STAGING. The web MCP_EDGE_URL should end in /functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1. The staging web build constructs this destination from the public project URL.
+* Verify Supabase APP_ENV is staging, APP_URL is https://staging.mcpemails.com and the project database is in Stockholm. Verify _app_base_url() and _functions_base_url() match the staging web and Edge origins. Do not print Vault secrets. Keep relay overrides unset unless the relay is verified for this environment.
+* Check staging-only changes after each sync from main, including default regions, new functions and all outbound calls to Edge Functions. Keep regional routing out of customer settings.
+
+## Deploy and verify
+
+Push the reviewed changes to staging only. Wait for the staging migration workflow and the CI passed check on the exact SHA. Confirm that both staging domains serve the new deployments and use the staging Supabase project. Run the deployment workflow on the same commit for each function.
+
+```sh
+for fn in mcp-server client-api attachment-extract outlook-token-refresh synthetic-monitor system-notify
+do
+  gh workflow run deploy-edge-function.yml --ref staging -f target=staging -f function="$fn"
+done
+```
+
+Wait for all six runs. Use the existing private staging seed file and run the read-only check.
+
+```sh
+node scripts/verify-staging-eu.mjs
+```
+
+Unauthenticated direct GET requests in Frankfurt should return the original method, path or authentication error. The equivalent US probes must all return 503 with eu_region_unavailable. Caller routing overrides on the web endpoint should be rejected before forwarding. Only after checking the web endpoint's project and region does the script list the seed account's inboxes and the synthetic mailbox's folders. It never reads or sends messages.
+
+Check dispatcher coverage on staging using a read-only query. Expect nine pinned functions and no unpinned functions using the Edge URL helper at rollout. Check scheduled job outcomes and recent pg_net responses separately.
+
+```sql
+select count(*) filter (where p.prosrc like '%"x-region":"eu-central-1"%') as pinned,
+       count(*) filter (where p.prosrc like '%public._functions_base_url()%'
+                          and p.prosrc not like '%"x-region":"eu-central-1"%') as missing
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public';
+```
+
+## Failure recovery
+
+If any check fails, pause the test and keep the region guard in place. Check deployment SHA, region, project identity and environment markers. Fix or revert the broken application change on staging while preserving the EU policy. Redeploy affected surfaces and repeat verification. Avoid routing around an outage. Reconcile any uncertain work before restarting scheduled sends. Never reuse staging branch configuration for a production promotion without a separate review.
