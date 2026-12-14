@@ -7,7 +7,7 @@ export function usableKeys(rows, operator, now = Date.now()) {
 }
 
 export function mayReview(connection, keys, plan) {
-  if (!connection?.can_write || !keys.some(k => k.id === connection.api_key_id && k.write)) return false;
+  if (!connection?.can_write || plan?.revision !== connection.grant_revision || !keys.some(k => k.id === connection.api_key_id && k.write)) return false;
   const prefix = connection.id + ':';
   const target = plan?.args?.calendar_id;
   if (typeof target !== 'string' || !target.startsWith(prefix)) return false;

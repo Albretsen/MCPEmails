@@ -360,8 +360,12 @@ export function availability(events: Entry[], a: Input) {
   if (cursor < end) free.push(slot(cursor, end));
   return { available: !busy.length, busy, free };
 }
-export async function request(url: string, init: RequestInit) {
-  const response = await fetch(url, {
+export async function request(
+  url: string,
+  init: RequestInit,
+  transport: (url: string, init: RequestInit) => Promise<Response> = fetch,
+) {
+  const response = await transport(url, {
     ...init,
     redirect: "error",
     signal: AbortSignal.timeout(12000),

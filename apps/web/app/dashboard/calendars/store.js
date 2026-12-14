@@ -7,11 +7,14 @@ import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { canOperateWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
-import { davCalendars, graphCalendars } from './discovery.mjs';
+import { davCalendars, graphCalendars, googleCalendars } from './discovery.mjs';
+import { googleScopes } from './providers.mjs';
+import { customDav } from './custom-dav';
 import { usableKeys } from './permissions.mjs';
 
 export const path = '/dashboard/calendars';
 export const callback = process.env.NEXT_PUBLIC_APP_URL + '/auth/outlook/callback';
+export const googleCallback = process.env.NEXT_PUBLIC_APP_URL + '/auth/gmail/callback';
 export const cookie = '__Host-calendar';
 export const scope = write => 'offline_access Calendars.' + (write ? 'ReadWrite' : 'Read');
 export const configurePath = id => path + '?configure=' + encodeURIComponent(id);
@@ -64,6 +67,22 @@ async function microsoftTokens(write, params) {
   return token;
 }
 
+async function googleTokens(write, params) {
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+    body: new URLSearchParams({
+      client_id: process.env.GMAIL_CLIENT_ID, client_secret: process.env.GMAIL_CLIENT_SECRET, ...params,
+    }),
+  });
+  if (!response.ok) throw new Error('Google authorization failed');
+  const token = await response.json();
+  const granted = token.scope?.split(' ') ?? [];
+  if (!token.access_token || !googleScopes(write).every(value => granted.includes(value))) {
+    throw new Error('Google calendar permission missing');
+  }
+  return token;
+}
+
 // Only entered for the account the owner chose to configure. Never expose
 // credential columns or tokens to the client or use an MCP key to enumerate
 // calendars before the owner has selected one.
@@ -73,9 +92,10 @@ export async function discover(ctx, connection) {
     const { data } = await ctx.db.from('calendar_connections').select('secret')
       .match(ctx.owner).eq('id', connection.id).eq('grant_revision', connection.grant_revision).single();
     const credentials = JSON.parse(decryptToken(data.secret));
-    if (connection.provider === 'caldav') return await davCalendars(credentials);
-    if (connection.provider !== 'graph') return null;
-    const token = await microsoftTokens(connection.can_write, {
+    if (connection.provider === 'caldav') return await davCalendars(credentials, customDav);
+    if (!['graph', 'google'].includes(connection.provider)) return null;
+    const issue = connection.provider === 'google' ? googleTokens : microsoftTokens;
+    const token = await issue(connection.can_write, {
       grant_type: 'refresh_token', refresh_token: credentials.refresh,
     });
     if (token.refresh_token) {
@@ -84,13 +104,22 @@ export async function discover(ctx, connection) {
         .match(ctx.owner).eq('id', connection.id).eq('secret', data.secret);
       if (error) return null;
     }
-    return await graphCalendars(token.access_token);
+    return connection.provider === 'google'
+      ? await googleCalendars(token.access_token) : await graphCalendars(token.access_token);
   } catch {
     return null;
   }
 }
 
-export async function calendarCallback(request) {
+export function calendarCallback(request) {
+  return finishConsent(request, 'graph');
+}
+
+export function googleCalendarCallback(request) {
+  return finishConsent(request, 'google');
+}
+
+async function finishConsent(request, provider) {
   const finish = id => NextResponse.redirect(new URL(id ? configurePath(id) + '&status=connected' : path + '?status=error', callback));
   try {
     const jar = await cookies();
@@ -98,8 +127,16 @@ export async function calendarCallback(request) {
     jar.delete(cookie);
     const params = new URL(request.url).searchParams;
     const ctx = await context();
-    if (!ctx?.operator || pending.state !== params.get('state') || !params.get('code') ||
+    if (!ctx?.operator || pending.provider !== provider || pending.state !== params.get('state') || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false);
+    if (provider === 'google') {
+      const token = await googleTokens(pending.write, {
+        code: params.get('code'), redirect_uri: googleCallback, code_verifier: pending.verifier, grant_type: 'authorization_code',
+      });
+      if (!token.refresh_token) return finish(false);
+      const account = (await googleCalendars(token.access_token)).find(c => c.primary)?.id;
+      return finish(account && await connect(ctx, pending.key, pending.write, provider, account, { refresh: token.refresh_token }, pending.upgradeId));
+    }
     const token = await microsoftTokens(pending.write, {
       code: params.get('code'), redirect_uri: callback, code_verifier: pending.verifier, grant_type: 'authorization_code',
     });

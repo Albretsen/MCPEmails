@@ -75,7 +75,15 @@ const copy = {
       "none": "No video meeting",
       "teams": "Microsoft Teams",
       "google_meet": "Google Meet"
-    }
+    },
+    "custom": "Other CalDAV server",
+    "nextcloud": "Nextcloud installation URL",
+    "serverUrl": "CalDAV server URL",
+    "serverHint": "Use a public HTTPS server you trust. The app password goes to this server.",
+    "appleHelp": "Create an Apple app-specific password",
+    "zohoHelp": "Enable CalDAV in Zoho Calendar",
+    "username": "Username or email address",
+    "calendarEmail": "Calendar email address (required for usernames)"
   },
   "nb": {
     "title": "Kalendere",
@@ -153,7 +161,15 @@ const copy = {
       "none": "Uten videomøte",
       "teams": "Microsoft Teams",
       "google_meet": "Google Meet"
-    }
+    },
+    "custom": "Annen CalDAV-server",
+    "nextcloud": "Adresse til Nextcloud-installasjonen",
+    "serverUrl": "Adresse til CalDAV-serveren",
+    "serverHint": "Bruk en offentlig HTTPS-server du stoler på. App-passordet sendes til denne serveren.",
+    "appleHelp": "Opprett et appspesifikt Apple-passord",
+    "zohoHelp": "Aktiver CalDAV i Zoho Calendar",
+    "username": "Brukernavn eller e-postadresse",
+    "calendarEmail": "E-postadresse for kalenderen (kreves ved brukernavn)"
   },
   "es": {
     "title": "Calendarios",
@@ -231,7 +247,15 @@ const copy = {
       "none": "Sin videollamada",
       "teams": "Microsoft Teams",
       "google_meet": "Google Meet"
-    }
+    },
+    "custom": "Otro servidor CalDAV",
+    "nextcloud": "URL de instalación de Nextcloud",
+    "serverUrl": "URL del servidor CalDAV",
+    "serverHint": "Usa un servidor HTTPS público de confianza. Recibirá la contraseña de aplicación.",
+    "appleHelp": "Crear una contraseña de aplicación de Apple",
+    "zohoHelp": "Activar CalDAV en Zoho Calendar",
+    "username": "Usuario o correo electrónico",
+    "calendarEmail": "Correo del calendario (obligatorio si usas un nombre de usuario)"
   },
   "fr": {
     "title": "Calendriers",
@@ -309,7 +333,15 @@ const copy = {
       "none": "Sans visioconférence",
       "teams": "Microsoft Teams",
       "google_meet": "Google Meet"
-    }
+    },
+    "custom": "Autre serveur CalDAV",
+    "nextcloud": "URL de votre installation Nextcloud",
+    "serverUrl": "URL du serveur CalDAV",
+    "serverHint": "Utilisez un serveur HTTPS public de confiance. Le mot de passe d’application est envoyé à ce serveur.",
+    "appleHelp": "Créer un mot de passe pour application Apple",
+    "zohoHelp": "Activer CalDAV dans Zoho Calendar",
+    "username": "Identifiant ou adresse e-mail",
+    "calendarEmail": "Adresse e-mail du calendrier (obligatoire avec un identifiant)"
   },
   "de": {
     "title": "Kalender",
@@ -387,7 +419,15 @@ const copy = {
       "none": "Keine Videokonferenz",
       "teams": "Microsoft Teams",
       "google_meet": "Google Meet"
-    }
+    },
+    "custom": "Anderer CalDAV-Server",
+    "nextcloud": "URL der Nextcloud-Installation",
+    "serverUrl": "URL des CalDAV-Servers",
+    "serverHint": "Nutze einen vertrauenswürdigen öffentlichen HTTPS-Server. Dieser Server erhält das App-Passwort.",
+    "appleHelp": "App-spezifisches Apple-Passwort erstellen",
+    "zohoHelp": "CalDAV in Zoho Calendar aktivieren",
+    "username": "Benutzername oder E-Mail-Adresse",
+    "calendarEmail": "Kalender-E-Mail-Adresse (bei Benutzernamen erforderlich)"
   }
 };
 

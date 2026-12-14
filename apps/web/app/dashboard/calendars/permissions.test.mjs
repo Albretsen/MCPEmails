@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { usableKeys, requestedGrants, mayReview } from './permissions.mjs';
+import { googleScopes, davAccount } from './providers.mjs';
+import { calendarCopy } from './copy.mjs';
+import { davCalendars, googleCalendars, graphCalendars } from './discovery.mjs';
+
+const accounts = [{id: 'personal'}, {id: 'shared', writable: false}, {id: 'new'}];
+function choose(entries) {
+  const form = new FormData();
+  for (const [id, grant] of entries) {
+    form.append('calendar_id', id);
+    form.append('grant', grant);
+  }
+  return form;
+}
+
+test('only active keys are usable, and calendar access is independent of mail scopes', () => {
+  const rows = [
+    { id: 'key', name: 'Chat', key_prefix: 'abcd', scopes: [] },
+    { id: 'revoked', deleted_at: '2026-12-12' },
+    { id: 'expired', expires_at: '2026-12-13' },
+  ];
+  const now = Date.parse('2026-12-14T00:00:00Z');
+  assert.deepEqual(usableKeys(rows, true, now), [{ id: 'key', label: 'Chat · abcd', write: true }]);
+  assert.equal(usableKeys(rows, false, now)[0].write, false);
+});
+
+test('replacing a grant never enables an omitted, newly discovered or read-only calendar', () => {
+  const entries = [['shared', 'availability'], ['new', 'off'], ['personal', 'write']];
+  assert.deepEqual(requestedGrants(choose(entries), accounts, true), { shared: 'availability', personal: 'write' });
+  assert.equal(requestedGrants(choose(entries), accounts, false), null);
+  for (const row of [['unknown', 'write'], ['shared', 'write'], ['personal', 'availability'], ['shared', 'malformed']]) {
+    assert.equal(requestedGrants(choose([row, ...entries.slice(1)]), accounts, true), null);
+  }
+  assert.equal(requestedGrants(choose(entries.slice(1)), accounts, true), null);
+  assert.deepEqual(requestedGrants(choose(accounts.map(c => [c.id,'off'])), accounts, true), {});
+});
+
+test('reviews require the bound key, current version and explicit write access', () => {
+  const connection = { id: 'c', api_key_id: 'k', can_write: true, grant_revision: 'v', calendar_grants: {a: 'write', b: 'availability', c: 'read'} };
+  const keys = [{id: 'k', write: true}];
+  const plan = {revision: 'v', args: {calendar_id: 'c:a'}};
+  assert.equal(mayReview(connection, keys, plan), true);
+  for (const id of ['other:a','c:b','c:c','c:d','c:__proto__']) {
+    assert.equal(mayReview(connection, keys, {...plan,args:{calendar_id:id}}), false);
+  }
+  assert.equal(mayReview(connection, keys, {...plan,revision:'old'}), false);
+  assert.equal(mayReview({...connection,can_write:false}, keys, plan), false);
+  assert.equal(mayReview(connection, [], plan), false);
+  assert.equal(mayReview(connection, [{ id: 'k', write: false }], plan), false);
+});
+
+test('every language has the same calendar permission, provider and review fields', () => {
+  const en = calendarCopy('en');
+  for (const locale of ['es', 'fr', 'nb', 'de']) {
+    const copy = calendarCopy(locale);
+    assert.deepEqual(Object.keys(copy), Object.keys(en));
+    assert.deepEqual(Object.keys(copy.fields), Object.keys(en.fields));
+    assert.notEqual(copy.availability, en.availability);
+    assert.ok(copy.fields.conference && copy.fields.occurrence_id && copy.fields.join_url);
+  }
+});
+
+test('Google discovery requests calendar-only scopes and respects owner and reader roles', async t => {
+  assert.deepEqual(googleScopes(false).map(s => s.split('/').pop()), ['calendar.calendarlist.readonly', 'calendar.events.readonly']);
+  assert.equal(googleScopes(true)[1], 'https://www.googleapis.com/auth/calendar.events');
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url.searchParams.get('minAccessRole'), 'reader');
+    if (url.searchParams.get('pageToken') === 'more') return Response.json({items: [{id:'b',summary:'B',accessRole:'reader'}]});
+    return Response.json({items:[{id:'a',summary:'A',primary:true,accessRole:'owner'}],nextPageToken:'more'});
+  });
+  const calendars = await googleCalendars('fixture');
+  assert.equal(calendars.length, 2);
+  assert.equal(calendars[0].primary, true);
+  assert.equal(calendars[0].writable, true);
+  assert.equal(calendars[1].writable, false);
+});
+
+test('Graph continuation cannot forward a token to another origin', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({value:[], '@odata.nextLink':'https://untrusted.example/'}));
+  await assert.rejects(graphCalendars('fixture'));
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+function credentials(provider, server, host = '') {
+  const form = new FormData();
+  form.set('dav_provider', provider);
+  form.set('user', 'calendar@example.com');
+  form.set('password', 'fixture');
+  form.set('host', host);
+  form.set('server_url', server);
+  return davAccount(form);
+}
+
+test('CalDAV setup uses safe defaults, preserves Nextcloud prefixes and rejects non-HTTPS custom URLs', () => {
+  assert.equal(credentials('icloud', '').host, 'caldav.icloud.com');
+  assert.equal(credentials('zoho', '', 'calendar.zoho.eu').path, '/.well-known/caldav');
+  assert.equal(credentials('caldav', '', 'cdav.migadu.com').path, '/');
+  assert.equal(credentials('nextcloud', 'https://dav.example/subdir').path, '/subdir/remote.php/dav/');
+  assert.equal(credentials('custom', 'https://dav.example').path, '/.well-known/caldav');
+  assert.equal(credentials('caldav', '', 'untrusted.example'), null);
+  for (const url of ['http://dav.example', 'https://user@dav.example', 'https://dav.example:8080', 'https://dav.example?foo=bar', 'https://dav.example/%2f']) {
+    assert.equal(credentials('custom', url), null);
+  }
+});
+
+function xml(body) {
+  return new Response('<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:response>' +
+    body + '</d:response></d:multistatus>', {status:207});
+}
+test('iCloud discovery follows a verified Apple shard and keeps calendar IDs as paths', async () => {
+  const urls = [];
+  const calendars = await davCalendars(credentials('icloud', ''), async url => {
+    urls.push(String(url));
+    if (urls.length === 1) return xml('<d:current-user-principal><d:href>https://p32-caldav.icloud.com/u/</d:href></d:current-user-principal>');
+    if (urls.length === 2) return xml('<c:calendar-home-set><d:href>/home/</d:href></c:calendar-home-set>');
+    return xml('<d:href>/home/a/</d:href><d:displayname>Work</d:displayname><c:calendar/>');
+  });
+  assert.deepEqual(urls, ['https://caldav.icloud.com/', 'https://p32-caldav.icloud.com/u/', 'https://p32-caldav.icloud.com/home/']);
+  assert.deepEqual(calendars, [{id:'/home/a/',name:'Work',writable:true}]);
+});
+
+test('untrusted redirects and principal links are rejected before sending credentials', async () => {
+  for (const target of ['https://p32-caldav.icloud.com.attacker.example/', 'http://caldav.icloud.com/', 'https://dav.example/']) {
+    let calls = 0;
+    await assert.rejects(davCalendars(credentials('icloud', ''), async () => {
+      calls++;
+      return new Response(null, {status: 302, headers: {location: target}});
+    }));
+    assert.equal(calls, 1);
+  }
+  await assert.rejects(davCalendars(credentials('custom', 'https://dav.example/'), async () =>
+    xml('<d:current-user-principal><d:href>https://p32-caldav.icloud.com/</d:href></d:current-user-principal>')));
+});
+
+test('a Nextcloud username requires an explicit scheduling address', () => {
+  const form = new FormData();
+  form.set('dav_provider', 'nextcloud');
+  form.set('user', 'demo');
+  form.set('password', 'fixture');
+  form.set('server_url', 'https://dav.example/');
+  assert.equal(davAccount(form), null);
+  form.set('email', 'demo@example.com');
+  assert.equal(davAccount(form).email, 'demo@example.com');
+  assert.equal(davAccount(form).user, 'demo');
+  form.set('email', 'demo@example.com\r\nATTENDEE:example');
+  assert.equal(davAccount(form), null);
+  form.set('user', 'user:password');
+  form.set('email', 'demo@example.com');
+  assert.equal(davAccount(form), null);
+});

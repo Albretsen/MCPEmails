@@ -20,6 +20,7 @@ import {
   zoned,
 } from "./model.ts";
 import { dav } from "./dav.ts";
+import { refreshGoogle } from "./google.ts";
 import { refreshGraph } from "./graph.ts";
 
 type Key = {
@@ -61,13 +62,24 @@ export async function calendarListing(db: SupabaseClient, key: Key) {
 async function open(db: SupabaseClient, c: Connection) {
   const secret = JSON.parse(await decryptStoredToken(c.secret));
   if (c.provider === "caldav") {
-    return dav(secret.host, secret.user, secret.password);
+    return dav(
+      secret.host,
+      secret.user,
+      secret.password,
+      secret.path,
+      secret.email,
+    );
   }
-  return refreshGraph(secret.refresh, c.can_write, async (refresh) => {
+  requireValid(
+    c.provider === "google" || c.provider === "graph",
+    "Unknown calendar provider.",
+  );
+  const grant = c.provider === "google" ? refreshGoogle : refreshGraph;
+  return grant(secret.refresh, c.can_write, async (refresh) => {
     const { error } = await db.from("calendar_connections").update({
       secret: await encryptForStorage(JSON.stringify({ refresh })),
     }).eq("id", c.id).eq("secret", c.secret);
-    requireValid(!error, "Unable to save Microsoft authorization.");
+    requireValid(!error, "Unable to save calendar authorization.");
   });
 }
 async function run(
