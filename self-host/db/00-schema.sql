@@ -3868,7 +3868,7 @@ alter table public.calendar_connections
 create table if not exists public.address_book_connections (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
   api_key_id uuid not null references public.api_keys(id) on delete cascade,
   provider text not null check (provider in ('google','graph','carddav')),
   label text not null check (char_length(trim(label)) between 1 and 80),
