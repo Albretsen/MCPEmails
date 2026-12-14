@@ -128,3 +128,23 @@ test('every server-side Supabase client is built with supabaseFetch', () => {
     assert.equal(wired, clients, `${file}: ${built} client(s) but ${wired} with global.fetch = supabaseFetch`);
   }
 });
+
+test('isolated server transport preserves the public cookie origin and calls only the private gateway', async t => {
+  const previous = process.env;
+  const origin = 'https://localhost:18443';
+  process.env = { ...previous, EU_SELF_HOSTED: '1', APP_ENV: 'staging', NEXT_PUBLIC_APP_URL: origin,
+    NEXT_PUBLIC_SUPABASE_URL: origin };
+  delete process.env.VERCEL;
+  t.after(() => { process.env = previous; });
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
+    calls.push(String(input));
+    assert.equal(init.redirect, 'error');
+    return new Response(null);
+  });
+  await supabaseFetch(origin + '/auth/v1/user');
+  await supabaseFetch(origin + '/rest/v1/users?select=id');
+  await assert.rejects(supabaseFetch('https://example.com/auth/v1/user'));
+  await assert.rejects(supabaseFetch(origin + '/api/mcp'));
+  assert.deepEqual(calls, ['http://gateway/auth/v1/user', 'http://gateway/rest/v1/users?select=id']);
+});

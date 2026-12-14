@@ -38,6 +38,20 @@ export function createTimeoutFetch(timeoutMs: number): typeof fetch {
     const deadline = AbortSignal.timeout(timeoutMs);
     const signal = init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
     try {
+      if (process.env.EU_SELF_HOSTED === '1') {
+        // Keep the SDK's public origin (including its cookie namespace) the
+        // same as the browser's. Only server transport uses the private gateway.
+        const url = new URL(input instanceof Request ? input.url : input);
+        if (url.origin !== process.env.NEXT_PUBLIC_SUPABASE_URL ||
+            url.origin !== process.env.NEXT_PUBLIC_APP_URL ||
+            !/^\/(auth|rest|storage)\/v1\//.test(url.pathname) ||
+            process.env.APP_ENV !== 'staging' || process.env.VERCEL) {
+          throw new Error('Unexpected isolated Supabase request');
+        }
+        const target = 'http://gateway' + url.pathname + url.search;
+        return await fetch(input instanceof Request ? new Request(target, input) : target,
+          { ...init, signal, redirect: 'error' });
+      }
       return await fetch(input, { ...init, signal });
     } catch (err) {
       if (deadline.aborted && !init?.signal?.aborted) {

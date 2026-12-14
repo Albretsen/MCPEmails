@@ -171,6 +171,21 @@ const EU_REGIONS = new Set(['arn1', 'cdg1', 'dub1', 'fra1']);
 
 export default async function proxy(request: NextRequest) {
   const staging = process.env.NEXT_PUBLIC_APP_ENV === 'staging' || process.env.APP_ENV === 'staging';
+  if (process.env.EU_SELF_HOSTED === '1') {
+    const origin = process.env.NEXT_PUBLIC_APP_URL;
+    if (!staging || process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
+        process.env.VERCEL || process.env.VERCEL_REGION ||
+        (origin !== 'https://localhost:18443' && origin !== 'https://eu-staging.mcpemails.com') ||
+        origin !== process.env.NEXT_PUBLIC_SUPABASE_URL ||
+        request.headers.get('host') !== new URL(origin).host || request.headers.get('x-forwarded-proto') !== 'https') {
+      return new NextResponse('Isolated staging is unavailable.', { status: 503 });
+    }
+    // The direct TLS listener preserves Host. Standalone Next may otherwise
+    // build redirects against its private container name and port.
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, origin);
+    if (url.origin !== origin) return new NextResponse(null, { status: 400 });
+    return handleRequest(new NextRequest(url, request));
+  }
   if (!staging) return handleRequest(request);
 
   const region = process.env.VERCEL_REGION || 'unknown';

@@ -1,6 +1,8 @@
 // Informational only. Staging routing is deployment-wide, never a user preference.
 export function StagingProcessingNotice({ compact = false }) {
   if (process.env.NEXT_PUBLIC_APP_ENV !== 'staging') return null;
+  const isolated = process.env.NEXT_PUBLIC_APP_URL === 'https://localhost:18443' ||
+    process.env.NEXT_PUBLIC_APP_URL === 'https://eu-staging.mcpemails.com';
   return (
     <aside lang="en" style={{
       background: 'var(--cobalt-50)', color: 'var(--cobalt-900)',
@@ -9,7 +11,9 @@ export function StagingProcessingNotice({ compact = false }) {
     }}>
       <strong>EU processing test · Staging</strong>
       <div>
-        {compact
+        {isolated
+          ? 'Isolated test stack. Use synthetic accounts only. Sign-in and mailbox services run on this deployment.'
+          : compact
           ? 'Use test mailboxes only. Our mailbox software runs in Stockholm and Frankfurt. Other services may process data outside the EU.'
           : 'Mailbox setup runs in Stockholm. MCP and webmail requests run in Frankfurt. Network gateways, support, your mail provider and AI app may handle data outside the EU. Use test data only. Mailbox notices link to the dashboard and omit message details. Push, Slack, webhooks, hosted signature images, file uploads, invoice delivery and cloud exports are disabled.'}
       </div>

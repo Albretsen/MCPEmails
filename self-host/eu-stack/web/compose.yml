@@ -1,0 +1,32 @@
+services:
+  web:
+    build:
+      context: ../../..
+      dockerfile: self-host/eu-stack/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
+    user: "${RUN_UID:?}:${RUN_GID:?}"
+    networks: [core]
+    env_file: ["${STATE_DIR:?}/web.env"]
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NEXT_TELEMETRY_DISABLED: "1"
+      APP_ENV: staging
+      NEXT_PUBLIC_APP_ENV: staging
+      EU_SELF_HOSTED: "1"
+      # The dashboard imports the Stripe SDK eagerly. No price IDs or real keys.
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_APP_URL:?}
+    read_only: true
+    logging: {driver: none}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m","/app/apps/web/.next/cache:rw,noexec,nosuid,size=64m"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/favicon.svg').then(r=>process.exit(+!r.ok))"]
+      interval: 10s
+      timeout: 4s
+      retries: 6

@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!apps/web/**
+!apps/client/package.json
+!apps/mcp-app/package.json
+!supabase/functions/**
+**/node_modules
+**/.next
+**/.env*
+**/.vercel
+**/*.pem
+**/*.key
+**/*.tsbuildinfo
+!server.json
