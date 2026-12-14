@@ -54,3 +54,28 @@ where n.nspname = 'public';
 ## Failure recovery
 
 If any check fails, pause the test and keep the region guard in place. Check deployment SHA, region, project identity and environment markers. Fix or revert the broken application change on staging while preserving the EU policy. Redeploy affected surfaces and repeat verification. Avoid routing around an outage. Reconcile any uncertain work before restarting scheduled sends. Never reuse staging branch configuration for a production promotion without a separate review.
+
+## Restricted hosted staging features
+
+Keep both the dashboard and the MCP tool surface consistent. This environment disables upload links, temporary attachment downloads that use Storage, cloud export, external signature images, Slack approvals, push delivery and webhook delivery. Check the deployed feature gates before relying on a tool list. Mailbox-derived notices must not put message fields, attachment names or signed review links into transactional email. Account authentication and billing remain separate services. Use only the seeded personas. Do not enable external monitoring, mail relays or notification targets to make a test pass.
+
+The staging project still uses global platform ingress and managed keys. Other services can process account metadata, and the user's provider and AI client have their own data flows. No deletion of old temporary objects is implied. The production Hetzner relay also serves other production systems and must stay out of staging. A directly terminated German TLS fixture requires a separately verified machine and DNS. Do not publish an EU-only claim on this evidence.
+
+### Repeat after deploy, restore or sync from main
+
+1. Check both environment markers, the active branch SHA, database region, deployed routes and proxy guard before issuing test credentials. Invoke the read-only script above. It also checks that the tool catalog omits external export and upload inputs and that push dispatch and test paths refuse requests. Check that /upload displays the staging-disabled notice. Use a seed login and empty JSON bodies to confirm signature image POST, Slack approval PUT and webhook POST all return 403. Cloud storage sign-in must return 403 before redirecting to a provider.
+2. Run the read-only report with an explicit staging target. Never use a linked default project. Inspect the counts only.
+
+```sh
+ref=$(gh variable get SUPABASE_REF_STAGING)
+test -n "$ref" && test "$ref" != "$(gh variable get SUPABASE_REF_PROD)" &&
+  test "$ref" = "$(node --env-file="$HOME/.config/mcpemails-staging/staging.env" -p 'process.env.SUPABASE_PROJECT_REF')" &&
+  supabase db query --linked --project-ref "$ref" --file supabase/verify_eu_staging_storage.sql
+```
+
+3. All three buckets must be private, the public signature read policy absent, dispatch-inbox-watch paused and service_role unable to execute lease_inbox_watches, webhook_enqueue_event and lease_webhook_deliveries. Investigate any active leases or live upload slots. Recheck at least two hours after the last write. Verify signed URL and CDN expiry independently. Retained objects can include records whose owners are unconfirmed. Do not inspect contents or delete objects as part of this check.
+4. A restored database may replay migrations **before** the staging Vault marker exists. A later migration can regrant execute or recreate a timer. An apparently healthy migration history alone proves neither restriction. Keep consumers stopped until the marker and project are correct. Reapply the staging-only policy block via a reviewed forward migration through the staging workflow if the checks fail. Never edit applied history or enable a watcher to test this. Recheck all six deployed runtime guards, any new endpoint and every dispatcher after each sync.
+
+### Re-enabling features
+
+Keep disabled by default. Require a reviewed EU data path, documented recipient scope, cache and retention evidence, synthetic acceptance tests and authorization before changing a restriction. For webhook and push delivery, inventory pending jobs and leases first. Resolve stale deliveries under explicit instructions so old events cannot replay. Deploy the reviewed consumer with the watcher still paused, grant only necessary function permissions in a new staging-scoped migration, test using a synthetic sink, then enable the timer last. On failure pause the timer, revoke the three grants, keep queues intact and rerun the report. Do not restore public Storage access as a rollback.
