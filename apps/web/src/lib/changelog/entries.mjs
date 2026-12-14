@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-14',
     kind: 'added',
+    title: 'Connect a shared or delegated Microsoft 365 mailbox',
+    body:
+      'Sign in with your own Microsoft 365 account to read, search and organize a shared inbox. Draft and reply from that address with Send As or Send on Behalf, subject to your Exchange permissions and send approvals.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'added',
     title: 'Collect invoices and receipts across inboxes',
     body:
       'Choose which inboxes to scan and review matching documents in one place. Send them to your accounting inbox, Google Drive or OneDrive, with automatic delivery available for confident matches.',
