@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# One synthetic EU project. The scheduler never receives an age identity.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+export PATH="$HOME/bin:/usr/local/bin:/usr/bin:/bin"
+state="$HOME/eu-state"
+config="$HOME/.config/eu-backup"
+[[ $(id -un) == deploy && "$HOME" == /srv/eu/deploy && $(findmnt -no SOURCE /srv/eu) == /dev/mapper/eu_stage ]]
+[[ $(cat /var/lib/cloud/data/instance-id) == 180791760 ]]
+user=$(cat "$config/user")
+[[ "$user" =~ ^u[0-9]+$ ]]
+[[ $(ssh-keygen -lf "$config/known_hosts" | cut -d' ' -f2) == SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM ]]
+exec 9>"$config/job.lock"
+flock -w 300 9
+tmp=$(mktemp -d "$config/transfer.XXXXXXXX")
+trap 'find "$tmp" -depth -delete' EXIT
+transfer() {
+  sftp -4 -q -b - -F /dev/null -P 23 -o IdentitiesOnly=yes -o BatchMode=yes \
+    -o HostKeyAlgorithms=ssh-ed25519 -o StrictHostKeyChecking=yes \
+    -o UserKnownHostsFile="$config/known_hosts" -o ConnectTimeout=20 \
+    -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+    -i "$HOME/.ssh/eu-hel1" "$user@$user.your-storagebox.de" 2>"$tmp/sftp-error"
+}
+dc() { docker compose --env-file "$state/compose.env" -f compose.yml "$@"; }
+validate() {
+  [[ "$1" =~ ^eu-([0-9]{10})$ ]]
+}
+verify() (
+  cd "$1"
+  openssl pkeyutl -verify -rawin -pubin -inkey "$config/signing.pub" \
+    -in manifest -sigfile signature >/dev/null
+  [[ $(sed -n 1p manifest) == "$2" ]]
+  tail -n 2 manifest | sha256sum --check --strict --status
+  [[ $(sed -n 2p manifest) == "$(cat "$HOME/eu-release/REVISION")" ]]
+)
+download() {
+  validate "$1"
+  mkdir -m 700 "$2"
+  {
+    for file in manifest signature db.age state.age; do
+      printf 'get %s/%s %s/%s\n' "$1" "$file" "$2" "$file"
+    done
+  } | transfer > /dev/null
+  verify "$2" "$1"
+}
+storage_digest() {
+  # Refuse a missing mount, unreadable objects or changing file tree.
+  [[ -d $state/private-storage && ! -L $state/private-storage ]]
+  (cd "$state/private-storage" &&
+    find . -type f -print0 | sort -z | xargs -0 -r sha256sum | sha256sum)
+}
+capture() {
+  local name recipient before
+  name="eu-$(date +%s)"
+  recipient=$(cat "$HOME/backup.recipient")
+  [[ $recipient =~ ^age1[a-z0-9]+$ ]]
+  [[ $(dc exec -T db psql -U postgres -XAtq -c "select current_setting('cron.launch_active_jobs')='off'
+    and not exists(select from cron.job where active)
+    and (select count(*) from auth.users)=1 and exists(select from auth.users where email='eustaging@fixture.invalid')") == t ]]
+  local files=(compose.env admin.password mail.env web.env fixture.env shared certs ca.crt ready)
+  before=$(storage_digest)
+  files+=(private-storage)
+  # Live WAL-inclusive, full-cluster backup. Fail if PostgreSQL recycled required WAL.
+  dc exec -T db sh -s < recovery/postgres.sh | age -r "$recipient" -o "$tmp/db.age"
+  sha256sum "$tmp/db.age" | cut -d' ' -f1 > "$tmp/db.digest"
+  uname -m > "$tmp/platform"
+  tar -C "$state" -cf - "${files[@]}" -C "$tmp" db.digest platform |
+    age -r "$recipient" -o "$tmp/state.age"
+  [[ "$before" = "$(storage_digest)" ]]
+  (
+    cd "$tmp"
+    { echo "$name"; cat "$HOME/eu-release/REVISION"; sha256sum db.age state.age; } > manifest
+    openssl pkeyutl -sign -rawin -inkey "$config/signing.key" -in manifest -out signature
+  )
+  {
+    echo "mkdir pending-$name"
+    for file in db.age state.age manifest signature; do echo "put $tmp/$file pending-$name/$file"; done
+    echo "rename pending-$name $name"
+  } | transfer > /dev/null
+  download "$name" "$tmp/readback"
+  printf '%s\n' "$name" > "$config/last-verified.new"
+  mv "$config/last-verified.new" "$config/last-verified"
+  echo "$name encrypted, signed and read back successfully"
+}
+prune() {
+  local now name stamp
+  now=$(date +%s)
+  # Clean interrupted transfers after acquiring the same exclusive lock.
+  find "$config" -mindepth 1 -maxdepth 1 -type d -name 'transfer.????????' -mmin +60 \
+    -exec find {} -depth -delete \;
+  printf '%s\n' 'ls -1' | transfer > "$tmp/list"
+  while read -r name; do
+    [[ $name =~ ^(pending-)?eu-([0-9]{10})$ ]] || continue
+    stamp=${BASH_REMATCH[2]}
+    # Hourly timer and a one-hour margin on the seven-day limit.
+    (( now - stamp >= 167 * 3600 )) || continue
+    {
+      for file in db.age state.age manifest signature; do echo "-rm $name/$file"; done
+      echo "rmdir $name"
+    } | transfer >/dev/null
+    echo "Expired $name"
+  done < "$tmp/list"
+  # The manually created commissioning backup is the only local cold copy.
+  if [[ -d "$HOME/eu-cold" && ! -L "$HOME/eu-cold" ]]; then
+    for file in db.age state.age; do
+      find "$HOME/eu-cold" -maxdepth 1 -type f -name "$file" -mmin +10019 -delete
+    done
+  fi
+  [[ -f $config/last-verified ]]
+  name=$(cat "$config/last-verified")
+  validate "$name"
+  grep -Fxq "$name" "$tmp/list"
+  (( now - ${name#eu-} < 27 * 3600 )) || { echo 'No verified backup in the last 27 hours' >&2; exit 1; }
+}
+case ${1:-} in
+  backup) capture ;;
+  prune) prune ;;
+  verify)
+    name=$(cat "$config/last-verified")
+    download "$name" "$tmp/check"
+    echo "$name signature and encrypted bytes match"
+    ;;
+  recover)
+    name=$(cat "$config/last-verified")
+    download "$name" "$tmp/check"
+    # Operator passes a one-time age identity over pinned SSH stdin.
+    identity=$(mktemp /dev/shm/eu-drill.XXXXXXXX)
+    trap 'rm "$identity"; find "$tmp" -depth -delete' EXIT
+    cat > "$identity"
+    ./stack restore "$HOME/eu-drill" "$tmp/check" "$identity"
+    ;;
+  *) echo 'Expected backup, prune, verify or recover' >&2; exit 2 ;;
+esac

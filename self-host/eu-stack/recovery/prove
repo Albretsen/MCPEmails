@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Isolated read-only checks for the commissioning drill. No front, mail or scheduler.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+state="$HOME/eu-drill"
+[[ $HOME = /srv/eu/deploy && -s $state/ready && ! -L $state ]]
+project() { sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$1/compose.env"; }
+[[ $(project "$state") =~ ^eustack[a-f0-9]{12}$ && $(project "$state") != "$(project "$HOME/eu-state")" ]]
+dc() { docker compose -f compose.yml --env-file "$state/compose.env" "$@"; }
+[[ -z $(dc ps -q) ]]
+trap 'dc down' EXIT
+dc up -d --wait --no-build db
+[[ $(dc ps --services --status running) = db ]]
+id=$(dc ps -q db)
+[[ -z $(docker port "$id") ]]
+network=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.NetworkID}}{{end}}' "$id")
+[[ $(docker network inspect --format '{{.Internal}}' "$network") = true ]]
+dc exec -T db psql -XqAt -v ON_ERROR_STOP=1 -U postgres <<'SQL' | grep -qx t
+BEGIN READ ONLY;
+SELECT NOT pg_is_in_recovery()
+  AND current_setting('cron.launch_active_jobs') = 'off'
+  AND NOT EXISTS (SELECT FROM cron.job WHERE active)
+  AND (SELECT count(*) FROM auth.users WHERE email='eustaging@fixture.invalid') = 1
+  AND (SELECT count(*) FROM public.inboxes WHERE email_address='probe@fixture.invalid') = 1
+  AND EXISTS (SELECT FROM public.scheduled_sends)
+  AND (SELECT count(*) FROM storage.objects WHERE bucket_id='eu-staging-proof' AND name='synthetic.txt') = 1
+  AND (SELECT NOT public FROM storage.buckets WHERE id='eu-staging-proof');
+COMMIT;
+SQL
+for file in admin.password shared/mcp.key web.env mail.env fixture.env; do
+  cmp -s "$state/$file" "$HOME/eu-state/$file"
+done
+files() { (cd "$1/private-storage" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum); }
+[[ $(find "$state/private-storage" -type f | wc -l) -gt 0 ]]
+cmp -s <(files "$state") <(files "$HOME/eu-state")
+echo 'Private database, disabled cron, synthetic login, inbox, queue, private bucket, object bytes and secrets match.'

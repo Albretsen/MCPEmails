@@ -1,0 +1,20 @@
+[Unit]
+Description=Isolated EU staging backup (%i)
+ConditionPathIsMountPoint=/srv/eu
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+SupplementaryGroups=docker
+Environment=HOME=/srv/eu/deploy
+WorkingDirectory=/srv/eu/deploy/eu-release/self-host/eu-stack
+ExecStart=/srv/eu/deploy/eu-release/self-host/eu-stack/recovery/offsite %i
+TimeoutStartSec=20min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/srv/eu/deploy/.config/eu-backup -/srv/eu/deploy/eu-cold
+UMask=0077

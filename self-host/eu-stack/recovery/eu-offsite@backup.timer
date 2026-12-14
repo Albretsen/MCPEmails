@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily encrypted EU staging backup to Helsinki
+
+[Timer]
+OnCalendar=*-*-* 01:30:00 UTC
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
