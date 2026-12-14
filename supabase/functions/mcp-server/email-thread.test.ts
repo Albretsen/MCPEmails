@@ -4,6 +4,7 @@ import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { FakeImapServer, type FakeMessage, type FakeServerOptions } from "./imap-fake-server.ts";
 import { forgetOutlookRolesForTests } from "../client-api/mail/roles.ts";
 import { ImapClient } from "./imap-client.ts";
+import { bindMailbox } from "./outlook-identity.ts";
 import * as h from "./provider-call-harness.ts";
 const { handleToolsCall } = await import("./index.ts");
 
@@ -292,6 +293,27 @@ Deno.test("MCP thread: Outlook sorts before applying a small limit, excludes dra
   const query = world.calls.find((c) => new URL(c.url).pathname.endsWith("/me/messages"))!;
   assert(Number(new URL(query.url).searchParams.get("$top")) > 2);
   assert(world.calls.every((c) => c.method === "GET"));
+});
+
+Deno.test("MCP thread: delegated anchor, conversation and folder lookups never fall back to /me", async () => {
+  forgetOutlookRolesForTests();
+  const identity = { target: "team@example.com", principal: "user@example.com" };
+  const inbox = await h.inboxRow("outlook", {
+    email_address: identity.target,
+    oauth_access_token: await h.encryptToken(bindMailbox(h.ACCESS_TOKEN, identity)),
+    oauth_refresh_token: await h.encryptToken(bindMailbox(h.REFRESH_TOKEN, identity)),
+  });
+  const graph: h.ProviderHandler = (c) => {
+    const path = new URL(c.url).pathname;
+    if (path.includes("/mailFolders/")) return h.json({ id: h.messageIdOf(c) });
+    const message = { ...h.graphMessage({ id: "1", content: "Shared" }), conversationId: "C", parentFolderId: "inbox" };
+    return h.json(path.endsWith("/messages") ? { value: [message] } : message);
+  };
+  const { value, world } = await h.runTool(inbox, graph, () => call({ message_id: "1" }));
+  assertEquals(success(value).messages.map((m) => m.body_text), ["Shared"]);
+  const paths = world.calls.map((c) => new URL(c.url).pathname);
+  assert(paths.some((path) => path.includes("/mailFolders/")));
+  assert(paths.every((path) => path.startsWith("/v1.0/users/team%40example.com/")));
 });
 
 Deno.test("MCP thread: missing Outlook hidden folder ids fail before any body fetch", async () => {
