@@ -7,12 +7,12 @@ import {
 import { NextResponse, type NextRequest } from 'next/server';
 import { mayUseThisDeployment } from '@/lib/env/app-env';
 import { createClient } from '@/lib/supabase/server';
+import { GMAIL_AGENT_SCOPES } from '../gmail-agent/constants.ts';
 
 const ORIGIN = 'https://staging.mcpemails.com';
 const START = ORIGIN + '/auth/gmail-agent';
 const CALLBACK = START + '/callback';
 const DASHBOARD = ORIGIN + '/dashboard/gmail-agent';
-const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.modify'];
 const STATE = '__Host-gmail-agent-check';
 const SESSION = '__Host-gmail-agent-session';
 const STATE_SECONDS = 600;
@@ -92,11 +92,13 @@ function challenges(seed: string, cfg: Config, operator: GmailAgentOperator) {
   return { state: derive('state'), verifier: derive('pkce') };
 }
 
+// Enforce the same exact grant at exchange and cookie read. Previously
+// issued broad sessions must reconnect, even with a valid signature.
 function matchesGrant(scope: unknown) {
   if (typeof scope !== 'string') return false;
   const granted = new Set(scope.trim().split(/\s+/).map(s =>
     s === 'https://www.googleapis.com/auth/userinfo.email' ? 'email' : s));
-  return granted.size === SCOPES.length && SCOPES.every(s => granted.has(s));
+  return granted.size === GMAIL_AGENT_SCOPES.length && GMAIL_AGENT_SCOPES.every(s => granted.has(s));
 }
 
 function matchesSecret(value: string | null, expected: string) {
@@ -186,7 +188,7 @@ export async function gmailAgentCheck(
       const consent = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       consent.search = new URLSearchParams({
         client_id: cfg.clientId, response_type: 'code', redirect_uri: CALLBACK,
-        scope: SCOPES.join(' '), access_type: 'online', include_granted_scopes: 'false',
+        scope: GMAIL_AGENT_SCOPES.join(' '), access_type: 'online', include_granted_scopes: 'false',
         prompt: 'consent', state, code_challenge_method: 'S256',
         code_challenge: createHash('sha256').update(verifier).digest('base64url'),
       }).toString();

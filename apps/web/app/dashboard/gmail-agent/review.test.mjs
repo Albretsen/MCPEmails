@@ -29,6 +29,10 @@ async function dashboard(t, replies, connected = true) {
 test('before consent explains Google screening and exposes only an explicit connect form', async t => {
   const { container } = await dashboard(t, [], false);
   assert.match(container.textContent, /Google Model Armor/);
+  assert.match(container.textContent, /account and email address/);
+  assert.match(container.textContent, /read messages, drafts and labels and to create drafts/);
+  assert.match(container.textContent, /cannot send mail/);
+  assert.match(container.textContent, /Reconnect if you used an earlier version/);
   assert.match(container.textContent, /threads.*labels.*draft/);
   assert.equal(container.querySelectorAll('button').length, 1);
   const form = container.querySelector('form');
@@ -369,4 +373,11 @@ test('invalid receipts, expiry and disconnect stop sharing without any retries',
   await click('Share count once');
   assert.match(container.textContent, /Sharing expired/);
   assert.equal(requests.length, 1);
+});
+
+test('rejected permissions explain how to reconnect without automatically requesting a grant', async t => {
+  link(t, '?error=consent');
+  const { container, requests } = await dashboard(t, [], false);
+  assert.match(container.textContent, /Reconnect with the test account and approve the listed permissions/);
+  assert.equal(requests.length, 0);
 });

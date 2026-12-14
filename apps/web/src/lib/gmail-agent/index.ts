@@ -4,7 +4,7 @@
 // https://developers.google.com/workspace/guides/mcp-elicitation
 import { parseApproval, resumeParams, type GoogleApproval } from './elicitation.ts';
 import { isStaging } from '../env/app-env.ts';
-import { GMAIL_AGENT_BODY, GMAIL_AGENT_MARKER, GMAIL_AGENT_PROMPTS, GMAIL_AGENT_SUBJECT } from './constants.ts';
+import { GMAIL_AGENT_BODY, GMAIL_AGENT_MARKER, GMAIL_AGENT_PROMPTS, GMAIL_AGENT_SCOPES, GMAIL_AGENT_SUBJECT, GMAIL_AGENT_TOOL_SCOPES } from './constants.ts';
 export * from './constants.ts';
 
 if (typeof window !== 'undefined') throw new Error('gmail-agent is server-only');
@@ -78,6 +78,15 @@ export type GmailAgentResult =
 
 function object(value: unknown): value is Fields {
   return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Google may expand the email shorthand in the returned token scope.
+// Check the current tool on each step, including after a form continuation.
+const allowedScopes = new Set<string>([...GMAIL_AGENT_SCOPES, 'https://www.googleapis.com/auth/userinfo.email']);
+function permits(scope: string, call: GmailMcpCall): boolean {
+  if (typeof scope !== 'string') return false;
+  const granted = scope.trim().split(/\s+/);
+  return granted.includes(GMAIL_AGENT_TOOL_SCOPES[call.name]) && granted.every(s => allowedScopes.has(s));
 }
 
 function validToken(value: unknown): value is string {
@@ -258,7 +267,7 @@ export async function runGmailAgentOperation(options: GmailAgentOperationOptions
       const grant = await authorize(identity, call);
       if (!grant || grant.workspaceId !== workspaceId || grant.userId !== userId || grant.inboxId !== inboxId ||
         grant.agentic !== true || !validToken(grant.accessToken) ||
-        !grant.scope.split(/\s+/).includes('https://www.googleapis.com/auth/gmail.modify')) return { ok: false, code };
+        !permits(grant.scope, call)) return { ok: false, code };
       const { accessToken: token, expiresAt } = grant;
       if (expiresAt !== undefined && (!Number.isSafeInteger(expiresAt) || Date.now() >= expiresAt)) {
         return { ok: false, code };

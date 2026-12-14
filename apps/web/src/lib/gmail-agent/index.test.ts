@@ -2,7 +2,7 @@
 import { after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  GMAIL_AGENT_BODY, GMAIL_AGENT_PROMPTS, GMAIL_AGENT_SUBJECT, type GmailAgentOperationOptions,
+  GMAIL_AGENT_BODY, GMAIL_AGENT_PROMPTS, GMAIL_AGENT_SCOPES, GMAIL_AGENT_SUBJECT, type GmailAgentOperationOptions,
   type GmailMcpCall, readPlanKey, runGmailAgentOperation,
 } from './index.ts';
 
@@ -15,7 +15,7 @@ after(() => {
 
 const context = { workspaceId: 'workspace', userId: 'user', inboxId: 'mailbox' };
 const grant = {
-  ...context, agentic: true as const, accessToken: 'fake-mailbox', scope: 'openid https://www.googleapis.com/auth/gmail.modify',
+  ...context, agentic: true as const, accessToken: 'fake-mailbox', scope: GMAIL_AGENT_SCOPES.join(' '),
 };
 const clean = { executionState: 'EXECUTION_SUCCESS', matchState: 'NO_MATCH_FOUND' };
 const filters = {
@@ -471,4 +471,64 @@ test('expiry while acquiring the write lock stops an approved draft', async t =>
   });
   assert.deepEqual(result, { ok: false, code: 'not_authorized' });
   assert.deepEqual(tools.map(t => t.name), ['list_drafts']);
+});
+
+test('only the four narrow Gmail grants are requested, with identity scopes', () => {
+  assert.deepEqual(GMAIL_AGENT_SCOPES, [
+    'openid', 'email',
+    'https://www.googleapis.com/auth/gmail.messages.readonly',
+    'https://www.googleapis.com/auth/gmail.drafts.readonly',
+    'https://www.googleapis.com/auth/gmail.drafts.create',
+    'https://www.googleapis.com/auth/gmail.labels.readonly',
+  ]);
+  assert(Object.isFrozen(GMAIL_AGENT_SCOPES));
+});
+
+test('each read needs its exact scope and rejects supersets carrying unrelated permissions', async () => {
+  for (const [operation, suffix, code] of [
+    ['threads', 'messages.readonly', 'threads'],
+    ['search', 'drafts.readonly', 'searched'],
+    ['labels', 'labels.readonly', 'labels'],
+  ] as const) {
+    const { options, tools, scans } = fixture(id => done(id, {}));
+    const required = 'https://www.googleapis.com/auth/gmail.' + suffix;
+    for (const scope of [
+      GMAIL_AGENT_SCOPES.filter(s => s !== required).join(' '),
+      'openid email https://www.googleapis.com/auth/gmail.modify',
+      required + ' https://www.googleapis.com/auth/gmail.modify',
+      required + ' https://mail.google.com/',
+      required + '.other',
+    ]) {
+      const result = await runGmailAgentOperation({ ...options, operation, authorize: async () => ({ ...grant, scope }) });
+      assert.deepEqual(result, { ok: false, code: 'not_authorized' });
+    }
+    assert.equal(tools.length + scans.length, 0);
+    const scope = 'openid https://www.googleapis.com/auth/userinfo.email ' + required;
+    const result = await runGmailAgentOperation({ ...options, operation, authorize: async () => ({ ...grant, scope }) });
+    assert.deepEqual(result, { ok: true, code, count: 0 });
+    assert.equal(tools.length, 1);
+  }
+});
+
+test('initial and resumed creation require draft read for preflight and draft create for writing', async () => {
+  const read = 'https://www.googleapis.com/auth/gmail.drafts.readonly';
+  const create = 'https://www.googleapis.com/auth/gmail.drafts.create';
+  for (const elicitation of [{}, accepted]) {
+    for (const suffix of [create, read, read + ' ' + create]) {
+      const { options, tools, events } = fixture(undefined, undefined, true);
+      const result = await runGmailAgentOperation({
+        ...options, elicitation,
+        authorize: async () => ({ ...grant, scope: 'openid email ' + suffix }),
+        async beforeWrite() { events.push('lock'); return true; },
+      });
+      if (suffix === create || suffix === read) {
+        assert.deepEqual(result, { ok: false, code: 'not_authorized' });
+        assert.deepEqual(tools.map(tool => tool.name), suffix === read ? ['list_drafts'] : []);
+        assert(!events.includes('lock'));
+      } else {
+        assert.deepEqual(result, { ok: true, code: 'created', count: 1 });
+        assert.deepEqual(tools.map(tool => tool.name), ['list_drafts', 'create_draft']);
+      }
+    }
+  }
 });

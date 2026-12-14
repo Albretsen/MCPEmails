@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createCipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -20,7 +20,15 @@ const env = {
   GMAIL_AGENT_CLIENT_ID: '123-agent.apps.googleusercontent.com', GMAIL_AGENT_CLIENT_SECRET: 'synthetic-secret',
   GMAIL_CLIENT_ID: '123-legacy.apps.googleusercontent.com',
 };
-const scope = 'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.modify';
+// Keep this expectation independent from the implementation's scope list.
+const requested = [
+  'openid', 'email',
+  'https://www.googleapis.com/auth/gmail.messages.readonly',
+  'https://www.googleapis.com/auth/gmail.drafts.readonly',
+  'https://www.googleapis.com/auth/gmail.drafts.create',
+  'https://www.googleapis.com/auth/gmail.labels.readonly',
+];
+const scope = [...requested].reverse().join(' ').replace(' email ', ' https://www.googleapis.com/auth/userinfo.email ');
 const token = { access_token: 'synthetic-token', token_type: 'Bearer', scope, expires_in: 3600 };
 const identity = { email, email_verified: true };
 const sessionCookie = '__Host-gmail-agent-session';
@@ -112,7 +120,7 @@ test('online PKCE exchange redirects without exposing credentials or querying a 
   assert.equal(h.consent.origin, 'https://accounts.google.com');
   assert.equal(q.get('client_id'), env.GMAIL_AGENT_CLIENT_ID);
   assert.equal(q.get('redirect_uri'), callback);
-  assert.equal(q.get('scope'), 'openid email https://www.googleapis.com/auth/gmail.modify');
+  assert.deepEqual(q.getAll('scope'), [requested.join(' ')]);
   assert.equal(q.get('access_type'), 'online');
   assert.equal(q.get('include_granted_scopes'), 'false');
   assert.equal(q.get('code_challenge_method'), 'S256');
@@ -167,6 +175,33 @@ test('wrong grants, refresh tokens and unverified or unexpected Google identitie
     const h = await begin();
     h.replies[1] = Response.json(wrong);
     failure(await h.complete());
+  }
+});
+
+test('legacy, broadened and incomplete grants fail at exchange and in authentic encrypted cookies', async () => {
+  const legacy = 'https://www.googleapis.com/auth/gmail.modify';
+  const key = Buffer.from(hkdfSync('sha256', env.GMAIL_AGENT_CLIENT_SECRET, env.GMAIL_AGENT_CLIENT_ID,
+    'gmail-agent/staging/session/v1', 32));
+  const aad = Buffer.from(JSON.stringify([origin, env.GMAIL_AGENT_CLIENT_ID, operator.userId, operator.sessionId, email]));
+  function encrypted(grant: string) {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', key, iv);
+    cipher.setAAD(aad);
+    const payload = { accessToken: token.access_token, scope: grant, expiresAt: Date.now() + 60_000, csrf: 'x'.repeat(43) };
+    const body = Buffer.concat([cipher.update(JSON.stringify(payload)), cipher.final()]);
+    return api(Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url'));
+  }
+  // Positive control ensures the synthetic cookies pass authenticated decryption.
+  assert.ok(readGmailAgentSession(encrypted(requested.join(' ')), operator, env));
+  for (const grant of [
+    'openid email ' + legacy, scope + ' ' + legacy, scope + ' https://www.googleapis.com/auth/gmail.send',
+    ...requested.map(missing => requested.filter(s => s !== missing).join(' ')),
+  ]) {
+    const h = await begin();
+    h.replies[0] = Response.json({ ...token, scope: grant });
+    failure(await h.complete());
+    assert.equal(h.calls.length, 1);
+    assert.equal(readGmailAgentSession(encrypted(grant), operator, env), null);
   }
 });
 

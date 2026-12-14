@@ -52,7 +52,7 @@ export default function Review() {
         setSession(current);
         setHighlight(requestedTask());
         if (new URLSearchParams(window.location.search).get('error') === 'consent') {
-          setNotice('Consent was cancelled or could not be verified.');
+          setNotice('Consent was cancelled or the permissions could not be verified. Reconnect with the test account and approve the listed permissions.');
         }
       } catch {
         if (!controller.signal.aborted) setSession(null);
@@ -260,9 +260,9 @@ export default function Review() {
         <section>
           {!session.csrf ? <>
             <h2>Connect for 15 minutes</h2>
-            <p>Google grants permission to read, change and send Gmail messages. This test can ask Gmail to count threads matching a fixed subject marker, list labels for counting and check for a test draft. Only a separate approval can save that draft without recipients. This test cannot send mail.</p>
+            <p>Google verifies your account and email address. We request permission to read messages, drafts and labels and to create drafts. This test can ask Gmail to count threads matching a fixed subject marker, list labels for counting and check for a test draft. Only a separate approval can save that draft without recipients. This test cannot send mail.</p>
             <p>{screening}</p>
-            <p>The encrypted session cookie expires within 15 minutes. No refresh token is saved.</p>
+            <p>Reconnect if you used an earlier version with broader permissions. The encrypted session cookie expires within 15 minutes. No refresh token is saved.</p>
             <form method="post" action="/auth/gmail-agent">
               <input type="hidden" name="confirm" value="gmail-agent-check" />
               <button>Connect Google test account</button>

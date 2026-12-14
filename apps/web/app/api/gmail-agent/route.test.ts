@@ -13,7 +13,13 @@ const userId = 'owner';
 const csrf = 'a'.repeat(43);
 const appSession = 'session-a';
 const sessionName = '__Host-gmail-agent-session';
-const scope = 'openid email https://www.googleapis.com/auth/gmail.modify';
+const scope = [
+  'openid', 'email',
+  'https://www.googleapis.com/auth/gmail.messages.readonly',
+  'https://www.googleapis.com/auth/gmail.drafts.readonly',
+  'https://www.googleapis.com/auth/gmail.drafts.create',
+  'https://www.googleapis.com/auth/gmail.labels.readonly',
+].join(' ');
 const fakeEnv = {
   NEXT_PUBLIC_SUPABASE_URL: 'https://wwsstwvvkjfqmuuasecu.supabase.co',
   APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', NEXT_PUBLIC_APP_URL: origin,
@@ -36,7 +42,7 @@ const passed = {
     malicious_uris: { maliciousUriFilterResult: clean },
   },
 };
-const secrets = /synthetic-|private-|gmail\.modify/;
+const secrets = /synthetic-|private-|googleapis\.com\/auth\/gmail\./;
 
 function world() {
   return {
@@ -139,13 +145,13 @@ afterEach(() => {
 });
 
 // Fabricate the same sealed session shape the server issues, entirely in memory.
-function seal(expiresAt = Date.now() + 60_000) {
+function seal(expiresAt = Date.now() + 60_000, granted = scope) {
   const { GMAIL_AGENT_CLIENT_SECRET: secret, GMAIL_AGENT_CLIENT_ID: client } = fakeEnv;
   const key = hkdfSync('sha256', secret, client, 'gmail-agent/staging/session/v1', 32);
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', Buffer.from(key), iv);
   cipher.setAAD(Buffer.from(JSON.stringify([origin, client, userId, appSession, email])));
-  const session = { csrf, expiresAt, scope, accessToken: 'synthetic-mail' };
+  const session = { csrf, expiresAt, scope: granted, accessToken: 'synthetic-mail' };
   const encrypted = Buffer.concat([cipher.update(JSON.stringify(session)), cipher.final()]);
   return sessionName + '=' + Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url');
 }
@@ -473,4 +479,19 @@ test('a Google approval cannot be moved to another assistant request or downgrad
   assert.equal(result.count, 1);
   assert(result.receipt);
   assert.equal(state.rpc.some(r => r.name === 'gmail_stage_decide'), false);
+});
+
+test('old broad grants and partial granular grants cannot authorize any staging operation', async () => {
+  const grants = [
+    'openid email https://www.googleapis.com/auth/gmail.modify',
+    scope + ' https://www.googleapis.com/auth/gmail.send',
+    ...scope.split(' ').map((_, i, all) => all.filter((_, j) => j !== i).join(' ')),
+  ];
+  for (const grant of grants) {
+    const cookie = seal(Date.now() + 60_000, grant);
+    for (const action of ['search', 'create', 'threads', 'labels']) {
+      await check(await POST(post(action, { cookie })), 403, { code: 'expired' });
+    }
+  }
+  assert.deepEqual([state.rpc, state.requests], [[], []]);
 });
