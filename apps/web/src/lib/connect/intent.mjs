@@ -38,6 +38,7 @@ export const MODAL_CARD_BY_SLUG = Object.freeze({
   zoho: 'zoho',
   yandex: 'yandex',
   fastmail: 'fastmail',
+  'mailbox-org': 'mailbox-org',
 });
 
 /** The card every other provider lands on: the generic IMAP / SMTP form. */

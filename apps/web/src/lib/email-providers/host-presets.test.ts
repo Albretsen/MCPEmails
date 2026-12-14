@@ -513,3 +513,12 @@ test('findMxAccountHost only accepts a per-account ALL-INKL name', () => {
   assert.equal(findMxAccountHost('allinkl.kasserver.com'), null);
   assert.equal(findMxAccountHost('w0123456.kasserver.com.evil.example'), null);
 });
+
+test('mailbox.org recognises primary addresses and hosted MX records without forcing 2FA', () => {
+  const preset = prefillFromEmail('user@mailbox.org');
+  assert.equal(preset?.imapHost, 'imap.mailbox.org');
+  assert.equal(preset?.smtpHost, 'smtp.mailbox.org');
+  assert.equal(preset?.requiresAppPassword, false);
+  assert.equal(findMailHostPresetByMx('mx1.mailbox.org.')?.id, 'mailbox-org');
+  assert.equal(findMailHostPresetByMx('mx1.notmailbox.org'), null);
+});

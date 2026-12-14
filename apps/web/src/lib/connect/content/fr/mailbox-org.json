@@ -41,7 +41,7 @@
     },
     {
       "h": "Ajoutez la boîte dans MCPEmails",
-      "p": "Choisissez IMAP / SMTP et saisissez votre adresse mailbox.org <b>principale</b> comme identifiant, puis le mot de passe d'application. Les serveurs sont préremplis sur <code>imap.mailbox.org</code> et <code>smtp.mailbox.org</code> et ont été vérifiés par une vraie connexion TLS. Les identifiants sont chiffrés au repos et le courrier lui-même est récupéré à chaque requête plutôt que copié."
+      "p": "Choisissez mailbox.org et saisissez votre adresse mailbox.org <b>principale</b> comme identifiant, puis le mot de passe d'application. Les serveurs sont préremplis sur <code>imap.mailbox.org</code> et <code>smtp.mailbox.org</code> et ont été vérifiés par une vraie connexion TLS. Les identifiants sont chiffrés au repos et le courrier lui-même est récupéré à chaque requête plutôt que copié."
     },
     {
       "h": "Collez l'URL MCP dans votre IA",

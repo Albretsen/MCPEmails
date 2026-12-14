@@ -41,7 +41,7 @@
     },
     {
       "h": "在 MCPEmails 中添加邮箱",
-      "p": "选择 IMAP / SMTP，以你的 mailbox.org <b>主</b>地址作为用户名，然后填入应用专用密码。服务器已预填为 <code>imap.mailbox.org</code> 和 <code>smtp.mailbox.org</code>，并经实时 TLS 连接验证。凭据静态加密存储，邮件本身按请求获取，而不是复制保存。"
+      "p": "选择 mailbox.org，以你的 mailbox.org <b>主</b>地址作为用户名，然后填入应用专用密码。服务器已预填为 <code>imap.mailbox.org</code> 和 <code>smtp.mailbox.org</code>，并经实时 TLS 连接验证。凭据静态加密存储，邮件本身按请求获取，而不是复制保存。"
     },
     {
       "h": "将 MCP URL 粘贴到你的 AI",
