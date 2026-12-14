@@ -220,6 +220,10 @@ Deno.test("a mailbox that stays full fails without dialling, and the wait is on 
 
 const INDEX = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
 
+Deno.test("index.ts supplies the optional exact host list at lease store startup", () => {
+  assert(INDEX.includes('Deno.env.get("IMAP_QUEUED_HOSTS")'));
+});
+
 Deno.test("index.ts reports refusals through report_imap_connection_refused", () => {
   assert(INDEX.includes('supabase.rpc("report_imap_connection_refused"'));
 });
@@ -271,5 +275,37 @@ Deno.test("a normal logout still releases the slot, not a refusal", async () => 
     assertEquals(rec.events, ["acquire", "release"]);
   } finally {
     configureImapLeaseStore(null);
+  }
+});
+
+Deno.test("Exmail and configured bursts admit three dials and queue the rest until logout", async () => {
+  for (const [host, size] of [["imap.exmail.qq.com", 27], ["mail.example.net", 7]] as const) {
+    const rec = recordingStore(Infinity); // Let the caller supply the cap.
+    configureImapLeaseStore(rec.store, "mail.example.net");
+    const saved = { ...leaseClock };
+    const waiting = Promise.withResolvers<void>();
+    leaseClock.sleep = () => {
+      waiting.resolve();
+      return new Promise((resolve) => setTimeout(resolve, 1));
+    };
+    let peak = 0;
+    try {
+      await withStub(() => {
+        peak = Math.max(peak, rec.live.size);
+        return Promise.resolve(server().client());
+      }, async () => {
+        await Promise.all(Array.from({ length: size }, async () => {
+          const client = await ImapClient.connect({ ...YAHOO, host });
+          await waiting.promise;
+          await client.logout();
+        }));
+      });
+      assertEquals(peak, 3);
+      assertEquals(rec.events.filter((e) => e === "release").length, size);
+      assertEquals(rec.live.size, 0);
+    } finally {
+      Object.assign(leaseClock, saved);
+      configureImapLeaseStore(null);
+    }
   }
 });

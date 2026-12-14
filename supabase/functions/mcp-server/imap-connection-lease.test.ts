@@ -172,17 +172,22 @@ Deno.test("the mailbox key is a case-insensitive hash that holds no address", as
   const a = await mailboxKey("IMAP.Example.com", "A@Example.com");
   const b = await mailboxKey("imap.example.com", "a@example.com");
   assertEquals(a, b);
+  assertEquals(a, await mailboxKey("imap.example.com.", "a@example.com"));
   assertEquals(a.length, 64);
   assert(!a.includes("example"));
   assert(a !== await mailboxKey("imap.example.com", "b@example.com"));
 });
 
-Deno.test("only hosts with a low per-account cap are queued", () => {
+Deno.test("built-in queues match provider suffixes and the exact Exmail endpoint", () => {
+  assertEquals(connectionCapFor("IMAP.EXMAIL.QQ.COM."), MAX_CONNECTIONS_PER_MAILBOX);
   for (const host of ["imap.mail.yahoo.com", "IMAP.AOL.COM", "imap.mail.att.net.", "imap.mail.us-east-1.awsapps.com"]) {
     assertEquals(connectionCapFor(host), MAX_CONNECTIONS_PER_MAILBOX, host);
   }
   for (
     const host of [
+      "imap.qq.com",
+      "other.imap.exmail.qq.com",
+      "imap.exmail.qq.com.example.org",
       "imap.gmail.com",
       "imap.migadu.com",
       "outlook.office365.com",
@@ -232,7 +237,8 @@ Deno.test("max and deadline options are honoured", async () => {
 
 Deno.test("the connection-limit tool text names the cause and the remedy, and claims nothing about earlier steps", () => {
   const text = connectionLimitToolText();
-  assert(text.includes("refused the connection"));
+  assert(text.includes("connection slot"));
+  assert(text.includes("may have refused the connection"));
   assert(text.includes("try again"));
   assert(!/nothing was (read|changed|sent)/i.test(text));
 });
@@ -259,6 +265,22 @@ Deno.test("busy local IMAP callers poll in order without blocking a different ma
     (await second).release();
   } finally {
     clock.restore();
+    configureImapLeaseStore(null);
+  }
+});
+
+Deno.test("additional queues match exact hostnames and disappear on reconfiguration", () => {
+  const { store } = memoryStore();
+  configureImapLeaseStore(store, " IMAP.EXAMPLE.NET., ,mail.example.org,*.example.com ");
+  try {
+    assertEquals(connectionCapFor("imap.example.net"), MAX_CONNECTIONS_PER_MAILBOX);
+    assertEquals(connectionCapFor("MAIL.EXAMPLE.ORG."), MAX_CONNECTIONS_PER_MAILBOX);
+    assertEquals(connectionCapFor("imap.mail.example.org"), null);
+    assertEquals(connectionCapFor("mail.example.com"), null);
+    assertEquals(connectionCapFor("imap.exmail.qq.com"), MAX_CONNECTIONS_PER_MAILBOX);
+    configureImapLeaseStore(store);
+    assertEquals(connectionCapFor("mail.example.org"), null);
+  } finally {
     configureImapLeaseStore(null);
   }
 });

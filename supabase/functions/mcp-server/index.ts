@@ -1064,6 +1064,7 @@ import { postgrestDraftEventStore, recordDraftEvent, type DraftEvent } from "./d
 import { htmlCarriesSignatureBlock } from "./signature-compose.ts";
 import { textPartMatchingHtml } from "./html-text-merge.ts";
 import { configureRelayRegistry } from "./relay-registry.ts";
+import { GraphReadSeries } from "./graph-mailbox.ts";
 import { configureGraphCooldowns, runGraphBackground } from "./graph-cooldown.ts";
 import { configureImapLeaseStore, connectionLimitToolText, REFUSAL_CAP_SECONDS } from "./imap-connection-lease.ts";
 import { relayConfigured } from "./smtp-relay.ts";
@@ -1294,7 +1295,7 @@ if (!INTROSPECTION_ONLY) {
       });
       if (error) throw new Error(error.message);
     },
-  });
+  }, Deno.env.get("IMAP_QUEUED_HOSTS"));
 }
 
 // ---------------------------------------------------------------------------
@@ -3586,7 +3587,7 @@ interface PlanQuotaResult {
   perMinuteLimit: number;
   /** How many calls the workspace has made in the trailing 60 seconds. */
   usedThisMinute: number;
-  /** Seconds until the oldest call in the window drops out, freeing a slot. */
+  /** Seconds until the workspace burst window has a free slot. */
   retryAfterSeconds: number;
   /**
    * Activation markers off the workspace row this check already reads, so a
@@ -3776,24 +3777,8 @@ async function checkPlanQuota(
     };
   }
 
-  // 4. Ceiling hit — Retry-After = when the oldest call leaves the window.
-  const { data: oldest } = await supabase
-    .from("activity_log")
-    .select("created_at")
-    .eq("workspace_id", workspaceId)
-    .gte("created_at", windowStart)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  const oldestTs = oldest?.created_at
-    ? new Date(oldest.created_at).getTime()
-    : Date.now() - PLAN_RPM_WINDOW_MS;
-
-  const windowExpiresAt = oldestTs + PLAN_RPM_WINDOW_MS;
-  const retryAfterSeconds = Math.max(
-    1,
-    Math.ceil((windowExpiresAt - Date.now()) / 1_000),
+  const retryAfterSeconds = await rollingRetrySeconds(
+    "workspace_id", workspaceId, windowStart, PLAN_RPM_WINDOW_MS, perMinuteLimit,
   );
 
   return {
@@ -4040,7 +4025,7 @@ interface RateLimitResult {
   limit: number;
   /** Current count in the saturated window. 0 when allowed. */
   used: number;
-  /** Seconds until the oldest entry in the window drops out, freeing a slot. */
+  /** Seconds until all blocking windows have room, assuming no more attempts. */
   retryAfterSeconds: number;
   /**
    * On an allowed call, the window with the least room left, for the
@@ -4062,6 +4047,31 @@ function rateLimitWindowStarts(nowMs = Date.now()): string[] {
 interface PreloadedRateLimitCounts {
   windowStarts: string[];
   counts: WindowCountResult[];
+}
+
+/**
+ * A slot opens when the limit-th newest counted row expires. The pending
+ * denial itself occupies one burst slot, but never an hourly or daily slot.
+ * A descending offset returns one timestamp even above PostgREST's row cap.
+ */
+async function rollingRetrySeconds(
+  column: "workspace_id" | "api_key_id",
+  id: string,
+  start: string,
+  intervalMs: number,
+  limit: number,
+): Promise<number> {
+  const burst = intervalMs === PLAN_RPM_WINDOW_MS;
+  const offset = limit - 1 - (burst ? 1 : 0);
+  if (offset < 0) return Math.ceil(intervalMs / 1000);
+  const query = supabase.from("activity_log").select("created_at")
+    .eq(column, id).gte("created_at", start);
+  if (!burst) query.neq("status", "rate_limited");
+  const { data, error } = await query.order("created_at", { ascending: false })
+    .range(offset, offset).maybeSingle();
+  if (error || !data) return Math.min(60, Math.ceil(intervalMs / 1000));
+  // The lower bound is inclusive. Round past even an exact second boundary.
+  return Math.max(1, Math.floor((Date.parse(data.created_at) + intervalMs - Date.now()) / 1000) + 1);
 }
 
 /**
@@ -4096,16 +4106,19 @@ async function checkRateLimit(
 ): Promise<RateLimitResult> {
   const windowStarts = preloaded?.windowStarts ?? rateLimitWindowStarts();
   const windowCounts: WindowCountResult[] = preloaded?.counts ??
-    await Promise.all(windowStarts.map((windowStart) =>
-      supabase
-        .from("activity_log")
-        .select("*", { count: "exact", head: true })
-        .eq("api_key_id", apiKeyId)
-        .gte("created_at", windowStart)
-    ));
+    await Promise.all(windowStarts.map((windowStart, index) => {
+      const query = supabase.from("activity_log").select("*", { count: "exact", head: true })
+        .eq("api_key_id", apiKeyId).gte("created_at", windowStart);
+      if (RATE_LIMIT_WINDOWS[index].intervalMs > PLAN_RPM_WINDOW_MS) {
+        query.neq("status", "rate_limited");
+      }
+      return query;
+    }));
   const windows = perKeyWindows(await perMinuteCeiling);
   let tightest: RateLimitHeadroom | undefined;
 
+  const waits: Promise<number>[] = [];
+  let denial: RateLimitResult | undefined;
   for (const [index, window] of windows.entries()) {
     const windowStart = windowStarts[index];
     const { count, error } = windowCounts[index];
@@ -4123,40 +4136,21 @@ async function checkRateLimit(
     const used = count ?? 0;
 
     if (used >= window.limit) {
-      // Find the oldest log entry in the window so we can compute an exact
-      // Retry-After: the window will have a free slot when that entry falls out.
-      const { data: oldest } = await supabase
-        .from("activity_log")
-        .select("created_at")
-        .eq("api_key_id", apiKeyId)
-        .gte("created_at", windowStart)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      const oldestTs = oldest?.created_at
-        ? new Date(oldest.created_at).getTime()
-        : Date.now() - window.intervalMs;
-
-      const windowExpiresAt = oldestTs + window.intervalMs;
-      const retryAfterSeconds = Math.max(
-        1,
-        Math.ceil((windowExpiresAt - Date.now()) / 1_000),
-      );
-
-      return {
-        allowed: false,
-        windowLabel: window.label,
-        limit: window.limit,
-        used,
-        retryAfterSeconds,
-      };
+      // Keep the first denial's label for compatibility, but wait until
+      // every blocking window has room.
+      denial ??= { allowed: false, windowLabel: window.label, limit: window.limit, used, retryAfterSeconds: 0 };
+      waits.push(rollingRetrySeconds("api_key_id", apiKeyId, windowStart, window.intervalMs, window.limit));
+      continue;
     }
 
     const room = headroom(window.limit, used, window.intervalMs);
     if (tightest === undefined || room.remaining < tightest.remaining) tightest = room;
   }
 
+  if (denial) {
+    denial.retryAfterSeconds = Math.max(...await Promise.all(waits));
+    return denial;
+  }
   return {
     allowed: true,
     windowLabel: "none",
@@ -13481,6 +13475,7 @@ async function withCompanySignature<T extends InboxRow>(inbox: T, userId: string
 async function resolveInbox(
   inboxId: string,
   apiKey: ApiKeyRow,
+  onUnavailable?: (inbox: InboxRow) => void,
 ): Promise<InboxRow | null> {
   const UUID_RE =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13521,6 +13516,7 @@ async function resolveInbox(
   if (error || !data) return null;
 
   const inbox = data as unknown as InboxRow;
+  if (inbox.status === "error") onUnavailable?.(inbox);
   if (inbox.status !== "active") return null;
 
   firstParty?.rememberInboxRow?.(inbox);
@@ -13650,6 +13646,22 @@ async function resolveInboxArgInner(
     ? (args["inbox"] as string).trim()
     : "";
 
+  // A single explicit selector can name an accessible mailbox whose login
+  // has expired. Keep the error row out of every successful resolution. Two
+  // selectors still require two active matches before we say anything.
+  let unavailable: InboxRow | undefined;
+  const rememberUnavailable = (row: InboxRow) => {
+    if (rawInboxId && rawInbox) return;
+    if (row.workspace_id !== apiKey.workspace_id) return;
+    if ("deleted_at" in row && row.deleted_at != null) return;
+    if ("parked_at" in row && row.parked_at != null) return;
+    if (apiKey.inbox_ids !== null && !apiKey.inbox_ids.includes(row.id)) return;
+    unavailable = row;
+  };
+  const missing = (): InboxResolution => unavailable
+    ? { ok: false, reason: "needs_reconnect", inboxes: [unavailable] }
+    : { ok: false, reason: "not_found" };
+
   // Resolve an active, accessible inbox by its email address (case-insensitive,
   // unique within a workspace), honouring the key's inbox_ids allowlist.
   const resolveByEmail = async (
@@ -13675,8 +13687,9 @@ async function resolveInboxArgInner(
       .eq("workspace_id", apiKey.workspace_id)
       .is("deleted_at", null)
       .is("parked_at", null)
-      .eq("status", "active")
-      .ilike("email_address", pattern);
+      .in("status", ["active", "error"])
+      .ilike("email_address", pattern)
+      .order("status", { ascending: true });
 
     if (apiKey.inbox_ids !== null && apiKey.inbox_ids.length > 0) {
       query = query.in("id", apiKey.inbox_ids);
@@ -13692,12 +13705,14 @@ async function resolveInboxArgInner(
     if (inbox.email_address.toLowerCase() !== email.toLowerCase()) {
       return { ok: false, reason: "not_found" };
     }
+    if (inbox.status === "error") rememberUnavailable(inbox);
+    if (inbox.status !== "active") return { ok: false, reason: "not_found" };
     return { ok: true, inbox };
   };
 
   // One selector resolves to one inbox row, whichever form it took.
   const resolveOne = async (raw: string): Promise<InboxRow | null> => {
-    if (UUID_RE.test(raw)) return await resolveInbox(raw, apiKey);
+    if (UUID_RE.test(raw)) return await resolveInbox(raw, apiKey, rememberUnavailable);
     if (raw.includes("@")) {
       const byEmail = await resolveByEmail(raw);
       return byEmail.ok ? byEmail.inbox : null;
@@ -13716,7 +13731,7 @@ async function resolveInboxArgInner(
       fromInboxId,
       fromInbox,
     );
-    if (outcome.kind === "not_found") return { ok: false, reason: "not_found" };
+    if (outcome.kind === "not_found") return missing();
     if (outcome.kind === "conflict") {
       // A stale inbox_id paired with the address the user just named used to
       // resolve silently to the stale one. Refuse instead of guessing.
@@ -13734,7 +13749,8 @@ async function resolveInboxArgInner(
   }
 
   if (rawInbox) {
-    return await resolveByEmail(rawInbox);
+    const resolved = await resolveByEmail(rawInbox);
+    return resolved.ok ? resolved : missing();
   }
 
   // Neither provided — auto-resolve only when exactly one inbox is accessible.
@@ -13835,8 +13851,8 @@ function inboxResolutionError(
       break;
     }
     case "needs_reconnect": {
-      // Every inbox the key can reach is in 'error'. "No mailbox is connected"
-      // would be false and would send the user to connect one they have.
+      // The selected inbox, or all accessible inboxes during auto-resolution,
+      // need attention. Direct the caller to the existing connection.
       const choice = allInboxesBrokenChoice(failure.inboxes ?? [], reconnectUrl, OUTLOOK_NO_MAILBOX_MESSAGE);
       text = choice.text;
       structuredContent = choice.structuredContent;
@@ -19308,6 +19324,9 @@ async function executeReadEmails(
   // "here are 31 of your 50" with no mention of the other 19 is how a model
   // ends up believing it has read mail it has not seen.
   let unread: string[] = [];
+  const series = inbox.provider === "outlook" && !includeAttachments && messageIds.length > 1
+    ? new GraphReadSeries()
+    : null;
 
   try {
     for (let i = 0; i < messageIds.length; i++) {
@@ -19327,7 +19346,7 @@ async function executeReadEmails(
 
       let readResult: ReadEmailResult;
       try {
-        readResult = await readOneMessage(inbox, messageId, {
+        const read = () => readOneMessage(inbox, messageId, {
           include_html: includeHtml,
           include_attachments: includeAttachments,
           mark_as_read: markAsRead,
@@ -19345,6 +19364,7 @@ async function executeReadEmails(
           imap_session: session ?? undefined,
           batches,
         });
+        readResult = await (series ? series.run(read) : read());
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
 
@@ -19399,6 +19419,7 @@ async function executeReadEmails(
       messages.push(readResult);
     }
   } finally {
+    series?.close();
     if (session) await session.release();
   }
 
@@ -44965,6 +44986,10 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     ? { allowed: true as const }
     : await rateLimitPending;
   if (!rateLimitResult.allowed) {
+    const workspace = await quotaPending?.catch(() => null);
+    if (workspace && !workspace.allowed) {
+      rateLimitResult.retryAfterSeconds = Math.max(rateLimitResult.retryAfterSeconds, workspace.retryAfterSeconds);
+    }
     console.warn("[mcp-server] rate_limit_exceeded", {
       key_id: apiKey.id,
       window: rateLimitResult.windowLabel,

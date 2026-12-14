@@ -141,7 +141,8 @@ export async function fetchWithGraphRetry(
       await waitGraphCooldown(mailbox, sleepImpl);
     }
     const resp = mailbox
-      ? await graphQueue.run(mailbox, batch, () => fetch(url, init))
+      ? await graphQueue.run(mailbox, batch, () => fetch(url, init),
+        (response) => (init.method ?? "GET") === "GET" && response.ok)
       : await fetch(url, init);
     const t = currentByteTicket();
     if (t) {
