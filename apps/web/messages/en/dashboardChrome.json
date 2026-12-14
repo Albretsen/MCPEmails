@@ -17,7 +17,7 @@
     "inboxExistsOtherProvider": "That address is already connected with a different method (for example IMAP, Gmail or Outlook), so we left that inbox untouched. If you want to switch how it is connected, remove that inbox first and then connect it again.",
     "inboxOwnedByOther": "Someone else in this workspace has already connected that address as a private mailbox, so nothing changed.",
     "privateInboxLimitReached": "You already keep the most private mailboxes allowed per person. Make one of them company-wide, then connect this one.",
-    "outlookSharedAccess": "Check the mailbox address, Microsoft consent and Full Access permission, then try again.",
+    "outlookSharedAccess": "Check the mailbox address, Microsoft consent and Full Access permission, then try again. If the mailbox or permission is new, wait until you can open the mailbox in Outlook on the web.",
     "outlookNoMailbox": "This Microsoft account has no Outlook mailbox (Exchange Online), so there is nothing to connect. This is common for admin accounts without an Exchange licence, or when the organisation's mail is hosted elsewhere. If your mail lives on another server, connect the address with IMAP instead. Signed in with the wrong Microsoft account? Connect Outlook again and choose the right one.",
     "zohoImapDisabled": "Zoho signed you in, but IMAP access is off for this account, so no inbox was added. Turn on IMAP in Zoho Mail under Settings, Mail Accounts, IMAP Access, then try again. Zoho Mail Free does not include IMAP.",
     "fastmailImapRefused": "Fastmail signed you in, but the sign-in could not open your mailbox, so no inbox was added. Connect with an app password instead, or try again later.",

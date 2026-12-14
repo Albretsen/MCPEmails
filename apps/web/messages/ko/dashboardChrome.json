@@ -17,7 +17,7 @@
     "inboxExistsOtherProvider": "이 주소는 이미 다른 방식(예: IMAP, Gmail, Outlook)으로 연결되어 있어 기존 메일함을 그대로 두었습니다. 연결 방식을 바꾸려면 먼저 그 메일함을 제거한 뒤 다시 연결하세요.",
     "inboxOwnedByOther": "이 워크스페이스의 다른 멤버가 이 주소를 이미 비공개 메일함으로 연결했습니다. 변경된 내용은 없습니다.",
     "privateInboxLimitReached": "1인당 허용되는 비공개 메일함 수를 이미 모두 사용하고 있습니다. 그중 하나를 회사 공용으로 바꾼 뒤 이 메일함을 연결하세요.",
-    "outlookSharedAccess": "주소, Microsoft 동의 및 사서함 전체 액세스 권한을 확인하고 다시 시도하세요.",
+    "outlookSharedAccess": "주소, Microsoft 동의 및 사서함 전체 액세스 권한을 확인하고 다시 시도하세요. 사서함을 방금 만들었거나 권한을 방금 받았다면 웹용 Outlook에서 사서함을 열 수 있을 때까지 기다리세요.",
     "outlookNoMailbox": "이 Microsoft 계정에는 Outlook 메일함(Exchange Online)이 없어 연결할 대상이 없습니다. Exchange 라이선스가 없는 관리자 계정이거나 조직의 메일이 다른 곳에서 호스팅될 때 흔히 생기는 일입니다. 메일이 다른 서버에 있다면 IMAP으로 주소를 연결하세요. 다른 Microsoft 계정으로 로그인했다면 Outlook을 다시 연결하면서 올바른 계정을 선택하세요.",
     "zohoImapDisabled": "Zoho 로그인은 완료되었지만 이 계정의 IMAP 접근이 꺼져 있어 메일함을 추가하지 않았습니다. Zoho Mail의 설정, 메일 계정, IMAP 접근에서 IMAP을 켠 뒤 다시 시도하세요. Zoho Mail Free에는 IMAP이 포함되어 있지 않습니다.",
     "fastmailImapRefused": "Fastmail 로그인은 완료되었지만 이 로그인으로 메일함을 열 수 없어 메일함을 추가하지 않았습니다. 대신 앱 비밀번호로 연결하거나 나중에 다시 시도하세요.",

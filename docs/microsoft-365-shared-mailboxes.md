@@ -13,6 +13,12 @@ delegate's identity. Microsoft chooses the effective permission. Full Access
 alone does not authorize sending. A successful connection checks Inbox access
 and cannot prove permission to send.
 
+If the mailbox or grant is new, try **Open another mailbox** in Outlook on
+the web with the same account. Wait for the shared Inbox to open there, then
+retry the connection. Exchange can show the member in the admin center before
+the mailbox folders are available. A failed check leaves the primary inbox
+unchanged. See [Microsoft’s troubleshooting guidance](https://learn.microsoft.com/en-us/microsoft-365/admin/email/about-shared-mailboxes#troubleshoot-shared-mailbox-problems).
+
 If consent is restricted, select the shared mailbox option before getting the
 admin link. The link requests delegated Mail.ReadWrite.Shared and
 Mail.Send.Shared with offline access. Administrators managing a custom Entra
