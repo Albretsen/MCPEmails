@@ -7,11 +7,14 @@ import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { canOperateWorkspace, fetchWorkspaceRole } from '@/lib/workspace/roles';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
+import { davCalendars, graphCalendars } from './discovery.mjs';
+import { usableKeys } from './permissions.mjs';
 
 export const path = '/dashboard/calendars';
 export const callback = process.env.NEXT_PUBLIC_APP_URL + '/auth/outlook/callback';
 export const cookie = '__Host-calendar';
 export const scope = write => 'offline_access Calendars.' + (write ? 'ReadWrite' : 'Read');
+export const configurePath = id => path + '?configure=' + encodeURIComponent(id);
 
 export async function context() {
   if (process.env.NEXT_PUBLIC_APP_URL !== 'https://staging.mcpemails.com') return null;
@@ -22,42 +25,89 @@ export async function context() {
   if (!workspace) return null;
   const db = createServiceRoleClient();
   const role = await fetchWorkspaceRole(db, workspace, user.id);
+  if (!role) return null;
   const owner = { workspace_id: workspace, user_id: user.id };
-  const { data, error } = await db.from('api_keys').select('id,name,key_prefix,scopes,expires_at')
-    .eq('workspace_id', workspace).eq('created_by',user.id).is('deleted_at', null);
-  if(error) throw new Error('Calendar keys unavailable');
-  const keys = data.filter(k => k.scopes.includes('read:email') && (!k.expires_at || Date.parse(k.expires_at)>Date.now()))
-    .map(k => ({ id:k.id, label:k.name+' · '+k.key_prefix, write:canOperateWorkspace(role)&&k.scopes.includes('send:email') }));
-  return { owner, keys, db };
+  const { data, error } = await db.from('api_keys').select('id,name,key_prefix,expires_at')
+    .eq('workspace_id', workspace).eq('created_by', user.id).is('deleted_at', null);
+  if (error) throw new Error('Calendar keys unavailable');
+  const operator = canOperateWorkspace(role);
+  return { owner, keys: usableKeys(data, operator), operator, db };
 }
 
-export async function connect(ctx, key, write, provider, account, credentials) {
-  if (!ctx.keys.some(k => k.id === key && (!write || k.write))) return false;
-  const { error } = await ctx.db.from('calendar_connections').insert({
-    ...ctx.owner, api_key_id:key, provider, account, can_write:write,
-    secret:encryptToken(JSON.stringify(credentials))
+export async function connect(ctx, key, write, provider, account, credentials, upgradeId = null) {
+  if (!ctx.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
+  const secret = encryptToken(JSON.stringify(credentials));
+  const source = ctx.db.from('calendar_connections');
+  // Upgrades must stay with the account and key that requested them. A different
+  // account selected during provider sign-in must not inherit any prior grants.
+  const query = upgradeId
+    ? source.update({ secret, can_write: write }).match(ctx.owner).eq('id', upgradeId)
+      .eq('api_key_id', key).eq('provider', provider).eq('account', account).eq('can_write', false)
+    : source.insert({ ...ctx.owner, api_key_id: key, provider, account, can_write: write, secret });
+  const { data } = await query.select('id').single();
+  return data?.id;
+}
+
+async function microsoftTokens(write, params) {
+  const response = await fetch(outlookTokenEndpoint(), {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+    body: new URLSearchParams({
+      client_id: process.env.OUTLOOK_CLIENT_ID, client_secret: process.env.OUTLOOK_CLIENT_SECRET,
+      scope: scope(write), ...params,
+    }),
   });
-  return !error;
+  if (!response.ok) throw new Error('Microsoft authorization failed');
+  const token = await response.json();
+  if (!token.access_token || !token.scope?.split(' ').includes(scope(write).split(' ')[1])) {
+    throw new Error('Microsoft calendar permission missing');
+  }
+  return token;
+}
+
+// Only entered for the account the owner chose to configure. Never expose
+// credential columns or tokens to the client or use an MCP key to enumerate
+// calendars before the owner has selected one.
+export async function discover(ctx, connection) {
+  if (!ctx.operator || !ctx.keys.some(k => k.id === connection.api_key_id)) return null;
+  try {
+    const { data } = await ctx.db.from('calendar_connections').select('secret')
+      .match(ctx.owner).eq('id', connection.id).eq('grant_revision', connection.grant_revision).single();
+    const credentials = JSON.parse(decryptToken(data.secret));
+    if (connection.provider === 'caldav') return await davCalendars(credentials);
+    if (connection.provider !== 'graph') return null;
+    const token = await microsoftTokens(connection.can_write, {
+      grant_type: 'refresh_token', refresh_token: credentials.refresh,
+    });
+    if (token.refresh_token) {
+      const { error } = await ctx.db.from('calendar_connections')
+        .update({ secret: encryptToken(JSON.stringify({refresh: token.refresh_token})) })
+        .match(ctx.owner).eq('id', connection.id).eq('secret', data.secret);
+      if (error) return null;
+    }
+    return await graphCalendars(token.access_token);
+  } catch {
+    return null;
+  }
 }
 
 export async function calendarCallback(request) {
-  const finish = ok => NextResponse.redirect(new URL(path + (ok?'?status=connected':'?status=error'),callback));
+  const finish = id => NextResponse.redirect(new URL(id ? configurePath(id) + '&status=connected' : path + '?status=error', callback));
   try {
     const jar = await cookies();
     const pending = JSON.parse(decryptToken(jar.get(cookie)?.value ?? ''));
     jar.delete(cookie);
     const params = new URL(request.url).searchParams;
     const ctx = await context();
-    if (!ctx || pending.state !== params.get('state') || !params.get('code') ||
+    if (!ctx?.operator || pending.state !== params.get('state') || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false);
-    const response = await fetch(outlookTokenEndpoint(), { method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
-      body:new URLSearchParams({client_id:process.env.OUTLOOK_CLIENT_ID,client_secret:process.env.OUTLOOK_CLIENT_SECRET,
-        code:params.get('code'),redirect_uri:callback,code_verifier:pending.verifier,grant_type:'authorization_code',scope:scope(pending.write)}) });
-    if (!response.ok) return finish(false);
-    const token = await response.json();
-    if(!token.refresh_token || !token.scope?.split(' ').includes(scope(pending.write).split(' ')[1])) return finish(false);
-    const profile = await fetch('https://graph.microsoft.com/v1.0/me/calendar?$select=owner',{headers:{Authorization:'Bearer '+token.access_token},redirect:'error',signal:AbortSignal.timeout(5000)});
+    const token = await microsoftTokens(pending.write, {
+      code: params.get('code'), redirect_uri: callback, code_verifier: pending.verifier, grant_type: 'authorization_code',
+    });
+    if (!token.refresh_token) return finish(false);
+    const profile = await fetch('https://graph.microsoft.com/v1.0/me/calendar?$select=owner', {
+      headers: { Authorization: 'Bearer ' + token.access_token }, redirect: 'error', signal: AbortSignal.timeout(5000),
+    });
     const account = profile.ok && (await profile.json()).owner?.address;
-    return finish(account && await connect(ctx,pending.key,pending.write,'graph',account,{refresh:token.refresh_token}));
+    return finish(account && await connect(ctx, pending.key, pending.write, 'graph', account, { refresh: token.refresh_token }, pending.upgradeId));
   } catch { return finish(false); }
 }

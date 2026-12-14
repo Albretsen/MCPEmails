@@ -296,6 +296,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.12.0",
     "@vercel/speed-insights": "^2.0.0",
+    "@xmldom/xmldom": "0.9.12",
     "dompurify": "^3.5.1",
     "fflate": "^0.8.4",
     "next": "^16.4.5",

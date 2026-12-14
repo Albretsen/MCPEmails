@@ -9,3 +9,10 @@
 .calendar-settings dl div {display:grid; grid-template-columns:minmax(90px,30%) 1fr; gap:10px; padding:8px 0; border-top:1px solid var(--border-default,#8884)}
 .calendar-settings dt {font-size:14px; color:var(--text-secondary)}
 .calendar-settings dd {margin:0;white-space:pre-wrap}
+.calendar-settings .calendar-actions {display:flex; flex-wrap:wrap; align-items:center; gap:12px}
+.calendar-settings .calendar-grant {padding:12px 0; border-top:1px solid var(--border-default,#8884); align-items:center}
+.calendar-settings button[value=permissions] {background:var(--text-primary,#20252d);color:var(--bg-surface,white)}
+.calendar-settings form p {margin:0; color:var(--text-secondary); font-size:15px}
+@media (min-width:620px) {
+  .calendar-settings .calendar-grant {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+}

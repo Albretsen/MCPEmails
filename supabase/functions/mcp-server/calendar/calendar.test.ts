@@ -26,16 +26,24 @@ const input: Input = {
 Deno.test("calendar schemas separate reads from reviewed writes", () => {
   assertEquals(
     calendarTools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name),
-    ["calendar_list", "calendar_events", "calendar_availability"],
+    [
+      "calendar_list",
+      "calendar_events",
+      "calendar_availability",
+      "calendar_from_email",
+    ],
   );
-  for (const t of calendarTools.slice(3)) {
+  for (const t of calendarTools.slice(4)) {
     assert(t.annotations.destructiveHint);
-    assertEquals(t.requiredScope, "send:email");
+    assertEquals(t.requiredScope, "write:calendar");
   }
   assertThrows(() => validate("confirm", { ...input, review_id: "x" }));
 });
 Deno.test("calendar input rejects ambiguous windows, unknown zones and malformed guests", () => {
   validate("create", input);
+  for (const conference of ["none", "auto", "teams", "google_meet"] as const) {
+    validate("create", { ...input, conference });
+  }
   for (
     const patch of [
       { end: input.start },

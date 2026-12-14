@@ -5702,6 +5702,7 @@ interface ToolDefinition {
     // mailbox with nobody watching", which is a materially larger grant than
     // any single interactive action, and a user handing out a key should be
     // able to withhold it on its own.
+    | "availability:calendar" | "read:calendar" | "write:calendar"
     | "manage:automations";
   /**
    * Optional alternative scopes that ALSO authorize this tool. A key is
@@ -38207,7 +38208,18 @@ async function runExecutor(
     }
   }
   if (APP_URL === "https://staging.mcpemails.com" && calendarTools.some(t => t.name === dispatchName)) {
-    return await calendarCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL);
+    return await calendarCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL, async (op, args) => {
+      if (!apiKeyIn.scopes.includes("read:email")) return { result: { isError: true } };
+      if (op === "email_attachment") return await executeReadAttachment(args, apiKeyIn, { maxBytes: 262144 });
+      if (op === "email_thread") return await executeEmailThread(args, apiKeyIn);
+      if (op === "email_original") {
+        const resolved = await resolveInboxArg(args, apiKeyIn);
+        if (!resolved.ok) return { result: { isError: true } };
+        const original = await readOriginalMessage(resolved.inbox, String(args.message_id), 512 * 1024);
+        return { result: { structuredContent: { raw: original.bytes } } };
+      }
+      return await executeReadEmail(args, apiKeyIn);
+    });
   }
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
@@ -38941,7 +38953,10 @@ async function handleToolsCall(
   // Run before any I/O or credential loading so unauthorised calls are rejected
   // with minimal resource consumption. All scope violations are logged. For a
   // consolidated tool the scope checked is the resolved action's scope.
-  const scopeAuthorized = apiKey.scopes.includes(effectiveScope) ||
+  // A calendar permission lives on the per-key grant for a specific calendar.
+  // calendarCall enforces that grant (and read:email for email-derived proposals).
+  const calendarGrant = calendarTools.some(t => t.name === toolName && t.requiredScope === effectiveScope);
+  const scopeAuthorized = calendarGrant || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false);
   // An automation create/update also needs the scope of the RULE action it
   // carries (a move rule runs as this key, so the key must be able to move).

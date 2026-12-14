@@ -35,6 +35,9 @@ export async function refreshGraph(
 type GraphEvent = {
   id: string;
   subject: string;
+  iCalUId?: string;
+  isOnlineMeeting?: boolean;
+  onlineMeeting?: { joinUrl?: string } | null;
   start: { dateTime: string };
   end: { dateTime: string };
   isCancelled: boolean;
@@ -55,7 +58,11 @@ function entry(e: GraphEvent): Entry {
   const utc = (time: string) =>
     new Date(time.replace(/Z?$/, "Z")).toISOString();
   return {
+    // CalendarView returns a separate id for each occurrence or exception.
+    // Keep that id for writes. seriesMasterId is metadata only.
     event_id: e.id,
+    uid: e.iCalUId,
+    join_url: e.onlineMeeting?.joinUrl,
     title: e.subject,
     start: utc(e.start.dateTime),
     end: utc(e.end.dateTime),
@@ -111,6 +118,9 @@ export function graphBody(a: Input) {
     : undefined;
   return {
     subject: a.title,
+    ...(a.conference === "teams"
+      ? { isOnlineMeeting: true, onlineMeetingProvider: "teamsForBusiness" }
+      : {}),
     start: a.start && local(a.start),
     end: a.end && local(a.end),
     location: a.location === undefined
@@ -180,9 +190,24 @@ export function graph(token: string): Provider {
     root(id) + "events/" + segment(event);
   return {
     async list() {
-      return (await pages<{ id: string; name: string; canEdit: boolean }>(
-        "calendars?$top=100",
-      )).map((x) => ({ id: x.id, name: x.name, writable: x.canEdit }));
+      return (await pages<
+        {
+          id: string;
+          name: string;
+          canEdit: boolean;
+          allowedOnlineMeetingProviders?: string[];
+        }
+      >(
+        "calendars?$top=100&$select=id,name,canEdit,allowedOnlineMeetingProviders",
+      )).map((x) => ({
+        id: x.id,
+        name: x.name,
+        writable: x.canEdit,
+        conference:
+          x.allowedOnlineMeetingProviders?.includes("teamsForBusiness")
+            ? "teams" as const
+            : undefined,
+      }));
     },
     async events(id, a) {
       return (await pages<GraphEvent>(
@@ -194,18 +219,39 @@ export function graph(token: string): Provider {
           }),
       )).map(entry);
     },
-    async get(id, event) {
+    async get(id, event, occurrence) {
+      requireValid(
+        !occurrence,
+        "Use the Microsoft occurrence event_id from calendar_events.",
+      );
       return entry(await call(item(id, event)));
     },
     async write(id, action, a, prior) {
       if (action === "create") {
+        const created: GraphEvent = await call(root(id) + "events", "POST", {
+          ...graphBody(a),
+          transactionId: crypto.randomUUID(),
+        });
         return {
-          event_id: (await call(root(id) + "events", "POST", {
-            ...graphBody(a),
-            transactionId: crypto.randomUUID(),
-          })).id,
+          event_id: created.id,
+          join_url: created.onlineMeeting?.joinUrl,
+          ...(a.conference === "teams" && !created.onlineMeeting?.joinUrl
+            ? {
+              warning:
+                "Microsoft created the event without returning a join link. Check the event before retrying.",
+            }
+            : {}),
         };
       }
+      requireValid(
+        !a.occurrence_id,
+        "Use the Microsoft occurrence event_id from calendar_events.",
+      );
+      // Replacing a Teams event's body removes its provider-managed meeting block.
+      requireValid(
+        !(a.description !== undefined && prior?.join_url),
+        "Edit the online meeting description in Outlook to preserve the joining instructions.",
+      );
       const path = item(id, a.event_id!);
       if (action === "rsvp") {
         await call(

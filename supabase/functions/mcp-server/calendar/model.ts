@@ -1,3 +1,4 @@
+import { emailMeetingDescription, emailMeetingSchema } from "./email-schema.ts";
 import { Temporal } from "npm:@js-temporal/polyfill@0.5.1";
 
 export class CalendarError extends Error {}
@@ -6,6 +7,13 @@ export function requireValid(ok: unknown, message: string): asserts ok {
 }
 export type Input = {
   calendar_id: string;
+  calendar_ids?: string[];
+  inbox_id?: string;
+  message_id?: string;
+  attachment_index?: number;
+  thread?: boolean;
+  occurrence_id?: string;
+  conference?: "auto" | "teams" | "google_meet" | "none";
   event_id?: string;
   start?: string;
   end?: string;
@@ -21,6 +29,9 @@ export type Input = {
   review_id?: string;
 };
 export type Entry = {
+  occurrence_id?: string;
+  uid?: string;
+  join_url?: string;
   event_id: string;
   title: string;
   start: string;
@@ -37,9 +48,16 @@ export type Entry = {
   all_day?: boolean;
 };
 export type Provider = {
-  list(): Promise<{ id: string; name: string; writable?: boolean }[]>;
+  list(): Promise<
+    {
+      id: string;
+      name: string;
+      writable?: boolean;
+      conference?: "teams" | "google_meet";
+    }[]
+  >;
   events(calendar: string, args: Input): Promise<Entry[]>;
-  get(calendar: string, id: string): Promise<Entry>;
+  get(calendar: string, id: string, occurrence_id?: string): Promise<Entry>;
   write(
     calendar: string,
     action: string,
@@ -53,10 +71,15 @@ const calendar_id = {
   ...id,
   description: "Use the exact id from calendar_list.",
 };
+const occurrence_id = {
+  ...id,
+  description:
+    "Copy from calendar_events for one CalDAV occurrence. Omitting targets the series.",
+};
 const event_id = {
   ...id,
   description:
-    "From calendar_events. CalDAV recurring IDs target the entire series.",
+    "From calendar_events. Use occurrence_id for individual CalDAV instances.",
 };
 const range = {
   start: {
@@ -84,6 +107,12 @@ const fields = {
   },
 };
 const create = {
+  conference: {
+    ...string,
+    enum: ["auto", "teams", "google_meet", "none"],
+    description:
+      "Defaults to auto with guests. If supported, include a meeting link. Use none to opt out.",
+  },
   ...fields,
   ...range,
   frequency: { ...string, enum: ["daily", "weekly", "monthly", "yearly"] },
@@ -101,7 +130,13 @@ function tool(
   return {
     name: "calendar_" + action,
     title,
-    requiredScope: write ? "send:email" as const : "read:email" as const,
+    requiredScope: write
+      ? "write:calendar" as const
+      : action === "availability" || action === "list"
+      ? "availability:calendar" as const
+      : "read:calendar" as const,
+    // Dashboard grants are separate from the email OAuth scopes.
+    securityScopes: action === "from_email" ? ["read:email"] : [],
     description: description +
       (write && action !== "confirm"
         ? " Proposes only. Show the review URL and wait for dashboard approval before calendar_confirm. Changes may notify participants."
@@ -136,9 +171,25 @@ export const calendarTools = [
   ),
   tool(
     "availability",
-    "Check free and busy time in one calendar for up to 31 days.",
-    { calendar_id, ...range },
-    ["calendar_id", "start", "end"],
+    "Check up to 31 days of combined free and busy time. Supply either calendar_id or calendar_ids from calendar_list. No event details are returned.",
+    {
+      calendar_id,
+      calendar_ids: {
+        type: "array",
+        items: id,
+        minItems: 1,
+        maxItems: 12,
+        uniqueItems: true,
+      },
+      ...range,
+    },
+    ["start", "end"],
+  ),
+  tool(
+    "from_email",
+    emailMeetingDescription,
+    emailMeetingSchema,
+    ["calendar_id", "inbox_id", "message_id"],
   ),
   tool(
     "create",
@@ -150,11 +201,16 @@ export const calendarTools = [
   tool(
     "update",
     "Edit meeting details or replace attendees.",
-    { calendar_id, event_id, ...fields },
+    { calendar_id, event_id, occurrence_id, ...fields },
     ["calendar_id", "event_id"],
     true,
   ),
-  tool("reschedule", "Move a meeting.", { calendar_id, event_id, ...range }, [
+  tool("reschedule", "Move a meeting.", {
+    calendar_id,
+    event_id,
+    occurrence_id,
+    ...range,
+  }, [
     "calendar_id",
     "event_id",
     "start",
@@ -163,7 +219,7 @@ export const calendarTools = [
   tool(
     "cancel",
     "Cancel an organized meeting or remove a personal event.",
-    { calendar_id, event_id },
+    { calendar_id, event_id, occurrence_id },
     ["calendar_id", "event_id"],
     true,
   ),
@@ -173,6 +229,7 @@ export const calendarTools = [
     {
       calendar_id,
       event_id,
+      occurrence_id,
       response: { ...string, enum: ["accept", "tentative", "decline"] },
     },
     ["calendar_id", "event_id", "response"],
@@ -206,6 +263,19 @@ export function validate(action: string, a: Input) {
       ),
     "Check required fields and remove unsupported arguments.",
   );
+  if (action === "availability") availabilityIds(a);
+  if (a.occurrence_id !== undefined) {
+    requireValid(
+      typeof a.occurrence_id === "string" && a.occurrence_id.length > 0,
+      "Invalid occurrence id.",
+    );
+  }
+  if (a.conference !== undefined) {
+    requireValid(
+      create.conference.enum.includes(a.conference),
+      "Unknown meeting provider.",
+    );
+  }
   if (a.start !== undefined) {
     const s = zoned(a.start, a.time_zone), e = zoned(a.end!, a.time_zone);
     requireValid(
@@ -249,8 +319,22 @@ export function validate(action: string, a: Input) {
     );
   }
 }
+export function availabilityIds(a: Input): string[] {
+  const ids = a.calendar_ids ?? [a.calendar_id];
+  requireValid(
+    !(a.calendar_id !== undefined && a.calendar_ids !== undefined) &&
+      Array.isArray(ids) && ids.length > 0 && ids.length <= 12 &&
+      new Set(ids).size === ids.length &&
+      ids.every((id) =>
+        typeof id === "string" && id.length > 0 && id.length <= 2048
+      ),
+    "Choose one calendar_id or up to 12 distinct calendar_ids.",
+  );
+  return ids;
+}
 export function availability(events: Entry[], a: Input) {
-  let cursor = Date.parse(a.start!), end = Date.parse(a.end!);
+  let cursor = zoned(a.start!).epochMilliseconds,
+    end = zoned(a.end!).epochMilliseconds;
   const slot = (x: number, y: number) => ({
     start: new Date(x).toISOString(),
     end: new Date(y).toISOString(),
@@ -266,7 +350,7 @@ export function availability(events: Entry[], a: Input) {
       Number.isFinite(s) && Number.isFinite(e),
       "Incomplete provider times.",
     );
-    if (e <= cursor || s >= end) continue;
+    if (e <= cursor || s >= end || s === e) continue;
     if (s > cursor) free.push(slot(cursor, s));
     if (s <= cursor && busy.length) {
       busy[busy.length - 1].end = new Date(e).toISOString();
