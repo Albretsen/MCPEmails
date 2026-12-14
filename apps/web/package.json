@@ -298,7 +298,7 @@
     "fflate": "^0.8.4",
     "next": "^16.4.5",
     "next-intl": "^4.14.9",
-    "posthog-js": "^1.459.0",
+    "posthog-js": "1.458.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "resend": "^6.34.1",
