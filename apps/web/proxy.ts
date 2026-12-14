@@ -272,10 +272,19 @@ async function handleRequest(request: NextRequest) {
   // visitor and containing no personal data. It is HttpOnly (no client script
   // reads it), first-party, SameSite=Lax, and is never sent to any third
   // party. All it can ever answer is "was this the same browser as before".
-  const existingSubject = request.cookies.get(SUBJECT_COOKIE)?.value;
+  // The staging lab is a manual comparison, never an experiment assignment.
+  // Include scripts, geo lookup and prefetches triggered by this preview.
+  // This flag only suppresses analytics. All normal route/session checks run.
+  const lab = process.env.APP_ENV === 'staging' && (
+    /^\/lab(?:\/|$)/.test(request.nextUrl.pathname) ||
+    (request.headers.get('sec-fetch-mode') !== 'navigate' &&
+      /^https?:\/\/[^/]+\/lab(?:[/?]|$)/.test(request.headers.get('referer') ?? ''))
+  );
+  const existingSubject = lab ? undefined : request.cookies.get(SUBJECT_COOKIE)?.value;
   const hasSubject = !!existingSubject && SUBJECT_ID_PATTERN.test(existingSubject);
   const subjectId = hasSubject ? (existingSubject as string) : generateSubjectId();
-  request.headers.set(SUBJECT_HEADER, subjectId);
+  if (lab) request.headers.delete(SUBJECT_HEADER);
+  else request.headers.set(SUBJECT_HEADER, subjectId);
 
   // The visitor's AI assistant (src/lib/clients/preferred.mjs), on marketing
   // pages only. Same mechanism as the subject id: a request header for the
@@ -287,7 +296,7 @@ async function handleRequest(request: NextRequest) {
   let aiClientCookie: string | null = null;
   if (isLocalizedRoute(request.nextUrl.pathname)) {
     const aiClient = aiClientFromRequest(request.nextUrl, request.headers.get('referer'));
-    if (aiClient) {
+    if (aiClient && !lab) {
       request.headers.set(AI_CLIENT_HEADER, aiClient);
       if (normalizeAiClient(request.cookies.get(AI_CLIENT_COOKIE)?.value) !== aiClient) {
         aiClientCookie = serializeAiClientCookie(aiClient, request.nextUrl.protocol === 'https:');
@@ -314,7 +323,7 @@ async function handleRequest(request: NextRequest) {
   // Appended as a raw header on purpose. `response.cookies.set` would re-emit
   // every cookie the response was constructed with, including the NEXT_LOCALE
   // one the strip just removed (verified locally: the first visit leaked it).
-  if (!hasSubject) {
+  if (!hasSubject && !lab) {
     response.headers.append(
       'set-cookie',
       serializeSubjectCookie(subjectId, request.nextUrl.protocol === 'https:'),

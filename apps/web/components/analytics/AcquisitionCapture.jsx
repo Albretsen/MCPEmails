@@ -26,6 +26,7 @@ export function readAcquisitionContext() {
 
 export default function AcquisitionCapture() {
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_APP_ENV === 'staging' && /^\/lab(?:\/|$)/.test(window.location.pathname)) return;
     // Reading `window.localStorage` at all throws when site data is blocked,
     // so even the lookup is guarded before anything is handed to the helper.
     let local = null;

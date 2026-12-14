@@ -5,7 +5,9 @@ import Image from 'next/image';
 import { CLIENT_LOGOS } from '../../../components/dashboard/clientLogos';
 import type { copy, examples } from './copy';
 
-import sky from './sky.webp';
+import { Sky } from './Sky';
+import { Legal } from '../air-final/Legal';
+import type { Motion } from '../air-final/options';
 import s from './air.module.css';
 
 type AirProps = { copy: typeof copy; examples: typeof examples };
@@ -48,12 +50,14 @@ function Example({ copy: c, examples }: AirProps) {
   </section>;
 }
 
-export default function Air({ copy: c, examples }: AirProps) {
+export default function Air({ copy: c, examples, motion = 'still', paused = false, launch = false, demo }: AirProps & {
+  motion?: Motion; paused?: boolean; launch?: boolean; demo?: string;
+}) {
   const [app, setApp] = useState<number | null>(null);
   const chosen = app === null ? null : clients[app];
   return <div id="top" className={s.air}>
     <div className={s.scene}>
-      <Image src={sky} alt="" className={s.sky} preload unoptimized />
+      <Sky motion={motion} paused={paused}/>
       <header className={s.bar}>
         <Brand/>
         <nav>
@@ -64,12 +68,12 @@ export default function Air({ copy: c, examples }: AirProps) {
         <div><a href="/login">{c.login}</a><a className={s.start} href="/signup">{c.join}</a></div>
       </header>
       <div className={s.hero}>
-        <h1>{c.title}<br/><em>{c.emphasis}</em></h1>
+        <h1>{launch && <span className={s.category}>Hosted email MCP server</span>}{c.title}<br/><em>{c.emphasis}</em></h1>
         <p>{c.body}</p>
         <a className={s.cta} href="/signup">{c.start}<Arrow/></a>
         <small>{c.free}</small>
       </div>
-      <Example copy={c} examples={examples}/>
+      <Example key={demo} copy={c} examples={examples}/>
     </div>
     <main id="setup" className={s.setup}>
       <h2>{c.choose}</h2>
@@ -78,18 +82,20 @@ export default function Air({ copy: c, examples }: AirProps) {
         {clients.map(([id, name, color], i) => <button key={id} onClick={() => setApp(i)} aria-pressed={i === app}>
           <svg width="28" height="28" fill={color} viewBox={CLIENT_LOGOS[id].viewBox} aria-hidden><path d={CLIENT_LOGOS[id].d}/></svg>{name}
         </button>)}
+        {demo && <a className={s.other} href="/docs/clients" aria-label="Other AI apps and setup guides"><span aria-hidden>•••</span>Other</a>}
       </div>
       <a className={s.cta} href={chosen ? '/signup?client=' + chosen[0] : '/signup'}>{chosen ? c.with + ' ' + chosen[1] : c.join}<Arrow/></a>
-      <a className={s.more} href="/docs/clients">{c.more}</a>
-      <div className={s.questions}>
+      {demo ? <a className={s.more} href="/connect">Check your email provider</a> : <a className={s.more} href="/docs/clients">{c.more}</a>}
+      {!launch && <div className={s.questions}>
         {c.questions.map(([question, answer, label, url]) => <details key={question}>
           <summary>{question}</summary>
           <p>{answer}</p><a href={url}>{label} →</a>
         </details>)}
-      </div>
+      </div>}
     </main>
-    <footer className={s.bar}>
+    {!launch && <footer className={s.bar + (demo ? " " + s.compact : "")}>
       <Brand/><div><a href="/pricing">{c.pricing}</a><a href="/security">{c.security}</a><a href="/privacy">{c.privacy}</a></div>
-    </footer>
+    </footer>}
+    {demo && !launch && <Legal compact/>}
   </div>;
 }

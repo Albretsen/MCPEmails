@@ -57,7 +57,7 @@
   .bar {height:72px;font-size:14px}
   .bar div {gap:14px}
   .brand {font-size:19px;gap:3px}
-  .brand img {width:30px}
+  .brand img {width:30px;height:30px}
   .bar .start {padding:9px 14px}
   .hero {padding:90px 0 32px}
   .hero h1 {font-size:min(13.4vw,75px)}
@@ -79,3 +79,54 @@
   .response {gap:5px}
 }
 .response details p {white-space:pre-line}
+
+/* All modes reuse the same compressed sky. The moving versions keep the
+   painted cloud bank below the horizon and build a separate folded glider. */
+.sky {pointer-events:none;overflow:hidden}
+.paint {width:100%;height:100%;display:block}
+.flight {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .sky:not([data-motion=still]) {background:linear-gradient(165deg,#92d6fc,#9bdafa 62%,#bce8ff)}
+  .sky:not([data-motion=still]) .paint {mask-image:linear-gradient(transparent 51%,black 53%)}
+  .sky[data-motion=clouds] .paint,.sky[data-motion=breeze] .paint {
+    width:106%;animation:weather 17s ease-in-out infinite alternate;
+  }
+  .flight {position:absolute;display:block;left:13.1%;top:42%;width:12.7%;aspect-ratio:1.72;perspective:700px}
+  .trail {position:absolute;width:130%;height:88%;right:96%;top:3%;opacity:.87}
+  .plane {position:absolute;inset:0;transform-style:preserve-3d;transform-origin:12% 50%;transform:rotateZ(-23deg) rotateX(50deg)}
+  .plane i {position:absolute;inset:0;display:block;backface-visibility:visible}
+  .farWing {clip-path:polygon(0 0,100% 50%,11% 51%);background:linear-gradient(162deg,#a1d6ff 1%,#3386fa 36%,#1345c8 66%);transform:rotateX(3deg)}
+  .nearWing {clip-path:polygon(11% 49%,100% 50%,22% 100%);background:linear-gradient(152deg,#1439af 43%,#478bfa 44%,#83bcff 74%);transform:rotateX(-7deg)}
+  .keel {clip-path:polygon(10% 48%,100% 50%,0 100%);transform:rotateX(-90deg);background:linear-gradient(145deg,#2566ea,#082584 49%,#498dfd)}
+  .sky:is([data-motion=glide],[data-motion=breeze]) .flight {animation:updraft 13s ease-in-out infinite}
+  .sky:is([data-motion=glide],[data-motion=breeze]) .plane {animation:bank 13s ease-in-out infinite}
+  .sky[data-paused=true] :is(.paint,.flight,.plane) {animation-play-state:paused}
+}
+@keyframes weather {from{transform:translate3d(-4.15%,0,0)}to{transform:translate3d(-5.6%,0,0)}}
+@keyframes updraft {
+  0%,100% {transform:translate3d(0,0,0)}
+  21% {transform:translate3d(7%,-32%,0)}
+  38% {transform:translate3d(3%,-21%,0)}
+  56% {transform:translate3d(-6%,16%,0)}
+  74% {transform:translate3d(-11%,5%,0)}
+  86% {transform:translate3d(-7%,12%,0)}
+}
+@keyframes bank {
+  0%,100% {transform:rotateZ(-23deg) rotateX(50deg)}
+  13% {transform:rotateZ(-28deg) rotateX(37deg) rotateY(5deg)}
+  26% {transform:rotateZ(-20deg) rotateX(55deg) rotateY(-5deg)}
+  46% {transform:rotateZ(-10deg) rotateX(60deg) rotateY(-8deg)}
+  61% {transform:rotateZ(-21deg) rotateX(42deg) rotateY(4deg)}
+  78% {transform:rotateZ(-16deg) rotateX(58deg) rotateY(-4deg)}
+  92% {transform:rotateZ(-24deg) rotateX(47deg)}
+}
+@media(max-width:780px) {
+  .flight {top:41%;width:13%;left:14.5%}
+  .sky:not([data-motion=still]) {mask-image:linear-gradient(black 46%,transparent 96%)}
+}
+.air .other {box-sizing:border-box;display:grid;place-items:center;gap:12px;padding:20px 8px;min-width:126px;background:#f5f8fc;border:2px solid transparent;border-radius:18px;font-weight:500}
+.air .other:hover {text-decoration:none;background:#eef2ff;border-color:#2547e5}
+.air .other span {font-size:23px;line-height:28px}
+.air .category {font:500 14px/1.4 Geist,sans-serif;display:block;letter-spacing:.01em;margin-bottom:18px;color:#214172}
+.air footer.compact {padding-bottom:12px}
+@media(max-width:780px){.air .other{min-width:264px;display:flex;justify-content:center;padding:8px}}
