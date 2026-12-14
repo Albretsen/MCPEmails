@@ -5,16 +5,13 @@ import {
   reviewLinkTool,
 } from "./gmail-review-link.ts";
 
-// Each Deno test file has its own worker. Preload the server with staging
-// settings, then let the standard PostgREST harness reuse that same module.
-// The fetch stub is installed BEFORE import. No --allow-net or live credentials.
+// Environment variables are process-wide across Deno test workers. Keep
+// staging settings local to the import and restore every global in finally.
+// The HTTP harness also installs its own fetch and temporarily sets env.
 const origin = "https://staging.mcpemails.com";
 const project = "https://wwsstwvvkjfqmuuasecu.supabase.co";
-globalThis.fetch = () => {
-  throw new Error("No network");
-};
-for (
-  const [k, v] of Object.entries({
+async function preload() {
+  const settings = {
     APP_ENV: "staging",
     APP_URL: origin,
     SB_REGION: "eu-central-1",
@@ -22,19 +19,32 @@ for (
     MCP_INTROSPECTION_ONLY: "0",
     SUPABASE_URL: project,
     SUPABASE_SERVICE_ROLE_KEY: "service-role-placeholder",
-  })
-) Deno.env.set(k, v);
-await import("./index.ts");
-const {
-  dashboardKey,
-  KEY_ID,
-  OWNER,
-  WORKSPACE,
-  rpc,
-  run,
-  SUPABASE_URL,
-  world,
-} = await import("./http-harness-fake.ts");
+  };
+  const previous = new Map(
+    Object.keys(settings).map((k) => [k, Deno.env.get(k)]),
+  );
+  const originalFetch = globalThis.fetch;
+  const { log, info, debug, warn, error, trace } = console;
+  try {
+    globalThis.fetch = () => {
+      throw new Error("No network");
+    };
+    for (const [k, v] of Object.entries(settings)) Deno.env.set(k, v);
+    await import("./index.ts");
+    const harness = await import("./http-harness-fake.ts");
+    return { harness, fake: globalThis.fetch };
+  } finally {
+    globalThis.fetch = originalFetch;
+    Object.assign(console, { log, info, debug, warn, error, trace });
+    for (const [k, v] of previous) {
+      if (v === undefined) Deno.env.delete(k);
+      else Deno.env.set(k, v);
+    }
+  }
+}
+const { harness, fake } = await preload();
+const { dashboardKey, KEY_ID, OWNER, WORKSPACE, rpc, SUPABASE_URL, world } =
+  harness;
 const env = {
   APP_ENV: "staging",
   APP_URL: origin,
@@ -48,8 +58,7 @@ const verified = {
   email: env.GMAIL_AGENT_STAGING_EMAIL,
   email_confirmed_at: "2026-01-01T00:00:00Z",
 };
-const fake = globalThis.fetch;
-globalThis.fetch = (input, init) => {
+const fakeStaging: typeof fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   if (url.origin !== project) throw new Error("Unexpected origin");
   if (
@@ -63,6 +72,15 @@ globalThis.fetch = (input, init) => {
   }
   return fake(SUPABASE_URL + url.pathname + url.search, init);
 };
+async function run(...args: Parameters<typeof harness.run>) {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = fakeStaging;
+    return await harness.run(...args);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
 const name = reviewLinkTool.name;
 const reviewKey = (overrides = {}) =>
   dashboardKey({
