@@ -172,3 +172,19 @@ test('batch setup isolates credentials, clears submitted passwords and continues
   assert.deepEqual(seen, ['one','two','three'].map(s => ['selected','read',s+'@example.com',s]));
   assert.ok(fields.every(f => f.querySelector().value === ''));
 });
+
+test('Fastmail uses CalDAV discovery and follows the same-origin calendar redirect', async () => {
+  const urls = [];
+  const calendars = await davCalendars(credentials('caldav', '', 'caldav.fastmail.com'), async (url, init) => {
+    urls.push(String(url));
+    assert.equal(init.method, 'PROPFIND');
+    assert.equal(url.hostname, 'caldav.fastmail.com');
+    if (urls.length === 1) return new Response(null, {status:301, headers:{location:'https://caldav.fastmail.com/dav/calendars'}});
+    if (urls.length === 2) return xml('<d:current-user-principal><d:href>/dav/principals/user/fixture/</d:href></d:current-user-principal>');
+    if (urls.length === 3) return xml('<c:calendar-home-set><d:href>/dav/calendars/user/fixture/</d:href></c:calendar-home-set>');
+    return xml('<d:href>/dav/calendars/user/fixture/main/</d:href><d:displayname>Main</d:displayname><c:calendar/>');
+  });
+  assert.equal(urls[0], 'https://caldav.fastmail.com/.well-known/caldav');
+  assert.equal(urls[1], 'https://caldav.fastmail.com/dav/calendars');
+  assert.equal(calendars[0].id, '/dav/calendars/user/fixture/main/');
+});

@@ -22,9 +22,10 @@ function Credentials({row, remove, t}) {
     </>}
     {provider === 'icloud' && <a href="https://support.apple.com/102654" target="_blank" rel="noreferrer">{t.appleHelp} ↗</a>}
     {provider === 'zoho' && <a href="https://www.zoho.com/calendar/help/setup-caldav-sync.html" target="_blank" rel="noreferrer">{t.zohoHelp} ↗</a>}
+    {host === 'caldav.fastmail.com' && <a href="https://app.fastmail.com/settings/security/apppw" target="_blank" rel="noreferrer">{t.fastmailHelp} ↗</a>}
     <div className="calendar-pair">
       <label>{custom ? t.username : t.user}<input name="user" type={custom ? 'text' : 'email'} required autoComplete="off"/></label>
-      <label>{t.password}<input name="password" type="password" required autoComplete="new-password"/></label>
+      <label>{host === 'cdav.migadu.com' ? t.mailboxPassword : t.password}<input name="password" type="password" required autoComplete="new-password"/></label>
       {custom && <label>{t.calendarEmail}<input name="email" type="email" autoComplete="off"/></label>}
     </div>
     {failed && <p role="alert">{t.error}</p>}

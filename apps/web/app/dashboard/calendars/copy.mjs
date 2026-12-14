@@ -1,5 +1,7 @@
 const copy = {
   "en": {
+    "fastmailHelp": "Use your full Fastmail login and an app password with calendar access. Basic plans don’t support CalDAV.",
+    "mailboxPassword": "Mailbox password",
     "batch": "Connect accounts",
     "signIn": "Sign in · opens a new tab",
     "queue": "Add one or more accounts with app passwords",
@@ -92,6 +94,8 @@ const copy = {
     "calendarEmail": "Calendar email address (required for usernames)"
   },
   "nb": {
+    "fastmailHelp": "Bruk hele Fastmail-adressen og et app-passord med kalendertilgang. Basic støtter ikke CalDAV.",
+    "mailboxPassword": "Passord for postkassen",
     "batch": "Koble til kontoer",
     "signIn": "Logg inn i en ny fane",
     "queue": "Legg til én eller flere kontoer med app-passord",
@@ -184,6 +188,8 @@ const copy = {
     "calendarEmail": "E-postadresse for kalenderen (kreves ved brukernavn)"
   },
   "es": {
+    "fastmailHelp": "Usa tu dirección completa de Fastmail y una contraseña de aplicación con acceso al calendario. Los planes Basic no admiten CalDAV.",
+    "mailboxPassword": "Contraseña del buzón",
     "batch": "Conectar cuentas",
     "signIn": "Inicia sesión en otra pestaña",
     "queue": "Añade una o varias cuentas con contraseñas de aplicación",
@@ -276,6 +282,8 @@ const copy = {
     "calendarEmail": "Correo del calendario (obligatorio si usas un nombre de usuario)"
   },
   "fr": {
+    "fastmailHelp": "Utilisez votre identifiant Fastmail complet et un mot de passe d’application avec accès au calendrier. Le forfait Basic ne prend pas en charge CalDAV.",
+    "mailboxPassword": "Mot de passe de la boîte mail",
     "batch": "Connecter des comptes",
     "signIn": "Connexion dans un nouvel onglet",
     "queue": "Ajoutez un ou plusieurs comptes avec des mots de passe d’application",
@@ -368,6 +376,8 @@ const copy = {
     "calendarEmail": "Adresse e-mail du calendrier (obligatoire avec un identifiant)"
   },
   "de": {
+    "fastmailHelp": "Nutze deine vollständige Fastmail-Adresse und ein App-Passwort mit Kalenderzugriff. Basic unterstützt kein CalDAV.",
+    "mailboxPassword": "Postfachpasswort",
     "batch": "Konten verbinden",
     "signIn": "In einem neuen Tab anmelden",
     "queue": "Ein oder mehrere Konten mit App-Passwörtern hinzufügen",

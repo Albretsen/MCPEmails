@@ -15,7 +15,10 @@ export function davAccount(form) {
       typeof password !== 'string' || !password || password.length > 1024) return null;
   if (provider === 'icloud') return { host: appleHost, user, password, path: '/' };
   if (provider === 'zoho' && zohoHosts.includes(host)) return { host, user, password, path: '/.well-known/caldav' };
-  if (provider === 'caldav' && davHosts.includes(host)) return { host, user, password, path: '/' };
+  if (provider === 'caldav' && davHosts.includes(host)) {
+    // Fastmail returns 404 to PROPFIND at / and publishes its DAV endpoint here.
+    return { host, user, password, path: host === 'caldav.fastmail.com' ? '/.well-known/caldav' : '/' };
+  }
   if (!custom) return null;
 
   const input = form.get('server_url');
