@@ -40,7 +40,7 @@ const secrets = /synthetic-|private-|gmail\.modify/;
 function world() {
   return {
     email, session: appSession, claims: userId, confirmed: true,
-    oidc: 0, failSts: false, staleAfterRead: false, failWrite: false, existing: false,
+    challenge: false, used: new Set<string>(), oidc: 0, failSts: false, staleAfterRead: false, failWrite: false, existing: false,
     rate: 'allow' as 'allow' | 'deny' | 'null' | 'error' | 'race' | 'throw',
     rpc: [] as { name: string; args: unknown }[],
     requests: [] as { url: string; init: RequestInit }[],
@@ -67,6 +67,11 @@ nodeMock.module('@/lib/supabase/service', {
     createServiceRoleClient: () => ({
       rpc: async (name: string, args: unknown) => {
         state.rpc.push({ name, args });
+        const key = (args as { p_key: string }).p_key;
+        if (key.startsWith('gmail-agent:approval:')) {
+          if (state.used.has(key)) return { data: false, error: null };
+          state.used.add(key);
+        }
         if (state.rate === 'throw') throw new Error('private-db-error');
         if (state.rate === 'error') return { data: true, error: 'private-db-error' };
         if (state.rate === 'null') return { data: null, error: null };
@@ -98,9 +103,24 @@ beforeEach(() => {
     }
     if (url !== gmail) throw new Error('unexpected URL');
     const { id, params } = JSON.parse(String(init.body));
+    if (state.challenge && !params.requestState) {
+      return Response.json({ jsonrpc: '2.0', id, result: {
+        resultType: 'input_required', requestState: 'private-continuation',
+        inputRequests: { approval_choice: { method: 'elicitation/create', params: {
+          mode: 'form', message: 'Check **labels**',
+          requestedSchema: { type: 'object', required: ['approval_choice'], properties: {
+            approval_choice: { type: 'string', title: 'Allow?', enum: ['ALLOW_ONCE','DENY_ONCE'], enumNames: ['Allow once','Deny'] },
+          } },
+        } } },
+      } });
+    }
     if (params.name === 'list_drafts' && state.staleAfterRead) state.session = 'other-session';
     if (params.name === 'create_draft' && state.failWrite) throw new Error('private-upstream-error');
-    const structuredContent = params.name === 'list_drafts'
+    const structuredContent = params.name === 'search_threads'
+      ? { threads: [{ id: 'private-thread' }] }
+      : params.name === 'list_labels'
+      ? { labels: [{ labelId: 'Label_1', name: 'private-label', labelType: 'USER' }] }
+      : params.name === 'list_drafts'
       ? { drafts: state.existing ? [{ id: 'private-draft', subject: 'private-text' }] : [] }
       : { id: 'private-draft', threadId: 'private-thread' };
     return Response.json({ jsonrpc: '2.0', id, result: { resultType: 'complete', structuredContent } });
@@ -174,6 +194,7 @@ test('cross-site, expired, forged, unconfirmed and arbitrary requests fail befor
     post('disconnect', { 'x-gmail-agent-csrf': 'b'.repeat(43) }),
   ]) await check(await POST(request), 403, { code: 'expired' });
   for (const request of [
+    post('threads', {}, '{"query":"in:inbox"}'), post('labels', { 'x-gmail-agent-confirm': 'approve-threads' }),
     post('send_message'), post('create', { 'x-gmail-agent-confirm': 'approve-search' }),
     post('create', {}, '{"to":["someone@example.test"]}'),
   ]) await check(await POST(request), 400, { code: 'invalid' });
@@ -272,4 +293,60 @@ test('an empty string POST body is accepted when Next exposes it as an empty str
   assert(request.body);
   await check(await POST(request), 200, { ok: true, code: 'searched', count: 0 });
   assert.equal(state.requests.filter(r => r.url === gmail).length, 1);
+});
+
+for (const [action, tool] of [['threads', 'search_threads'], ['labels', 'list_labels']]) {
+  test(action + ' screens the fixed request and count without exposing provider fields', async () => {
+    await check(await POST(post(action)), 200, { ok: true, code: action, count: 1 });
+    assert.deepEqual(state.rpc, [{
+      name: 'rate_limit_check', args: { p_key: 'gmail-agent:' + action + ':owner', p_max_count: 10, p_window_ms: 60000 },
+    }]);
+    const calls = state.requests.filter(r => r.url === gmail);
+    assert.deepEqual(calls.map(r => JSON.parse(String(r.init.body)).params.name), [tool]);
+    const scans = state.requests.filter(r => r.url.startsWith(armor));
+    assert.equal(scans.length, 3);
+    for (const { init } of scans) assert.doesNotMatch(String(init.body), secrets);
+  });
+}
+
+test('a screened Google approval is encrypted, operation-bound, and consumed once across requests', async () => {
+  state.challenge = true;
+  const response = await POST(post('labels'));
+  const body = await response.text();
+  assert.doesNotMatch(body, secrets);
+  const { code, form, ticket } = JSON.parse(body);
+  assert.equal(code, 'input_required');
+  assert.equal(form.tool, 'list_labels');
+  assert.match(ticket, /^[\w-]+$/);
+  const decision = { 'x-gmail-agent-ticket': ticket, 'x-gmail-agent-choice': 'ALLOW_ONCE' };
+  for (const request of [
+    post('threads', decision), post('create', decision),
+    post('labels', { ...decision, 'x-gmail-agent-ticket': ticket + 'a' }),
+    post('labels', { ...decision, 'x-gmail-agent-choice': 'ALLOW_TOOL_ALWAYS' }),
+  ]) await check(await POST(request), 400, { code: 'invalid' });
+  const results = await Promise.all([POST(post('labels', decision)), POST(post('labels', decision))]);
+  const [winner, loser] = results.sort((a, b) => a.status - b.status);
+  await check(winner, 200, { ok: true, code: 'labels', count: 1 });
+  await check(loser, 409, { code: 'invalid' });
+  const calls = state.requests.filter(r => r.url === gmail).map(r => JSON.parse(String(r.init.body)).params);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].arguments, calls[0].arguments);
+  assert.equal(calls[1].requestState, 'private-continuation');
+  assert.equal(calls[1].inputResponses.approval_choice.content.approval_choice, 'ALLOW_ONCE');
+  assert.doesNotMatch(JSON.stringify(state.rpc), secrets);
+  for (const { init } of state.requests.filter(r => r.url.startsWith(armor))) assert.doesNotMatch(String(init.body), secrets);
+});
+
+test('ticket fails on expiry, session change, grant change or unoffered decision', async () => {
+  const { issueTicket, readTicket } = await import('./ticket.ts');
+  const operator = { userId, email, sessionId: appSession };
+  const session = { scope, csrf, accessToken: 'fake', expiresAt: Date.now() + 60000 };
+  const binding = { operator, session, plan: 'fixed' };
+  const issue = (b: typeof binding) => issueTicket(b, 'private-state', ['DENY_ONCE'])!;
+  const ticket = issue(binding);
+  assert.equal(readTicket(binding, ticket, 'DENY_ONCE')?.resume.choice, 'DENY_ONCE');
+  assert.equal(readTicket(binding, ticket, 'ALLOW_ONCE'), null);
+  assert.equal(readTicket({ ...binding, operator: { ...operator, sessionId: 'different' } }, ticket, 'DENY_ONCE'), null);
+  assert.equal(readTicket({ ...binding, session: { ...session, accessToken: 'different' } }, ticket, 'DENY_ONCE'), null);
+  assert.equal(readTicket(binding, issue({ ...binding, session: { ...session, expiresAt: 1 } }), 'DENY_ONCE'), null);
 });

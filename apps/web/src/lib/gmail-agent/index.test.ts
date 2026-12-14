@@ -3,7 +3,7 @@ import { after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   GMAIL_AGENT_BODY, GMAIL_AGENT_PROMPTS, GMAIL_AGENT_SUBJECT, type GmailAgentOperationOptions,
-  type GmailMcpCall, runGmailAgentOperation,
+  type GmailMcpCall, readPlanKey, runGmailAgentOperation,
 } from './index.ts';
 
 const original = process.env.APP_ENV;
@@ -34,10 +34,12 @@ function fixture(
   reply: (id: string, name: GmailMcpCall['name']) => Response = (id, name) =>
     done(id, name === 'list_drafts' ? {} : { id: 'private-id', threadId: 'private-thread', viewUrl: 'private-url' }),
   scan: (index: number) => Response = () => Response.json({ sanitizationResult: pass }),
+  forms = false,
 ) {
   const events: string[] = [];
   const scans: string[] = [];
   const tools: GmailMcpCall[] = [];
+  const requests: Record<string, unknown>[] = [];
   const options: GmailAgentOperationOptions = {
     operation: 'create', approved: true, context, location: 'europe-west4', template: 'test',
     async getWorkloadToken() { return 'fake-workload'; },
@@ -60,7 +62,8 @@ function fixture(
         assert.equal(headers.get('mcp-name'), body.params.name);
         assert.equal(headers.get('mcp-method'), 'tools/call');
         assert.equal(body.method, 'tools/call');
-        assert.deepEqual(body.params._meta['io.modelcontextprotocol/clientCapabilities'], {});
+        requests.push(body.params);
+        if (!forms) assert.deepEqual(body.params._meta['io.modelcontextprotocol/clientCapabilities'], {});
         const { name, arguments: args } = body.params;
         events.push(name);
         tools.push({ name, arguments: args });
@@ -75,7 +78,7 @@ function fixture(
       return scan(scans.length);
     },
   };
-  return { options, scans, events, tools };
+  return { options, scans, events, tools, requests };
 }
 
 test('create only checks the unique marker then makes a recipient-free synthetic draft', async () => {
@@ -221,4 +224,158 @@ test('an Armor denial logs only a fixed stage and numeric HTTP status', async t 
   assert.deepEqual(await runGmailAgentOperation(options), { ok: false, code: 'screening_failed' });
   assert.deepEqual(messages, [['[gmail-agent] Model Armor HTTP status', 403]]);
   assert.equal(tools.length, 0);
+});
+
+test('thread search and label listing screen only fixed inputs and actual counts', async () => {
+  for (const operation of ['threads', 'labels'] as const) {
+    const call = operation === 'threads'
+      ? { name: 'search_threads', arguments: {
+        query: 'subject:"MCPEVERIFY7B4589D1F32E4D809E11"', view: 'THREAD_VIEW_IDS_ONLY', pageSize: 50,
+      } }
+      : { name: 'list_labels', arguments: {} };
+    const data = operation === 'threads'
+      ? { threads: [{ id: 'private-thread', subject: 'private' }], resultCountEstimate: '42' }
+      : { labels: [{ labelId: 'private-label', name: 'private', threadsTotal: 42 }] };
+    const { options, events, tools, scans } = fixture(id => done(id, data));
+    const injected = { ...options, operation, query: 'in:anywhere', arguments: { pageToken: 'private' } };
+    const result = await runGmailAgentOperation(injected);
+    assert.deepEqual(result, { ok: true, code: operation, count: 1 });
+    assert.deepEqual(tools, [call]);
+    assert.deepEqual(events, ['auth:' + call.name, 'in', 'in', call.name, 'out']);
+    assert.deepEqual(scans, [GMAIL_AGENT_PROMPTS[operation], JSON.stringify(call), JSON.stringify(result)]);
+  }
+});
+
+test('empty read results cannot trigger creation and blocked output cannot return counts', async () => {
+  for (const operation of ['threads', 'labels'] as const) {
+    const { options, tools } = fixture(id => done(id, {}));
+    assert.deepEqual(await runGmailAgentOperation({ ...options, operation }), { ok: true, code: operation, count: 0 });
+    assert.equal(tools.length, 1);
+    for (const index of [1, 2, 3]) {
+      const blocked = fixture(id => done(id, {}), n => Response.json(n === index ? {} : { sanitizationResult: pass }));
+      assert.deepEqual(await runGmailAgentOperation({ ...blocked.options, operation }), { ok: false, code: 'screening_failed' });
+      assert.equal(blocked.tools.length, index === 3 ? 1 : 0);
+    }
+  }
+});
+
+test('malformed, partial and oversized read results never become counts', async () => {
+  for (const [operation, data] of [
+    ['threads', { nextPageToken: 'private' }],
+    ['threads', { threads: [], omittedContent: {} }],
+    ['threads', { threads: Array(51).fill({ id: 'private' }) }],
+    ['threads', { resultCountEstimate: 'private' }],
+    ['threads', { threads: [{ labelId: 'private' }] }],
+    ['labels', { labels: [{ id: 'private' }] }],
+    ['labels', { labels: null }],
+    ['labels', { drafts: [] }],
+  ] as const) {
+    const { options, tools, scans } = fixture(id => done(id, data));
+    assert.deepEqual(await runGmailAgentOperation({ ...options, operation }), { ok: false, code: 'invalid_response' });
+    assert.equal(tools.length, 1);
+    assert.equal(scans.length, 2);
+  }
+});
+
+const requestState = '{"elicitationId": "private", "requestBinding":"opaque"}';
+const field = {
+  type: 'string', title: 'Allow the read?',
+  enum: ['ALLOW_ONCE', 'ALLOW_OWNER_ALWAYS', 'DENY_ONCE'],
+  enumNames: ['Allow once', 'Always for this owner', 'Do not allow'],
+};
+const schema = { type: 'object', required: ['approval_choice'], properties: { approval_choice: field } };
+const params = { mode: 'form', message: '**Read**\nGoogle confirmation', requestedSchema: schema };
+const elicitationRequest = { method: 'elicitation/create', params };
+const challenge = { resultType: 'input_required', requestState, inputRequests: { approval_choice: elicitationRequest } };
+const respond = (result: unknown) => (id: string) => Response.json({ jsonrpc: '2.0', id, result });
+
+test('opt-in single reads pause and screen only the displayed Google approval fields', async () => {
+  for (const operation of ['threads', 'search', 'labels'] as const) {
+    const { options, scans, requests, tools } = fixture(respond(challenge), undefined, true);
+    const result = await runGmailAgentOperation({ ...options, operation, elicitation: {} });
+    assert.equal(requests.length, 1);
+    assert.equal(readPlanKey(operation), JSON.stringify(tools));
+    assert.deepEqual(requests[0], { ...tools[0], _meta: {
+      'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+      'io.modelcontextprotocol/clientInfo': { name: 'MCPEmails', version: '1.0.0' },
+      'io.modelcontextprotocol/clientCapabilities': { elicitation: { form: {} } },
+    } });
+    const display = {
+      message: params.message, title: field.title,
+      choices: field.enum.map((value, i) => ({ value, label: field.enumNames[i] })),
+    };
+    assert.deepEqual(result, { ok: false, code: 'input_required', requestState, form: { tool: tools[0].name, ...display } });
+    assert.deepEqual(scans, [GMAIL_AGENT_PROMPTS[operation], JSON.stringify(tools[0]), JSON.stringify(display)]);
+  }
+});
+
+test('a resumed read sends the identical plan and exact state with one decision, including denial', async () => {
+  const initial = fixture(respond(challenge), undefined, true);
+  await runGmailAgentOperation({ ...initial.options, operation: 'labels', elicitation: {} });
+  for (const choice of field.enum) {
+    const { options, requests, scans } = fixture(id => done(id, {}), undefined, true);
+    const result = await runGmailAgentOperation({ ...options, operation: 'labels', elicitation: { resume: { requestState, choice } } });
+    assert.deepEqual(requests, [{
+      ...initial.requests[0], requestState,
+      inputResponses: { approval_choice: { action: 'accept', content: { approval_choice: choice } } },
+    }]);
+    const denied = choice === 'DENY_ONCE';
+    assert.deepEqual(result, denied ? { ok: false, code: 'denied' } : { ok: true, code: 'labels', count: 0 });
+    assert.equal(scans.length, denied ? 2 : 3);
+    assert(!scans.join('').includes('private'));
+  }
+});
+
+test('disabled forms, nested approval, and both steps of creation cannot prompt or retry', async () => {
+  const resume = { requestState, choice: 'ALLOW_ONCE' };
+  for (const operation of ['labels', 'create'] as const) {
+    for (const elicitation of [undefined, operation === 'create' ? {} : { resume }]) {
+      const { options, requests } = fixture(respond(challenge), undefined, !!elicitation && operation === 'labels');
+      assert.deepEqual(await runGmailAgentOperation({ ...options, operation, elicitation }), { ok: false, code: 'approval_required' });
+      assert.equal(requests.length, 1);
+    }
+  }
+  const { options, requests } = fixture((id, name) => name === 'list_drafts' ? done(id, {}) : respond(challenge)(id));
+  assert.deepEqual(await runGmailAgentOperation({ ...options, elicitation: {} }), { ok: false, code: 'approval_required' });
+  assert.equal(requests.length, 2);
+});
+
+test('invalid continuations and attempts to resume creation are refused before screening', async () => {
+  for (const [operation, choice, state] of [
+    ['create', 'ALLOW_ONCE', requestState], ['threads', 'ALLOW_ALWAYS', requestState],
+    ['search', 'ALLOW_ONCE', ''], ['labels', 'DENY_ONCE', 'x'.repeat(16385)],
+  ] as const) {
+    const { options, events } = fixture();
+    const result = await runGmailAgentOperation({ ...options, operation, elicitation: { resume: { requestState: state, choice } } });
+    assert.deepEqual(result, { ok: false, code: 'not_authorized' });
+    assert.deepEqual(events, []);
+  }
+});
+
+test('malformed challenges and blocked confirmation text are never exposed', async () => {
+  const form = (changes: object) => ({ ...challenge, inputRequests: {
+    approval_choice: { ...elicitationRequest, params: { ...params, ...changes } },
+  } });
+  const choices = (changes: object) => form({ requestedSchema: {
+    ...schema, properties: { approval_choice: { ...field, ...changes } },
+  } });
+  for (const bad of [
+    { ...challenge, requestState: '' }, { ...challenge, requestState: 'a'.repeat(16385) },
+    { ...challenge, inputRequests: { ...challenge.inputRequests, extra: {} } },
+    form({ message: 'unexpected echo ' + requestState }),
+    { ...challenge, isError: true }, form({ mode: 'url' }), form({ message: 'a'.repeat(4097) }),
+    form({ requestedSchema: { ...schema, required: [] } }), choices({ title: '\u202e' }),
+    choices({ enumNames: ['Missing'] }), choices({ enumNames: ['Allow', 'Allow', 'Deny'] }),
+    choices({ enum: ['ALLOW_ONCE', 'UNSUPPORTED', 'DENY_ONCE'] }),
+    choices({ enum: ['ALLOW_ONCE', 'ALLOW_TOOL_ALWAYS', 'ALLOW_OWNER_ALWAYS'] }),
+    choices({ enum: ['ALLOW_ONCE', 'ALLOW_ONCE', 'DENY_ONCE'] }),
+  ]) {
+    const { options, scans } = fixture(respond(bad), undefined, true);
+    assert.deepEqual(await runGmailAgentOperation({ ...options, operation: 'labels', elicitation: {} }),
+      { ok: false, code: 'approval_required' });
+    assert.equal(scans.length, 2);
+  }
+  const { options } = fixture(respond(challenge), n => Response.json(n === 3 ? {} : { sanitizationResult: pass }), true);
+  assert.deepEqual(await runGmailAgentOperation({ ...options, operation: 'search', elicitation: {} }),
+    { ok: false, code: 'screening_failed' });
 });

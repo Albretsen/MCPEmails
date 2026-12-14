@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { getGmailAgentOperator, readGmailAgentSession, clearGmailAgentSession, validGmailAgentPost } from '@/lib/oauth/gmail-agent';
-import { runGmailAgentOperation } from '@/lib/gmail-agent';
+import { issueTicket, readTicket } from './ticket.ts';
+import { readPlanKey, runGmailAgentOperation } from '@/lib/gmail-agent';
 import { workloadForRequest } from './workload.ts';
 
 export const maxDuration = 90;
@@ -43,11 +44,16 @@ export async function POST(request: NextRequest) {
     return response;
   }
   // No arbitrary message text, mailbox, tool arguments or approval tokens.
-  if ((action !== 'search' && action !== 'create') || await hasPayload(request) ||
+  if ((action !== 'search' && action !== 'create' && action !== 'threads' && action !== 'labels') || await hasPayload(request) ||
       request.headers.get('x-gmail-agent-confirm') !== 'approve-' + action) {
     return json({ code: 'invalid' }, 400);
   }
   try {
+    const binding = { operator, session, plan: readPlanKey(action) };
+    const ticket = request.headers.get('x-gmail-agent-ticket');
+    const choice = request.headers.get('x-gmail-agent-choice');
+    const decision = ticket && choice && action !== 'create' ? readTicket(binding, ticket, choice) : null;
+    if ((ticket !== null || choice !== null) && !decision) return json({ code: 'invalid' }, 400);
     // Atomic across Vercel instances. Never fail open or retry an uncertain write.
     // The cooldown outlasts this function, even across logouts and new grants.
     const { data, error } = await createServiceRoleClient().rpc('rate_limit_check', {
@@ -56,10 +62,18 @@ export async function POST(request: NextRequest) {
       p_window_ms: action === 'create' ? 120000 : 60000,
     });
     if (error || data !== true) return json({ code: 'rate_limited' }, 429);
+    if (decision) {
+      // Consume before contacting Google, even on denial or network failure.
+      const used = await createServiceRoleClient().rpc('rate_limit_check', {
+        p_key: 'gmail-agent:approval:' + decision.digest, p_max_count: 1, p_window_ms: 300000,
+      });
+      if (used.error || used.data !== true) return json({ code: 'invalid' }, 409);
+    }
     // This temporary grant belongs only to the operator. It is never linked
     // to a shared workspace, stored inbox, or the normal mailbox router.
     const context = { workspaceId: 'staging-owner', userId: operator.userId, inboxId: 'temporary-owner' };
     const result = await runGmailAgentOperation({
+      elicitation: action === 'create' ? undefined : { resume: decision?.resume },
       operation: action, approved: true, context,
       authorize: async () => {
         const current = await getGmailAgentOperator(request);
@@ -70,6 +84,12 @@ export async function POST(request: NextRequest) {
       location: 'europe-west4', template: 'mcpemails-staging-gmail',
       getWorkloadToken: workloadForRequest(),
     });
+    if (result.code === 'input_required') {
+      if (decision || action === 'create') return json({ code: 'approval_required' }, 403);
+      const sealed = issueTicket(binding, result.requestState, result.form.choices.map(c => c.value));
+      if (!sealed) return json({ code: 'approval_required' }, 403);
+      return json({ ok: false, code: result.code, form: result.form, ticket: sealed });
+    }
     return json(result);
   } catch {
     return json({ code: action === 'create' ? 'write_unconfirmed' : 'unavailable' }, 503);
