@@ -1,6 +1,17 @@
-// Run only inside the mail container. No arbitrary endpoint or credential.
+// Run in the private container or through the loopback-only TLS front.
+// Never accept a caller-supplied network destination.
 import assert from "node:assert/strict";
-const key = Deno.readTextFileSync("/run/mcp.key").trim();
+const [mode, state] = Deno.args;
+if (
+  Deno.args.length &&
+  !(mode === "--loopback" && state?.startsWith("/") && Deno.args.length === 2)
+) throw Error("Expected --loopback and the absolute local state path");
+const tls = mode === "--loopback";
+const origin = tls ? "https://localhost:18443" : "http://127.0.0.1:8000";
+const key = Deno.readTextFileSync(
+  tls ? state + "/shared/mcp.key" : "/run/mcp.key",
+).trim();
+if (!/^mcpe_[0-9a-f]{64}$/.test(key)) throw Error("Expected synthetic key");
 const address = "probe@fixture.invalid";
 const request = (
   method: string,
@@ -8,7 +19,7 @@ const request = (
   auth = true,
   path = "/api/mcp",
 ) =>
-  fetch("http://127.0.0.1:8000" + path, {
+  fetch(origin + path, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -29,7 +40,16 @@ async function call(name: string, args: Record<string, unknown> = {}) {
   return result.structuredContent ?? JSON.parse(result.content[0].text);
 }
 assert.equal((await request("tools/list", {}, false)).status, 401);
-assert.equal((await request("tools/list", {}, true, "/dispatch")).status, 404);
+if (tls) {
+  for (const path of ["/storage/v1/", "/functions/v1/dispatch"]) {
+    assert.equal((await request("tools/list", {}, false, path)).status, 403);
+  }
+} else {
+  assert.equal(
+    (await request("tools/list", {}, true, "/dispatch")).status,
+    404,
+  );
+}
 const { result } = await (await request("tools/list", {})).json();
 const names = result.tools.map((tool: { name: string }) => tool.name).sort();
 assert.deepEqual(names, [

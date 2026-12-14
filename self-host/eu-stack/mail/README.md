@@ -13,3 +13,11 @@ deno run --cached-only --allow-net=127.0.0.1:8000 --allow-read=/run/mcp.key veri
 ```
 
 The check creates a draft, delivers two synthetic messages, reads the welcome attachment, and verifies denied routes, recipients and exports. It leaves synthetic data for inspection. Use a fresh stack for independent runs. This does not exercise real providers, public ingress, hosted OAuth, backup or regional attestation.
+
+To exercise the same workflow through the local TLS front, set `state` to the absolute path used by the parent stack and run from this directory. The TLS mode also rejects access to Storage and the public Edge dispatch route. It only connects to localhost on port 18443.
+
+```sh
+deno run --no-config --cached-only --allow-net=localhost:18443 \
+  --allow-read="$state/shared/mcp.key" --cert="$state/ca.crt" \
+  verify.ts --loopback "$state"
+```
