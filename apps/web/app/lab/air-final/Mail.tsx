@@ -1,5 +1,12 @@
 import s from './mail.module.css';
 
+const requestIcons = [
+  'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6',
+  'M14 3H5v18h14V8l-5-5Zm0 0v5h5M9 12h6m-6 4h4',
+  'M15 5l4 4M4 20l4-1L21 6l-3-3L5 16l-1 4Zm9 0h7',
+  'M6 10a6 6 0 1 1 12 0c0 4 2 5 2 7H4c0-2 2-3 2-7ZM10 20a2.5 2.5 0 0 0 4 0',
+];
+
 const letters = [
   [
     'Search across inboxes',
@@ -44,8 +51,12 @@ export function Mail() {
             <div key={title} className={s.choice}>
               <label>
                 <input type="radio" name="air-request" defaultChecked={i === 0} />
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={requestIcons[i]}/>
+                </svg>
                 {title}
-                <span aria-hidden>↗</span>
+                <span aria-hidden>→</span>
               </label>
               <div className={s.note}>
                 <p>“{prompt}”</p>

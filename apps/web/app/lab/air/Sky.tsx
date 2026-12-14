@@ -7,33 +7,14 @@ import sky from './sky.webp';
 import type { Motion } from '../air-final/options';
 import s from './air.module.css';
 
-// Source coordinates in the 1774 × 887 painting. The last point of each
-// Bézier wake is also the aircraft pivot, so the two stay joined mid-turn.
-// The older part of the wake trails the nose by part of a gust.
-const gusts = [
-  [0, 0, 0, 0, 0],
-  [34, -35, -6, -13, 8],
-  [25, -28, 2, -22, -9],
-  [7, -8, 4, -14, -13],
-  [-8, 8, 2, 1, -5],
-  [-18, -4, -2, 10, 8],
-  [-10, -13, 1, -3, 13],
-  [-6, 1, 3, -8, 4],
-  [0, 0, 0, 0, 0],
-];
-
-const timing = {
-  dur: '18s', repeatCount: 'indefinite', calcMode: 'spline',
-  // Lead with a quick lift, then leave most of the cycle for the glide.
-  keyTimes: '0;.075;.18;.34;.46;.60;.73;.86;1',
-  keySplines: gusts.slice(1).map((_, i) => i ? '0.38 0 0.62 1' : '0.18 0.38 0.36 1').join(';'),
-};
-
-const wake = gusts.map(([x,y,,lag,loop]) =>
-  `M-16 ${449 + loop} C${64 + loop} ${439 + lag} ${173 + loop} ${370 + lag} ${135 + loop} ${364 + lag}
-   C${89 + loop} ${356 + lag} ${42 + loop} ${463 + lag} ${163 + loop} ${436 + lag}
-   C${193 + loop} ${429 + lag} ${223 + x} ${422 + y} ${250 + x} ${411 + y}`
-);
+// The wake ripples around a fixed tail point. The wind carries both together.
+// Extend the left edge beyond the maximum horizontal travel.
+const wake = [[0,0],[-13,8],[-22,-9],[-14,-13],[1,-5],[10,8],[-3,13],[-8,4],[0,0]]
+  .map(([lag,loop]) =>
+    `M-64 449 C${64 + loop} ${439 + lag} ${173 + loop} ${370 + lag} ${135 + loop} ${364 + lag}
+     C${89 + loop} ${356 + lag} ${42 + loop} ${463 + lag} ${163 + loop} ${436 + lag}
+     C${193 + loop} ${429 + lag} 223 422 250 411`
+  );
 
 function Glider({ stopped }: { stopped: boolean }) {
   const id = useId();
@@ -68,21 +49,19 @@ function Glider({ stopped }: { stopped: boolean }) {
     {/* Fill only the old plane's footprint from the clear sky beside it.
         Everything else, including both cloud silhouettes, stays in place. */}
     <g mask={`url(#${id}-air)`}><use href={'#'+id} x="-550"/></g>
-    <g ref={plane}>
-      <g>
-        <animateTransform attributeName="transform" type="translate" {...timing}
-          values={gusts.map(([x,y]) => x+' '+y).join(';')}/>
-        <g>
-          <animateTransform attributeName="transform" type="rotate" {...timing}
-            values={gusts.map(([,,angle]) => angle+' 250 411').join(';')}/>
-          <use href={'#'+id} clipPath={`url(#${id}-folds)`}/>
+    <g className={s.wind}>
+      <g className={s.lift}>
+        <g ref={plane}>
+          <g className={s.bank}>
+            <use href={'#'+id} clipPath={`url(#${id}-folds)`}/>
+          </g>
+        </g>
+        <g ref={trail}>
+          <path d={wake[0]} stroke="white" strokeWidth="3.5" strokeLinecap="round" fill="none" opacity=".95">
+            <animate attributeName="d" dur="14s" repeatCount="indefinite" values={wake.join(';')}/>
+          </path>
         </g>
       </g>
-    </g>
-    <g ref={trail}>
-      <path d={wake[0]} stroke="white" strokeWidth="3.5" strokeLinecap="round" fill="none" opacity=".95">
-        <animate attributeName="d" {...timing} values={wake.join(';')}/>
-      </path>
     </g>
   </svg>;
 }
@@ -90,7 +69,9 @@ function Glider({ stopped }: { stopped: boolean }) {
 export function Sky({ motion, paused }: { motion: Motion; paused: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState(false);
-  const [reduce, setReduce] = useState(true);
+  // Render motion on the server. CSS hides it before first paint for reduced
+  // motion, then the media listener removes those layers entirely.
+  const [reduce, setReduce] = useState(false);
   useEffect(() => {
     if (motion === 'still' || !ref.current) return;
     const media = matchMedia('(prefers-reduced-motion: reduce)');

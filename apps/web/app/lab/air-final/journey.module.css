@@ -42,7 +42,7 @@
 .manifest article {display:grid;grid-template-columns:1fr 2.1fr 1fr .8fr;gap:20px;align-items:center;padding:22px 12px;border-bottom:1px solid var(--line)}
 .manifest h3 {font:400 39px/1 'Instrument Serif',Georgia,serif;letter-spacing:-.025em}
 .manifest strong {font-weight:550}
-.manifest p {font-size:15px;margin-top:4px;max-width:36ch}
+.manifest p {text-wrap:pretty;font-size:15px;margin-top:4px;max-width:36ch}
 .amount {font:500 26px/1.2 Geist,sans-serif;letter-spacing:-.04em}
 .amount small {display:block;color:var(--body);letter-spacing:-.01em;font:400 14px/1.4 Geist,sans-serif}
 .manifest a,.landing a {border-radius:32px;background:#edf3ff;display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:13px 16px;font-size:15px;line-height:1.4}
@@ -81,7 +81,7 @@
   .guide img {display:block;width:68%;max-width:300px;margin:0 auto -4%}
   .journey h2 {font-size:clamp(46px,11vw,64px)}
   .guide h2,.guide>div>p {text-align:center;margin-inline:auto;text-wrap:pretty}
-  .guide h2 em {display:inline}
+  .guide h2 {text-wrap:balance}
   .answers h2 {margin-bottom:30px}
   .guides {margin-top:20px;column-gap:16px}
   .guides span {flex-basis:100%;text-align:center}
@@ -93,11 +93,11 @@
   .manifest .amount {font-size:22px}
   .manifest strong {font-size:15px}
   .manifest {margin-top:28px}
-  .manifest article {grid-template-columns:1fr auto;padding:20px 0;gap:8px 12px;align-items:center}
+  .manifest article {grid-template-columns:1fr 110px;padding:20px 0;gap:8px 12px;align-items:center}
   .manifest article>div:nth-child(2) {grid-column:1}
   .manifest p {font-size:14px;max-width:none}
   .manifest .amount {grid-column:2;grid-row:1;text-align:right}
-  .manifest a {grid-column:2;grid-row:2;align-self:end;justify-self:end;padding:10px 14px;font-size:14px}
+  .manifest a {grid-column:2;grid-row:2;align-self:center;justify-self:stretch;padding:11px 9px;font-size:14px}
   .journey summary {font-size:17px;gap:12px}
   .steps details p,.steps a {margin-left:28px}
   .landing {padding:calc(var(--space) * 1.2) 20px 125px}

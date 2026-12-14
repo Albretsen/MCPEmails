@@ -91,7 +91,36 @@
   mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);
   animation:weather 23s ease-in-out infinite;
 }
-.sky[data-paused=true] .clouds {animation-play-state:paused}
+/* Start at paint. Independent periods keep the bank and climb from
+   stopping together. The tail pivot is expressed in the SVG viewBox. */
+.wind {animation:sail 13s ease-in-out infinite}
+.lift {animation:rise 8.4s ease-in-out infinite}
+.bank {transform-origin:250px 411px;animation:tilt 6.2s ease-in-out infinite}
+.sky[data-paused=true] :is(.clouds,.wind,.lift,.bank) {animation-play-state:paused}
+@keyframes sail {
+  0% {transform:translateX(0);animation-timing-function:cubic-bezier(.2,.42,.48,1)}
+  14% {transform:translateX(33px)}
+  45% {transform:translateX(-17px)}
+  67% {transform:translateX(12px)}
+  86% {transform:translateX(-12px);animation-timing-function:ease-in}
+  100% {transform:translateX(0)}
+}
+@keyframes rise {
+  0% {transform:translateY(0);animation-timing-function:cubic-bezier(.2,.48,.52,1)}
+  14% {transform:translateY(-33px)}
+  46% {transform:translateY(6px)}
+  69% {transform:translateY(-16px)}
+  92% {transform:translateY(5px);animation-timing-function:ease-in}
+  100% {transform:translateY(0)}
+}
+@keyframes tilt {
+  0% {transform:rotate(0deg);animation-timing-function:ease-out}
+  11% {transform:rotate(-5deg)}
+  38% {transform:rotate(3deg)}
+  64% {transform:rotate(-2deg)}
+  88% {transform:rotate(3deg);animation-timing-function:ease-in}
+  100% {transform:rotate(0deg)}
+}
 @keyframes weather {
   0%,100% {transform:translate3d(0,0,0)}
   30% {transform:translate3d(.38%,-.15%,0)}

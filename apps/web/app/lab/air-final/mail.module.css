@@ -6,7 +6,10 @@
 .choices legend {font-size:14px;color:var(--body);padding:0 0 18px}
 .choice label {cursor:pointer;display:flex;align-items:center;gap:12px;padding:20px 0;border-bottom:1px solid #18427c24;font:500 clamp(17px,1.5vw,21px)/1.4 Geist,sans-serif;letter-spacing:-.035em}
 .choice label:hover,.choice label:has(:checked) {color:var(--blue)}
-.choice input {margin:0;accent-color:var(--blue);width:17px;height:17px}
+.choice input {position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.choice label:has(:focus-visible) {outline:3px solid var(--blue);outline-offset:4px;border-radius:6px}
+.choice svg {color:var(--body)}
+.choice label:has(:checked) svg {color:var(--blue)}
 .choice span {margin-left:auto;opacity:0}
 .choice label:has(:checked) span {opacity:1}
 .note {display:none;position:absolute;right:6%;width:45%;top:50%;transform:translateY(-50%) rotate(-2deg);padding:30px 32px;border-radius:16px;background:white;box-shadow:0 20px 42px #234e961a,0 4px 10px #234e9612,10px 9px #ffffff7a;gap:20px}
@@ -31,6 +34,7 @@
   .choice {display:contents}
   .choice .note {order:1}
   .choices legend {padding-bottom:4px}
+  .choice span {transform:rotate(90deg)}
   .choice label {font-size:18px;padding:14px 0}
   .note {position:static;right:auto;width:auto;transform:none;margin:12px 0;padding:20px}
   .permissions {display:block;padding-top:16px}
