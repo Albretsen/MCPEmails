@@ -38,9 +38,13 @@ const THREADS = Object.freeze({
     pageSize: 50,
   }),
 } as const);
+const UNREAD = Object.freeze({
+  name: 'search_threads',
+  arguments: Object.freeze({ ...THREADS.arguments, query: 'in:inbox is:unread' }),
+} as const);
 // https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/list_labels
 const LABELS = Object.freeze({ name: 'list_labels', arguments: Object.freeze({}) } as const);
-const PLANS = { search: [CHECK], create: [CHECK, CREATE], threads: [THREADS], labels: [LABELS] } as const;
+const PLANS = { search: [CHECK], create: [CHECK, CREATE], threads: [THREADS], unread: [UNREAD], labels: [LABELS] } as const;
 
 export function readPlanKey(operation: GmailAgentOperation): string {
   return JSON.stringify(PLANS[operation]);
@@ -73,7 +77,7 @@ type FailureCode =
   | 'invalid_response' | 'upstream_error' | 'write_unconfirmed';
 export type GmailAgentResult =
   | GoogleApproval
-  | { ok: true; code: 'threads' | 'labels' | 'searched' | 'created' | 'already_exists'; count: number }
+  | { ok: true; code: 'threads' | 'unread' | 'labels' | 'searched' | 'created' | 'already_exists'; count: number }
   | { ok: false; code: FailureCode };
 
 function object(value: unknown): value is Fields {
@@ -185,28 +189,31 @@ async function screen(
   return passed(await readRpc(res));
 }
 
-// Reject incomplete searches: Google can omit records for policy reasons,
-// including returning an empty page with nextPageToken. {} means zero hits.
+// Count only returned rows. The unread check explicitly requests the first
+// page. All other checks require complete results, especially before a write.
 function summarize(data: Fields, call: GmailMcpCall, operation: GmailAgentOperation): GmailAgentResult {
   if (call === CREATE) {
     return validToken(data.id)
       ? { ok: true, code: 'created', count: 1 }
       : { ok: false, code: 'write_unconfirmed' };
   }
-  if (call === THREADS || call === LABELS) {
-    const key = call === THREADS ? 'threads' : 'labels';
-    // The estimate is not an exact count. Use only returned rows. Reject
-    // pagination, omissions and unrecognized response envelopes.
-    if (Object.keys(data).some(field => field !== key && !(call === THREADS &&
-      field === 'resultCountEstimate' && typeof data[field] === 'string' && /^\d+$/.test(data[field])))) {
+  if (call.name === 'search_threads' || call === LABELS) {
+    const key = call === LABELS ? 'labels' : 'threads';
+    // Never use estimates as counts or follow a pagination token. Reject
+    // omissions, unexpected envelopes and pagination outside the unread check.
+    for (const field of Object.keys(data)) {
+      if (field === key) continue;
+      if (key === 'threads' && field === 'resultCountEstimate' &&
+        typeof data[field] === 'string' && /^\d+$/.test(data[field])) continue;
+      if (call === UNREAD && field === 'nextPageToken' && validToken(data[field])) continue;
       return { ok: false, code: 'invalid_response' };
     }
     const rows = key in data ? data[key] : [];
-    if (!Array.isArray(rows) || (call === THREADS && rows.length > THREADS.arguments.pageSize) ||
-      rows.some(row => !object(row) || !validToken(call === THREADS ? row.id : row.labelId))) {
+    if (!Array.isArray(rows) || (call.name === 'search_threads' && rows.length > call.arguments.pageSize) ||
+      rows.some(row => !object(row) || !validToken(key === 'threads' ? row.id : row.labelId))) {
       return { ok: false, code: 'invalid_response' };
     }
-    return { ok: true, code: key, count: rows.length };
+    return { ok: true, code: call === UNREAD ? 'unread' : key, count: rows.length };
   }
   const rows = Object.keys(data).length === 0 ? [] : data.drafts;
   if (Object.keys(data).some(key => key !== 'drafts') || !Array.isArray(rows) ||

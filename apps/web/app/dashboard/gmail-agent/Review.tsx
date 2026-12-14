@@ -35,7 +35,7 @@ export default function Review() {
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const [session, setSession] = useState<Session | null>();
   const [notice, setNotice] = useState('');
-  const [readNotice, setReadNotice] = useState(false);
+  const [readNotice, setReadNotice] = useState<false | 'unread' | 'checks'>(false);
   const [review, setReview] = useState(false);
   const [challenge, setChallenge] = useState<(Challenge & { binding?: ReadRequest }) | null>(null);
   const [share, setShare] = useState<CountReview | null>(null);
@@ -166,7 +166,7 @@ export default function Review() {
     setChallenge(null);
     pending.current = true;
     setBusy(action);
-    setReadNotice(action === 'threads' || action === 'labels');
+    setReadNotice(action === 'unread' ? 'unread' : action === 'threads' || action === 'labels' ? 'checks' : false);
     setReview(false);
     setNotice(action === 'disconnect' ? 'Ending session…' : 'Screening and checking Gmail…');
     try {
@@ -184,10 +184,15 @@ export default function Review() {
       } else if (data.ok && action === 'disconnect') {
         setSession({ email: session.email });
         setNotice('Local session ended. Google may retain your consent.');
-      } else if (data.ok && (action === 'threads' || action === 'labels' || action === 'search')) {
+      } else if (data.ok && (action === 'threads' || action === 'labels' || action === 'search' || action === 'unread')) {
         const expected = action === 'search' ? 'searched' : action;
         if (!result.ok || data.ok !== true || data.code !== expected || !Number.isSafeInteger(data.count) || data.count < 0) {
           setNotice(messages.invalid_response);
+        } else if (action === 'unread') {
+          // An owner-only result never enters the assistant sharing flow.
+          setNotice(data.count <= 50 && choice !== 'DENY_ONCE'
+            ? 'Unread inbox threads on the first page · ' + data.count
+            : messages.invalid_response);
         } else if (binding) {
           const expiresAt = Math.min(binding.expiresAt, session.expiresAt ?? Infinity, Date.now() + 120_000);
           if (Date.now() >= expiresAt) setNotice(messages.shareExpired);
@@ -247,6 +252,14 @@ export default function Review() {
           cancel={() => { setChallenge(null); setNotice('Cancelled locally. No decision was sent to Google.'); }}
         /> : <>
         {session.csrf && !review && <section>
+          <h2>Unread inbox · Owner only</h2>
+          <p>{GMAIL_AGENT_PROMPTS.unread}</p>
+          <code>in:inbox is:unread</code>
+          <p>This checks only the first page of up to 50 threads. It requests no message text and leaves read status unchanged. Google Model Armor screens the count. The assistant cannot request or receive it.</p>
+          <button disabled={!!busy} onClick={() => run('unread')}>Check unread inbox</button>
+          <p role="status" aria-live="polite">{readNotice === 'unread' && notice}</p>
+        </section>}
+        {session.csrf && !review && <section>
           <h2>Read-only checks</h2>
           <p>{GMAIL_AGENT_PROMPTS.threads} Gmail returns only thread IDs, which the server counts and discards.</p>
           <code>subject:&quot;{GMAIL_AGENT_MARKER}&quot;</code>
@@ -255,12 +268,12 @@ export default function Review() {
             <p>{GMAIL_AGENT_PROMPTS.labels} The server discards label names and IDs after counting.</p>
             <button aria-describedby={highlight?.task === 'labels' ? 'task-hint' : undefined} disabled={!!busy} onClick={() => run('labels')}>Count labels</button>
           </div>
-          <p role="status" aria-live="polite">{readNotice && notice}</p>
+          <p role="status" aria-live="polite">{readNotice === 'checks' && notice}</p>
         </section>}
         <section>
           {!session.csrf ? <>
             <h2>Connect for 15 minutes</h2>
-            <p>Google verifies your account and email address. We request permission to read messages, drafts and labels and to create drafts. This test can ask Gmail to count threads matching a fixed subject marker, list labels for counting and check for a test draft. Only a separate approval can save that draft without recipients. This test cannot send mail.</p>
+            <p>Google verifies your account and email address. We request permission to read messages, drafts and labels and to create drafts. You can count up to 50 unread inbox threads on the first page, check threads with a fixed subject marker, count labels and look for a test draft. Only a separate approval can save that draft without recipients. This test cannot send mail.</p>
             <p>{screening}</p>
             <p>Reconnect if you used an earlier version with broader permissions. The encrypted session cookie expires within 15 minutes. No refresh token is saved.</p>
             <form method="post" action="/auth/gmail-agent">

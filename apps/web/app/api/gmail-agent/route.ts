@@ -59,9 +59,11 @@ export async function POST(request: NextRequest) {
       return unavailable();
     }
   }
-  if (receipt !== null || (requestId && action === 'create')) return invalid();
+  // Only the original synthetic lookups and label count support sharing.
+  // Keep the real inbox check owner-only, even with a valid review ID.
+  if (receipt !== null || (requestId && action !== 'search' && action !== 'threads' && action !== 'labels')) return invalid();
   // No arbitrary message text, mailbox, tool arguments or approval tokens.
-  if ((action !== 'search' && action !== 'create' && action !== 'threads' && action !== 'labels') || await hasPayload(request) ||
+  if ((action !== 'search' && action !== 'create' && action !== 'threads' && action !== 'labels' && action !== 'unread') || await hasPayload(request) ||
       request.headers.get('x-gmail-agent-confirm') !== 'approve-' + action) {
     return json({ code: 'invalid' }, 400);
   }
@@ -118,6 +120,7 @@ export async function POST(request: NextRequest) {
       if (!sealed) return json({ code: 'approval_required' }, 403);
       return json({ ok: false, code: result.code, form: result.form, ticket: sealed });
     }
+    if (action === 'unread' && result.ok && !await stillAuthorized()) return unavailable();
     if (requestId && result.ok) {
       if (result.code !== (action === 'search' ? 'searched' : action) || !await stillAuthorized()) return unavailable();
       const sealed = issueReceipt({ operator, session, plan: requestId }, result.count);

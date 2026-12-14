@@ -248,7 +248,7 @@ test('thread search and label listing screen only fixed inputs and actual counts
 });
 
 test('empty read results cannot trigger creation and blocked output cannot return counts', async () => {
-  for (const operation of ['threads', 'labels'] as const) {
+  for (const operation of ['threads', 'labels', 'unread'] as const) {
     const { options, tools } = fixture(id => done(id, {}));
     assert.deepEqual(await runGmailAgentOperation({ ...options, operation }), { ok: true, code: operation, count: 0 });
     assert.equal(tools.length, 1);
@@ -263,6 +263,11 @@ test('empty read results cannot trigger creation and blocked output cannot retur
 test('malformed, partial and oversized read results never become counts', async () => {
   for (const [operation, data] of [
     ['threads', { nextPageToken: 'private' }],
+    ['unread', { nextPageToken: {} }],
+    ['unread', { threads: [], omittedContent: {} }],
+    ['unread', { threads: Array(51).fill({ id: 'private' }) }],
+    ['unread', { threads: [{ subject: 'private' }] }],
+    ['unread', { drafts: [] }],
     ['threads', { threads: [], omittedContent: {} }],
     ['threads', { threads: Array(51).fill({ id: 'private' }) }],
     ['threads', { resultCountEstimate: 'private' }],
@@ -291,7 +296,7 @@ const challenge = { resultType: 'input_required', requestState, inputRequests: {
 const respond = (result: unknown) => (id: string) => Response.json({ jsonrpc: '2.0', id, result });
 
 test('opt-in single reads pause and screen only the displayed Google approval fields', async () => {
-  for (const operation of ['threads', 'search', 'labels'] as const) {
+  for (const operation of ['threads', 'search', 'labels', 'unread'] as const) {
     const { options, scans, requests, tools } = fixture(respond(challenge), undefined, true);
     const result = await runGmailAgentOperation({ ...options, operation, elicitation: {} });
     assert.equal(requests.length, 1);
@@ -487,6 +492,7 @@ test('only the four narrow Gmail grants are requested, with identity scopes', ()
 test('each read needs its exact scope and rejects supersets carrying unrelated permissions', async () => {
   for (const [operation, suffix, code] of [
     ['threads', 'messages.readonly', 'threads'],
+    ['unread', 'messages.readonly', 'unread'],
     ['search', 'drafts.readonly', 'searched'],
     ['labels', 'labels.readonly', 'labels'],
   ] as const) {
@@ -530,5 +536,44 @@ test('initial and resumed creation require draft read for preflight and draft cr
         assert.deepEqual(tools.map(tool => tool.name), ['list_drafts', 'create_draft']);
       }
     }
+  }
+});
+
+test('unread counts only the first page without disclosing mailbox content, IDs, estimates or pagination', async () => {
+  const call = { name: 'search_threads', arguments: {
+    query: 'in:inbox is:unread', view: 'THREAD_VIEW_IDS_ONLY', pageSize: 50,
+  } };
+  assert.equal(readPlanKey('unread'), JSON.stringify([call]));
+  assert.notEqual(readPlanKey('unread'), readPlanKey('threads'));
+  for (const count of [0, 3, 50]) {
+    const threads = Array.from({ length: count }, (_, i) => ({
+      id: 'private-thread-' + i, messages: [{ sender: 'private@example.test', snippet: 'private snippet' }],
+    }));
+    const { options, events, tools, scans } = fixture(id => done(id, {
+      threads, nextPageToken: 'private-page', resultCountEstimate: '500',
+    }));
+    const attempt = { ...options, operation: 'unread' as const, query: 'in:anywhere', arguments: { pageToken: 'private' } };
+    const result = await runGmailAgentOperation(attempt);
+    assert.deepEqual(result, { ok: true, code: 'unread', count });
+    assert.deepEqual(tools, [call]);
+    assert.deepEqual(events, ['auth:search_threads', 'in', 'in', 'search_threads', 'out']);
+    assert.deepEqual(scans, [GMAIL_AGENT_PROMPTS.unread, JSON.stringify(call), JSON.stringify(result)]);
+  }
+});
+
+test('unread approval repeats only the fixed query and rejects another challenge', async () => {
+  const initial = fixture(respond(challenge), undefined, true);
+  const prompt = await runGmailAgentOperation({ ...initial.options, operation: 'unread', elicitation: {} });
+  assert.equal(prompt.code, 'input_required');
+  for (const nested of [false, true]) {
+    const { options, requests, scans } = fixture(id => nested ? respond(challenge)(id)
+      : done(id, { threads: [{ id: 'private-id' }], nextPageToken: 'private-next' }), undefined, true);
+    const result = await runGmailAgentOperation({ ...options, operation: 'unread', elicitation: accepted });
+    assert.deepEqual(result, nested ? { ok: false, code: 'approval_required' } : { ok: true, code: 'unread', count: 1 });
+    assert.deepEqual(requests, [{
+      ...initial.requests[0], requestState,
+      inputResponses: { approval_choice: { action: 'accept', content: { approval_choice: 'ALLOW_ONCE' } } },
+    }]);
+    assert(!scans.join('').includes('private'));
   }
 });

@@ -46,7 +46,8 @@ test('each count needs its own confirmed POST and never renders returned mailbox
     { ok: true, code: 'threads', count: 0, ids: ['hidden-thread'] },
     { ok: true, code: 'labels', count: 7, names: ['hidden-label'] },
   ]);
-  assert.equal(container.querySelector('code').textContent, 'subject:"' + GMAIL_AGENT_MARKER + '"');
+  assert.deepEqual([...container.querySelectorAll('code')].map(c => c.textContent),
+    ['in:inbox is:unread', 'subject:"' + GMAIL_AGENT_MARKER + '"']);
   await click('Check threads');
   assert.match(container.textContent, /Matching threads · 0/);
   assert.doesNotMatch(container.textContent, /hidden-thread/);
@@ -383,4 +384,51 @@ test('rejected permissions explain how to reconnect without automatically reques
   const { container, requests } = await dashboard(t, [], false);
   assert.match(container.textContent, /Reconnect with the test account and approve the listed permissions/);
   assert.equal(requests.length, 0);
+});
+
+test('owner-only unread check counts the first page without sharing or rendering mailbox fields', async t => {
+  link(t, '?task=threads#request=' + requestId);
+  const { container, click, requests } = await dashboard(t, [
+    challenge('search_threads'), { ok: true, code: 'unread', count: 50, receipt, subject: 'private-subject' },
+    { ok: true, code: 'unread', count: 0 },
+  ]);
+  assert.match(container.textContent, /first page of up to 50 threads/);
+  assert.match(container.textContent, /no message text and leaves read status unchanged/);
+  assert.match(container.textContent, /Google Model Armor screens the count/);
+  assert.equal(requests.length, 0);
+  await click('Check unread inbox');
+  assert.equal(requests.length, 1);
+  assert.match(container.textContent, /Google Gmail · search_threads/);
+  await click('Only this time');
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].headers['x-gmail-agent-choice'], 'ALLOW_ONCE');
+  for (const request of requests) {
+    assert.equal(request.headers['x-gmail-agent-action'], 'unread');
+    assert.equal(request.headers['x-gmail-agent-confirm'], 'approve-unread');
+    assert.equal(request.headers['x-gmail-agent-csrf'], 'synthetic-csrf');
+    assert.equal(request.headers['x-gmail-agent-request'], undefined);
+    assert.equal(request.headers['x-gmail-agent-receipt'], undefined);
+    assert.equal(request.body, undefined);
+  }
+  assert.match(container.textContent, /Unread inbox threads on the first page · 50/);
+  assert.doesNotMatch(container.textContent, /Share count once|private-subject|opaque-receipt/);
+  await click('Check unread inbox');
+  assert.match(container.textContent, /Unread inbox threads on the first page · 0/);
+});
+
+test('unread links are ignored and malformed or mismatched counts stay hidden', async t => {
+  for (const suffix of ['', '#request=' + requestId]) {
+    link(t, '?task=unread' + suffix);
+    const { container, click, requests } = await dashboard(t, [
+      { ok: true, code: 'unread', count: 51 }, { ok: true, code: 'threads', count: 3 },
+    ]);
+    assert.equal(container.querySelector('aside'), null);
+    assert.equal(window.sessionStorage.length, 0);
+    assert.equal(requests.length, 0);
+    for (let i = 0; i < 2; i++) {
+      await click('Check unread inbox');
+      assert.match(container.textContent, /incomplete result/);
+      assert.doesNotMatch(container.textContent, /Unread inbox threads on the first page ·/);
+    }
+  }
 });

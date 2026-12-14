@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { GMAIL_AGENT_SUBJECT, GMAIL_AGENT_BODY, GMAIL_AGENT_PROMPTS } from '@/lib/gmail-agent/constants';
 import styles from './review.module.css';
 
-const tools = { threads: 'search_threads', labels: 'list_labels', search: 'list_drafts', create: 'create_draft' } as const;
+const tools = { unread: 'search_threads', threads: 'search_threads', labels: 'list_labels', search: 'list_drafts', create: 'create_draft' } as const;
 type Operation = keyof typeof tools;
 type Choice = { value: string; label: string };
 export type Decision = 'ALLOW_ONCE' | 'DENY_ONCE';

@@ -127,7 +127,7 @@ beforeEach(() => {
         } } },
       } });
     }
-    if (params.name === 'list_drafts' && state.staleAfterRead) state.session = 'other-session';
+    if ((params.name === 'list_drafts' || params.name === 'search_threads') && state.staleAfterRead) state.session = 'other-session';
     if (params.name === 'create_draft' && state.failWrite) throw new Error('private-upstream-error');
     const structuredContent = params.name === 'search_threads'
       ? { threads: [{ id: 'private-thread' }] }
@@ -308,7 +308,7 @@ test('an empty string POST body is accepted when Next exposes it as an empty str
   assert.equal(state.requests.filter(r => r.url === gmail).length, 1);
 });
 
-for (const [action, tool] of [['threads', 'search_threads'], ['labels', 'list_labels']]) {
+for (const [action, tool] of [['threads', 'search_threads'], ['unread', 'search_threads'], ['labels', 'list_labels']]) {
   test(action + ' screens the fixed request and count without exposing provider fields', async () => {
     await check(await POST(post(action)), 200, { ok: true, code: action, count: 1 });
     assert.deepEqual(state.rpc, [{
@@ -489,9 +489,34 @@ test('old broad grants and partial granular grants cannot authorize any staging 
   ];
   for (const grant of grants) {
     const cookie = seal(Date.now() + 60_000, grant);
-    for (const action of ['search', 'create', 'threads', 'labels']) {
+    for (const action of ['search', 'create', 'threads', 'labels', 'unread']) {
       await check(await POST(post(action, { cookie })), 403, { code: 'expired' });
     }
   }
   assert.deepEqual([state.rpc, state.requests], [[], []]);
+});
+
+test('unread inbox counts stay local and require an active session through delivery', async () => {
+  await check(await POST(post('unread', { [requestHeader]: firstRequest })), 400, { code: 'invalid' });
+  await check(await POST(post('unread', {}, '{"query":"in:anywhere"}')), 400, { code: 'invalid' });
+  assert.deepEqual([state.requests, state.rpc], [[], []]);
+  state.staleAfterRead = true;
+  await check(await POST(post('unread')), 404, { code: 'unavailable' });
+  assert.equal(state.requests.filter(r => r.url === gmail).length, 1);
+});
+
+test('unread and synthetic searches cannot exchange approvals despite sharing a Google tool', async () => {
+  state.challenge = true;
+  const { ticket } = await (await POST(post('unread'))).json();
+  assert(ticket);
+  const choice = { 'x-gmail-agent-ticket': ticket, 'x-gmail-agent-choice': 'ALLOW_ONCE' };
+  await check(await POST(post('threads', choice)), 400, { code: 'invalid' });
+  await check(await POST(post('unread', choice)), 200, { ok: true, code: 'unread', count: 1 });
+  const calls = state.requests.filter(r => r.url === gmail);
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    const params = JSON.parse(String(call.init.body)).params;
+    assert.equal(params.name, 'search_threads');
+    assert.deepEqual(params.arguments, { query: 'in:inbox is:unread', view: 'THREAD_VIEW_IDS_ONLY', pageSize: 50 });
+  }
 });
