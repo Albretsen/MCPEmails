@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { guideFor } from '../../../app/[locale]/invoice-collection/[provider]/guides.mjs';
 import { copy } from '../../../app/[locale]/invoice-collection/content.mjs';
-import { LOCALES, PATH } from './landing.mjs';
+import { GUIDES, GUIDE_ROUTES, LOCALES, PATH } from './landing.mjs';
+import { localizedHref } from '../../i18n/language-switcher.mjs';
 import { invoiceCountries, invoiceCountry, invoiceProviders, recognizedDomains } from './regions.ts';
 import { TITLE_MAX, DESCRIPTION_MAX } from '../seo/title.mjs';
 
@@ -51,4 +53,30 @@ test('automatic accounting destination exceptions are limited to dedicated intak
     'arkivplats.se', 'assist.intuit.com', 'bilag.fiken.no', 'dext.cc', 'ebilag.com',
     'holdedbox.com', 'inbox.lexware.email', 'suppliers.pennylane.com', 'xerofiles.com',
   ]);
+});
+
+test('regional invoice guides register only Norwegian Fiken and English Xero URLs', () => {
+  assert.deepEqual(GUIDES, { nb: 'fiken', en: 'xero' });
+  for (const { locale, path } of GUIDE_ROUTES) {
+    const guide = guideFor(locale);
+    assert.equal(guide.provider, GUIDES[locale]);
+    assert.ok(guide.meta.title.length <= TITLE_MAX);
+    assert.ok(guide.meta.description.length <= DESCRIPTION_MAX);
+    assert.ok(invoiceProviders(locale).some(p => p.id === guide.provider && p.guide === guide.sourceUrl));
+    assert.equal(guide.steps.length, 3);
+    assert.ok(guide.faq.length >= 3);
+    assert.doesNotMatch(JSON.stringify(guide), /[<>—]/);
+    assert.equal(guideFor(locale).path, path);
+  }
+  for (const locale of ['es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko', 'constructor']) {
+    assert.equal(guideFor(locale), null);
+  }
+  assert.deepEqual(GUIDE_ROUTES.map(({ locale, path }) => localizedHref(locale, path)).sort(), [
+    '/invoice-collection/xero', '/nb/invoice-collection/fiken',
+  ]);
+  const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
+  assert.match(read('proxy.ts'), /\.\.\.GUIDE_ROUTES\.map/);
+  const sitemap = read('app/sitemap.ts');
+  assert.match(sitemap, /GUIDE_ROUTES\.map[^;]*url: localePath\(locale, path\)[^;]*languageAlternatesFor\(path, \[locale\]\)/);
+  assert.match(sitemap, /withLocaleVariants\(\[[^\]]*\.\.\.invoiceGuideEntries/);
 });

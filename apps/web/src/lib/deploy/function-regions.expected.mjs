@@ -185,6 +185,7 @@ export const ROUTES = [
   ['app/[locale]/for/business/page.js', 'arn1', '0', '-'],
   ['app/[locale]/for/founders/page.js', 'arn1', '0', '-'],
   ['app/[locale]/help/page.js', 'arn1', '1-4 (session, ticket context)', '-'],
+  ['app/[locale]/invoice-collection/[provider]/page.js', 'arn1', '0', '-'],
   ['app/[locale]/invoice-collection/page.js', 'arn1', '0', '-'],
   ['app/[locale]/native-connectors-vs-mcp/page.js', 'arn1', '0', '-'],
   ['app/[locale]/page.tsx', 'arn1', '2', 'Stripe prices (cached 1h)'],

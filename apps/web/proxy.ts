@@ -6,6 +6,7 @@ import { buildContentSecurityPolicy, generateNonce } from '@/lib/csp';
 import { SUBJECT_COOKIE, SUBJECT_HEADER, SUBJECT_ID_PATTERN } from '@/lib/experiments/constants';
 import { generateSubjectId, serializeSubjectCookie } from '@/lib/experiments/cookies';
 import { routing } from '@/i18n/routing';
+import { GUIDE_ROUTES } from '@/lib/invoices/landing.mjs';
 import {
   AI_CLIENT_COOKIE, AI_CLIENT_HEADER, aiClientFromRequest, normalizeAiClient, serializeAiClientCookie,
 } from '@/lib/clients/preferred.mjs';
@@ -71,6 +72,7 @@ const MARKETING_PATHS = new Set([
   '/for/founders',
   '/for/business',
   '/invoice-collection',
+  ...GUIDE_ROUTES.map(({ path }) => path),
   // Use-case pages per profession (src/lib/personas/verticals.mjs). English
   // only; the route redirects other locales.
   '/for/law-firms',

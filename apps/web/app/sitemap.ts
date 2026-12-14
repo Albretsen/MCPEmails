@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { PATH as INVOICE_PATH, LOCALES as INVOICE_LOCALES, UPDATED as INVOICE_UPDATED } from '@/lib/invoices/landing.mjs';
+import { GUIDE_ROUTES, PATH as INVOICE_PATH, LOCALES as INVOICE_LOCALES, UPDATED as INVOICE_UPDATED } from '@/lib/invoices/landing.mjs';
 import { localePath, languageAlternates, languageAlternatesFor } from '@/i18n/seo';
 import { releasedProviders } from '@/lib/connect/release.mjs';
 import { CLIENTS } from '@/lib/clients/clients.mjs';
@@ -227,6 +227,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     alternates: { languages: languageAlternatesFor(path, locales) },
   }));
 
+  // The provider guides are distinct pages, not translations. Start each
+  // with its own canonical URL so Fiken never acquires an English entry.
+  const invoiceGuideEntries: MetadataRoute.Sitemap = GUIDE_ROUTES.map(({ locale, path }) => ({
+    url: localePath(locale, path),
+    lastModified: new Date(INVOICE_UPDATED + 'T00:00:00.000Z'),
+    changeFrequency: 'monthly',
+    priority: 0.8,
+    alternates: { languages: languageAlternatesFor(path, [locale]) },
+  }));
+
   // The Arabic setup guide: one URL under the English route, declared as Arabic.
   const arabicGuideUrl = localePath('en', ARABIC_GUIDE_PATH);
   const arabicGuideEntry: MetadataRoute.Sitemap[number] = {
@@ -237,7 +247,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     alternates: { languages: { ar: arabicGuideUrl } },
   };
 
-  return withLocaleVariants([...staticEntries, ...providerEntries, ...postEntries, ...partialLocaleEntries, arabicGuideEntry]);
+  return withLocaleVariants([...staticEntries, ...providerEntries, ...postEntries, ...partialLocaleEntries, ...invoiceGuideEntries, arabicGuideEntry]);
 }
 
 /**

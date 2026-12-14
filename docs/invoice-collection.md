@@ -160,3 +160,7 @@ upgrade without recharging the same document. Delivered records stay closed.
 OWED: 2026-12-18 — Check review rate by reason, duplicate usage, failed scans
 and delivery errors after the regional parser update. Recheck ambiguous
 currencies and OCR arithmetic on consented examples.
+
+OWED: 2027-01-11 — Check Search Console impressions, clicks and queries for the
+Norwegian Fiken and English Xero guides alongside aggregate invoice landing
+views and signup clicks before considering more providers.

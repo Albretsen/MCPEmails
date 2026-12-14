@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
-import { LOCALES } from '@/lib/invoices/landing.mjs';
+import { LOCALES, PATH } from '@/lib/invoices/landing.mjs';
 import { invoiceCountry, invoiceCountries, invoiceProviders } from '@/lib/invoices/regions';
 import { Nav, Footer } from '../../../components/marketing/Sections';
 import { MIcon } from '../../../components/MarketingPrimitives';
@@ -61,9 +61,10 @@ function Providers({ providers, guide }) {
   ));
 }
 
-export default function InvoiceCollection({ c, locale }) {
+export default function InvoiceCollection({ c, locale, guide }) {
   const [country, setCountry] = useState(() => invoiceCountry(locale));
   const providers = invoiceProviders(locale, country);
+  const isGuide = Boolean(c.provider);
   const featured = providers.filter(p => p.countries.includes(country));
   const others = providers.filter(p => !p.countries.includes(country));
   const redirect = `/dashboard/invoices?region=${country}`;
@@ -88,19 +89,20 @@ export default function InvoiceCollection({ c, locale }) {
       <Nav authRedirect={redirect} onGetStarted={onStart} />
       <main className={styles.page}>
         <div className="container">
-          <section className={styles.hero}>
+          <section className={isGuide ? `${styles.hero} ${styles.guide}` : styles.hero}>
             <div>
-              <div className={styles.label}><MIcon name="inbox" size={17} />{c.label}</div>
-              <h1>{c.title} <em>{c.accent}</em></h1>
+              <div className={styles.label}><MIcon name="inbox" size={17} />{c.eyebrow || c.label}</div>
+              <h1>{c.title} {c.accent && <em>{c.accent}</em>}</h1>
               <p>{c.lead}</p>
               <div className={styles.actions}>
                 <a className="btn btn-primary btn-lg" href={signup} onClick={onStart}>{c.cta} <MIcon name="arrow" /></a>
-                <a href="#software">{c.secondary}<MIcon name="chevron-down" size={14} /></a>
+                <a href={isGuide ? "#steps" : "#software"}>{c.stepsTitle || c.secondary}<MIcon name="chevron-down" size={14} /></a>
               </div>
               <div className={styles.note}><MIcon name="lock" size={14} />{c.note}</div>
             </div>
-            <Envelope c={c} destination={featured[0].name} />
+            <Envelope c={c} destination={isGuide ? providers.find(p => p.id === c.provider).name : featured[0].name} />
           </section>
+          {isGuide && <h2 className={styles.stepsTitle} id="steps">{c.stepsTitle}</h2>}
           <ol className={styles.steps}>
             {c.steps.map(([title, text], i) => (
               <li key={title}>
@@ -111,31 +113,51 @@ export default function InvoiceCollection({ c, locale }) {
             ))}
           </ol>
         </div>
-        <section className={styles.software} id="software">
-          <div className={`container ${styles.split}`}>
-            <div>
-              <h2>{c.software}</h2>
-              <p>{c.intro}</p>
-              <label className={styles.selector}>
-                <MIcon name="globe" />
-                <select aria-label={c.country} value={country} onChange={e => setCountry(e.target.value)}>
-                  {invoiceCountries(locale).map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-                </select>
-                <MIcon name="chevron-down" size={16} />
-              </label>
-            </div>
-            <div>
-              <div aria-live="polite" className={styles.destinations}>
-                <Providers providers={featured} guide={c.guide} />
+        {isGuide ? (
+          <section className={styles.software}>
+            <div className={`container ${styles.split}`}>
+              <h2>{c.checkTitle}</h2>
+              <div>
+                <p>{c.check}</p>
+                <a className={styles.guideLink} href={c.sourceUrl} rel="noreferrer" target="_blank">
+                  {c.sourceLabel} <MIcon name="arrow" size={15} />
+                </a>
               </div>
-              <details key={country}>
-                <summary>{c.others}<MIcon name="chevron-down" /></summary>
-                <Providers providers={others} guide={c.guide} />
-              </details>
-              <p>{c.fallback}</p>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : (
+          <section className={styles.software} id="software">
+            <div className={`container ${styles.split}`}>
+              <div>
+                <h2>{c.software}</h2>
+                <p>{c.intro}</p>
+                <label className={styles.selector}>
+                  <MIcon name="globe" />
+                  <select aria-label={c.country} value={country} onChange={e => setCountry(e.target.value)}>
+                    {invoiceCountries(locale).map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+                  </select>
+                  <MIcon name="chevron-down" size={16} />
+                </label>
+              </div>
+              <div>
+                <div aria-live="polite" className={styles.destinations}>
+                  <Providers providers={featured} guide={c.guide} />
+                </div>
+                <details key={country}>
+                  <summary>{c.others}<MIcon name="chevron-down" /></summary>
+                  <Providers providers={others} guide={c.guide} />
+                </details>
+                <p>{c.fallback}</p>
+                {guide && (
+                  <Link className={styles.guideLink} href={guide.path}>
+                    <strong>{guide.title} <MIcon name="arrow" size={15} /></strong>
+                    <span>{guide.text}</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
         <section className={`container ${styles.split}`} id="faq">
           <div><h2>{c.faqTitle}</h2></div>
           <div>
@@ -147,12 +169,12 @@ export default function InvoiceCollection({ c, locale }) {
             ))}
             <div className={styles.actions}>
               <a className="btn btn-primary btn-lg" href={signup} onClick={onStart}>{c.cta} <MIcon name="arrow" /></a>
-              <Link href="/pricing">{c.pricing}</Link>
+              {isGuide ? <Link href={PATH}>{c.backLabel}</Link> : <Link href="/pricing">{c.pricing}</Link>}
             </div>
           </div>
         </section>
       </main>
-      <Footer locales={LOCALES} />
+      <Footer locales={isGuide ? [locale] : LOCALES} />
     </>
   );
 }
