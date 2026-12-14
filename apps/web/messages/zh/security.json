@@ -200,6 +200,11 @@
         "location": "瑞士 / 欧盟"
       },
       {
+        "provider": "PostHog",
+        "purpose": "产品分析：页面浏览和点击，登录后与你的账户关联（不录制会话，绝不包含邮箱中的内容）",
+        "location": "欧盟（德国法兰克福）；PostHog Inc. 是一家美国公司"
+      },
+      {
         "provider": "Stripe",
         "purpose": "支付处理（仅限计费，不含邮件数据）",
         "location": "美国；通过 PCI-DSS 认证"

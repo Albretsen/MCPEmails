@@ -200,6 +200,11 @@
         "location": "Switzerland / EU"
       },
       {
+        "provider": "PostHog",
+        "purpose": "Product analytics: page views and clicks, linked to your account when signed in (no session recording, never mailbox content)",
+        "location": "EU (Frankfurt, Germany); PostHog Inc. is a US company"
+      },
+      {
         "provider": "Stripe",
         "purpose": "Payment processing (billing only, no email data)",
         "location": "US; PCI-DSS certified"

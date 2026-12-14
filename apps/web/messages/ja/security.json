@@ -200,6 +200,11 @@
         "location": "スイス / EU"
       },
       {
+        "provider": "PostHog",
+        "purpose": "製品分析：ページビューとクリック。ログイン中はお客様のアカウントに紐付けられます（セッションの録画は行わず、メールボックスの内容は扱いません）",
+        "location": "EU（ドイツ、フランクフルト）。PostHog Inc.は米国の企業です"
+      },
+      {
         "provider": "Stripe",
         "purpose": "決済処理（請求のみ、メールのデータは扱いません）",
         "location": "米国。PCI-DSS認証取得"

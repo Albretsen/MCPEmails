@@ -200,6 +200,11 @@
         "location": "Schweiz / EU"
       },
       {
+        "provider": "PostHog",
+        "purpose": "Produktanalyse: Seitenaufrufe und Klicks, mit Ihrem Konto verknüpft, wenn Sie angemeldet sind (keine Sitzungsaufzeichnung, nie Inhalte aus Ihrem Postfach)",
+        "location": "EU (Frankfurt, Deutschland); PostHog Inc. ist ein US-Unternehmen"
+      },
+      {
         "provider": "Stripe",
         "purpose": "Zahlungsabwicklung (nur Abrechnung, keine E-Mail-Daten)",
         "location": "USA; PCI-DSS-zertifiziert"
