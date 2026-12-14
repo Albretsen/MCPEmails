@@ -26,7 +26,7 @@ export type Demo = keyof typeof sets;
 export type Query = Record<string, string | string[] | undefined>;
 
 export function readOptions(query: Query) {
-  const motion = typeof query.motion === 'string' && Object.hasOwn(motions, query.motion) ? query.motion as Motion : 'still';
+  const motion = typeof query.motion === 'string' && Object.hasOwn(motions, query.motion) ? query.motion as Motion : query.layout === 'launch' ? 'breeze' : 'still';
   const demo = typeof query.demo === 'string' && Object.hasOwn(sets, query.demo) ? query.demo as Demo : 'sales';
   return { motion, demo, launch: query.layout === 'launch' };
 }

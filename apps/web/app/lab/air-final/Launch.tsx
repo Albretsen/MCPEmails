@@ -12,9 +12,13 @@ import Fares from './Fares';
 import { plans } from './guide';
 import s from './journey.module.css';
 
-export default async function Launch() {
+export default async function Launch({ previewFlat = false }: { previewFlat?: boolean }) {
   const locale = 'en';
-  const [stripePrices, eurEnabled] = await Promise.all([fetchStripePrices().then(prices => withBusinessSeatPrices(prices)), eurDisplayEnabled()]);
+  const [standard, eurEnabled] = await Promise.all([fetchStripePrices(), eurDisplayEnabled()]);
+  const checkout = await withBusinessSeatPrices(standard);
+  // The staging lab previews the flat plan while sandbox checkout tests seat billing.
+  const showSandboxNotice = previewFlat && Boolean(checkout.pro?.perPerson);
+  const stripePrices = previewFlat ? standard : checkout;
   const prices = plans.map(([key]) => {
     const live = stripePrices[key];
     const usd = live?.monthlyCents || PLANS[key].monthlyPriceCents;
@@ -31,9 +35,9 @@ export default async function Launch() {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}/>
     <Guide/>
     <Mail/>
-    <Permissions/>
     <Letters/>
-    <Fares prices={prices} eurEnabled={eurEnabled}/>
+    <Permissions/>
+    <Fares sandboxSeats={showSandboxNotice} prices={prices} eurEnabled={eurEnabled}/>
     <Answers/>
     <Landing/>
   </div>;

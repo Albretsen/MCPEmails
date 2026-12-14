@@ -75,17 +75,17 @@ export default function Air({ copy: c, examples, motion = 'still', paused = fals
       </div>
       <Example key={demo} copy={c} examples={examples}/>
     </div>
-    <main id="setup" className={s.setup}>
+    <main id="setup" className={s.setup} data-launch={launch}>
       <h2>{c.choose}</h2>
-      <p>{c.intro}</p>
+      {!launch && <p>{c.intro}</p>}
       <div role="group" aria-label={c.tools} className={s.apps}>
         {clients.map(([id, name, color], i) => <button key={id} onClick={() => setApp(i)} aria-pressed={i === app}>
           <svg width="28" height="28" fill={color} viewBox={CLIENT_LOGOS[id].viewBox} aria-hidden><path d={CLIENT_LOGOS[id].d}/></svg>{name}
         </button>)}
         {demo && <a className={s.other} href="/docs/clients" aria-label="Other AI apps and setup guides"><span aria-hidden>•••</span>Other</a>}
       </div>
-      <a className={s.cta} href={chosen ? '/signup?client=' + chosen[0] : '/signup'}>{chosen ? c.with + ' ' + chosen[1] : c.join}<Arrow/></a>
-      {demo ? <a className={s.more} href="/connect">Check your email provider</a> : <a className={s.more} href="/docs/clients">{c.more}</a>}
+      {(!launch || chosen) && <a className={s.cta} href={chosen ? '/signup?client=' + chosen[0] : '/signup'}>{chosen ? c.with + ' ' + chosen[1] : c.join}<Arrow/></a>}
+      {demo ? <a className={s.more} href="/connect">Find your email provider</a> : <a className={s.more} href="/docs/clients">{c.more}</a>}
       {!launch && <div className={s.questions}>
         {c.questions.map(([question, answer, label, url]) => <details key={question}>
           <summary>{question}</summary>

@@ -25,6 +25,6 @@ export default async function Page({ params, searchParams }: Props) {
   if (!launch) notFound();
   return <Preview design="air-final">
     <Lab initialMotion={motion} initialDemo={demo} launch/>
-    <Launch/>
+    <Launch previewFlat/>
   </Preview>;
 }

@@ -63,7 +63,7 @@
   .hero h1 {font-size:min(13.4vw,75px)}
   .hero p {max-width:460px;margin:20px auto 24px}
   .scene {overflow-x:clip;padding:0 14px;background:linear-gradient(#a3ddff 32%,white 78%)}
-  .sky {width:max(100%,600px);height:300px;left:-68px;mask-image:linear-gradient(black 43%,transparent 85%)}
+  .sky {width:max(100% + 30px,600px);height:300px;left:-28px;mask-image:linear-gradient(black 43%,transparent 85%)}
   .chat {padding:18px 14px;font-size:15px}
   .tabs button {padding:10px 2vw;font-size:13px}
   .setup {padding:60px 20px}
@@ -104,3 +104,17 @@
 .air .category {font:500 14px/1.4 Geist,sans-serif;display:block;letter-spacing:.01em;margin-bottom:18px;color:#214172}
 .air footer.compact {padding-bottom:12px}
 @media(max-width:780px){.air .other{min-width:264px;display:flex;justify-content:center;padding:8px}}
+
+/* Keep app selection close to the sample conversation. */
+.setup[data-launch=true] {max-width:840px;padding:clamp(56px,6vw,92px) 16px 0}
+.setup[data-launch=true] h2 {font-size:clamp(36px,3.6vw,54px)}
+.setup[data-launch=true] .apps {max-width:none;gap:10px;margin:24px auto 18px}
+.setup[data-launch=true] .apps :is(button,.other) {display:flex;align-items:center;justify-content:center;min-width:0;gap:9px;border-radius:40px;padding:12px 19px;font-size:15px}
+.setup[data-launch=true] .apps svg {width:22px;height:22px}
+.setup[data-launch=true] .other span {line-height:22px;font-size:17px}
+.setup[data-launch=true] .more {margin:16px auto 0;font-size:14px}
+@media(max-width:760px){
+  .setup[data-launch=true] .apps {max-width:420px;gap:8px}
+  .setup[data-launch=true] .apps :is(button,.other) {font-size:14px;padding:10px 12px;gap:6px}
+  .setup[data-launch=true] .apps svg {width:18px;height:18px}
+}

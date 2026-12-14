@@ -12,8 +12,8 @@ import s from './air.module.css';
 // The older part of the wake trails the nose by part of a gust.
 const gusts = [
   [0, 0, 0, 0, 0],
-  [12, -17, -3, -7, 5],
-  [18, -26, 1, -19, -7],
+  [34, -35, -6, -13, 8],
+  [25, -28, 2, -22, -9],
   [7, -8, 4, -14, -13],
   [-8, 8, 2, 1, -5],
   [-18, -4, -2, 10, 8],
@@ -24,7 +24,9 @@ const gusts = [
 
 const timing = {
   dur: '18s', repeatCount: 'indefinite', calcMode: 'spline',
-  keySplines: gusts.slice(1).map(() => '0.38 0 0.62 1').join(';'),
+  // Lead with a quick lift, then leave most of the cycle for the glide.
+  keyTimes: '0;.075;.18;.34;.46;.60;.73;.86;1',
+  keySplines: gusts.slice(1).map((_, i) => i ? '0.38 0 0.62 1' : '0.18 0.38 0.36 1').join(';'),
 };
 
 const wake = gusts.map(([x,y,,lag,loop]) =>
