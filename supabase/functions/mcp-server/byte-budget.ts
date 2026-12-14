@@ -177,9 +177,15 @@ export class ByteTicket {
     return null;
   }
   chargedBytes = 0;
+  graphFolderPages = 0;
+  previewReused = 0;
   graphAttempts = 0;
   graphPeakSlots = 0;
   graphWaitMs = 0;
+  // The part of queue time after local admission spent awaiting a shared
+  // lease. Parallel requests contribute separately, as in graphWaitMs.
+  graphLeaseWaitMs = 0;
+  graphReadLeaseReuses = 0;
   graphRetryMs = 0;
   graphResponseBytes = 0;
   graphUnknownSizes = 0;
@@ -586,6 +592,8 @@ export function operationMetrics(t = currentByteTicket()): Record<string, number
     ...(t.summaryBytes ? { summary_wire_bytes: t.summaryBytes, ms_summary_parse: Math.round(t.stages.summary_parse ?? 0) } : {}),
     ...(t.summaryRows ? { summary_rows: t.summaryRows, preview_discarded_bytes: t.previewDiscarded,
       preview_extension_bytes: t.previewExtraBytes } : {}),
+    ...(t.graphFolderPages ? { graph_batched_folder_pages: t.graphFolderPages } : {}),
+    ...(t.previewReused ? { preview_reused: t.previewReused } : {}),
     ...(t.sharedListing ? { shared_listing: 1 } : {}),
     ...(t.sectionProbes ? { section_probes: t.sectionProbes, section_probe_ms: Math.round(t.sectionProbeMs) } : {}),
     ...t.sectionReasons,
@@ -594,6 +602,7 @@ export function operationMetrics(t = currentByteTicket()): Record<string, number
     ...(t.graphAttempts ? {
       graph_attempts: t.graphAttempts, graph_peak_slots: t.graphPeakSlots,
       graph_queue_ms: t.graphWaitMs, graph_retry_ms: t.graphRetryMs,
+      graph_lease_wait_ms: t.graphLeaseWaitMs, graph_read_lease_reuses: t.graphReadLeaseReuses,
       graph_declared_bytes: t.graphResponseBytes, graph_unknown_sizes: t.graphUnknownSizes,
     } : {}),
   };

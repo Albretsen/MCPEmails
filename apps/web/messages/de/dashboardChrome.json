@@ -179,6 +179,7 @@
     "hintOutlook": "Konten von Outlook.com, Hotmail, Live und MSN melden sich sofort an. Bei einem Microsoft 365-Konto von Arbeit oder Hochschule muss Ihre IT-Abteilung MCPEmails eventuell einmal genehmigen. Dafür braucht sie kein eigenes MCPEmails Konto.",
     "subFastmail": "Anmeldung oder App-Passwort",
     "subAppPassword": "App-Passwort",
+    "subMailboxOrg": "IMAP / SMTP",
     "subGeneric": "Jedes Postfach · empfohlen",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Mit Google verbinden",
@@ -355,6 +356,7 @@
     "discardConfirm": "Verwerfen",
     "moreHelp": "Mehr Hilfe",
     "short": {
+      "mailboxOrg": "Verwende deine Hauptadresse. Erstelle bei aktiver Zwei-Faktor-Authentifizierung ein E-Mail-App-Passwort für IMAP und SMTP.",
       "generic": "Jedes Postfach mit IMAP und SMTP.",
       "gmail": "Braucht ein App-Passwort, nicht Ihr Google-Passwort.",
       "icloud": "Braucht ein app-spezifisches Passwort, nicht das Passwort Ihres Apple Accounts.",

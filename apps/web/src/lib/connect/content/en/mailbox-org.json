@@ -41,7 +41,7 @@
     },
     {
       "h": "Add the mailbox in MCPEmails",
-      "p": "Choose IMAP / SMTP and enter your <b>main</b> mailbox.org address as the username, then the app password. The hosts are prefilled at <code>imap.mailbox.org</code> and <code>smtp.mailbox.org</code> and were verified from a live TLS connection. Credentials are encrypted at rest and mail itself is fetched per request rather than copied."
+      "p": "Choose mailbox.org and enter your <b>main</b> mailbox.org address as the username, then the app password. The hosts are prefilled at <code>imap.mailbox.org</code> and <code>smtp.mailbox.org</code> and were verified from a live TLS connection. Credentials are encrypted at rest and mail itself is fetched per request rather than copied."
     },
     {
       "h": "Paste the MCP URL into your AI",

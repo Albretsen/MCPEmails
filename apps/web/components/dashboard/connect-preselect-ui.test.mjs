@@ -237,6 +237,7 @@ test('every card the registry can name is a card the modal has', async (t) => {
   const labels = [...modalOf(view).querySelectorAll('.provider-chip .pn')].map((n) => n.textContent);
   const labelOf = (card) => {
     if (card === GENERIC_CARD) return 'IMAP / SMTP';
+    if (card === 'mailbox-org') return 'mailbox.org';
     if (card === 'fastmail') return 'Fastmail';
     if (card === 'outlook') return 'Outlook';
     return IMAP_PRESETS[card]?.label;

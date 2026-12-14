@@ -52,7 +52,7 @@ async function openGenericForm(t) {
   return opened;
 }
 
-async function openCredentialsStep(t, reconnect = null) {
+async function openCredentialsStep(t, reconnect = null, card = null) {
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -81,6 +81,12 @@ async function openCredentialsStep(t, reconnect = null) {
     globalThis.fetch = previousFetch;
   });
   if (!reconnect) {
+    if (card) {
+      const chip = [...view.container.querySelectorAll('.provider-chip')].find(el => el.querySelector('.pn').textContent === card);
+      assert.ok(chip);
+      await flush(async () => { chip.click(); });
+      assert.equal(chip.getAttribute('aria-checked'), 'true');
+    }
     const next = buttonNamed(view, chrome.connect.enterCredentials);
     assert.ok(next, 'step 1 should offer the button that opens the credentials form');
     await flush(async () => { next.click(); });
@@ -304,4 +310,23 @@ test('reconnect: its own short view, the inbox in a card and only the password o
 test('reconnect: a failing inbox says in one line why it needs reconnecting', async (t) => {
   const { view } = await openCredentialsStep(t, { ...storedInbox('both'), status: 'error', lastError: 'Authentication failed' });
   assert.equal(view.container.querySelector('.sub').textContent, chrome.connect.reconnectWhyPassword);
+});
+
+test('mailbox.org preselects both TLS servers and submits the primary address unchanged', async (t) => {
+  const { view, requests } = await openCredentialsStep(t, null, 'mailbox.org');
+  assert.equal(q(view, 'cm-imap-host').value, 'imap.mailbox.org');
+  assert.equal(q(view, 'cm-smtp-host').value, 'smtp.mailbox.org');
+  await type(q(view, 'cm-email'), 'primary@example.org');
+  await type(q(view, 'cm-password'), 'a password with spaces');
+  await submit(view);
+  assert.equal(requests.length, 1);
+  const [body] = requests;
+  assert.equal(body.email, 'primary@example.org');
+  assert.equal(body.appPassword, 'a password with spaces');
+  assert.equal(body.imapHost, 'imap.mailbox.org');
+  assert.equal(body.smtpHost, 'smtp.mailbox.org');
+  assert.equal(body.imapPort, 993);
+  assert.equal(body.smtpPort, 465);
+  assert.equal(body.imapSecurity, 'tls');
+  assert.equal(body.smtpSecurity, 'tls');
 });

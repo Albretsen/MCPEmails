@@ -179,6 +179,7 @@
     "hintOutlook": "Outlook.com、Hotmail、Live、MSNのアカウントはすぐにログインできます。職場または学校のMicrosoft 365アカウントでは、IT管理者による1回限りのMCPEmailsの承認が必要な場合があります。承認にMCPEmailsのアカウントは必要ありません。",
     "subFastmail": "サインインまたはアプリ パスワード",
     "subAppPassword": "アプリ パスワード",
+    "subMailboxOrg": "IMAP / SMTP",
     "subGeneric": "あらゆるメールボックス · おすすめ",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Googleで接続",
@@ -355,6 +356,7 @@
     "discardConfirm": "破棄",
     "moreHelp": "詳しいヘルプ",
     "short": {
+      "mailboxOrg": "メインのメールアドレスを使用してください。2 要素認証が有効な場合は、IMAP と SMTP の両方で使えるメール用アプリパスワードを作成してください。",
       "generic": "IMAPとSMTPに対応したあらゆるメールボックス。",
       "gmail": "Googleのパスワードではなく、アプリ パスワードが必要です。",
       "icloud": "Appleアカウントのパスワードではなく、アプリ用パスワードが必要です。",

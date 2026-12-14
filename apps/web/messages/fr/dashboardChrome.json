@@ -179,6 +179,7 @@
     "hintOutlook": "Les comptes Outlook.com, Hotmail, Live et MSN se connectent directement. Un compte Microsoft 365 professionnel ou scolaire peut nécessiter que votre administrateur informatique approuve MCPEmails une fois ; il n'a pas besoin d'un compte MCPEmails pour le faire.",
     "subFastmail": "Connexion ou mot de passe d'application",
     "subAppPassword": "Mot de passe d'application",
+    "subMailboxOrg": "IMAP / SMTP",
     "subGeneric": "Toute boîte mail · recommandé",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Se connecter avec Google",
@@ -355,6 +356,7 @@
     "discardConfirm": "Abandonner",
     "moreHelp": "Plus d'aide",
     "short": {
+      "mailboxOrg": "Utilisez votre adresse principale. Si la double authentification est activée, créez un mot de passe d’application pour IMAP et SMTP.",
       "generic": "Toute boîte mail avec IMAP et SMTP.",
       "gmail": "Il faut un mot de passe d'application, pas votre mot de passe Google.",
       "icloud": "Il faut un mot de passe pour application, pas celui de votre compte Apple.",

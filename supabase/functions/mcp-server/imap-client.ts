@@ -20,6 +20,7 @@
  * A faithful Node reference lives at apps/web/src/lib/email/imap.ts.
  */
 
+import { firstOpenSocket } from "./imap-slow-dial.ts";
 import { bytesToByteString } from "./byte-string.ts";
 import { Buffer } from "node:buffer";
 import { chargeSummaryFetch, currentByteTicket, finishSummaryParse, recordStage, reserveForIncomingBytes } from "./byte-budget.ts";
@@ -674,6 +675,8 @@ interface ReadTaggedOptions {
   truncateLiteralBytes?: number;
   /** Only BODY[1] may be shortened to this limit. Preserve other literals. */
   previewPrefixBytes?: number;
+  /** Over-returned bytes kept outside the tokenizer, by FETCH response index. */
+  previewTails?: Map<number, string>;
   /**
    * Called with a captured literal's octet count before its bytes are read,
    * so the caller can wait for room in the isolate's byte budget
@@ -804,7 +807,11 @@ export class ImapClient {
    * when no mailbox is selected or the server sent none. Reset on every
    * SELECT, like PERMANENTFLAGS. See {@link selectedMessageCount}.
    */
+  // A relay selected by the slow dial path must not be tried a second time.
+  private static readonly relayTried = new WeakSet<object>();
   private lastExists: number | null = null;
+  private selectedIdentity: string | null = null;
+  private rankedParts = new WeakMap<ImapMessageSummary, { identity: string; part: PreviewPartInfo | null }>();
 
   private constructor(conn: Deno.Conn) {
     this.conn = conn;
@@ -889,11 +896,8 @@ export class ImapClient {
     const pooled = firstPartyContext.getStore()?.imapConnect;
     if (pooled) return await pooled(cfg, () => ImapClient.dial(cfg));
 
-    // What stands in for that pool on the MCP path, for hosts with a low
-    // per-account cap only: a per-mailbox lease held in Postgres, so parallel
-    // calls on one mailbox queue for a slot instead of each dialling and being
-    // refused at LOGIN (imap-connection-lease.ts). Every other host dials
-    // exactly as it always has, with no database call.
+    // MCP uses per-mailbox Postgres leases on hosts that refuse connections
+    // or stall under parallel load. Other hosts skip the database round trip.
     const cap = connectionCapFor(cfg.host);
     if (cap === null) return await ImapClient.dial(cfg);
     return await ImapClient.leasedConnect(cfg, cap);
@@ -1053,6 +1057,7 @@ export class ImapClient {
       // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct")
       // never earns the relay retry, and a pinned one was relayed already.
       if (directOnly || pinned || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
+      if (err instanceof Error && ImapClient.relayTried.has(err)) throw err;
       try {
         const client = await ImapClient.connectOnce(cfg, timing, "fallback");
         learnRelayHost(cfg.host, "imap", relayReason(err));
@@ -1119,6 +1124,7 @@ export class ImapClient {
       recordRelayUse({ protocol: "imap", host: cfg.host, route, outcome: "ok", ms: Date.now() - startedMs });
       return client;
     } catch (err) {
+      if (route === "fallback" && mode === "auto" && err instanceof Error) ImapClient.relayTried.add(err);
       recordRelayUse({
         protocol: "imap",
         host: cfg.host,
@@ -1196,6 +1202,20 @@ export class ImapClient {
         if (mode === "fallback" || pinnedRelay || relayOnlyHost(cfg.host)) throw err;
         console.warn("[mcp-server] relay: imap falling back to direct egress", { host: cfg.host, error: err.message });
       }
+    }
+    // BOL accepts some direct dials and silently drops others. A ten-second
+    // wait before trying the existing guarded fallback consumed half the
+    // search phase. Never override a pinned, listed or direct-only route.
+    if (mode === "auto" && !directOnly && !relay && cfg.host.toLowerCase() === "imap.bol.com.br" &&
+        relayForFallback() && !relayFallbackCoolingDown(cfg.host, "imap") && !relayRouteFor(cfg.host, "imap")) {
+      const result = await firstOpenSocket(ImapClient.dialDirect(cfg), async () => {
+        // Re-evaluate relay health and the target policy after the grace period.
+        if (relayFallbackCoolingDown(cfg.host, "imap")) throw new RelayUnavailableError("relay cooling down");
+        const backup = await ImapClient.openTransport(cfg, "fallback");
+        return backup.conn;
+      });
+      if (result.viaRelay) console.info("[mcp-server] imap_slow_dial_recovered");
+      return { conn: result.conn, route: result.viaRelay ? "fallback" : null };
     }
     const conn = await ImapClient.dialDirect(cfg);
     return { conn, route: null };
@@ -1622,6 +1642,7 @@ export class ImapClient {
       const tag = this.nextTag();
       this.lastPermanentFlags = null;
       this.lastExists = null;
+      this.selectedIdentity = null;
       const command = imapSelectCommand();
       await this.write(`${tag} ${command} ${quoteMailbox(mailbox)}${CRLF}`);
       let resp = await this.readTagged(tag);
@@ -1645,6 +1666,10 @@ export class ImapClient {
       }
       this.lastPermanentFlags = parsePermanentFlags(resp.untagged);
       this.lastExists = parseExists(resp.untagged);
+      for (const line of resp.untagged) {
+        const match = /^\* OK \[UIDVALIDITY ([1-9]\d*)\]/i.exec(line);
+        if (match) this.selectedIdentity = JSON.stringify([mailbox, match[1]]);
+      }
     }, "select");
   }
 
@@ -1906,13 +1931,29 @@ export class ImapClient {
       includePreview?: boolean;
       maxLiteralBytes?: number;
       gmailLabels?: boolean;
+      envelopeOnly?: boolean;
+      rank?: boolean;
+      ranked?: Map<number, ImapMessageSummary>;
       /** Also parse ENVELOPE's cc list into `envelope.cc`. No extra FETCH item. */
       includeCc?: boolean;
     } = {},
   ): Promise<ImapMessageSummary[]> {
     if (uids.length === 0) return Promise.resolve([]);
     return this.runExclusive(async () => {
-      const resp = await this.fetchSummariesUnlocked("UID FETCH", uids.join(","), options);
+      // ENVELOPE and BODYSTRUCTURE are immutable for a UID within one
+      // UIDVALIDITY. Always refresh FLAGS. A new selection, an incomplete
+      // rank pass or a server that refuses the short form gets the full GET.
+      const ranked = options.ranked;
+      const reuse = ranked && this.selectedIdentity && uids.every(uid => {
+        const row = ranked.get(uid);
+        return row && row.uid === uid && this.rankedParts.get(row)?.identity === this.selectedIdentity;
+      });
+      const set = uids.join(",");
+      const request = { ...options, ranked: reuse ? ranked : undefined };
+      let resp = await this.fetchSummariesUnlocked("UID FETCH", set, request);
+      if (resp.status !== "OK" && (request.ranked || request.envelopeOnly)) {
+        resp = await this.fetchSummariesUnlocked("UID FETCH", set, { ...options, ranked: undefined, envelopeOnly: false });
+      }
       if (resp.status !== "OK") {
         throw new Error(`UID FETCH failed: ${resp.text}`);
       }
@@ -1960,6 +2001,9 @@ export class ImapClient {
       includePreview?: boolean;
       maxLiteralBytes?: number;
       gmailLabels?: boolean;
+      envelopeOnly?: boolean;
+      rank?: boolean;
+      ranked?: Map<number, ImapMessageSummary>;
       includeCc?: boolean;
     },
   ): Promise<{ status: "OK" | "NO" | "BAD"; text: string; summaries: ImapMessageSummary[] }> {
@@ -1971,28 +2015,47 @@ export class ImapClient {
       : summaryPreviewItem();
     // `summaryReferencesItem()` is "" for every MCP call (first-party.ts), and
     // so is `gmailSummaryItems()`.
+    const metadata = options.ranked ? "" : options.envelopeOnly && !previewPart ? " ENVELOPE" : " ENVELOPE BODYSTRUCTURE";
     await this.write(
-      `${tag} ${verb} ${set} (UID FLAGS ENVELOPE BODYSTRUCTURE${previewPart}${summaryReferencesItem()}${
+      `${tag} ${verb} ${set} (UID FLAGS${metadata}${previewPart}${summaryReferencesItem()}${
         this.gmailSummaryItems(options.gmailLabels === true)
       })${CRLF}`,
     );
     const before = this.bytesRead;
     const prefixBytes = previewPart === "" ? 0 : summaryPreviewBytes();
+    const previewTails = new Map<number, string>();
     const resp = await this.readTagged(tag, {
+      previewTails,
       previewPrefixBytes: prefixBytes,
       maxLiteralBytes: options.maxLiteralBytes,
       truncateLiteralBytes: SUMMARY_LITERAL_TRUNCATE_BYTES,
     });
-    const retained = resp.untagged.reduce((n, line) => n + line.length, 0);
+    const retained = resp.untagged.reduce((n, line) => n + line.length, 0) +
+      [...previewTails.values()].reduce((n, tail) => n + tail.length, 0);
     await chargeSummaryFetch(this.bytesRead - before, retained);
     const parseStart = performance.now();
     const summaries: ImapMessageSummary[] = [];
     const cut = new Map<number, PreviewCut>();
     if (resp.status === "OK") {
-      for (const line of resp.untagged) {
+      for (const [index, line] of resp.untagged.entries()) {
         if (!/^\* \d+ FETCH /.test(line)) continue;
-        const parsed = parseFetchLine(line, options.includeCc === true, prefixBytes > 0 ? { prefixBytes, cut } : undefined);
-        if (parsed) summaries.push(parsed);
+        const rank = options.rank && this.selectedIdentity ? { identity: this.selectedIdentity, part: null } : undefined;
+        const parsed = parseFetchLine(line, options.includeCc === true, prefixBytes > 0 ? { prefixBytes, cut } : undefined,
+          rank, options.ranked, this.rankedParts);
+        if (!parsed) continue;
+        if (rank) this.rankedParts.set(parsed, rank);
+        const tail = previewTails.get(index);
+        const entry = cut.get(parsed.uid);
+        if (tail && entry) {
+          parsed.preview = cleanPreviewFromBodyPart(entry.source + tail, entry.part);
+          cut.delete(parsed.uid);
+          const ticket = currentByteTicket();
+          if (ticket) {
+            ticket.previewReused++;
+            ticket.previewDiscarded -= tail.length;
+          }
+        }
+        summaries.push(parsed);
       }
     }
     finishSummaryParse(parseStart, summaries.length, retained);
@@ -3147,6 +3210,7 @@ export class ImapClient {
     // Size of the first literal that blew the budget; non-null means "finish
     // draining this response, then fail".
     let oversized: number | null = null;
+    let tailBudget = 4 * 1024 * 1024;
 
     try {
       while (true) {
@@ -3166,7 +3230,20 @@ export class ImapClient {
           }
           if (oversized === null && keep !== undefined && n > keep) {
             const literal = await this.readExact(keep);
-            await this.discardExact(n - keep);
+            // Some servers ignore <0.N> and even return the entire part
+            // again on the offset request. Keep at most one preview window.
+            let tail = 0;
+            if (options.previewTails && options.previewPrefixBytes === keep &&
+                /(?:^|[ (])BODY\[1\](?:<0>)? \{\d+\}$/i.test(line.slice(-64)) &&
+                (n >= PREVIEW_EXTENDED_BYTES || /BODY\[1\] \{\d+\}$/i.test(line.slice(-64)))) {
+              const extra = Math.min(n, PREVIEW_EXTENDED_BYTES) - keep;
+              if (extra > 0 && extra <= tailBudget) {
+                tail = extra;
+                options.previewTails.set(untagged.length, await this.readExact(extra));
+                tailBudget -= extra;
+              }
+            }
+            await this.discardExact(n - keep - tail);
             const cont = await this.readLine();
             if (options.captureLiterals) {
               line = line.slice(0, litMatch.index) +
@@ -4006,6 +4083,9 @@ function parseFetchLine(
   line: string,
   includeCc = false,
   previewCut?: { prefixBytes: number; cut: Map<number, PreviewCut> },
+  rank?: { part: PreviewPartInfo | null },
+  ranked?: Map<number, ImapMessageSummary>,
+  parts?: WeakMap<ImapMessageSummary, { part: PreviewPartInfo | null }>,
 ): ImapMessageSummary | null {
   const open = line.indexOf("(");
   if (open === -1) return null;
@@ -4079,8 +4159,15 @@ function parseFetchLine(
   if (previewSource !== null && previewCut !== undefined && previewSource.length > previewCut.prefixBytes) {
     previewSource = previewSource.slice(0, previewCut.prefixBytes);
   }
+  const original = ranked?.get(uid);
+  if (ranked && !original) return null;
+  if (original) {
+    envelope = original.envelope;
+    hasAttachments = original.hasAttachments;
+  }
+  if (rank && structure) rank.part = partOneOfStructure(structure);
   if (previewSource !== null) {
-    const part = structure ? partOneOfStructure(structure) : null;
+    const part = structure ? partOneOfStructure(structure) : (original && parts?.get(original)?.part) ?? null;
     preview = cleanPreviewFromBodyPart(previewSource, part);
     if (
       preview === "" && uid && previewCut !== undefined && previewSource.length >= previewCut.prefixBytes &&

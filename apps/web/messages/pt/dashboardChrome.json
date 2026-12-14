@@ -179,6 +179,7 @@
     "hintOutlook": "Contas Outlook.com, Hotmail, Live e MSN entram na hora. Uma conta Microsoft 365 corporativa ou de estudante pode precisar que o admin de TI aprove o MCPEmails uma vez; ele não precisa de uma conta MCPEmails para isso.",
     "subFastmail": "Login ou senha de app",
     "subAppPassword": "Senha de app",
+    "subMailboxOrg": "IMAP / SMTP",
     "subGeneric": "Qualquer caixa de correio · recomendado",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Conectar com o Google",
@@ -355,6 +356,7 @@
     "discardConfirm": "Descartar",
     "moreHelp": "Mais ajuda",
     "short": {
+      "mailboxOrg": "Use seu endereço principal. Se a autenticação em duas etapas estiver ativada, crie uma senha de aplicativo para IMAP e SMTP.",
       "generic": "Qualquer caixa de correio com IMAP e SMTP.",
       "gmail": "Exige uma senha de app, não sua senha do Google.",
       "icloud": "Exige uma senha específica de app, não a senha da sua Conta Apple.",

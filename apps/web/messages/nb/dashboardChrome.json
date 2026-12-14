@@ -179,6 +179,7 @@
     "hintOutlook": "Outlook.com-, Hotmail-, Live- og MSN-kontoer logger på med en gang. En Microsoft 365-konto fra jobb eller skole kan trenge at IT-administratoren godkjenner MCPEmails én gang; de trenger ikke en MCPEmails-konto for å gjøre det.",
     "subFastmail": "Pålogging eller app-passord",
     "subAppPassword": "App-passord",
+    "subMailboxOrg": "IMAP / SMTP",
     "subGeneric": "Alle postkasser · anbefalt",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "Koble til med Google",
@@ -355,6 +356,7 @@
     "discardConfirm": "Forkast",
     "moreHelp": "Mer hjelp",
     "short": {
+      "mailboxOrg": "Bruk hovedadressen din. Hvis du bruker tofaktorautentisering, må du lage et app-passord for både IMAP og SMTP.",
       "generic": "Alle postkasser med IMAP og SMTP.",
       "gmail": "Krever et app-passord, ikke Google-passordet ditt.",
       "icloud": "Krever et appspesifikt passord, ikke passordet til Apple-kontoen din.",

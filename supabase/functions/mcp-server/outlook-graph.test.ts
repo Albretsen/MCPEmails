@@ -1639,3 +1639,43 @@ Deno.test("batch subresponses respect the longest Retry-After and never replay o
     else assertEquals(waits,[]);
   }
 });
+
+Deno.test("Outlook batches 60 sibling folder reads in three requests, preserving order and pagination", async () => {
+  const parents = Array.from({length:60},(_,i)=>({id:"p"+i,displayName:"Parent"+i,childFolderCount:1}));
+  const next = "https://graph.microsoft.com/v1.0/me/mailFolders/p0/childFolders?$skiptoken=next";
+  const calls = await withFetch((c)=>{
+    if(c.url===next) return json(200,{value:[{id:"more",displayName:"Extra"}]});
+    if(c.method==="GET") return json(200,{value:parents});
+    const requests=(bodyJson(c) as {requests:{id:string;url:string}[]}).requests;
+    assertEquals(requests.length,20);
+    return json(200,{responses:requests.map(({id,url})=>{
+      const parent=url.split("/")[3];
+      return {id,status:200,body:{value:[{id:"child"+parent,displayName:parent}],...(parent==="p0"?{"@odata.nextLink":next}:{})}};
+    }).reverse()});
+  },async()=>{
+    const tree=await listOutlookFolderTree("tok");
+    assertEquals(tree.truncated,false);
+    assertEquals(tree.folders.length,121);
+    assertEquals(tree.folders[60].path,"Parent0/p0");
+    assertEquals(tree.folders[61].path,"Parent0/Extra");
+    assertEquals(tree.folders[120].path,"Parent59/p59");
+  });
+  assertEquals(calls.length,5);
+});
+
+Deno.test("folder walk retries only missing or throttled pages, after the longest requested delay",async()=>{
+  const calls=await withFetch(c=>{
+    if(c.method==="POST")return json(200,{responses:[
+      {id:"0",status:200,body:{value:[{id:"a",displayName:"A"}]}},
+      {id:"2",status:429,headers:{"Retry-After":"2"}},
+    ]});
+    if(c.url.includes("/childFolders"))return json(200,{value:[]});
+    return json(200,{value:[1,2,3].map(n=>({id:String(n),displayName:"p"+n,childFolderCount:1}))});
+  },async()=>{
+    const tree=await listOutlookFolderTree("tok");
+    assertEquals(tree.folders.map(f=>f.path),["p1","p2","p3","p1/A"]);
+  });
+  assertEquals(calls.length,4);
+  assertEquals((calls as Call[] & {sleeps:number[]}).sleeps,[2000]);
+  assert(!calls.some(c=>c.url.includes("/1/childFolders")));
+});

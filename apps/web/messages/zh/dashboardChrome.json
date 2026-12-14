@@ -157,6 +157,7 @@
     "hintOutlook": "Outlook.com、Hotmail、Live 和 MSN 帐户可以直接登录。工作或学校的 Microsoft 365 帐户可能需要 IT 管理员先批准 MCPEmails 一次；管理员无需 MCPEmails 帐户即可完成批准。",
     "subFastmail": "登录授权或应用专用密码",
     "subAppPassword": "应用专用密码",
+    "subMailboxOrg": "IMAP / SMTP",
     "subGeneric": "任意邮箱 · 推荐",
     "genericLabel": "IMAP / SMTP",
     "connectWithGoogle": "使用 Google 连接",
@@ -331,6 +332,7 @@
     "discardConfirm": "放弃",
     "moreHelp": "更多帮助",
     "short": {
+      "mailboxOrg": "请使用主邮箱地址。若已开启双重认证，请创建同时适用于 IMAP 和 SMTP 的邮件应用密码。",
       "generic": "任何支持 IMAP 和 SMTP 的邮箱。",
       "gmail": "需要应用专用密码，而不是 Google 密码。",
       "icloud": "需要 App 专用密码，而不是 Apple 账户密码。",

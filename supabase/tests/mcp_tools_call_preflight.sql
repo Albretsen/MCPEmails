@@ -34,10 +34,11 @@ VALUES
   ('bf000000-0000-0000-0000-000000000004', 'af000000-0000-0000-0000-000000000010', '9f000000-0000-0000-0000-000000000001',
    'Future', 'mcpe_fu', 'preflight_hash_future', ARRAY['read:email'], now() + interval '1 day', NULL);
 
--- Three rows for the live key 10, 20 and 30 seconds ago, one for another key
+-- Three admitted calls and a throttled attempt for the live key, one for another key
 -- of the same workspace. All inside one minute, so no partition boundary.
 INSERT INTO public.activity_log (workspace_id, api_key_id, tool_name, status, created_at)
 VALUES
+  ('af000000-0000-0000-0000-000000000010', 'bf000000-0000-0000-0000-000000000001', 'email_read', 'rate_limited', now() - interval '5 seconds'),
   ('af000000-0000-0000-0000-000000000010', 'bf000000-0000-0000-0000-000000000001', 'email_read', 'success', now() - interval '10 seconds'),
   ('af000000-0000-0000-0000-000000000010', 'bf000000-0000-0000-0000-000000000001', 'email_read', 'success', now() - interval '20 seconds'),
   ('af000000-0000-0000-0000-000000000010', 'bf000000-0000-0000-0000-000000000001', 'email_read', 'success', now() - interval '30 seconds'),
@@ -49,7 +50,7 @@ VALUES ('9f000000-0000-0000-0000-000000000001', 'comped_scale', 'pgTAP fixture',
 CREATE TEMP TABLE preflight_answer AS
 SELECT public.mcp_tools_call_preflight(
   'preflight_hash_live',
-  ARRAY[now() - interval '15 seconds', now() - interval '25 seconds', now() - interval '1 minute'],
+  ARRAY[now() - interval '15 seconds', now() - interval '25 seconds', now() - interval '1 minute', now() - interval '1 day'],
   now() - interval '1 minute',
   true
 ) AS a;
@@ -60,9 +61,9 @@ SELECT is((SELECT a->'key'->>'key_hash' FROM preflight_answer), 'preflight_hash_
   'with the hash acceptKeyRow compares');
 SELECT is((SELECT count(*)::int FROM preflight_answer, jsonb_object_keys(a->'key')), 13,
   'with exactly the 13 columns lookupApiKey selects');
-SELECT is((SELECT a->'key_counts' FROM preflight_answer), '[1, 2, 3]'::jsonb,
+SELECT is((SELECT a->'key_counts' FROM preflight_answer), '[2, 3, 4, 3]'::jsonb,
   'one per-key count per window start, in the caller''s order');
-SELECT is((SELECT (a->>'workspace_count')::int FROM preflight_answer), 4,
+SELECT is((SELECT (a->>'workspace_count')::int FROM preflight_answer), 5,
   'the workspace count covers every key of the workspace');
 SELECT is((SELECT a->'workspace'->>'plan' FROM preflight_answer), 'personal',
   'the workspace row carries the plan');

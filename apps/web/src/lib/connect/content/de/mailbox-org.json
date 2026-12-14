@@ -41,7 +41,7 @@
     },
     {
       "h": "Postfach in MCPEmails hinzufügen",
-      "p": "Wählen Sie IMAP / SMTP und geben Sie Ihre <b>Haupt</b>-Adresse bei mailbox.org als Benutzernamen ein, dann das App-Passwort. Die Hosts <code>imap.mailbox.org</code> und <code>smtp.mailbox.org</code> sind vorausgefüllt und wurden über eine echte TLS-Verbindung geprüft. Zugangsdaten sind im Ruhezustand verschlüsselt, E-Mails selbst werden pro Anfrage abgerufen statt kopiert."
+      "p": "Wählen Sie mailbox.org und geben Sie Ihre <b>Haupt</b>-Adresse bei mailbox.org als Benutzernamen ein, dann das App-Passwort. Die Hosts <code>imap.mailbox.org</code> und <code>smtp.mailbox.org</code> sind vorausgefüllt und wurden über eine echte TLS-Verbindung geprüft. Zugangsdaten sind im Ruhezustand verschlüsselt, E-Mails selbst werden pro Anfrage abgerufen statt kopiert."
     },
     {
       "h": "MCP-URL in Ihre KI einfügen",

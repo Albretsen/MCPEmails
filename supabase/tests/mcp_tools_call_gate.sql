@@ -57,19 +57,20 @@ SELECT 'ae000000-0000-0000-0000-000000000002', 'email_read', true, 1, 1 FROM gen
 
 INSERT INTO public.activity_log (workspace_id, api_key_id, tool_name, status, created_at)
 VALUES
-  ('ae000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001', 'email_read', 'success', now() - interval '10 seconds'),
+  ('ae000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001', 'email_read', 'rate_limited', now() - interval '5 seconds'),
+  ('ae000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001', 'email_read', 'error', now() - interval '10 seconds'),
   ('ae000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001', 'email_read', 'success', now() - interval '20 seconds');
 
 -- ── A metered Free workspace with room: reserved, with the terms ─────────
 CREATE TEMP TABLE g_open AS
 SELECT public.mcp_tools_call_gate(
-  'gate_hash_open', ARRAY[now() - interval '15 seconds', now() - interval '1 minute'],
+  'gate_hash_open', ARRAY[now() - interval '1 minute', now() - interval '1 hour', now() - interval '1 day'],
   now() - interval '1 minute', true, 'email_list', 1) AS a;
 
 SELECT is((SELECT a->'key'->>'id' FROM g_open), 'be000000-0000-0000-0000-000000000001', 'a live key is returned');
 SELECT is((SELECT count(*)::int FROM g_open, jsonb_object_keys(a->'key')), 14, 'with the 14 columns lookupApiKey selects');
-SELECT is((SELECT a->'key_counts' FROM g_open), '[1, 2]'::jsonb, 'window counts in caller order');
-SELECT is((SELECT (a->>'workspace_count')::int FROM g_open), 2, 'the workspace minute count');
+SELECT is((SELECT a->'key_counts' FROM g_open), '[3, 2, 2]'::jsonb, 'only burst protection includes rejected attempts');
+SELECT is((SELECT (a->>'workspace_count')::int FROM g_open), 3, 'the workspace minute counts attempts');
 SELECT is((SELECT a->'workspace'->>'plan' FROM g_open), 'free', 'the workspace row');
 SELECT is((SELECT a->'workspace'->'card_diagnostics' FROM g_open), 'false'::jsonb, 'with card_diagnostics');
 SELECT is((SELECT a->'allowance'->>'cap' FROM g_open), '150', 'the allowance terms');

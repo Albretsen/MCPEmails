@@ -1066,6 +1066,7 @@ import { postgrestDraftEventStore, recordDraftEvent, type DraftEvent } from "./d
 import { htmlCarriesSignatureBlock } from "./signature-compose.ts";
 import { textPartMatchingHtml } from "./html-text-merge.ts";
 import { configureRelayRegistry } from "./relay-registry.ts";
+import { GraphReadSeries } from "./graph-mailbox.ts";
 import { configureGraphCooldowns, runGraphBackground } from "./graph-cooldown.ts";
 import { configureImapLeaseStore, connectionLimitToolText, REFUSAL_CAP_SECONDS } from "./imap-connection-lease.ts";
 import { relayConfigured } from "./smtp-relay.ts";
@@ -1297,7 +1298,7 @@ if (!INTROSPECTION_ONLY) {
       });
       if (error) throw new Error(error.message);
     },
-  });
+  }, Deno.env.get("IMAP_QUEUED_HOSTS"));
 }
 
 // ---------------------------------------------------------------------------
@@ -3589,7 +3590,7 @@ interface PlanQuotaResult {
   perMinuteLimit: number;
   /** How many calls the workspace has made in the trailing 60 seconds. */
   usedThisMinute: number;
-  /** Seconds until the oldest call in the window drops out, freeing a slot. */
+  /** Seconds until the workspace burst window has a free slot. */
   retryAfterSeconds: number;
   /**
    * Activation markers off the workspace row this check already reads, so a
@@ -3779,24 +3780,8 @@ async function checkPlanQuota(
     };
   }
 
-  // 4. Ceiling hit — Retry-After = when the oldest call leaves the window.
-  const { data: oldest } = await supabase
-    .from("activity_log")
-    .select("created_at")
-    .eq("workspace_id", workspaceId)
-    .gte("created_at", windowStart)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  const oldestTs = oldest?.created_at
-    ? new Date(oldest.created_at).getTime()
-    : Date.now() - PLAN_RPM_WINDOW_MS;
-
-  const windowExpiresAt = oldestTs + PLAN_RPM_WINDOW_MS;
-  const retryAfterSeconds = Math.max(
-    1,
-    Math.ceil((windowExpiresAt - Date.now()) / 1_000),
+  const retryAfterSeconds = await rollingRetrySeconds(
+    "workspace_id", workspaceId, windowStart, PLAN_RPM_WINDOW_MS, perMinuteLimit,
   );
 
   return {
@@ -4043,7 +4028,7 @@ interface RateLimitResult {
   limit: number;
   /** Current count in the saturated window. 0 when allowed. */
   used: number;
-  /** Seconds until the oldest entry in the window drops out, freeing a slot. */
+  /** Seconds until all blocking windows have room, assuming no more attempts. */
   retryAfterSeconds: number;
   /**
    * On an allowed call, the window with the least room left, for the
@@ -4065,6 +4050,31 @@ function rateLimitWindowStarts(nowMs = Date.now()): string[] {
 interface PreloadedRateLimitCounts {
   windowStarts: string[];
   counts: WindowCountResult[];
+}
+
+/**
+ * A slot opens when the limit-th newest counted row expires. The pending
+ * denial itself occupies one burst slot, but never an hourly or daily slot.
+ * A descending offset returns one timestamp even above PostgREST's row cap.
+ */
+async function rollingRetrySeconds(
+  column: "workspace_id" | "api_key_id",
+  id: string,
+  start: string,
+  intervalMs: number,
+  limit: number,
+): Promise<number> {
+  const burst = intervalMs === PLAN_RPM_WINDOW_MS;
+  const offset = limit - 1 - (burst ? 1 : 0);
+  if (offset < 0) return Math.ceil(intervalMs / 1000);
+  const query = supabase.from("activity_log").select("created_at")
+    .eq(column, id).gte("created_at", start);
+  if (!burst) query.neq("status", "rate_limited");
+  const { data, error } = await query.order("created_at", { ascending: false })
+    .range(offset, offset).maybeSingle();
+  if (error || !data) return Math.min(60, Math.ceil(intervalMs / 1000));
+  // The lower bound is inclusive. Round past even an exact second boundary.
+  return Math.max(1, Math.floor((Date.parse(data.created_at) + intervalMs - Date.now()) / 1000) + 1);
 }
 
 /**
@@ -4099,16 +4109,19 @@ async function checkRateLimit(
 ): Promise<RateLimitResult> {
   const windowStarts = preloaded?.windowStarts ?? rateLimitWindowStarts();
   const windowCounts: WindowCountResult[] = preloaded?.counts ??
-    await Promise.all(windowStarts.map((windowStart) =>
-      supabase
-        .from("activity_log")
-        .select("*", { count: "exact", head: true })
-        .eq("api_key_id", apiKeyId)
-        .gte("created_at", windowStart)
-    ));
+    await Promise.all(windowStarts.map((windowStart, index) => {
+      const query = supabase.from("activity_log").select("*", { count: "exact", head: true })
+        .eq("api_key_id", apiKeyId).gte("created_at", windowStart);
+      if (RATE_LIMIT_WINDOWS[index].intervalMs > PLAN_RPM_WINDOW_MS) {
+        query.neq("status", "rate_limited");
+      }
+      return query;
+    }));
   const windows = perKeyWindows(await perMinuteCeiling);
   let tightest: RateLimitHeadroom | undefined;
 
+  const waits: Promise<number>[] = [];
+  let denial: RateLimitResult | undefined;
   for (const [index, window] of windows.entries()) {
     const windowStart = windowStarts[index];
     const { count, error } = windowCounts[index];
@@ -4126,40 +4139,21 @@ async function checkRateLimit(
     const used = count ?? 0;
 
     if (used >= window.limit) {
-      // Find the oldest log entry in the window so we can compute an exact
-      // Retry-After: the window will have a free slot when that entry falls out.
-      const { data: oldest } = await supabase
-        .from("activity_log")
-        .select("created_at")
-        .eq("api_key_id", apiKeyId)
-        .gte("created_at", windowStart)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      const oldestTs = oldest?.created_at
-        ? new Date(oldest.created_at).getTime()
-        : Date.now() - window.intervalMs;
-
-      const windowExpiresAt = oldestTs + window.intervalMs;
-      const retryAfterSeconds = Math.max(
-        1,
-        Math.ceil((windowExpiresAt - Date.now()) / 1_000),
-      );
-
-      return {
-        allowed: false,
-        windowLabel: window.label,
-        limit: window.limit,
-        used,
-        retryAfterSeconds,
-      };
+      // Keep the first denial's label for compatibility, but wait until
+      // every blocking window has room.
+      denial ??= { allowed: false, windowLabel: window.label, limit: window.limit, used, retryAfterSeconds: 0 };
+      waits.push(rollingRetrySeconds("api_key_id", apiKeyId, windowStart, window.intervalMs, window.limit));
+      continue;
     }
 
     const room = headroom(window.limit, used, window.intervalMs);
     if (tightest === undefined || room.remaining < tightest.remaining) tightest = room;
   }
 
+  if (denial) {
+    denial.retryAfterSeconds = Math.max(...await Promise.all(waits));
+    return denial;
+  }
   return {
     allowed: true,
     windowLabel: "none",
@@ -13502,6 +13496,7 @@ async function withCompanySignature<T extends InboxRow>(inbox: T, userId: string
 async function resolveInbox(
   inboxId: string,
   apiKey: ApiKeyRow,
+  onUnavailable?: (inbox: InboxRow) => void,
 ): Promise<InboxRow | null> {
   const UUID_RE =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13542,6 +13537,7 @@ async function resolveInbox(
   if (error || !data) return null;
 
   const inbox = data as unknown as InboxRow;
+  if (inbox.status === "error") onUnavailable?.(inbox);
   if (inbox.status !== "active") return null;
 
   firstParty?.rememberInboxRow?.(inbox);
@@ -13671,6 +13667,22 @@ async function resolveInboxArgInner(
     ? (args["inbox"] as string).trim()
     : "";
 
+  // A single explicit selector can name an accessible mailbox whose login
+  // has expired. Keep the error row out of every successful resolution. Two
+  // selectors still require two active matches before we say anything.
+  let unavailable: InboxRow | undefined;
+  const rememberUnavailable = (row: InboxRow) => {
+    if (rawInboxId && rawInbox) return;
+    if (row.workspace_id !== apiKey.workspace_id) return;
+    if ("deleted_at" in row && row.deleted_at != null) return;
+    if ("parked_at" in row && row.parked_at != null) return;
+    if (apiKey.inbox_ids !== null && !apiKey.inbox_ids.includes(row.id)) return;
+    unavailable = row;
+  };
+  const missing = (): InboxResolution => unavailable
+    ? { ok: false, reason: "needs_reconnect", inboxes: [unavailable] }
+    : { ok: false, reason: "not_found" };
+
   // Resolve an active, accessible inbox by its email address (case-insensitive,
   // unique within a workspace), honouring the key's inbox_ids allowlist.
   const resolveByEmail = async (
@@ -13696,8 +13708,9 @@ async function resolveInboxArgInner(
       .eq("workspace_id", apiKey.workspace_id)
       .is("deleted_at", null)
       .is("parked_at", null)
-      .eq("status", "active")
-      .ilike("email_address", pattern);
+      .in("status", ["active", "error"])
+      .ilike("email_address", pattern)
+      .order("status", { ascending: true });
 
     if (apiKey.inbox_ids !== null && apiKey.inbox_ids.length > 0) {
       query = query.in("id", apiKey.inbox_ids);
@@ -13713,12 +13726,14 @@ async function resolveInboxArgInner(
     if (inbox.email_address.toLowerCase() !== email.toLowerCase()) {
       return { ok: false, reason: "not_found" };
     }
+    if (inbox.status === "error") rememberUnavailable(inbox);
+    if (inbox.status !== "active") return { ok: false, reason: "not_found" };
     return { ok: true, inbox };
   };
 
   // One selector resolves to one inbox row, whichever form it took.
   const resolveOne = async (raw: string): Promise<InboxRow | null> => {
-    if (UUID_RE.test(raw)) return await resolveInbox(raw, apiKey);
+    if (UUID_RE.test(raw)) return await resolveInbox(raw, apiKey, rememberUnavailable);
     if (raw.includes("@")) {
       const byEmail = await resolveByEmail(raw);
       return byEmail.ok ? byEmail.inbox : null;
@@ -13737,7 +13752,7 @@ async function resolveInboxArgInner(
       fromInboxId,
       fromInbox,
     );
-    if (outcome.kind === "not_found") return { ok: false, reason: "not_found" };
+    if (outcome.kind === "not_found") return missing();
     if (outcome.kind === "conflict") {
       // A stale inbox_id paired with the address the user just named used to
       // resolve silently to the stale one. Refuse instead of guessing.
@@ -13755,7 +13770,8 @@ async function resolveInboxArgInner(
   }
 
   if (rawInbox) {
-    return await resolveByEmail(rawInbox);
+    const resolved = await resolveByEmail(rawInbox);
+    return resolved.ok ? resolved : missing();
   }
 
   // Neither provided — auto-resolve only when exactly one inbox is accessible.
@@ -13856,8 +13872,8 @@ function inboxResolutionError(
       break;
     }
     case "needs_reconnect": {
-      // Every inbox the key can reach is in 'error'. "No mailbox is connected"
-      // would be false and would send the user to connect one they have.
+      // The selected inbox, or all accessible inboxes during auto-resolution,
+      // need attention. Direct the caller to the existing connection.
       const choice = allInboxesBrokenChoice(failure.inboxes ?? [], reconnectUrl, OUTLOOK_NO_MAILBOX_MESSAGE);
       text = choice.text;
       structuredContent = choice.structuredContent;
@@ -15592,6 +15608,7 @@ async function searchImapMessages(
    * a partial set is not one they may act on.
    */
   deadlineAtMs?: number,
+  envelopeOnly = false,
 ): Promise<SearchEmailsResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -15659,7 +15676,7 @@ async function searchImapMessages(
     const singlePass = searchFolders.length === 1;
 
     let total = 0;
-    const candidates: Array<{ folder: string; summary: ImapMessageSummary }> = [];
+    const candidates: Array<{ folder: string; summary: ImapMessageSummary; time: number }> = [];
     const folderTimesMs: number[] = [];
     let skippedFolders: string[] = [];
     for (const [index, folder] of searchFolders.entries()) {
@@ -15683,23 +15700,21 @@ async function searchImapMessages(
       // is going to read it.
       const summaries = await client.fetchSummaries(candidateUids, {
         includePreview: singlePass && needPreview,
+        rank: !singlePass && needPreview,
+        envelopeOnly,
       });
-      for (const summary of summaries) candidates.push({ folder, summary });
+      for (const summary of summaries) {
+        const date = Date.parse(summary.envelope.date ?? "");
+        candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+      }
       folderTimesMs.push(imapClockMs() - folderStartedMs);
     }
     const searchedFolders = searchFolders.slice(0, searchFolders.length - skippedFolders.length);
 
     // Sort by envelope date descending; messages with an unparseable/absent date
     // sort last, tie-broken by UID descending (newest arrival first).
-    const sorted = candidates.slice().sort((a, b) => {
-      const da = Date.parse(a.summary.envelope.date ?? "");
-      const db = Date.parse(b.summary.envelope.date ?? "");
-      const va = Number.isFinite(da) ? da : -Infinity;
-      const vb = Number.isFinite(db) ? db : -Infinity;
-      if (vb !== va) return vb - va;
-      return b.summary.uid - a.summary.uid;
-    });
-    const rankedPage = sorted.slice(offset, offset + limit);
+    candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
+    const rankedPage = candidates.slice(offset, offset + limit).map(({folder, summary}) => ({folder, summary}));
 
     // `preview` is a declared string field in the tool response, so a
     // multi-folder search fetches it for the final page only, once the global
@@ -15709,17 +15724,14 @@ async function searchImapMessages(
     //
     // Skipped entirely for the single-folder case, where the ranking pass above
     // already carried the preview, and for the callers that never read one.
-    // What is NOT done is narrowing this pass to the body prefix alone:
-    // fetchSummaries issues one fixed `UID FETCH (UID FLAGS ENVELOPE
-    // BODYSTRUCTURE BODY.PEEK[1]<0.2048>)`, so asking for less would mean a new
-    // command shape in imap-client.ts, and the single-folder skip already
-    // removes this pass from every call that was measurably hurting.
+    // The second pass asks only for current flags and the preview if the
+    // folder and UIDVALIDITY still match the ranking pass.
     let page = rankedPage;
     if (!singlePass && needPreview) {
-      const pageByFolder = new Map<string, number[]>();
+      const pageByFolder = new Map<string, Map<number, ImapMessageSummary>>();
       for (const { folder, summary } of rankedPage) {
-        const uids = pageByFolder.get(folder) ?? [];
-        uids.push(summary.uid);
+        const uids = pageByFolder.get(folder) ?? new Map<number, ImapMessageSummary>();
+        uids.set(summary.uid, summary);
         pageByFolder.set(folder, uids);
       }
       const previews = new Map<string, ImapMessageSummary>();
@@ -15727,7 +15739,7 @@ async function searchImapMessages(
       // the ranked page below remains the authority for the response order.
       for (const [folder, uids] of session.selectedFirst(pageByFolder)) {
         await session.select(folder);
-        const summaries = await client.fetchSummaries(uids);
+        const summaries = await client.fetchSummaries([...uids.keys()], { ranked: uids });
         for (const summary of summaries) previews.set(`${folder}\u0000${summary.uid}`, summary);
       }
       page = rankedPage.map(({ folder, summary }) => ({
@@ -19373,6 +19385,9 @@ async function executeReadEmails(
   // "here are 31 of your 50" with no mention of the other 19 is how a model
   // ends up believing it has read mail it has not seen.
   let unread: string[] = [];
+  const series = inbox.provider === "outlook" && !includeAttachments && messageIds.length > 1
+    ? new GraphReadSeries()
+    : null;
 
   try {
     for (let i = 0; i < messageIds.length; i++) {
@@ -19392,7 +19407,7 @@ async function executeReadEmails(
 
       let readResult: ReadEmailResult;
       try {
-        readResult = await readOneMessage(inbox, messageId, {
+        const read = () => readOneMessage(inbox, messageId, {
           include_html: includeHtml,
           include_attachments: includeAttachments,
           mark_as_read: markAsRead,
@@ -19410,6 +19425,7 @@ async function executeReadEmails(
           imap_session: session ?? undefined,
           batches,
         });
+        readResult = await (series ? series.run(read) : read());
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
 
@@ -19464,6 +19480,7 @@ async function executeReadEmails(
       messages.push(readResult);
     }
   } finally {
+    series?.close();
     if (session) await session.release();
   }
 
@@ -25472,6 +25489,7 @@ async function resolveFolderId(
      * create a mailbox, so the listing cannot go stale between entries.
      */
     imapMailboxes?: ImapMailboxInfo[];
+    outlookFolders?: FolderReference[];
   } = {},
 ): Promise<string> {
   const trimmed = nameOrId.trim();
@@ -25512,7 +25530,7 @@ async function resolveFolderId(
     : null;
   const folders = imapMailboxes
     ? imapFolderReferences(imapMailboxes)
-    : await folderReferencesForProvider(inbox, opts.session);
+    : opts.outlookFolders ?? await folderReferencesForProvider(inbox, opts.session);
 
   // ── Exact id, then exact name: a real folder outranks a role ──────────────
   // `nameOrId`, not `trimmed` — a mailbox whose name really does carry leading
@@ -25728,6 +25746,7 @@ async function resolveIncludeFolders(
   // IMAP: ONE LIST for the whole list of entries, taken on the first entry that
   // needs it ("inbox" never does). See resolveFolderId's `imapMailboxes`.
   let imapMailboxes: ImapMailboxInfo[] | undefined = listed;
+  let outlookFolders: FolderReference[] | undefined;
   for (const [index, f] of includeFolders.entries()) {
     if (!f.trim()) continue;
     // `"*"` reaches here only from search_and_move / search_and_delete:
@@ -25747,7 +25766,10 @@ async function resolveIncludeFolders(
       imapMailboxes = await imapMailboxListing(inbox, session);
     }
     // `forRead`: include_folders only ever scopes a SEARCH, in all three tools.
-    const id = await resolveFolderId(inbox, f, { strict: true, session, forRead: true, imapMailboxes })
+    if (!outlookFolders && inbox.provider === "outlook" && lookupCanonicalAlias(f.trim())?.aliases[0] !== "inbox") {
+      outlookFolders = await folderReferencesForProvider(inbox, session);
+    }
+    const id = await resolveFolderId(inbox, f, { strict: true, session, forRead: true, imapMailboxes, outlookFolders })
       .catch((err) => {
         // Say WHERE in the list it failed. Position and length, never the entry.
         if (err instanceof FolderTargetError && err.details) {
@@ -29383,7 +29405,7 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
 /**
  * Which card-bearing tools this key's `tools/list` stamps with `_meta.ui`.
  *
- * ── Scope facts only, since 2026-10-28 ──────────────────────────────────────
+ * OpenAI OAuth discovery uses a shared catalog. Other listings follow scopes.
  * Every gate used to be a setting read at `tools/list` time: approvals on an
  * inbox (outbound), `bulk_review_mode = 'plan'` (bulk), and the draft editor's
  * rollout and opt-outs (drafts). Claude and ChatGPT keep the tool list a chat
@@ -29405,12 +29427,20 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
 async function keyReviewCardGates(
   apiKey: ApiKeyRow,
   db: InboxQueryClient = supabase,
+  perOperation = false,
 ): Promise<ReviewCardGates> {
   const denied: ReviewCardGates = { outbound: false, bulk: false, drafts: false };
   // Introspection mode: a directory scanner gets the plain pre-MCP-Apps surface.
   if (INTROSPECTION_ONLY && db === supabase) return denied;
   // A key allowed no inbox can never produce a card result.
   if (apiKey.inbox_ids !== null && apiKey.inbox_ids.length === 0) return denied;
+  // OpenAI publishes one OAuth tool catalog across users. Its daily scan
+  // can be read-only even when the eventual caller can write. Match
+  // toolsForListing here so the scan retains the UI URI and app visibility.
+  // These flags describe static UI only. tools/call checks the caller's scopes.
+  if (perOperation && isOAuthIssuedKey(apiKey)) {
+    return { outbound: true, bulk: true, drafts: true };
+  }
   return {
     outbound: keyCanSendOutbound(apiKey),
     bulk: apiKey.scopes.includes("manage:folders") || apiKey.scopes.includes("delete:email"),
@@ -30415,6 +30445,8 @@ async function executeSearchAndMove(
               resolvedIncludeFolders,
               false,
               session ?? undefined,
+              undefined,
+              true, // only message IDs and the plan's envelope sample are consumed
             );
           break;
         default:
@@ -30809,6 +30841,8 @@ async function executeSearchAndDelete(
               resolvedIncludeFolders,
               false,
               session ?? undefined,
+              undefined,
+              true, // only message IDs and the plan's envelope sample are consumed
             );
           break;
         default:
@@ -37434,8 +37468,8 @@ async function handleToolsList(
 ): Promise<JsonRpcSuccessResponse> {
   // ── MCP Apps: conditional card metadata on every card-bearing tool ───────
   //
-  // A tool gets `_meta.ui` when this key's scopes let it call that tool
-  // (keyReviewCardGates, scope facts only since 2026-10-28):
+  // OpenAI OAuth gets shared card descriptors. Otherwise keyReviewCardGates
+  // follows the scopes of this key:
   //
   //   • email_delete / email_organize / email_search_and_move
   //                                    ← manage:folders or delete:email
@@ -37454,15 +37488,15 @@ async function handleToolsList(
   // `perOperation` is started here and only taken further down.
   // The Pro gate joins them only when some Pro tool or argument exists to hide;
   // until then tools/list makes no extra read.
-  const [baseGates, perOperation, subscriptions, proAccess] = await Promise.all([
-    keyReviewCardGates(apiKey),
+  const [perOperation, subscriptions, proAccess] = await Promise.all([
     isOpenAiClientKey(apiKey),
     workspaceSubscriptionCleanupEnabled(apiKey.workspace_id),
     // Always read since cross-inbox search (a Pro VALUE, inbox_id "all") has
     // listing changes of its own; memoised, so one read per request.
     proFeatureAccess(apiKey),
   ]);
-  // The automation card is a scope fact like every other gate here: any key
+  const baseGates = await keyReviewCardGates(apiKey, supabase, perOperation);
+  // The automation card is a scope fact: any key
   // that can call the automation tools (mcp-app-resources.ts#ReviewCardGates).
   const uiGates = {
     ...baseGates,
@@ -37509,7 +37543,7 @@ async function handleToolsList(
     // card's metadata they would read to a model as plain tools. That covers
     // `draft_editor_save` too, which is the one draft-editor tool with nothing
     // to offer outside the card: with the drafts gate shut (introspection, a
-    // key allowed no inbox, or no manage:drafts) its listing carried no
+    // key allowed no inbox, or a scope-gated listing without manage:drafts) it carried no
     // `visibility` and its handler refuses. `draft_read` and
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
@@ -45179,6 +45213,10 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     ? { allowed: true as const }
     : await rateLimitPending;
   if (!rateLimitResult.allowed) {
+    const workspace = await quotaPending?.catch(() => null);
+    if (workspace && !workspace.allowed) {
+      rateLimitResult.retryAfterSeconds = Math.max(rateLimitResult.retryAfterSeconds, workspace.retryAfterSeconds);
+    }
     console.warn("[mcp-server] rate_limit_exceeded", {
       key_id: apiKey.id,
       window: rateLimitResult.windowLabel,

@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { GraphMailboxQueue } from "./graph-mailbox.ts";
+import { GraphMailboxQueue, GraphReadSeries } from "./graph-mailbox.ts";
 
 Deno.test("Graph workers share mailbox leases, local FIFO batches take four slots, failures release", async () => {
   const tails = new Map<string, Promise<void>>();
@@ -114,4 +114,68 @@ Deno.test("interactive Graph calls pass newly queued background work", async () 
   gate.resolve();
   await Promise.all([bg, fg, active]);
   assertEquals(order, ["fg", "bg"]);
+});
+
+Deno.test("serial Graph reads reuse at most four requests and yield on completion or failure", async () => {
+  let acquired = 0, released = 0;
+  const queue = new GraphMailboxQueue(async () => {
+    acquired++;
+    return {
+      held: true,
+      release() {
+        released++;
+      },
+    };
+  });
+  const series = new GraphReadSeries();
+  const read = (ok = true) =>
+    series.run(() => queue.run("a", false, async () => ok, (result) => result));
+  await read();
+  await read();
+  await read();
+  assertEquals([acquired, released], [1, 0]);
+  await read();
+  assertEquals([acquired, released], [1, 1]);
+  await read();
+  await read(false);
+  assertEquals([acquired, released], [2, 2]);
+  await read();
+  await assertRejects(() =>
+    series.run(() =>
+      queue.run("a", false, async () => {
+        throw Error("fetch");
+      }, () => true)
+    )
+  );
+  assertEquals([acquired, released], [3, 3]);
+  await read();
+  series.close();
+  series.close();
+  assertEquals([acquired, released], [4, 4]);
+});
+
+Deno.test("Graph read series release during idle gaps and never release someone else's in-flight request", async () => {
+  let released = 0;
+  const queue = new GraphMailboxQueue(async () => ({
+    held: true,
+    release() {
+      released++;
+    },
+  }));
+  const series = new GraphReadSeries();
+  const read = () =>
+    series.run(() => queue.run("a", false, async () => true, () => true));
+  await read();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assertEquals(released, 1);
+  await read();
+  const gate = Promise.withResolvers<void>();
+  const other = queue.run("a", true, () => gate.promise);
+  series.close();
+  assertEquals(released, 1);
+  gate.resolve();
+  await other;
+  assertEquals(released, 2);
+  await runGraphBackground(read);
+  assertEquals(released, 3);
 });

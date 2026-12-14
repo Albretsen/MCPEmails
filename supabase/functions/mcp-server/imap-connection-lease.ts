@@ -16,8 +16,8 @@
  * {@link MAX_CONNECTIONS_PER_MAILBOX} live leases per mailbox, and a caller
  * that is refused waits and asks again, up to {@link LEASE_WAIT_MS}.
  *
- * WHICH MAILBOXES. Only hosts that are known to refuse at a low per-account
- * cap ({@link connectionCapFor}). Everything else dials exactly as it did
+ * WHICH MAILBOXES. Hosts that refuse at a low per-account cap or stall under
+ * parallel load ({@link connectionCapFor}). Everything else dials exactly as it did
  * before the queue existed, with no database round trip: measured on
  * 2026-12-06, queueing a host that accepts 30+ connections (Migadu) made a
  * 30-call burst take 8 s instead of 1.4 s and added ~100 ms to every call, and
@@ -69,12 +69,23 @@ export const MAX_CONNECTIONS_PER_MAILBOX = 3;
  */
 const LOW_CAP_HOST_SUFFIXES = ["yahoo.com", "aol.com", "att.net", "awsapps.com"];
 
+// Concurrent searches can stall after authentication on Exmail.
+// Queue that endpoint only, leaving other QQ endpoints unchanged.
+// Operators can opt in private hosts without publishing their identities.
+const EXMAIL_HOST = "imap.exmail.qq.com";
+let queuedHosts = new Set<string>();
+
+function normalizeHost(host: string): string {
+  return host.trim().toLowerCase().replace(/\.$/, "");
+}
+
 /**
  * How many connections to allow on one mailbox of `host` at once, or null for
  * "no queue": dial exactly as before, with no lease and no database call.
  */
 export function connectionCapFor(host: string): number | null {
-  const h = host.trim().toLowerCase().replace(/\.$/, "");
+  const h = normalizeHost(host);
+  if (h === EXMAIL_HOST || queuedHosts.has(h)) return MAX_CONNECTIONS_PER_MAILBOX;
   for (const suffix of LOW_CAP_HOST_SUFFIXES) {
     if (h === suffix || h.endsWith(`.${suffix}`)) return MAX_CONNECTIONS_PER_MAILBOX;
   }
@@ -137,8 +148,9 @@ export interface ImapLease {
 
 let store: ImapLeaseStore | null = null;
 
-export function configureImapLeaseStore(next: ImapLeaseStore | null): void {
+export function configureImapLeaseStore(next: ImapLeaseStore | null, extraHosts = ""): void {
   store = next;
+  queuedHosts = new Set(extraHosts.split(",").map(normalizeHost).filter(Boolean));
 }
 
 /** Test seams. */
@@ -152,7 +164,7 @@ const NO_LEASE: ImapLease = { release: () => {}, refused: () => {}, held: false,
 
 /** SHA-256 of host + username, so the table never holds an address. */
 export async function mailboxKey(host: string, username: string): Promise<string> {
-  const text = `${host.trim().toLowerCase()}\n${username.trim().toLowerCase()}`;
+  const text = `${normalizeHost(host)}\n${username.trim().toLowerCase()}`;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -307,7 +319,7 @@ export async function acquireImapLease(
  * part of its work went through.
  */
 export function connectionLimitToolText(): string {
-  return "The mail server refused the connection because this mailbox already has as many " +
-    "connections open as it allows (the account's own mail apps count too). Wait a few " +
-    "seconds and try again, and run fewer calls on this inbox at the same time.";
+  return "No connection slot was available for this mailbox. Other requests may be using all slots, " +
+    "or the mail server may have refused the connection because of its own limit. " +
+    "Run fewer calls on this inbox at once. Wait a few seconds and try again.";
 }
