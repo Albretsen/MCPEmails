@@ -48,3 +48,19 @@ export function readTicket(binding: Binding, ticket: string, choice: string) {
     return null;
   }
 }
+
+// A result receipt authorizes only the exact screened count. It is not a
+// Google approval. Bind it to the request, login and temporary grant. The
+// database independently enforces one decision per request.
+export function issueReceipt(binding: Binding, count: number) {
+  if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid count');
+  return issueTicket({ ...binding, plan: 'result/v1/' + binding.plan }, String(count), ['ALLOW_ONCE']);
+}
+
+export function readReceipt(binding: Binding, receipt: string) {
+  if (receipt.length > 1024) return null;
+  const decoded = readTicket({ ...binding, plan: 'result/v1/' + binding.plan }, receipt, 'ALLOW_ONCE');
+  if (!decoded) return null;
+  const count = Number(decoded.resume.requestState);
+  return Number.isSafeInteger(count) && count >= 0 && String(count) === decoded.resume.requestState ? count : null;
+}

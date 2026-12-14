@@ -24,7 +24,7 @@
   cursor:pointer;
   list-style:none;
 }
-.picker summary { padding:0 9px; }
+.picker summary { display:flex;justify-content:center;padding:0 9px; }
 .picker summary::-webkit-details-marker { display:none }
 .picker > a { font-size:24px; padding-bottom:3px; }
 .picker div {position:absolute; inset:auto 0 48px; flex-direction:column; padding:6px; border-radius:16px}
@@ -32,6 +32,7 @@
 .picker [aria-current],.picker a:hover,.picker summary:hover {background:#364466}
 @media (max-width:640px) {
   .picker > a {display:none}
-  .picker summary {padding:0 13px}
+  .picker summary {padding:0;width:66px}
+  .picker summary span {display:none}
   .picker div {left:auto;min-width:146px}
 }

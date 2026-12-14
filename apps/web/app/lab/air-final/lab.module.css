@@ -11,11 +11,11 @@
 .reduced {display:none}
 @media(prefers-reduced-motion:reduce){.controls .pause{display:none}.reduced{display:block}}
 @media(max-width:640px){
-  .controls{right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 48px)}
+  .controls{right:88px}
+  .controls button,.controls summary{padding-inline:10px}
+  .panel{right:-78px}
+  .panel button{padding-inline:3px}
 }
 .legal {font:400 14px/1.7 Geist,sans-serif;background:white;color:#455670;padding:25px 18px 110px;text-align:center}
 .legal nav {display:flex;flex-wrap:wrap;gap:10px 23px;justify-content:center;margin-bottom:16px}
 .legal a {color:#2142bc;text-decoration:underline;text-underline-offset:3px}
-.home :global(.tools) {grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr))}
-.clients {display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:center;margin:0 auto;max-width:950px}
-.clients :global(.marquee-item) {margin:0}

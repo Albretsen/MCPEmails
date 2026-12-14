@@ -15,6 +15,7 @@ const appSession = 'session-a';
 const sessionName = '__Host-gmail-agent-session';
 const scope = 'openid email https://www.googleapis.com/auth/gmail.modify';
 const fakeEnv = {
+  NEXT_PUBLIC_SUPABASE_URL: 'https://wwsstwvvkjfqmuuasecu.supabase.co',
   APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', NEXT_PUBLIC_APP_URL: origin,
   EMAIL_RECIPIENT_ALLOWLIST: email, GMAIL_AGENT_STAGING_ENABLED: 'true',
   GMAIL_AGENT_STAGING_EMAIL: email, GMAIL_AGENT_STAGING_USER_ID: userId,
@@ -40,7 +41,7 @@ const secrets = /synthetic-|private-|gmail\.modify/;
 function world() {
   return {
     email, session: appSession, claims: userId, confirmed: true,
-    challenge: false, challengeCreate: false, used: new Set<string>(), oidc: 0, failSts: false, staleAfterRead: false, failWrite: false, existing: false,
+    pending: true, challenge: false, challengeCreate: false, used: new Set<string>(), oidc: 0, failSts: false, staleAfterRead: false, failWrite: false, existing: false,
     rate: 'allow' as 'allow' | 'deny' | 'null' | 'error' | 'race' | 'throw',
     rpc: [] as { name: string; args: unknown }[],
     requests: [] as { url: string; init: RequestInit }[],
@@ -67,6 +68,12 @@ nodeMock.module('@/lib/supabase/service', {
     createServiceRoleClient: () => ({
       rpc: async (name: string, args: unknown) => {
         state.rpc.push({ name, args });
+        if (name === 'gmail_stage_check') return { data: state.pending, error: null };
+        if (name === 'gmail_stage_decide') {
+          const pending = state.pending;
+          state.pending = false;
+          return { data: pending, error: null };
+        }
         const key = (args as { p_key: string }).p_key;
         if (key.startsWith('gmail-agent:approval:')) {
           if (state.used.has(key)) return { data: false, error: null };
@@ -398,4 +405,72 @@ test('denial consumes the draft decision and cannot be switched to approval', as
     200, { ok: false, code: 'denied' });
   await check(await POST(post('create', headers)), 409, { code: 'invalid' });
   assert.equal(gmailCalls().at(-1).inputResponses.approval_choice.content.approval_choice, 'DENY_ONCE');
+});
+
+const requestHeader = 'x-gmail-agent-request';
+const receiptHeader = 'x-gmail-agent-receipt';
+const firstRequest = '498cdeaf-12ab-4836-8d57-eb438756cb1e';
+const anotherRequest = 'f506e552-2710-462b-8d50-a1656cfb9d44';
+
+test('assistant search requires a separate approval and passes only its screened count, including zero', async () => {
+  const headers = { [requestHeader]: firstRequest };
+  const reply = await POST(post('search', headers));
+  const { receipt, ...result } = await reply.json();
+  assert.deepEqual(result, { ok: true, code: 'searched', count: 0 });
+  assert.match(receipt, /^[\w-]{1,1024}$/);
+  assert.deepEqual(state.rpc.at(-1), { name: 'gmail_stage_check', args: {
+    p_user: userId, p_task: 'search', p_request: firstRequest,
+  } });
+  const calls = state.requests.length;
+  const decision = { ...headers, [receiptHeader]: receipt };
+  for (const request of [
+    post('share', { ...decision, [requestHeader]: anotherRequest }),
+    post('share', { ...decision, [receiptHeader]: 'x' + receipt }),
+  ]) await check(await POST(request), 404, { code: 'unavailable' });
+  assert.equal(state.rpc.filter(r => r.name === 'gmail_stage_decide').length, 0);
+  await check(await POST(post('share', decision)), 200, { ok: true, code: 'shared' });
+  assert.deepEqual(state.rpc.at(-1), { name: 'gmail_stage_decide', args: {
+    p_user: userId, p_request: firstRequest, p_count: 0,
+  } });
+  await check(await POST(post('share', decision)), 404, { code: 'unavailable' });
+  assert.equal(state.requests.length, calls);
+});
+
+test('declining shares no count, stale and cross-project requests cannot call Gmail', async () => {
+  const headers = { [requestHeader]: firstRequest };
+  await check(await POST(post('decline', headers)), 200, { ok: true, code: 'declined' });
+  assert.deepEqual(state.rpc[0], { name: 'gmail_stage_decide', args: {
+    p_user: userId, p_request: firstRequest, p_count: null,
+  } });
+  await check(await POST(post('labels', headers)), 404, { code: 'unavailable' });
+  state.pending = true;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://different.example.test';
+  await check(await POST(post('threads', headers)), 503, { code: 'unavailable' });
+  await check(await POST(post('decline', headers)), 404, { code: 'unavailable' });
+  assert.equal(state.requests.length, 0);
+});
+
+test('no assistant writes, client-supplied counts or mixed confirmation types', async () => {
+  const h = { [requestHeader]: firstRequest };
+  for (const r of [
+    post('share', h), post('create', h), post('decline', { ...h, [receiptHeader]: 'fake' }),
+    post('share', { ...h, [receiptHeader]: 'x' }, '{"count":4}'),
+    post('search', { [requestHeader]: 'malformed' }), post('search', { [receiptHeader]: 'x' }),
+    post('decline', { ...h, 'x-gmail-agent-choice': 'DENY_ONCE' }),
+  ]) await check(await POST(r), 400, { code: 'invalid' });
+  assert.deepEqual([state.requests, state.rpc], [[], []]);
+});
+
+test('a Google approval cannot be moved to another assistant request or downgraded to a local call', async () => {
+  state.challenge = true;
+  const { ticket } = await (await POST(post('labels', { [requestHeader]: firstRequest }))).json();
+  assert(ticket);
+  const decision = { 'x-gmail-agent-ticket': ticket, 'x-gmail-agent-choice': 'ALLOW_ONCE' };
+  await check(await POST(post('labels', decision)), 400, { code: 'invalid' });
+  await check(await POST(post('labels', { ...decision, [requestHeader]: anotherRequest })), 400, { code: 'invalid' });
+  const result = await (await POST(post('labels', { ...decision, [requestHeader]: firstRequest }))).json();
+  assert.equal(result.code, 'labels');
+  assert.equal(result.count, 1);
+  assert(result.receipt);
+  assert.equal(state.rpc.some(r => r.name === 'gmail_stage_decide'), false);
 });

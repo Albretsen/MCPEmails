@@ -61,8 +61,8 @@ export default function Air({ copy: c, examples, motion = 'still', paused = fals
       <header className={s.bar}>
         <Brand/>
         <nav>
-          <a href="#setup">{c.setup}</a>
-          <a href="/pricing">{c.pricing}</a>
+          <a href={launch ? "#how" : "#setup"}>{c.setup}</a>
+          <a href={launch ? "#pricing" : "/pricing"}>{c.pricing}</a>
           <a href="/docs">{c.docs}</a>
         </nav>
         <div><a href="/login">{c.login}</a><a className={s.start} href="/signup">{c.join}</a></div>

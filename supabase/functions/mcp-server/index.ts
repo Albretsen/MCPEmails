@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { canReviewGmail, reviewLink, reviewLinkTool } from "./gmail-review-link.ts";
+import { canReviewGmail, checkTool, reviewLink, reviewLinkTool, runGmailCheck } from "./gmail-review-link.ts";
 import { policy, regionUnavailable, STAGING_REGION } from "./staging-region.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
@@ -37693,7 +37693,11 @@ async function handleToolsList(
   // A staging review credential is isolated from both normal catalogues,
   // including OAuth step-up listings. Mixed grants fail closed too.
   if (apiKey.scopes.includes(reviewLinkTool.requiredScope)) {
-    const tools = await stagingReviewAllowed(apiKey) ? [serializeToolForList(reviewLinkTool)] : [];
+    const tools: Record<string, unknown>[] = [];
+    if (await stagingReviewAllowed(apiKey)) {
+      tools.push(serializeToolForList(reviewLinkTool));
+      if (Deno.env.get("GMAIL_AGENT_CHECK_ENABLED") === "true") tools.push(serializeToolForList(checkTool));
+    }
     return { jsonrpc: "2.0", id, result: { tools } };
   }
 
@@ -38567,8 +38571,14 @@ async function handleToolsCall(
   // Recheck even if a client cached an earlier listing. Unauthorized calls
   // follow the ordinary unknown-tool path. No inbox resolution or executor.
   if (apiKey.scopes.includes(reviewLinkTool.requiredScope)) {
-    if (toolName !== reviewLinkTool.name || !await stagingReviewAllowed(apiKey)) {
+    const check = toolName === checkTool.name && Deno.env.get("GMAIL_AGENT_CHECK_ENABLED") === "true";
+    if ((!check && toolName !== reviewLinkTool.name) || !await stagingReviewAllowed(apiKey)) {
       return jsonRpcErrorBody(id, -32602, `Unknown tool: ${toolName}`);
+    }
+    if (check) {
+      const result = await runGmailCheck(rawArgs, apiKey.id, (fn, args) => supabase.rpc(fn, args));
+      if (!result) return jsonRpcErrorBody(id, -32602, "Provide one review task or one request_id.");
+      return { jsonrpc: "2.0", id, result };
     }
     const url = reviewLink(rawArgs);
     if (!url) return jsonRpcErrorBody(id, -32602, "Expected exactly one valid task.");

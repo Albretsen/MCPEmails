@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { GMAIL_AGENT_MARKER, GMAIL_AGENT_PROMPTS } from '@/lib/gmail-agent/constants';
 import Approval, { DraftDetails, parseChallenge, type Challenge, type Decision } from './Approval';
-import { requestedTask, forgetTask, tasks, type Highlight } from './task';
+import { requestedTask, forgetTask, tasks, type Highlight, type ReadRequest } from './task';
+import Share, { type CountReview, type ShareAction } from './Share';
 import styles from './review.module.css';
 
 type Session = { email: string; csrf?: string; expiresAt?: number };
@@ -23,6 +24,9 @@ const messages: Record<string, string> = {
   write_unconfirmed: 'A draft may have been created. Check Gmail before doing anything else.',
   upstream_error: 'Google could not complete the check. Try again later.',
   unavailable: 'The verification service is unavailable.',
+  shareExpired: 'Sharing expired. No count was shared.',
+  unconfirmed: 'Sharing could not be confirmed. This page will not retry.',
+  refused: 'You declined locally. No count was shared. The server could not confirm the refusal.',
 };
 
 const screening = 'Google Model Armor in the Netherlands screens the fixed prompts, tool inputs and Google approval form text. For mailbox results, it receives only counts or status.';
@@ -33,8 +37,9 @@ export default function Review() {
   const [notice, setNotice] = useState('');
   const [readNotice, setReadNotice] = useState(false);
   const [review, setReview] = useState(false);
-  const [challenge, setChallenge] = useState<Challenge | null>(null);
-  const [busy, setBusy] = useState<Action>();
+  const [challenge, setChallenge] = useState<(Challenge & { binding?: ReadRequest }) | null>(null);
+  const [share, setShare] = useState<CountReview | null>(null);
+  const [busy, setBusy] = useState<Action | ShareAction>();
   const pending = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -74,6 +79,7 @@ export default function Review() {
       clearTask();
       setReview(false);
       setChallenge(null);
+      setShare(null);
       setReadNotice(false);
       setNotice(messages.expired);
     }, Math.max(0, session.expiresAt - Date.now()));
@@ -89,19 +95,70 @@ export default function Review() {
     return () => clearTimeout(timer);
   }, [challenge]);
 
+  useEffect(() => {
+    if (!share) return;
+    const timer = setTimeout(() => {
+      setShare(null);
+      setNotice(messages.shareExpired);
+    }, Math.max(0, share.expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [share]);
+
+  async function decideSharing(action: ShareAction) {
+    if (!share || pending.current || !session?.csrf) return;
+    setShare(null);
+    if (Date.now() >= share.expiresAt) {
+      setNotice(messages.shareExpired);
+      return;
+    }
+    pending.current = true;
+    setBusy(action);
+    setNotice(action === 'share' ? 'Sharing the count…' : 'Declining sharing…');
+    const failure = action === 'share' ? messages.unconfirmed : messages.refused;
+    try {
+      const headers: Record<string, string> = {
+        'x-gmail-agent-action': action, 'x-gmail-agent-confirm': 'approve-' + action,
+        'x-gmail-agent-csrf': session.csrf, 'x-gmail-agent-request': share.request,
+      };
+      if (action === 'share') headers['x-gmail-agent-receipt'] = share.receipt;
+      const result = await fetch(api, { method: 'POST', redirect: 'error', cache: 'no-store', headers });
+      const data = await result.json();
+      if (!result.ok || data.ok !== true || data.code !== (action === 'share' ? 'shared' : 'declined')) {
+        if (data.code === 'expired') setSession({ email: session.email });
+        setNotice(failure);
+      } else {
+        setNotice(action === 'share' ? 'Count available for one collection before expiry.' : 'Sharing declined. No count was shared.');
+      }
+    } catch {
+      setNotice(failure);
+    } finally {
+      pending.current = false;
+      setBusy(undefined);
+    }
+  }
+
   async function run(action: Action, choice?: Decision) {
     if (!session?.csrf || pending.current || (action === 'create' && !review && !choice)) return;
-    if (challenge && !choice && action !== 'disconnect') return;
+    if ((share || challenge) && !choice && action !== 'disconnect') return;
     if (choice && (!challenge || challenge.action !== action || Date.now() >= challenge.expiresAt)) {
       setChallenge(null);
       setNotice(messages.invalid);
       return;
     }
+    const binding = choice ? challenge?.binding :
+      highlight?.request !== undefined && action === highlight.task ? highlight : undefined;
     clearTask();
+    setShare(null);
+    if (binding && (binding.task !== action || Date.now() >= binding.expiresAt)) {
+      setChallenge(null);
+      setNotice(messages.shareExpired);
+      return;
+    }
     const headers: Record<string, string> = {
       'x-gmail-agent-action': action, 'x-gmail-agent-confirm': 'approve-' + action,
       'x-gmail-agent-csrf': session.csrf,
     };
+    if (binding) headers['x-gmail-agent-request'] = binding.request;
     if (choice && challenge) {
       headers['x-gmail-agent-ticket'] = challenge.ticket;
       headers['x-gmail-agent-choice'] = choice;
@@ -121,15 +178,25 @@ export default function Review() {
       if (data.code === 'input_required') {
         const next = result.ok && !choice && data.ok === false && action !== 'disconnect'
           && (!session.expiresAt || Date.now() < session.expiresAt) ? parseChallenge(action, data) : null;
-        setChallenge(next);
+        setChallenge(next && binding
+          ? { ...next, binding, expiresAt: Math.min(next.expiresAt, binding.expiresAt) } : next);
         setNotice(next ? '' : messages.invalid);
       } else if (data.ok && action === 'disconnect') {
         setSession({ email: session.email });
         setNotice('Local session ended. Google may retain your consent.');
       } else if (data.ok && (action === 'threads' || action === 'labels' || action === 'search')) {
         const expected = action === 'search' ? 'searched' : action;
-        if (data.code !== expected || !Number.isSafeInteger(data.count) || data.count < 0) {
+        if (!result.ok || data.ok !== true || data.code !== expected || !Number.isSafeInteger(data.count) || data.count < 0) {
           setNotice(messages.invalid_response);
+        } else if (binding) {
+          const expiresAt = Math.min(binding.expiresAt, session.expiresAt ?? Infinity, Date.now() + 120_000);
+          if (Date.now() >= expiresAt) setNotice(messages.shareExpired);
+          else if (choice === 'DENY_ONCE' || typeof data.receipt !== 'string' || !/^[A-Za-z0-9_-]{1,1024}$/.test(data.receipt)) {
+            setNotice('Sharing unavailable. No count was shared.');
+          } else {
+            setShare({ ...binding, count: data.count, receipt: data.receipt, expiresAt });
+            setNotice('');
+          }
         } else if (action === 'threads') {
           setNotice('Matching threads · ' + data.count);
         } else if (action === 'labels') {
@@ -158,7 +225,7 @@ export default function Review() {
     {session === undefined ? <p>Checking access…</p> : !session ? <p>This check is unavailable for this account.</p> :
       <>
         <p>Signed in as <strong>{session.email}</strong> · {session.csrf ? 'Temporary Gmail access' : 'Gmail disconnected'}</p>
-        {!challenge && !review && <>
+        {!share && !challenge && !review && <>
           <p>This owner-only test runs fixed checks against your Google account. It does not connect a full mailbox or give an assistant access.</p>
           <ol className={styles.steps}>
             <li>{session.csrf ? 'Google account connected' : 'Connect your Google account'}</li>
@@ -168,11 +235,14 @@ export default function Review() {
           {highlight && <aside className={styles.hint} id="task-hint">
             <strong>Requested action · {tasks[highlight.task]}</strong>
             <p>{GMAIL_AGENT_PROMPTS[highlight.task]}</p>
-            This link only highlights a button. {session.csrf ? 'Choose it yourself to continue.' : 'Connect first, then choose it yourself.'}
+            {highlight.request
+              ? 'This staging test assistant requests a count. Run the highlighted check yourself, then decide separately whether to share the count once. The request expires ten minutes after creation.'
+              : 'This link only highlights a button.'} {session.csrf ? 'Choose it yourself to continue.' : 'Connect first, then choose it yourself.'}
           </aside>}
         </>}
         {session.csrf && <p>{screening}</p>}
-        {session.csrf && challenge ? <Approval challenge={challenge}
+        {session.csrf && share ? <Share result={share} decide={decideSharing} />
+          : session.csrf && challenge ? <Approval challenge={challenge}
           decide={choice => run(challenge.action, choice)}
           cancel={() => { setChallenge(null); setNotice('Cancelled locally. No decision was sent to Google.'); }}
         /> : <>

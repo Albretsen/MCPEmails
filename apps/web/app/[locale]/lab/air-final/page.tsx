@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props) {
   return { ...await homeMetadata({ params }), robots: { index: false, follow: false } };
 }
 
-// The real homepage sections need the marketing layout's home + compare messages.
+// Use the English marketing messages for the shared FAQ and search metadata.
 export default async function Page({ params, searchParams }: Props) {
   const { locale } = await params;
   requireLocale(locale);
