@@ -8,7 +8,8 @@
 --   - a table created after the migration by postgres (the migration role)
 --     does not regain them, while it still gets the ordinary default grants;
 --   - service_role still holds TRUNCATE (and REFERENCES, TRIGGER) on every
---     public table;
+--     public table except the operator-only calendar_rollout table, where
+--     these permissions must be absent;
 --   - on PG17+, the same holds for MAINTAIN (skipped on older servers, where
 --     the privilege does not exist);
 --   - the data privileges other migrations manage are untouched (spot checks).
@@ -68,27 +69,31 @@ SELECT CASE WHEN current_setting('server_version_num')::int >= 170000 THEN
     $q$ SELECT c.oid::regclass::text FROM pg_class c
         WHERE c.relnamespace = 'public'::regnamespace
           AND c.relkind IN ('r', 'p')
-          AND NOT has_table_privilege('service_role', c.oid, 'MAINTAIN') $q$,
-    'service_role still holds MAINTAIN on every public table')
+          AND has_table_privilege('service_role', c.oid, 'MAINTAIN')
+              IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass) $q$,
+    'service_role still holds MAINTAIN on every public table except calendar_rollout')
 ELSE skip('MAINTAIN does not exist before PG17', 1) END;
 
 -- ------------------------------------------------------------
--- 2. service_role keeps its privileges everywhere
+-- 2. service_role keeps its privileges except on operator-only policy
 -- ------------------------------------------------------------
 SELECT is_empty(
   $$ SELECT c.oid::regclass::text FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace
         AND c.relkind IN ('r', 'p')
-        AND NOT has_table_privilege('service_role', c.oid, 'TRUNCATE') $$,
-  'service_role still holds TRUNCATE on every public table'
+        AND has_table_privilege('service_role', c.oid, 'TRUNCATE')
+            IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass) $$,
+  'service_role still holds TRUNCATE on every public table except calendar_rollout'
 );
 SELECT is_empty(
   $$ SELECT c.oid::regclass::text FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace
         AND c.relkind IN ('r', 'p')
-        AND NOT (has_table_privilege('service_role', c.oid, 'REFERENCES')
-             AND has_table_privilege('service_role', c.oid, 'TRIGGER')) $$,
-  'service_role still holds REFERENCES and TRIGGER on every public table'
+        AND (has_table_privilege('service_role', c.oid, 'REFERENCES')
+               IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass)
+             OR has_table_privilege('service_role', c.oid, 'TRIGGER')
+               IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass)) $$,
+  'service_role still holds REFERENCES and TRIGGER on every public table except calendar_rollout'
 );
 
 -- ------------------------------------------------------------
