@@ -846,6 +846,14 @@ import {
 import { kickBillingDispatch } from "./billing-dispatch-kick.ts";
 import { acknowledgeThenRun } from "./dispatch-ack.ts";
 import {
+  DispatchTickBudget,
+  type DispatchTickLimits,
+  INTERRUPTED_GAVE_UP_DETAIL,
+  INTERRUPTED_MAY_HAVE_SENT_DETAIL,
+  INTERRUPTED_REQUEUED_DETAIL,
+  staleSendingVerdict,
+} from "./dispatch-budget.ts";
+import {
   GATE_RPC,
   gateParams,
   type GateReservation,
@@ -29607,7 +29615,7 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
 /**
  * Which card-bearing tools this key's `tools/list` stamps with `_meta.ui`.
  *
- * ── Scope facts only, since 2026-10-28 ──────────────────────────────────────
+ * OpenAI OAuth discovery uses a shared catalog. Other listings follow scopes.
  * Every gate used to be a setting read at `tools/list` time: approvals on an
  * inbox (outbound), `bulk_review_mode = 'plan'` (bulk), and the draft editor's
  * rollout and opt-outs (drafts). Claude and ChatGPT keep the tool list a chat
@@ -29629,12 +29637,20 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
 async function keyReviewCardGates(
   apiKey: ApiKeyRow,
   db: InboxQueryClient = supabase,
+  perOperation = false,
 ): Promise<ReviewCardGates> {
   const denied: ReviewCardGates = { outbound: false, bulk: false, drafts: false };
   // Introspection mode: a directory scanner gets the plain pre-MCP-Apps surface.
   if (INTROSPECTION_ONLY && db === supabase) return denied;
   // A key allowed no inbox can never produce a card result.
   if (apiKey.inbox_ids !== null && apiKey.inbox_ids.length === 0) return denied;
+  // OpenAI publishes one OAuth tool catalog across users. Its daily scan
+  // can be read-only even when the eventual caller can write. Match
+  // toolsForListing here so the scan retains the UI URI and app visibility.
+  // These flags describe static UI only. tools/call checks the caller's scopes.
+  if (perOperation && isOAuthIssuedKey(apiKey)) {
+    return { outbound: true, bulk: true, drafts: true };
+  }
   return {
     outbound: keyCanSendOutbound(apiKey),
     bulk: apiKey.scopes.includes("manage:folders") || apiKey.scopes.includes("delete:email"),
@@ -37654,8 +37670,8 @@ async function handleToolsList(
 ): Promise<JsonRpcSuccessResponse> {
   // ── MCP Apps: conditional card metadata on every card-bearing tool ───────
   //
-  // A tool gets `_meta.ui` when this key's scopes let it call that tool
-  // (keyReviewCardGates, scope facts only since 2026-10-28):
+  // OpenAI OAuth gets shared card descriptors. Otherwise keyReviewCardGates
+  // follows the scopes of this key:
   //
   //   • email_delete / email_organize / email_search_and_move
   //                                    ← manage:folders or delete:email
@@ -37674,15 +37690,15 @@ async function handleToolsList(
   // `perOperation` is started here and only taken further down.
   // The Pro gate joins them only when some Pro tool or argument exists to hide;
   // until then tools/list makes no extra read.
-  const [baseGates, perOperation, subscriptions, proAccess] = await Promise.all([
-    keyReviewCardGates(apiKey),
+  const [perOperation, subscriptions, proAccess] = await Promise.all([
     isOpenAiClientKey(apiKey),
     workspaceSubscriptionCleanupEnabled(apiKey.workspace_id),
     // Always read since cross-inbox search (a Pro VALUE, inbox_id "all") has
     // listing changes of its own; memoised, so one read per request.
     proFeatureAccess(apiKey),
   ]);
-  // The automation card is a scope fact like every other gate here: any key
+  const baseGates = await keyReviewCardGates(apiKey, supabase, perOperation);
+  // The automation card is a scope fact: any key
   // that can call the automation tools (mcp-app-resources.ts#ReviewCardGates).
   const uiGates = {
     ...baseGates,
@@ -37729,7 +37745,7 @@ async function handleToolsList(
     // card's metadata they would read to a model as plain tools. That covers
     // `draft_editor_save` too, which is the one draft-editor tool with nothing
     // to offer outside the card: with the drafts gate shut (introspection, a
-    // key allowed no inbox, or no manage:drafts) its listing carried no
+    // key allowed no inbox, or a scope-gated listing without manage:drafts) it carried no
     // `visibility` and its handler refuses. `draft_read` and
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
@@ -39964,6 +39980,8 @@ type ApprovedDispatchOutcome = { logStatus: "success" | "error"; logErrorCode: s
  * module client; production uses the defaults below.
  */
 interface ScheduledDispatchDeps {
+  /** How much one tick may do. Left out: DISPATCH_TICK_LIMITS (dispatch-budget.ts). */
+  tickLimits?: DispatchTickLimits;
   runApprovedOperation(
     operation: string,
     original: Record<string, unknown>,
@@ -40451,23 +40469,44 @@ async function handleScheduledDispatch(
   const now = new Date().toISOString();
 
   // ── Reclaim stale 'sending' rows ──────────────────────────────────────────
-  // Mark rows stuck in 'sending' past the threshold as failed (terminal).  We
-  // intentionally fail (never reset to 'pending') to avoid re-sending an email
-  // that may already have gone out before the previous invocation crashed.
-  // Runs globally across all workspaces — correct for a cron dispatcher.
+  // A row stuck in 'sending' past the threshold belongs to a tick that died
+  // (a CPU kill, almost always). Whether it may have gone out is recorded:
+  // `handed_off_at` is written right before the provider is called. A row that
+  // never got that far is provably unsent and goes back to 'pending'; one that
+  // did is failed, never re-sent, because the provider may have it
+  // (dispatch-budget.ts#staleSendingVerdict). Runs globally across all
+  // workspaces, which is correct for a cron dispatcher. Row by row, each a
+  // conditional update, so a row another tick just finished is left alone.
   const staleCutoff = new Date(Date.now() - STALE_SENDING_MS).toISOString();
-  const { error: reclaimErr } = await db
+  const { data: staleRows, error: reclaimErr } = await db
     .from("scheduled_sends")
-    .update({
-      status: "error",
-      error_detail: "dispatch interrupted; marked failed to avoid double-send",
-      updated_at: new Date().toISOString(),
-    })
+    .select("id, send_at, handed_off_at")
     .eq("status", "sending")
     .lt("updated_at", staleCutoff);
   if (reclaimErr) {
     // Non-fatal: log and continue with the pending dispatch below.
-    console.warn("[dispatch] Failed to reclaim stale sending rows:", reclaimErr.message);
+    console.warn("[dispatch] Failed to read stale sending rows:", reclaimErr.message);
+  }
+  for (const stale of (staleRows ?? []) as Array<{ id: string; send_at?: unknown; handed_off_at?: unknown }>) {
+    const verdict = staleSendingVerdict(stale, Date.now());
+    const patch = verdict === "requeue"
+      ? { status: "pending", error_detail: INTERRUPTED_REQUEUED_DETAIL, updated_at: new Date().toISOString() }
+      : {
+        status: "error",
+        error_detail: verdict === "fail_may_have_sent" ? INTERRUPTED_MAY_HAVE_SENT_DETAIL : INTERRUPTED_GAVE_UP_DETAIL,
+        updated_at: new Date().toISOString(),
+      };
+    const { error: staleErr } = await db
+      .from("scheduled_sends")
+      .update(patch)
+      .eq("id", stale.id)
+      .eq("status", "sending")
+      .lt("updated_at", staleCutoff);
+    if (staleErr) {
+      console.warn(`[dispatch] Failed to reclaim stale row ${stale.id}:`, staleErr.message);
+      continue;
+    }
+    console.warn("[dispatch] scheduled_send_reclaimed", { scheduled_send_id: stale.id, verdict });
   }
 
   // Fetch pending rows due for sending, ordered by send_at ASC so the
@@ -40511,8 +40550,27 @@ async function handleScheduledDispatch(
   let deferred = 0;
   // Moved onto the approval hold by the recipient rule.
   let held = 0;
+  // How much this tick may do (dispatch-budget.ts). Checked before a row is
+  // claimed: the rows after the stop stay 'pending', untouched, for the next
+  // tick, which takes them first.
+  const budget = new DispatchTickBudget(deps.tickLimits);
+  // Written right before a row reaches the provider, so a tick that dies
+  // after this point leaves a row the reclaim fails ("may have sent"), and one
+  // that dies before it leaves a row the reclaim sends again. A row whose
+  // marker cannot be written is not handed off at all.
+  const markHandedOff = async (rowId: string) => {
+    budget.noteHandoff();
+    const { error: markErr } = await db
+      .from("scheduled_sends")
+      .update({ handed_off_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", rowId)
+      .eq("status", "sending");
+    if (markErr) throw new SmtpNotSentError(`could not record the hand-off: ${markErr.message}`, true);
+  };
 
   for (const row of pending) {
+    if (!budget.canStart()) break;
+    budget.noteRowStarted();
     // Optimistic lock: atomically transition pending → sending so a
     // concurrent cron invocation cannot pick up the same row.
     const { data: claimed, error: lockErr } = await db
@@ -40938,6 +40996,7 @@ async function handleScheduledDispatch(
           }
           let dispatchedResult: ApprovedDispatchOutcome;
           try {
+            await markHandedOff(String(row.id));
             dispatchedResult = await deps.runApprovedOperation(
               String(approval.operation),
               prepared?.kind === "ready" ? prepared.args : original,
@@ -41135,6 +41194,7 @@ async function handleScheduledDispatch(
       }
 
       // ── Per-provider send (mirrors executeSendEmail dispatch) ──────────
+      await markHandedOff(String(row.id));
       providerAttempted = true;
       let sendResult: SendEmailResult;
       try {
@@ -41186,6 +41246,9 @@ async function handleScheduledDispatch(
           .update({
             status: "pending",
             error_detail: `${prefix}${detail}`.slice(0, 1000),
+            // Provably not sent: a later tick that dies before its own
+            // hand-off must find this row unmarked, and send it again.
+            handed_off_at: null,
             retry_after: scheduledRetryAfter(err instanceof ScheduledDispatchHeld ? err.retryAt : null, Date.now()),
             updated_at: new Date().toISOString(),
           })
@@ -41225,11 +41288,16 @@ async function handleScheduledDispatch(
     }
   }
 
+  const spent = budget.summary();
+  // Rows the budget left for the next tick: never claimed, still 'pending'.
+  const leftForNextTick = pending.length - spent.rows_started;
   console.log(
-    `[dispatch] Done: dispatched=${dispatched} errored=${errored} deferred=${deferred} total=${pending.length}`,
+    `[dispatch] Done: dispatched=${dispatched} errored=${errored} deferred=${deferred} total=${pending.length}` +
+      ` started=${spent.rows_started} handoffs=${spent.handoffs} left=${leftForNextTick}` +
+      ` elapsed_ms=${spent.elapsed_ms}${spent.stop ? ` budget_stop=${spent.stop}` : ""}`,
   );
   return new Response(
-    JSON.stringify({ dispatched, errored, deferred, held, total: pending.length }),
+    JSON.stringify({ dispatched, errored, deferred, held, total: pending.length, left: leftForNextTick, budget_stop: spent.stop }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
 }

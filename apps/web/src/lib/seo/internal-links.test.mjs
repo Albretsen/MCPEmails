@@ -68,7 +68,7 @@ test('guide copy has the same keys in every locale, all non-empty, no angle brac
   const en = Object.keys(guideCopy('en')).sort();
   assert.deepEqual(en, [
     'agentInbox', 'claude', 'clientsAll', 'clientsIntro', 'connectors', 'imap', 'inboxZero',
-    'intro', 'lookupIntro', 'lookupLabel', 'moreIntro', 'personal', 'schedule',
+    'intro', 'lookupIntro', 'lookupLabel', 'moreIntro', 'personal', 'schedule', 'sharedInbox',
   ]);
   for (const locale of LOCALES) {
     const copy = guideCopy(locale);

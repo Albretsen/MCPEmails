@@ -1,7 +1,7 @@
 const translation = {
-  title: 'E-post og AI for byråer: én agent for alle kundepostkasser',
+  title: 'Kundepostkasser i ChatGPT og Claude for byråer',
   description:
-    'Slik gir et byrå eller en frilanser en AI-agent tilgang til flere kundepostkasser uten å blande kundene: ett arbeidsområde per kunde og avgrensede nøkler.',
+    'Håndter e-post for flere kunder i ChatGPT eller Claude. Bruk ett arbeidsområde per kunde, begrens tilgangen og godkjenn svar i MCPEmails Business.',
   coverAlt:
     'Én AI-agent som jobber på tvers av adskilte kundepostkasser med avgrenset tilgang, MCPEmails',
   content: `Driver du e-post for mer enn én kunde, lever du med én regel: ingenting fra kunde A skal dukke opp i en tråd hos kunde B. En AI-agent endrer ikke regelen, den gjør det bare lettere å bryte den. Én agent med én legitimasjon som når hver eneste postkasse du forvalter, er én uforsiktig instruksjon unna å sitere feil faktura til feil person.
@@ -13,6 +13,8 @@ Tre feil er verdt å designe mot: **lekkasje mellom kunder**, der en for vid leg
 ## Ett arbeidsområde per kunde
 
 Arbeidsområdet er enheten som skiller. Postkasser, medlemmer, API-nøkler og aktivitet lever inne i ett, og grensen håndheves i databasen med sikkerhet på radnivå, ikke med forsiktig filtrering i applikasjonskoden. En nøkkel utstedt i Acme-arbeidsområdet kan ikke lese en postkasse hos Bolt, uansett hva instruksjonen sier.
+
+Både Acme og Bolt har en support@-adresse. Før kundemøtet åpner du en ny samtale med bare Acme-tilkoblingen aktiv og ber om en liste over tilgjengelige innbokser. Dukker Bolt opp, sjekk tilkoblingen og arbeidsområdet før du ber om et sammendrag. Bruk en egen samtale for Bolt, slik at tidligere svar holdes utenfor neste gjennomgang.
 
 Mer enn ett arbeidsområde er en **Business**-funksjon. Business har pris per person som kobler til en postkasse, og den som jobber i flere av arbeidsområdene dine, telles én gang. Den som ikke har en egen postkasse, koster ingenting, og postkasser som deles med teamet kommer som et antall inkludert, med en pris per postkasse for hver utover det. Abonnementet henger på kontoen din og ikke på ett arbeidsområde, så ett Business-abonnement dekker alle kundearbeidsområdene du oppretter. Gi hvert av dem kundens navn, koble bare den kundens postkasser inn i det, og bytt mellom dem i sidemenyen i dashbordet.
 
@@ -60,7 +62,9 @@ Gjennomgangsskjermen viser avsender, mottakerne i Til og Kopi, et antall blindko
 
 ## Delte postkasser som support@ og billing@
 
-Delte adresser er helt vanlige postkasser her. Koble til support@ eller billing@ med et apppassord fra leverandøren, inne i arbeidsområdet til kunden som eier dem. Avsendernavnet er en innstilling per postkasse, så svar går ut som "Acme Support" og ikke som deg.
+Har support@ eller billing@ egen IMAP-innlogging, kobler du postkassen til kundens arbeidsområde med passordet eller apppassordet leverandøren krever. For et alias må du sjekke hvilken innboks som mottar e-posten før du deler noe. Avsendernavnet er en innstilling per postkasse, så svar går ut som "Acme Support" og ikke som deg.
+
+Skal to kolleger svare fra samme adresse? [Sett opp en delt innboks i ChatGPT eller Claude](/blog/shared-inbox-chatgpt-claude).
 
 Agenten finner postkasser med \`inbox_list\` og henvender seg til dem ved navn, så du limer aldri inn postkasse-ID-er i en instruksjon. Derfra er settet lite: \`email_read\` og \`email_compose\`, \`email_organize\` og \`email_search_and_move\` til triagering, og \`draft\` og \`schedule\` til alt som bør vente på et menneske.
 

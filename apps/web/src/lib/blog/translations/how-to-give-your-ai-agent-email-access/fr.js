@@ -17,7 +17,7 @@ C'est toute l'idée derrière [MCPEmails](/). Un point de terminaison, un ensemb
 
 Brancher un modèle sur la messagerie semble trivial jusqu'à ce que vous l'essayiez pour de vrai. Trois choses posent problème :
 
-1. **L'authentification diffère selon chaque fournisseur.** Outlook et Microsoft 365 veulent OAuth via l'identité Microsoft. Gmail veut un mot de passe d'application Google, que Google ne permet de créer qu'une fois la validation en deux étapes activée. iCloud et Fastmail veulent un mot de passe spécifique à l'application. Chacun a son propre cycle de rafraîchissement des jetons et ses propres modes de défaillance.
+1. **L'authentification diffère selon chaque fournisseur.** Outlook et Microsoft 365 veulent OAuth via l'identité Microsoft. Gmail veut un mot de passe d'application Google, que Google ne permet de créer qu'une fois la validation en deux étapes activée. iCloud veut un mot de passe spécifique à l'application, et Fastmail sa propre connexion ou un mot de passe d'application. Chacun a son propre cycle de rafraîchissement des jetons et ses propres modes de défaillance.
 2. **Les identifiants sont radioactifs.** Un mot de passe de boîte mail qui traîne dans une transcription de discussion ou une ligne de journal est une fuite qui ne demande qu'à arriver. Vous ne pouvez pas laisser le modèle détenir le secret.
 3. **L'e-mail est mal adapté aux agents.** MIME, en-têtes de fil de discussion, HTML contre texte brut, pièces jointes, dossiers qui sont en réalité des étiquettes. Le modèle a besoin d'une réponse propre, pas de RFC 5322.
 
@@ -80,7 +80,7 @@ Vous connectez une boîte mail une seule fois dans **Dashboard → Inboxes → C
 
 ### Fournisseurs à mot de passe d'application
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex et toute boîte mail IMAP générique se connectent avec un mot de passe spécifique à l'application plutôt qu'avec OAuth. Vous générez le mot de passe dans les paramètres de sécurité de votre fournisseur et le collez dans MCPEmails. Les mots de passe d'application Gmail se créent dans votre compte Google, et Google exige la validation en deux étapes pour en créer un. Les mots de passe iCloud proviennent d'appleid.apple.com ; Fastmail fonctionne **uniquement avec un mot de passe d'application** (créez-en un dans les paramètres de Fastmail). Ils empruntent tous le même transport IMAP/SMTP et partagent un ensemble de fonctionnalités identique. Le parcours complet se trouve dans [connecter iCloud, Fastmail ou n'importe quelle boîte IMAP à Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex et toute boîte mail IMAP générique se connectent avec un mot de passe spécifique à l'application plutôt qu'avec OAuth. Vous générez le mot de passe dans les paramètres de sécurité de votre fournisseur et le collez dans MCPEmails. Les mots de passe d'application Gmail se créent dans votre compte Google, et Google exige la validation en deux étapes pour en créer un. Les mots de passe iCloud proviennent d'appleid.apple.com ; Fastmail accepte aussi un mot de passe d'application (créez-en un dans les paramètres de Fastmail), ou **Se connecter avec Fastmail** sans aucun mot de passe. Ils empruntent tous le même transport IMAP/SMTP et partagent un ensemble de fonctionnalités identique. Le parcours complet se trouve dans [connecter iCloud, Fastmail ou n'importe quelle boîte IMAP à Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Connexion de votre client IA
 

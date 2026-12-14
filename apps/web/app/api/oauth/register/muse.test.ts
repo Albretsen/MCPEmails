@@ -1,5 +1,5 @@
 // Exercise the real OAuth handlers together. The cloud callback and a representative
-// Muse Code loopback use public-client registration, PKCE and one read-only inbox.
+// Muse Code 1.4.28 loopback use public-client registration, PKCE and one read-only inbox.
 // No network access, browser login or live Muse account is required.
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
@@ -49,7 +49,7 @@ function post(url: string, body: Record<string, unknown> | URLSearchParams) {
 
 for (const [client_name, redirect_uri] of [
   ['Muse', 'https://muse.ai/api/hatch/oauth/callback'],
-  ['Muse Code', 'http://127.0.0.1:51234/callback'],
+  ['Muse Code', 'http://127.0.0.1:51234/oauth/callback/abcdefghijklmnopqrstuv'],
 ]) {
   test(client_name + ' can register, authorize, exchange and refresh without widening access', async () => {
     db = new FakeSupabase();
@@ -63,7 +63,7 @@ for (const [client_name, redirect_uri] of [
     assert.equal(resource, metadata.issuer + '/api/mcp');
     assert.ok(metadata.code_challenge_methods_supported.includes('S256'));
     const registration = await register(post(metadata.registration_endpoint, {
-      client_name, redirect_uris: [redirect_uri], token_endpoint_auth_method: 'none',
+      client_name, redirect_uris: [redirect_uri], token_endpoint_auth_method: 'none', scope: 'read:email',
       grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'],
     }));
     assert.equal(registration.status, 201);

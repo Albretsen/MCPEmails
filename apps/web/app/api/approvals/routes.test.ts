@@ -130,12 +130,14 @@ const get = (id = ID) => detail.GET(new Request(`https://mcpemails.test/api/appr
 
 test('details: an owner gets the Bcc addresses, the revision and approvability', async () => {
   seed('owner', { to: ['colleague@example.com'], bcc: ['drop@evil.example'], body: 'x' });
+  tables.send_approvals[0].send_at = '2026-10-17T11:00:00.000Z';
   const res = await get();
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.deepEqual(body.bcc, ['drop@evil.example']);
   assert.equal(body.bcc_count, 1);
   assert.equal(body.revision, 3);
+  assert.equal(body.send_at, tables.send_approvals[0].send_at);
   assert.equal(body.approvable, true);
   assert.equal(body.subject, 'Notes');
   assert.equal('payload' in body, false, 'never the payload itself');

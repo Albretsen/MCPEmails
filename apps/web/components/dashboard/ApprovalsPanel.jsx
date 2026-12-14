@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
 import { OriginalMessage } from '../approvals/OriginalMessage';
+import { LocalTime, useScheduledSend } from '../approvals/ApprovalTime';
 import { deliveryInFlight, deliveryReasonText, formatTimeLeft, useNow } from '../approvals/approvalDisplay';
 import { hasSenderWarning } from '@/lib/approvals/no-approval';
 import { useEscapeKey } from './useEscapeKey';
@@ -191,7 +192,7 @@ export function ApprovalsPanel({ userRole, ruleFilter = null, onClearRuleFilter 
       );
       toast({
         message: decisionItem.decision === 'approve'
-          ? t('approvals.panel.approvedToast')
+          ? t(Date.parse(details?.send_at) > Date.now() ? 'approvals.review.done.scheduledTitle' : 'approvals.panel.approvedToast')
           : t('approvals.panel.rejectedToast'),
         variant: 'success',
       });
@@ -323,6 +324,7 @@ export function ApprovalsPanel({ userRole, ruleFilter = null, onClearRuleFilter 
                   <tr key={item.id}>
                     <td data-label={t('approvals.panel.colRequest')}>
                       <RequestSource item={item} t={t} />
+                      {item.send_at ? <div className="approvals-cell-sub">{t('approvals.review.sendAt')} <LocalTime iso={item.send_at} fallback={t('approvals.review.unknownTime')} /></div> : null}
                     </td>
                     <td data-label={t('approvals.panel.colRecipient')} className="approvals-wrap">
                       {item.redacted && !recipientsOf(item).length ? <span className="sub">{t('approvals.panel.privateHidden')}</span> : recipientLabel(item, t)}
@@ -1014,6 +1016,7 @@ function DecisionDialog({ item, decision, changed, submitting, now, onCancel, on
     return () => { live = false; };
   }, [item.id]);
 
+  const scheduled = useScheduledSend(details?.send_at);
   const bcc = Array.isArray(details?.bcc) ? details.bcc.filter(Boolean) : [];
   const bccCount = Math.max(
     typeof details?.bcc_count === 'number' ? details.bcc_count
@@ -1038,8 +1041,8 @@ function DecisionDialog({ item, decision, changed, submitting, now, onCancel, on
         <div className="modal-h">
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
             <div>
-              <h2 id="approval-decision-title" style={{ margin: 0 }}>{approving ? t('approvals.panel.approveTitle') : t('approvals.panel.rejectTitle')}</h2>
-              <div className="sub" style={{ marginTop: 4 }}>{approving ? t('approvals.panel.approveSub') : t('approvals.panel.rejectSub')}</div>
+              <h2 id="approval-decision-title" style={{ margin: 0 }}>{t(!approving ? 'approvals.panel.rejectTitle' : scheduled ? 'approvals.review.scheduleTitle' : 'approvals.panel.approveTitle')}</h2>
+              <div className="sub" style={{ marginTop: 4 }}>{!approving ? t('approvals.panel.rejectSub') : details && !details.redacted && !notApprovable ? t(scheduled ? 'approvals.review.scheduleSub' : 'approvals.panel.approveSub') : null}</div>
             </div>
             <button type="button" onClick={onCancel} disabled={submitting} aria-label={t('approvals.panel.close')} style={{ background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: submitting ? 'not-allowed' : 'pointer', padding: 4 }}><Icon name="x" size={16} /></button>
           </div>
@@ -1069,6 +1072,18 @@ function DecisionDialog({ item, decision, changed, submitting, now, onCancel, on
             <div><dt className="sub">{t('approvals.panel.fieldRequest')}</dt><dd style={{ margin: '2px 0 0' }}><RequestSource item={item} t={t} /></dd></div>
             <div><dt className="sub">{t('approvals.panel.fieldInbox')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{approvalLabel(item, t)}</dd></div>
             <div><dt className="sub">{t('approvals.panel.fieldRecipients')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{redacted && !details?.to?.length && !recipientsOf(item).length ? t('approvals.panel.privateHidden') : recipients}</dd></div>
+            {details?.cc?.length ? (
+              <div><dt className="sub">{t('approvals.review.cc')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{details.cc.join(', ')}</dd></div>
+            ) : null}
+            {details?.send_at ? (
+              <div>
+                <dt className="sub">{t('approvals.review.sendAt')}</dt>
+                <dd style={{ margin: '2px 0 0' }}>
+                  <LocalTime iso={details.send_at} fallback={t('approvals.review.unknownTime')} />
+                  {approving && !scheduled ? <div>{t('approvals.review.timePassed')}</div> : null}
+                </dd>
+              </div>
+            ) : null}
             {bccCount > 0 ? (
               <div>
                 <dt className="sub">{t('approvals.review.bcc')}</dt>
@@ -1088,7 +1103,7 @@ function DecisionDialog({ item, decision, changed, submitting, now, onCancel, on
         <div className="modal-foot">
           <Btn variant="secondary" onClick={onCancel} disabled={submitting}>{t('approvals.panel.cancel')}</Btn>
           <Btn variant={approving ? 'primary' : 'danger'} onClick={() => onConfirm(details)} disabled={confirmDisabled}>
-            {submitting ? t('approvals.panel.saving') : approving && !details && !detailsFailed ? t('approvals.panel.loadingDetails') : approving ? t('approvals.panel.approveAndSend') : t('approvals.panel.rejectConfirm')}
+            {submitting ? t('approvals.panel.saving') : approving && !details && !detailsFailed ? t('approvals.panel.loadingDetails') : approving ? t(scheduled ? 'approvals.review.schedule' : 'approvals.panel.approveAndSend') : t('approvals.panel.rejectConfirm')}
           </Btn>
         </div>
       </div>

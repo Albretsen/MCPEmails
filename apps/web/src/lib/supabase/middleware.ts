@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import type { Database } from '@/types/database.types';
+import { supabaseFetch } from '@/lib/supabase/fetch-timeout';
 import {
   CLIENT_INTENT_PARAM,
   CONNECT_INTENT_PARAM,
@@ -31,6 +32,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // A hung database must not hold the proxy open: see fetch-timeout.ts.
+      global: { fetch: supabaseFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -175,6 +178,8 @@ export async function signedInDashboardRedirect(request: NextRequest): Promise<N
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // A hung database must not hold the proxy open: see fetch-timeout.ts.
+      global: { fetch: supabaseFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();

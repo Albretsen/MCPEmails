@@ -36,7 +36,7 @@ La page de xAI décrit une connexion avec un compte Microsoft professionnel ou s
 
 ## Comment MCPEmails comble ces lacunes
 
-MCPEmails est un serveur MCP hébergé pour l'e-mail. Vous y connectez chaque boîte une seule fois, et Grok les atteint toutes par un seul connecteur personnalisé : Gmail avec un mot de passe d'application Google, [Outlook.com et Microsoft 365](/connect/outlook) avec Se connecter avec Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail, Zoho et Yandex avec un mot de passe d'application, et toute boîte compatible [IMAP et SMTP](/connect/imap).
+MCPEmails est un serveur MCP hébergé pour l'e-mail. Vous y connectez chaque boîte une seule fois, et Grok les atteint toutes par un seul connecteur personnalisé : Gmail avec un mot de passe d'application Google, [Outlook.com et Microsoft 365](/connect/outlook) avec Se connecter avec Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (ou en se connectant avec Fastmail), Zoho et Yandex avec un mot de passe d'application, et toute boîte compatible [IMAP et SMTP](/connect/imap).
 
 ### L'ajouter à Grok
 

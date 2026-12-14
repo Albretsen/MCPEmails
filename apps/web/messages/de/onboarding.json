@@ -111,7 +111,8 @@
         "username": "Anmeldename, falls er nicht Ihre E-Mail-Adresse ist",
         "advanced": "Erweitert",
         "noteTOnline": "T-Online akzeptiert hier nur das Passwort für E-Mail-Programme, nicht Ihr Telekom Login-Passwort. Legen Sie es im E-Mail Center unter Einstellungen, dann Passwörter fest.",
-        "noteYahooJapan": "Yahoo! JAPAN hat keine App-Passwörter. Erlauben Sie in den Mail-Einstellungen von Yahoo! JAPAN andere Mail-Apps, schalten Sie IMAP und SMTP ein und nutzen Sie dann das Passwort Ihrer Yahoo! JAPAN ID."
+        "noteYahooJapan": "Yahoo! JAPAN hat keine App-Passwörter. Erlauben Sie in den Mail-Einstellungen von Yahoo! JAPAN andere Mail-Apps, schalten Sie IMAP und SMTP ein und nutzen Sie dann das Passwort Ihrer Yahoo! JAPAN ID.",
+        "fastmail": "Für diese Einrichtung benötigt Fastmail auch ohne Bestätigung in zwei Schritten ein App-Passwort mit der Berechtigung „Mail, Contacts & Calendars“."
       },
       "password": {
         "labelApp": "App-Passwort",
@@ -125,7 +126,7 @@
         "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden."
       },
       "trust": {
-        "appPassword": "Ein App-Passwort öffnet nur Ihre Mail. Verschlüsselt in Stockholm gespeichert und jederzeit widerrufbar.",
+        "appPassword": "Wir speichern Ihr App-Passwort verschlüsselt in Stockholm. Sie können es jederzeit bei Ihrem Anbieter widerrufen.",
         "mailboxPassword": "Verschlüsselt in Stockholm gespeichert. Jederzeit trennbar."
       },
       "connect": "Verbinden",
@@ -216,7 +217,7 @@
       },
       "key": {
         "creating": "API-Schlüssel für {client} wird erstellt",
-        "ready": "Wir haben einen API-Schlüssel für {client} mit Standardzugriff erstellt (lesen, Entwürfe, senden). Kopieren Sie ihn jetzt: Er wird nur einmal angezeigt.",
+        "ready": "Wir haben einen API-Schlüssel für {client} mit Standardzugriff erstellt (E-Mails lesen, durchsuchen und senden, Entwürfe verwalten und Kontakte suchen). Kopieren Sie ihn jetzt: Er wird nur einmal angezeigt.",
         "failed": "Der API-Schlüssel konnte nicht erstellt werden. Erstellen Sie einen im Dashboard unter API-Schlüssel.",
         "limit": "Ihr Tarif hat keinen Platz für einen weiteren API-Schlüssel. Entfernen Sie einen im Dashboard und laden Sie diese Seite neu.",
         "retry": "Noch einmal versuchen",

@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "Prøv med én innboks",
+    "personal": "Til privat bruk",
+    "solo": "For deg som driver alene",
+    "pro": "For team",
+    "compare": "Sammenlign alle funksjoner"
+  },
   "meta": {
     "title": "Priser for e-post-MCP: Gratis, Personal, Pro og Business",
     "description": "Gratis kobler til én innboks, Personal tre for $9 og Pro opptil 10 for $19. Business har 10 postkasser og så mange folk du vil for $39."
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "Priser",
     "titleLine1": "Én innboks, gratis.",
-    "titleLine2": "Tre innbokser, $9.",
-    "titleLine2Yearly": "Tre innbokser, $86,40 i året.",
+    "titleLine2": "Ubegrensede e-posthandlinger, $9.",
+    "titleLine2Yearly": "Ubegrensede e-posthandlinger, $86,40 i året.",
     "lead": "Koble til en postkasse én gang, så kan agenten lese, søke, organisere, skrive, planlegge og sende. Gratis dekker én innboks. Personal dekker tre for $9 i måneden. Pro dekker opptil 10 for én person som driver en bedrift, med én innlogging. Business har 10 postkasser inkludert, koster $3 i måneden for hver ekstra, og alle i teamet kan logge inn uten ekstra kostnad."
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "Tre postkasser for én person eller et lite firma: jobb, privat eller firmaets første adresser.",
+      "desc": "Agenten kan fortsette etter 150 handlinger i måneden, selv om du bare bruker én innboks.",
       "cta": "Få Personal",
       "ctaGrandfathered": "Du har allerede ubegrenset antall innbokser",
       "features": [
-        "Alt i Gratis",
+        "Ubegrensede e-posthandlinger (rimelig bruk)",
         "3 tilkoblede innbokser",
-        "Ubegrensede e-posthandlinger",
+        "Alt i Gratis",
         "2x høyere burst-grense",
         "Prioritert e-poststøtte"
       ]
@@ -88,7 +95,8 @@
   },
   "enterprise": {
     "title": "Enterprise: snakk med oss",
-    "body": "<dpa>Databehandleravtale</dpa>, betaling mot faktura og hjelp til å få Microsoft 365 godkjent av IT-administratoren. Skriv til <contact>hello@mcpemails.com</contact>."
+    "body": "<dpa>Databehandleravtale</dpa>, betaling mot faktura og hjelp til å få Microsoft 365 godkjent av IT-administratoren. Skriv til <contact>hello@mcpemails.com</contact>.",
+    "trust": "Skal du gjøre en sikkerhetsvurdering? Start i <trust>tillitssenteret</trust>."
   },
   "comparison": {
     "eyebrow": "Full sammenligning",
@@ -125,7 +133,7 @@
         "rows": {
           "gmail": "Gmail (Google-app-passord)",
           "outlook": "Outlook / Microsoft 365 (logg inn med Microsoft)",
-          "fastmail": "Fastmail (app-passord)",
+          "fastmail": "Fastmail (innlogging eller app-passord)",
           "appPassword": "iCloud, Yahoo, Zoho, Yandex (app-passord)",
           "imap": "Enhver IMAP- / SMTP-postkasse"
         }
@@ -236,7 +244,7 @@
       },
       {
         "q": "Hvilke e-postleverandører støttes?",
-        "a": "Gmail og Google Workspace kobles til med et Google-app-passord over IMAP. Outlook og Microsoft 365 kobles til ved å logge inn med Microsoft (OAuth): personlige kontoer kobles til direkte, og en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang. Fastmail kobles til med et app-passord. iCloud, Yahoo, Zoho og Yandex kobles til med et app-spesifikt passord, og enhver annen postkasse fungerer gjennom den generiske IMAP- / SMTP-tilkoblingen."
+        "a": "Gmail og Google Workspace kobles til med et Google-app-passord over IMAP. Outlook og Microsoft 365 kobles til ved å logge inn med Microsoft (OAuth): personlige kontoer kobles til direkte, og en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang. Fastmail kobles til ved å logge inn med Fastmail eller med et app-passord. iCloud, Yahoo, Zoho og Yandex kobles til med et app-spesifikt passord, og enhver annen postkasse fungerer gjennom den generiske IMAP- / SMTP-tilkoblingen."
       },
       {
         "q": "Finnes det en refusjonsordning?",
@@ -244,7 +252,7 @@
       },
       {
         "q": "Kan jeg selvhoste den i stedet for å betale?",
-        "a": "Ja. MCPEmails er åpen kildekode under AGPL-3.0 og gratis å selvhoste. En docker-compose-stack kjører den samme MCP-serveren, med legitimasjonen til postkassen din kryptert under en nøkkel bare du har. Selvhosting dekker IMAP- og SMTP-postkasser. Gmail- og Outlook-innlogging (OAuth) og dashboardet finnes på den hostede tjenesten, der de fungerer på alle planer, også Gratis; medlemmer og roller hører til Business, og prioritert e-poststøtte følger med alle betalte planer."
+        "a": "Ja. MCPEmails er åpen kildekode under AGPL-3.0 og gratis å selvhoste. En docker-compose-stack kjører den samme MCP-serveren, med legitimasjonen til postkassen din kryptert under en nøkkel bare du har. Selvhosting dekker IMAP- og SMTP-postkasser. Alle planer på den driftede tjenesten inkluderer kontrollpanelet, Gmail med app-passord og Outlook med Microsoft-innlogging. På Pro og Business kan du koble til nye Gmail-kontoer med Google-innlogging når det er ledig kapasitet."
       }
     ]
   },

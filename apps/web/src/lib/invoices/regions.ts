@@ -28,7 +28,7 @@ const providers: Provider[] = [
     // Domain reference https://developer.xero.com/documentation/api/files/folders
     guide: 'https://central.xero.com/0/article/Email-PDF-bills-into-your-Xero-organisation',
     hints: {
-      en: 'Copy the email address from Bills to pay. Xero creates a draft bill for each attachment.',
+      en: 'Copy the forwarding address under Purchases → Bills → New bill. Xero creates a draft bill for each attachment.',
       nb: 'Kopier e-postadressen fra Bills to pay. Xero lager et fakturautkast for hvert vedlegg.',
       fr: 'Copiez l’adresse e-mail dans Bills to pay. Xero crée un brouillon de facture pour chaque pièce jointe.',
       es: 'Copia la dirección de correo de Bills to pay. Xero crea un borrador de factura por cada archivo adjunto.',

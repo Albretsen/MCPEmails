@@ -36,7 +36,7 @@ xAIs side beskriver innlogging med en Microsoft-jobb- eller skolekonto, og sier 
 
 ## Slik fyller MCPEmails hullet
 
-MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den én gang, og Grok når alle gjennom én egendefinert kobling: Gmail med et Google-apppassord, [Outlook.com og Microsoft 365](/connect/outlook) med Logg på med Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail, Zoho og Yandex med et app-passord, og alle postkasser som støtter [IMAP og SMTP](/connect/imap).
+MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den én gang, og Grok når alle gjennom én egendefinert kobling: Gmail med et Google-apppassord, [Outlook.com og Microsoft 365](/connect/outlook) med Logg på med Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (eller ved å logge inn med Fastmail), Zoho og Yandex med et app-passord, og alle postkasser som støtter [IMAP og SMTP](/connect/imap).
 
 ### Legg den til i Grok
 

@@ -89,3 +89,21 @@ test('the posts that earn search clicks are linked from the rest of the blog', (
   assert.ok(incoming('connect-chatgpt-to-email') >= 4, `connect-chatgpt-to-email: ${incoming('connect-chatgpt-to-email')}`);
   assert.ok(incoming('claude-imap-connector') >= 2, `claude-imap-connector: ${incoming('claude-imap-connector')}`);
 });
+
+test('shared inbox guides connect team and agency readers to setup and pricing', () => {
+  const shared = 'shared-inbox-chatgpt-claude';
+  const agency = 'ai-email-for-agencies-and-client-work';
+  const multiple = 'multiple-email-accounts-in-claude-and-chatgpt';
+  for (const locale of ['en', 'nb', 'es', 'fr']) {
+    assert.ok(postLocales(shared).includes(locale), locale);
+    const prefix = locale === 'en' ? '' : `/${locale}`;
+    for (const slug of [agency, multiple]) {
+      assert.ok(internalHrefs(slug, locale).includes(`${prefix}/blog/${shared}`), `${locale} ${slug}`);
+    }
+    const links = internalHrefs(shared, locale);
+    for (const path of ['/pricing', '/connect/imap', '/for/business', `/blog/${agency}`]) {
+      assert.ok(links.includes(prefix + path), prefix + path);
+    }
+    assert.ok(links.includes('/signup'), locale);
+  }
+});

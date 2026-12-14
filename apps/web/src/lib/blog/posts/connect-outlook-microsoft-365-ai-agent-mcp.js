@@ -37,7 +37,7 @@ Two parts: connect the mailbox, then connect the agent. They are separate on pur
 4. Sign in with your Microsoft account and complete MFA if your account uses it.
 5. Review the consent screen and approve. Microsoft shows the app as coming from a verified publisher, and it asks for permission to read and write your mail, send mail as you, and keep access until you disconnect.
 
-MCPEmails stores the resulting OAuth token encrypted and nothing else about your mailbox. You never type your Microsoft password into MCPEmails, and there is no app password to generate. That is the main difference from the IMAP providers: [iCloud, Fastmail, and generic IMAP mailboxes](/blog/connect-icloud-fastmail-imap-to-claude) use an app-specific password instead.
+MCPEmails stores the resulting OAuth token encrypted and nothing else about your mailbox. You never type your Microsoft password into MCPEmails, and there is no app password to generate. That is the main difference from the IMAP providers: [iCloud, Fastmail, and generic IMAP mailboxes](/blog/connect-icloud-fastmail-imap-to-claude) use an app-specific password instead (Fastmail also has its own sign-in).
 
 ### If your organisation has to approve the app first
 

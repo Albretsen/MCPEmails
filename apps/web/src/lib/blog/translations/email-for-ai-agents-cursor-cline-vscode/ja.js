@@ -16,7 +16,7 @@ MCPサーバーがメールを所有するわけではありません。すで�
 - **Outlook / Microsoft 365** → Microsoftでログインする方式のOAuthで、アプリ パスワードは不要です。個人用のOutlook.com、Hotmail、Live、MSNのアカウントはすぐに接続できます。職場や学校のMicrosoft 365アカウントでは、先にIT管理者が組織全体に対してアプリを一度承認する必要がある場合があります。ダッシュボードに管理者へ送るリンクが表示されます。
 - **iCloud、Fastmail、Yahoo、Zoho、その他の一般的なIMAPホスト** → アプリ用パスワード。プロバイダーの設定で生成し（iCloudならappleid.apple.com）、貼り付けます。
 
-FastmailはOAuthではなくアプリ パスワードのみなので、Googleのような同意画面を探す必要はありません。iCloudやFastmailを使っている場合は、[iCloud、Fastmail、IMAPの設定手順](/blog/connect-icloud-fastmail-imap-to-claude)にプロバイダーごとの詳細があります。Outlookの場合は[OutlookとMicrosoft 365の接続](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。
+FastmailはFastmailでのログインにも対応しているので、アプリ パスワードなしでも接続できます。iCloudやFastmailを使っている場合は、[iCloud、Fastmail、IMAPの設定手順](/blog/connect-icloud-fastmail-imap-to-claude)にプロバイダーごとの詳細があります。Outlookの場合は[OutlookとMicrosoft 365の接続](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。
 
 受信トレイを接続すれば、エージェントはツールを通じてそこにアクセスします。エディターの設定にUUIDやパスワードを貼り付けることはありません。
 

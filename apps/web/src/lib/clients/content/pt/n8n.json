@@ -88,7 +88,7 @@
     },
     {
       "q": "Quais caixas de correio um workflow do n8n alcança?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. Com várias caixas de entrada conectadas, o agente chama inbox_list para encontrar o id de cada uma, então não há UUIDs para fixar no workflow."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. Com várias caixas de entrada conectadas, o agente chama inbox_list para encontrar o id de cada uma, então não há UUIDs para fixar no workflow."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",

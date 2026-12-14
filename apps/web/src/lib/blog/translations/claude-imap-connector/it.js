@@ -33,7 +33,7 @@ Se il tuo provider pubblica le impostazioni, non provare a indovinare i nomi dei
 
 Usa una **password per le app** ogni volta che il provider la supporta. È separata dalla password principale dell'account e si può revocare senza cambiare la password con cui accedi. Di solito i provider richiedono l'autenticazione a due fattori prima di lasciartene creare una. Alcuni richiedono anche di attivare prima l'accesso IMAP nelle impostazioni della posta.
 
-MCPEmails include preimpostazioni per [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) e [Yandex](/connect/yandex), oltre a un flusso dedicato con password per le app per [Fastmail](/connect/fastmail). Queste opzioni compilano per te host e porte già noti. Scegli **IMAP generico** per un altro provider o per il tuo server di posta e inserisci i valori a mano. Vedi la [pagina di configurazione dell'IMAP generico](/connect/imap).
+MCPEmails include preimpostazioni per [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) e [Yandex](/connect/yandex), oltre a un flusso dedicato per [Fastmail](/connect/fastmail), con accesso o password per le app. Queste opzioni compilano per te host e porte già noti. Scegli **IMAP generico** per un altro provider o per il tuo server di posta e inserisci i valori a mano. Vedi la [pagina di configurazione dell'IMAP generico](/connect/imap).
 
 ## Passaggio 1: collega la casella IMAP/SMTP
 

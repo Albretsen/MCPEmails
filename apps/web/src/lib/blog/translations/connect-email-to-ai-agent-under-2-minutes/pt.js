@@ -65,9 +65,9 @@ O iCloud não oferece OAuth a terceiros, então você gera uma senha específica
 
 O iCloud roda sobre IMAP/SMTP por baixo, então você tem o mesmo conjunto de ferramentas que todo mundo.
 
-### Fastmail (senha específica do app, não OAuth)
+### Fastmail (login ou senha de app)
 
-Uma correção rápida se você leu documentação antiga: **o Fastmail se conecta com uma senha de app, não com OAuth.** Não procure um botão "Entrar com o Fastmail": ele não existe aqui.
+O Fastmail oferece dois caminhos. O mais rápido: em **Painel → Caixas de entrada → Conectar caixa de entrada → Fastmail**, clique em **Entrar com o Fastmail** e aprove o acesso na página do Fastmail. Ou use uma senha de app:
 
 1. No Fastmail, abra **Settings → Privacy & Security → Integrations** (ou **App Passwords**).
 2. Crie uma nova senha de app. Dê a ela acesso a e-mail (IMAP/SMTP) e o nome "MCPEmails".

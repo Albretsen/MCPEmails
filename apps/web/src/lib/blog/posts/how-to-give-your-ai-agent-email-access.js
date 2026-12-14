@@ -24,7 +24,7 @@ That's the whole idea behind [MCPEmails](/). One endpoint, one set of tools, any
 
 Hooking a model up to email looks trivial until you try it for real. Three things bite:
 
-1. **Auth is different for every provider.** Outlook and Microsoft 365 want OAuth through Microsoft identity. Gmail wants a Google app password, which Google only lets you create once 2-Step Verification is on. iCloud and Fastmail want an app-specific password. Each has its own token refresh cycle and its own failure modes.
+1. **Auth is different for every provider.** Outlook and Microsoft 365 want OAuth through Microsoft identity. Gmail wants a Google app password, which Google only lets you create once 2-Step Verification is on. iCloud wants an app-specific password, and Fastmail takes its own sign-in or an app password. Each has its own token refresh cycle and its own failure modes.
 2. **Credentials are radioactive.** A mailbox password sitting in a chat transcript or a log line is a breach waiting to happen. You cannot let the model hold the secret.
 3. **Email is shaped badly for agents.** MIME, threading headers, HTML versus plain text, attachments, folders that are really labels. The model needs a clean response, not RFC 5322.
 
@@ -87,7 +87,7 @@ You connect an inbox once in **Dashboard → Inboxes → Connect Inbox**. How yo
 
 ### App-password providers
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex, and any generic IMAP mailbox connect with an app-specific password rather than OAuth. You generate the password in your provider's security settings and paste it into MCPEmails. Gmail app passwords come from your Google Account, and Google requires 2-Step Verification before it will create one. iCloud passwords come from appleid.apple.com; Fastmail is **app-password only** (create one in Fastmail settings). They all ride the same IMAP/SMTP transport and share an identical feature set. The full walkthrough lives in [connect iCloud, Fastmail, or any IMAP inbox to Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex, and any generic IMAP mailbox connect with an app-specific password rather than OAuth. You generate the password in your provider's security settings and paste it into MCPEmails. Gmail app passwords come from your Google Account, and Google requires 2-Step Verification before it will create one. iCloud passwords come from appleid.apple.com; Fastmail takes an app password too (create one in Fastmail settings), or **Sign in with Fastmail** with no password at all. They all ride the same IMAP/SMTP transport and share an identical feature set. The full walkthrough lives in [connect iCloud, Fastmail, or any IMAP inbox to Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Connecting your AI client
 

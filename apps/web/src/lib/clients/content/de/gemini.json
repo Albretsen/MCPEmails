@@ -88,7 +88,7 @@
     },
     {
       "q": "Welche E-Mail-Konten kann Gemini auf diese Weise nutzen?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“; Gmail, iCloud, Fastmail, Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP anbietet. Jedes Postfach, das Sie mit MCPEmails verbinden, steht Gemini über denselben Konnektor zur Verfügung, begrenzt auf die Postfächer, die Sie bei der Anmeldung gewählt haben."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP anbietet. Jedes Postfach, das Sie mit MCPEmails verbinden, steht Gemini über denselben Konnektor zur Verfügung, begrenzt auf die Postfächer, die Sie bei der Anmeldung gewählt haben."
     },
     {
       "q": "Brauche ich einen API-Schlüssel oder ein Google-Cloud-Projekt?",

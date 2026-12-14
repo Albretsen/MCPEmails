@@ -33,7 +33,7 @@ Claude 不会直接登录邮件服务器，也不会直接处理您的邮箱密�
 
 只要服务商支持，就应使用**应用专用密码**。它与您的主账号密码相互独立，可以单独撤销，而无需更改日常登录密码。服务商通常要求先启用双重身份验证，才能创建应用专用密码。有些还要求先在邮件设置中启用 IMAP 访问。
 
-MCPEmails 内置 [iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/connect/zoho) 和 [Yandex](/connect/yandex) 预设，并为 [Fastmail](/connect/fastmail) 提供专门的应用专用密码流程。选择这些选项后，系统会自动填写已知的主机和端口。其他服务商或自建邮件服务器请选择 **Generic IMAP**，并自行填写相应信息。另见[通用 IMAP 设置页面](/connect/imap)。
+MCPEmails 内置 [iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/connect/zoho) 和 [Yandex](/connect/yandex) 预设，并为 [Fastmail](/connect/fastmail) 提供专门的流程，可用登录或应用专用密码。选择这些选项后，系统会自动填写已知的主机和端口。其他服务商或自建邮件服务器请选择 **Generic IMAP**，并自行填写相应信息。另见[通用 IMAP 设置页面](/connect/imap)。
 
 ## 第 1 步：连接 IMAP/SMTP 邮箱
 

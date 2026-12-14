@@ -444,6 +444,9 @@ Deno.test("a draft that was sent or discarded says so, in words", async () => {
       assertEquals(out.result.isError, true);
       assertEquals(receiptOf(out).error_code, "draft_not_found", "the machine code is unchanged");
       assertEquals(receiptOf(out).headline, headline);
+      // Logged as what happened, so activity_log's draft_not_found counts only
+      // drafts that really went missing (2026-12-13).
+      assertEquals(out.logErrorCode, how === "sent" ? "draft_already_sent" : "draft_discarded");
     }
     assertEquals(m.writes.length, 1, "nothing written after the line closed");
   }

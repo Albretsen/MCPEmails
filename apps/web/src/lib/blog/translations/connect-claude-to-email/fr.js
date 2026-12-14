@@ -14,7 +14,7 @@ Vous n'avez aucun code à écrire, aucun SDK à installer et aucune clé API à 
 
 - De **Claude** sur le web (claude.ai) ou dans Claude Desktop. Tous les forfaits Claude peuvent ajouter des connecteurs personnalisés : Free en autorise un, Pro et Max n'ont pas de limite.
 - D'un compte gratuit **MCPEmails** : [créez-le ici](/signup).
-- D'une boîte e-mail. Outlook se connecte avec la connexion Microsoft. Gmail, iCloud, Fastmail, Yahoo, Zoho et la plupart des autres fournisseurs utilisent un mot de passe spécifique à l'application.
+- D'une boîte e-mail. Outlook se connecte avec la connexion Microsoft. Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et la plupart des autres fournisseurs utilisent un mot de passe spécifique à l'application.
 
 ## Étape 1 : Connectez votre boîte à MCPEmails
 
@@ -34,7 +34,7 @@ Apple Mail est une application de messagerie : Claude se connecte donc au compte
 
 ### Fastmail
 
-Créez dans Fastmail un mot de passe d'application avec accès à Mail, choisissez **Fastmail** et collez-le dans MCPEmails. Conservez-le jusqu'à la réussite du test de connexion. Consultez les [réglages Fastmail pour Claude](/connect/fastmail).
+Choisissez **Fastmail** et cliquez sur **Se connecter avec Fastmail**, ou créez dans Fastmail un mot de passe d'application avec accès à Mail et collez-le dans MCPEmails. Conservez-le jusqu'à la réussite du test de connexion. Consultez les [réglages Fastmail pour Claude](/connect/fastmail).
 
 ### Outlook et Microsoft 365
 

@@ -332,6 +332,12 @@ export default async function PrivacyPage({ params }) {
                       <td>{t('thirdParties.migaduLocation')}</td>
                     </tr>
                     <tr>
+                      <td><strong>PostHog</strong></td>
+                      <td>{t('thirdParties.posthogPurpose')}</td>
+                      <td>{t('thirdParties.posthogData')}</td>
+                      <td>{t('thirdParties.posthogLocation')}</td>
+                    </tr>
+                    <tr>
                       <td><strong>Stripe</strong> {t('thirdParties.stripeProvider')}</td>
                       <td>{t('thirdParties.stripePurpose')}</td>
                       <td>{t('thirdParties.stripeData')}</td>

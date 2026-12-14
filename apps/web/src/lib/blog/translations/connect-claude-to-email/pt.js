@@ -14,7 +14,7 @@ Não há código para escrever, nenhum SDK para instalar e nenhuma chave de API 
 
 - **Claude** na web (claude.ai) ou no Claude Desktop. Todos os planos do Claude podem adicionar conectores personalizados: o Free permite um, o Pro e o Max não têm limite.
 - Uma conta gratuita no **MCPEmails**: [crie a sua aqui](/signup).
-- Uma caixa de entrada de e-mail. O Outlook conecta com Entrar com a Microsoft. Gmail, iCloud, Fastmail, Yahoo, Zoho e a maioria dos outros provedores usam uma senha de app.
+- Uma caixa de entrada de e-mail. O Outlook conecta com Entrar com a Microsoft. Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e a maioria dos outros provedores usam uma senha de app.
 
 ## Passo 1: conectar sua caixa de entrada ao MCPEmails
 
@@ -34,7 +34,7 @@ O Apple Mail é um aplicativo de e-mail, então o Claude se conecta à conta por
 
 ### Fastmail
 
-Crie uma senha de app com acesso a Mail no Fastmail, escolha **Fastmail** e cole a senha no MCPEmails. Guarde a senha gerada até o teste de conexão passar. Veja [configurações do Fastmail para o Claude](/connect/fastmail).
+Escolha **Fastmail** e clique em **Entrar com o Fastmail**, ou crie uma senha de app com acesso a Mail no Fastmail e cole a senha no MCPEmails. Guarde a senha gerada até o teste de conexão passar. Veja [configurações do Fastmail para o Claude](/connect/fastmail).
 
 ### Outlook e Microsoft 365
 

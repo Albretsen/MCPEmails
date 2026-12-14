@@ -51,7 +51,8 @@
   "how": {
     "eyebrow": "Setup",
     "title": "Connect {provider} in four steps",
-    "sub": "From sign-up to first AI email in a couple of minutes."
+    "sub": "From sign-up to first AI email in a couple of minutes.",
+    "alternative": "How to use a different mailbox"
   },
   "gotchas": {
     "eyebrow": "Before you start",
@@ -80,18 +81,22 @@
   },
   "hub": {
     "meta": {
-      "title": "Connect Any Email Provider to Claude & MCP Clients",
-      "description": "IMAP and SMTP settings for {count} email providers, each verified from a live connection, plus how to give Claude, Cursor or ChatGPT access to that mailbox."
+      "title": "Email Provider Setup Guides for Claude and MCP Clients",
+      "description": "Browse {count} email guides for Claude, Cursor and ChatGPT. Find verified IMAP and SMTP settings, sign-in instructions and alternatives for unsupported providers."
     },
     "breadcrumb": "Email providers",
     "eyebrow": "Every provider",
-    "title": "Connect any mailbox to your AI",
-    "lead": "MCPEmails speaks plain IMAP and SMTP, so it connects almost any mailbox. Below is every provider with a setup guide: the exact hosts and ports, whether you need an app password, and what tends to go wrong.",
-    "answer": "MCPEmails connects to any email provider that offers IMAP and SMTP access, which is nearly all of them. Each guide below lists that provider's verified hostnames, ports and authentication requirements, and one inbox is free forever.",
-    "verifiedIntro": "Every hostname on these pages was checked on {date} by opening a real TLS connection to it.",
+    "title": "Connect your mailbox to your AI",
+    "lead": "Choose your email provider to see how to sign in, which server settings to use and how to fix common connection problems.",
+    "answer": "MCPEmails works with Gmail, Outlook and mailboxes that support IMAP and SMTP. If your provider blocks direct access, its guide explains your options.",
+    "verifiedIntro": "We verified the listed server addresses over TLS. Each settings table shows the verification date.",
     "countLabel": "{count} providers",
     "genericTitle": "Provider not listed?",
     "genericSub": "Any mailbox with IMAP access works. The generic guide covers finding your own host and port.",
     "genericCta": "Connect any IMAP mailbox"
+  },
+  "badges": {
+    "free": "1 inbox free · {count} email actions per month",
+    "live": "Mail fetched live from your provider"
   }
 }

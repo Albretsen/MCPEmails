@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
+import { supabaseFetch } from '@/lib/supabase/fetch-timeout';
 
 /**
  * Returns a Supabase client authenticated with the service-role key.
@@ -26,6 +27,8 @@ export function createServiceRoleClient(): SupabaseClient<Database> {
   }
 
   return createClient<Database>(url, key, {
+    // A hung database must not hold the function open: see fetch-timeout.ts.
+    global: { fetch: supabaseFetch },
     auth: {
       // Service-role client never manages user sessions
       persistSession: false,

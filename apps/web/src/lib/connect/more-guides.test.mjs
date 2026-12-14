@@ -29,7 +29,8 @@ test('every connectable page links two rotating posts, and all four are reached'
       continue;
     }
     pages++;
-    const rotating = links.filter((l) => l.key !== 'personal');
+    assert.equal(links.some((l) => l.key === 'sharedInbox'), provider.slug === 'imap', provider.slug);
+    const rotating = links.filter((l) => l.key !== 'personal' && l.key !== 'sharedInbox');
     assert.equal(rotating.length, 2, provider.slug);
     for (const l of rotating) counts.set(l.key, (counts.get(l.key) ?? 0) + 1);
   }

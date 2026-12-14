@@ -111,7 +111,8 @@
         "username": "로그인 이름(이메일 주소와 다른 경우)",
         "advanced": "고급",
         "noteTOnline": "T-Online은 여기서 Telekom Login 비밀번호가 아닌 Passwort für E-Mail-Programme만 받습니다. E-Mail Center의 Einstellungen, Passwörter 순서로 들어가 설정하세요.",
-        "noteYahooJapan": "Yahoo! JAPAN에는 앱 비밀번호가 없습니다. Yahoo! JAPAN 메일 설정에서 다른 메일 앱을 허용하고 IMAP과 SMTP를 켠 다음 Yahoo! JAPAN ID 비밀번호를 사용하세요."
+        "noteYahooJapan": "Yahoo! JAPAN에는 앱 비밀번호가 없습니다. Yahoo! JAPAN 메일 설정에서 다른 메일 앱을 허용하고 IMAP과 SMTP를 켠 다음 Yahoo! JAPAN ID 비밀번호를 사용하세요.",
+        "fastmail": "여기서 Fastmail을 연결하려면 2단계 인증을 사용하지 않더라도 “Mail, Contacts & Calendars” 권한이 있는 앱 비밀번호를 사용하세요."
       },
       "password": {
         "labelApp": "앱 비밀번호",
@@ -125,7 +126,7 @@
         "yahooNotice": "일부 Yahoo 계정에서는 더 이상 앱 비밀번호를 만들 수 없습니다. 계정에 Generate app password 옵션이 없으면 아직 연결할 수 없습니다."
       },
       "trust": {
-        "appPassword": "앱 비밀번호로는 메일에만 접근할 수 있습니다. 암호화해 스톡홀름에 저장하며 언제든지 폐기할 수 있습니다.",
+        "appPassword": "앱 비밀번호는 암호화해 스톡홀름에 저장합니다. 이메일 서비스에서 언제든지 폐기할 수 있습니다.",
         "mailboxPassword": "암호화해 스톡홀름에 저장합니다. 언제든지 연결을 해제할 수 있습니다."
       },
       "connect": "연결",
@@ -216,7 +217,7 @@
       },
       "key": {
         "creating": "{client}용 API 키를 만드는 중",
-        "ready": "{client}용 API 키를 표준 접근 권한(읽기, 초안, 보내기)으로 만들었습니다. 한 번만 표시되니 지금 복사하세요.",
+        "ready": "{client}용 API 키를 표준 접근 권한(메일 읽기, 검색 및 전송, 초안 관리, 연락처 검색)으로 만들었습니다. 한 번만 표시되니 지금 복사하세요.",
         "failed": "API 키를 만들지 못했습니다. 대시보드의 API 키에서 직접 만드세요.",
         "limit": "이 요금제에서는 API 키를 더 만들 수 없습니다. 대시보드에서 하나를 제거한 뒤 이 페이지를 새로 고치세요.",
         "retry": "다시 시도",

@@ -53,7 +53,7 @@
       },
       {
         "data": "Sends held for your approval",
-        "accessed": "Held until a reviewer approves or rejects it, or it expires: after 24 hours for an AI assistant's send, after 7 days for an automation's forward",
+        "accessed": "We store outgoing messages held for review, including replies, forwards and drafts, in encrypted form until approval, rejection or expiry. The approval window defaults to 24 hours and can be extended to 14 days in workspace settings. Automated forwards get at least 7 days for review.",
         "stored": "Yes, encrypted at rest. The content is cleared 7 days after the decision; the approval record (recipients and subject, encrypted) is kept 90 days"
       },
       {
@@ -165,7 +165,7 @@
     "title": "7. Google, Microsoft and provider verification",
     "p1": "Gmail access uses Google's restricted scopes, the tier Google scrutinises most closely.",
     "p2": "MCPEmails' use and transfer of information received from Google APIs to any other app adheres to the <link>Google API Services User Data Policy</link>, including the Limited Use requirements.",
-    "p3": "Outlook and Microsoft 365 access goes through Microsoft Graph, from an app whose publisher is verified by Microsoft, and asks only for a named set of permissions shown on Microsoft's consent screen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile and email. For Fastmail, iCloud, Yahoo, Zoho, Yandex, and other IMAP providers, you connect with a provider-issued app password that you can revoke at any time, with no broad OAuth scopes for us to over-request."
+    "p3": "Outlook and Microsoft 365 access goes through Microsoft Graph, from an app whose publisher is verified by Microsoft, and asks only for a named set of permissions shown on Microsoft's consent screen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile and email. For Fastmail, iCloud, Yahoo, Zoho, Yandex, and other IMAP providers, you connect with a provider-issued app password that you can revoke at any time, with no broad OAuth scopes for us to over-request. Fastmail can also connect with Sign in with Fastmail, which requests a single mail scope."
   },
   "subprocessors": {
     "title": "8. Subprocessors",
@@ -198,6 +198,11 @@
         "provider": "Migadu",
         "purpose": "Our own support and noreply mailboxes (sign-up and password emails, support messages)",
         "location": "Switzerland / EU"
+      },
+      {
+        "provider": "PostHog",
+        "purpose": "Product analytics: page views and clicks, linked to your account when signed in (no session recording, never mailbox content)",
+        "location": "EU (Frankfurt, Germany); PostHog Inc. is a US company"
       },
       {
         "provider": "Stripe",

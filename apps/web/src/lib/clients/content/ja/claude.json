@@ -80,7 +80,7 @@
     },
     {
       "q": "この方法でClaudeはどのメールボックスに届きますか？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で（職場アカウントではIT管理者がアプリを一度承認する必要がある場合があります）。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで。そして標準ポートでIMAPとSMTPを話す他のあらゆるメールボックス。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で（職場アカウントではIT管理者がアプリを一度承認する必要がある場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで。そして標準ポートでIMAPとSMTPを話す他のあらゆるメールボックス。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
     },
     {
       "q": "Claudeは私に見えないところでメールを送れますか？",

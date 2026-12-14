@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Server MCP per email: Gmail, Outlook, IMAP e Claude",
-    "description": "Server MCP gestito per Claude, ChatGPT e Cursor. Collega Gmail, Outlook o qualsiasi casella IMAP, anche più di una. Posta letta in tempo reale, mai salvata."
+    "title": "Server MCP per Gmail, Outlook e caselle IMAP",
+    "description": "Collega Gmail, Outlook o IMAP a Claude, ChatGPT o Cursor. Cerca, prepara e invia email da più caselle. Inizia gratis con una casella."
   },
   "nav": {
     "features": "Funzionalità",
@@ -21,15 +21,12 @@
   },
   "hero": {
     "eyebrow": "Server MCP gestito per email",
-    "titleLine1": "Dai al tuo",
-    "titleLine2": "agente AI una",
-    "titleAccent": "casella di posta.",
-    "lead": "Collega una volta sola Gmail, Outlook, iCloud, Fastmail o qualsiasi casella IMAP. Incolla un solo URL di endpoint MCP in Claude, Cursor, VS Code, ChatGPT, Windsurf, n8n, Make o in qualsiasi client MCP. I client OAuth si collegano con un clic, senza chiavi API da configurare. Il tuo agente legge, cerca e invia la posta in tempo reale, e la posta che legge non viene mai salvata.",
+    "title": "Collega il tuo assistente AI alla tua <accent>casella di posta.</accent>",
+    "lead": "Chiedi a Claude, ChatGPT o Cursor di trovare le email a cui non hai risposto, preparare le risposte e inviarle dal tuo indirizzo. Collega Gmail, Outlook o una casella IMAP supportata.",
     "ctaPrimary": "Collega la tua casella",
     "ctaSecondary": "Leggi la documentazione",
-    "metaFreeInbox": "1 casella gratis, per sempre",
+    "metaFreeInbox": "Una casella gratis",
     "metaNoCard": "Senza carta di credito",
-    "metaNeverStored": "Email lette in tempo reale",
     "businessLine": "Gestisci info@, vendite@ e fatture@ per un'azienda? <business>Tutte le tue caselle di lavoro in un solo agente</business>.",
     "pipe": {
       "flow": "Il percorso di una chiamata",
@@ -46,7 +43,8 @@
       "legendPipe": "MCPEmails (il tramite)",
       "legendLive": "richiesta in tempo reale",
       "legendData": "i tuoi dati, il tuo provider"
-    }
+    },
+    "metaActions": "{count} azioni email al mese"
   },
   "trusted": {
     "label": "Funziona con ogni agente e client compatibile con MCP"
@@ -86,7 +84,7 @@
       "3": {
         "tag": "Provider",
         "h": "Gmail, Outlook, iCloud, Fastmail e qualsiasi casella IMAP.",
-        "p": "Una password per le app di Google via IMAP per Gmail; accesso con Microsoft (OAuth 2.0) per Outlook / Microsoft 365 (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta); password specifiche per le app per Fastmail, iCloud, Yahoo, Zoho e Yandex; un connettore IMAP / SMTP generico per tutto il resto. Ogni casella espone un profilo di compatibilità versionato, così un agente può usare azioni portabili e vedere dove un provider si comporta in modo diverso o non supporta un'operazione."
+        "p": "Una password per le app di Google via IMAP per Gmail; accesso con Microsoft (OAuth 2.0) per Outlook / Microsoft 365 (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta); password specifiche per le app per Fastmail (o accedendo con Fastmail), iCloud, Yahoo, Zoho e Yandex; un connettore IMAP / SMTP generico per tutto il resto. Ogni casella espone un profilo di compatibilità versionato, così un agente può usare azioni portabili e vedere dove un provider si comporta in modo diverso o non supporta un'operazione."
       },
       "4": {
         "tag": "Accesso",
@@ -140,8 +138,8 @@
         "outcome": "7 richieste aperte nelle due caselle, dalla più vecchia. Due aspettano da lunedì."
       },
       {
-        "prompt": "Disiscrivimi da tutte le newsletter che non apro da 3 mesi",
-        "outcome": "Archiviate 14 newsletter che non toccavi da aprile."
+        "prompt": "Archivia le newsletter non lette ricevute più di tre mesi fa",
+        "outcome": "Ho archiviato 14 newsletter non lette."
       },
       {
         "prompt": "Inoltra le fatture di questo mese da fatture@ al nostro commercialista",
@@ -182,7 +180,7 @@
   "pricing": {
     "mostPopular": "Il più scelto",
     "eyebrow": "Prezzi",
-    "title": "Il prezzo dipende dalle caselle. Nessun limite a consumo nei piani a pagamento.",
+    "title": "Azioni email illimitate con tutti i piani a pagamento",
     "sub": "Free collega una casella con 150 azioni email al mese. Personal ne collega tre. Pro ne collega fino a 10, per chi gestisce un'attività da solo. Business include 10 caselle di posta, aggiunge $3 al mese per ogni casella in più e ha spazio per tutto il tuo team.",
     "perForever": "/per sempre",
     "perMonth": "/mese",
@@ -193,6 +191,7 @@
         "desc": "Collega una casella e dai al tuo agente una casella di posta vera.",
         "features": [
           "1 casella collegata",
+          "150 azioni email al mese, senza contare i primi 3 giorni",
           "Leggere, cercare, organizzare, scrivere bozze, programmare e inviare",
           "Revisione prima dell'invio e attesa di approvazione",
           "Statistiche di utilizzo",
@@ -204,10 +203,11 @@
       },
       "personal": {
         "name": "Personal",
-        "desc": "Tre caselle di posta per una persona o una piccola attività: quella di lavoro, quella personale o i primi indirizzi della tua azienda.",
+        "desc": "Il tuo agente può continuare a lavorare oltre le 150 azioni al mese, anche se usi una sola casella.",
         "features": [
-          "Tutto ciò che offre Free",
+          "Azioni email illimitate (uso corretto)",
           "3 caselle collegate",
+          "Tutto ciò che offre Free",
           "Limite di picco 2 volte più alto",
           "Assistenza prioritaria via email"
         ],
@@ -270,7 +270,7 @@
       },
       {
         "q": "Usate strumenti di analisi?",
-        "a": "Usiamo analisi di prodotto senza cookie e rispettose della privacy per capire come vanno il sito e la configurazione. Non raccogliamo mai contenuti delle email, indirizzi, chiavi API, token OAuth o dati delle richieste MCP."
+        "a": "Misuriamo il traffico del sito senza cookie. Usiamo un cookie di prima parte per capire come le modifiche al sito influiscono sulle iscrizioni."
       },
       {
         "q": "Con quali client AI funziona?",
@@ -278,15 +278,15 @@
       },
       {
         "q": "Quali provider di posta posso collegare?",
-        "a": "Gmail e Google Workspace con una password per le app di Google via IMAP, Outlook e Microsoft 365 accedendo con Microsoft (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta), Fastmail, iCloud, Yahoo, Zoho e Yandex con una password specifica per le app, e qualsiasi altra casella con un collegamento IMAP/SMTP generico. Collega tutte le caselle che vuoi e dai a ciascuna un'etichetta in base all'uso."
+        "a": "Per Gmail e Google Workspace usa una password per le app di Google via IMAP. Per Outlook e Microsoft 365 accedi con Microsoft. Per gli account aziendali o scolastici può servire l’approvazione iniziale dell’amministratore IT. Per Fastmail puoi accedere con Fastmail o usare una password per le app. Per iCloud, Yahoo, Zoho e Yandex usa una password per le app. Puoi collegare altre caselle tramite IMAP e SMTP. Free include una casella, Personal tre e Pro fino a 10. Business ne include 10 e puoi aggiungerne altre a pagamento."
       },
       {
         "q": "Le mie email vengono salvate da qualche parte?",
-        "a": "No. La posta che il tuo agente legge viene letta in tempo reale dal tuo provider a ogni richiesta e non viene mai salvata sui nostri server. Fanno eccezione i messaggi in uscita che devono aspettare: un messaggio che programmi per dopo, o un invio in attesa della tua approvazione, viene salvato cifrato."
+        "a": "MCPEmails legge le email direttamente dal tuo provider senza creare una copia della casella. Conserviamo temporaneamente in forma cifrata i messaggi programmati o in attesa di approvazione. Anche i promemoria di follow-up, il rinvio dei messaggi e i registri delle automazioni conservano alcuni dettagli dei messaggi."
       },
       {
         "q": "È davvero gratis?",
-        "a": "Sì. Il piano Free collega una casella, per sempre, senza carta di credito, e il tuo agente può leggere, cercare, inviare, rispondere, programmare e organizzare al suo interno. Personal costa $9 al mese per una seconda e una terza casella sullo stesso agente, Pro ne copre fino a 10 per $19, e Business è per chi ha più caselle o quando devono accedere anche altre persone."
+        "a": "Sì. Free include una casella e 150 azioni email per mese di calendario. Le azioni dei primi 3 giorni non contano. Non serve una carta di credito. Personal include tre caselle per $9 al mese e Pro fino a 10 per $19 al mese. Business consente di aggiungere membri del team e altre caselle."
       },
       {
         "q": "Che cosa può fare davvero l'AI con la mia casella?",
@@ -337,6 +337,7 @@
     "copyAria": "Copia {label}",
     "linkAbout": "Chi siamo",
     "linkSecurity": "Sicurezza",
+    "linkTrust": "Centro fiducia",
     "linkStatus": "Stato del servizio",
     "linkHelp": "Aiuto e assistenza",
     "linkSelfHost": "Self-hosting",

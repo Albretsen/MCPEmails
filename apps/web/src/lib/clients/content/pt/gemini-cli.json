@@ -87,7 +87,7 @@
     },
     {
       "q": "Quais caixas de correio o Gemini CLI alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez. Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex com uma senha de app. Qualquer outra caixa de correio por IMAP e SMTP."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez. Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha de app. Qualquer outra caixa de correio por IMAP e SMTP."
     },
     {
       "q": "Meu e-mail fica armazenado nos seus servidores?",

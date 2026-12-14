@@ -111,7 +111,8 @@
         "username": "Nome utente, se non è il tuo indirizzo email",
         "advanced": "Avanzate",
         "noteTOnline": "Qui T-Online accetta solo la Passwort für E-Mail-Programme, non la password del tuo Telekom Login. La imposti nell'E-Mail Center, in Einstellungen, poi Passwörter.",
-        "noteYahooJapan": "Yahoo! JAPAN non ha password per le app. Nelle impostazioni di posta di Yahoo! JAPAN, consenti le altre app di posta e attiva IMAP e SMTP, poi usa la password del tuo Yahoo! JAPAN ID."
+        "noteYahooJapan": "Yahoo! JAPAN non ha password per le app. Nelle impostazioni di posta di Yahoo! JAPAN, consenti le altre app di posta e attiva IMAP e SMTP, poi usa la password del tuo Yahoo! JAPAN ID.",
+        "fastmail": "Per collegare Fastmail qui, usa una password per le app con accesso a «Mail, Contacts & Calendars», anche se la verifica in due passaggi è disattivata."
       },
       "password": {
         "labelApp": "Password per le app",
@@ -125,7 +126,7 @@
         "yahooNotice": "Alcuni account Yahoo non offrono più le password per le app. Se nel tuo manca l'opzione Genera password per le app, non è ancora possibile collegarlo."
       },
       "trust": {
-        "appPassword": "Una password per le app dà accesso solo alla tua posta. Viene salvata cifrata a Stoccolma e puoi revocarla quando vuoi.",
+        "appPassword": "Conserviamo la password per le app in forma cifrata a Stoccolma. Puoi revocarla in qualsiasi momento presso il tuo provider.",
         "mailboxPassword": "Salvata cifrata a Stoccolma. Scollega quando vuoi."
       },
       "connect": "Collega",
@@ -216,7 +217,7 @@
       },
       "key": {
         "creating": "Creazione di una chiave API per {client}",
-        "ready": "Abbiamo creato una chiave API per {client} con accesso Standard (lettura, bozze, invio). Copiala subito: viene mostrata una sola volta.",
+        "ready": "Abbiamo creato una chiave API per {client} con accesso Standard (leggere, cercare e inviare email, gestire le bozze e cercare contatti). Copiala subito perché viene mostrata una sola volta.",
         "failed": "Impossibile creare una chiave API. Creane una nella dashboard, in Chiavi API.",
         "limit": "Questo piano non ha spazio per un'altra chiave API. Rimuovine una nella dashboard, poi ricarica questa pagina.",
         "retry": "Riprova",

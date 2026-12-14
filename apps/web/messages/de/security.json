@@ -53,7 +53,7 @@
       },
       {
         "data": "Sendungen, die auf Ihre Freigabe warten",
-        "accessed": "Vorgehalten, bis jemand sie freigibt oder ablehnt, oder bis sie ablaufen: nach 24 Stunden beim Versand eines KI-Assistenten, nach 7 Tagen bei der Weiterleitung einer Automatisierung",
+        "accessed": "Wir speichern ausstehende Sendungen, Antworten, Weiterleitungen und Entwurfssendungen bis zur Freigabe, Ablehnung oder zum Fristablauf verschlüsselt. Die Freigabefrist beträgt standardmäßig 24 Stunden und lässt sich im Workspace auf bis zu 14 Tage verlängern. Für automatische Weiterleitungen beträgt sie mindestens 7 Tage.",
         "stored": "Ja, verschlüsselt gespeichert. Der Inhalt wird 7 Tage nach der Entscheidung gelöscht; der Freigabedatensatz (Empfänger und Betreff, verschlüsselt) bleibt 90 Tage erhalten"
       },
       {
@@ -165,7 +165,7 @@
     "title": "7. Prüfung durch Google, Microsoft und Anbieter",
     "p1": "Der Gmail-Zugriff nutzt die eingeschränkten Scopes von Google, also die Stufe, die Google am genauesten prüft.",
     "p2": "Die Nutzung und Weitergabe von Informationen, die MCPEmails über Google-APIs erhält, an andere Apps entspricht der <link>Google API Services User Data Policy</link>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).",
-    "p3": "Der Zugriff auf Outlook und Microsoft 365 läuft über Microsoft Graph, über eine App mit von Microsoft verifiziertem Herausgeber, und fordert nur die benannten Berechtigungen an, die auf dem Zustimmungsbildschirm von Microsoft stehen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile und email. Bei Fastmail, iCloud, Yahoo, Zoho, Yandex und anderen IMAP-Anbietern verbinden Sie sich mit einem App-Passwort Ihres Anbieters, das Sie jederzeit widerrufen können. Es gibt keine weitreichenden OAuth-Scopes, die wir zu großzügig anfordern könnten."
+    "p3": "Der Zugriff auf Outlook und Microsoft 365 läuft über Microsoft Graph, über eine App mit von Microsoft verifiziertem Herausgeber, und fordert nur die benannten Berechtigungen an, die auf dem Zustimmungsbildschirm von Microsoft stehen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile und email. Bei Fastmail, iCloud, Yahoo, Zoho, Yandex und anderen IMAP-Anbietern verbinden Sie sich mit einem App-Passwort Ihres Anbieters, das Sie jederzeit widerrufen können. Fastmail lässt sich auch per Fastmail-Anmeldung verbinden, die nur eine einzige Mail-Berechtigung anfordert. Es gibt keine weitreichenden OAuth-Scopes, die wir zu großzügig anfordern könnten."
   },
   "subprocessors": {
     "title": "8. Unterauftragsverarbeiter",
@@ -198,6 +198,11 @@
         "provider": "Migadu",
         "purpose": "Unsere eigenen Support- und noreply-Postfächer (Registrierungs- und Passwort-E-Mails, Support-Nachrichten)",
         "location": "Schweiz / EU"
+      },
+      {
+        "provider": "PostHog",
+        "purpose": "Produktanalyse: Seitenaufrufe und Klicks, mit Ihrem Konto verknüpft, wenn Sie angemeldet sind (keine Sitzungsaufzeichnung, nie Inhalte aus Ihrem Postfach)",
+        "location": "EU (Frankfurt, Deutschland); PostHog Inc. ist ein US-Unternehmen"
       },
       {
         "provider": "Stripe",

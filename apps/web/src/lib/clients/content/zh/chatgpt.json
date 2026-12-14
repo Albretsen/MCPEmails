@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。Outlook 和 Microsoft 365 通过 Sign in with Microsoft 连接；Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 使用应用专用密码；其他邮箱通过 IMAP 和 SMTP 连接。1 个收件箱永久免费。"
+      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。Outlook 和 Microsoft 365 通过 Sign in with Microsoft 连接；Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码；其他邮箱通过 IMAP 和 SMTP 连接。1 个收件箱永久免费。"
     },
     {
       "h": "从插件目录安装 Any Mailbox",
@@ -110,7 +110,7 @@
     },
     {
       "q": "ChatGPT 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 使用应用专用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
     },
     {
       "q": "ChatGPT 会在我不知情的情况下发送邮件吗？",

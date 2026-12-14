@@ -5,5 +5,8 @@
   "functions": {
     "app/.well-known/**": { "regions": ["arn1"] },
     "app/**": { "regions": ["arn1"] }
+  },
+  "schedules": {
+    "outage-watch": { "schedule": "* * * * *", "path": "/api/internal/outage-watch", "requestMethod": "GET", "jitter": 1 }
   }
 }

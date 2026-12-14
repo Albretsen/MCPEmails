@@ -30,7 +30,7 @@ Microsoft 的邮箱并不是一种东西，这个区别决定了你的连接过�
 4. 用你的 Microsoft 账户登录，如果账户启用了 MFA，请完成验证。
 5. 查看同意页面并批准。Microsoft 会显示该应用来自已验证的发布者，并请求以下权限：读取和写入你的邮件、以你的身份发送邮件，以及在你断开连接之前保持访问。
 
-MCPEmails 只加密保存由此获得的 OAuth 令牌，不保存你邮箱的其他任何内容。你永远不需要在 MCPEmails 中输入 Microsoft 密码，也不需要生成应用专用密码。这是与 IMAP 服务商的主要区别：[iCloud、Fastmail 和通用 IMAP 邮箱](/blog/connect-icloud-fastmail-imap-to-claude)改用应用专用密码。
+MCPEmails 只加密保存由此获得的 OAuth 令牌，不保存你邮箱的其他任何内容。你永远不需要在 MCPEmails 中输入 Microsoft 密码，也不需要生成应用专用密码。这是与 IMAP 服务商的主要区别：[iCloud、Fastmail 和通用 IMAP 邮箱](/blog/connect-icloud-fastmail-imap-to-claude)改用应用专用密码（Fastmail 也支持自己的登录方式）。
 
 ### 如果你的组织需要先批准该应用
 

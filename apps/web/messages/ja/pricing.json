@@ -1,4 +1,11 @@
 {
+  "compact": {
+    "free": "受信トレイ1つでお試し",
+    "personal": "個人向け",
+    "solo": "個人事業主向け",
+    "pro": "チーム向け",
+    "compare": "すべての機能を比較"
+  },
   "meta": {
     "title": "AIメールMCPサーバーの料金：Free、Personal、Pro、Businessプラン",
     "description": "Freeは受信トレイ1件。Personalは3件で月$9。Proは最大10件で$19。Businessはメールボックス10件と人数無制限で$39。"
@@ -6,8 +13,8 @@
   "hero": {
     "eyebrow": "料金",
     "titleLine1": "受信トレイ1件なら、無料。",
-    "titleLine2": "3件なら、$9。",
-    "titleLine2Yearly": "3件なら、年$86.40。",
+    "titleLine2": "メール操作無制限で$9。",
+    "titleLine2Yearly": "メール操作無制限で年$86.40。",
     "lead": "メールボックスを一度接続すれば、エージェントは読み取り、検索、整理、下書き、予約、送信ができます。Freeは受信トレイ1件。Personalは3件で月$9。Proは事業を営む1人のために、最大10件を1つのログインで。Businessはメールボックス10件を含み、それ以降は1件につき月$3で、チーム全員が追加料金なしでログインできます。"
   },
   "billing": {
@@ -39,13 +46,13 @@
     },
     "personal": {
       "name": "Personal",
-      "desc": "1人または小さな事業のための3つのメールボックス：仕事用、個人用、あるいは会社の最初のアドレス。",
+      "desc": "受信トレイが1つでも、月150回を超えてエージェントにメール操作を任せられます。",
       "cta": "Personalを選ぶ",
       "ctaGrandfathered": "受信トレイはすでに無制限です",
       "features": [
-        "Freeのすべて",
+        "メール操作無制限（フェアユース）",
         "接続済み受信トレイ3件",
-        "メール操作無制限",
+        "Freeのすべて",
         "バースト制限2倍",
         "優先メールサポート"
       ]
@@ -88,7 +95,8 @@
   },
   "enterprise": {
     "title": "エンタープライズ：ご相談ください",
-    "body": "<dpa>DPA</dpa>、請求書払い、IT管理者によるMicrosoft 365承認のサポート。<contact>hello@mcpemails.com</contact>までご連絡ください。"
+    "body": "<dpa>DPA</dpa>、請求書払い、IT管理者によるMicrosoft 365承認のサポート。<contact>hello@mcpemails.com</contact>までご連絡ください。",
+    "trust": "セキュリティ審査をご担当の方は、まず<trust>トラストセンター</trust>をご覧ください。"
   },
   "comparison": {
     "eyebrow": "完全比較",
@@ -125,7 +133,7 @@
         "rows": {
           "gmail": "Gmail（Googleアプリ パスワード）",
           "outlook": "Outlook / Microsoft 365（Microsoftでログイン）",
-          "fastmail": "Fastmail（アプリ パスワード）",
+          "fastmail": "Fastmail（ログインまたはアプリ パスワード）",
           "appPassword": "iCloud、Yahoo、Zoho、Yandex（アプリ パスワード）",
           "imap": "あらゆるIMAP / SMTPメールボックス"
         }
@@ -236,7 +244,7 @@
       },
       {
         "q": "対応しているメールプロバイダーは？",
-        "a": "GmailとGoogle Workspaceは、IMAP経由のGoogleアプリ パスワードで接続します。OutlookとMicrosoft 365はMicrosoftでのログイン（OAuth）で接続し、個人アカウントは直接接続でき、職場または学校のアカウントではIT管理者による一度きりのアプリ承認が必要な場合があります。Fastmailはアプリ パスワードで接続します。iCloud、Yahoo、Zoho、Yandexはアプリ パスワードで接続し、それ以外のメールボックスは汎用のIMAP / SMTPコネクタで使えます。"
+        "a": "GmailとGoogle Workspaceは、IMAP経由のGoogleアプリ パスワードで接続します。OutlookとMicrosoft 365はMicrosoftでのログイン（OAuth）で接続し、個人アカウントは直接接続でき、職場または学校のアカウントではIT管理者による一度きりのアプリ承認が必要な場合があります。FastmailはFastmailでのログインまたはアプリ パスワードで接続します。iCloud、Yahoo、Zoho、Yandexはアプリ パスワードで接続し、それ以外のメールボックスは汎用のIMAP / SMTPコネクタで使えます。"
       },
       {
         "q": "返金ポリシーはありますか？",
@@ -244,7 +252,7 @@
       },
       {
         "q": "料金を払う代わりにセルフホストできますか？",
-        "a": "はい。MCPEmailsはAGPL-3.0のオープンソースで、無料でセルフホストできます。docker-composeスタックで同じMCPサーバーが動き、メールボックスの認証情報はあなただけが持つキーで暗号化されます。セルフホストはIMAPとSMTPのメールボックスに対応します。GmailとOutlookのログイン（OAuth）とダッシュボードはホスト型サービスのみで、Freeを含むすべてのプランで使えます。メンバーと役割はBusiness、優先メールサポートはすべての有料プランにあります。"
+        "a": "はい。MCPEmailsはAGPL-3.0のオープンソースで、無料でセルフホストできます。docker-composeスタックで同じMCPサーバーが動き、メールボックスの認証情報はあなただけが持つキーで暗号化されます。セルフホストはIMAPとSMTPのメールボックスに対応します。ホスト型の全プランで、ダッシュボード、アプリ パスワードによるGmail接続、MicrosoftログインによるOutlook接続が使えます。ProとBusinessでは、空きがある場合に限り、GoogleログインでGmailを新規接続できます。"
       }
     ]
   },

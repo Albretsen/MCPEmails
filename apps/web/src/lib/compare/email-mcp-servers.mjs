@@ -220,7 +220,7 @@ export const entries = [
       'Puts several mailboxes from different providers behind a single MCP URL, authorises the connection with scoped OAuth rather than a mailbox credential, and can hold outbound mail on our server until a person approves it.',
     price: 'Free: 1 inbox, 150 email actions a month, first 3 days uncounted. Personal is $9 a month for 3 inboxes ($86.40 a year), Pro is $19 a month for up to 10 ($182.40 a year), and Business is $39 a month with 10 mailboxes and any number of people included ($374.40 a year), then $3 a month for each extra mailbox. Paid plans bill monthly or yearly.',
     pros: [
-      'Outlook and Microsoft 365 over Microsoft Graph with Sign in with Microsoft; Gmail with a Google app password; Fastmail, iCloud, Yahoo, Zoho, Yandex and any IMAP mailbox with an app password. Several at once, one URL.',
+      'Outlook and Microsoft 365 over Microsoft Graph with Sign in with Microsoft; Gmail with a Google app password; Fastmail with Sign in with Fastmail or an app password; iCloud, Yahoo, Zoho, Yandex and any IMAP mailbox with an app password. Several at once, one URL.',
       'OAuth 2.1 with dynamic client registration, S256 PKCE and 9 permission scopes: a connection without the send scope cannot be talked into sending, by you or by a hostile email.',
       'An approval hold per inbox, enforced on our server rather than left to the AI app, on every plan including Free. No message content stored.',
       'The same code is open source under AGPL-3.0, with a Docker Compose stack to run it yourself.',

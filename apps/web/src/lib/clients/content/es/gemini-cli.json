@@ -87,7 +87,7 @@
     },
     {
       "q": "¿A qué buzones puede llegar Gemini CLI de este modo?",
-      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft, donde una cuenta de trabajo puede necesitar la aprobación de TI una vez. Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación. Cualquier otro buzón por IMAP y SMTP."
+      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft, donde una cuenta de trabajo puede necesitar la aprobación de TI una vez. Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación. Cualquier otro buzón por IMAP y SMTP."
     },
     {
       "q": "¿Se almacena mi correo en vuestros servidores?",

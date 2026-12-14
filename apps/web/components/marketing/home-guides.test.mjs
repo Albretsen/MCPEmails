@@ -32,9 +32,10 @@ globalThis.self ??= globalThis;
 
 const { NextIntlClientProvider } = await import('next-intl');
 const { renderToStaticMarkup } = await import('react-dom/server');
-const { WhatIs } = await import('./Sections.jsx');
+const { WhatIs, HeroTextBlock, Pricing, Faq } = await import('./Sections.jsx');
 
-const LOCALES = ['en', 'nb', 'es', 'fr', 'zh', 'de'];
+const LOCALES = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'ja', 'pt', 'ko', 'it'];
+const { FREE_ACTION_ALLOWANCE, FREE_ACTION_GRACE_DAYS } = await import('../../src/lib/stripe/plans.ts');
 const GUIDES = [
   ['/blog/connect-claude-to-email', 'guideClaude'],
   ['/blog/connect-chatgpt-to-email', 'guideChatgpt'],
@@ -56,6 +57,24 @@ for (const locale of LOCALES) {
       assert.ok(home.whatIs[key]?.trim(), `no whatIs.${key}`);
       assert.equal(a.textContent, home.whatIs[key]);
       assert.equal(a.hasAttribute('data-intl-link'), true, `${href} is not a locale Link`);
+    }
+  });
+}
+
+for (const locale of LOCALES) {
+  test(`${locale}: the hero, Free card and FAQ agree on the monthly allowance`, () => {
+    const home = homeFor(locale);
+    const html = renderToStaticMarkup(
+      createElement(NextIntlClientProvider, { locale, messages: { home }, timeZone: 'UTC' },
+        createElement(HeroTextBlock), createElement(Pricing), createElement(Faq)),
+    );
+    const doc = new JSDOM(html).window.document;
+    assert.ok(doc.querySelector('h1 .accent')?.textContent.trim());
+    const allowance = String(FREE_ACTION_ALLOWANCE);
+    assert.ok(doc.querySelector('.hero-meta').textContent.includes(allowance));
+    for (const selector of ['.price li', '.faq-a']) {
+      const answers = [...doc.querySelectorAll(selector)].map((el) => el.textContent);
+      assert.ok(answers.some((line) => line.includes(allowance) && line.includes(String(FREE_ACTION_GRACE_DAYS))), selector);
     }
   });
 }

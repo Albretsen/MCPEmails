@@ -72,7 +72,7 @@
     "sub": "这些都是同一套精简的、基于动作的 MCP 接口所具备的、能识别各家服务商差异的能力，而不是为每个边缘情况单列一份工具目录。",
     "approval": {
       "heading": "由服务器强制执行的发送审批",
-      "body": "在仪表板中按收件箱开启审批，即可拦截发送、回复、转发、草稿发送和定时发送。智能体会收到一个待处理结果，需由工作区成员在仪表板中批准或拒绝，之后才会真正发出。"
+      "body": "启用审批后，新邮件、回复、转发、草稿发送和定时发送都需要等待审批。私人邮箱只能由邮箱所有者审批。企业邮箱由工作区所有者或管理员审批。如果预定时间已过，审批通过后邮件将进入立即发送队列。"
     },
     "portable": {
       "heading": "服务商兼容性档案",
@@ -615,7 +615,7 @@
       "supported": "支持",
       "notSupported": "不支持",
       "planned": "计划中（尚未上线）",
-      "imapNote": "<b>Gmail（IMAP）、Fastmail、iCloud、Yahoo、Zoho、Yandex 和通用 IMAP</b> 全部通过同一个 IMAP/SMTP 传输连接（Gmail、Fastmail 和 iCloud 使用应用专用密码），并共享完全相同的功能集，包括 IMAP 搜索语法。这些列分开展示只是为了清晰。<b>Gmail（API）</b>是唯一不走 IMAP 的 Gmail 列：同一个邮箱，改为通过 Google 登录和 Gmail API 访问。<b>Outlook</b> 同样不走 IMAP：它通过 Microsoft 登录连接，并经由 Microsoft Graph 工作。"
+      "imapNote": "<b>Gmail（IMAP）、Fastmail、iCloud、Yahoo、Zoho、Yandex 和通用 IMAP</b> 全部通过同一个 IMAP/SMTP 传输连接（Gmail 和 iCloud 使用应用专用密码，Fastmail 使用应用专用密码或 Fastmail 登录），并共享完全相同的功能集，包括 IMAP 搜索语法。这些列分开展示只是为了清晰。<b>Gmail（API）</b>是唯一不走 IMAP 的 Gmail 列：同一个邮箱，改为通过 Google 登录和 Gmail API 访问。<b>Outlook</b> 同样不走 IMAP：它通过 Microsoft 登录连接，并经由 Microsoft Graph 工作。"
     },
     "profiles": {
       "title": "兼容性配置文件",
@@ -661,6 +661,7 @@
         "googleOauth": "Google OAuth",
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "专用应用密码",
+        "fastmailOauthOrAppPassword": "Fastmail OAuth 或专用应用密码",
         "mailboxPassword": "邮箱密码"
       },
       "api": "服务商 API，不走 IMAP",
@@ -669,7 +670,7 @@
       "breaks": {
         "gmailImap": "Google 账户没有开启两步验证时，根本不会出现应用专用密码这个选项；如果 Workspace 管理员在整个域上关闭了应用专用密码，账户同样无法生成。Google 会把密码分成四段显示，其中的空格只是排版，登录前会被去掉。",
         "gmail": "传输层没有问题：这一行连的是 gmail.googleapis.com 而不是 IMAP。出问题的是授权。本应用未经 Google 验证，登录页会带一条必须点开的警告，而且 Google 规定未验证应用一生中最多只能获得 100 个账户的授权，这个计数无法重置。正是这个上限，让上面的应用专用密码成为默认方式。连上之后的限制是语义上的：用标签而不是文件夹，没有原生复制，也不支持彻底删除。",
-        "fastmail": "普通账户密码会被直接拒绝。Fastmail 会生成一个 16 位的应用密码，而提交登录密码是连接失败最常见的单一原因。",
+        "fastmail": "普通账户密码会被直接拒绝。Fastmail 会生成一个 16 位的应用密码，而提交登录密码是连接失败最常见的单一原因。使用 Fastmail 登录则完全不需要密码。",
         "icloud": "必须先开启双因素认证，Apple 才会生成专用应用密码。Apple 会把密码显示为四组带连字符的字符；连字符只是显示用的，发送登录前会被去掉。",
         "yahoo": "Yahoo 最多只允许 5 个并发连接。它的拒绝提示“Incorrect username or password”是故意把两者一起列出的，并不会告诉你错的是哪一个。",
         "zoho": "Zoho 默认关闭 IMAP 访问，需要先手动开启。Zoho 还运营六个区域数据中心，付费的自有域名邮箱位于 imappro/smtppro 而非 imap/smtp，因此正确的主机同时取决于区域和账户类型。",

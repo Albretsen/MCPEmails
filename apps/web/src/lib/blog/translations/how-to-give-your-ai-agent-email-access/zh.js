@@ -17,7 +17,7 @@ const translation = {
 
 把模型接到邮箱看上去稀松平常，真正动手做时才会发现没那么简单。有三件事会让你头疼：
 
-1. **每个服务商的鉴权方式都不一样。** Outlook 和 Microsoft 365 需要通过 Microsoft 身份认证走 OAuth。Gmail 需要 Google 应用密码，而 Google 只有在开启两步验证后才允许你创建。iCloud 和 Fastmail 需要专用应用密码。每一种都有自己的 token 刷新周期，也有各自的失败模式。
+1. **每个服务商的鉴权方式都不一样。** Outlook 和 Microsoft 365 需要通过 Microsoft 身份认证走 OAuth。Gmail 需要 Google 应用密码，而 Google 只有在开启两步验证后才允许你创建。iCloud 需要专用应用密码，Fastmail 则可以用自己的登录或应用密码。每一种都有自己的 token 刷新周期，也有各自的失败模式。
 2. **凭据是高危品。** 一个躺在聊天记录或日志行里的邮箱密码，就是一次随时会引爆的数据泄露。你不能让模型持有这个密钥。
 3. **邮件的结构对智能体很不友好。** MIME、线程头、HTML 与纯文本之争、附件、其实是标签的文件夹。模型需要的是干净的响应，而不是 RFC 5322。
 
@@ -80,7 +80,7 @@ const translation = {
 
 ### 应用密码服务商
 
-Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex 以及任何通用 IMAP 邮箱，都用专用应用密码而非 OAuth 来连接。你在服务商的安全设置里生成密码，再粘贴到 MCPEmails 中。Gmail 应用密码在你的 Google 账号里创建，Google 要求先开启两步验证才能创建。iCloud 密码来自 appleid.apple.com；Fastmail **只支持应用密码**（在 Fastmail 设置里创建一个）。它们都跑在同一套 IMAP/SMTP 传输之上，共享一套完全相同的功能集。完整教程见 [将 iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude](/blog/connect-icloud-fastmail-imap-to-claude)。
+Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex 以及任何通用 IMAP 邮箱，都用专用应用密码而非 OAuth 来连接。你在服务商的安全设置里生成密码，再粘贴到 MCPEmails 中。Gmail 应用密码在你的 Google 账号里创建，Google 要求先开启两步验证才能创建。iCloud 密码来自 appleid.apple.com；Fastmail 同样可以用应用密码（在 Fastmail 设置里创建一个），也可以完全不用密码，直接**使用 Fastmail 登录**。它们都跑在同一套 IMAP/SMTP 传输之上，共享一套完全相同的功能集。完整教程见 [将 iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude](/blog/connect-icloud-fastmail-imap-to-claude)。
 
 ## 连接你的 AI 客户端
 
