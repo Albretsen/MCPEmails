@@ -1,0 +1,52 @@
+export const examples = [
+  {
+    label: 'Find my flight',
+    prompt: 'Which terminal is my flight to Lisbon leaving from?',
+    reply: 'Terminal 2. Your boarding pass says the gate closes at 8:40 AM, twenty minutes before departure.',
+    subject: 'Flight to Lisbon · Boarding pass.pdf',
+    source: 'Booking confirmation · Travel inbox',
+    detail: 'London Heathrow → Lisbon · Terminal 2 · Departure 9:00 AM · Gate closes 8:40 AM',
+  },
+  {
+    label: 'Catch up',
+    prompt: 'Did anything change for the Lisbon dinner?',
+    reply: 'The venue moved dinner to the terrace. Leo needs your final guest count by 11 AM.',
+    subject: 'Lisbon dinner',
+    source: 'Leo Park · Events inbox',
+    detail: '“We’ve moved dinner to the terrace. Could you confirm the number of guests by 11 this morning?”',
+  },
+  {
+    label: 'Draft a reply',
+    prompt: 'Draft a reply to Leo confirming 42 guests and two vegetarian meals.',
+    reply: 'I saved a reply in your Events drafts. It’s ready for you to review.',
+    subject: 'Re: Lisbon dinner',
+    source: 'Draft · Events inbox',
+    detail: 'Hi Leo, we’re expecting 42 guests, including two who’ll need vegetarian meals. Thanks for organizing!',
+  },
+];
+
+export const copy = {
+  title: 'All your email,',
+  emphasis: 'one prompt away.',
+  body: 'Connect Gmail, Outlook, iCloud or any IMAP inbox to Claude, ChatGPT and more. Find emails, read files and draft replies right in your chat.',
+  start: 'Connect my inbox',
+  free: 'One inbox free · No credit card needed',
+  setup: 'How it works',
+  pricing: 'Pricing',
+  login: 'Sign in',
+  docs: 'Docs',
+  join: 'Start free',
+  demo: 'Try an example',
+  tools: 'Choose your AI app',
+  choose: 'Start where you already work.',
+  intro: 'Choose an app to get its setup guide after signup. You’ll connect your email account, then link MCPEmails from your app.',
+  more: 'See all supported apps',
+  with: 'Get started with',
+  questions: [
+    ['Can I keep my AI from sending email?', 'Yes. Choose read-only access for search and summaries. If you want help sending too, you can require approval before mail goes out.', 'Review access controls', '/security'],
+    ['Where do my messages go?', 'MCPEmails fetches mail from your provider when requested. Your AI app receives the results. Scheduled mail and messages waiting for approval are stored encrypted.', 'Read about data handling', '/trust'],
+    ['What if I have more than one inbox?', 'Start with one inbox and 150 email actions per month for free. Your first three days don’t count toward that limit. Personal supports three inboxes, Pro supports ten, and Business lets your team use private and shared inboxes.', 'Compare plans and prices', '/pricing'],
+  ],
+  privacy: 'Privacy',
+  security: 'Security',
+};
