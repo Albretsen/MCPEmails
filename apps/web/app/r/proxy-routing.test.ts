@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// /r/<code> reaches its route handler through apps/web/proxy.ts.
+// /r/<code> reaches its route handler through apps/web/middleware.ts.
 //
 // The proxy sends every path it recognises as a marketing page to next-intl,
 // which rewrites it under [locale] and strips Set-Cookie. A referral link
@@ -35,7 +35,7 @@ nodeMock.module('@/lib/supabase/middleware', {
   },
 });
 
-const { default: proxy, config } = await import('../../proxy.ts');
+const { default: proxy, config } = await import('../../middleware.ts');
 
 function request(path: string) {
   const url = new URL(`https://mcpemails.test${path}`);

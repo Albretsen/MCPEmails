@@ -1422,7 +1422,7 @@ Deno.test("the file list is git's, not a hand-maintained root list", () => {
   // reached — now for free, because none of it is a root any more.
   for (
     const path of [
-      "apps/web/proxy.ts",
+      "apps/web/middleware.ts",
       "apps/web/app/invite/[token]/InviteAcceptUI.jsx",
       "supabase/functions/mcp-server/index.ts",
     ]

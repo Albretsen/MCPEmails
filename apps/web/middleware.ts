@@ -24,7 +24,10 @@ function permanentDefaultLocaleRedirect(request: NextRequest, response: NextResp
 }
 
 /**
- * Next.js proxy entry point (formerly middleware.ts; renamed in Next.js 16).
+ * Staging keeps the deprecated Next 16 middleware.ts convention until Vercel
+ * accepts proxy.ts as a function pattern. Without an explicit middleware.ts
+ * region, session handling is global even if the app default is Stockholm.
+ * Check the deployed _middleware regions before upgrading Next or Vercel.
  * Composes two concerns:
  *
  *  - next-intl handles locale negotiation and prefixing for the public
@@ -160,7 +163,7 @@ function isLocalizedRoute(pathname: string): boolean {
  */
 const MARKETING_CACHE_CONTROL = 'private, max-age=0, must-revalidate';
 
-export default async function proxy(request: NextRequest) {
+export default async function middleware(request: NextRequest) {
   // A fresh nonce per request, and the policy built around it. src/lib/csp.ts
   // documents what the policy allows, why 'unsafe-inline' had to leave
   // `script-src`, and what was deliberately left alone (`style-src`).
@@ -353,6 +356,7 @@ async function routeRequest(request: NextRequest) {
 }
 
 export const config = {
+  runtime: 'nodejs',
   matcher: [
     /*
      * Match all request paths EXCEPT:

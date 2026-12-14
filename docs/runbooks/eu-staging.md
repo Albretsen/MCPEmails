@@ -9,6 +9,19 @@ Use synthetic mailboxes only. The goal is to exercise the existing connector and
 * Verify Supabase APP_ENV is staging, APP_URL is https://staging.mcpemails.com and the project database is in Stockholm. Verify _app_base_url() and _functions_base_url() match the staging web and Edge origins. Do not print Vault secrets. Keep relay overrides unset unless the relay is verified for this environment.
 * Check staging-only changes after each sync from main, including default regions, new functions and all outbound calls to Edge Functions. Keep regional routing out of customer settings.
 
+## Session middleware on staging
+
+The staging branch keeps the Next 16 `middleware.ts` convention with `runtime: 'nodejs'`. Vercel CLI 68.9.0 rejected the equivalent `proxy.ts` entry in `vercel.json` as an unused function. Without its own pin, the session handler deployed to 19 regions despite the Stockholm project default. It sees cookies and OAuth callback URLs. The MCP and legacy TLS paths skip this handler.
+
+Next has deprecated this filename. Before upgrading Next or accepting the rename during a merge, confirm Vercel supports pinning the replacement. Check the actual deployment after every routing change. The command below should report `arn1` alone for the middleware and no other regions for any Node function. A local build alone cannot establish placement.
+
+```sh
+vercel inspect staging.mcpemails.com --format json | jq '
+  [.builds[].output[] | select(.lambda)] |
+  {middleware: [.[] | select(.path == "_middleware") | .lambda.deployedTo],
+   unexpected: [.[] | select(.lambda.deployedTo != ["arn1"]) | .path]}'
+```
+
 ## Deploy and verify
 
 Push the reviewed changes to staging only. Wait for the staging migration workflow and the CI passed check on the exact SHA. Confirm that both staging domains serve the new deployments and use the staging Supabase project. Run the deployment workflow on the same commit for each function.

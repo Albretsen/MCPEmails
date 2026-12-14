@@ -23,7 +23,7 @@ test('invoice landing page only advertises locales with complete copy and provid
     }
   }
   const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
-  assert.ok(read('proxy.ts').includes("'" + PATH + "'"));
+  assert.ok(read('middleware.ts').includes("'" + PATH + "'"));
   assert.match(read('app/sitemap.ts'), /path: INVOICE_PATH,.*locales: INVOICE_LOCALES/);
   assert.match(read('components/marketing/Sections.jsx'), /invoiceLocales.includes\(locale\).*href=\{invoicePath\}/);
 });

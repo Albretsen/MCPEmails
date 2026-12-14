@@ -631,7 +631,7 @@ test("the file list is git's, not a hand-maintained root list", () => {
   // Everything the four earlier rounds had to widen the roots to reach, still
   // reached — now for free, because none of it is a root any more.
   for (const path of [
-    'apps/web/proxy.ts',
+    'apps/web/middleware.ts',
     'apps/web/app/invite/[token]/InviteAcceptUI.jsx',
     'supabase/functions/mcp-server/index.ts',
   ]) {

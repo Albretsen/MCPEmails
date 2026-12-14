@@ -79,7 +79,7 @@ test('lab code is reached only through the aliases, behind the staging guards', 
     assert.match(route, /process\.env\.NEXT_PUBLIC_APP_ENV !== 'staging' \|\| !isStaging\(\) \|\| locale !== 'en'\) notFound\(\)/);
   }
   // The proxy rewrite is behind the inlined staging guard.
-  const proxy = read('proxy.ts');
+  const proxy = read('middleware.ts');
   assert.ok(proxy.indexOf("process.env.NEXT_PUBLIC_APP_ENV === 'staging'") < proxy.indexOf('homeLabRewritePath({'));
   // Nothing else in the app imports the lab.
   for (const file of ['app/layout.js', 'components/marketing/HomeClient.jsx', 'components/marketing/Sections.jsx']) {

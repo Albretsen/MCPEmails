@@ -23,7 +23,7 @@
 // Staging overrides the production latency tradeoff. All Node routes, including
 // IMAP probes, OAuth callbacks, legacy TLS and preview, execute in Stockholm.
 // Supabase mailbox execution is separately pinned to Frankfurt. Network
-// ingress may still touch requests outside the EU. Next 16 runs proxy.ts on
+// ingress may still touch requests outside the EU. Next 16 runs middleware.ts on
 // Node.js. The middleware needs its own pin despite the project default.
 // The top-level default covers framework functions without a source pattern.
 // ---------------------------------------------------------------------------
@@ -85,7 +85,7 @@ export const ROUTE_MAX_DURATIONS = {
 };
 
 export const ROUTES = [
-  ['proxy.ts', 'arn1', '0', 'Supabase Auth getUser and session refresh on protected routes'],
+  ['middleware.ts', 'arn1', '0', 'Supabase Auth getUser and session refresh on protected routes'],
   ['app/(auth)/forgot-password/page.js', 'arn1', '0', '-'],
   ['app/(auth)/login/page.js', 'arn1', '1', '-'],
   ['app/(auth)/reset-password/page.js', 'arn1', '1', '-'],

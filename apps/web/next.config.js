@@ -122,7 +122,7 @@ const path = require('path');
 // Unset, it is exactly the production URL it always was.
 //
 // `beforeFiles` matters: without it the request would first match the
-// app/api/[[...unmatched]] catch-all and 404. proxy.ts excludes api/mcp in its
+// app/api/[[...unmatched]] catch-all and 404. middleware.ts excludes api/mcp in its
 // matcher, so no session or CSP work runs on these requests either.
 // Never inherit the legacy MCP_EDGE_URL (possibly pinned to Virginia) on
 // staging. Build from the same project as Auth, and reject a production URL.
@@ -282,14 +282,14 @@ const nextConfig = {
   // Everything below is what actually ships.
   //
   // The Content-Security-Policy is deliberately NOT here any more. It carries a
-  // per-request nonce now, so it is built and set in proxy.ts (see src/lib/csp.ts).
+  // per-request nonce now, so it is built and set in middleware.ts (see src/lib/csp.ts).
   // It must not also be emitted from this file: two Content-Security-Policy
   // headers are enforced as an intersection, so a second, static, nonce-less
   // policy would have to allow 'unsafe-inline' to let the framework's inline
   // scripts through — reintroducing exactly the hole this removed, and showing
   // up as `unsafe-inline` in any header scan an assessor runs.
   //
-  // proxy.ts's matcher covers every HTML document. It skips /_next/static,
+  // middleware.ts's matcher covers every HTML document. It skips /_next/static,
   // /_next/image, favicon.ico and bare image/font files, which therefore no
   // longer carry a CSP. That is an accepted, small loss: those paths serve
   // first-party static assets only (public/ holds SVG, one PNG and llms.txt —
@@ -332,7 +332,7 @@ const nextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
-          // Content-Security-Policy is set per request in proxy.ts — see the
+          // Content-Security-Policy is set per request in middleware.ts — see the
           // block comment above this headers() function before adding it back.
           { key: 'Cross-Origin-Opener-Policy',         value: 'same-origin' },
           { key: 'X-Permitted-Cross-Domain-Policies',  value: 'none' },

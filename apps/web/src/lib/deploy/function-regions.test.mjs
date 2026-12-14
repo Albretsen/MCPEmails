@@ -162,7 +162,7 @@ function resolveRegion(file, patterns) {
   return { region: regions[0], pinned: true, pattern };
 }
 
-const sources = [...listFunctionSources(), 'proxy.ts'];
+const sources = [...listFunctionSources(), 'middleware.ts'];
 const config = readVercelConfig();
 const patterns = functionPatterns(config);
 const expected = new Map(ROUTES.map(([file, region]) => [file, region]));
@@ -258,7 +258,7 @@ test('vercel.json region config stays inside what this test can model', () => {
   assert.ok(patterns.length <= MAX_FUNCTION_PATTERNS, `vercel.json allows at most ${MAX_FUNCTION_PATTERNS} function patterns`);
 
   patterns.forEach(([pattern, options], index) => {
-    assert.ok(pattern === 'proxy.ts' || pattern.startsWith('app/'), `"${pattern}" must name proxy.ts or files under app/`);
+    assert.ok(pattern === 'middleware.ts' || pattern.startsWith('app/'), `"${pattern}" must name middleware.ts or files under app/`);
     assert.doesNotThrow(() => compilePattern(pattern), `"${pattern}"`);
     // Regions only. maxDuration lives next to the handler as a route segment
     // export (see app/api/stripe/webhook/route.ts); two places to set it is one too many.
@@ -280,10 +280,10 @@ test('vercel.json region config stays inside what this test can model', () => {
 
 test('the session middleware has its own Stockholm pin', () => {
   // With only the top-level default, Vercel deployed _middleware to 19
-  // regions. Next 16 runs proxy.ts on Node and @vercel/next resolves its
+  // regions. Next 16 runs middleware.ts on Node and @vercel/next resolves its
   // source path separately from app/**. Check the deployed regions too.
-  assert.deepEqual(resolveRegion('proxy.ts', patterns), {
-    region: 'arn1', pinned: true, pattern: 'proxy.ts',
+  assert.deepEqual(resolveRegion('middleware.ts', patterns), {
+    region: 'arn1', pinned: true, pattern: 'middleware.ts',
   });
 });
 
@@ -323,7 +323,7 @@ test('the function durations set next to the handlers are the pinned set', () =>
 });
 
 test('there is no second place a server function could come from', () => {
-  // This test covers app/ and proxy.ts. A pages/ directory (API routes,
+  // This test covers app/ and middleware.ts. A pages/ directory (API routes,
   // getServerSideProps pages) or a src/app tree would build functions it
   // cannot see, and they would run in the project default region unreviewed.
   for (const dir of ['pages', 'src/pages', 'src/app', 'api']) {
@@ -352,7 +352,7 @@ test('the pattern matcher behaves like the builder (minimatch) for the syntax in
   assert.ok(!matches('app/apiary/route.ts', 'app/api/**'));
   assert.ok(!matches('app/api', 'app/api/**'));
   assert.ok(!matches('src/app/api/x/route.ts', 'app/api/**'));
-  assert.ok(!matches('proxy.ts', 'app/**'));
+  assert.ok(!matches('middleware.ts', 'app/**'));
 
   // An exact path matches itself even though [id] is a character class to a
   // glob; as a glob it would only match a one-letter directory.
