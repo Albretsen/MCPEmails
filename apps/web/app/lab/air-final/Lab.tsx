@@ -38,7 +38,7 @@ export default function Lab({ initialMotion, initialDemo, launch }: {
           <div className={s.row}>{(Object.keys(sets) as Demo[]).map(id =>
             <button key={id} aria-pressed={demo === id} onClick={() => update(motion, id)}>{sets[id].label}</button>)}</div>
           <a href={'?motion=' + motion + '&demo=' + demo + '&layout=' + (launch ? 'compact' : 'launch')}>
-            {launch ? 'View compact Air' : 'Preview with homepage content'} →
+            {launch ? 'View compact Air' : 'View full Air'} →
           </a>
         </div>
       </details>
