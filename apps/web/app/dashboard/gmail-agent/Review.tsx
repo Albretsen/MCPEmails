@@ -226,7 +226,7 @@ export default function Review() {
       <>
         <p>Signed in as <strong>{session.email}</strong> · {session.csrf ? 'Temporary Gmail access' : 'Gmail disconnected'}</p>
         {!share && !challenge && !review && <>
-          <p>This owner-only test runs fixed checks against your Google account. It does not connect a full mailbox or give an assistant access.</p>
+          <p>This owner-only test runs fixed checks on your Google account. It does not connect a full mailbox. The staging test assistant can request a check and see its status. You decide separately whether to share the count.</p>
           <ol className={styles.steps}>
             <li>{session.csrf ? 'Google account connected' : 'Connect your Google account'}</li>
             <li>Choose a check or review the draft</li>

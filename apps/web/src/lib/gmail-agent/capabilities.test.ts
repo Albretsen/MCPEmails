@@ -32,7 +32,14 @@ test('every normalized core operation has a reviewed, disabled classification', 
     assert.ok(info.coverage === 'candidate' || info.coverage === 'partial');
     assert.notEqual(info.review, 'none');
     assert.ok(Object.isFrozen(info.requirements));
-    assert.equal(info.requirements?.agenticGrant, 'https://www.googleapis.com/auth/gmail.modify');
+    assert.equal(info.requirements?.plannedMailboxScopes, 'review-per-tool');
+    assert.deepEqual(info.requirements?.stagingTrialScopes, [
+      'openid', 'email',
+      'https://www.googleapis.com/auth/gmail.messages.readonly',
+      'https://www.googleapis.com/auth/gmail.drafts.readonly',
+      'https://www.googleapis.com/auth/gmail.drafts.create',
+      'https://www.googleapis.com/auth/gmail.labels.readonly',
+    ]);
     assert.equal(info.requirements?.onInputRequired, 'stop-for-human');
     assert.equal(info.requirements?.screenPromptAndResponse, true);
     assert.equal(info.requirements?.restFallback, false);

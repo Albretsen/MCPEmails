@@ -5,10 +5,14 @@
 // https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server
 // https://developers.google.com/workspace/guides/configure-mcp-security
 // https://developers.google.com/workspace/guides/mcp-elicitation
+import { GMAIL_AGENT_SCOPES } from './constants.ts';
+
 const reference = 'https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/';
 
-// Each candidate below accepts gmail.modify. create_filter requires additional
-// settings permissions. Never substitute a filter for a local automation.
+// The staging trial covers four fixed tools with granular permissions.
+// The broader mailbox inventory below is for planning. Review the minimum
+// scope of each future tool before enabling it. Never substitute a filter
+// for a local automation.
 type GoogleTool =
   | 'search_threads' | 'get_message' | 'get_thread'
   | 'list_labels' | 'create_label' | 'update_label' | 'update_message_labels'
@@ -41,7 +45,9 @@ function describe(coverage: Coverage, review: Review, limit: string, ...tools: G
 const requirements = Object.freeze({
   endpoint: 'https://gmailmcp.googleapis.com/mcp/v1',
   protocol: '2026-07-28',
-  agenticGrant: 'https://www.googleapis.com/auth/gmail.modify',
+  // The trial grant does not authorize every candidate in this inventory.
+  stagingTrialScopes: GMAIL_AGENT_SCOPES,
+  plannedMailboxScopes: 'review-per-tool',
   screenPromptAndResponse: true,
   onInputRequired: 'stop-for-human',
   restFallback: false,

@@ -233,6 +233,7 @@ test('a task survives a same-tab consent return as a hint only, then clears on d
   const before = await dashboard(t, [], false);
   assert.match(before.container.textContent, /only highlights a button/);
   assert.match(before.container.textContent, /does not connect a full mailbox/);
+  assert.match(before.container.textContent, /assistant can request a check and see its status/);
   assert.equal(before.requests.length, 0);
   assert.equal(window.location.search, '');
   assert.equal(window.sessionStorage.length, 1);
@@ -298,6 +299,8 @@ test('assistant request survives consent and Google approval before a separate c
   }
   assert.equal(requests[1].headers['x-gmail-agent-choice'], 'ALLOW_ONCE');
   assert.deepEqual([...container.querySelectorAll('dd')].map(d => d.textContent), ['Count labels', '12', requestId]);
+  assert.match(container.textContent, /collect the count once before expiry/);
+  assert.match(container.textContent, /see the refusal without the count/);
   assert.ok(!container.innerHTML.includes(receipt));
   assert.equal(window.sessionStorage.length, 0);
   await click('Share count once');
