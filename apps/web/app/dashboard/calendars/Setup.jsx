@@ -1,0 +1,128 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { addDav, startSignIn } from './actions';
+import { davHosts, zohoHosts, submitAccounts } from './providers.mjs';
+
+function Credentials({row, remove, t}) {
+  const {provider, label, host, failed} = row;
+  const custom = provider === 'nextcloud' || provider === 'custom';
+  return <fieldset className="calendar-credentials" data-account={row.id}>
+    <legend>{label}</legend>
+    <input type="hidden" name="dav_provider" value={provider}/>
+    {host && <input type="hidden" name="host" value={host}/>}
+    {provider === 'zoho' && <label>{t.server}<select name="host">
+      {zohoHosts.map(h => <option key={h}>{h}</option>)}
+    </select></label>}
+    {custom && <>
+      <label>{provider === 'nextcloud' ? t.nextcloud : t.serverUrl}
+        <input name="server_url" type="url" required placeholder="https://calendar.example.com" autoComplete="off"/>
+      </label>
+      <p>{t.serverHint}</p>
+    </>}
+    {provider === 'icloud' && <a href="https://support.apple.com/102654" target="_blank" rel="noreferrer">{t.appleHelp} ↗</a>}
+    {provider === 'zoho' && <a href="https://www.zoho.com/calendar/help/setup-caldav-sync.html" target="_blank" rel="noreferrer">{t.zohoHelp} ↗</a>}
+    <div className="calendar-pair">
+      <label>{custom ? t.username : t.user}<input name="user" type={custom ? 'text' : 'email'} required autoComplete="off"/></label>
+      <label>{t.password}<input name="password" type="password" required autoComplete="new-password"/></label>
+      {custom && <label>{t.calendarEmail}<input name="email" type="email" autoComplete="off"/></label>}
+    </div>
+    {failed && <p role="alert">{t.error}</p>}
+    <button type="button" className="calendar-remove" onClick={remove}>{t.remove}</button>
+  </fieldset>;
+}
+
+export default function Setup({keys, t}) {
+  const router = useRouter();
+  const [chosen, setKey] = useState(keys[0]?.id ?? '');
+  const key = chosen && !keys.some(k => k.id === chosen) ? '' : chosen || keys[0]?.id || '';
+  const [access, setAccess] = useState('read');
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState('');
+  const [message, setMessage] = useState('');
+  const next = useRef(0);
+  const refreshOnFocus = useRef(false);
+  const providers = [
+    ['icloud', 'Apple iCloud'], ['nextcloud', 'Nextcloud'], ['zoho', 'Zoho Calendar'],
+    ['caldav', 'Migadu', davHosts[0]], ['caldav', 'Fastmail', davHosts[1]],
+    ['caldav', 'mailbox.org', davHosts[2]], ['custom', t.custom],
+  ];
+
+  useEffect(() => {
+    function refresh() {
+      if (refreshOnFocus.current) router.refresh();
+    }
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [router]);
+
+  async function signIn(provider) {
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) return setMessage(t.popup);
+    tab.opener = null;
+    tab.document.title = t.title;
+    tab.document.body.textContent = t.connect + '…';
+    setOpening(provider);
+    setMessage('');
+    try {
+      const url = await startSignIn(provider, key, access);
+      if (!url || tab.closed) throw new Error();
+      refreshOnFocus.current = true;
+      tab.location.replace(url);
+    } catch {
+      tab.close();
+      setMessage(t.error);
+    } finally {
+      setOpening('');
+    }
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const fields = Array.from(event.currentTarget.querySelectorAll('[data-account]'));
+    setBusy(true);
+    setMessage('');
+    const connected = await submitAccounts(fields, key, access, addDav, (id, success) => {
+      setRows(current => success ? current.filter(r => r.id !== id)
+        : current.map(r => r.id === id ? {...r, failed:true} : r));
+    });
+    if (connected) {
+      setMessage(t.connected + ' (' + connected + ')');
+      router.refresh();
+    }
+    setBusy(false);
+  }
+
+  return <form className="calendar-setup" onSubmit={submit} method="post">
+    <h2>{t.batch}</h2>
+    {!keys.length && <p><a href="/dashboard/keys" target="_blank" rel="noreferrer"
+      onClick={() => { refreshOnFocus.current = true; }}>{t.empty} ↗</a></p>}
+    <fieldset disabled={busy || !!opening || !keys.length}>
+      <div className="calendar-pair">
+        <label>{t.key}<select name="key" value={key} onChange={e => {setKey(e.target.value); setAccess('read');}}>
+          {!key && <option value="" disabled>{t.keyUnavailable}</option>}
+          {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+        </select></label>
+        <label>{t.providerAccess}<select name="access" value={access} onChange={e => setAccess(e.target.value)}>
+          <option value="read">{t.read}</option>
+          {keys.find(k => k.id === key)?.write && <option value="write">{t.write}</option>}
+        </select></label>
+      </div>
+      <p>{t.setup}</p>
+      <h3>{t.signIn}</h3>
+      <div className="calendar-pair">
+        {Object.entries({graph:'Microsoft Outlook',google:'Google Calendar'}).map(([id, label]) =>
+          <button key={id} type="button" disabled={!key} value={id} onClick={() => signIn(id)}>{label} {opening === id ? '…' : '↗'}</button>)}
+      </div>
+      <h3>{t.queue}</h3>
+      <div className="calendar-providers">
+        {providers.map(([provider,label,host]) => <button key={label} type="button" onClick={() =>
+          setRows([...rows, {id:next.current++, provider, label, host}])}>+ {label}</button>)}
+      </div>
+      {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => setRows(rows.filter(r => r.id !== row.id))}/>)}
+      {!!rows.length && <button type="submit" disabled={!key} value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
+    </fieldset>
+    {message && <p role="status">{message}</p>}
+  </form>;
+}

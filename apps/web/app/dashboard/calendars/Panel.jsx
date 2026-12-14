@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { calendarCopy } from './copy.mjs';
-import { manage } from './actions';
-import { davHosts, zohoHosts } from './providers.mjs';
+import { manage, loadCalendars, saveSelection } from './actions';
+import { useRouter } from 'next/navigation';
+import Setup from './Setup';
 
 function Submit({action, children}) {
   const {pending} = useFormStatus();
@@ -28,9 +29,16 @@ function Details({data, locale, fields}) {
   )}</dl>;
 }
 
-function AccessForm({connection, calendars, t}) {
+function AccessForm({connection, calendars, t, close}) {
+  const router = useRouter();
+  const [error, setError] = useState(false);
+  async function save(form) {
+    if (!await saveSelection(form).catch(() => false)) return setError(true);
+    close(true);
+    router.refresh();
+  }
   if (!calendars.length) return <p>{t.noCalendars}</p>;
-  return <form action={manage}>
+  return <form action={close ? save : manage}>
     <input type="hidden" name="id" value={connection.id}/>
     <input type="hidden" name="revision" value={connection.grant_revision}/>
     <h2>{t.choose}</h2>
@@ -52,7 +60,9 @@ function AccessForm({connection, calendars, t}) {
     })}
     <div className="calendar-actions">
       <Submit action="permissions">{t.save}</Submit>
-      <a href="/dashboard/calendars">{t.cancelEdit}</a>
+      {close ? <button type="button" onClick={() => close(false)}>{t.cancelEdit}</button>
+        : <a href="/dashboard/calendars">{t.cancelEdit}</a>}
+      {error && <span role="alert">{t.discoveryError}</span>}
     </div>
   </form>;
 }
@@ -60,15 +70,6 @@ function AccessForm({connection, calendars, t}) {
 export default function Panel({keys, connections, review, status, operator, configure, calendars}) {
   const locale = useAppLocale()?.locale ?? 'en';
   const t = calendarCopy(locale);
-  const [key, setKey] = useState(keys[0]?.id);
-  const [provider, setProvider] = useState('graph');
-  const providers = {
-    graph: 'Microsoft Outlook', google: 'Google Calendar', icloud: 'Apple iCloud',
-    caldav: 'Migadu, Fastmail, mailbox.org', nextcloud: 'Nextcloud', zoho: 'Zoho Calendar', custom: t.custom,
-  };
-  const custom = provider === 'nextcloud' || provider === 'custom';
-  const oauth = provider === 'graph' || provider === 'google';
-  const selected = keys.find(k => k.id === key);
   const label = c => keys.find(k => k.id === c.api_key_id)?.label;
   const target = connections.find(c => c.id === review?.connection);
   const current = connections.find(c => c.id === configure);
@@ -89,52 +90,46 @@ export default function Panel({keys, connections, review, status, operator, conf
     </form>}
     <p>{t.intro}</p>
     {current && calendars && <AccessForm key={current.grant_revision} connection={current} calendars={calendars} t={t}/>}
-    {connections.map(c => {
-      const count = Object.keys(c.calendar_grants).length;
-      const editable = operator && label(c);
-      return <form key={c.id} action={manage}>
-        <input type="hidden" name="id" value={c.id}/>
-        <strong><bdi>{c.account}</bdi></strong>
-        <span>{label(c) ?? t.keyUnavailable} · {c.can_write ? t.write : t.read}</span>
-        <span>{count ? t.shared + ' · ' + count : t.private}</span>
-        <div className="calendar-actions">
-          {editable && current?.id !== c.id && <a href={'/dashboard/calendars?configure=' + c.id}>{count ? t.permissions : t.choose}</a>}
-          {editable && ['graph', 'google'].includes(c.provider) && !c.can_write && <Submit action="upgrade">{t.upgrade}</Submit>}
-          <Submit action="disconnect">{t.disconnect}</Submit>
-        </div>
-      </form>;
-    })}
-    {!operator ? <p>{t.roleRequired}</p> : keys.length ? <form action={manage}>
-      <h2>{t.connect}</h2>
-      <label>{t.key}<select name="key" value={key} onChange={e => setKey(e.target.value)}>
-        {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
-      </select></label>
-      <label>{t.providerAccess}<select key={key} name="access">
-        <option value="read">{t.read}</option>
-        {selected?.write && <option value="write">{t.write}</option>}
-      </select></label>
-      <p>{t.setup}</p>
-      <label>{t.provider}<select value={provider} onChange={e => setProvider(e.target.value)}>
-        {Object.entries(providers).map(([name, label]) => <option key={name} value={name}>{label}</option>)}
-      </select></label>
-      {!oauth && <div className="calendar-credentials" key={provider}>
-        <input type="hidden" name="dav_provider" value={provider}/>
-        {['caldav', 'zoho'].includes(provider) && <label>{t.server}<select name="host">
-          {(provider === 'zoho' ? zohoHosts : davHosts).map(host => <option key={host}>{host}</option>)}
-        </select></label>}
-        {custom && <>
-          <label>{provider === 'nextcloud' ? t.nextcloud : t.serverUrl}
-            <input name="server_url" type="url" required placeholder="https://calendar.example.com" autoComplete="off"/>
-          </label>
-          <p>{t.serverHint}</p>
-        </>}
-        {provider === 'icloud' && <a href="https://support.apple.com/102654" target="_blank" rel="noreferrer">{t.appleHelp} ↗</a>}
-        {provider === 'zoho' && <a href="https://www.zoho.com/calendar/help/setup-caldav-sync.html" target="_blank" rel="noreferrer">{t.zohoHelp} ↗</a>}
-        <label>{custom ? t.username : t.user}<input name="user" type={custom ? 'text' : 'email'} required autoComplete="off"/></label>
-        {custom && <label>{t.calendarEmail}<input name="email" type="email" autoComplete="off"/></label>}
-        <label>{t.password}<input name="password" type="password" required autoComplete="new-password"/></label>
-      </div>}
-      <Submit action={oauth ? provider : 'caldav'}>{t.connect} · {oauth ? providers[provider] : 'CalDAV'}</Submit>
-    </form> : <p>{t.empty}</p>}
+    {!operator ? <p>{t.roleRequired}</p> : <Setup keys={keys} t={t}/>}
+    {!!connections.length && <h2>{t.accounts} ({connections.length})</h2>}
+    {connections.map(c => <Account key={c.id} c={c} label={label(c)} t={t}
+      editable={operator && !!label(c)} current={current?.id === c.id}/>)}
   </main>;
+}
+
+function Account({c, label, t, editable, current}) {
+  const [selection, setSelection] = useState(null);
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const count = Object.keys(c.calendar_grants).length;
+  const calendars = selection?.revision === c.grant_revision && selection.calendars;
+  async function open() {
+    setMessage('');
+    setLoading(true);
+    const result = await loadCalendars(c.id, c.grant_revision).catch(() => null);
+    setLoading(false);
+    if (!result?.length) return setMessage(result ? t.noCalendars : t.discoveryError);
+    setSelection({revision:c.grant_revision, calendars:result});
+  }
+  function close(saved) {
+    setSelection(null);
+    setMessage(saved ? t.saved : '');
+  }
+  return <article>
+    <form action={manage}>
+      <input type="hidden" name="id" value={c.id}/>
+      <strong><bdi>{c.account}</bdi></strong>
+      <span>{label ?? t.keyUnavailable} · {c.can_write ? t.write : t.read}</span>
+      <span>{count ? t.shared + ' · ' + count : t.private}</span>
+      <div className="calendar-actions">
+        {editable && !current && !calendars && <button type="button" value="configure" disabled={loading} onClick={open}>
+          {loading ? '…' : count ? t.permissions : t.choose}
+        </button>}
+        {editable && ['graph', 'google'].includes(c.provider) && !c.can_write && <Submit action="upgrade">{t.upgrade}</Submit>}
+        <Submit action="disconnect">{t.disconnect}</Submit>
+      </div>
+      {message && <p role="status">{message}</p>}
+    </form>
+    {calendars && <AccessForm connection={c} calendars={calendars} t={t} close={close}/>}
+  </article>;
 }

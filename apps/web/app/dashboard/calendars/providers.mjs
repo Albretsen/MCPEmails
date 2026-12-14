@@ -38,3 +38,20 @@ export function googleScopes(write) {
     'https://www.googleapis.com/auth/calendar.events' + (write ? '' : '.readonly'),
   ];
 }
+
+// A batch can contain different servers or multiple logins at the same server.
+// Build each request separately and forget its password as soon as it settles.
+export async function submitAccounts(fields, key, access, add, report) {
+  let connected = 0;
+  for (const field of fields) {
+    const form = new FormData();
+    form.set('key', key);
+    form.set('access', access);
+    for (const input of field.elements) if (input.name) form.set(input.name, input.value);
+    const result = await add(form).catch(() => null);
+    field.querySelector('[name=password]').value = '';
+    if (result) connected++;
+    report(Number(field.dataset.account), !!result);
+  }
+  return connected;
+}

@@ -15,7 +15,7 @@ import { usableKeys } from './permissions.mjs';
 export const path = '/dashboard/calendars';
 export const callback = process.env.NEXT_PUBLIC_APP_URL + '/auth/outlook/callback';
 export const googleCallback = process.env.NEXT_PUBLIC_APP_URL + '/auth/gmail/callback';
-export const cookie = '__Host-calendar';
+export const cookie = provider => '__Host-calendar-' + provider;
 export const scope = write => 'offline_access Calendars.' + (write ? 'ReadWrite' : 'Read');
 export const configurePath = id => path + '?configure=' + encodeURIComponent(id);
 
@@ -123,11 +123,13 @@ async function finishConsent(request, provider) {
   const finish = id => NextResponse.redirect(new URL(id ? configurePath(id) + '&status=connected' : path + '?status=error', callback));
   try {
     const jar = await cookies();
-    const pending = JSON.parse(decryptToken(jar.get(cookie)?.value ?? ''));
-    jar.delete(cookie);
+    const pending = JSON.parse(decryptToken(jar.get(cookie(provider))?.value ?? ''));
+
     const params = new URL(request.url).searchParams;
     const ctx = await context();
-    if (!ctx?.operator || pending.provider !== provider || pending.state !== params.get('state') || !params.get('code') ||
+    if (pending.provider !== provider || pending.state !== params.get('state')) return finish(false);
+    jar.set(cookie(provider), '', { httpOnly:true, secure:true, sameSite:'lax', path:'/', maxAge:0 });
+    if (!ctx?.operator || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false);
     if (provider === 'google') {
       const token = await googleTokens(pending.write, {
