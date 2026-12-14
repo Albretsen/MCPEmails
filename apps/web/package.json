@@ -170,7 +170,7 @@
     "test:kiosk": "node --test --experimental-strip-types components/admin/kiosk/shared.test.ts components/admin/kiosk/flash-value.test.ts components/admin/kiosk/crash-reload.test.ts",
     "test:i18n-de": "node --test src/lib/i18n/german-parity.test.mjs",
     "test:locale-labels": "node --test src/lib/i18n/locale-labels.test.mjs",
-    "test:experiments": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/experiments/experiments.test.ts",
+    "test:experiments": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/experiments/experiments.test.ts src/lib/analytics/home-growth.test.ts",
     "test:draft-editor": "node --test --experimental-strip-types src/lib/drafts/editor-preference.test.ts",
     "test:draft-editor-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/draft-editor-ui.test.mjs",
     "test:inbox-check-role-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-check-role-ui.test.mjs",
