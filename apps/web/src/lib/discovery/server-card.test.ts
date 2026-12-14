@@ -21,7 +21,7 @@ nodeMock.module('next-intl/middleware', { defaultExport: () => () => new Respons
 nodeMock.module('@/lib/supabase/middleware', {
   namedExports: { updateSession: async () => new Response(null), signedInDashboardRedirect: async () => null },
 });
-const { config } = await import('../../../middleware.ts');
+const { config } = await import('../../../proxy.ts');
 
 const root = (file: string) => new URL(`../../../../../${file}`, import.meta.url);
 const serverJson = JSON.parse(readFileSync(root('server.json'), 'utf8'));
@@ -141,7 +141,7 @@ test('the ETag changes when the document changes', async () => {
 });
 
 test('nothing in front of the card swallows it', () => {
-  // middleware.ts: no session refresh, no visitor cookie.
+  // proxy.ts: no session refresh, no visitor cookie.
   const matcher = new RegExp(`^${config.matcher[0]}$`);
   for (const path of ['/api/mcp', '/api/mcp/server-card', '/api/mcp/server-card/', '/.well-known/ai-catalog.json']) {
     assert.equal(matcher.test(path), false, path);

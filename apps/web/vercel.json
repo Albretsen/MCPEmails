@@ -3,7 +3,6 @@
   "ignoreCommand": "bash scripts/vercel-ignore.sh",
   "regions": ["arn1"],
   "functions": {
-    "middleware.ts": { "regions": ["arn1"] },
     "app/.well-known/**": { "regions": ["arn1"] },
     "app/**": { "regions": ["arn1"] }
   }

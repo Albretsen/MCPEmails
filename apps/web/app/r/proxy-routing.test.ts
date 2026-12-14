@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// /r/<code> reaches its route handler through apps/web/middleware.ts.
+// /r/<code> reaches its route handler through apps/web/proxy.ts.
 //
 // The proxy sends every path it recognises as a marketing page to next-intl,
 // which rewrites it under [locale] and strips Set-Cookie. A referral link
@@ -18,9 +18,11 @@ const nodeMock = mock as unknown as {
 };
 
 const routed: string[] = [];
+const publicRequests: Request[] = [];
 
 nodeMock.module('next-intl/middleware', {
-  defaultExport: () => () => {
+  defaultExport: () => (req: Request) => {
+    publicRequests.push(req);
     routed.push('intl');
     return new Response(null, { status: 200 });
   },
@@ -35,7 +37,7 @@ nodeMock.module('@/lib/supabase/middleware', {
   },
 });
 
-const { default: proxy, config } = await import('../../middleware.ts');
+const { default: proxy, config } = await import('../../proxy.ts');
 
 function request(path: string) {
   const url = new URL(`https://mcpemails.test${path}`);
@@ -67,4 +69,60 @@ test('control: the home page and a localized page do go to next-intl', async () 
 test('the proxy matcher runs on /r/<code>', () => {
   const pattern = new RegExp(`^${config.matcher[0]}$`);
   assert.ok(pattern.test('/r/ABCD2345'));
+});
+
+test('staging accepts session work only on EU middleware instances', async (t) => {
+  const original = process.env;
+  process.env = { ...original, APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging' };
+  t.after(() => { process.env = original; });
+  const invoke = (req: ReturnType<typeof request>) => proxy(req as unknown as Parameters<typeof proxy>[0]);
+  for (const region of ['arn1', 'cdg1', 'dub1', 'fra1']) {
+    process.env.VERCEL_REGION = region;
+    routed.length = 0;
+    const res = await invoke(request('/dashboard/settings'));
+    assert.equal(res.headers.get('x-staging-proxy-region'), region);
+    assert.deepEqual(routed, ['session']);
+  }
+
+  routed.length = 0;
+  for (const region of ['iad1', 'lhr1', 'unrecognised', '']) {
+    process.env.VERCEL_REGION = region;
+    for (const path of ['/dashboard', '/authorize', '/login', '/auth/gmail/callback?code=secret', '/api/inboxes/imap', '/api/internal/invoices/dispatch']) {
+      const req = request(path);
+      req.headers.set('x-vercel-region', 'arn1');
+      req.headers.set('x-region', 'eu-central-1');
+      Object.defineProperty(req, 'cookies', { get: () => assert.fail('read cookies before region check') });
+      const res = await invoke(req);
+      assert.equal(res.status, 503);
+      assert.equal(res.headers.get('cache-control'), 'private, no-store');
+      assert.equal(res.headers.get('x-staging-proxy-region'), region || 'unknown');
+      assert.equal(res.headers.has('set-cookie'), false);
+    }
+  }
+  assert.deepEqual(routed, []);
+
+  const page = request('/de/pricing?code=secret');
+  page.headers.set('cookie', 'sb-test=private');
+  page.headers.set('authorization', 'Bearer secret');
+  const response = await invoke(page);
+  assert.equal(response.status, 200);
+  assert.deepEqual(routed, ['intl']);
+  assert.equal(publicRequests.at(-1)?.url, 'https://mcpemails.test/de/pricing');
+  assert.equal(publicRequests.at(-1)?.headers.has('cookie'), false);
+  assert.equal(publicRequests.at(-1)?.headers.has('authorization'), false);
+  assert.ok(response.headers.has('content-security-policy'));
+  assert.equal(response.headers.has('set-cookie'), false);
+  page.method = 'POST';
+  assert.equal((await invoke(page)).status, 503);
+
+  for (const path of ['/api/automations/preview/health', '/api/stripe/webhook', '/api/webhooks/resend']) {
+    const req = request(path);
+    req.method = path.endsWith('/health') ? 'GET' : 'POST';
+    assert.equal((await invoke(req)).headers.get('x-middleware-next'), '1');
+    req.headers.set('cookie', 'sb-test=private');
+    assert.equal((await invoke(req)).status, 503);
+  }
+  assert.deepEqual(routed, ['intl']);
+  process.env.APP_ENV = process.env.NEXT_PUBLIC_APP_ENV = 'production';
+  assert.equal(await route('/dashboard'), 'session');
 });

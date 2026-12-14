@@ -11,15 +11,15 @@ Use synthetic mailboxes only. The goal is to exercise the existing connector and
 
 ## Session middleware on staging
 
-The staging branch keeps the Next 16 `middleware.ts` convention with `runtime: 'nodejs'`. Vercel CLI 68.9.0 rejected the equivalent `proxy.ts` entry in `vercel.json` as an unused function. Without its own pin, the session handler deployed to 19 regions despite the Stockholm project default. It sees cookies and OAuth callback URLs. The MCP and legacy TLS paths skip this handler.
+Vercel deploys Next.js session middleware globally. Even an explicit region for the older middleware filename produced 19 deployed regions. Keep the supported `proxy.ts` name. The first staging check uses the runtime [VERCEL_REGION](https://vercel.com/docs/environment-variables/system-environment-variables) value. Only Stockholm, Paris, Dublin and Frankfurt are allowed under the [current region list](https://vercel.com/docs/regions). Recheck after platform upgrades. Ignore client-supplied routing and location headers.
 
-Next has deprecated this filename. Before upgrading Next or accepting the rename during a merge, confirm Vercel supports pinning the replacement. Check the actual deployment after every routing change. The command below should report `arn1` alone for the middleware and no other regions for any Node function. A local build alone cannot establish placement.
+When execution is elsewhere or unknown, interactive routes return 503 before application code reads the session or OAuth parameters. This can block staging login outside the EU. Public marketing pages render without the original cookies, headers or query. The public preview health probe and signature-verified Stripe and Resend callbacks proceed only without cookies. Their existing server checks still apply. Internal jobs remain guarded. MCP and legacy TLS skip this middleware entirely. The hosting network can still receive traffic globally, so this is an application control only.
+
+Check `x-staging-proxy-region` on a request to `/dashboard/settings` without credentials. Expect a login redirect from an allowed region and a non-cacheable 503 otherwise. Verify the deployed application functions separately. Expect no non-Stockholm app functions in this output.
 
 ```sh
 vercel inspect staging.mcpemails.com --format json | jq '
-  [.builds[].output[] | select(.lambda)] |
-  {middleware: [.[] | select(.path == "_middleware") | .lambda.deployedTo],
-   unexpected: [.[] | select(.lambda.deployedTo != ["arn1"]) | .path]}'
+  [.builds[].output[] | select(.lambda and .path != "_middleware" and .lambda.deployedTo != ["arn1"]) | .path]'
 ```
 
 ## Deploy and verify

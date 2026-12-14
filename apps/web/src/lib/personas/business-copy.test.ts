@@ -514,7 +514,7 @@ test('/connect/imap leads with the company-mailbox operator and links to /for/bu
 test('/for/business is routed, in the sitemap, linked, and kept out of the global bundle', () => {
   // A marketing path missing from MARKETING_PATHS never reaches its own route:
   // it falls through to the Supabase branch of the proxy and 404s.
-  assert.match(readText('middleware.ts'), /'\/for\/business',/);
+  assert.match(readText('proxy.ts'), /'\/for\/business',/);
   assert.match(readText('app/sitemap.ts'), /path: '\/for\/business'/);
   const sections = readText('components/marketing/Sections.jsx');
   assert.ok(sections.includes('href="/for/business"'), 'the home page / footer no longer links to /for/business');

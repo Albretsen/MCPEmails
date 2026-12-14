@@ -24,10 +24,7 @@ function permanentDefaultLocaleRedirect(request: NextRequest, response: NextResp
 }
 
 /**
- * Staging keeps the deprecated Next 16 middleware.ts convention until Vercel
- * accepts proxy.ts as a function pattern. Without an explicit middleware.ts
- * region, session handling is global even if the app default is Stockholm.
- * Check the deployed _middleware regions before upgrading Next or Vercel.
+ * Next.js proxy entry point (formerly middleware.ts; renamed in Next.js 16).
  * Composes two concerns:
  *
  *  - next-intl handles locale negotiation and prefixing for the public
@@ -163,7 +160,57 @@ function isLocalizedRoute(pathname: string): boolean {
  */
 const MARKETING_CACHE_CONTROL = 'private, max-age=0, must-revalidate';
 
-export default async function middleware(request: NextRequest) {
+// Routing middleware is distributed globally even with a Stockholm default.
+// Use the execution region supplied by Vercel, never a visitor header or IP.
+// https://vercel.com/docs/regions (EU member states only, December 2026)
+const EU_REGIONS = new Set(['arn1', 'cdg1', 'dub1', 'fra1']);
+
+export default async function proxy(request: NextRequest) {
+  const staging = process.env.NEXT_PUBLIC_APP_ENV === 'staging' || process.env.APP_ENV === 'staging';
+  if (!staging) return handleRequest(request);
+
+  const region = process.env.VERCEL_REGION || 'unknown';
+  const response = EU_REGIONS.has(region)
+    ? await handleRequest(request)
+    : await outsideEu(request);
+  response.headers.set('x-staging-proxy-region', region);
+  return response;
+}
+
+async function outsideEu(request: NextRequest): Promise<NextResponse> {
+  const { pathname, origin } = request.nextUrl;
+  const read = request.method === 'GET' || request.method === 'HEAD';
+
+  // No session is needed for the public CI probe. The two webhook handlers
+  // verify their own signatures on the untouched body in Stockholm. Requests
+  // with cookies never take this path. Leave internal jobs and APIs guarded.
+  if ((read && pathname === '/api/automations/preview/health') ||
+      (request.method === 'POST' && (pathname === '/api/stripe/webhook' || pathname === '/api/webhooks/resend'))) {
+    if (!request.headers.has('cookie')) return NextResponse.next();
+  }
+
+  if (read && isLocalizedRoute(pathname)) {
+    // Render a public page only. No visitor cookies, OAuth parameters,
+    // authorization headers, signed-in redirect or experiment assignment.
+    const page = new NextRequest(origin + pathname, { method: request.method });
+    const nonce = generateNonce();
+    const csp = await buildContentSecurityPolicy(nonce, pathname);
+    page.headers.set('content-security-policy', csp);
+    page.headers.set('x-nonce', nonce);
+    const response = permanentDefaultLocaleRedirect(page, intlMiddleware(page));
+    response.headers.set('Content-Security-Policy', csp);
+    response.headers.set('Cache-Control', MARKETING_CACHE_CONTROL);
+    response.headers.delete('set-cookie');
+    return response;
+  }
+
+  return new NextResponse('This staging session requires an EU server. Please try again later.', {
+    status: 503,
+    headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '60' },
+  });
+}
+
+async function handleRequest(request: NextRequest) {
   // A fresh nonce per request, and the policy built around it. src/lib/csp.ts
   // documents what the policy allows, why 'unsafe-inline' had to leave
   // `script-src`, and what was deliberately left alone (`style-src`).
@@ -356,7 +403,6 @@ async function routeRequest(request: NextRequest) {
 }
 
 export const config = {
-  runtime: 'nodejs',
   matcher: [
     /*
      * Match all request paths EXCEPT:

@@ -215,7 +215,7 @@ test('no file in apps/web constructs a Resend client outside the factory', () =>
       if (/new\s+Resend\s*\(/.test(readFileSync(full, 'utf8'))) offenders.push(path.relative(webRoot, full));
     }
   };
-  for (const top of ['app', 'components', 'src', 'scripts', 'middleware.ts', 'next.config.js']) {
+  for (const top of ['app', 'components', 'src', 'scripts', 'proxy.ts', 'next.config.js']) {
     const full = path.join(webRoot, top);
     if (statSync(full).isDirectory()) walk(full);
     else if (/new\s+Resend\s*\(/.test(readFileSync(full, 'utf8'))) offenders.push(top);
