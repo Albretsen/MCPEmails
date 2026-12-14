@@ -1,5 +1,11 @@
 const copy = {
   "en": {
+    "batch": "Connect accounts",
+    "signIn": "Sign in · opens a new tab",
+    "queue": "Add one or more accounts with app passwords",
+    "remove": "Remove",
+    "accounts": "Connected accounts",
+    "popup": "Allow pop-ups for this site to sign in.",
     "title": "Calendars",
     "back": "Settings",
     "key": "MCP key",
@@ -86,6 +92,12 @@ const copy = {
     "calendarEmail": "Calendar email address (required for usernames)"
   },
   "nb": {
+    "batch": "Koble til kontoer",
+    "signIn": "Logg inn i en ny fane",
+    "queue": "Legg til én eller flere kontoer med app-passord",
+    "remove": "Fjern",
+    "accounts": "Tilkoblede kontoer",
+    "popup": "Tillat sprettoppvinduer for dette nettstedet for å logge inn.",
     "title": "Kalendere",
     "back": "Innstillinger",
     "key": "MCP-nøkkel",
@@ -172,6 +184,12 @@ const copy = {
     "calendarEmail": "E-postadresse for kalenderen (kreves ved brukernavn)"
   },
   "es": {
+    "batch": "Conectar cuentas",
+    "signIn": "Inicia sesión en otra pestaña",
+    "queue": "Añade una o varias cuentas con contraseñas de aplicación",
+    "remove": "Quitar",
+    "accounts": "Cuentas conectadas",
+    "popup": "Permite las ventanas emergentes de este sitio para iniciar sesión.",
     "title": "Calendarios",
     "back": "Configuración",
     "key": "Clave MCP",
@@ -258,6 +276,12 @@ const copy = {
     "calendarEmail": "Correo del calendario (obligatorio si usas un nombre de usuario)"
   },
   "fr": {
+    "batch": "Connecter des comptes",
+    "signIn": "Connexion dans un nouvel onglet",
+    "queue": "Ajoutez un ou plusieurs comptes avec des mots de passe d’application",
+    "remove": "Retirer",
+    "accounts": "Comptes connectés",
+    "popup": "Autorisez les fenêtres contextuelles sur ce site pour vous connecter.",
     "title": "Calendriers",
     "back": "Paramètres",
     "key": "Clé MCP",
@@ -344,6 +368,12 @@ const copy = {
     "calendarEmail": "Adresse e-mail du calendrier (obligatoire avec un identifiant)"
   },
   "de": {
+    "batch": "Konten verbinden",
+    "signIn": "In einem neuen Tab anmelden",
+    "queue": "Ein oder mehrere Konten mit App-Passwörtern hinzufügen",
+    "remove": "Entfernen",
+    "accounts": "Verbundene Konten",
+    "popup": "Erlaube Pop-ups für diese Website, um dich anzumelden.",
     "title": "Kalender",
     "back": "Einstellungen",
     "key": "MCP-Schlüssel",

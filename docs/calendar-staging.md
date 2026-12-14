@@ -2,6 +2,14 @@
 
 Open [Calendars](https://staging.mcpemails.com/dashboard/calendars) in the staging workspace. Use isolated test accounts and no outside recipients. Sign in to a provider for read access or reviewed changes. The provider authorization sets the maximum access. The selected MCP key gets no access until you choose calendars and save. Existing connections also require this choice.
 
+## Connect several accounts
+
+Choose the MCP key and maximum access once. Microsoft and Google open in separate tabs for consent. Finish each sign-in and return to the setup tab. Complete one login per provider before starting another for the same provider.
+
+For app passwords, select each provider to add a row. Select the same provider again for another account. Fill out the rows, then press Connect once. Each account is submitted separately. Successful accounts appear under Connected accounts. If a row fails, check its details and re-enter its password. The page clears submitted passwords and does not store drafts across reloads.
+
+Under Connected accounts, choose calendars and save permissions for each account. You can open several permission editors together.
+
 ## Permissions
 
 Each calendar starts off. Availability exposes busy and free intervals. Read also permits event details. Write permits proposals with a separate dashboard approval for each change. Calendar permissions are independent of email permissions. Only calendar_from_email additionally requires read:email and a permitted mailbox. Owners of keys can configure their own connections if their workspace role allows it. A new calendar added at the provider stays off until selected.

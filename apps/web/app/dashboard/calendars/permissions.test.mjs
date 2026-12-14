@@ -150,3 +150,25 @@ test('a Nextcloud username requires an explicit scheduling address', () => {
   form.set('email', 'demo@example.com');
   assert.equal(davAccount(form), null);
 });
+
+test('batch setup isolates credentials, clears submitted passwords and continues after a failure', async () => {
+  const { submitAccounts } = await import('./providers.mjs');
+  const fields = ['one', 'two', 'three'].map((value, index) => {
+    const password = {name:'password', value};
+    return {
+      elements: [{name:'user', value:value + '@example.com'}, password],
+      dataset: {account:String(index + 5)}, querySelector: () => password,
+    };
+  });
+  const seen = [];
+  const results = [];
+  const count = await submitAccounts(fields, 'selected', 'read', async form => {
+    seen.push([...form.values()]);
+    if (form.get('password') === 'two') throw new Error();
+    return 'id';
+  }, (id, ok) => results.push([id, ok]));
+  assert.equal(count, 2);
+  assert.deepEqual(results, [[5,true],[6,false],[7,true]]);
+  assert.deepEqual(seen, ['one','two','three'].map(s => ['selected','read',s+'@example.com',s]));
+  assert.ok(fields.every(f => f.querySelector().value === ''));
+});

@@ -18,3 +18,21 @@
 }
 .calendar-settings .calendar-credentials {display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
 .calendar-settings button[value=google] {background:var(--text-primary,#20252d);color:var(--bg-surface,white)}
+.calendar-settings {max-width:800px}
+.calendar-settings .calendar-setup fieldset {display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; border:0; padding:0; margin:0}
+.calendar-settings .calendar-setup h3 {font-size:15px; margin:10px 0 0}
+.calendar-settings .calendar-setup p {font-size:14px}
+.calendar-settings .calendar-setup .calendar-credentials {border-top:1px solid var(--border-default,#8885); padding-top:12px; margin-top:10px}
+.calendar-settings .calendar-credentials legend {font-weight:600; padding-right:12px}
+.calendar-settings .calendar-pair, .calendar-settings .calendar-providers {display:grid; grid-template-columns:minmax(0,1fr); gap:10px}
+.calendar-settings .calendar-providers {grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.calendar-settings .calendar-setup :is(.calendar-pair,.calendar-providers) button {justify-self:stretch}
+.calendar-settings .calendar-providers button {text-align:left; font-size:15px}
+.calendar-settings button:hover:not(:disabled) {border-color:currentColor}
+.calendar-settings button:disabled, .calendar-settings fieldset:disabled {opacity:.65;cursor:wait}
+.calendar-settings .calendar-remove {font-size:14px; padding:4px 8px}
+.calendar-settings [role=alert] {color:var(--red-600,#b42318)}
+.calendar-settings .calendar-actions button[value=disconnect] {margin-left:auto}
+@media (min-width:620px) {
+  .calendar-settings .calendar-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
