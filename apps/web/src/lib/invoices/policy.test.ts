@@ -164,3 +164,11 @@ test('OCR language choices survive settings validation and reject unrecognized m
     assert.throws(() => invoiceLanguages(value));
   }
 });
+
+test('retain three decimal currency amounts in exports and search', () => {
+  const item = { ...entry, currency: 'KWD', amount: '35,750' };
+  assert.ok(invoiceFilter('35.750', '')(item));
+  assert.ok(!invoiceFilter('35750', '')(item));
+  const csv = new TextDecoder().decode(invoiceCsv([{ item, filename: 'source.pdf' }]));
+  assert.ok(csv.includes('"35.750","KWD"'));
+});

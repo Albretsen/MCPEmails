@@ -1,4 +1,4 @@
-import { classifyInvoice } from '../../../../../supabase/functions/mcp-server/invoice-classifier.ts';
+import { classifyInvoice, regionalFields } from '../../../../../supabase/functions/mcp-server/invoice-classifier.ts';
 import type { InvoiceCandidate } from './engine.ts';
 
 // Keep the original classifier's exclusions. Add local terms before promoting
@@ -82,18 +82,46 @@ const totalLabel = [
   /\b(?:grand total|total(?: due| amount| ttc| incl\.? vat| a pagar| da fatura| geral)?|amount due|balance due|sum inkl\.? mva|til betaling|gesamtbetrag|gesamtsumme|endbetrag|zu zahlen|rechnungsbetrag|bruttobetrag|importe total|importe a pagar|monto total|valor total(?: da nota)?|totale(?: (?:fattura|documento|da pagare))?|importo totale|montant (?:à payer|ttc)|net à payer)\b/iu,
   /å betale|价税合计|價稅合計|总金额|總金額|应付金额|應付金額|合计(?:金额)?|合計(?:金額)?|(?:ご)?請求金額|お支払金額|합계(?:금액)?|청구금액|총액|결제금액/u,
 ];
-const unit = /USD|EUR|NOK|DKK|SEK|GBP|AUD|CAD|JPY|CHF|BRL|INR|CNY|KRW|NZD|PLN|MXN|HKD|TWD|RMB|人民币|人民幣|€|£|₹|₩|US\$|R\$|\$|¥|kr|円|元|원/u;
+const unit = /USD|EUR|NOK|DKK|SEK|GBP|AUD|CAD|JPY|CHF|BRL|INR|CNY|KRW|NZD|PLN|CZK|AED|SAR|Kč|zł|CA\$|A\$|NZ\$|MXN|HKD|TWD|RMB|人民币|人民幣|€|£|₹|₩|US\$|R\$|\$|¥|kr|円|元|원/u;
 const money = new RegExp(
   String.raw`^\s*:?\s*(?:\((?:小写|小寫|税込|税込み)\)\s*:?\s*)?(${unit.source})?\s*(-?\d[\d., ]{0,23})\s*(${unit.source})?(?![\d.,a-z])`, 'iu',
 );
 const symbols: Record<string, string> = {
   '€': 'EUR', '£': 'GBP', '₹': 'INR', '₩': 'KRW', 원: 'KRW', 円: 'JPY',
-  'US$': 'USD', 'R$': 'BRL', RMB: 'CNY', 人民币: 'CNY', 人民幣: 'CNY',
+  'US$': 'USD', 'CA$': 'CAD', 'A$': 'AUD', 'NZ$': 'NZD', 'KČ': 'CZK', 'ZŁ': 'PLN', 'R$': 'BRL', RMB: 'CNY', 人民币: 'CNY', 人民幣: 'CNY',
 };
 const ambiguous: Record<string, string[]> = {
   '$': ['USD', 'CAD', 'AUD', 'NZD', 'MXN', 'HKD', 'TWD'],
   '¥': ['JPY', 'CNY'], KR: ['NOK', 'DKK', 'SEK'], 元: ['CNY', 'TWD'],
 };
+
+// OCR can turn a narrow thousands space into a digit. When an explicit
+// net/tax/gross summary is present, reject inconsistent readings instead of
+// silently exporting the larger amount or "repairing" a digit.
+function consistentSummary(text: string, amount: string) {
+  const minor = (v: string) => {
+    const match = /^(-?\d[\d., ]{0,19})[.,](\d{2})$/.exec(v.trim());
+    return match ? BigInt(match[1].replace(/[., ]/g, '') + match[2]) : null;
+  };
+  const gross = minor(amount);
+  if (gross === null) return true;
+  const summary = /^(?:total ht|montant hors taxes|net amount|nettobetrag|sum ekskl\.? mva|base imponible|imponibile)\s*:? *([^\n]{1,48})\n((?:(?:montant )?(?:tva|vat|mwst\.?|mva|iva|umsatzsteuer) [^\n]{1,48}\n){1,6})(?:[^\d\n]{0,28}\n){0,2}(?=total\b|net [aà] payer|amount due|gesamtbetrag|å betale|totale\b)/gimu;
+  const parse = (line: string) => {
+    const value = line.match(/^(?:(?:[A-Z]{3}|[€£$]) *)?(-?\d[\d., ]{0,20})(?: *(?:[A-Z]{3}|[€£$]))?$/iu);
+    return value ? minor(value[1]) : null;
+  };
+  for (const group of text.matchAll(summary)) {
+    let expected = parse(group[1]);
+    if (expected === null) return false;
+    for (const line of group[2].trim().split('\n')) {
+      const tax = parse(line.replace(/^(?:montant )?\S+ (?:amount )?(?:[\d.,]+ *% *)?/i, ''));
+      if (tax === null) return false;
+      expected += tax;
+    }
+    if (expected !== gross) return false;
+  }
+  return true;
+}
 
 function totals(text: string) {
   const found = new Map<string, { amount: string; currency: string }>();
@@ -110,7 +138,8 @@ function totals(text: string) {
     if (!/^-?(?:\d+(?:[.,]\d{2})?|\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d{1,3}(?: \d{3})+(?:[.,]\d{2})?)$/.test(amount)) return null;
     found.set(currency + amount, { amount, currency });
   }
-  return found.size === 1 ? [...found.values()][0] : null;
+  const candidate = found.size === 1 ? [...found.values()][0] : null;
+  return candidate && consistentSummary(text, candidate.amount) ? candidate : null;
 }
 
 // A first pass may contain a recognizable script but no legible title.
@@ -139,13 +168,19 @@ export function parseOcr(item: InvoiceCandidate, company: string, text: string):
     subject, filename: item.filename, text: page, company, verified: false, obstacle: 'image',
   });
   if (!fields) return null;
+  // OCR flattens adjacent header cells onto one line and their values onto
+  // the next. Require the paired labels and the original ID and date tokens.
+  const localized = regionalFields(numberLabels(page), fields.kind)
+    .replace(/^invoice number *:?[ ]+(?:invoice date|date of issue|fakturadato|rechnungsdatum|fecha de (?:factura|emisi[oó]n)|data (?:fattura|de emiss[aã]o)|date de facturation)\b[^\n]{0,70}\n([\p{L}\d/._-]{2,60}) (?=\d{1,4}[./ -])/gimu,
+      'Invoice number $1\nInvoice date ')
+    .replace(/^net a payer\b/gim, 'Net à payer');
   const identifiers = classifyInvoice({
-    subject, filename: item.filename, text: numberLabels(page), company, verified: false, obstacle: 'image',
+    subject, filename: item.filename, text: localized, company, verified: false, obstacle: 'image',
   });
-  const total = totals(page);
+  const total = totals(localized);
   return {
     ...item, kind: credit ? 'credit' : fields.kind,
-    number: identifiers?.number ?? null, issueDate: issueDate(page),
+    number: identifiers?.number ?? null, issueDate: issueDate(localized),
     currency: total?.currency ?? null, amount: total?.amount ?? null,
     confident: false, reason: 'ocr_review',
   };

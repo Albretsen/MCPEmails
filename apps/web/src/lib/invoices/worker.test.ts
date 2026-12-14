@@ -399,3 +399,19 @@ test('rescan with a changed exclusion cannot refund or double charge previously 
   assert.equal(f.docs.length, 1);
   assert.equal(f.deliveries.length, 0);
 });
+
+test('a preview can withdraw an inconsistent old OCR total without another usage charge', async t => {
+  const f = fixture(t);
+  const old = { ...invoice, reason: 'ocr_review', confident: false };
+  await preview(f, [old]);
+  const payload = open<Payload>(workspace, f.docs[0].payload);
+  delete payload.ocrVersion;
+  f.docs[0].payload = seal(workspace, payload);
+  await preview(f, [{ ...old, amount: null, currency: null }]);
+  const refreshed = open<Payload>(workspace, f.docs[0].payload);
+  assert.equal(refreshed.item.amount, null);
+  assert.equal(refreshed.ocrVersion, 2);
+  assert.equal(f.docs.length, 1);
+  assert.equal(await used(await f.context()), 1);
+  assert.equal(f.deliveries.length, 0);
+});

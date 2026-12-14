@@ -4,11 +4,12 @@ import type { publicItem } from './store.ts';
 type Item = ReturnType<typeof publicItem>;
 const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const compact = (s: string) => fold(s).replace(/[^\p{L}\p{N}]/gu, '');
-function decimal(s: string) {
+function decimal(s: string, currency: string | null) {
   const n = s.replace(/\s/g, '');
-  const cents = /[.,]\d{2}$/.test(n);
+  const scale = /^(KWD|BHD|OMR|TND|JOD)$/.test(currency ?? '') ? 3 : 2;
+  const fraction = /[.,](\d+)$/.exec(n)?.[1].length === scale;
   const digits = n.replace(/[.,]/g, '');
-  return cents ? digits.slice(0, -2) + '.' + digits.slice(-2) : digits;
+  return fraction ? digits.slice(0, -scale) + '.' + digits.slice(-scale) : digits;
 }
 
 export function invoiceFilter(encoded: string, month: string) {
@@ -20,12 +21,15 @@ export function invoiceFilter(encoded: string, month: string) {
   }
   requireInput(q.length <= 80 && (!month || /^\d{4}-(0[1-9]|1[0-2])$/.test(month)));
   const term = compact(q);
-  const amount = /^-?\d[\d., ]*$/.test(q) ? decimal(q) : null;
+  const numeric = /^-?\d[\d., ]*$/.test(q);
   return (item: Item) => {
     const date = new Date(item.receivedAt);
     if (month && (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 7) !== month)) return false;
     if (!q) return true;
-    if (amount && item.amount && decimal(item.amount).replace(/\.00$/, '') === amount.replace(/\.00$/, '')) return true;
+    if (numeric && item.amount) {
+      const compare = (value: string) => decimal(value, item.currency).replace(/\.0+$/, '');
+      if (compare(item.amount) === compare(q)) return true;
+    }
     return [item.supplier, item.sender, item.number, item.filename, item.currency].some(
       (value) => value && (fold(value).includes(q) || (!!term && compact(value).includes(term))),
     );
@@ -113,7 +117,7 @@ export function invoiceCsv(entries: { item: Item; filename: string }[]) {
       i.number,
       i.issueDate,
       i.receivedAt,
-      i.amount ? decimal(i.amount) : null,
+      i.amount ? decimal(i.amount, i.currency) : null,
       i.currency,
       i.status,
       i.sourceType,

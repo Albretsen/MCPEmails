@@ -69,3 +69,95 @@ Deno.test("out-of-order PDF columns require repeated identity and an arithmetica
   assertEquals(read(text.replace("144.00", "143.00")).amount, null);
   assertEquals(read(text.replace("......7878", "......7879")).issueDate, null);
 });
+
+Deno.test("regional text layers handle inflected months, currencies and missing PDF separators", () => {
+  for (
+    const [text, amount, currency] of [
+      ["Lasku\nLaskun numero: EX-210\nPäiväys 7. helmikuuta 2025\nMaksettava yhteensä124,20 €", "124,20", "EUR"],
+      ["Factuurnummer: EX-210\nFactuurdatum: 7 maart 2025\nTotaal incl. btw € 140,25", "140,25", "EUR"],
+      ["Faktura\nNr faktury EX-210\nData wystawienia 3 marca 2025\nDo zapłaty 700,00 zł", "700,00", "PLN"],
+      ["Faktura č. EX-210\nDatum vystavení 1. 4. 2025\nK úhradě 400,50 Kč", "400,50", "CZK"],
+      [
+        "Facture\nNuméro de facture EX-210\nDate d’émission 21 février 2025\nTotal TTC 3\x00101,20 EUR",
+        "3 101,20",
+        "EUR",
+      ],
+      ["Invoice: EX-210\nIssued: 2025-03-20\nBalance due A$42.00", "42.00", "AUD"],
+      ["Fatura n.º EX-210\nData da fatura 3 de março de 2025\nTotal com IVA 35,00 EUR", "35,00", "EUR"],
+    ]
+  ) {
+    const r = read(text);
+    assertEquals([r.number, !!r.issueDate, r.amount, r.currency, r.confident], [
+      "EX-210",
+      true,
+      amount,
+      currency,
+      false,
+    ], text);
+  }
+  assertEquals(read("Invoice number\n2026-02-24").number, null);
+  assertEquals(read("Invoice\nPosting date 2025-03-20").issueDate, null);
+  assertEquals(read("Invoice\nTotal EUR 7\x0012,45").amount, null);
+});
+
+Deno.test("separate the original invoice, credit identifier and amount actually paid", () => {
+  const lines = "Total $125.00\nApplied balance -$40.00\nAmount due $85.00 USD";
+  const inv = read(base + lines);
+  assertEquals([inv.amount, inv.currency, inv.confident], ["125.00", "USD", false]);
+  const receipt = read(
+    "Receipt\nReceipt number R-20\nInvoice number I-30\nDate paid 2025-06-02\n" + lines.replace("due", "paid"),
+  );
+  assertEquals([receipt.kind, receipt.number, receipt.issueDate, receipt.amount], [
+    "receipt",
+    "R-20",
+    "2025-06-02",
+    "85.00",
+  ]);
+  assertEquals(read(base + lines.replace("40.00", "39.00")).amount, null);
+  const credit = read("Credit Note\nCredit Note CM-210\nInvoice # INV-012\nTotal credit GBP 5.00");
+  assertEquals([credit.kind, credit.number, credit.amount], ["credit", "CM-210", "5.00"]);
+});
+
+Deno.test("a receipt mention in an invoice footer cannot exclude the invoice or cause automatic delivery", () => {
+  const r = read(base + "Total EUR 27.00\nKeep your receipt.");
+  assertEquals([r.kind, r.confident], ["invoice", false]);
+  assertEquals(read("Receipt\n" + base).kind, "receipt");
+});
+
+Deno.test("adjacent headings and VAT summaries require consistent numeric evidence", () => {
+  const header = "Fakturanr. Fakturadato Kundenummer\nEX-55 10.02.2026 9902\n";
+  const r = read(header + "Total 120,00 30,00 150,00 NOK");
+  assertEquals([r.number, r.issueDate, r.amount, r.currency], ["EX-55", "10.02.2026", "150,00", "NOK"]);
+  assertEquals(read(header + "Total 120,00 30,00 151,00 NOK").amount, null);
+  assertEquals(read(header + "120,00\n30,00\n150,00\n25% VAT\nTotal NOK\nTotal NOK Incl. VAT").amount, "150,00");
+});
+
+Deno.test("require explicit currencies for ambiguous symbols and preserve three decimals", () => {
+  assertEquals(read(base + "Currency: CAD\nTotal $45.50").currency, "CAD");
+  assertEquals(read(base + "Valuta: NOK\nTotal $45.50").currency, null);
+  for (const value of ["Total KWD 12.430", "Amount due 12.430 KWD"]) {
+    const r = read(base + value);
+    assertEquals([r.currency, r.amount, r.confident], ["KWD", "12.430", false]);
+  }
+  assertEquals(read(base + "Total KWD 12.430\nTotal EUR 12.43").amount, null);
+});
+
+Deno.test("regional layouts keep references to quotes separate from actual quotes", () => {
+  const invoice = "Facture n° 7120 du 10 mars 2025\nTotal TTC : 25,80 €\nVoir le courriel d’envoi du devis.";
+  const r = read(invoice);
+  assertEquals([r.number, r.issueDate, r.amount, r.confident], ["7120", "10 mars 2025", "25,80", false]);
+  for (const title of ["Devis", "Estimate", "Pro forma", "Payment reminder", "Bank statement"]) {
+    assertEquals(
+      classifyInvoice({
+        text: title + "\n" + invoice,
+        subject: "Invoice",
+        filename: "invoice.pdf",
+        company: "Example Works",
+        verified: true,
+      }),
+      null,
+    );
+  }
+  const reverse = read("Factuur\n789056Factuurnummer:\n5 april 2025Factuurdatum:\nTotaal € 300,50");
+  assertEquals([reverse.number, reverse.issueDate, reverse.amount], ["789056", "5 april 2025", "300,50"]);
+});

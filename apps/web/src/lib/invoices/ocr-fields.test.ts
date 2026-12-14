@@ -88,3 +88,18 @@ test('payment advice and reminders cannot be mistaken for a scanned invoice', ()
     assert.equal(parseOcr({ ...scan, kind: 'invoice' }, '', title), null);
   }
 });
+
+test('OCR rejects totals with extra digits and reconciles multiple tax lines', () => {
+  const summary = 'Facture\nTotal HT 100,00 EUR\nTVA 20 % 10,00 EUR\nTVA 10 % 5,00 EUR\nTotal TTC 115,00 EUR';
+  assert.equal(parseOcr(scan, '', summary)?.amount, '115,00');
+  assert.equal(parseOcr(scan, '', summary.replace('115,00', '1115,00'))?.amount, null);
+  assert.equal(parseOcr(scan, '', summary.replace('115,00', 'noise\nTotal TTC 1115,00'))?.amount, null);
+});
+
+test('OCR aligns adjacent localized headers without copying the due date', () => {
+  const result = parseOcr(scan, '', 'Factura\nNúmero de factura Fecha de factura Fecha de vencimiento\nEX-499 15/11/2026 15/12/2026\nTotal a pagar 89,99 EUR');
+  assert.equal(result?.number, 'EX-499');
+  assert.equal(result?.issueDate, '15/11/2026');
+  assert.equal(result?.amount, '89,99');
+  assert.equal(result?.confident, false);
+});
