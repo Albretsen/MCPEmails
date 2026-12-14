@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Always use the existing synthetic project, including its generated secrets.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+state=$HOME/eu-state
+[[ $(findmnt -n -o SOURCE -T "$state") = /dev/mapper/eu_stage && -f $state/ready ]]
+[[ ! -L $state/private-storage && ! -L $state/operator-tls ]]
+project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$state/compose.env")
+[[ $project =~ ^eustack[0-9a-f]{12}$ ]]
+export CORE_NETWORK="${project}_core"
+export INGRESS_IPV4=$(ip -4 -o addr show dev eth0 scope global | awk '{split($4,a,"/");print a[1]}')
+[[ $INGRESS_IPV4 =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ && $INGRESS_IPV4 != 0.0.0.0 ]]
+[[ $(docker network inspect "$CORE_NETWORK" --format '{{.Internal}}') = true ]]
+dc() { docker compose --env-file "$state/compose.env" -p "${project}-edge" -f compose.yml "$@"; }
+case "${1:-}" in
+  storage) mkdir -p -m 700 "$state/private-storage"; dc up -d --wait --no-build eu-storage ;;
+  verify-storage) dc exec -T eu-storage node --input-type=module - "${2:-verify}" < storage.mjs ;;
+  restart-storage) dc restart eu-storage ;;
+  web) dc up -d --no-build --wait eu-web ;;
+  tls)
+    openssl verify -purpose sslserver -verify_hostname eu-staging.mcpemails.com -CAfile "$state/operator-tls/ca.crt" "$state/operator-tls/front.crt"
+    openssl x509 -checkend 86400 -noout -in "$state/operator-tls/front.crt"
+    dc run --no-deps --rm --entrypoint nginx eu-tls -t
+    dc up -d --no-build --no-deps --force-recreate eu-tls ;;
+  stop-tls) dc stop eu-tls ;;
+  status) dc ps --format '{{.Service}} {{.State}} {{.Health}}' ;;
+  down) dc down ;;
+  *) exit 2 ;;
+esac
