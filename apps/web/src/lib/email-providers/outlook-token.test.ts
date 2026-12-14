@@ -232,3 +232,65 @@ test('check: invalid_grant on the forced refresh is the reconnect case', async (
   await assert.rejects(checkOutlookMailbox(storedInbox()), (err: unknown) =>
     err instanceof OutlookAuthError && err.code === 'REFRESH_TOKEN_INVALID');
 });
+
+const { delegatedTokens, outlookCredential, outlookState, outlookTarget, SHARED_SCOPES } =
+  await import('./outlook-shared.ts');
+const sharedAddress = 'team@example.com';
+const delegate = {
+  accessToken: 'same-bearer', refreshToken: 'original', email: 'delegate@example.com',
+  expiresIn: 3600, scope: SHARED_SCOPES.join(' '),
+};
+
+test('the OAuth state binds an opaque, authenticated target without changing ordinary OAuth', () => {
+  assert.equal(outlookState('nonce'), 'nonce');
+  assert.equal(outlookTarget('nonce'), undefined);
+  const state = outlookState('nonce', ' TEAM@example.com ');
+  assert.equal(state.includes(sharedAddress), false);
+  assert.equal(outlookTarget(state), sharedAddress);
+  assert.throws(() => outlookTarget(state + 'bad'));
+  assert.throws(() => outlookTarget('shared.nonce.'));
+  assert.throws(() => outlookState('nonce', '../me'));
+});
+
+test('shared connect needs both delegated grants and a distinct target', () => {
+  for (const scope of [null, 'Mail.ReadWrite Mail.Send', 'Mail.ReadWrite.Shared', 'Mail.Send.Shared']) {
+    assert.throws(() => delegatedTokens({ ...delegate, scope }, sharedAddress));
+  }
+  assert.throws(() => delegatedTokens(delegate, delegate.email.toUpperCase()));
+  const tokens = delegatedTokens(delegate, sharedAddress);
+  assert.equal(tokens.email, sharedAddress);
+  for (const token of [tokens.accessToken, tokens.refreshToken]) {
+    const credential = outlookCredential(decryptToken(encryptToken(token)), sharedAddress);
+    assert.deepEqual(credential.delegation, { target: sharedAddress, principal: delegate.email });
+  }
+});
+
+test('shared health checks probe only the target with the bare Microsoft bearer', async () => {
+  const { calls } = stubFetch(200, { id: 'folder' });
+  const tokens = delegatedTokens(delegate, sharedAddress);
+  assert.equal(await verifyOutlookAccess(tokens.accessToken), 'ok');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://graph.microsoft.com/v1.0/users/team%40example.com/mailFolders/inbox?$select=id');
+  assert.equal(new Headers(calls[0].init?.headers).get('authorization'), 'Bearer same-bearer');
+});
+
+for (const status of [401, 403, 404, 429, 500]) {
+  test(`shared access failure ${status} never checks the personal inbox`, async () => {
+    const { calls } = stubFetch(status, { error: { code: 'ErrorAccessDenied' } });
+    const token = delegatedTokens(delegate, sharedAddress).accessToken;
+    assert.notEqual(await verifyOutlookAccess(token).catch(() => 'failed'), 'ok');
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /users\/team%40example.com/);
+  });
+}
+
+test('shared refresh submits the raw refresh token and preserves both bindings on rotation', async () => {
+  const { calls } = stubFetch(200, { access_token: 'next', refresh_token: 'rotated', expires_in: 3600 });
+  const result = await refreshOutlookAccessToken(delegatedTokens(delegate, sharedAddress).refreshToken);
+  const params = new URLSearchParams(String(calls[0].init?.body));
+  assert.equal(params.get('scope'), SHARED_SCOPES.join(' '));
+  assert.equal(params.get('refresh_token'), 'original');
+  assert.equal(outlookCredential(result.accessToken).delegation?.target, sharedAddress);
+  assert.equal(outlookCredential(result.refreshToken!).delegation?.target, sharedAddress);
+  assert.equal(outlookCredential(result.refreshToken!).token, 'rotated');
+});

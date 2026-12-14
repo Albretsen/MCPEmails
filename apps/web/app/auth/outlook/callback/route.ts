@@ -1,9 +1,10 @@
 import { isStaging } from '@/lib/env/app-env';
+import { delegatedTokens, outlookTarget } from '@/lib/email-providers/outlook-shared';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { encryptToken } from '@/lib/crypto';
-import { exchangeOutlookCode, OutlookEmailMissingError, probeOutlookMailboxAtConnect, type OutlookTokens } from '@/lib/email-providers/outlook';
+import { verifyOutlookAccess, exchangeOutlookCode, OutlookEmailMissingError, probeOutlookMailboxAtConnect, type OutlookTokens } from '@/lib/email-providers/outlook';
 import { findOtherProviderInbox, INBOX_EXISTS_OTHER_PROVIDER } from '@/lib/inboxes/provider-conflict';
 import { checkInboxLimit, inboxExistsForEmail } from '@/lib/plans/check-inbox-limit';
 import { checkConnectTarget, INBOX_OWNED_BY_OTHER_CODE, PRIVATE_INBOX_LIMIT_CODE } from '@/lib/inboxes/visibility';
@@ -291,11 +292,10 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
   }
 
   // 4. Delete the nonce immediately (single-use).
-  await supabase.from('oauth_states').delete().eq('id', oauthState.id);
+  const { data: consumed } = await supabase.from('oauth_states').delete()
+    .eq('id', oauthState.id).eq('state', state).select('id').maybeSingle();
+  if (!consumed) return redirectWithError('invalid_state');
 
-  // 5. Validate redirect_uri by exact string equality.
-  //    This prevents a crafted state from redirecting token exchange to a
-  //    different URI.
   const expectedRedirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/outlook/callback`;
   if (oauthState.redirect_uri !== expectedRedirectUri) {
     return redirectWithError('redirect_uri_mismatch');
@@ -343,6 +343,20 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
     return redirectWithError('token_exchange_failed');
   }
 
+  let shared: string | undefined;
+  try {
+    shared = outlookTarget(state);
+    if (shared) {
+      tokens = delegatedTokens(tokens, shared);
+      // A transient or ambiguous response cannot establish access to another
+      // mailbox. Never fall back to probing or connecting the principal.
+      if (await verifyOutlookAccess(tokens.accessToken) !== 'ok') throw new Error('No access');
+    }
+  } catch {
+    await recordProductFunnelEvent(serviceClientForFailure, { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'outlook', errorCategory: 'validation_failed', phase: 'token_exchange' });
+    return redirectWithError('outlook_shared_access');
+  }
+
   const serviceClient = createServiceRoleClient();
 
   // 6c. Never convert another provider's inbox. The upsert below keys on
@@ -385,7 +399,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
   //     Only a definite 'no_mailbox' refuses: a Graph hiccup ('inconclusive')
   //     connects as before, and a 403 is left to the connection check, which
   //     names the tenant policy.
-  const mailbox = await probeOutlookMailboxAtConnect(tokens.accessToken);
+  const mailbox = shared ? 'ok' : await probeOutlookMailboxAtConnect(tokens.accessToken);
   if (mailbox === 'no_mailbox') {
     console.error('[outlook/callback] signed-in Microsoft account has no Exchange Online mailbox');
     await recordProductFunnelEvent(serviceClient, { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'outlook', errorCategory: 'validation_failed', phase: 'token_exchange', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });

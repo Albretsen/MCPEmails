@@ -68,8 +68,9 @@ export function deriveAdminConsentLinkKey(secretHex: string | undefined): Buffer
 }
 
 /** The key the running server signs with. Throws when CSRF_SECRET is unusable. */
-export function adminConsentLinkKey(): Buffer {
-  return deriveAdminConsentLinkKey(process.env.CSRF_SECRET);
+export function adminConsentLinkKey(shared = false): Buffer {
+  const key = deriveAdminConsentLinkKey(process.env.CSRF_SECRET);
+  return shared ? createHmac('sha256', key).update('shared-mail/v1').digest() : key;
 }
 
 function uuidBytes(uuid: string): Buffer {

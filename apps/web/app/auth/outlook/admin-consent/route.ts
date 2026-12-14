@@ -86,9 +86,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL!;
   const token = request.nextUrl.searchParams.get('t');
 
+  const shared = request.nextUrl.searchParams.get('shared') === '1';
   let key: Buffer;
   try {
-    key = adminConsentLinkKey();
+    key = adminConsentLinkKey(shared);
   } catch {
     console.error('[outlook/admin-consent] CSRF_SECRET is missing or invalid; cannot sign or verify links');
     return NextResponse.redirect(adminConsentResultUrl(appUrl, 'unavailable'));
@@ -108,7 +109,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return NextResponse.redirect(`${appUrl}/dashboard?error=no_workspace`);
     }
     const minted = mintAdminConsentLinkToken(workspaceId, user.id, key);
-    return NextResponse.redirect(adminConsentLinkUrl(appUrl, minted.token));
+    return NextResponse.redirect(adminConsentLinkUrl(appUrl, minted.token) + (shared ? '&shared=1' : ''));
   }
 
   const link = verifyAdminConsentLinkToken(token, key);
@@ -155,7 +156,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const params = new URLSearchParams({
     client_id: process.env.OUTLOOK_CLIENT_ID!,
-    scope: ADMIN_CONSENT_SCOPES.join(' '),
+    scope: (shared
+      ? ['https://graph.microsoft.com/Mail.ReadWrite.Shared', 'https://graph.microsoft.com/Mail.Send.Shared', 'https://graph.microsoft.com/offline_access']
+      : ADMIN_CONSENT_SCOPES).join(' '),
     redirect_uri: redirectUri,
     state,
   });

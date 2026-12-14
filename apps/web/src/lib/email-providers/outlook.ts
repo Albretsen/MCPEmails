@@ -14,6 +14,7 @@
  *   Documents/Architecture/email-provider-oauth-flows.md §3, §7
  */
 
+import { bindMailbox, mailboxRoot, outlookCredential, SHARED_SCOPES } from '../../../../../supabase/functions/mcp-server/outlook-identity.ts';
 import { encryptToken, decryptToken } from '@/lib/crypto';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import type { Tables } from '@/types/database.types';
@@ -317,15 +318,16 @@ export async function refreshOutlookAccessToken(
     throw new Error('OUTLOOK_CLIENT_ID and OUTLOOK_CLIENT_SECRET must be set.');
   }
 
+  const credential = outlookCredential(refreshToken);
   const response = await fetch(outlookTokenEndpoint(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: clientId,
       client_secret: clientSecret,
-      refresh_token: refreshToken,
+      refresh_token: credential.token,
       grant_type: 'refresh_token',
-      scope: OUTLOOK_SCOPES.join(' '),
+      scope: (credential.delegation ? SHARED_SCOPES : OUTLOOK_SCOPES).join(' '),
     }),
   });
 
@@ -364,12 +366,12 @@ export async function refreshOutlookAccessToken(
   }
 
   return {
-    accessToken: data.access_token,
+    accessToken: bindMailbox(data.access_token, credential.delegation),
     // Microsoft access tokens last 60-90 minutes; 3600 s if it ever omits it.
     expiresIn: typeof data.expires_in === 'number' ? data.expires_in : 3600,
     refreshToken:
       typeof data.refresh_token === 'string' && data.refresh_token
-        ? data.refresh_token
+        ? bindMailbox(data.refresh_token, credential.delegation)
         : null,
   };
 }
@@ -462,8 +464,13 @@ async function acquireOutlookToken(
 export async function verifyOutlookAccess(
   accessToken: string
 ): Promise<Exclude<OutlookProbeResult, 'inconclusive'>> {
-  const response = await fetch(OUTLOOK_PROBE_ENDPOINT, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+  const { token, delegation } = outlookCredential(accessToken);
+  const endpoint = delegation
+    ? OUTLOOK_PROBE_ENDPOINT.replace('/me/', mailboxRoot(delegation.target) + '/')
+    : OUTLOOK_PROBE_ENDPOINT;
+  const response = await fetch(endpoint, {
+    redirect: 'error',
+    headers: { Authorization: `Bearer ${token}` },
   });
   let graphErrorCode: string | null = null;
   if (!response.ok) {
