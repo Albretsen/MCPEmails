@@ -182,6 +182,10 @@ export class ByteTicket {
   graphAttempts = 0;
   graphPeakSlots = 0;
   graphWaitMs = 0;
+  // The part of queue time after local admission spent awaiting a shared
+  // lease. Parallel requests contribute separately, as in graphWaitMs.
+  graphLeaseWaitMs = 0;
+  graphReadLeaseReuses = 0;
   graphRetryMs = 0;
   graphResponseBytes = 0;
   graphUnknownSizes = 0;
@@ -598,6 +602,7 @@ export function operationMetrics(t = currentByteTicket()): Record<string, number
     ...(t.graphAttempts ? {
       graph_attempts: t.graphAttempts, graph_peak_slots: t.graphPeakSlots,
       graph_queue_ms: t.graphWaitMs, graph_retry_ms: t.graphRetryMs,
+      graph_lease_wait_ms: t.graphLeaseWaitMs, graph_read_lease_reuses: t.graphReadLeaseReuses,
       graph_declared_bytes: t.graphResponseBytes, graph_unknown_sizes: t.graphUnknownSizes,
     } : {}),
   };

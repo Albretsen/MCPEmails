@@ -896,11 +896,8 @@ export class ImapClient {
     const pooled = firstPartyContext.getStore()?.imapConnect;
     if (pooled) return await pooled(cfg, () => ImapClient.dial(cfg));
 
-    // What stands in for that pool on the MCP path, for hosts with a low
-    // per-account cap only: a per-mailbox lease held in Postgres, so parallel
-    // calls on one mailbox queue for a slot instead of each dialling and being
-    // refused at LOGIN (imap-connection-lease.ts). Every other host dials
-    // exactly as it always has, with no database call.
+    // MCP uses per-mailbox Postgres leases on hosts that refuse connections
+    // or stall under parallel load. Other hosts skip the database round trip.
     const cap = connectionCapFor(cfg.host);
     if (cap === null) return await ImapClient.dial(cfg);
     return await ImapClient.leasedConnect(cfg, cap);

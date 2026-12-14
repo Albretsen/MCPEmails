@@ -487,6 +487,7 @@ const HANDLER_READ = "GET inboxes";
 
 interface Outcome {
   status: number;
+  retryAfter?: string | null;
   // deno-lint-ignore no-explicit-any
   body: any;
   calls: Call[];
@@ -509,6 +510,7 @@ async function run(w: World, request: Request): Promise<Outcome> {
     await sleep(10);
     return {
       status: response.status,
+      retryAfter: response.headers.get("Retry-After"),
       body: text ? JSON.parse(text) : null,
       calls: w.calls,
       labels: w.calls.map((call) => call.label),
@@ -1044,13 +1046,33 @@ for (const [mode, prepare] of MODES) {
   }
 }
 
-Deno.test("the narrowest saturated window still decides, with all three counted at once", async () => {
-  const { body } = await run(
-    world({ keyCounts: { minute: 120, hour: 1_200, day: 12_000 } }),
-    rpcRequest("tools/call", SIGNATURE_GET),
-  );
-  assertEquals(body.error.data.window, "per_minute");
-});
+for (const [mode, prepare] of MODES) {
+  Deno.test(`retry waits for all saturated windows including overshoot (${mode})`, async () => {
+    const { body, calls, retryAfter } = await run(
+      prepare(world({ keyCounts: { minute: 296, hour: 3178, day: 12001 }, workspaceCount: 300 })),
+      rpcRequest("tools/call", SIGNATURE_GET),
+    );
+    assertEquals(body.error.data.window, "per_minute");
+    // The fake returns a row 30s old for every window. The day dominates.
+    assert(body.error.data.retry_after >= 86369 && body.error.data.retry_after <= 86371);
+    assertEquals(retryAfter, String(body.error.data.retry_after));
+    const reads = calls.filter((c) => c.target === "activity_log" && c.method === "GET");
+    assertEquals(reads.length, 4);
+    for (const call of reads) {
+      assertEquals(call.query.get("order"), "created_at.desc");
+      assertEquals(call.query.get("limit"), "1");
+    }
+    // Both minute counters include this denial, both longer ones exclude it.
+    assertEquals(reads.map((c) => [Number(c.query.get("offset")), c.query.get("status")])
+      .sort((a, b) => Number(a[0]) - Number(b[0])), [
+      [118, null], [118, null], [1199, "neq.rate_limited"], [11999, "neq.rate_limited"],
+    ]);
+    const counts = calls.filter((c) => c.label === KEY_COUNT);
+    if (counts.length) {
+      assertEquals(counts.map((c) => c.query.get("status")), [null, "neq.rate_limited", "neq.rate_limited"]);
+    }
+  });
+}
 
 Deno.test("under the plan-scaled windows, 99 / 999 / 9999 passes", async () => {
   const { status, body } = await run(

@@ -2075,7 +2075,7 @@ BEGIN
   FROM (
     SELECT t.ord,
            (SELECT count(*) FROM public.activity_log a
-             WHERE a.api_key_id = v_key_id AND a.created_at >= t.s) AS n
+             WHERE a.api_key_id = v_key_id AND a.created_at >= t.s AND (t.s >= p_workspace_window_start OR a.status <> 'rate_limited')) AS n
     FROM unnest(p_key_window_starts) WITH ORDINALITY AS t(s, ord)
   ) c;
 
