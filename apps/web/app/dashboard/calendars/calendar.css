@@ -1,0 +1,8 @@
+.calendar-settings {max-width: 680px; margin: 5vh auto; padding: 20px; line-height:1.55; color:var(--text-primary); overflow-wrap:anywhere}
+.calendar-settings :is(form,section) {display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin:20px 0; padding:clamp(16px,4vw,28px); background:var(--bg-surface); border:1px solid var(--border-default,#8885); border-radius:16px}
+.calendar-settings label {display:grid; gap:6px}
+.calendar-settings :is(input,select,button) {min-width:0; font:inherit; color:inherit; background:var(--bg-surface); padding:10px 14px; border-radius:9px; border:1px solid var(--border-default,#8887)}
+.calendar-settings button {cursor:pointer; justify-self:start}
+.calendar-settings button:is([value=graph],[value=caldav],[value=approve]) {background:var(--text-primary,#20252d);color:var(--bg-surface,white)}
+.calendar-settings pre {white-space:pre-wrap; margin:0; font-size:14px}
+.calendar-settings h2 {margin:0;font-size:20px}

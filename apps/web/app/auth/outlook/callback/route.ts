@@ -30,6 +30,7 @@ import {
 } from '@/lib/email-providers/outlook-oauth';
 import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
 import { isCloudStorageState } from '@/lib/cloud-storage/config';
+import { calendarCallback } from '../../../dashboard/calendars/store';
 import { handleCloudStorageCallback } from '@/lib/cloud-storage/oauth';
 
 // ---------------------------------------------------------------------------
@@ -188,6 +189,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // A OneDrive connect (MCPE-33) shares this redirect URI; its state carries
   // the `cs.` prefix, which a mailbox state never has. Routed away before the
   // onboarding-return handling, which is about mailboxes only.
+  if (new URL(request.url).searchParams.get('state')?.startsWith('calendar.')) {
+    return calendarCallback(request);
+  }
   if (isCloudStorageState(new URL(request.url).searchParams.get('state'))) {
     return handleCloudStorageCallback(request, 'onedrive');
   }

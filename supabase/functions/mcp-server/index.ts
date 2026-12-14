@@ -893,6 +893,8 @@ import {
 } from "./subscription-cleanup.ts";
 import { type ContextRow, contextNote, contextSelector, rosterContext } from "./agent-context.ts";
 import { memoryParams, unpackMemory } from "./inbox-memory.ts";
+import { calendarCall, calendarListing } from "./calendar/service.ts";
+import { calendarTools } from "./calendar/model.ts";
 import { decryptStoredToken, encryptForStorage } from "./storage-crypto.ts";
 import { xoauth2Credential } from "./imap-xoauth2.ts";
 import {
@@ -37588,6 +37590,9 @@ async function handleToolsList(
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
+  if (!INTROSPECTION_ONLY && APP_URL === "https://staging.mcpemails.com") {
+    listed.push(...await calendarListing(supabase, apiKey));
+  }
   const visibleTools = withListingCardMeta(
     advertiseCrossInboxSearch(
       withProArgumentsListed(hideProFeaturesFromListing(listed, proAccess), proAccess),
@@ -38041,6 +38046,9 @@ async function runExecutor(
       return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: "eu_core_unavailable" };
     }
   }
+  if (APP_URL === "https://staging.mcpemails.com" && calendarTools.some(t => t.name === dispatchName)) {
+    return await calendarCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL);
+  }
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
   const apiKey = gate.apiKey;
@@ -38361,8 +38369,9 @@ async function handleToolsCall(
   // one of its operations (email_read, email_delete) keep resolving to the
   // consolidated entry; then the per-operation tools that exist only as
   // operations. See PER_OPERATION_LISTING.
-  let tool = TOOL_REGISTRY.find((t) => t.name === toolName) ??
-    PER_OPERATION_ONLY_TOOLS.get(toolName);
+  let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
+    PER_OPERATION_ONLY_TOOLS.get(toolName) ??
+    (APP_URL === "https://staging.mcpemails.com" ? calendarTools.find(t => t.name === toolName) : undefined);
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a

@@ -56,6 +56,7 @@ import { FirstWeekChecklist } from './FirstWeekChecklist';
 import { ReviewCard } from './ReviewCard';
 import { showReviewCard } from '@/lib/notices/review-card.mjs';
 import { HeardAboutCard } from './HeardAboutCard';
+import { calendarCopy } from '../../app/dashboard/calendars/copy.mjs';
 import { SsoSettingsSection } from './SsoSettingsSection';
 import { RecipientRuleSection } from './RecipientRuleSection';
 import { CompanyMailSection } from './CompanyMailSection';
@@ -8623,6 +8624,7 @@ const SETTINGS_SECTIONS = [
 ];
 
 export function SettingsPage({ user, workspace, workspaces = [], userRole, inboxes = [], proFeatures = null, stripePrices, passState = null, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onboarding = null, onWorkspaceUpdate, onGoToInvite }) {
+  const calendarLocale = useAppLocale()?.locale;
   const t = useTranslations('dashboard');
   const pageRef = useRef(null);
   const [active, setActive] = useState('profile');
@@ -8700,6 +8702,9 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
 
           <section id="settings-language" className="settings-section">
             <LanguageSection />
+            {process.env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com' && (
+              <a href="/dashboard/calendars">{calendarCopy(calendarLocale).title} →</a>
+            )}
           </section>
 
           {/* Billing: current plan + upgrade (account-level subscription), then
