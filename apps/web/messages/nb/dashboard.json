@@ -593,7 +593,7 @@
       "readDesc": "Liste opp, lese og søke i e-post og slå opp kontakter",
       "searchDesc": "Søk på tvers av innboksinnhold",
       "sendDesc": "Send og svar på e-poster",
-      "foldersDesc": "Opprett, gi nytt navn og slett mapper; flytt og kopier meldinger",
+      "foldersDesc": "Opprett, endre navn på og slett mapper, flytt og kopier meldinger og lagre i tilkoblet Google Drive eller OneDrive",
       "deleteDesc": "Slett e-postmeldinger, også i bulk",
       "draftsDesc": "Opprett, oppdater og slett utkast",
       "contactsDesc": "Slå opp kontakter i nylige e-poster. Også inkludert i read:email.",
