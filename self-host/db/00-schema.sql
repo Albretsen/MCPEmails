@@ -3802,7 +3802,7 @@ GRANT EXECUTE ON FUNCTION public.agent_inbox_context(uuid,uuid,uuid[],text,boole
 ALTER TABLE public.activity_log ADD COLUMN IF NOT EXISTS inbox_context_state text;
 ALTER TABLE public.activity_log ADD COLUMN IF NOT EXISTS inbox_context_ms integer;
 -- A grant belongs to a single credential. Revoking the grant drops all outstanding approvals.
-create table public.calendar_connections (
+create table if not exists public.calendar_connections (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   user_id uuid not null references public.users(id) on delete cascade,
@@ -3813,14 +3813,14 @@ create table public.calendar_connections (
   secret text not null,
   unique(api_key_id, provider, account)
 );
-create table public.calendar_reviews (
+create table if not exists public.calendar_reviews (
   id uuid primary key default gen_random_uuid(),
   connection_id uuid not null references public.calendar_connections(id) on delete cascade,
   payload text not null,
   approved boolean not null default false,
   expires_at timestamptz not null default now() + interval '10 minutes'
 );
-create index calendar_reviews_connection on public.calendar_reviews(connection_id,expires_at);
+create index if not exists calendar_reviews_connection on public.calendar_reviews(connection_id,expires_at);
 alter table public.calendar_connections enable row level security;
 alter table public.calendar_reviews enable row level security;
 revoke all on public.calendar_connections, public.calendar_reviews from public, anon, authenticated;
