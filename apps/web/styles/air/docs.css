@@ -218,3 +218,22 @@ html[data-air="air"] :is(.dev-home,.dev-guide,.dev-host) {
     & .sh-section:not(:first-child) { max-width: 800px; margin-inline: auto; }
   }
 }
+
+html[data-air="air"] .docs-setup .docs-manual-install {
+  max-width: 560px;
+  margin: 18px auto;
+  padding: 16px 20px;
+  border-radius: 14px;
+  color: var(--air-body);
+  background: var(--bg-sunken);
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: start;
+  & p { margin: 0; }
+  & ol { padding-inline-start: 18px; }
+  & a { color: var(--air-blue); font-weight: 600; }
+  & .docs-manual-url { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+  & code { overflow-wrap: anywhere; font-size: 13px; color: var(--air-ink); }
+  & .copy-btn { color: var(--air-blue); background: var(--air-paper); min-height: 38px; }
+  & .copy-btn svg { stroke: currentColor; }
+}

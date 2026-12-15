@@ -9,6 +9,7 @@ import { MCP_URL, getClient, relatedClients } from '@/lib/clients/clients.mjs';
 import { orderClients, signupClientParam } from '@/lib/clients/preferred.mjs';
 import { withClientIntent } from '@/lib/connect/intent-carry.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
+import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { docsPageInstallAction } from '@/lib/clients/install-links.mjs';
 import DocsInstallCta, { DocsCopyButton } from './DocsInstallCta';
 import ConnectFolds, { ConnectFold } from './ConnectFolds';
@@ -105,6 +106,12 @@ export default async function ClientSetupView({ locale, client, content, preferr
   // Cowork needs a paid Claude plan, so the Claude Free note does not apply there.
   const install = found && client.slug === 'cowork' ? { ...found, note: undefined } : found;
 
+  // Read just the localized manual fallback on the server. Do not ship the
+  // dashboard catalog to public pages or assume a deep link opened the form.
+  const manualClaude = air && client.slug === 'claude'
+    ? (await import(`../../messages/${locale}/dashboard.json`)).default.clients.claude.step1 : null;
+  const custom = air && customChatGPTSetup(client.slug, MCP_URL, locale);
+
   const arabicGuide = client.slug === 'claude' && (
     <a href={ARABIC_GUIDE_PATH} lang="ar" dir="rtl" hrefLang="ar">{ARABIC_GUIDE_LABEL}</a>
   );
@@ -193,6 +200,19 @@ export default async function ClientSetupView({ locale, client, content, preferr
             <div className="hero-cta" style={{ marginTop: 24 }}>
               <a className="btn btn-primary btn-lg" href={signupHref}>{ui.ctaPrimary}</a>
               <Link className="btn btn-secondary btn-lg" href="/docs">{ui.ctaSecondary}</Link>
+            </div>
+          )}
+          {(manualClaude || custom) && (
+            <div className="docs-manual-install">
+              {manualClaude ? <p>{manualClaude}</p> : <>
+                <a href={custom.href} target="_blank" rel="noopener noreferrer">{custom.label}</a>
+                <ol>{custom.steps.map(step => <li key={step}>{step}</li>)}</ol>
+                <p>{custom.note}</p>
+              </>}
+              <div className="docs-manual-url">
+                <code>{MCP_URL}</code>
+                <DocsCopyButton text={MCP_URL} labels={ui.install} />
+              </div>
             </div>
           )}
           <SetupBadges

@@ -243,6 +243,15 @@ test('Air opens invoice tools before data and preserves the draft filter and tab
   assert.equal(button(c.activity).getAttribute('aria-pressed'), 'true');
 });
 
+test('Air keeps a typed filter even on the first visit before any scan', async t => {
+  const initial = Promise.withResolvers();
+  const { q, fill } = await render(t, {}, 'owner', { initial: initial.promise, air: true });
+  await fill('input[type=search]', 'invoice-203');
+  await flush(() => initial.resolve());
+  await waitFor(() => !q('.inv-placeholder'));
+  assert.equal(q('input[type=search]').value, 'invoice-203');
+});
+
 test('attachment metadata is visible before the bytes arrive and keeps the same row on success or failure', async t => {
   for (const filename of ['sample.pdf', 'sample.png']) {
     const file = Promise.withResolvers();

@@ -1,5 +1,6 @@
 /* The legacy inverse surface turns white while its text stays white. */
 html[data-air="air"][data-theme="dark"] {
+  & .air-guide .connect-callout { --cobalt-600: var(--air-blue); }
   & .pricing-cta-band { --bg-inverse: var(--air-wash); }
   & .pricing-cta-band .pricing-cta-sub { color: var(--air-body); }
   & .footer .footer-copy-field {

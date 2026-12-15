@@ -87,3 +87,9 @@
   .shell[data-air-dashboard="air"] .help-nav ul { flex-wrap: wrap; gap: 4px; padding: 0; }
   .shell[data-air-dashboard="air"] .help-nav a { white-space: normal; padding: 8px; }
 }
+
+.shell[data-air-dashboard="air"] .invoices {
+  & .inv-intro { background: var(--dash-tint); }
+  & .inv-meta { min-height: 32px; }
+  & .inv-onboard .modal-foot { background: var(--air-paper); }
+}

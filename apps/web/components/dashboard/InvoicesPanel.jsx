@@ -195,13 +195,13 @@ function Details({ item, locale, endpoint, error, ...actions }) {
 const emptyFilters = { q: '', month: '' };
 const hasFilters = filters => !!(filters.q || filters.month);
 
-function InvoiceFilters({ c, pending, active, search }) {
+function InvoiceFilters({ c, pending, active, search, onEdit }) {
   const [draft, setDraft] = useState(active);
   const reset = () => {
     setDraft(emptyFilters);
     if (hasFilters(active)) search(emptyFilters);
   };
-  return <form className="inv-filters" role="search" autoComplete="off" onSubmit={event => {
+  return <form className="inv-filters" onInput={onEdit} role="search" autoComplete="off" onSubmit={event => {
     event.preventDefault();
     if (!pending) search({ ...draft, q: draft.q.trim() });
   }}>
@@ -366,6 +366,7 @@ export default function InvoicesPanel({ air = false, workspaceId, userRole, inbo
   const [selected, select] = useState([]);
   const [tab, changeTab] = useState('all');
   const [active, setActive] = useState(emptyFilters);
+  const [startedBrowsing, setStartedBrowsing] = useState(false);
   const appliedFilters = useRef(emptyFilters);
   const generation = useRef(0);
   const moreLoaded = useRef(false);
@@ -471,7 +472,8 @@ export default function InvoicesPanel({ air = false, workspaceId, userRole, inbo
   // Paint the real filters and view controls while the initial read is in
   // flight. Keep the form mounted so that a slow response cannot eat a draft.
   const loading = !data;
-  const filters = <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }} />;
+  const filters = <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }}
+    onEdit={air && loading ? () => setStartedBrowsing(true) : undefined} />;
   const stagingNote = 'Invoice delivery and cloud export are disabled on EU staging.';
   if (loading) return <div className="page invoices" aria-busy="true">
     <div className="inv-main">
@@ -482,18 +484,18 @@ export default function InvoicesPanel({ air = false, workspaceId, userRole, inbo
         </div>
         <Btn icon="search" variant="secondary" disabled>{c.scan}</Btn>
       </div>
-      <div className="inv-inline inv-meta" role="status">{c.loading}</div>
       {filters}
+      <div className="inv-inline inv-meta" role="status">{c.loading}</div>
       <InvoiceRowsSkeleton tabs={<div className="inv-tabs">
         {['all', 'attention', 'activity'].map(id => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => changeTab(id)}>{c[id]}</button>
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setStartedBrowsing(true); changeTab(id); }}>{c[id]}</button>
         ))}
       </div>} />
     </div>
   </div>;
   const { settings, plan, items, lastScan } = data;
   const canConfigure = data.canConfigure !== false;
-  const first = !hasFilters(active) && canConfigure && !lastScan && !items.length && !settings.enabled && !data.busy && !settings.inboxIds.length;
+  const first = (!air || (!startedBrowsing && !hasFilters(active))) && canConfigure && !lastScan && !items.length && !settings.enabled && !data.busy && !settings.inboxIds.length;
   const configured = data.configured ?? !!settings.inboxIds.length;
   const paid = plan !== 'free';
   const actions = { c, data, locale, run, pending, open };
@@ -536,7 +538,7 @@ export default function InvoicesPanel({ air = false, workspaceId, userRole, inbo
         {data.inboxes.length ? <ScanForm {...actions} error={error} />
           : <div className="modal-foot"><Btn icon="plus" onClick={onConnect}>{c.connect}</Btn></div>}
       </div>}
-      {(air && !first) && filters}
+      {air && !first && filters}
       {!first && <>
         <div className="inv-inline inv-meta">
           <div className="inv-grow inv-inline" role="status">
