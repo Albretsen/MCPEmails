@@ -8,7 +8,7 @@ const post = {
     'Connect Claude to Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho, and IMAP email with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-07-28T09:00:00.000Z',
-  updatedAt: '2026-10-29T09:00:00.000Z',
+  updatedAt: '2026-12-15T00:00:00.000Z',
   tags: ['Claude', 'MCP', 'Email', 'Tutorial'],
   featured: false,
   content: `Claude can read, search, organize, and send your email, but it needs an MCP server to reach a real inbox. MCPEmails is that bridge: connect an inbox once, add one secure endpoint to Claude, and Claude gets a consistent set of email tools across Gmail, Outlook and Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, and other IMAP providers.
@@ -16,6 +16,14 @@ const post = {
 There is no code to write, no SDK to install, and no API key when you connect through Claude's OAuth flow. Email is fetched live from your provider for each request and is not stored by MCPEmails.
 
 **Jump to your provider:** [Gmail](#gmail-and-google-workspace) · [iCloud](#icloud-mail) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlook-and-microsoft-365) · [Yahoo, Zoho, Yandex, or custom IMAP](#yahoo-zoho-yandex-and-custom-imap)
+
+## How to connect company email to Claude
+
+First confirm that your company allows Claude to access this mailbox. Check your [business email host](/connect/custom-domain) even if you use Apple Mail or Outlook to read messages. A hosted mailbox may need the IMAP settings from your provider, while [Microsoft 365](/connect/office365) uses Microsoft sign-in.
+
+Connect the mailbox in step 1. When authorizing the connector in step 2, check the workspace name and limit access to the company address you need. In a fresh conversation, ask Claude to list the connected addresses without opening any messages. If an unrelated address appears, review the connection permissions before searching.
+
+For two work sign-ins, follow [multiple Microsoft 365 accounts in Claude](/blog/multiple-microsoft-365-accounts-in-claude). For several people answering support@, see [shared team mailboxes](/for/teams).
 
 ## What you need
 

@@ -8,7 +8,7 @@ const post = {
     'Connect a business email on your own domain to an AI agent with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-09-25T09:00:00.000Z',
+  updatedAt: '2026-12-15T00:00:00.000Z',
   tags: ['Business email', 'IMAP', 'Google Workspace', 'Tutorial'],
   featured: false,
   content: `> **On Microsoft 365?** If your company mailbox turns out to be a Microsoft tenant, this guide will help you confirm that. Connect it with **Outlook** and Sign in with Microsoft instead of IMAP; your IT admin may need to approve the app once for the whole organisation first. The [Outlook and Microsoft 365 guide](/blog/connect-outlook-microsoft-365-ai-agent-mcp) has the steps.
@@ -89,6 +89,18 @@ Give MCPEmails four things per protocol: host, port, security mode, and your ful
 Mixing those up was the largest cause of failed generic connections: STARTTLS on 993 stalls waiting for a greeting a TLS-only listener never sends, and implicit TLS on 143 fails the handshake. You no longer have to get it right first time. A connection that never established a usable session is retried on the other standard transports, up to three attempts per protocol, starting with the one you asked for. A password the server refused is never retried: re-sending it would only triple the failed-login count your provider uses for lockout. See also the [generic IMAP connection page](/connect/imap).
 
 Sending negotiates one more thing you will never see. Exchange-style hosts advertise **LOGIN** without PLAIN, so MCPEmails reads what the server offers, tries PLAIN first when both are there, and falls back to LOGIN. A refused mechanism is never reported as a bad password.
+
+## Manage sales@, support@ and info@ with AI
+
+Send a different test subject to each address from a mailbox you control. If all three arrive in one inbox, check whether the original To address survived forwarding. Connect the receiving inbox once. If each address has a separate login, connect each one you need, then finish the [ChatGPT setup](/blog/connect-chatgpt-to-email) or [Claude setup](/blog/connect-claude-to-email).
+
+Try a morning review with your actual addresses.
+
+> Group yesterday’s messages by sales@, support@ and info@. Show new enquiries, open problems and general questions separately. For each item include the receiving mailbox, original To address and subject. Mark unclear destinations for review. Do not send or move mail.
+
+Compare the results with your three test messages. If an enquiry reached both sales@ and info@, check whether it is the same thread before assigning two replies. Verify the From address separately. Receiving forwarded mail does not grant permission to send from the original address.
+
+One person can [manage several company mailboxes](/for/business). If colleagues need their own access, follow the [shared inbox setup](/blog/shared-inbox-chatgpt-claude).
 
 ## Set the sender display name before your agent replies
 

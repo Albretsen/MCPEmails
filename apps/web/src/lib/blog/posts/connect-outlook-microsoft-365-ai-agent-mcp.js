@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Connecting Outlook and Microsoft 365 to an AI agent over MCP',
   authorId: 'asgeir',
   publishedAt: "2026-05-18T09:00:00.000Z",
-  updatedAt: "2026-09-26T09:00:00.000Z",
+  updatedAt: "2026-12-15T00:00:00.000Z",
   tags: ['Outlook', 'Tutorial', 'MCP', 'AI agents'],
   featured: false,
   content: `To connect an Outlook or Microsoft 365 mailbox to your AI agent, you add the inbox in the MCPEmails dashboard with **Sign in with Microsoft**, then point your agent at one MCP endpoint. There is no app password, no IMAP or SMTP settings, no Azure portal and no Graph server of your own. A personal Outlook.com account connects in a couple of minutes. A work or school Microsoft 365 account often needs one extra step first: an IT admin approves the app once for the whole organisation.
@@ -70,6 +70,8 @@ https://mcpemails.com/api/mcp
 When you click Connect, you sign in to your MCPEmails account and pick the access on our consent screen: **Read-only**, **Standard** (adds sending and drafts), **Full access** (adds scheduling, folders and deleting), or **Custom** to switch permissions on one by one. No API key changes hands.
 
 For clients that do not speak OAuth (Cline, JetBrains plugins, your own scripts, raw cURL), generate a scoped key in **Dashboard → API Keys** and send it as \`Authorization: Bearer <api-key>\`. The full walk-through for those clients lives in [email for AI agents in Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). If you are weighing the two approaches, [OAuth vs API keys for AI email access](/blog/oauth-vs-api-keys-ai-email-access) lays out the trade-offs.
+
+Using two separate work sign-ins? Follow [multiple Microsoft 365 accounts in Claude](/blog/multiple-microsoft-365-accounts-in-claude) to test each address and troubleshoot a missing mailbox.
 
 ## Microsoft Graph, under the hood
 
