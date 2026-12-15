@@ -7,7 +7,7 @@ export { HOME_KEY };
 // Frozen split. A different allocation requires a new cohort key.
 // Only the visibility POST persists the assignment, never a prefetch.
 export async function homePilot() {
-  if (process.env.AIR_HOME_PILOT !== 'enabled' || Date.now() >= Date.parse('2026-12-15T07:00:00Z')) return null;
+  if (process.env.AIR_HOME_PILOT !== 'enabled') return null;
   try {
     const subject = await getExperimentSubjectId();
     const pin = (await getOwnerOverrides())[HOME_KEY];
