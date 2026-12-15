@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# One authorization per process. Input is operator config, never arguments.
+set -euo pipefail
+umask 077
+ulimit -c 0
+cd "$(dirname "$0")"
+[[ $# == 1 && ( $1 == gmail || $1 == outlook ) && ! -t 0 ]]
+base=$HOME/.config/mcpemails-staging/eu-core-staging
+ip=$(cat "$base/server.ip")
+revision=$(git rev-parse HEAD)
+[[ $revision =~ ^[a-f0-9]{40}$ && $ip =~ ^[0-9.]+$ ]]
+git diff --quiet HEAD -- live operator/host loopback.mjs loopback
+remote="eu-parity-$revision/self-host/eu-stack/oauth"
+sshargs=(-T -F /dev/null -o ConnectTimeout=12 -o StrictHostKeyChecking=yes -o ForwardAgent=no
+  -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$base/known_hosts" -i "$base/operator")
+shasum -a 256 live/{verify,server}.mjs operator/host | ssh "${sshargs[@]}" "deploy@$ip" \
+  "cd $remote && sha256sum --check --strict --quiet"
+# Fail before transferring any input if either loopback port is already bound.
+node --input-type=module -e '
+  import net from "node:net";
+  for (const port of [19444,3000]) {
+    const s=net.createServer();
+    s.listen(port,"127.0.0.1",()=>s.close());
+  }' </dev/null
+exec 8<&0
+ssh "${sshargs[@]}" -o ExitOnForwardFailure=yes -L 127.0.0.1:19444:127.0.0.1:18443 \
+  "deploy@$ip" "cd $remote && ulimit -c 0 && exec bash operator/host" <&8 8<&- &
+pid=$!
+exec 8<&-
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+rc=0
+env -i HOME="$HOME" PATH="$PATH" node loopback.mjs "$1" </dev/null || rc=$?
+if [[ $rc != 0 ]]; then echo 'Loopback verification incomplete.' >&2; fi
+wait "$pid" || rc=1
+trap - EXIT
+exit "$rc"

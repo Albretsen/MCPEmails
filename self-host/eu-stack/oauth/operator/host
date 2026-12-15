@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Invoked over pinned SSH with ephemeral grant configuration on stdin.
+set -euo pipefail
+umask 077
+ulimit -c 0
+# Preserve the single stdin payload solely for the verifier.
+exec 8<&0 </dev/null
+cd "$(dirname "$0")"
+[[ $(hostname) == eu-core-staging && $(id -un) == deploy && $HOME == /srv/eu/deploy ]]
+state=$HOME/eu-state
+[[ $(findmnt -n -o SOURCE -T "$state") = /dev/mapper/eu_stage && -f $state/ready ]]
+[[ -z ${DOCKER_HOST:-} && $(docker context inspect --format '{{.Endpoints.docker.Host}}') == unix:* ]]
+[[ $("$HOME/bin/node" -p 'process.versions.node.split(".")[0]') == 24 ]]
+exec 9>"$state/.oauth.lock"
+flock -n 9
+project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$state/compose.env")
+[[ $project =~ ^eustack[0-9a-f]{12}$ ]]
+front=$(docker ps -q --no-trunc --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=front)
+[[ $front =~ ^[0-9a-f]{64}$ && $(docker port "$front" 8443/tcp) == 127.0.0.1:18443 ]]
+[[ $(docker ps -q --filter "label=com.docker.compose.project=$project-edge" --filter label=com.docker.compose.service=eu-tls) =~ ^[0-9a-f]{12}$ ]]
+# The detached recovery process keeps the lock if SSH and the parent shell
+# vanish together. The one-shot service has a 600s hard lifetime.
+nohup bash -c 'sleep 625 9>&-; for i in 1 2 3; do docker start "$1" && exit 0; sleep 3; done' _ "$front" 8<&- </dev/null >/dev/null 2>&1 &
+guard=$!
+resume() {
+  if docker start "$front" >/dev/null && [[ $(docker port "$front" 8443/tcp) == 127.0.0.1:18443 ]]; then
+    kill "$guard" 2>/dev/null || true
+    echo 'Original loopback front restored.'
+  else
+    echo 'Check loopback recovery on the staging host.' >&2
+    exit 1
+  fi
+}
+trap resume EXIT
+trap 'exit 1' INT TERM HUP
+docker stop -t 5 "$front" </dev/null >/dev/null
+timeout -k 3 605 env -i HOME="$HOME" PATH=/usr/bin:/bin EU_OPERATOR_LOOPBACK=1 \
+  "$HOME/bin/node" ../live/server.mjs <&8 8<&-

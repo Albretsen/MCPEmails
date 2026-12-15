@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Manual operator launch only. No browser interaction is scripted.
+set -euo pipefail
+umask 077
+ulimit -c 0
+cd "$(dirname "$0")"
+[[ $# == 1 && ( $1 == gmail || $1 == outlook ) && ! -t 0 ]]
+base=$HOME/.config/mcpemails-staging/eu-core-staging
+chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+[[ -x $chrome && -d "$base/browser-tools/node_modules/playwright-core" ]]
+revision=$(git rev-parse HEAD)
+[[ $revision =~ ^[a-f0-9]{40}$ ]]
+git diff --quiet HEAD -- . ../live
+host=$(cat "$base/server.ip")
+[[ $host =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
+remote="eu-parity-$revision/self-host/eu-stack/oauth"
+# Verify both programs and the launch wrapper before passing credentials.
+(cd ..; shasum -a 256 live/server.mjs live/verify.mjs operator/host) | \
+  ssh -T -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+    -o ForwardAgent=no -o "UserKnownHostsFile=$base/known_hosts" -i "$base/operator" "deploy@$host" \
+    "cd $remote && sha256sum --check --strict --quiet"
+exec env -i HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" \
+  NODE_PATH="$base/browser-tools/node_modules" NODE_EXTRA_CA_CERTS="$base/mtls/server/ca.crt" \
+  node launch.mjs "$base" "$1" "$remote" "$host" "$chrome"

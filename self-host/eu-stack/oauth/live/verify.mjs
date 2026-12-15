@@ -1,0 +1,179 @@
+// Operator-only, one grant per process. Do not import application credentials,
+// accept user-supplied endpoints or retain provider replies in a session.
+import { createHash, randomBytes } from 'node:crypto';
+
+export const host = 'eu-staging.mcpemails.com';
+const origin = 'https://' + host;
+const google = 'https://www.googleapis.com/auth/';
+const graph = 'https://graph.microsoft.com/';
+const microsoft = 'https://login.microsoftonline.com/common/oauth2/v2.0/';
+const providers = {
+  gmail: {
+    authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
+    token: 'https://oauth2.googleapis.com/token',
+    scopes: ['openid', 'email', google + 'gmail.metadata'],
+    identity: 'https://openidconnect.googleapis.com/v1/userinfo',
+    mailbox: 'https://gmail.googleapis.com/gmail/v1/users/me/profile?fields=emailAddress',
+  },
+  outlook: {
+    authorize: microsoft + 'authorize',
+    token: microsoft + 'token',
+    scopes: ['offline_access', graph + 'User.Read', graph + 'Mail.ReadBasic'],
+    identity: graph + 'v1.0/me?$select=id,mail,userPrincipalName',
+    mailbox: graph + 'v1.0/me/mailFolders/inbox?$select=id',
+  },
+};
+
+function requireValid(condition) {
+  if (!condition) throw new Error('Check failed');
+}
+const opaque = () => randomBytes(32).toString('base64url');
+const present = value => typeof value === 'string' && value.length > 0;
+const cookie = '__Host-eu-proof';
+
+function checkGrant(grant, provider) {
+  requireValid(present(grant.access_token) && grant.token_type?.toLowerCase() === 'bearer');
+  // Inspect actual grants before using the bearer. Dedicated clients only.
+  requireValid(present(grant.scope));
+  const scopes = new Set(grant.scope.trim().split(/\s+/).map(scope => {
+    if (provider === 'gmail') return scope === google + 'userinfo.email' ? 'email' : scope;
+    if (scope === 'User.Read' || scope === 'Mail.ReadBasic') return graph + scope;
+    return scope;
+  }));
+  const allowed = providers[provider].scopes;
+  for (const scope of scopes) requireValid(allowed.includes(scope));
+  for (const scope of allowed) if (scope !== 'offline_access') requireValid(scopes.has(scope));
+}
+
+async function verify({ provider, clientId, clientSecret, email }, redirect, code, verifier, send, step) {
+  const spec = providers[provider];
+  async function request(url, options) {
+    const response = await send(url, {
+      ...options, redirect: 'error', signal: AbortSignal.timeout(10_000),
+    });
+    requireValid(response.ok);
+    return response.json();
+  }
+  async function token(fields) {
+    const grant = await request(spec.token, {
+      method: 'POST',
+      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...fields }),
+    });
+    checkGrant(grant, provider);
+    return grant;
+  }
+  async function probe(accessToken, expectedSubject) {
+    const headers = { Authorization: 'Bearer ' + accessToken };
+    const gmail = provider === 'gmail';
+    const subject = await step(expectedSubject ? 'refreshed-identity' : 'identity', async () => {
+      const profile = await request(spec.identity, { headers });
+      const id = gmail ? profile.sub : profile.id;
+      const address = gmail ? profile.email : profile.mail || profile.userPrincipalName;
+      requireValid(present(id) && address?.toLowerCase() === email.toLowerCase());
+      if (expectedSubject) requireValid(id === expectedSubject);
+      if (gmail) requireValid(profile.email_verified === true);
+      return id;
+    });
+    await step(expectedSubject ? 'refreshed-mailbox' : 'mailbox', async () => {
+      const mailbox = await request(spec.mailbox, { headers });
+      requireValid(gmail ? mailbox.emailAddress?.toLowerCase() === email.toLowerCase() : present(mailbox.id));
+    });
+    return subject;
+  }
+  const grant = await step('exchange', async () => {
+    const issued = await token({
+      grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier,
+    });
+    requireValid(present(issued.refresh_token));
+    return issued;
+  });
+  const subject = await probe(grant.access_token);
+  const refreshed = await step('refresh', () => token({
+    grant_type: 'refresh_token', refresh_token: grant.refresh_token,
+    ...(provider === 'outlook' && { scope: spec.scopes.join(' ') }),
+  }));
+  await probe(refreshed.access_token, subject);
+}
+
+// No global registry. Only the calling HTTPS server can reference this flow.
+export function createFlow(config, send = fetch, now = Date.now, report = () => {}) {
+  const { provider, email, clientId, clientSecret } = config;
+  requireValid(provider === 'gmail' || provider === 'outlook');
+  requireValid(present(email) && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email));
+  requireValid(present(clientId) && present(clientSecret));
+  const spec = providers[provider];
+  const start = '/auth/' + provider;
+  // Only two registered origins. Neither callback parameters nor forwarded
+  // headers can set the redirect used in the provider requests.
+  requireValid(config.loopbackCallback === undefined || typeof config.loopbackCallback === 'boolean');
+  const callbackOrigin = config.loopbackCallback === true ? 'http://localhost:3000' : origin;
+  const redirect = callbackOrigin + start + '/callback';
+  const phases = [];
+  async function step(label, run) {
+    try {
+      const value = await run();
+      phases.push(label + '=pass');
+      return value;
+    } catch {
+      phases.push(label + '=fail');
+      throw Error('Check failed');
+    }
+  }
+  const expires = now() + 600_000;
+  let session;
+  let credentials = config;
+  let result;
+  return async function route({ url, headers, method, socket }) {
+    if (!socket.authorized || socket.servername !== host || headers.host !== host) return [421];
+    if (method !== 'GET') return [405];
+    if (now() >= expires) return [403];
+    if (url === '/healthz') return [200, {}, 'ready'];
+    if (url === start && !session) {
+      const source = headers['sec-fetch-site'];
+      if (source && !['same-origin', 'none'].includes(source)) return [403];
+      const state = opaque();
+      const verifier = opaque();
+      session = { state, verifier, browser: opaque() };
+      const params = new URLSearchParams({
+        response_type: 'code', client_id: clientId, redirect_uri: redirect,
+        scope: spec.scopes.join(' '), state, code_challenge_method: 'S256',
+        code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+        ...(provider === 'gmail'
+          ? { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false' }
+          : { prompt: 'select_account', response_mode: 'query' }),
+      });
+      return [303, {
+        Location: spec.authorize + '?' + params,
+        'Set-Cookie': cookie + '=' + session.browser + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600',
+      }];
+    }
+    const cookies = (headers.cookie ?? '').split(/;\s*/).filter(pair => pair.startsWith(cookie + '='));
+    if (!session || cookies.length !== 1 || cookies[0] !== cookie + '=' + session.browser) return [403];
+    if (url === '/result' && result !== undefined) {
+      const verified = result;
+      result = undefined;
+      report(phases.join(' '));
+      return [verified ? 200 : 403, {
+        'Set-Cookie': cookie + '=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
+      }, verified ? 'verified' : 'failed'];
+    }
+    if (!url.startsWith(start + '/callback?') || !session.state) return [403];
+    const params = new URLSearchParams(url.slice(url.indexOf('?') + 1));
+    if (params.getAll('state').length !== 1 || params.get('state') !== session.state) return [403];
+    // Consume before the first await, including provider refusals and timeouts.
+    const verifier = session.verifier;
+    session = { browser: session.browser };
+    const input = credentials;
+    credentials = undefined;
+    try {
+      await step('authorization', () => {
+        requireValid(!params.has('error') && params.getAll('code').length === 1 && present(params.get('code')));
+      });
+      await verify(input, redirect, params.get('code'), verifier, send, step);
+      result = true;
+    } catch {
+      result = false;
+    }
+    return [303, { Location: '/result' }];
+  };
+}

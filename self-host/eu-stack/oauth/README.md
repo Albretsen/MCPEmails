@@ -50,3 +50,24 @@ synthetic fixture isolated. Registering a redirect alone cannot enable the flow.
    cleanup. Verify the mailbox row and refresh job by status only.
    Never retain authorization URLs, callback codes, raw tokens, browser
    traces or mailbox contents as evidence.
+
+## Private operator verification
+
+The [direct mTLS launcher](operator/README.md) tests the private hostname.
+For an existing browser session with no private hostname mapping, use
+`./loopback gmail` or `./loopback outlook` from this directory instead.
+Provide the [one-time input](live/README.md) through a pipe from the approved
+credential source with `loopbackCallback` set to true. Never use a command-line
+secret. Use only a trusted operator machine with no other localhost services
+handling OAuth. The bridge checks the private host key, server certificate
+and client certificate and binds only 127.0.0.1. Open the printed localhost
+URL. This mode tests the registered localhost redirect with German token
+exchange and refresh. It does not test browser routing to the private hostname.
+A separate browser window or fresh session may require consent again.
+
+The operator and loopback launchers temporarily use the existing approved
+SSH forward to port 18443. The normal loopback front pauses during the grant.
+Verify its restoration after exit and keep the separate mTLS dashboard running.
+For each launch place the tracked OAuth directory at
+`~/eu-parity-<full commit>/self-host/eu-stack/oauth` on the German host.
+Never copy the local staging environment or the user's browser profile.
