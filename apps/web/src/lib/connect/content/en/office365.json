@@ -13,17 +13,17 @@
   },
   "meta": {
     "title": "Connect Microsoft 365 Email to Claude and ChatGPT",
-    "description": "Connect a work or school Microsoft 365 mailbox to Claude, ChatGPT, Cursor or any MCP client. Sign in with Microsoft; many organisations need IT admin approval."
+    "description": "Connect Microsoft 365 work email and shared Outlook mailboxes to Claude and ChatGPT. See when you need IT admin approval and which permissions let you send."
   },
   "hero": {
     "eyebrow": "Microsoft 365 + AI",
     "titleLine1": "Connect Microsoft 365 email",
     "titleLine2": "to Claude, ChatGPT and Cursor",
-    "lead": "Give your AI agent your work or school Outlook mailbox. Sign in with Microsoft, and if your organisation requires it, send your IT admin one link to approve MCPEmails for everyone.",
+    "lead": "Search your work or school inbox and draft replies from a shared Outlook mailbox. Sign in with your Microsoft account for each connection. Your IT admin may need to approve access before you start.",
     "meta0": "1 inbox free, forever",
     "meta1": "Sign in with Microsoft, no app password",
     "meta2": "IT admin approval link built in",
-    "answer": "Yes, with one condition that depends on your organisation. MCPEmails connects work and school Microsoft 365 mailboxes through Microsoft Graph: you click Connect with Microsoft and sign in with your work account. Many organisations, though, need an IT admin to approve the app once first, because Microsoft's default consent policy, in effect since late 2025, stops employees from approving mail-reading permissions themselves. If that happens, the dashboard gives you an approval link to send to your IT admin. The admin opens it, signs in with their Microsoft work account and approves MCPEmails once for the whole organisation, with no MCPEmails account needed, and after that you and your colleagues connect normally. Then paste one URL into Claude, ChatGPT, Cursor or any MCP client. One inbox is free, forever."
+    "answer": "MCPEmails uses Microsoft Graph to connect your own mailbox or one your organisation has delegated to you. For a shared inbox, ask your IT admin for Full Access to read it and Send As or Send on Behalf to send from it. Full Access alone does not grant sending rights. If Microsoft asks for admin approval, keep the shared mailbox option selected when you request the approval link."
   },
   "method": {
     "title": "How Microsoft 365 connects: Microsoft sign-in, sometimes with admin approval",
@@ -36,7 +36,7 @@
     },
     {
       "h": "Choose Outlook and connect with Microsoft",
-      "p": "In the dashboard, open Connect inbox, pick Outlook, click Connect with Microsoft and sign in with your work or school account."
+      "p": "Open Connect inbox and choose Outlook. For a shared or delegated mailbox, select Shared or delegated mailbox first and enter its Microsoft 365 user principal name (UPN). Use a mailbox whose primary email address matches that UPN. Click Connect with Microsoft and sign in with your own work or school account in the same organisation. Connect each mailbox separately."
     },
     {
       "h": "Approve access, or send the admin link",
@@ -73,8 +73,8 @@
   ],
   "faq": [
     {
-      "q": "Does Claude work with Microsoft 365 email?",
-      "a": "Yes. Connect your work or school mailbox to MCPEmails by signing in with Microsoft, paste one MCP URL into Claude, and Claude can read, search, send, reply, forward, schedule and file your mail. If your organisation requires admin approval, your IT admin approves MCPEmails once first, using the link the dashboard gives you."
+      "q": "Can I connect a Microsoft 365 shared mailbox to Claude or ChatGPT?",
+      "a": "Yes. Choose Outlook, select Shared or delegated mailbox and enter the mailbox's user principal name. Sign in with your own work account. Your IT admin may need to approve the app and grant you Full Access to that mailbox. Sending also requires Send As or Send on Behalf. With Send on Behalf, recipients see your name alongside the mailbox."
     },
     {
       "q": "Why am I asked for admin approval?",
@@ -82,7 +82,7 @@
     },
     {
       "q": "What does my IT admin have to do?",
-      "a": "Open the approval link you send them, sign in with their Microsoft work account, and approve the app for the organisation on Microsoft's consent screen, where MCPEmails appears as a verified publisher. They do not need an MCPEmails account. It is done once for the whole organisation. After that, everyone in the organisation connects with Connect with Microsoft as normal."
+      "a": "Open the approval link you send them, sign in with their Microsoft work account, and approve the app for the organisation on Microsoft's consent screen, where MCPEmails appears as a verified publisher. They do not need an MCPEmails account. For shared mailboxes, request the approval link with Shared or delegated mailbox selected. Ordinary inbox access and shared access use different permissions. App approval does not grant permission to read or send from someone else's mailbox."
     },
     {
       "q": "Do I need an app password or IMAP settings?",

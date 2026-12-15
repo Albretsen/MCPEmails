@@ -34,6 +34,7 @@ export default function Fares({ prices, eurEnabled, sandboxSeats }: { prices: Fa
     <p className={s.terms}>Paid plans charge today. Cancel anytime. <a href="mailto:support@mcpemails.com">Email us within 14 days</a> for a full refund of your first charge.</p>
     {sandboxSeats && <small className={s.sandbox}>Staging only · Sandbox checkout tests per-person pricing for Business.</small>}
     {currency === 'eur' && <p>Prices include VAT.</p>}
+    <p>Managing several company addresses? <a href="/for/business">See how to handle business email with AI</a>.</p>
     <a href="/pricing">Compare all plans and billing options →</a>
   </section>;
 }

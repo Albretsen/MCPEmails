@@ -53,7 +53,7 @@ export default async function BusinessView({ copy, locale }) {
           <div className="container">
             <div className="eye-label">{hero.eyebrow}</div>
             <h1 className="pricing-page-h1">
-              {hero.titleLine1}<br />{hero.titleLine2}
+              {hero.titleLine1}{' '}<br />{hero.titleLine2}
             </h1>
             <p className="pricing-page-lead">{hero.lead}</p>
             <div className="hero-cta" style={{ marginTop: 24 }}>
@@ -88,7 +88,7 @@ export default async function BusinessView({ copy, locale }) {
         </section>
       )}
 
-      {/* The job: several role addresses, one person */}
+      {/* Mailbox ownership, collaboration and approval */}
       <section className="section principles">
         <div className="container">
           <div className="section-head principles-head">
@@ -110,6 +110,11 @@ export default async function BusinessView({ copy, locale }) {
               </li>
             ))}
           </ol>
+          {locale === 'en' && (
+            <p className="how-guide-link">
+              <Link href="/for/teams">Set up shared inboxes and permissions for your team</Link>
+            </p>
+          )}
         </div>
       </section>
 
@@ -129,6 +134,16 @@ export default async function BusinessView({ copy, locale }) {
               </li>
             ))}
           </ul>
+          {locale === 'en' && (
+            <nav aria-label="Email workflows by industry" className="hero-cta" style={{ marginTop: 24, flexWrap: 'wrap' }}>
+              <Link className="btn btn-secondary" href="/for/agencies">Agencies</Link>
+              <Link className="btn btn-secondary" href="/for/customer-support">Customer support</Link>
+              <Link className="btn btn-secondary" href="/for/ecommerce">Ecommerce</Link>
+              <Link className="btn btn-secondary" href="/for/accountants">Accountants</Link>
+              <Link className="btn btn-secondary" href="/for/real-estate">Real estate</Link>
+              <Link className="btn btn-secondary" href="/for/law-firms">Law firms</Link>
+            </nav>
+          )}
         </div>
       </section>
 
@@ -189,6 +204,12 @@ export default async function BusinessView({ copy, locale }) {
           </div>
           <div className="hero-cta" style={{ marginTop: 8, flexWrap: 'wrap' }}>
             <Link className="btn btn-secondary" href="/connect/imap">{providers.ctaImap}</Link>
+            {locale === 'en' && (
+              <Link className="btn btn-secondary" href="/connect/custom-domain">Email on your own domain</Link>
+            )}
+            {providerLocales('google-workspace').includes(locale) && (
+              <Link className="btn btn-secondary" href="/connect/google-workspace">Google Workspace</Link>
+            )}
             <Link className="btn btn-secondary" href="/connect/gmail">{providers.ctaGmail}</Link>
             <Link className="btn btn-secondary" href="/connect/office365">{providers.ctaMicrosoft}</Link>
             {/* IONOS has no pt or ja page; the locale-aware Link would 404 there. */}

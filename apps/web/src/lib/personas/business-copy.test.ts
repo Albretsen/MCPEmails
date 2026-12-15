@@ -558,3 +558,23 @@ test('the operator FAQ answer names Pro for one person and Business for a second
     assert.ok(ADMIN_APPROVAL.test(answer), `${locale}: the operator answer names Microsoft 365 without the admin approval`);
   }
 });
+
+test('the English business page serves solo and team buyers under both pricing models', () => {
+  const base = messages('en', 'forBusiness');
+  const seats = readJson('src/lib/billing/business-seat-copy/en.json');
+  assert.match(str(base, 'meta.title', 'business'), /small business/i);
+  for (const hero of [at(base, 'hero'), at(seats, 'forBusiness.hero')]) {
+    assert.ok(hero);
+    const heading = ['titleLine1', 'titleLine2'].map((key) => str(hero, key, 'hero')).join(' ');
+    assert.match(heading, /business email/i);
+    assert.match(heading, /ChatGPT/);
+    assert.match(heading, /Claude/);
+  }
+  const view = readText('components/marketing/BusinessView.jsx');
+  for (const path of ['for/teams', 'for/agencies', 'for/customer-support', 'for/accountants',
+    'for/real-estate', 'for/ecommerce', 'connect/google-workspace', 'connect/custom-domain']) {
+    assert.ok(view.includes(`href="/${path}"`), `missing /${path}`);
+  }
+  assert.match(view, /providerLocales\('google-workspace'\).includes\(locale\)/);
+  assert.match(readText('app/lab/air-final/Fares.tsx'), /href="\/for\/business"/);
+});
