@@ -15888,7 +15888,7 @@ async function searchImapMessages(
       ...gmailThreadField(() => s.gmThreadId),
     }));
 
-    if (skippedFolders.length) notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
+    if (skippedFolders.length > 0) notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
     return {
       messages,
       total: incomplete ? null : total,

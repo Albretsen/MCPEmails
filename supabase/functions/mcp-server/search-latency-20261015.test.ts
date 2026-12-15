@@ -136,7 +136,7 @@ Deno.test("only email_search hands the IMAP search a deadline", () => {
   const search = functionSource("searchImapMessages");
   assertStringIncludes(search, "deadlineAtMs?: number,");
   assertStringIncludes(search, "deadlineAtMs !== undefined &&");
-  assertStringIncludes(search, "notes: [imapSearchStoppedEarlyNote(searchedFolders, skippedFolders)]");
+  assertStringIncludes(search, "notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders))");
   // The note appears only when something was skipped.
   assertStringIncludes(search, "skippedFolders.length > 0");
 
