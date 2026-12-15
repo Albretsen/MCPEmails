@@ -1,4 +1,16 @@
 const labels = {
+  mode: ['Access','Tilgang','Acceso','Accès','Zugriff'],
+  both: ['Read & write','Lese og skrive','Lectura y escritura','Lecture et écriture','Lesen und Schreiben'],
+  addBook: ['Add address book','Legg til adressebok','Añadir libreta','Ajouter un carnet','Adressbuch hinzufügen'],
+  list: ['View contacts','Vis kontakter','Ver contactos','Voir les contacts','Kontakte anzeigen'],
+  details: ['Contact details','Kontaktinformasjon','Datos del contacto','Fiche du contact','Kontaktdetails'],
+  editPerson: ['Edit contact','Rediger kontakt','Editar contacto','Modifier le contact','Kontakt bearbeiten'],
+  deleteMany: ['Delete contacts','Slett kontakter','Eliminar contactos','Supprimer les contacts','Kontakte löschen'],
+  deleteOne: ['Delete contact','Slett kontakt','Eliminar contacto','Supprimer le contact','Kontakt löschen'],
+  singleOnly: ['Edit this record in the provider app.','Rediger denne kontakten hos leverandøren.','Edita este contacto en la aplicación del proveedor.','Modifiez cette fiche chez le fournisseur.','Bearbeite diesen Kontakt beim Anbieter.'],
+  needKey: ['Editing requires a key with manage:contacts and workspace permission.','Redigering krever en nøkkel med manage:contacts og tilgang i arbeidsområdet.','Para editar necesitas una clave con manage:contacts y permiso en el espacio de trabajo.','La modification nécessite une clé avec manage:contacts et les droits dans cet espace.','Zur Bearbeitung brauchst du einen Schlüssel mit manage:contacts und Zugriff im Arbeitsbereich.'],
+  snapshot: ['Imported copy · No sync','Importert kopi · Ingen synkronisering','Copia importada · Sin sincronización','Copie importée · Sans synchronisation','Importierte Kopie · Keine Synchronisierung'],
+  options: ['Include in search','Inkluder i søk','Incluir en la búsqueda','Inclure dans la recherche','In Suche einbeziehen'],
   enable: ['Enable editing','Aktiver redigering','Activar edición','Activer la modification','Bearbeitung aktivieren'],
   disable: ['Switch to read only','Bytt til lesetilgang','Cambiar a solo lectura','Passer en lecture seule','Nur Lesen erlauben'],
   editing: ['Editing enabled. You can now update and delete saved contacts.','Redigering er aktivert. Du kan nå endre og slette lagrede kontakter.','Edición activada. Ya puedes modificar y eliminar contactos guardados.','Modification activée. Vous pouvez modifier et supprimer les contacts enregistrés.','Bearbeitung aktiviert. Du kannst gespeicherte Kontakte ändern und löschen.'],
@@ -33,7 +45,7 @@ const labels = {
   failed: ['Changes not confirmed. Check the contact and permissions in the provider app before retrying.','Endringer ikke bekreftet. Sjekk kontakt og tilgang hos leverandøren før du prøver igjen.','Cambios sin confirmar. Comprueba el contacto y los permisos en el proveedor antes de reintentar.','Modifications non confirmées. Vérifiez le contact et les droits chez le fournisseur avant de réessayer.','Änderungen unbestätigt. Prüfe Kontakt und Rechte beim Anbieter vor dem nächsten Versuch.'],
   done: ['Changes saved','Endringer lagret','Cambios guardados','Modifications enregistrées','Änderungen gespeichert'],
   more: ['Show more','Vis flere','Mostrar más','Afficher plus','Mehr anzeigen'],
-  disconnect: ['Disconnect this address book?','Koble fra denne adresseboken?','¿Desconectar esta libreta?','Déconnecter ce carnet ?','Dieses Adressbuch trennen?'],
+  confirmDisconnect: ['Disconnect this address book?','Koble fra denne adresseboken?','¿Desconectar esta libreta?','Déconnecter ce carnet ?','Dieses Adressbuch trennen?'],
 };
 export function directoryCopy(locale) {
   const i = Math.max(0,['en','nb','es','fr','de'].indexOf(locale));

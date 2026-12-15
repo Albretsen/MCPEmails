@@ -1,100 +1,119 @@
 'use client';
-import { useState } from 'react';
-import { useFormStatus } from 'react-dom';
-import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
-import { manageContacts } from './actions';
-import { providers } from './policy.mjs';
+import {useState} from 'react';
+import {useAppLocale} from '../../../components/i18n/AppLocaleProvider';
+import {Icon} from '../../../components/Primitives';
+import {manageContacts} from './actions';
+import {providers} from './policy.mjs';
 import CardDavFields from './CardDavFields';
-import { directoryCopy } from './directory-copy.mjs';
-import { copy } from './copy.mjs';
-import { connectionCopy } from '../calendars/connection-copy.mjs';
-import ChatPrompt from '../calendars/ChatPrompt';
-import AccessGuide from '../calendars/AccessGuide';
+import {directoryCopy} from './directory-copy.mjs';
+import {copy} from './copy.mjs';
+import {connectionCopy} from '../calendars/connection-copy.mjs';
+import {guideCopy} from '../calendars/access-guide.mjs';
+import Access,{BookName,Mark,Modes,Submit} from './Access';
 
-function Submit({children, id}) {
-  const { pending } = useFormStatus();
-  return <button type="submit" name={id ? 'disconnect' : undefined} value={id} disabled={pending}>{pending ? '…' : children}</button>;
+function Account({book,t,keyLabel,open,paused}) {
+  const [confirm,setConfirm]=useState(false);
+  return <section className="book-account ct-card">
+    <Access book={book} t={t} keyLabel={keyLabel}/>
+    {book.disabled && <p role="status">{paused}</p>}
+    {confirm ? <form action={manageContacts} className="ct-decision">
+      <strong>{t.confirmDisconnect}</strong>
+      <div className="book-actions">
+        <button type="button" onClick={()=>setConfirm(false)}>{t.cancel}</button>
+        <Submit className="ct-destructive" name="disconnect" value={book.id}>{t.disconnect}</Submit>
+      </div>
+    </form> : <div className="ct-between ct-account-foot">
+      {!book.disabled && <button type="button" className="ct-link" onClick={()=>open(book.id)}>{t.list}<Icon name="chevron" size={14}/></button>}
+      <button type="button" name="disconnect" className="ct-link" onClick={()=>setConfirm(true)}>{t.disconnect}</button>
+    </div>}
+  </section>;
 }
 
-export function AccessButton({book,locale}) {
-  if (!book?.canEnable && !book?.canDisable) return null;
-  const t = directoryCopy(locale);
-  return <form action={manageContacts} className="book-access">
-    <input type="hidden" name="book" value={book.id}/>
-    <input type="hidden" name="revision" value={book.revision}/>
-    <input type="hidden" name="access" value={book.canEnable ? 'edit' : 'read'}/>
-    <p>{book.canEnable ? t.enableHint : t.disableHint}</p>
-    <Submit>{book.canEnable ? t.enable : t.disable}</Submit>
+function Permissions({t,provider,canWrite}) {
+  const [mode,setMode]=useState('read');
+  return <>
+    {canWrite && <div className="ct-stack">
+      <div className="ct-between"><strong>{t.mode}</strong><Modes t={t} name="mode" value={mode} onChange={setMode}/></div>
+      {mode==='edit' && <><input type="hidden" name="write" value="on"/><p>{t.review}</p></>}
+    </div>}
+    {['google','graph'].includes(provider) && <fieldset className="ct-stack">
+      <legend>{t.options}</legend>
+      {(provider==='google'?['directory','other']:['directory','orgContacts','folders']).map(name=>
+        <label className="ct-check" key={name}><input type="checkbox" name={name}/>{t[name]}</label>)}
+    </fieldset>}
+  </>;
+}
+
+function Setup({t,keys,options,labels,locale}) {
+  const [selected,setProvider]=useState('');
+  const [keyId,setKey]=useState('');
+  const active=keys.find(k=>k.id===keyId) ?? keys[0];
+  const provider=options.includes(selected)?selected:options[0];
+  if (!options.length) return <p role="status">{labels.noSetup}</p>;
+  if (!active) return <p>{t.noKeys} <a href="/dashboard/keys">{labels.refreshKey} →</a></p>;
+  return <form action={manageContacts} className="ct-card ct-setup">
+    <fieldset>
+      <legend>{t.provider}</legend>
+      <div className="ct-providers">
+        {options.map(id=><label key={id}>
+          <input type="radio" name="provider" checked={provider===id} value={id} onChange={()=>setProvider(id)}/>
+          <Mark provider={id}/>{providers[id]}
+        </label>)}
+      </div>
+    </fieldset>
+    <p>{t[provider]}</p>
+    <div className="ct-pair">
+      <label>{t.label}<input name="label" required maxLength={80}/></label>
+      <label>{t.key}<select name="key" value={active.id} onChange={e=>setKey(e.target.value)}>{keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>
+    </div>
+    {provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
+      <Permissions key={provider+active.id} t={t} provider={provider} canWrite={active.contactWrite}/>}
+    {provider==='carddav' && <CardDavFields key={active.id} t={t} locale={locale}/>}
+    <div className="book-actions"><Submit>{t.connect} · {providers[provider]}</Submit></div>
   </form>;
 }
 
-export default function Panel({review, keys, connections, providers: enabled}) {
-  const locale = useAppLocale()?.locale;
-  const t = copy(locale);
-  const labels = connectionCopy(locale);
-  const options = Object.keys(providers).filter(id => enabled.includes(id));
-  const [selected, setProvider] = useState('');
-  const [keyId,setKey] = useState('');
-  const activeKey = keys.find(k => k.id === keyId) ?? keys[0];
-  const provider = options.includes(selected) ? selected : options[0];
-  const ready = connections.some(c => !c.disabled && keys.some(k => k.id === c.api_key_id));
-  return <div className="calendar-settings">
-    {review && <form action={manageContacts}>
-      <h2>{t[review.action]}</h2>
-      <strong><bdi>{review.label}</bdi> · {providers[review.provider]} · <bdi>{review.key}</bdi></strong>
-      <dl>{['before','after'].map(field => review[field] && <div key={field}>
-        <dt>{t[field]}</dt>
-        <dd><bdi>{review[field].name}</bdi><br/><bdi dir="ltr">{review[field].email}</bdi></dd>
-      </div>)}</dl>
-      {review.action === 'delete' && <strong>{t.warning}</strong>}
-      <p>{t.review}</p>
-      <input type="hidden" name="review" value={review.id}/>
-      <div className="calendar-actions">
-        <button type="submit" name="decision" value="reject">{t.reject}</button>
-        <button type="submit" name="decision" value="approve">{t.approve}</button>
-      </div>
-    </form>}
-    {!review && <>
-    {connections.map(c => <section key={c.id} className="book-account">
-      <div className="calendar-actions">
-        <strong><bdi>{c.label}</bdi></strong>
-        <span>{c.editable ? directoryCopy(locale).edit : directoryCopy(locale).read}</span>
-      </div>
-      <span>{providers[c.provider]} · {keys.find(k => k.id === c.api_key_id)?.label ?? t.inactive}</span>
-      {c.disabled && <span role="status">{labels.paused}</span>}
-      <AccessButton book={c} locale={locale}/>
-      <form action={manageContacts} onSubmit={e => { if (!window.confirm(directoryCopy(locale).disconnect + " " + c.label)) e.preventDefault(); }}>
-        <Submit id={c.id}>{t.disconnect}</Submit>
-      </form>
-    </section>)}
-    <p>{t.info}</p>
-    {ready && <ChatPrompt copy={labels} prompt={labels.contactsPrompt}/>}
-    <AccessGuide providers={enabled} locale={locale} contacts/>
-    {!options.length ? <p role="status">{labels.noSetup}</p> : !keys.length ?
-      <p>{t.noKeys} <a href="/dashboard/keys">{labels.refreshKey} →</a></p> : <form action={manageContacts}>
-      <h2>{t.connect}</h2>
-      <label>{t.key}<select name="key" value={activeKey?.id} onChange={e=>setKey(e.target.value)}>{keys.map(k => <option value={k.id} key={k.id}>{k.label}</option>)}</select></label>
-      <label>{t.label}<input name="label" required maxLength={80}/></label>
-      <label>{t.provider}<select name="provider" value={provider} onChange={e=>setProvider(e.target.value)}>
-        {options.map(value => <option key={value} value={value}>{providers[value]}</option>)}
-      </select></label>
-      <p>{t[provider]}</p>
-      {provider === 'vcf' ? <label>vCard (.vcf)<input key={activeKey?.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
-        <div className="calendar-credentials" key={provider + activeKey?.id}>
-          {['google','graph'].includes(provider) && <>
-            <label className="calendar-actions"><input type="checkbox" name="directory"/>{t.directory}</label>
-            {provider === 'graph' && <label className="calendar-actions"><input type="checkbox" name="orgContacts"/>{t.orgContacts}</label>}
-            {provider === 'google' ? <label className="calendar-actions"><input type="checkbox" name="other"/>{t.other}</label> :
-              <label className="calendar-actions"><input type="checkbox" name="folders"/>{t.folders}</label>}
-          </>}
-          {activeKey?.contactWrite && <>
-            <label className="calendar-actions"><input type="checkbox" name="write"/>{t.write}</label>
-            <p>{t.review}</p>
-          </>}
-        </div>}
-      {provider === 'carddav' && <CardDavFields key={activeKey?.id} t={t} locale={locale}/>}
-      <Submit>{t.connect} · {providers[provider]}</Submit>
-    </form>}
-    </>}
+function Guide({labels,locale,options,ready}) {
+  const t=guideCopy(locale);
+  const [feedback,setFeedback]=useState('');
+  async function copyPrompt(){
+    try {await navigator.clipboard.writeText(labels.contactsPrompt);setFeedback(labels.copied);}
+    catch {setFeedback(labels.copyFailed);}
+  }
+  return <div className="ct-guide">
+    {ready && <section><h2>{labels.test}</h2><p>{labels.refresh}</p><blockquote>{labels.contactsPrompt}</blockquote>
+      <div className="book-actions"><button onClick={copyPrompt}><Icon name="copy"/>{labels.copy}</button><span role="status">{feedback}</span></div>
+    </section>}
+    <section><h2>{t.providers}</h2><p>{options.map(id=>providers[id]).join(' · ')}</p><p>{t.contacts}</p><p>{t.search}</p></section>
+    <section><h2>{t.history}</h2><p>{t.storage}</p><p>{t.visibility}</p>
+      <div className="book-actions"><a href="/dashboard/security">{t.history} →</a><a href="/dashboard/usage">{t.usage} →</a></div>
+    </section>
   </div>;
+}
+
+export default function Panel({review,keys,connections,providers:enabled,view='books',open}) {
+  const locale=useAppLocale()?.locale;
+  const t={...copy(locale),...directoryCopy(locale)};
+  const labels=connectionCopy(locale);
+  const options=Object.keys(providers).filter(id=>enabled.includes(id));
+  const ready=connections.some(c=>!c.disabled && keys.some(k=>k.id===c.api_key_id));
+  if (review) return <form className="ct-card ct-review" action={manageContacts}>
+    <h2>{copy(locale)[review.action]}</h2>
+    <BookName book={review} subtitle={review.key}/>
+    <dl>{['before','after'].map(field=>review[field] && <div key={field}>
+      <dt>{t[field]}</dt><dd><bdi>{review[field].name}</bdi><br/><bdi dir="ltr">{review[field].email}</bdi></dd>
+    </div>)}</dl>
+    {review.action==='delete' && <strong>{t.warning}</strong>}
+    <p>{t.review}</p>
+    <input type="hidden" name="review" value={review.id}/>
+    <div className="book-actions">
+      <button type="submit" name="decision" value="reject">{t.reject}</button>
+      <Submit name="decision" value="approve">{t.approve}</Submit>
+    </div>
+  </form>;
+  if(view==='guide')return <Guide {...{labels,locale,options,ready}}/>;
+  if(view==='setup')return <Setup {...{t,keys,options,labels,locale}}/>;
+  return <div className="ct-books">{connections.map(c=>
+    <Account key={c.revision || c.id} t={t} book={c} keyLabel={keys.find(k=>k.id===c.api_key_id)?.label ?? t.inactive} open={open} paused={labels.paused}/>
+  )}</div>;
 }

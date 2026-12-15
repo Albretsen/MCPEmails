@@ -68,9 +68,11 @@ test('read-only rollout offers no writes, and contacts select only enabled provi
   assert.equal(root.querySelectorAll('[value="upgrade"], option[value="write"], [name="shared"]').length,0);
   assert.equal(root.querySelectorAll('.calendar-providers button').length,2);
   const contacts = {keys,connections:[{id:'b',label:'Friends',provider:'graph',api_key_id:'k'}],providers:['graph']};
-  await view.update(h(Contacts,contacts));
+  await view.update(h(Contacts,{...contacts,view:"setup"}));
   assert.equal(root.querySelector('[name="provider"]').value,'graph');
-  assert.equal(root.querySelectorAll('[name="provider"] option').length,1);
+  assert.equal(root.querySelectorAll('[name="provider"]').length,1);
+  await view.update(h(Contacts,{...contacts,view:'guide'}));
+  assert.equal(root.querySelectorAll('details').length,0);
   assert.equal(root.querySelector('blockquote').textContent,connectionCopy('en').contactsPrompt);
   await view.update(h(Contacts,{...contacts,providers:[],connections:[{...contacts.connections[0],disabled:true}]}));
   assert.equal(root.querySelectorAll('[name="provider"], blockquote').length,0);
@@ -91,7 +93,7 @@ test('privacy guide follows available providers, workspace write status and the 
   const view = await mount(h(Calendars,props));
   t.after(view.unmount);
   const root = view.container;
-  const guide = () => root.querySelector('#calendar-help') ?? root.querySelector('a[href="/dashboard/security"]').closest('details');
+  const guide = () => root.querySelector('#calendar-help') ?? root.querySelector('a[href="/dashboard/security"]').closest('details,.ct-guide');
   assert.match(guide().textContent,/provider the requested date range/);
   assert.match(guide().textContent,/account, calendar name and free or busy times/);
   assert.match(guide().textContent,/encrypts each proposal/);
@@ -105,7 +107,7 @@ test('privacy guide follows available providers, workspace write status and the 
   assert.equal(guide().querySelectorAll('a[href="/dashboard/usage"]').length,1);
   await view.update(h(Calendars,{...props,writes:false}));
   assert.doesNotMatch(guide().textContent,/Proposals per key|encrypts each proposal/);
-  await view.update(h(Contacts,{keys,providers:['carddav'],connections:[]}));
+  await view.update(h(Contacts,{view:'guide',keys,providers:['carddav'],connections:[]}));
   assert.match(guide().textContent,/6 connections.*50 matches/);
   assert.match(guide().textContent,/CardDAV/);
   assert.doesNotMatch(guide().textContent,/Google|Outlook|Proposals per key|encrypts each proposal|calendar name/);
@@ -174,7 +176,7 @@ test('calendar privacy and invitation risks are visible at the decision point', 
 });
 
 test('CardDAV asks for an explicit server and clears credentials on server or key changes', async t => {
-  const view = await mount(h(Contacts,{keys:[...keys,{id:'second',label:'Another key'}],providers:['carddav'],connections:[]}));
+  const view = await mount(h(Contacts,{view:"setup",keys:[...keys,{id:'second',label:'Another key'}],providers:['carddav'],connections:[]}));
   t.after(view.unmount);
   const field = name => view.container.querySelector('[name="' + name + '"]');
   const select = (name,value) => flush(() => {
@@ -197,7 +199,7 @@ test('CardDAV asks for an explicit server and clears credentials on server or ke
 });
 
 test('address book opt-ins reset with the key and snapshot imports cannot request writes', async t => {
-  const view = await mount(h(Contacts,{keys:[{...keys[0],contactWrite:true},{id:'second',label:'Another key'}],
+  const view = await mount(h(Contacts,{view:"setup",keys:[{...keys[0],contactWrite:true},{id:'second',label:'Another key'}],
     providers:['graph','google','vcf'],connections:[]}));
   t.after(view.unmount);
   const field = name => view.container.querySelector('[name="' + name + '"]');
@@ -205,14 +207,18 @@ test('address book opt-ins reset with the key and snapshot imports cannot reques
     field(name).value = value;
     field(name).dispatchEvent(new window.Event('change',{bubbles:true}));
   });
-  await change('provider','graph');
-  for (const name of ['write','directory','orgContacts','folders']) assert.equal(field(name).checked,false);
-  field('write').checked = field('directory').checked = true;
+  const choose=(name,value)=>flush(()=>view.container.querySelector('[name="'+name+'"][value="'+value+'"]').click());
+  await choose('provider','graph');
+  assert.equal(field('write'),null);
+  for (const name of ['directory','orgContacts','folders']) assert.equal(field(name).checked,false);
+  await choose('mode','edit');
+  assert.equal(field('write').value,'on');
+  field('directory').checked=true;
   await change('key','second');
   assert.equal(field('write'),null);
   assert.equal(field('directory').checked,false);
   await change('key','k');
-  await change('provider','vcf');
+  await choose('provider','vcf');
   assert.equal(field('write'),null);
   assert.equal(field('directory'),null);
   assert.equal(field('vcf').required,true);

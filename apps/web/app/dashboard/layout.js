@@ -1,3 +1,4 @@
+import './contacts/directory.css';
 import './calendars/management.css';
 import '../../styles/air/onboarding.css';
 import '../../styles/air/dashboard.css';

@@ -6,6 +6,12 @@ import { mayConnect } from './policy.mjs';
 import { customDav } from '../calendars/custom-dav';
 import { cardDavAccount, authenticate } from './carddav.mjs';
 
+import {bookData} from './book-data';
+
+export async function loadAddressBooks() {
+  return bookData();
+}
+
 export async function manageContacts(form) {
   const ctx = await context();
   const get = name => String(form.get(name) ?? '');

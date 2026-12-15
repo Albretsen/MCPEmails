@@ -3,6 +3,7 @@
 import { DashboardDesign } from '@/components/DashboardDesign';
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
 import { lazy, Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import ContactSkeleton from '../../app/dashboard/contacts/ContactSkeleton';
 import CalendarSkeleton from '../../app/dashboard/calendars/CalendarSkeleton';
 import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
@@ -165,6 +166,7 @@ export function DashboardApp(props) {
   );
 }
 
+const ContactsWorkspace = lazy(() => import('../../app/dashboard/contacts/Workspace'));
 const CalendarWorkspace = lazy(() => import('../../app/dashboard/calendars/Workspace'));
 const InvoicesPanel = lazy(() => import('./InvoicesPanel'));
 
@@ -1836,7 +1838,10 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
-        {route === "contacts" && contactsPanel}
+        {route === "contacts" && <Suspense fallback={<ContactSkeleton/>}>
+          {contactsPanel && ['review','status'].some(key => searchParams.has(key))
+            ? contactsPanel : <ContactsWorkspace key={activeWorkspaceId}/>}
+        </Suspense>}
         {route === "invoices" && <Suspense fallback={<InvoiceLoading
           air={airDashboard} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
           inboxCount={inboxes.length} plan={workspace?.plan} dashboardLocale={appLocale} />}>

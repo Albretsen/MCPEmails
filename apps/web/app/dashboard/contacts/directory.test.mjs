@@ -8,13 +8,14 @@ const win=installDom();
 globalThis.FormData=win.FormData;
 win.HTMLDialogElement.prototype.showModal ??= function(){this.open=true;};
 win.HTMLDialogElement.prototype.close ??= function(){this.open=false;};
-const calls=[];
+const calls=[],reads=[];
+let failAt=-1;
 mock.module(new URL('./actions.js',import.meta.url).href,{namedExports:{manageContacts:()=>{}}});
 mock.module(new URL('./directory-actions.js',import.meta.url).href,{namedExports:{
-  loadBook:async id=>({rows:Array.from({length:id==='a'?52:1},(_,i)=>({
+  loadBook:async id=>{reads.push(id);return {rows:Array.from({length:id==='a'?52:1},(_,i)=>({
     name:'Example '+i,email:id+i+'@example.invalid',editable:id==='a',
-  }))}),
-  changeContact:async (...args)=>{calls.push(args);return true;},
+  }))};},
+  changeContact:async (...args)=>{calls.push(args);return calls.length!==failAt;},
 }});
 const {default:Directory}=await import('./Directory.jsx');
 const props={connections:[{id:'a',label:'Personal',editable:true,provider:'google'},{id:'b',label:'Team',provider:'graph'}],keys:[],providers:[]};
@@ -50,7 +51,7 @@ test('selection covers all filtered rows, clears on filter change and protects r
   await flush(()=>get('dialog header button').click());
   await change('b');
   await flush(()=>get('.book-person').click());
-  assert.equal(get('dialog input').readOnly,true);
+  assert.equal(!!get('dialog .ct-read'),true);
   assert.equal(!!get('dialog [type=submit]'),false);
   await flush(()=>get('dialog header button').click());
   await change('a');
@@ -59,21 +60,62 @@ test('selection covers all filtered rows, clears on filter change and protects r
   assert.deepEqual(calls[0],['a','update',{name:'Example 0',email:'a0@example.invalid'},{name:'Updated',email:'a0@example.invalid'}]);
 });
 
-test('one book exposes access from the toolbar, contact details and account settings',async t=>{
+test('access shows both modes and only submits a confirmed change to the current book',async t=>{
   const book={...props.connections[1],canEnable:true,revision:'revision',api_key_id:'key'};
   const view=await mount(h(Directory,{...props,connections:[book]}));
   t.after(view.unmount);
   const get=s=>view.container.querySelector(s);
   await waitFor(()=>!!get('.book-person'));
-  for(const selector of ['.page-header .book-primary','.book-person','.page-header button:first-child']){
-    await flush(()=>get(selector).click());
-    const form=get('dialog form.book-access');
-    assert.equal(form.querySelector('button').textContent,'Enable editing');
-    assert.deepEqual(Object.fromEntries(new win.FormData(form)),{access:'edit',book:'b',revision:'revision'});
-    await flush(()=>get('dialog header button').click());
-  }
-  await view.update(h(Directory,{...props,connections:[{...book,canEnable:false,canDisable:true,editable:true,writes:true}]}));
-  await flush(()=>get('.page-header button:nth-child(2)').click());
-  assert.equal(get('dialog [name=access]').value,'read');
-  assert.equal(get('dialog .book-access button').textContent,'Switch to read only');
+  const form=get('.book-access');
+  assert.equal(form.querySelector(':checked').value,'read');
+  assert.equal(!!form.querySelector('button'),false);
+  await flush(()=>form.querySelector('[value=edit]').click());
+  assert.equal(form.querySelector('[type=submit]').textContent,'Enable editing');
+  assert.deepEqual(Object.fromEntries(new win.FormData(form)),{access:'edit',book:'b',revision:'revision'});
+  await flush(()=>form.querySelector('[type=button]').click());
+  assert.equal(form.querySelector(':checked').value,'read');
+  await flush(()=>get('.book-person').click());
+  assert.equal(!!get('dialog .book-access'),true);
+  await flush(()=>get('dialog header button').click());
+  await flush(()=>get('.page-header button').click());
+  assert.equal(!!get('.book-account .book-access'),true);
+  assert.equal(!!get('details,dialog'),false);
+  await view.update(h(Directory,{...props,connections:[{...book,revision:'v2',canEnable:false,canDisable:true,editable:true,writes:true}]}));
+  assert.equal(get('.book-access :checked').value,'edit');
+  await flush(()=>get('.book-access [value=read]').click());
+  assert.equal(get('.book-access [type=submit]').textContent,'Switch to read only');
+});
+
+test('single deletion keeps other DOM nodes, page size, scroll and unrelated selections without a book reload',async t=>{
+  const view=await mount(h(Directory,props));
+  t.after(view.unmount);
+  const get=s=>view.container.querySelector(s);
+  await waitFor(()=>!!get('.book-more'));
+  await flush(()=>get('.book-more').click());
+  const readsBefore=reads.length;
+  const remaining=get('[aria-label="a5@example.invalid · Personal"]');
+  await flush(()=>remaining.click());
+  get('main').scrollTop=440;
+  await flush(()=>get('[aria-label="Delete a0@example.invalid"]').click());
+  await flush(()=>get('dialog [type=submit]').click());
+  assert.equal(reads.length,readsBefore);
+  assert.equal(remaining.isConnected,true);
+  assert.equal(remaining.checked,true);
+  assert.equal(get('main').scrollTop,440);
+  assert.equal(view.container.querySelectorAll('.book-row').length,52);
+  assert.equal(!!get('[aria-label="Delete a0@example.invalid"]'),false);
+});
+
+test('a partial bulk failure removes only confirmed rows and preserves the rest',async t=>{
+  const view=await mount(h(Directory,{...props,connections:[props.connections[0]]}));
+  t.after(view.unmount);
+  const get=s=>view.container.querySelector(s);
+  await waitFor(()=>!!get('.book-row'));
+  await flush(()=>get('.book-toolbar input').click());
+  await flush(()=>get('.book-danger').click());
+  failAt=calls.length+2;
+  await flush(()=>get('dialog [type=submit]').click());
+  assert.equal(!!get('dialog [role=alert]'),true);
+  assert.equal(view.container.querySelectorAll('dialog li').length,51);
+  assert.match(get('.book-toolbar').textContent,/51 selected/);
 });

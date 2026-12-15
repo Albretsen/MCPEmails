@@ -38,6 +38,10 @@ function prepareInvoices() {
   void import('./InvoicesPanel').catch(() => {});
 }
 
+function prepareContacts() {
+  void import('../../app/dashboard/contacts/Workspace').catch(() => {});
+}
+
 function prepareCalendars() {
   void import('../../app/dashboard/calendars/Workspace').catch(() => {});
 }
@@ -170,9 +174,9 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
          href={sectionToPath(it.id)}
          className={"nav-item" + (route === it.id ? " active" : "")}
          aria-current={route === it.id ? "page" : undefined}
-         onFocus={it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
-         onPointerEnter={it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
-         onClick={it.external ? undefined : e => handleNavClick(e, it.id)}>
+         onFocus={it.id === 'contacts' ? prepareContacts : it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
+         onPointerEnter={it.id === 'contacts' ? prepareContacts : it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
+         onClick={e => handleNavClick(e, it.id)}>
         <NavIcon id={it.id} fallback={it.icon} />
         <span>{it.label}</span>
         {it.count != null ? <span className="count">{it.count}</span> : null}
@@ -315,7 +319,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
           {items.map(navItem)}
           {staging && <>
             <div className="section-label">{tools.tools}</div>
-            {[invoice, { id: 'contacts', label: tools.contacts, external: true },
+            {[invoice, { id: 'contacts', label: tools.contacts },
               { id: 'calendars', label: tools.calendar }].map(navItem)}
           </>}
           <div className="section-label">{tr('sidebar.sectionAccount')}</div>
