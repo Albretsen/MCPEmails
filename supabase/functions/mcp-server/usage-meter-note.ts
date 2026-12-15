@@ -28,11 +28,9 @@
 
 import {
   FREE_CAP_UPGRADE_PRICE,
+  FREE_CAP_UPGRADE_ANNUAL_PRICE,
   type PlanLimitWording,
 } from "./usage-limit-message.ts";
-
-/** Personal yearly, as printed on /pricing (plans.ts yearlyPriceCents 8640). */
-export const FREE_CAP_UPGRADE_ANNUAL_PRICE = "$86.40 per year";
 
 /** The `from=` tag on the usage line's link, so the funnel can tell this door apart. */
 export const USAGE_METER_PRICING_PATH = "/pricing?from=usage_meter";
@@ -169,10 +167,11 @@ export function frameCapRefusal(
   summary: MonthSummary | null | undefined,
   wording: PlanLimitWording,
   appOrigin: string,
+  annualInOffer = false,
 ): string {
   if (!summary) return text;
   const lead = buildMonthSummarySentence(summary);
-  return `${lead ? `${lead} ` : ""}${text}${annualOptionSentence(wording, appOrigin)}`;
+  return `${lead ? `${lead} ` : ""}${text}${annualInOffer ? "" : annualOptionSentence(wording, appOrigin)}`;
 }
 
 /**

@@ -819,6 +819,8 @@ import type { ActionAllowanceRow } from "./action-allowance.ts";
 import {
   type CheckoutLinkIo,
   checkoutLinkMode,
+  experimentSubjectId,
+  resolveExperimentVariant,
   type ExperimentRow,
   type MintedCheckoutLink,
   mintCheckoutLink,
@@ -4964,6 +4966,7 @@ function usageLimitResult(
   // Flow B (onb_convert = on): this month's reads, drafts and sends. Null
   // leaves the text exactly as it was (usage-meter-note.ts frameCapRefusal).
   monthSummary: MonthSummary | null = null,
+  showAnnualSavings = false,
 ): JsonRpcSuccessResponse {
   const { plan, usedActions, cap, periodEnd } = refusal;
   // The link rides only with the wording that prints it, and only for Free.
@@ -4976,6 +4979,7 @@ function usageLimitResult(
     APP_URL,
     wording,
     link ? { url: link.url, minutes: link.minutes } : null,
+    showAnnualSavings,
   );
   return {
     jsonrpc: "2.0",
@@ -4983,7 +4987,7 @@ function usageLimitResult(
     result: {
       content: [{
         type: "text",
-        text: plan === "free" ? frameCapRefusal(baseText, monthSummary, wording, APP_URL) : baseText,
+        text: plan === "free" ? frameCapRefusal(baseText, monthSummary, wording, APP_URL, showAnnualSavings) : baseText,
       }],
       isError: true,
       _meta: {
@@ -5050,6 +5054,21 @@ async function planLimitWording(
   return (await isOpenAiClientKey(apiKey, modern)) ? "directory" : "standard";
 }
 
+// Compare the existing trailing yearly price with a side-by-side saving.
+// Use the same workspace subject and sticky assignment as chat checkout.
+async function annualSavingsOffer(workspaceId: string): Promise<boolean> {
+  const subject = experimentSubjectId(workspaceId);
+  if (!subject) return false;
+  try {
+    const experiment = await checkoutLinkIo.experiment("free_cap_annual_savings");
+    return await resolveExperimentVariant(experiment, subject, checkoutLinkIo.assign) === "savings";
+  } catch {
+    // An unavailable experiment must never prevent a refusal or change checkout.
+    console.warn("[mcp-server] free_cap_annual_savings unavailable");
+    return false;
+  }
+}
+
 async function actionLimitResponse(
   apiKey: ApiKeyRow,
   toolName: string,
@@ -5088,8 +5107,10 @@ async function actionLimitResponse(
       const monthSummary = reservation.plan === "free"
         ? await loadCapSummary(supabase, workspaceId, reservation.periodStart)
         : null;
+      const showAnnualSavings = monthSummary !== null && wording !== "directory" &&
+        await annualSavingsOffer(workspaceId);
       return {
-        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary),
+        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary, showAnnualSavings),
         reservationId: null,
       };
     }
