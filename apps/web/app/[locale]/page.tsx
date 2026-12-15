@@ -2,7 +2,8 @@ import { airJourney } from '@/lib/experiments/air-journey';
 import { isStaging } from '@/lib/env/app-env';
 import { homePilot } from '@/lib/experiments/home-pilot';
 import HomeExposure from '../../components/marketing/HomeExposure';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { cache } from 'react';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { fetchStripePrices } from '@/lib/stripe/getPrices';
 import { eurDisplayEnabled } from '@/lib/stripe/eur-launch';
@@ -51,6 +52,29 @@ export async function generateMetadata({
   };
 }
 
+const homeVariant = cache(async (locale: string) => {
+  const pilot = !isStaging() && locale === 'en' && process.env.AIR_HOME_PILOT === 'enabled'
+    ? await homePilot() : null;
+  const air = pilot?.arm === 'air' || (locale === 'en' && await airJourney());
+  return { pilot, air };
+});
+
+export async function generateViewport({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Viewport> {
+  const { air } = await homeVariant((await params).locale);
+  if (!air) return {};
+  return {
+    viewportFit: 'cover',
+    themeColor: [
+      { media: '(max-width: 780px) and (prefers-color-scheme: dark)', color: '#405064' },
+      { media: '(max-width: 780px)', color: '#c5e9ff' },
+    ],
+  };
+}
+
 export default async function HomePage({
   params,
 }: {
@@ -60,10 +84,9 @@ export default async function HomePage({
   requireLocale(locale);
   setRequestLocale(locale);
   // Keep the production route, alternates and indexability for both arms.
-  const pilot = !isStaging() && locale === 'en' && process.env.AIR_HOME_PILOT === 'enabled'
-    ? await homePilot() : null;
+  const { pilot, air } = await homeVariant(locale);
   const exposure = pilot?.subject && <HomeExposure arm={pilot.arm}/>;
-  if (pilot?.arm === 'air' || (locale === 'en' && await airJourney())) {
+  if (air) {
     const { default: AirHome } = await import('../lab/air-final/AirHome');
     return <>{exposure}<AirHome/></>;
   }
