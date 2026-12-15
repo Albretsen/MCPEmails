@@ -12,7 +12,11 @@ Use the parent Compose wrapper to run the following command inside the mail serv
 deno run --cached-only --allow-net=127.0.0.1:8000 --allow-read=/run/mcp.key verify.ts
 ```
 
-The check creates a draft, delivers two synthetic messages, reads the welcome attachment, and verifies denied routes, recipients and exports. It leaves synthetic data for inspection. Use a fresh stack for independent runs. This does not exercise real providers, public ingress, hosted OAuth, backup or regional attestation.
+The check reads the welcome attachment and verifies that a synthetic draft retains its attachment metadata after a body edit. It compares inline attachment bytes after immediate and scheduled deliveries, cancels a second queued message, and checks the inbox again after another worker interval for cancellation and replay. It also tests denied routes, recipients and exports.
+
+Draft creation, immediate delivery and scheduled creation accept one optional inline file named `fixture.txt` of type `text/plain`, up to 3 KiB of decoded data in canonical base64. Draft edits accept only the existing draft ID and body in the same inbox. Stored uploads and message references remain disabled.
+
+The check leaves synthetic data for inspection. Use a fresh stack for independent runs. This does not exercise real providers, public ingress, hosted OAuth, backup or regional attestation.
 
 To exercise the same workflow through the local TLS front, set `state` to the absolute path used by the parent stack and run from this directory. The TLS mode also rejects access to Storage and the public Edge dispatch route. It only connects to localhost on port 18443.
 

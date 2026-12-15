@@ -138,3 +138,40 @@ refuses an existing target and a digest mismatch. Leave the source stopped.
 Rollback by stopping the restored project and restarting the original with
 its own checkout and unchanged state. Rotate by recreating fresh synthetic
 state if credentials are compromised. Never run two copies of one queue.
+
+## Milestone 1 verification
+
+Use disposable synthetic state. Keep the existing German operator installation
+and its backup source separate from any fresh migration rehearsal. Run
+`./stack check "$state"` and the [dashboard test](web/README.md) first.
+On an idle test project, run `./stack check-restart "$state"`. This stops
+only the mail worker twice. It leaves GreenMail running, proves a due row
+remains pending during downtime, then verifies the sent timestamp and a
+single matching received attachment after another worker start. Do not
+interrupt a shared queue. This covers downtime before dispatch, not a crash
+between SMTP acceptance and database acknowledgement.
+
+From the repository root, run the two offline provider suites.
+
+```sh
+node --permission --allow-fs-read=. self-host/eu-stack/oauth/routes.test.mjs
+deno test --no-config --allow-env self-host/eu-stack/provider/read.test.ts
+```
+
+For a German run verify inventory using the approved operator IPv4 and
+`node verify-host.mjs "$OPERATOR_IPV4" --mtls`. Use the
+[operator checks](ingress/README.md) for dashboard and TLS verification.
+Use a reviewed matching release for the [provider checks](proofs/README.md).
+Record only the revision, region, time and pass or fail for each step.
+
+| Remaining live evidence | Completion criterion |
+| --- | --- |
+| German application | Matching revision passes the browser, TLS, mail, cancellation and worker restart checks in Germany. |
+| External test mailbox | Real provider search, read, attachment and SMTP authentication pass. Verify immediate and scheduled delivery to dedicated test recipients separately with approval. |
+| Gmail and Microsoft | Follow the [OAuth prerequisites](oauth/README.md) and confirm actual consent, callback, read, refresh, revocation and reconnection for each. |
+| Background processing | Verify delivery, cancellation, duplicate prevention and provider renewal on the deployed worker. Record disabled jobs and unsupported operations. |
+
+The offline suites use simulated providers. The isolated worker sends to
+GreenMail only. A successful one-shot provider read does not connect a
+provider to the dashboard or the queue. Keep Milestone 1 open until the
+live evidence is recorded.

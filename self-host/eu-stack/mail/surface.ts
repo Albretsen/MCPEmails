@@ -9,11 +9,52 @@ const operations = new Map<string, Record<string, string>>([
   }],
   ["draft_list", { plain: "limit" }],
   ["draft_read", { plain: "draft_id" }],
-  ["draft", { create: "to subject body" }],
-  ["email_compose", { send: "to subject body" }],
-  ["schedule", { create: "to subject body send_at", cancel: "id" }],
+  ["draft", { create: "to subject body attachments", update: "draft_id body" }],
+  ["email_compose", { send: "to subject body attachments" }],
+  ["schedule", { create: "to subject body send_at attachments", cancel: "id" }],
   ["schedule_list", { plain: "" }],
 ]);
+
+// Never delegate upload IDs, cross-message references or unbounded files.
+// The fixture only exercises one inline text file (up to 3 KiB).
+const attachmentSchema = {
+  type: "array",
+  minItems: 1,
+  maxItems: 1,
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["filename", "mime_type", "data"],
+    properties: {
+      filename: { const: "fixture.txt" },
+      mime_type: { const: "text/plain" },
+      data: {
+        type: "string",
+        contentEncoding: "base64",
+        minLength: 4,
+        maxLength: 4096,
+      },
+    },
+  },
+};
+function inlineFile(files: unknown) {
+  if (!Array.isArray(files) || files.length !== 1) return false;
+  const file = files[0];
+  const spec = attachmentSchema.items.properties;
+  if (
+    !file || typeof file !== "object" || Array.isArray(file) ||
+    Object.keys(file).length !== 3 ||
+    file.filename !== spec.filename.const ||
+    file.mime_type !== spec.mime_type.const ||
+    typeof file.data !== "string" || file.data.length < spec.data.minLength ||
+    file.data.length > spec.data.maxLength
+  ) return false;
+  try {
+    return btoa(atob(file.data)) === file.data;
+  } catch {
+    return false;
+  }
+}
 
 export function allowed(
   name: string,
@@ -42,7 +83,9 @@ export function allowed(
   ) return false;
   return fields.every((k) =>
     !(k in args) || k === "to" ||
-    (["attachment_index", "limit", "offset"].includes(k)
+    (k === "attachments"
+      ? inlineFile(args[k])
+      : ["attachment_index", "limit", "offset"].includes(k)
       ? Number.isSafeInteger(args[k])
       : typeof args[k] === "string")
   );
@@ -65,6 +108,7 @@ export function describeTools(
       properties.action = { type: "string", enum: Object.keys(routes) };
       required.push("action");
     }
+    if (keys.has("attachments")) properties.attachments = attachmentSchema;
     if (keys.has("to")) {
       properties.to = {
         type: "array",

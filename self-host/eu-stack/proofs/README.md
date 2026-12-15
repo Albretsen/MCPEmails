@@ -8,8 +8,13 @@ From this directory, use `./check.sh prepare` once to fetch the digest-pinned CP
 | --- | --- |
 | `./check.sh inference` | Two synthetic references are extracted through the shared streaming Responses adapter against a private [llama.cpp server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server). |
 | `./check.sh migadu` | The shared IMAP client searches only for the seeded invoice in read-only mode. A single match must pass the exact sender, subject and body marker checks. |
+| `./check.sh provider` | The shared webmail executors decrypt a temporary staging-b credential, search the synthetic mailbox, read the exact Meridian Legal renewal message and verify the SHA-256 digest of its scope note attachment. |
 | `./check.sh smtp` | The TLS probe authenticates and quits. It never issues an envelope or a delivery command. |
 | `./check.sh invoice` | After the IMAP check exits successfully, only the exact expected synthetic invoice reference may enter inference. The model must reproduce it exactly. |
+
+For `provider`, use a clean checkout and a running private mail service. Deploy a fresh archive of the same commit under `~/eu-release` with its full commit hash in `REVISION`. The wrapper checks the revision and source checksums before passing a password. It starts a separate container with the mail image's cached dependencies and the reviewed release's unmodified IMAP transport. The connection uses TLS on port 993. The process only dispatches search, read and attachment operations. It supplies a single encrypted row through the webmail inbox cache, with a fresh key per run. This exercises provider reads independently of dashboard login, database persistence and queue execution. The private application's network remains isolated. Run `./check.sh smtp` separately for authentication only.
+
+To exercise the same read logic offline from this directory, run `deno test --no-config --allow-env ../provider/read.test.ts`. The scripted IMAP server checks EXAMINE and BODY.PEEK, duplicate matches and altered bytes. No mailbox access or Docker is required.
 
 The operator wrapper pipes only the test mailbox password over pinned SSH into a short-lived process. The Deno network allowlist restricts provider access to specific IMAPS or SMTPS addresses and the host's DNS resolvers. Recheck address allocations and provider documentation before changing those pins. [Migadu describes French data centers](https://www.migadu.com/procon/) and [Swiss company operations](https://www.migadu.com/privacy/). This external mailbox provider remains outside the isolated deployment.
 

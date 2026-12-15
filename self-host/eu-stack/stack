@@ -136,6 +136,33 @@ case "$action" in
     deno run --no-config --cached-only --allow-net=localhost:18443 --allow-read="$state/shared/mcp.key" \
       --cert="$state/ca.crt" mail/verify.ts --loopback "$state"
     ;;
+  check-restart)
+    check_db
+    [[ $(dc ps --status running --services mail) = mail ]]
+    nonce=$(openssl rand -hex 12)
+    probe() {
+      deno run --no-config --cached-only --allow-net=localhost:18443 --allow-read="$state/shared/mcp.key" \
+        --cert="$state/ca.crt" restart.ts "$state" "$1" "$nonce"
+    }
+    id=$(probe enqueue)
+    [[ $id =~ ^[a-f0-9-]{36}$ ]]
+    resume() { dc up -d --no-build --no-deps --wait --wait-timeout 90 mail; }
+    trap resume EXIT
+    dc stop -t 3 mail
+    sleep 16
+    [[ $(db -c "select status from public.scheduled_sends where id='$id' and send_at <= now()") = pending ]]
+    resume
+    for _ in {1..20}; do
+      [[ $(db -c "select status from public.scheduled_sends where id='$id'") = sent ]] && break
+      sleep 1
+    done
+    [[ $(db -c "select status from public.scheduled_sends where id='$id' and sent_at >= send_at") = sent ]]
+    dc stop -t 3 mail
+    resume
+    trap - EXIT
+    sleep 6
+    probe verify
+    ;;
   backup)
     out=${3:?absolute new backup folder}
     recipient=${4:?age recipient}
@@ -175,5 +202,5 @@ case "$action" in
     mv "$state/restoring" "$state/ready"
     echo 'Restored a fresh project. Build and start only one copy.'
     ;;
-  *) echo 'Use init, build, prepare, up, check, status, down, backup, restore'; exit 2 ;;
+  *) echo 'Use init, build, prepare, up, check, check-restart, status, down, backup, restore'; exit 2 ;;
 esac

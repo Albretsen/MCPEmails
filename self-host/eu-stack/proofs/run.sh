@@ -44,21 +44,37 @@ case "${1:-}" in
     [[ $(docker inspect -f '{{.HostConfig.NetworkMode}}' "$id") == none ]]
     printf %s "$ref" | run "container:$id" 127.0.0.1:8080 inference
     ;;
-  migadu|smtp)
+  migadu|smtp|provider)
     # Refuse unreviewed DNS changes. Only reviewed provider IPs and DNS are
     # allowed by Deno. The shared host guard pins one IP and validates its peer.
     server=imap.migadu.com
     if [[ $1 == smtp ]]; then server=smtp.migadu.com; fi
     targets=""
     for addr in $(getent ahostsv4 "$server" | awk '{print $1}' | sort -u); do
-      case "$1:$addr" in
-        smtp:141.94.97.118|smtp:51.210.223.36|smtp:57.128.22.240) targets="${targets:+$targets,}$addr:465" ;;
-        migadu:51.210.3.20|migadu:51.210.3.23|migadu:54.38.178.38) targets="${targets:+$targets,}$addr:993" ;;
+      case "$server:$addr" in
+        smtp.migadu.com:141.94.97.118|smtp.migadu.com:51.210.223.36|smtp.migadu.com:57.128.22.240) targets="${targets:+$targets,}$addr:465" ;;
+        imap.migadu.com:51.210.3.20|imap.migadu.com:51.210.3.23|imap.migadu.com:54.38.178.38) targets="${targets:+$targets,}$addr:993" ;;
         *) echo "Recheck provider IPs before running" >&2; exit 1 ;;
       esac
     done
     [[ -n $targets ]]
-    run bridge "$targets,185.12.64.1:53,185.12.64.2:53" "$@"
+    targets="$targets,185.12.64.1:53,185.12.64.2:53"
+    if [[ $1 == provider ]]; then
+      # Reuse only the pinned container image's cached dependencies. Neither
+      # its fixture-only import map nor the running app's state is mounted.
+      project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$HOME/eu-state/compose.env")
+      [[ $project =~ ^eustack[0-9a-f]{12}$ ]]
+      mail=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=mail)
+      [[ $mail =~ ^[a-f0-9]{12}$ ]]
+      image=$(docker inspect -f '{{.Image}}' "$mail")
+      [[ $image =~ ^sha256:[0-9a-f]{64}$ ]]
+      timeout 180 docker run "${limits[@]}" -i --memory=768m --network bridge \
+        -v "$src:/code/supabase/functions:ro" -v "$here/../provider/read.ts:/code/self-host/eu-stack/provider/read.ts:ro" \
+        --pull never -e DENO_NO_UPDATE_CHECK=1 --entrypoint deno "$image" run --cached-only --no-config --allow-env \
+        --allow-net="$targets" /code/self-host/eu-stack/provider/read.ts
+    else
+      run bridge "$targets" "$@"
+    fi
     ;;
-  *) echo "Expected prepare, inference, invoice, smtp or migadu" >&2; exit 2 ;;
+  *) echo "Expected prepare, inference, invoice, smtp, provider or migadu" >&2; exit 2 ;;
 esac
