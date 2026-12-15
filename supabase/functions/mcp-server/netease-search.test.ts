@@ -81,11 +81,29 @@ Deno.test("NetEase checks body beyond preview after header filtering and disclos
     true,
   );
 });
+Deno.test("Personal 163 mail recovers empty structured searches", async () => {
+  const f = fixture(2);
+  const result = await recoverEmptySearch(f.client, "IMAP.163.COM", {
+    from: "sales@example.org",
+    subject: "résumé",
+    body: "hidden phrase",
+  }, Infinity);
+  assertEquals(result?.matches, [1]);
+  assertEquals(f.bodies, [1]);
+  assertEquals(f.searches, ["ALL"]);
+});
+
 Deno.test("No recovery for raw, other hosts, date-only queries or callers without a read deadline", async () => {
   const f = fixture();
   for (
     const [h, q, d] of [
       [host, { raw: "ALL", from: "a" }, Infinity],
+      ["imap.163.com", { raw: "ALL", from: "a" }, Infinity],
+      ["imap.163.com", { from: "a" }, undefined],
+      ["imap.163.com", { unread: true }, Infinity],
+      ["imap.126.com", { from: "a" }, Infinity],
+      ["other.imap.163.com", { from: "a" }, Infinity],
+      ["imap.163.com.example.org", { from: "a" }, Infinity],
       ["other." + host, { from: "a" }, Infinity],
       [host, { since: "2026-01-01" }, Infinity],
       [host, { from: "a" }, undefined],

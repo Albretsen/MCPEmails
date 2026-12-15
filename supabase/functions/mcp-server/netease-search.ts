@@ -8,6 +8,7 @@ type Reader = Pick<
   ImapClient,
   "uidSearch" | "fetchHeaderFields" | "fetchMessageRaw"
 >;
+const recoveryHosts = new Set(["imap.qiye.163.com", "imap.163.com"]);
 const fields = ["from", "to", "cc", "subject"] as const;
 const contains = (value: string, term: string) =>
   value.normalize().toLowerCase().includes(term.normalize().toLowerCase());
@@ -21,7 +22,7 @@ export async function recoverEmptySearch(
   deadline?: number,
 ) {
   if (
-    deadline === undefined || host?.toLowerCase() !== "imap.qiye.163.com" ||
+    deadline === undefined || !host || !recoveryHosts.has(host.toLowerCase()) ||
     search.raw || !(search.body || search.text || fields.some((k) => search[k]))
   ) return null;
 
