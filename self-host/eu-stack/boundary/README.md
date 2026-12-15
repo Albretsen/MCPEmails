@@ -1,17 +1,28 @@
 # Milestone 2 · EU data boundary
 
 **Decision on 15 December 2026: keep customer traffic out of the rehearsal.**
-The private German stack and hosted staging are separate deployments.
+The private German stack, public German staging and former hosted staging are separate deployments.
 An EU execution region covers one part of a request. A production migration
 needs evidence for each system that receives data, including operators,
 mail providers and the caller. No production promotion is part of this work.
 
 ## Staging changes after the inventory
 
-The German dashboard uses the direct operator ingress. The public web and
-client aliases still use global ingress. Use the direct host for regional
-ingress verification. Real provider services and the operator browser remain
-separate from the German application server.
+Both public staging names now resolve directly to a dedicated Falkenstein
+server using DNS-only A records. See [front end](../direct/front),
+[backend](../direct/backend) and [DNS and renewal](../direct/dns).
+The former hosted deployment remains separate for rollback. Historical
+inventory and hosted region tests below refer to that environment.
+
+Verified trusted TLS, Google sign-in to the dashboard and client, an empty
+owner workspace, a synthetic authenticated API session, workspace isolation,
+CORS, refused administrative and private function routes, and simulated
+certificate renewal. The staging owner has a test plan and web client access.
+No hosted mailboxes were copied. The server requires manual unlock after a
+reboot. Object storage, scheduled jobs and billing remain unavailable on the
+new deployment. Provider egress and the operator browser remain outside the
+server boundary. Revisit vendor retention, recovery and legacy access before
+making any production decision.
 
 * The [scoped credential key](seal.md) now protects all three application
   inputs and rollback copies on LUKS. The unrelated global key stayed in

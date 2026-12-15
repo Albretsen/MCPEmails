@@ -1,10 +1,10 @@
 """Run as deploy on the German staging host. No credentials leave the host."""
 import http.client
+import ipaddress
 import json
 import socket
 import subprocess
 import sys
-import ipaddress
 from pathlib import Path
 
 state = Path.home() / "eu-direct/state"
@@ -36,6 +36,10 @@ def check(path, expected, method="GET", body=None, cors=False):
 
 if check("/.well-known/eu-staging", 200) != b"eu-staging:staging.mcpemails.com":
     raise RuntimeError("wrong deployment")
+# Reproduce the large browser cookie header seen following OAuth.
+headers["Cookie"] = "probe=" + "a" * 12000
+check("/auth/v1/settings", 200)
+del headers["Cookie"]
 check("/auth/v1/admin/users", 403)
 check("/auth/v1/signup", 403, "POST")
 check("/functions/v1/attachment-extract", 403, "POST")
