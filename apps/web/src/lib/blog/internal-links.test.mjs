@@ -107,3 +107,16 @@ test('shared inbox guides connect team and agency readers to setup and pricing',
     assert.ok(links.includes('/signup'), locale);
   }
 });
+
+test('Business guides link to Microsoft 365 setup and approvals in the reader’s language', () => {
+  const multi = 'multiple-microsoft-365-accounts-in-claude';
+  const review = 'approve-ai-agent-email-sends';
+  for (const locale of ['en', 'nb', 'es', 'fr']) {
+    const prefix = locale === 'en' ? '' : '/' + locale;
+    assert.ok(postLocales(multi).includes(locale));
+    assert.ok(postLocales(review).includes(locale));
+    assert.ok(internalHrefs('connect-claude-to-email', locale).includes(prefix + '/blog/' + multi));
+    assert.ok(internalHrefs(multi, locale).includes(prefix + '/blog/' + review));
+    assert.ok(internalHrefs('ai-email-for-agencies-and-client-work', locale).includes(prefix + '/blog/' + review));
+  }
+});

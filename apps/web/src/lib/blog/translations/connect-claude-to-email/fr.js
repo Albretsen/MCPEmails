@@ -10,6 +10,14 @@ Vous n'avez aucun code à écrire, aucun SDK à installer et aucune clé API à 
 
 **Accéder à votre fournisseur :** [Gmail](#gmail-et-google-workspace) · [iCloud](#icloud-mail) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlook-et-microsoft-365) · [Yahoo, Zoho, Yandex ou IMAP personnalisé](#yahoo-zoho-yandex-et-imap-personnalisé)
 
+## Connecter la messagerie de son entreprise à Claude
+
+Vérifiez que votre entreprise autorise Claude à consulter cette boîte. Identifiez votre [hébergeur de messagerie](/connect/custom-domain) même si vous lisez votre courrier dans Outlook. Vous pourriez avoir besoin des paramètres IMAP du fournisseur. [Microsoft 365](/connect/office365) utilise la connexion Microsoft.
+
+Connectez la boîte à l’étape 1 et limitez l’accès au bon espace et à la bonne adresse à l’étape 2. Demandez à Claude de lister les adresses sans ouvrir les messages. Vérifiez les droits si une adresse inattendue apparaît.
+
+Consultez les guides sur les [comptes Microsoft 365 dans Claude](/blog/multiple-microsoft-365-accounts-in-claude) et les [boîtes partagées en équipe](/for/teams).
+
 ## Ce dont vous avez besoin
 
 - De **Claude** sur le web (claude.ai) ou dans Claude Desktop. Tous les forfaits Claude peuvent ajouter des connecteurs personnalisés : Free en autorise un, Pro et Max n'ont pas de limite.

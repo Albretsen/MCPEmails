@@ -10,6 +10,16 @@ Aquí intervienen dos superficies de OpenAI que se autentican de forma distinta.
 
 **Ir a:** [Configuración de ChatGPT](#paso-2-agrega-el-conector-en-chatgpt) · [OpenAI Codex](#openai-codex-en-la-terminal) · [Problemas comunes](#problemas-comunes)
 
+## Cómo conectar el correo del trabajo a ChatGPT
+
+Comprueba qué aplicaciones permite tu empresa. Si ChatGPT ya tiene una aplicación de correo autorizada, pruébala con un mensaje de prueba. Para una dirección alojada fuera de Google o Microsoft, [identifica al proveedor](/connect/custom-domain), conecta el buzón receptor en el paso 1 y sigue la configuración del paso 2.
+
+Limita el acceso a una cuenta de trabajo. Envíate un mensaje desde el correo web y sustituye la dirección de ejemplo por la tuya.
+
+> Busca «Prueba de pedido 218» solo en pedidos@example.com. Muestra remitente, fecha y asunto. No cambies nada.
+
+Si pedidos@ reenvía el correo a tu cuenta personal, conectar esa cuenta podría exponer otros mensajes. Pide a TI un buzón independiente antes de [compartir las consultas](/for/customer-support).
+
 ## Lo que necesitas
 
 - **Un plan de pago de ChatGPT, en la web.** La [página de ayuda de OpenAI sobre servidores MCP personalizados](https://help.openai.com/en/articles/12584461) los ofrece para los espacios de trabajo Business y Enterprise/Edu en chatgpt.com, con herramientas de lectura y obtención solo en Pro; no menciona Go ni Plus. No se puede añadir uno desde la app móvil. En Business y Enterprise, un administrador o propietario lo añade y lo publica para el espacio de trabajo.

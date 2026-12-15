@@ -55,6 +55,8 @@ El plan Free de Claude permite un conector personalizado, y Pro y Max no tienen 
 
 Todos los buzones que conectaste quedan disponibles. La [guía de Claude](/blog/connect-claude-to-email) tiene los detalles.
 
+¿Tienes dos cuentas de trabajo? [Conecta varias cuentas de Microsoft 365 a Claude](/blog/multiple-microsoft-365-accounts-in-claude) y prueba cada dirección por separado.
+
 ## Añádelo a ChatGPT
 
 **La vía más rápida: el directorio de plugins.** Desde el 16 de noviembre de 2026, MCPEmails está en el directorio de plugins de ChatGPT como **Any Mailbox**. En ChatGPT, abre **Plugins**, busca Any Mailbox, haz clic en **Install plugin** y luego en **Connect**, e inicia sesión en MCPEmails. Poder instalar un plugin depende de tu plan de ChatGPT, tu espacio de trabajo, tu rol y tu región. Si no puedes instalarlo, añade un servidor MCP personalizado con los pasos de abajo.

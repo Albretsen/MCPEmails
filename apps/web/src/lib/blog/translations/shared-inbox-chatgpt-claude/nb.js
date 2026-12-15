@@ -23,6 +23,8 @@ Spør e-postansvarlig hvor meldinger til support@ havner.
 4. Åpne support@ under firmapostkasser på medlemssiden. Begrens delingen til utvalgte personer og lagre før du inviterer kolleger. Gi morgenvakten **Kan lese** for søk og utkast og vaktsjefen **Kan sende**. Lagre og la hver person koble til sin egen konto.
 5. Slå på [godkjenning før sending](/blog/approve-ai-agent-email-sends) for support@ hvis eieren eller en administrator skal kontrollere svarene.
 
+I [kundeservice](/for/customer-support) bør det være klart hvem som følger opp en refusjon ved vaktskifte. En [nettbutikk](/for/ecommerce) kan søke på ordrenummeret for å sjekke om noen allerede har lovet kunden pengene tilbake.
+
 ## Prøv et vaktskifte
 
 Legg en testmelding med emnet «Refusjon 482» i support@ og en annen melding i en privat postkasse. Start en ny samtale med morgenvaktens konto.

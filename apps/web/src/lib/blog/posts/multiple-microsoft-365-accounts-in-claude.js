@@ -8,7 +8,7 @@ const post = {
   authorId: 'asgeir',
   publishedAt: '2026-12-15T00:00:00.000Z',
   updatedAt: '2026-12-15T00:00:00.000Z',
-  tags: ['Microsoft 365', 'Claude', 'Tutorial'],
+  tags: ['Outlook', 'Claude', 'Tutorial'],
   featured: false,
   content: `You can use two Microsoft 365 work accounts in Claude by connecting each mailbox to MCPEmails with its own Microsoft sign-in. Add MCPEmails to Claude once, then name the address you want Claude to search. This works well when you handle sales at one address and renewals at another.
 

@@ -83,6 +83,14 @@ Confundirlos era la mayor causa de conexiones genéricas fallidas: STARTTLS en e
 
 El envío negocia una cosa más que nunca verás. Los hosts tipo Exchange anuncian **LOGIN** sin PLAIN, así que MCPEmails lee lo que ofrece el servidor, prueba PLAIN primero cuando están los dos y recurre a LOGIN. Un mecanismo rechazado nunca se comunica como contraseña incorrecta.
 
+## Gestiona ventas@, soporte@ e info@ con IA
+
+Envía un asunto de prueba diferente a cada dirección. Si todo llega al mismo buzón, revisa si el campo Para conserva el destinatario original y conecta el buzón una sola vez. Si tienen credenciales distintas, conecta cada uno antes de configurar [ChatGPT](/blog/connect-chatgpt-to-email) o [Claude](/blog/connect-claude-to-email).
+
+> Agrupa los mensajes de ayer por ventas@, soporte@ e info@. Separa consultas nuevas, incidencias abiertas y preguntas generales. Indica buzón, destinatario original y asunto. Señala los casos dudosos. No envíes ni muevas nada.
+
+Comprueba los mensajes de prueba y los duplicados antes de responder. El reenvío no autoriza a enviar desde la dirección original. Consulta [cómo gestionar varias cuentas](/for/business) o [compartir un buzón](/blog/shared-inbox-chatgpt-claude).
+
 ## Define el nombre del remitente antes de que tu agente responda
 
 Todo lo que envía tu agente construye la cabecera From a partir de un único campo: el nombre para mostrar del buzón, delante de tu dirección. Si lo dejas vacío, el correo sale solo con la dirección.

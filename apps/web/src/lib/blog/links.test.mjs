@@ -34,7 +34,7 @@ function postLocales(slug) {
 const opts = { postLocales };
 
 test('links to business use cases follow their published locales', () => {
-  assert.equal(localizeHref('/for/teams', 'fr', opts), '/for/teams');
+  assert.equal(localizeHref('/for/teams', 'de', opts), '/for/teams');
   assert.equal(localizeHref('/for/real-estate', 'fr', opts), '/fr/for/real-estate');
   assert.equal(localizeHref('/for/real-estate', 'ko', opts), '/for/real-estate');
 });
@@ -54,9 +54,9 @@ test('a page in every locale gets the prefix, keeping its hash and query', () =>
 test('a post is prefixed only in the locales it is translated into', () => {
   assert.ok(postLocales('claude-imap-connector').includes('es'));
   assert.equal(localizeHref('/blog/claude-imap-connector', 'es', opts), '/es/blog/claude-imap-connector');
-  // English only: /es/blog/approve-ai-agent-email-sends is a 308 to this URL.
-  assert.deepEqual(postLocales('approve-ai-agent-email-sends'), ['en']);
-  assert.equal(localizeHref('/blog/approve-ai-agent-email-sends', 'es', opts), '/blog/approve-ai-agent-email-sends');
+  // English only: /es/blog/can-gemini-read-my-email is a 308 to this URL.
+  assert.deepEqual(postLocales('can-gemini-read-my-email'), ['en']);
+  assert.equal(localizeHref('/blog/can-gemini-read-my-email', 'es', opts), '/blog/can-gemini-read-my-email');
 });
 
 test('English-only pages, app routes, external links and files are left alone', () => {

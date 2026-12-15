@@ -55,6 +55,8 @@ Le forfait Free de Claude autorise un connecteur personnalisé, Pro et Max n'ont
 
 Toutes les boîtes que vous avez connectées sont maintenant disponibles. Le [guide Claude](/blog/connect-claude-to-email) donne les détails.
 
+Vous avez deux comptes professionnels ? [Connectez plusieurs comptes Microsoft 365 à Claude](/blog/multiple-microsoft-365-accounts-in-claude) et testez chaque adresse séparément.
+
 ## L'ajouter à ChatGPT
 
 **Le plus simple : l'annuaire de plugins.** Depuis le 16 novembre 2026, MCPEmails figure dans l'annuaire de plugins de ChatGPT sous le nom **Any Mailbox**. Dans ChatGPT, ouvrez **Plugins**, cherchez Any Mailbox, cliquez sur **Install plugin**, puis sur **Connect**, et connectez-vous à MCPEmails. La possibilité d'installer un plugin dépend de votre offre ChatGPT, de votre espace de travail, de votre rôle et de votre région. Si vous ne pouvez pas l'installer, ajoutez un serveur MCP personnalisé avec les étapes ci-dessous.

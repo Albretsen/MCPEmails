@@ -23,6 +23,8 @@ Pregunta al administrador dónde llegan los mensajes dirigidos a support@.
 4. En Miembros, abre support@ en los buzones de empresa. Limita el acceso a personas concretas y guarda el cambio antes de invitar al equipo. Asigna **Puede leer** al turno de mañana para buscar y preparar borradores, y **Puede enviar** a la responsable. Guarda los permisos y pide a cada persona que conecte su cuenta.
 5. Activa la [revisión de envíos](/blog/approve-ai-agent-email-sends) en support@ si el propietario o un administrador debe verificar las respuestas.
 
+En [atención al cliente](/for/customer-support), acuerda quién gestiona los reembolsos al cambiar de turno. En una [tienda online](/for/ecommerce), busca el número de pedido para comprobar si alguien ya prometió el reembolso.
+
 ## Prueba un cambio de turno
 
 Deja un mensaje titulado «Reembolso 482» en support@ y otro distinto en un buzón privado. Abre una conversación nueva desde la cuenta del turno de mañana.
