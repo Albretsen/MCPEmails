@@ -5,7 +5,7 @@ umask 077
 [[ $(hostname) == eu-core-staging && $(id -un) == deploy && $HOME == /srv/eu/deploy ]]
 [[ -z ${DOCKER_HOST:-} && $(docker context inspect --format '{{.Endpoints.docker.Host}}') == unix:* ]]
 here=$(cd "$(dirname "$0")" && pwd)
-src=$HOME/eu-release/supabase/functions
+src=$(cd "$here/../../.." && pwd)/supabase/functions
 cache=$HOME/eu-proof-cache
 model=ghcr.io/ggml-org/llama.cpp@sha256:7b242620b123cbc1e23550cef5479533e33e11b23dd48eeda4c2af892f1f6ddc
 digest=74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
@@ -44,22 +44,32 @@ case "${1:-}" in
     [[ $(docker inspect -f '{{.HostConfig.NetworkMode}}' "$id") == none ]]
     printf %s "$ref" | run "container:$id" 127.0.0.1:8080 inference
     ;;
-  migadu|smtp|provider)
+  migadu|smtp|provider|deliver|schedule)
     # Refuse unreviewed DNS changes. Only reviewed provider IPs and DNS are
     # allowed by Deno. The shared host guard pins one IP and validates its peer.
-    server=imap.migadu.com
-    if [[ $1 == smtp ]]; then server=smtp.migadu.com; fi
+    servers=(imap.migadu.com)
+    if [[ $1 == smtp ]]; then servers=(smtp.migadu.com); fi
+    if [[ $1 == deliver || $1 == schedule ]]; then servers+=(smtp.migadu.com); fi
     targets=""
-    for addr in $(getent ahostsv4 "$server" | awk '{print $1}' | sort -u); do
-      case "$server:$addr" in
-        smtp.migadu.com:141.94.97.118|smtp.migadu.com:51.210.223.36|smtp.migadu.com:57.128.22.240) targets="${targets:+$targets,}$addr:465" ;;
-        imap.migadu.com:51.210.3.20|imap.migadu.com:51.210.3.23|imap.migadu.com:54.38.178.38) targets="${targets:+$targets,}$addr:993" ;;
-        *) echo "Recheck provider IPs before running" >&2; exit 1 ;;
-      esac
+    for server in "${servers[@]}"; do
+      before=$targets
+      for addr in $(getent ahostsv4 "$server" | awk '{print $1}' | sort -u); do
+        case "$server:$addr" in
+          smtp.migadu.com:141.94.97.118|smtp.migadu.com:51.210.223.36|smtp.migadu.com:57.128.22.240) targets="${targets:+$targets,}$addr:465" ;;
+          imap.migadu.com:51.210.3.20|imap.migadu.com:51.210.3.23|imap.migadu.com:54.38.178.38) targets="${targets:+$targets,}$addr:993" ;;
+          *) echo "Recheck provider IPs before running" >&2; exit 1 ;;
+        esac
+      done
+      [[ $targets != "$before" ]]
     done
-    [[ -n $targets ]]
     targets="$targets,185.12.64.1:53,185.12.64.2:53"
-    if [[ $1 == provider ]]; then
+    if [[ $1 =~ ^(provider|deliver|schedule)$ ]]; then
+      script=read
+      opts=()
+      if [[ $1 != provider ]]; then
+        script=$1
+        opts=(-e STAGING_DELIVERY=staging-b-self -e OUTBOUND_RECIPIENT_ALLOWLIST=staging-b@mcpemails.com)
+      fi
       # Reuse only the pinned container image's cached dependencies. Neither
       # its fixture-only import map nor the running app's state is mounted.
       project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$HOME/eu-state/compose.env")
@@ -69,9 +79,9 @@ case "${1:-}" in
       image=$(docker inspect -f '{{.Image}}' "$mail")
       [[ $image =~ ^sha256:[0-9a-f]{64}$ ]]
       timeout 180 docker run "${limits[@]}" -i --memory=768m --network bridge \
-        -v "$src:/code/supabase/functions:ro" -v "$here/../provider/read.ts:/code/self-host/eu-stack/provider/read.ts:ro" \
+        -v "$src:/code/supabase/functions:ro" -v "$here/../provider:/code/self-host/eu-stack/provider:ro" "${opts[@]}" \
         --pull never -e DENO_NO_UPDATE_CHECK=1 --entrypoint deno "$image" run --cached-only --no-config --allow-env \
-        --allow-net="$targets" /code/self-host/eu-stack/provider/read.ts
+        --allow-net="$targets" "/code/self-host/eu-stack/provider/$script.ts"
     else
       run bridge "$targets" "$@"
     fi

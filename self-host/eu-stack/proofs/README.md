@@ -19,3 +19,25 @@ To exercise the same read logic offline from this directory, run `deno test --no
 The operator wrapper pipes only the test mailbox password over pinned SSH into a short-lived process. The Deno network allowlist restricts provider access to specific IMAPS or SMTPS addresses and the host's DNS resolvers. Recheck address allocations and provider documentation before changing those pins. [Migadu describes French data centers](https://www.migadu.com/procon/) and [Swiss company operations](https://www.migadu.com/privacy/). This external mailbox provider remains outside the isolated deployment.
 
 The model and inference client share a temporary Docker network namespace with loopback only. No mailbox credentials, tools or email bodies are passed to inference. The application assistant remains disabled and ordinary MCP clients retain their own AI and data policies. A small model completing these examples establishes protocol compatibility only. In early trials, a less specific prompt produced an extra digit. Use strict verification and never treat generated text as a trusted mailbox action.
+
+## Opt-in real delivery
+
+Only with approval for each live send, use the following commands separately.
+Each sends one synthetic message with a text attachment from staging-b to
+itself and leaves the receipt in the test inbox. Never retry after a failure
+without reconciling the previous attempt. No other addresses are supported.
+
+```sh
+./check.sh deliver --send-staging-b-to-self
+./check.sh schedule --send-staging-b-to-self
+```
+
+The first checks the shared SMTP transport and an IMAP receipt. The second
+exercises the shared schedule writer and dispatcher with a single encrypted
+in-memory row and real delivery. It checks early, due and replay ticks.
+Durable queue recovery is a separate test with the isolated mailbox.
+For an isolated proof release set `EU_PROOF_CANDIDATE=1` to select
+`~/eu-parity-<full git HEAD>` instead of the running release. Provision
+that private directory from the same committed archive, include
+`supabase/functions`, `self-host/eu-stack` and `deno.lock`, and write its
+full commit ID to `REVISION`. No web listener or database is needed.
