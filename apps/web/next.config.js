@@ -142,6 +142,13 @@ if (staging && !selfHosted && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(pr
     project === 'https://swvaxorwumispmjaaszb.supabase.co')) {
   throw new Error('Staging requires a non-production NEXT_PUBLIC_SUPABASE_URL');
 }
+// Hosted builds must use the same project as the Edge region guard.
+// Keep isolated local test projects usable without Vercel or the hosted origin.
+const hostedStaging = staging && (process.env.VERCEL || process.env.VERCEL_GIT_COMMIT_REF === 'staging' ||
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') === 'https://staging.mcpemails.com');
+if (hostedStaging && project !== 'https://wwsstwvvkjfqmuuasecu.supabase.co') {
+  throw new Error('Hosted staging requires the approved NEXT_PUBLIC_SUPABASE_URL');
+}
 if (staging && process.env.VERCEL && (process.env.APP_ENV !== 'staging' ||
     process.env.NEXT_PUBLIC_APP_ENV !== 'staging')) {
   throw new Error('Vercel staging requires both APP_ENV and NEXT_PUBLIC_APP_ENV set to staging');

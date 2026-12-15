@@ -425,6 +425,12 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
   const stale = 'https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
   assert.equal((await load(stale)).rewrites.beforeFiles[0].destination, stale);
   const env = { APP_ENV: 'staging', NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co/' };
+  for (const selector of [{ VERCEL_GIT_COMMIT_REF: 'staging' }, { NEXT_PUBLIC_APP_URL: 'https://staging.mcpemails.com/' }]) {
+    await assert.rejects(() => load(stale, { ...env, ...selector }), /approved NEXT_PUBLIC_SUPABASE_URL/);
+    const approved = 'https://wwsstwvvkjfqmuuasecu.supabase.co';
+    const hosted = await load(stale, { ...env, ...selector, NEXT_PUBLIC_SUPABASE_URL: approved + '/' });
+    assert.equal(hosted.rewrites.beforeFiles[0].destination, approved + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1');
+  }
   const staging = await load(stale, env);
   assert.deepEqual(staging.rewrites.beforeFiles, [{
     source: '/api/mcp',

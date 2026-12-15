@@ -48,3 +48,17 @@ It does not assess every host log, deleted entries or downstream copies.
   separate health and OAuth credentials and grants. Those accounts require
   reprovisioning and consent after loss. See the
   [recovery guide](../recovery/README.md) for separate restore drills.
+
+## Temporary files for backup jobs
+
+On eu-core-staging only, install the reviewed 20-private-temporary.conf under
+/etc/systemd/system/eu-offsite@.service.d/ with root ownership and mode 0644.
+Reload systemd, then start eu-offsite@verify.service. This downloads the
+latest encrypted archive, compares its signature and digests and removes
+the transient local copy. It does not restore, publish or prune data.
+Confirm Result=success and LimitCORE=0 on the verifier and LimitCORE=0 on
+the backup and prune units. If verification fails after installation, remove
+only this drop-in and reload the manager. Check the normal job results
+after their next scheduled run. Memory-backed temporary directories and
+the core limit reduce exposure. The host crash collector and system logs
+need independent review.
