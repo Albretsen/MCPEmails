@@ -126,3 +126,45 @@ html[data-air="air"] .onb-dialog:has([data-plan-summary="onboarding"]) {
     & .modal-body { overflow: visible; flex: none; }
   }
 }
+
+/* The selected provider already explains its sign-in method below the group. */
+.shell[data-air-dashboard="air"] .modal:has(.provider-grid) {
+  background: var(--air-paper);
+  color: var(--air-ink);
+  border-radius: 18px;
+
+  & .provider-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  & .provider-chip {
+    justify-content: center;
+    min-height: 70px;
+    padding: 8px 4px;
+    gap: 5px;
+    background: transparent;
+    border-color: transparent;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  & .provider-chip:hover { background: var(--bg-sunken); }
+  & .provider-chip.sel {
+    background: var(--air-wash);
+    border-color: var(--air-blue);
+  }
+  & .provider-chip:focus-visible { outline: 2px solid var(--air-blue); outline-offset: 1px; }
+  & .provider-chip .pn { font-size: 13px; font-weight: 550; }
+  & .provider-chip .ps {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & .provider-grid + div { margin-top: 0 !important; }
+  & .modal-foot { background: transparent; border-color: var(--air-line); }
+}
+@media (max-width: 375px) {
+  .shell[data-air-dashboard="air"] .modal:has(.provider-grid) {
+    & .modal-body { padding-inline: 12px; }
+    & .provider-chip .pn { font-size: 12px; }
+    & .modal-foot { padding-inline: 12px; }
+  }
+}
