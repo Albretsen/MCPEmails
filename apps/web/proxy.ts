@@ -168,6 +168,24 @@ const MARKETING_CACHE_CONTROL = 'private, max-age=0, must-revalidate';
 // https://vercel.com/docs/regions (EU member states only, December 2026)
 const EU_REGIONS = new Set(['arn1', 'cdg1', 'dub1', 'fra1']);
 
+// Standalone Next compares middleware rewrites against the listener URL.
+// Sending the public origin back through nginx turns the internal /en rewrite
+// into a second browser-style request, which redirects straight back to /.
+// Keep Location headers public and change only same-site internal rewrites.
+async function standaloneRequest(request: NextRequest, url: URL) {
+  const response = await handleRequest(new NextRequest(url, request));
+  const rewrite = response.headers.get('x-middleware-rewrite');
+  if (rewrite) {
+    const destination = new URL(rewrite, url);
+    if (destination.origin !== url.origin) return new NextResponse(null, { status: 502 });
+    const internal = new URL(request.url);
+    internal.pathname = destination.pathname;
+    internal.search = destination.search;
+    response.headers.set('x-middleware-rewrite', internal.href);
+  }
+  return response;
+}
+
 export default async function proxy(request: NextRequest) {
   const staging = process.env.NEXT_PUBLIC_APP_ENV === 'staging' || process.env.APP_ENV === 'staging';
   if (process.env.EU_DIRECT_STAGING === '1') {
@@ -176,7 +194,7 @@ export default async function proxy(request: NextRequest) {
     }
     const url = new URL(request.nextUrl.pathname + request.nextUrl.search, DIRECT_ORIGIN);
     if (url.origin !== DIRECT_ORIGIN) return new NextResponse(null, { status: 400 });
-    const response = await handleRequest(new NextRequest(url, request));
+    const response = await standaloneRequest(request, url);
     response.headers.set('x-staging-proxy-region', 'direct-de');
     return response;
   }
@@ -193,7 +211,7 @@ export default async function proxy(request: NextRequest) {
     // build redirects against its private container name and port.
     const url = new URL(request.nextUrl.pathname + request.nextUrl.search, origin);
     if (url.origin !== origin) return new NextResponse(null, { status: 400 });
-    return handleRequest(new NextRequest(url, request));
+    return standaloneRequest(request, url);
   }
   if (!staging) return handleRequest(request);
 

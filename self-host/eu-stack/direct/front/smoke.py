@@ -36,6 +36,11 @@ def check(path, expected, method="GET", body=None, cors=False):
 
 if check("/.well-known/eu-staging", 200) != b"eu-staging:staging.mcpemails.com":
     raise RuntimeError("wrong deployment")
+# No session cookies or redirect following. A 308 back to the same
+# public URL used to pass the login-only smoke test.
+for page in ("/", "/pricing?from=home", "/nb"):
+    if b"<html" not in check(page, 200):
+        raise RuntimeError(f"missing anonymous HTML for {page}")
 # Reproduce the large browser cookie header seen following OAuth.
 headers["Cookie"] = "probe=" + "a" * 12000
 check("/auth/v1/settings", 200)
