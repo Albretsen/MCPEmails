@@ -9,7 +9,7 @@ base=$HOME/.config/mcpemails-staging/eu-core-staging
 ip=$(cat "$base/server.ip")
 # Local docs and tests may be newer than the installed worker. Compare the
 # immutable installed bundle with its reviewed Git objects, not the worktree.
-revision=${EU_OAUTH_REVISION:-$(git log -1 --format=%H -- .)}
+revision=${EU_OAUTH_REVISION:-$(git log -1 --format=%H -- operator/host operator/relay.mjs deploy/server.mjs deploy/routes.mjs live/verify.mjs persistent/accounts.mjs dashboard/page.mjs)}
 [[ $revision =~ ^[a-f0-9]{40}$ && $ip =~ ^[0-9.]+$ ]]
 git diff --quiet HEAD -- connect loopback.mjs
 git diff --quiet "$revision" -- loopback.mjs

@@ -6,7 +6,32 @@ An EU execution region covers one part of a request. A production migration
 needs evidence for each system that receives data, including operators,
 mail providers and the caller. No production promotion is part of this work.
 
-## Data paths and evidence
+## Staging changes after the inventory
+
+The German dashboard uses the direct operator ingress. The public web and
+client aliases still use global ingress. Use the direct host for regional
+ingress verification. Real provider services and the operator browser remain
+separate from the German application server.
+
+* The [scoped credential key](seal.md) now protects all three application
+  inputs and rollback copies on LUKS. The unrelated global key stayed in
+  place. The OAuth and health checks passed after migration. Service output
+  uses a private memory journal. See [host checks](host.md).
+* The owner approved removal of exactly the 29 identified test attachments.
+  The storage API confirmed 26 downloads and 3 uploads. A separate metadata
+  check found all three buckets empty and private. The one-time retirement
+  tool refuses a different object set. Keep writes disabled. This does
+  not attest to deletion of earlier cached copies or provider backups.
+* Hosted staging restricts browser connections to its own project, removes
+  optional telemetry, site feed publication and external settings lookups,
+  and prevents the image optimizer from following external redirects.
+  Explicit mail provider traffic still leaves the application. Test the
+  browser policies on both deployed aliases.
+* The restricted invoice delivery endpoint refuses exports. Automated hosted
+  mail jobs require a configured recipient list. Existing cloud connections
+  and provider consent have not been revoked.
+
+## Initial inventory before these changes
 
 | Path | Control and evidence | Residual decision |
 | --- | --- | --- |

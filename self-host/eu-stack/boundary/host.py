@@ -85,15 +85,18 @@ def classify(message):
         return "worker_success"
     if re.fullmatch(r"eu-[0-9]{10} encrypted, signed and read back successfully", message):
         return "archive_readback"
+    if re.fullmatch(r"eu-[0-9]{10} signature and encrypted bytes match", message):
+        return "archive_reverified"
     if re.fullmatch(r"Expired (pending-)?eu-[0-9]{10}", message):
         return "archive_removed"
     return "other"
 
 
-def logs():
+def logs(private_namespace=False):
     # Never echo journal messages, including unmapped diagnostics and exceptions.
-    result = dict(worker_success=0, archive_readback=0, archive_removed=0, other=0)
-    records = query("journalctl", "--since=48 hours ago", "--quiet", "--no-pager",
+    result = dict(worker_success=0, archive_readback=0, archive_reverified=0, archive_removed=0, other=0)
+    records = query("journalctl", *(["--namespace=eu-private"] if private_namespace else []),
+                    "--since=48 hours ago", "--quiet", "--no-pager",
                     "--output=json", "--output-fields=_PID,MESSAGE",
                     "-u", "eu-offsite@*.service", "-u", "eu-mail-health@*.service",
                     "-u", "eu-mail-oauth@*.service")
@@ -152,6 +155,38 @@ def worker_checks(status, unit):
     }
 
 
+def sealed_credentials():
+    base = BASE / "mail-seal"
+    if not base.exists():
+        return {"scoped_key_installed": False}
+    key = base / "private/credential.secret"
+    names = ("key", "accounts", "staging-b")
+    units = Path("/etc/systemd/system")
+    private_socket = True
+    scoped = True
+    wired = True
+    for name in names:
+        socket = Path("/run/eu-mail-seal") / (name + ".sock")
+        unit = "eu-mail-seal-" + name + ".socket"
+        active = properties(unit, "ActiveState")["ActiveState"] == "active"
+        private_socket &= (active and socket.is_socket() and socket.owner() == "root" and
+                           stat.S_IMODE(socket.lstat().st_mode) == 0o600)
+        reader = units / ("eu-mail-seal-" + name + "@.service")
+        scoped &= (reader.exists() and
+                   f"BindReadOnlyPaths={key}:/var/lib/systemd/credential.secret" in reader.read_text())
+        group = "health" if name == "staging-b" else "oauth"
+        dropin = units / f"eu-mail-{group}@.service.d/50-seal.conf"
+        wired &= (dropin.exists() and f"LoadCredential={name}:{socket}" in dropin.read_text())
+    return {
+        "scoped_key_installed": private(key, mode=0o400) and encrypted(key),
+        "root_only_sockets_active": private_socket,
+        "readers_use_scoped_key": scoped,
+        "worker_templates_use_sockets": wired,
+        "rollback_wrap_recorded": (base / "finalized").is_file() and all(
+            private(base / "previous" / name) for name in names),
+    }
+
+
 def audit():
     if (os.getuid() or query("hostname") != "eu-core-staging"
             or Path("/var/lib/cloud/data/instance-id").read_text().strip() != "180791760"):
@@ -177,11 +212,15 @@ def audit():
     creds = [BASE / "mail-health/staging-b.cred", OAUTH / "key.cred", OAUTH / "accounts.cred"]
     swap = query("swapon", "--noheadings", "--show=NAME").splitlines()
     age = age_hours((BACKUP / "last-verified").read_text().strip(), now.timestamp())
+    namespace = properties("systemd-journald@eu-private.service", "ActiveState")["ActiveState"] == "active"
+    monitored = [oauth, health.removesuffix(".timer") + ".service",
+                 "eu-offsite@backup.service", "eu-offsite@prune.service"]
     return {
         "utc": now.isoformat(timespec="seconds"), "expected_host_and_luks2": True,
         "all_swap_on_luks": all(encrypted(p) for p in swap),
         "containers": containers(),
         "systemd": {
+            **sealed_credentials(),
             "host_key_0400": private(host_key, mode=0o400),
             "host_key_on_luks": encrypted(host_key),
             "encrypted_credentials_0600_on_luks": all(private(p) and encrypted(p) for p in creds),
@@ -205,7 +244,10 @@ def audit():
             "crash_dir_on_luks": encrypted("/var/crash"),
             "apport_active": properties("apport.service", "ActiveState")["ActiveState"] == "active",
             "crash_reports": len(list(Path("/var/crash").glob("*.crash"))),
-            "worker_and_backup_events_48h": logs(),
+            "private_journal_active": namespace,
+            "monitored_services_configured": all(
+                properties(unit, "LogNamespace")["LogNamespace"] == "eu-private" for unit in monitored),
+            "worker_and_backup_events_48h": logs(namespace),
         },
         "recovery": {
             "reviewed_scripts": all(

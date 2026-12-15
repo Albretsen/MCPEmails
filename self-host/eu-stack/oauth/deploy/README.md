@@ -40,8 +40,8 @@ administrators as trusted operators.
 ## Select the installed worker
 
 The operator's `./connect gmail` and `./connect outlook` commands default to
-the last Git commit touching this OAuth directory. If the working tree has
-newer documentation, code or tests, or a different release is active, set
+the last Git commit touching the worker and relay files in the launcher
+manifest. If a different release is active, set
 `EU_OAUTH_REVISION` to the full reviewed SHA in the running unit name.
 The launcher verifies remote file hashes against Git objects from that
 revision and requires a matching local loopback bridge. For the original

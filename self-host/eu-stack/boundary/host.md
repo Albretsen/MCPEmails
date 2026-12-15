@@ -15,7 +15,7 @@ instance or absent LUKS2 mount. It requires one active OAuth worker and one
 health timer. A successful health oneshot is normally inactive between ticks.
 Docker mounts, grant files and credential files are inspected by metadata.
 No credential, mailbox address, IP address, callback parameter or journal
-message is included in output. The 48-hour service journal summary classifies
+message is included in output. The 48-hour summary uses the eu-private journal namespace when active and the default journal otherwise. A volatile journal may have a shorter history. The summary classifies
 only recognized labels and counts all other non-manager records as unknown.
 It does not assess every host log, deleted entries or downstream copies.
 
@@ -26,6 +26,12 @@ It does not assess every host log, deleted entries or downstream copies.
   The shared run directory is 0710 and its dashboard socket is 0660. The
   legacy deploy worker is recognized for migration comparisons. Its Docker
   membership means it can control the host even with no Linux capabilities.
+* The template check counts the base encrypted inputs. After [credential
+  migration](seal.md), the template drop-ins replace them with root-only
+  credential sockets. Check the scoped key, private readers, socket modes
+  and both template bindings. The global systemd key remains on its
+  original filesystem and cannot unwrap the current envelopes. Verify the
+  nested rollback and socket bytes separately with the migration script.
 * The systemd credential checks cover declared encrypted inputs, file
   permissions and the runtime mount. They do not establish hardware-backed
   key isolation. The host key can decrypt the corresponding credential
@@ -62,3 +68,20 @@ only this drop-in and reload the manager. Check the normal job results
 after their next scheduled run. Memory-backed temporary directories and
 the core limit reduce exposure. The host crash collector and system logs
 need independent review.
+
+## Isolated service journal
+
+On the pinned staging host, copy the reviewed diagnostics directory together
+and run its install script as root. It installs an eu-private namespace for
+the OAuth, health, backup and pruning units. New process output goes to a
+volatile journal with a 16 MiB cap and two-day retention target. Forwarding
+to syslog, console, wall and kernel logging is disabled. Existing system
+logs remain untouched. The installer checks Apport's application exclusions
+for the staging Node binaries and backup entry point, then verifies an
+encrypted backup without writing to the remote store.
+
+Already running processes adopt the namespace on their next start. Confirm
+it with journalctl --namespace=eu-private and the host inventory. The system
+journal can still contain unit lifecycle events, system logs and older
+entries. Apport remains enabled for the operating system. These controls
+do not purge historic reports or cover every subprocess.

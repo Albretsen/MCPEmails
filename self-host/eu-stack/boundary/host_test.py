@@ -17,11 +17,12 @@ class HostChecks(unittest.TestCase):
             {"MESSAGE": "Private mailbox worker started"},
             {"MESSAGE": "eu-1797310000 encrypted, signed and read back successfully"},
             {"MESSAGE": "Expired pending-eu-1797300000"},
+            {"MESSAGE": "eu-1797300000 signature and encrypted bytes match"},
             {"MESSAGE": "unmapped text must stay private"},
             {"MESSAGE": [1, 2]},
         ]
         with patch.object(host, "query", return_value="\n".join(map(json.dumps, records))):
-            self.assertEqual(host.logs(), dict(worker_success=1, archive_readback=1, archive_removed=1, other=2))
+            self.assertEqual(host.logs(), dict(worker_success=1, archive_readback=1, archive_reverified=1, archive_removed=1, other=2))
 
     def test_marker_age(self):
         self.assertEqual(host.age_hours("eu-1797300000", 1797303600), 1)

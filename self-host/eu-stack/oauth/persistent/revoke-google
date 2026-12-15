@@ -9,12 +9,27 @@ base=/srv/eu/mail-oauth
 cd "$base/$1"
 sha256sum --check --strict --quiet MANIFEST >/dev/null
 script=self-host/eu-stack/oauth/persistent/revoke-google.mjs
-[[ -f $script ]]
+[[ -f $script && ! -L $script ]]
+# The launcher can come from the newer boundary release while the pinned
+# worker revision remains installed. Never run a different revocation module.
+echo "34f02efa06d8d8e0a9db59b4a6ac0cc4fcc0bdd02172111a51d9d2fdf6ae2744  $script" |
+  sha256sum --check --strict --quiet
+exec 8>"$base/activation.lock"
+flock -n 8
+[[ $(systemctl is-enabled "eu-mail-oauth@$1.service") == enabled ]]
+[[ $(systemctl show "eu-mail-oauth@$1.service" --value -p ActiveState) == inactive ]]
+credentials=(--property=LoadCredentialEncrypted=key:"$base/key.cred"
+             --property=LoadCredentialEncrypted=accounts:"$base/accounts.cred")
+if [[ -e /etc/systemd/system/eu-mail-oauth@.service.d/50-seal.conf ]]; then
+  credentials=("--property=Requires=eu-mail-seal-key.socket eu-mail-seal-accounts.socket"
+               "--property=After=eu-mail-seal-key.socket eu-mail-seal-accounts.socket"
+               --property=LoadCredential=key:/run/eu-mail-seal/key.sock
+               --property=LoadCredential=accounts:/run/eu-mail-seal/accounts.sock)
+fi
 # Take the same lock as every worker revision. No automatic stop or restart.
 exec systemd-run --quiet --wait --pipe --collect --service-type=exec \
   --property=User=eu-grants --property=Group=deploy --property=LimitCORE=0 \
-  --property=LoadCredentialEncrypted=key:$base/key.cred \
-  --property=LoadCredentialEncrypted=accounts:$base/accounts.cred \
+  "${credentials[@]}" \
   --property=ProtectSystem=strict --property=PrivateTmp=yes \
   --property=NoNewPrivileges=yes --property=UMask=0077 \
   --property="ReadWritePaths=$base/run" --working-directory="$PWD" \
