@@ -1,6 +1,6 @@
 import { request, requireValid } from "../calendar/request.ts";
 
-import type { Person } from "./providers.ts";
+import type { Person } from "./person.ts";
 
 export type OAuthCredentials = {
   refresh: string;

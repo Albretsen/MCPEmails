@@ -1,3 +1,4 @@
+import type { Person } from "./person.ts";
 import { validateSnapshot } from "./vcf.ts";
 import { cardDav } from "./carddav.ts";
 import type { CardDavCredentials } from "./carddav-shared.ts";
@@ -9,7 +10,7 @@ export type Credentials =
   | OAuthCredentials
   | { cards: Person[] };
 export type ProviderName = "google" | "graph" | "carddav" | "vcf";
-export type Person = { name: string; email: string; saved?: boolean };
+export type { Person } from "./person.ts";
 type Transport = (url: string, init: RequestInit) => Promise<Response>;
 
 export function readDirectory(

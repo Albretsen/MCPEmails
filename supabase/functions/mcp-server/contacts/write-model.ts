@@ -1,6 +1,6 @@
 import { CalendarError, requireValid } from "../calendar/request.ts";
 import { neutralizeText } from "../text-safety.ts";
-import type { Person } from "./providers.ts";
+import type { Person } from "./person.ts";
 
 export type Transport = (url: string, init: RequestInit) => Promise<Response>;
 export type Change = {
