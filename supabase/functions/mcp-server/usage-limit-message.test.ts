@@ -356,3 +356,10 @@ Deno.test("Personal is named by the name it is sold under", () => {
   // of the product show a plan name; they must show the same one.
   assert(PLAN_DISPLAY_NAMES.solo === "Pro" && PLAN_DISPLAY_NAMES.pro === "Business", "the two drifted ids must keep their sold names");
 });
+
+Deno.test("annual savings never appear for directory clients or paid ceilings", () => {
+  for (const [plan, wording] of [["free", "directory"], ["personal", "standard"], ["solo", "checkout"]] as const) {
+    const control = buildUsageLimitText(plan, 150, 150, RESET, ORIGIN, wording, CHECKOUT);
+    assert(buildUsageLimitText(plan, 150, 150, RESET, ORIGIN, wording, CHECKOUT, true) === control, "unchanged refusal");
+  }
+});

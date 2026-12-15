@@ -79,6 +79,10 @@ export const FREE_ACTION_GRACE_DAYS = 3;
 
 /** Monthly price of the plan that removes the Free cap, as printed on /pricing. */
 export const FREE_CAP_UPGRADE_PRICE = "$9 per month";
+export const FREE_CAP_UPGRADE_ANNUAL_PRICE = "$86.40 per year";
+
+const annualComparison = `The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE} or ` +
+  `${FREE_CAP_UPGRADE_ANNUAL_PRICE}. Paying yearly saves $21.60 (20%) compared with 12 monthly payments. `;
 
 /** The `from=` tag on the upgrade link, so the funnel can tell this door apart. */
 export const FREE_CAP_UPGRADE_PATH = "/pricing?from=usage_cap";
@@ -187,6 +191,7 @@ export function buildUsageLimitText(
   appOrigin: string,
   wording: PlanLimitWording = "standard",
   checkout?: CheckoutLinkWording | null,
+  showAnnualSavings = false,
 ): string {
   const planLabel = PLAN_DISPLAY_NAMES[plan] ?? plan;
   // Date only, in ISO order. An LLM relaying "2026-10-01" to a person will
@@ -212,11 +217,14 @@ export function buildUsageLimitText(
       `so retrying will not help unless the plan changes; this is a plan limit, not a temporary failure. ` +
       `The ${planLabel} plan includes ${total} email actions per calendar month; the first ${FREE_ACTION_GRACE_DAYS} days ` +
       `after signup are not counted. inbox_list and the dashboard keep working. ` +
-      `The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE}. ` +
-      `A checkout page for it opens at ${checkout.url} for the next ${minutes} minute${minutes === 1 ? "" : "s"}; ` +
+      (showAnnualSavings
+        ? annualComparison + "Monthly checkout opens at "
+        : `The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE}. A checkout page for it opens at `) +
+      `${checkout.url} for the next ${minutes} minute${minutes === 1 ? "" : "s"}; ` +
       `the link only opens checkout and signs nobody in. ` +
       `Once Personal is active, the same request succeeds; nothing from this request was stored. ` +
-      `All plans are at ${plansInfoUrl(appOrigin)}. ` +
+      (showAnnualSavings ? "Annual billing and all plans are at " : "All plans are at ") +
+      `${plansInfoUrl(appOrigin)}. ` +
       `The current count is at ${appOrigin}/dashboard/usage.`;
   }
 
@@ -228,6 +236,8 @@ export function buildUsageLimitText(
       `after signup are not counted. inbox_list and the dashboard keep working. ` +
       (wording === "directory"
         ? `The plans and what each includes are described at ${plansInfoUrl(appOrigin)}. `
+        : showAnnualSavings
+        ? annualComparison + `Both options are at ${freeCapUpgradeUrl(appOrigin)}. `
         : `The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE} at ${freeCapUpgradeUrl(appOrigin)}. `) +
       `The current count is at ${appOrigin}/dashboard/usage.`;
   }

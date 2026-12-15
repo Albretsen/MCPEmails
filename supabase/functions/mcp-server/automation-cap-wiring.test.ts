@@ -49,6 +49,7 @@ interface Call {
 }
 
 interface World {
+  savingsArm?: "control" | "savings" | "unavailable";
   allowance: Row;
   rules: Row[];
   /** `usage_limit_events` rows. */
@@ -258,6 +259,20 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     });
   }
   // ── The checkout link (checkout-link.ts), refused branch only ────────────
+  if (w.savingsArm) {
+    if (target === "rpc/onboarding_convert_on") return json(true);
+    if (target === "rpc/usage_month_summary") return json([{ reads: 145, drafts: 3, sends: 2 }]);
+    if (target === "experiments" && query.get("key") === "eq.free_cap_annual_savings") {
+      return one({
+        key: "free_cap_annual_savings",
+        status: "running",
+        variants: [{ id: "control", weight: 50 }, { id: "savings", weight: 50 }],
+      });
+    }
+    if (target === "rpc/experiment_assign") {
+      return w.savingsArm === "unavailable" ? new Response(null, { status: 400 }) : json(w.savingsArm);
+    }
+  }
   if (target === "rpc/checkout_link_issue") {
     return json([{ id: body?.p_id, expires_at: new Date(Date.now() + 30 * 60_000).toISOString(), reused: false }]);
   }
@@ -650,4 +665,26 @@ Deno.test("checkout link: with the rollout off a refused call is exactly today's
   const meta = body.result._meta["com.mcpemails/usage_limit"];
   assertEquals(meta.checkout_url, undefined);
   assert(!body.result.content[0].text.includes("/u/"));
+});
+
+Deno.test("Free cap savings respect stored assignment and keep checkout monthly", async () => {
+  for (const env of [CHECKOUT_ON, CHECKOUT_OFF]) {
+    for (const savingsArm of ["control", "savings", "unavailable"] as const) {
+      const w = world({ savingsArm });
+      const body = await toolCall(w, env);
+      assert(refused(body));
+      const assignment = w.calls.find((c) => c.label === "RPC experiment_assign")?.body;
+      assertEquals(assignment?.p_key, "free_cap_annual_savings");
+      assertEquals(assignment?.p_subject_id, WORKSPACE.replaceAll("-", ""));
+      const result = body.result as { content: { text: string }[] };
+      const text = result.content[0].text;
+      assert(text.includes("read 145 emails"));
+      assertEquals(text.split("$86.40").length, 2);
+      assertEquals(text.includes("$9 per month or $86.40 per year"), savingsArm === "savings");
+      assertEquals(text.includes("$21.60 (20%)"), savingsArm === "savings");
+      assertEquals(text.includes("Personal is also"), savingsArm !== "savings");
+      assertEquals(text.includes("Monthly checkout opens at"), env === CHECKOUT_ON && savingsArm === "savings");
+      assertEquals(text.includes("/u/"), env === CHECKOUT_ON);
+    }
+  }
 });
