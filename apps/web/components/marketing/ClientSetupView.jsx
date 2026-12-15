@@ -17,6 +17,14 @@ import { ARABIC_GUIDE_PATH } from '@/lib/acquisition-browser-language.mjs';
 /** "Setup guide in Arabic", the link text for /docs/claude-email-arabic. */
 const ARABIC_GUIDE_LABEL = 'دليل إعداد Claude بالعربية';
 
+const OTHER_LANGUAGES = {
+  en: 'Guide in another language', nb: 'Veiledning på et annet språk',
+  es: 'Guía en otro idioma', fr: 'Guide dans une autre langue',
+  de: 'Anleitung in einer anderen Sprache', it: 'Guida in un’altra lingua',
+  pt: 'Guia em outro idioma', ja: '他の言語のガイド',
+  ko: '다른 언어로 된 가이드', zh: '其他语言版本的指南',
+};
+
 /**
  * A per-client setup page, rendered on the server.
  *
@@ -97,6 +105,9 @@ export default async function ClientSetupView({ locale, client, content, preferr
   // Cowork needs a paid Claude plan, so the Claude Free note does not apply there.
   const install = found && client.slug === 'cowork' ? { ...found, note: undefined } : found;
 
+  const arabicGuide = client.slug === 'claude' && (
+    <a href={ARABIC_GUIDE_PATH} lang="ar" dir="rtl" hrefLang="ar">{ARABIC_GUIDE_LABEL}</a>
+  );
   const setup = (
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
         <div className="container">
@@ -154,11 +165,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
             every locale, like a language-switcher option, because it is for
             readers of Arabic.
           */}
-          {client.slug === 'claude' && (
-            <p className="how-guide-link">
-              <a href={ARABIC_GUIDE_PATH} lang="ar" dir="rtl" hrefLang="ar">{ARABIC_GUIDE_LABEL}</a>
-            </p>
-          )}
+          {!air && arabicGuide && <p className="how-guide-link">{arabicGuide}</p>}
         </div>
       </section>
   );
@@ -284,6 +291,12 @@ export default async function ClientSetupView({ locale, client, content, preferr
                 <p className="providers-sub" style={{ marginTop: 12 }}><RichText>{content.comparison.note}</RichText></p>
               )}
             </div>
+          )}
+          {air && arabicGuide && (
+            <p className="docs-guide-language">
+              <span>{OTHER_LANGUAGES[locale] ?? OTHER_LANGUAGES.en}</span>
+              {arabicGuide}
+            </p>
           )}
         </div>
       </section>

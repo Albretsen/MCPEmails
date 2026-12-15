@@ -241,6 +241,19 @@
     "callsPerDayTitle": "Calls per day",
     "callsPerDaySub": "Last {days} days · across all tools",
     "pro": "Business",
+    "feed": {
+      "refresh": "Refresh",
+      "all": "All",
+      "failed": "Failed",
+      "success": "Succeeded",
+      "more": "Show more",
+      "less": "Show fewer",
+      "email_read": "Read mail",
+      "email_compose": "Compose mail",
+      "email_organize": "Organize mail",
+      "inbox_list": "List inboxes",
+      "email_search": "Search mail"
+    },
     "recentActivityTitle": "Recent activity",
     "recentActivitySub": "Live MCP tool calls",
     "recentActivityAllInboxes": "all inboxes",
@@ -734,6 +747,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days}d",
+    "table": "Table",
+    "chart": "Chart",
+    "date": "Date",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
     "title": "Usage",
     "sub": "MCP tool call activity over the last {days} days.",
     "emptyTitle": "No MCP calls yet",

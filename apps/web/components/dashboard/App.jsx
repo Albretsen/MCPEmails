@@ -1,5 +1,6 @@
 'use client';
 
+import { DashboardDesign } from '@/components/DashboardDesign';
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import InvoiceLoading from './InvoiceSkeleton';
@@ -154,7 +155,9 @@ export function DashboardApp(props) {
   return (
     <ToastProvider>
       <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
-        <DashboardInner {...props} />
+        <DashboardDesign.Provider value={props.airDashboard === true}>
+          <DashboardInner {...props} />
+        </DashboardDesign.Provider>
       </DashboardDataProvider>
     </ToastProvider>
   );
@@ -1817,7 +1820,7 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? (airDashboard ? [] : SEED_ACTIVITY)} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
           noticeOnArrival,
           serverWorkspace?.isOwner === true && ['past_due', 'unpaid'].includes(serverWorkspace?.subscriptionStatus),
           brokenInboxBannerState({ enabled: serverWorkspace?.inboxAlertBanner === true, route, userRole, inboxes }),

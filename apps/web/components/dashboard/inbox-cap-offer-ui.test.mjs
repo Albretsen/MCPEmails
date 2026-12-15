@@ -83,6 +83,7 @@ function inbox(address) {
 
 async function renderInboxes(t, {
   addresses,
+  airDashboard = false,
   maxInboxes = 1,
   plan = 'free',
   userEmail = 'ada@gmail.com',
@@ -101,6 +102,7 @@ async function renderInboxes(t, {
 
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
+      airDashboard,
       initialRoute: route,
       user: { displayName: 'Ada', email: userEmail, initials: 'A', id: 'u-0001' },
       workspace: {
@@ -305,6 +307,30 @@ test('page: with no live prices at all, both plans are still sold, monthly', asy
 // ===========================================================================
 // The paywall panel in the connect modal
 // ===========================================================================
+
+for (const address of ['ada@gmail.com', 'info@acme.example']) {
+  test(`Air: the cap modal keeps checkout visible while extra features are collapsed for ${address}`, async (t) => {
+    const view = await renderInboxes(t, { addresses: [address], airDashboard: true });
+    await openConnectModal(view);
+    const modal = modalOf(view);
+    const toggle = modal.querySelector('[data-testid="cm-plan-features"] button');
+    const offers = buyButtons(modal);
+    assert.equal(offers.length, address.includes('gmail') ? 1 : 2);
+    assert.ok(modal.textContent.includes(chrome.connect.personalFeatureInboxes) ||
+      modal.textContent.includes(chrome.connect.personalUpgradeTitle));
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.ok(!modal.textContent.includes(chrome.connect.featureSupport));
+    await click(toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(modal.textContent.includes(chrome.connect.featureSupport));
+    assert.deepEqual(buyButtons(modal), offers);
+    await click(intervalButton(modal, chrome.connect.intervalAnnual));
+    assert.deepEqual(buyButtons(modal).map(b => b.href), offers.map(b => checkoutHref(b.plan, 'year')));
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    await click(toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  });
+}
 
 test('modal: a CONSUMER Free workspace gets the Personal panel with one footer CTA', async (t) => {
   const view = await renderInboxes(t, { addresses: ['ada@gmail.com'] });

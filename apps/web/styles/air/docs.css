@@ -1,7 +1,7 @@
 /* Keep wide examples, filenames and parameter tables inside their reading column. */
 html[data-air="air"] :is(.docs-reference,.docs-setup,.docs-clients,.dev-home,.dev-guide,.dev-host) {
   & section { overflow-wrap: anywhere; }
-  & :is(section, .docs-tool, .docs-step, .connect-intro-block) { scroll-margin-top: 92px; }
+  & :is(section, .docs-tool, .docs-step, .connect-intro-block) { scroll-margin-top: calc(var(--air-nav-height, 72px) + 16px); }
   & :is(.docs-params-wrap,.comparison-wrap,.dev-table-wrap,.legal-table-wrap) {
     max-width: 100%;
     overflow-x: auto;
@@ -29,6 +29,69 @@ html[data-air="air"] :is(.docs-reference,.docs-setup,.docs-clients,.dev-home,.de
 
 html[data-air="air"] .docs-reference {
   & .pricing-page-hero { padding-block: clamp(32px,4vw,64px) 0; }
+  & .docs-contents {
+    position: sticky;
+    top: var(--air-nav-height, 72px);
+    z-index: 10;
+    background: var(--air-paper);
+    border-block: 1px solid var(--air-line);
+  }
+  & .docs-contents .container {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-block: 6px;
+  }
+  & .docs-contents a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 13px;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--air-body);
+    border-radius: 10px;
+  }
+  & .docs-contents :is(a:hover, a:focus-visible) { background: var(--air-wash); color: var(--air-blue); }
+  & :is(.section, .docs-tool, .docs-step) { scroll-margin-top: calc(var(--air-nav-height, 72px) + 80px); }
+  & .section:has(> details) {
+    padding-block: 0 !important;
+    background: var(--air-paper) !important;
+    border-top: 1px solid var(--air-line);
+  }
+  & .section > details[open] { padding-bottom: 40px; }
+  & summary {
+    cursor: pointer;
+    list-style: none;
+    position: relative;
+    padding: 22px 42px 22px 0;
+    max-width: none;
+    margin: 0;
+  }
+  & summary::-webkit-details-marker { display: none; }
+  & summary::after {
+    content: '';
+    position: absolute;
+    right: 8px;
+    top: 31px;
+    width: 10px;
+    height: 10px;
+    border: solid var(--air-blue);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  & details[open] > summary::after { transform: rotate(225deg); }
+  & summary.section-head h2 { font-size: clamp(23px,2.4vw,32px); margin: 6px 0 0; }
+  & summary .sub { max-width: 76ch; margin-top: 12px; }
+  & details:not([open]) > summary .sub { display: none; }
+  & summary:hover :is(h2,.docs-tool-name), & .section:target summary h2 { color: var(--air-blue); }
+  & .docs-tool { padding: 0; }
+  & .docs-tool[open] { padding-bottom: 18px; }
+  & .docs-tool-name { font-size: 18px; }
+  & .docs-tool-title { margin-bottom: 5px; }
+  & .docs-tool-nav { margin-bottom: 0; border: 0; }
   & .docs-overview {
     display: grid;
     grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
@@ -55,7 +118,7 @@ html[data-air="air"] .docs-reference {
   & .docs-overview + div {
     margin-top: 36px;
     justify-content: center;
-    border-block: 1px solid var(--air-line);
+    border-top: 1px solid var(--air-line);
     padding-block: 14px;
   }
   & .docs-overview + div .btn { font-size: 14px; padding: 10px 14px; min-height: 42px; }
@@ -91,6 +154,27 @@ html[data-air="air"] .docs-reference {
 html[data-air="air"] .docs-setup {
   & .pricing-page-hero .container > div:first-child,
   & :is(.docs-install-after,.docs-install-command) { margin-inline: auto; }
+  & .pricing-page-hero .hero-meta {
+    justify-content: center;
+    gap: 10px 22px;
+    text-wrap: balance;
+  }
+  & .hero-meta svg { flex-shrink: 0; }
+  & .pricing-page-hero .hero-cta { flex-wrap: wrap; }
+  & .pricing-page-hero .hero-cta .btn { white-space: normal; }
+  & .docs-guide-language {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 18px;
+    margin: 32px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--air-line);
+    color: var(--air-body);
+    font-size: 15px;
+  }
+  & .docs-guide-language a { font-size: 17px; color: var(--air-blue); text-decoration: underline; text-underline-offset: 4px; }
+  & .how-guide-link { margin-top: 16px; }
   & .how-steps { grid-template-columns: minmax(0,1fr); gap: 0; margin: 0; }
   & .step { border: 0; border-top: 1px solid var(--air-line); background: transparent; border-radius: 0; padding: 22px 0 22px 50px; }
   & .step .num { position: absolute; top: 22px; left: 0; color: var(--air-blue); background: var(--air-wash); padding: 5px 9px; }

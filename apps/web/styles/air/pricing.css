@@ -50,7 +50,7 @@ html[data-air="air"] [data-fares] {
   & .price.featured::before {
     width: max-content;
     max-width: 90%;
-    background: var(--air-cta);
+    background: #2143c8;
     top: 0;
     transform: translate(-50%,-50%);
     font-size: 12px;
@@ -58,7 +58,7 @@ html[data-air="air"] [data-fares] {
     text-align: center;
   }
   & .price.featured, & .price.price-chosen {
-    background: linear-gradient(var(--air-wash), var(--air-paper) 75%);
+    background: var(--air-paper);
     border-color: var(--air-blue);
     box-shadow: var(--air-shadow);
   }
@@ -104,45 +104,64 @@ html[data-air="air"] [data-fares] {
   & :is(.fare-compare,.pricing-footnote a,.comparison-tbl a) { color: var(--air-blue); }
   & :is(.fare-compare,summary):hover { text-decoration: underline; text-underline-offset: 4px; }
 
-  & #compare { scroll-margin-top: 84px; }
-  & .section-head { text-align: center; }
-  & #compare .pricing-page-lead { max-width: 78ch; margin: 16px auto; font-size: 16px; text-wrap: pretty; }
+  & #compare { scroll-margin-top: var(--air-nav-height); }
+  & .section-head { margin-inline: auto; text-align: center; }
+  & #compare .pricing-page-lead { max-width: 78ch; margin: 16px auto; font-size: 16px; text-wrap: balance; }
+  /* Keep a single page scroll. The column names follow the site navigation. */
   & .comparison-wrap {
-    max-height: 76svh;
-    overflow: auto;
-    border-radius: var(--air-radius);
+    overflow: visible;
+    border: 0;
     box-shadow: none;
   }
-  & .comparison-tbl { min-width: 740px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-  & .comparison-tbl thead th {
+  & .comparison-tbl {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+  }
+  & .comparison-tbl thead {
     position: sticky;
-    top: 0;
+    top: var(--air-nav-height);
     z-index: 2;
+  }
+  & .comparison-tbl thead th {
     padding: 16px 10px;
     color: var(--air-ink);
-    background: var(--air-wash);
+    background: var(--air-paper);
+    border-bottom: 2px solid var(--air-line);
     font-size: 15px;
     white-space: normal;
   }
-  & .comparison-tbl thead .featured-col { background: #2143c8; border: 0; color: white; }
-  & .comparison-tbl :is(.feat-col,.feat-name) {
-    position: sticky;
-    inset-inline-start: 0;
-    padding: 12px;
-    text-align: start;
-    box-shadow: 1px 0 var(--air-line);
+  & .comparison-tbl thead .featured-col {
+    border-top: 0;
+    border-bottom-color: var(--air-blue);
+    color: var(--air-blue);
+    background: var(--air-paper);
   }
-  & .comparison-tbl .feat-col { width: clamp(126px,34vw,320px); z-index: 3; }
-  & .comparison-tbl .feat-name { background: var(--air-paper); border-bottom: 1px solid var(--air-line); }
-  & .comparison-tbl tbody td { padding: 12px 10px; }
-  & .comparison-tbl .tbl-section-head td { background: var(--air-wash); color: var(--air-blue); text-transform: none; font-size: 14px; letter-spacing: 0; }
+  & .comparison-tbl .feat-col { width: 32%; }
+  & .comparison-tbl .feat-name {
+    padding: 14px 10px;
+    text-align: start;
+    border-bottom: 1px solid var(--air-line);
+  }
+  & .comparison-tbl tbody td { padding: 14px 10px; }
+  & .comparison-tbl .tbl-section-head td {
+    background: color-mix(in srgb, var(--air-line) 35%, var(--air-paper));
+    color: var(--air-ink);
+    border: 0;
+    text-transform: none;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  & .comparison-tbl .tbl-section-head a { scroll-margin-top: calc(var(--air-nav-height) + 80px); }
   & .comparison-tbl .tbl-check svg { stroke: var(--air-blue); }
-  & .comparison-tbl tbody tr:hover, & .comparison-tbl tbody tr:hover .feat-name { background: var(--air-wash); }
+  & .comparison-tbl tbody tr:not(.tbl-section-head):hover { background: var(--air-wash); }
+  & .comparison-tbl tbody tr:last-child th { border: 0; }
 
   & #faq .faq-list { margin-inline: auto; }
   & #faq .faq-q { font-size: 18px; text-align: start; letter-spacing: -.02em; }
   & #faq .faq-a { font-size: 16px; }
-  & .pricing-cta-band { background: var(--air-sky); text-align: center; padding-block: clamp(52px,7vw,100px); }
+  & .pricing-cta-band { background: var(--air-paper); text-align: center; padding-block: clamp(52px,7vw,100px); }
   & .pricing-cta-h { color: var(--air-ink); font-size: clamp(32px,4vw,54px); letter-spacing: -.05em; text-wrap: balance; }
   & .pricing-cta-sub { color: var(--air-body); margin-inline: auto; text-wrap: balance; }
   & .pricing-cta-btns { justify-content: center; flex-wrap: wrap; }
@@ -162,6 +181,25 @@ html[data-air="air"] [data-fares] {
 }
 @media (max-width: 1050px) {
   html[data-air="air"] [data-fares] .price-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+/* On phones the feature name occupies its own line. All four plans stay
+   aligned under the same headers without a separate horizontal scrollbar. */
+@media (max-width: 767px) {
+  html[data-air="air"] [data-fares] .comparison-wrap { margin-inline: -8px; }
+  html[data-air="air"] [data-fares] .comparison-tbl {
+    &, & thead, & tbody { display: block; }
+    & tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    & .feat-col { position: absolute; clip-path: inset(50%); }
+    & thead th, & tbody td { font-size: 13px; padding: 12px 3px; }
+    & .feat-name, & .tbl-section-head td {
+      grid-column: 1 / -1;
+      text-align: center;
+      font-weight: 600;
+      padding: 12px 6px;
+    }
+    & .feat-name { border: 0; padding-bottom: 0; }
+    & tbody td { display: grid; place-items: center; hyphens: auto; }
+  }
 }
 @media (max-width: 620px) {
   html[data-air="air"] [data-fares] .price-grid { grid-template-columns: minmax(0,1fr); }

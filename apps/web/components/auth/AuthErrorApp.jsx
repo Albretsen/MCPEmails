@@ -1,5 +1,6 @@
 'use client';
 
+import Wordmark from '../Wordmark';
 import { useTranslations } from 'next-intl';
 import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
 
@@ -39,8 +40,7 @@ export function AuthErrorApp({ messageKey }) {
         </a>
 
         <div className="auth-brand">
-          <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" />
-          <img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" />
+          <Wordmark />
         </div>
 
         <div className="auth-card">

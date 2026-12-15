@@ -61,7 +61,7 @@ html[data-air="air"] .onb-dialog {
   padding: 22px clamp(20px, 5vw, 40px) 18px;
   border-radius: var(--air-radius);
   box-shadow: var(--air-shadow);
-  background: var(--air-sky) top / 100% 230px no-repeat, var(--air-paper);
+  background: var(--air-paper);
 
   & .onb-close { width: 42px; height: 42px; border-radius: 50%; }
   & .onb-chat-return { padding-top: 36px; text-align: center; }

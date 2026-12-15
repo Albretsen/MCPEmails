@@ -1,5 +1,6 @@
 'use client';
 
+import Wordmark from '../Wordmark';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { trackProductEvent } from '@/lib/analytics.mjs';
@@ -293,8 +294,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
         )}
 
         <div className="auth-brand">
-          <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" />
-          <img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" />
+          <Wordmark />
         </div>
 
         {/* ── Form ──────────────────────────────────────────────────── */}

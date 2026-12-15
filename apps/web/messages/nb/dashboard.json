@@ -241,6 +241,19 @@
     "callsPerDayTitle": "Kall per dag",
     "callsPerDaySub": "Siste {days} dager · på tvers av alle verktøy",
     "pro": "Business",
+    "feed": {
+      "refresh": "Oppdater",
+      "all": "Alle",
+      "failed": "Feilet",
+      "success": "Vellykket",
+      "more": "Vis flere",
+      "less": "Vis færre",
+      "email_read": "Les e-post",
+      "email_compose": "Skriv e-post",
+      "email_organize": "Organiser e-post",
+      "inbox_list": "Vis innbokser",
+      "email_search": "Søk i e-post"
+    },
     "recentActivityTitle": "Nylig aktivitet",
     "recentActivitySub": "Direkte MCP-verktøykall",
     "recentActivityAllInboxes": "alle innbokser",
@@ -734,6 +747,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days} d",
+    "table": "Tabell",
+    "chart": "Diagram",
+    "date": "Dato",
+    "previousDay": "Forrige dag",
+    "nextDay": "Neste dag",
     "title": "Forbruk",
     "sub": "Aktivitet for MCP-verktøykall de siste {days} dagene.",
     "emptyTitle": "Ingen MCP-kall ennå",

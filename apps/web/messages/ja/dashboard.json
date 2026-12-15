@@ -241,6 +241,19 @@
     "callsPerDayTitle": "1日あたりの呼び出し",
     "callsPerDaySub": "過去{days}日間 · 全ツール",
     "pro": "Business",
+    "feed": {
+      "refresh": "更新",
+      "all": "すべて",
+      "failed": "失敗",
+      "success": "成功",
+      "more": "もっと見る",
+      "less": "表示を減らす",
+      "email_read": "メールの読み取り",
+      "email_compose": "メールの作成",
+      "email_organize": "メールの整理",
+      "inbox_list": "受信トレイの一覧",
+      "email_search": "メールの検索"
+    },
     "recentActivityTitle": "最近のアクティビティ",
     "recentActivitySub": "MCPツールのリアルタイム呼び出し",
     "recentActivityAllInboxes": "すべての受信トレイ",
@@ -734,6 +747,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days}日",
+    "table": "表",
+    "chart": "グラフ",
+    "date": "日付",
+    "previousDay": "前日",
+    "nextDay": "翌日",
     "title": "使用状況",
     "sub": "過去{days}日間のMCPツール呼び出しのアクティビティです。",
     "emptyTitle": "MCPの呼び出しはまだありません",

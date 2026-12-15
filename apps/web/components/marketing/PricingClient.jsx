@@ -598,18 +598,18 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
   );
 }
 
-function TableCell({ value }) {
+function TableCell({ value, role }) {
   if (value === true) {
     return (
-      <td className="tbl-check">
+      <td role={role} className="tbl-check">
         <MIcon name="check" size={16} color="var(--mint-600)" />
       </td>
     );
   }
   if (value === false) {
-    return <td className="tbl-dash"><span>–</span></td>;
+    return <td role={role} className="tbl-dash"><span>–</span></td>;
   }
-  return <td className="tbl-val">{value}</td>;
+  return <td role={role} className="tbl-val">{value}</td>;
 }
 
 function ComparisonTable({ currency = 'usd', businessSeat = null }) {
@@ -617,6 +617,8 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
   const locale = useLocale();
   const air = useAir();
   const RowLabel = air ? 'th' : 'td';
+  // Explicit roles preserve table semantics where mobile rows use CSS grid.
+  const cellRole = air ? 'cell' : undefined;
   // String cell values are stored as message keys (e.g. "values.unlimited");
   // booleans render as check/dash. Translate keys, pass booleans through.
   // "then $3 a month each" follows the visitor's currency like the cards do.
@@ -632,22 +634,22 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
   const sections = seatTableSections(TABLE_SECTIONS, businessSeat?.pricing ?? null);
 
   return (
-    <div className="comparison-wrap" role={air ? "region" : undefined} aria-label={air ? t('comparison.title') : undefined} tabIndex={air ? 0 : undefined}>
-      <table className="comparison-tbl">
-        <thead>
-          <tr>
-            <th scope={air ? 'col' : undefined} className="feat-col">{t('comparison.featureCol')}</th>
-            <th scope={air ? 'col' : undefined}>{t('comparison.free')}</th>
-            <th scope={air ? 'col' : undefined}>{t('comparison.personal')}</th>
-            <th scope={air ? 'col' : undefined} className="featured-col">{t('comparison.solo')}</th>
-            <th scope={air ? 'col' : undefined}>{t('comparison.business')}</th>
+    <div className="comparison-wrap" role={air ? "region" : undefined} aria-label={air ? t('comparison.title') : undefined}>
+      <table className="comparison-tbl" role={air ? 'table' : undefined}>
+        <thead role={air ? 'rowgroup' : undefined}>
+          <tr role={air ? 'row' : undefined}>
+            <th role={air ? 'columnheader' : undefined} scope={air ? 'col' : undefined} className="feat-col">{t('comparison.featureCol')}</th>
+            <th role={air ? 'columnheader' : undefined} scope={air ? 'col' : undefined}>{t('comparison.free')}</th>
+            <th role={air ? 'columnheader' : undefined} scope={air ? 'col' : undefined}>{t('comparison.personal')}</th>
+            <th role={air ? 'columnheader' : undefined} scope={air ? 'col' : undefined} className="featured-col">{t('comparison.solo')}</th>
+            <th role={air ? 'columnheader' : undefined} scope={air ? 'col' : undefined}>{t('comparison.business')}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role={air ? 'rowgroup' : undefined}>
           {sections.map(section => (
             <Fragment key={section.key}>
-              <tr className="tbl-section-head">
-                <td colSpan={5}>
+              <tr role={air ? 'row' : undefined} className="tbl-section-head">
+                <td role={cellRole} colSpan={5}>
                   {section.key === 'invoices' && invoiceLocales.includes(locale)
                     ? <Link href={invoicePath}>{t('comparison.sections.invoices.label')}</Link>
                     : t(`comparison.sections.${section.key}.label`)}
@@ -660,12 +662,12 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
                   ? row.name
                   : row.label ?? t(`comparison.sections.${section.key}.rows.${row.key}`);
                 return (
-                  <tr key={row.name || row.key}>
-                    <RowLabel scope={air ? "row" : undefined} className="feat-name">{featureLabel}</RowLabel>
-                    <TableCell value={cell(row.free)} />
-                    <TableCell value={cell(row.personal)} />
-                    <TableCell value={cell(row.solo)} />
-                    <TableCell value={cell(row.pro)} />
+                  <tr role={air ? 'row' : undefined} key={row.name || row.key}>
+                    <RowLabel role={air ? 'rowheader' : undefined} scope={air ? "row" : undefined} className="feat-name">{featureLabel}</RowLabel>
+                    <TableCell role={cellRole} value={cell(row.free)} />
+                    <TableCell role={cellRole} value={cell(row.personal)} />
+                    <TableCell role={cellRole} value={cell(row.solo)} />
+                    <TableCell role={cellRole} value={cell(row.pro)} />
                   </tr>
                 );
               })}
@@ -866,7 +868,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
       )}
 
       {/* FAQ */}
-      <section className="section" id="faq" style={{ paddingTop: 64, paddingBottom: 80, background: 'var(--bg-page)' }}>
+      <section className="section" id="faq" style={{ paddingTop: 64, paddingBottom: 80, background: air ? 'var(--air-paper)' : 'var(--bg-page)' }}>
         <div className="container">
           <div className="section-head" style={{ marginBottom: 32 }}>
             <div className="eye-label">{t('faq.eyebrow')}</div>

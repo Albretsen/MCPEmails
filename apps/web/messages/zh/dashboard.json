@@ -235,6 +235,19 @@
     "callsPerDayTitle": "每日调用量",
     "callsPerDaySub": "最近 {days} 天 · 所有工具",
     "pro": "Business",
+    "feed": {
+      "refresh": "刷新",
+      "all": "全部",
+      "failed": "失败",
+      "success": "成功",
+      "more": "显示更多",
+      "less": "收起",
+      "email_read": "读取邮件",
+      "email_compose": "撰写邮件",
+      "email_organize": "整理邮件",
+      "inbox_list": "列出收件箱",
+      "email_search": "搜索邮件"
+    },
     "recentActivityTitle": "近期活动",
     "recentActivitySub": "实时 MCP 工具调用",
     "recentActivityAllInboxes": "所有收件箱",
@@ -570,6 +583,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days}天",
+    "table": "表格",
+    "chart": "图表",
+    "date": "日期",
+    "previousDay": "前一天",
+    "nextDay": "后一天",
     "title": "用量",
     "sub": "过去 {days} 天的 MCP 工具调用活动。",
     "emptyTitle": "尚无 MCP 调用",

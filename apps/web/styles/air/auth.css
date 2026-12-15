@@ -55,11 +55,9 @@ html[data-air="air"] .auth-entry {
     font-weight: 500;
   }
   & svg { flex-shrink: 0; }
-  /* The wordmark art ends around x=190 in its 280-unit viewBox. */
   & .auth-brand {
-    width: 158px;
+    width: fit-content;
     height: 40px;
-    overflow: hidden;
     margin: 0 auto 20px;
   }
   & .auth-brand img { height: 40px; max-width: none; margin: 0; }

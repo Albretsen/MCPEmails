@@ -1,5 +1,6 @@
 'use client';
 
+import { useAirDashboard } from '@/components/DashboardDesign';
 import { StagingProcessingNotice } from './StagingProcessingNotice';
 
 import { MailboxChargeDialog } from '../MailboxChargeDialog';
@@ -782,6 +783,8 @@ function ConnectAttempt({
 }) {
   const tr = useTranslations('dashboardChrome');
   const tConvert = useTranslations('convert');
+  const airDashboard = useAirDashboard();
+  const [showPlanFeatures, setShowPlanFeatures] = useState(false);
   const { locale: appLocale } = useAppLocale();
   /**
    * A check this modal should pick up from a previous one (see checkMemory):
@@ -3493,53 +3496,56 @@ function ConnectAttempt({
 
           {/* ─── Plan limit: upgrade prompt ────────────────────────────────── */}
           {showLimitPanel && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: upgradeCopy.dual ? 18 : 16 }}>
+            <div className="limit-offer" style={{ display: 'flex', flexDirection: 'column', gap: upgradeCopy.dual ? 18 : 16 }}>
               {/* Icon + copy. The dual panel drops the icon: the header above
                   already says what happened, and the two cards need the room. */}
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 10,
-                padding: upgradeCopy.dual ? '4px 0 0' : '8px 0 4px',
-                textAlign: 'center',
-              }}>
-                {!upgradeCopy.dual && <div style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  background: 'var(--brand-soft)',
-                  border: '1px solid rgba(37,71,229,0.18)',
+              {(!airDashboard || !upgradeCopy.dual) && (
+                <div className="limit-intro" style={{
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  gap: 10,
+                  padding: upgradeCopy.dual ? '4px 0 0' : '8px 0 4px',
+                  textAlign: 'center',
                 }}>
-                  <Icon name="zap" size={22} color="var(--brand)" />
-                </div>}
-                <div style={upgradeCopy.dual ? { maxWidth: 460 } : undefined}>
-                  <div style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: upgradeCopy.dual ? 16 : 15,
-                    fontWeight: 600,
-                    color: 'var(--fg-1)',
-                    marginBottom: upgradeCopy.dual ? 6 : 4,
+                  {!airDashboard && !upgradeCopy.dual && <div style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 12,
+                    background: 'var(--brand-soft)',
+                    border: '1px solid rgba(37,71,229,0.18)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}>
-                    {tr(upgradeCopy.titleKey)}
+                    <Icon name="zap" size={22} color="var(--brand)" />
+                  </div>}
+                  <div style={upgradeCopy.dual ? { maxWidth: 460 } : undefined}>
+                    <div style={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: upgradeCopy.dual ? 16 : 15,
+                      fontWeight: 600,
+                      color: 'var(--fg-1)',
+                      marginBottom: upgradeCopy.dual ? 6 : 4,
+                    }}>
+                      {tr(upgradeCopy.titleKey)}
+                    </div>
+                    {/* Business terms include minimum seats and overage rates. */}
+                    {(!airDashboard || upgradeCopy.plan === 'pro') && <div style={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 13,
+                      color: 'var(--fg-3)',
+                      lineHeight: 1.5,
+                    }}>
+                      {tr(capCopy.bodyKey)}
+                    </div>}
+                    {!upgradeCopy.dual && (
+                      <ProPriceAppNotice plans={[upgradeCopy.plan]} style={{ marginTop: 6 }} />
+                    )}
+                    <FounderPriceNote founder={capCopy.founder} />
                   </div>
-                  <div style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 13,
-                    color: 'var(--fg-3)',
-                    lineHeight: 1.5,
-                  }}>
-                    {tr(capCopy.bodyKey)}
-                  </div>
-                  {!upgradeCopy.dual && (
-                    <ProPriceAppNotice plans={[upgradeCopy.plan]} style={{ marginTop: 6 }} />
-                  )}
-                  <FounderPriceNote founder={capCopy.founder} />
                 </div>
-              </div>
+              )}
 
               {/* TWO PLANS, SIDE BY SIDE: a business-shaped workspace at the
                   Free cap. Pro first, badged and with the filled button (it is
@@ -3616,7 +3622,7 @@ function ConnectAttempt({
                               </span>
                             )}
                           </div>
-                          <div style={{
+                          {!airDashboard && <div style={{
                             fontFamily: 'var(--font-sans)',
                             fontSize: 13,
                             color: 'var(--fg-3)',
@@ -3624,8 +3630,8 @@ function ConnectAttempt({
                             marginBottom: 2,
                           }}>
                             {tr(o.pitchKey)}
-                          </div>
-                          {dualFeatures.byPlan[o.plan].map(fKey => (
+                          </div>}
+                          {dualFeatures.byPlan[o.plan].slice(0, airDashboard ? 1 : undefined).map(fKey => (
                             <div key={fKey} style={{
                               display: 'flex',
                               alignItems: 'flex-start',
@@ -3681,7 +3687,7 @@ function ConnectAttempt({
                   {/* What both plans include, said once instead of twice.
                       "Cancel any time" is left out when the reassurance line
                       below already says it, so it is not said twice either. */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center', marginBottom: -8 }}>
+                  {!airDashboard && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', justifyContent: 'center', marginBottom: -8 }}>
                     {dualFeatures.shared
                       .filter(fKey => !(limitIsNewPurchase && fKey === 'connect.featureTeam'))
                       .map(fKey => (
@@ -3697,14 +3703,14 @@ function ConnectAttempt({
                         {tr(fKey)}
                       </div>
                     ))}
-                  </div>
+                  </div>}
                 </>
               )}
 
               {/* Feature highlights. The inbox count leads in both variants: it
                   is the thing they were just blocked on, and the rest is
                   supporting detail. */}
-              {!upgradeCopy.dual && upgradeCopy.featureKeys.map(fKey => (
+              {!airDashboard && !upgradeCopy.dual && upgradeCopy.featureKeys.map(fKey => (
                 <div key={fKey} style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -3728,6 +3734,25 @@ function ConnectAttempt({
                   value={upgradeInterval}
                   onChange={setUpgradeInterval}
                 />
+              )}
+
+              {airDashboard && (
+                <Disclosure
+                  open={showPlanFeatures}
+                  onToggle={() => setShowPlanFeatures(open => !open)}
+                  label={tr('connect.planFeatures')}
+                  testId="cm-plan-features"
+                >
+                  {upgradeCopy.dual && upgradeCopy.offers.map(o => (
+                    <div key={o.plan}>
+                      <strong>{planDisplayName(o.plan)}</strong>
+                      {' '}{dualFeatures.byPlan[o.plan].slice(1).map(key => tr(key)).join(' · ')}
+                    </div>
+                  ))}
+                  {(upgradeCopy.dual ? dualFeatures.shared : upgradeCopy.featureKeys)
+                    .filter(key => !(limitIsNewPurchase && key === 'connect.featureTeam'))
+                    .map(key => <div key={key}>{tr(key)}</div>)}
+                </Disclosure>
               )}
 
               {/* Said once for the whole panel, just above the footer's buy

@@ -13,7 +13,7 @@ html[data-air="air"] :is(.ab-story,.cl-section) > .container { max-width: 1040px
 
 /* Index masthead and the latest four articles */
 html[data-air="air"] .blog-index-head {
-  background: var(--air-sky) no-repeat top / 100% 420px;
+  background: var(--air-paper);
   padding: clamp(44px,6vw,88px) 0 0;
   border: 0;
 }
@@ -100,7 +100,7 @@ html[data-air="air"] .blog-card:hover .blog-card-title { color: var(--air-blue);
 html[data-air="air"] .blog-card-meta { flex-wrap: wrap; gap: 5px; }
 
 /* Reading column, with a compact outline on narrow screens */
-html[data-air="air"] .blog-post { background: var(--air-sky) no-repeat top / 100% 560px; }
+html[data-air="air"] .blog-post { background: var(--air-paper); }
 html[data-air="air"] .blog-progress-bar { background: var(--air-blue); }
 html[data-air="air"] .blog-head { max-width: 920px; }
 html[data-air="air"] .blog-title {
@@ -237,3 +237,17 @@ html[data-air="air"] .ab-section :is(.ab-entity,.legal-table th) { background: v
   html[data-air="air"] .ab-section:first-child h2::after { position: static; display: block; width: min(86%,300px); margin: 12px auto; }
   html[data-air="air"] .ab-section .legal-table :is(th,td) { padding: 10px; }
 }
+
+html[data-air="air"] .blog-backrow { border-top: 1px solid var(--air-line); padding-top: 16px; }
+html[data-air="air"] .blog-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--air-ink);
+  text-underline-offset: 4px;
+}
+html[data-air="air"] .blog-back:hover { color: var(--air-blue); }
+html[data-air="air"] .blog-grid .blog-card-desc { display: none; }
+html[data-air="air"] .blog-grid .blog-card-title { font-size: 19px; line-height: 1.35; }
+html[data-air="air"] .blog-grid .blog-card-media { aspect-ratio: 2.2; }

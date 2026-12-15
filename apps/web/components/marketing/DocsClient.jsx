@@ -2,7 +2,7 @@
 
 import { useAir } from '@/components/AirProvider';
 import { DocsCopyButton } from './DocsInstallCta';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer, useSignupHref } from './Sections';
@@ -1418,16 +1418,18 @@ function ScopeBadge({ scope }) {
 function ToolSection({ tool }) {
   const air = useAir();
   const t = useTranslations('docs');
+  const Entry = air ? 'details' : 'div';
+  const Header = air ? 'summary' : 'div';
   const [showExample, setShowExample] = useState(false);
   return (
-    <div className="docs-tool" id={'tool-' + tool.name}>
-      <div className="docs-tool-header">
+    <Entry className="docs-tool" id={'tool-' + tool.name}>
+      <Header className="docs-tool-header">
         <div className="docs-tool-title">
           <code className="docs-tool-name">{tool.name}</code>
           {tool.scopes.map(s => <ScopeBadge key={s} scope={s} />)}
         </div>
         <p className="docs-tool-desc">{t(`tools.${tool.name}.desc`)}</p>
-      </div>
+      </Header>
 
       {tool.params.length === 0 ? (
         <div className="docs-params-wrap" style={{ padding: '12px 16px', color: 'var(--fg-3)', fontSize: 13, fontFamily: 'var(--font-sans)' }}>
@@ -1479,8 +1481,56 @@ function ToolSection({ tool }) {
           </div>
         </div>
       )}
-    </div>
+    </Entry>
   );
+}
+
+const CONTENTS = [
+  ['quickstart', 'hero.ctaQuickStart'],
+  ['endpoint', 'endpoint.eyebrow'],
+  ['operations', 'operations.eyebrow'],
+  ['oauth', 'hero.ctaOAuth'],
+  ['tools', 'hero.ctaTools'],
+  ['automation-safety', 'hero.ctaSafety'],
+  ['errors', 'errors.eyebrow'],
+  ['rate-limits', 'rateLimits.eyebrow'],
+];
+
+function revealReference(hash) {
+  const target = document.getElementById(hash.slice(1));
+  if (!target?.matches('.docs-reference :is(.section, .docs-tool, .docs-step)')) return;
+  const section = target.closest('.section');
+  const panel = section?.querySelector(':scope > details');
+  if (panel) panel.open = true;
+  if (target.matches('details')) target.open = true;
+  target.scrollIntoView({ block: 'start' });
+}
+
+function ReferenceNav() {
+  const t = useTranslations('docs');
+  useEffect(() => {
+    const reveal = () => revealReference(window.location.hash);
+    reveal();
+    window.addEventListener('hashchange', reveal);
+    return () => window.removeEventListener('hashchange', reveal);
+  }, []);
+
+  return (
+    <nav className="docs-contents" aria-label={t('hero.eyebrow')}>
+      <div className="container">
+        {CONTENTS.map(([id, key]) => <a key={id} href={`#${id}`} onClick={repeatFragment}>{t(key)}</a>)}
+      </div>
+    </nav>
+  );
+}
+
+// A repeated click on the current fragment does not fire hashchange.
+function repeatFragment(event) {
+  const hash = event.currentTarget.hash;
+  if (hash?.startsWith('#') && hash === window.location.hash &&
+      !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    revealReference(hash);
+  }
 }
 
 /* ─── Page ───────────────────────────────────────────────────── */
@@ -1492,6 +1542,8 @@ export default function DocsClient() {
   const preferred = usePreferredClient();
   const [tab, setTab] = useState(preferred === 'cursor' ? 'cursor' : 'oauth');
   const tabs = { tab, setTab, air };
+  const Panel = air ? 'details' : 'div';
+  const Heading = air ? 'summary' : 'div';
   const t = useTranslations('docs');
   const signupHref = useSignupHref();
   return (
@@ -1529,15 +1581,19 @@ export default function DocsClient() {
             </>
           )}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <a className="btn btn-primary btn-lg" href="#quickstart">{t('hero.ctaQuickStart')}</a>
-            <a className="btn btn-secondary btn-lg" href="#oauth">{t('hero.ctaOAuth')}</a>
-            <a className="btn btn-secondary btn-lg" href="#tools">{t('hero.ctaTools')}</a>
-            <a className="btn btn-secondary btn-lg" href="#automation-safety">{t('hero.ctaSafety')}</a>
+            {!air && <>
+              <a className="btn btn-primary btn-lg" href="#quickstart">{t('hero.ctaQuickStart')}</a>
+              <a className="btn btn-secondary btn-lg" href="#oauth">{t('hero.ctaOAuth')}</a>
+              <a className="btn btn-secondary btn-lg" href="#tools">{t('hero.ctaTools')}</a>
+              <a className="btn btn-secondary btn-lg" href="#automation-safety">{t('hero.ctaSafety')}</a>
+            </>}
             <Link className="btn btn-secondary btn-lg" href="/docs/providers">{t('hero.ctaProviders')}</Link>
             <Link className="btn btn-secondary btn-lg" href="/docs/api">{t('hero.ctaApi')}</Link>
           </div>
         </div>
       </section>
+
+      {air && <ReferenceNav />}
 
       {/* Quick start */}
       <section className="section" id="quickstart" style={{ paddingTop: 80, paddingBottom: 80 }}>
@@ -1557,14 +1613,14 @@ export default function DocsClient() {
 
       {/* MCP endpoint reference */}
       <section className="section" id="endpoint" style={{ paddingTop: 64, paddingBottom: 64, background: 'var(--bg-page)' }}>
-        <div className="container">
-          <div className="section-head">
+        <Panel className="container">
+          <Heading className="section-head">
             <div className="eye-label">{t('endpoint.eyebrow')}</div>
             <h2>{t('endpoint.heading')}</h2>
             <p className="sub">
               {t('endpoint.sub')}
             </p>
-          </div>
+          </Heading>
 
           <div className="docs-endpoint-grid">
             <div className="docs-endpoint-card">
@@ -1639,18 +1695,18 @@ export default function DocsClient() {
               </p>
             </div>
           </div>
-        </div>
+        </Panel>
       </section>
 
       {/* Product capabilities — deliberately grouped as interface behaviour, not
           as a new tool catalogue. */}
       <section className="section" id="operations" style={{ paddingTop: 64, paddingBottom: 64 }}>
-        <div className="container">
-          <div className="section-head">
+        <Panel className="container">
+          <Heading className="section-head">
             <div className="eye-label">{t('operations.eyebrow')}</div>
             <h2>{t('operations.heading')}</h2>
             <p className="sub">{t('operations.sub')}</p>
-          </div>
+          </Heading>
           <div className="docs-endpoint-grid">
             {['approval', 'portable', 'content', 'reliable', 'workflows', 'drafts'].map((key) => (
               <div className="docs-endpoint-card" key={key}>
@@ -1663,19 +1719,19 @@ export default function DocsClient() {
               </div>
             ))}
           </div>
-        </div>
+        </Panel>
       </section>
 
       {/* OAuth connection */}
       <section className="section" id="oauth" style={{ paddingTop: 64, paddingBottom: 64 }}>
-        <div className="container">
-          <div className="section-head">
+        <Panel className="container">
+          <Heading className="section-head">
             <div className="eye-label">{t('oauth.eyebrow')}</div>
             <h2>{t('oauth.heading')}</h2>
             <p className="sub">
               {t('oauth.sub')}
             </p>
-          </div>
+          </Heading>
 
           <div className="docs-endpoint-grid" style={{ marginBottom: 32 }}>
             <div>
@@ -1722,24 +1778,24 @@ export default function DocsClient() {
           <div style={{ padding: '14px 18px', background: 'var(--bg-sunken)', borderRadius: 8, border: '1px solid var(--border-1)', fontSize: 13, color: 'var(--fg-3)', fontFamily: 'var(--font-sans)', lineHeight: 1.6 }}>
             {t.rich('oauth.noOauthNote', RICH)}
           </div>
-        </div>
+        </Panel>
       </section>
 
       {/* Tool reference */}
       <section className="section" id="tools" style={{ paddingTop: 80, paddingBottom: 80 }}>
-        <div className="container">
-          <div className="section-head">
+        <Panel className="container">
+          <Heading className="section-head">
             <div className="eye-label">{t('tools.eyebrow')}</div>
             <h2>{t('tools.heading', { toolCount: MODEL_VISIBLE_TOOL_COUNT })}</h2>
             <p className="sub">
               {t.rich('tools.sub', { ...RICH, toolCount: MODEL_VISIBLE_TOOL_COUNT, appOnlyToolCount: APP_ONLY_TOOL_COUNT, listedToolCount: LISTED_TOOL_COUNT })}
             </p>
-          </div>
+          </Heading>
 
           {/* Tool nav */}
           <div className="docs-tool-nav">
             {ALL_TOOLS.map(tool => (
-              <a key={tool.name} className="docs-tool-nav-item" href={'#tool-' + tool.name}>
+              <a key={tool.name} className="docs-tool-nav-item" href={'#tool-' + tool.name} onClick={air ? repeatFragment : undefined}>
                 <code>{tool.name}</code>
                 {tool.scopes.map(s => <ScopeBadge key={s} scope={s} />)}
               </a>
@@ -1751,7 +1807,7 @@ export default function DocsClient() {
               <ToolSection key={tool.name} tool={tool} />
             ))}
           </div>
-        </div>
+        </Panel>
       </section>
 
       {/* Automation safety model.
@@ -1760,12 +1816,12 @@ export default function DocsClient() {
           to a mailbox when nobody is watching. The claims here are deliberately
           narrow and each one maps to an enforced mechanism, not an intention. */}
       <section className="section" id="automation-safety" style={{ paddingTop: 80, paddingBottom: 80 }}>
-        <div className="container">
-          <div className="section-head">
+        <Panel className="container">
+          <Heading className="section-head">
             <div className="eye-label">{t('automationSafety.eyebrow')}</div>
             <h2>{t('automationSafety.heading')}</h2>
             <p className="sub">{t.rich('automationSafety.sub', RICH)}</p>
-          </div>
+          </Heading>
 
           {/* The determinism claim gets its own panel: it is the one property the
               rest of the model rests on. */}
@@ -1793,19 +1849,19 @@ export default function DocsClient() {
               </div>
             ))}
           </div>
-        </div>
+        </Panel>
       </section>
 
       {/* Error codes */}
       <section className="section" id="errors" style={{ paddingTop: 64, paddingBottom: 64, background: 'var(--bg-page)' }}>
-        <div className="container">
-          <div className="section-head">
+        <Panel className="container">
+          <Heading className="section-head">
             <div className="eye-label">{t('errors.eyebrow')}</div>
             <h2>{t('errors.heading')}</h2>
             <p className="sub">
               {t.rich('errors.sub', RICH)}
             </p>
-          </div>
+          </Heading>
 
           <div className="comparison-wrap">
             <table className="comparison-tbl">
@@ -1903,16 +1959,16 @@ export default function DocsClient() {
               lang="json"
             />
           </div>
-        </div>
+        </Panel>
       </section>
 
       {/* Rate limits */}
       <section className="section" id="rate-limits" style={{ paddingTop: 64, paddingBottom: 64 }}>
-        <div className="container" style={{ maxWidth: 800 }}>
-          <div className="section-head">
+        <Panel className="container" style={air ? undefined : { maxWidth: 800 }}>
+          <Heading className="section-head">
             <div className="eye-label">{t('rateLimits.eyebrow')}</div>
             <h2>{t('rateLimits.heading')}</h2>
-          </div>
+          </Heading>
 
           <div className="docs-steps" style={{ gap: 14 }}>
             <div className="step">
@@ -1936,7 +1992,7 @@ export default function DocsClient() {
               <p>{t.rich('rateLimits.retryBody', RICH)}</p>
             </div>
           </div>
-        </div>
+        </Panel>
       </section>
 
       {/* CTA band */}

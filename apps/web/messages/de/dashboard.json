@@ -241,6 +241,19 @@
     "callsPerDayTitle": "Aufrufe pro Tag",
     "callsPerDaySub": "Letzte {days} Tage · alle Tools",
     "pro": "Business",
+    "feed": {
+      "refresh": "Aktualisieren",
+      "all": "Alle",
+      "failed": "Fehlgeschlagen",
+      "success": "Erfolgreich",
+      "more": "Mehr anzeigen",
+      "less": "Weniger anzeigen",
+      "email_read": "E-Mails lesen",
+      "email_compose": "E-Mail verfassen",
+      "email_organize": "E-Mails ordnen",
+      "inbox_list": "Postfächer anzeigen",
+      "email_search": "E-Mails suchen"
+    },
     "recentActivityTitle": "Letzte Aktivität",
     "recentActivitySub": "MCP-Tool-Aufrufe live",
     "recentActivityAllInboxes": "alle Postfächer",
@@ -734,6 +747,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days} T.",
+    "table": "Tabelle",
+    "chart": "Diagramm",
+    "date": "Datum",
+    "previousDay": "Vorheriger Tag",
+    "nextDay": "Nächster Tag",
     "title": "Nutzung",
     "sub": "MCP-Tool-Aufrufe der letzten {days} Tage.",
     "emptyTitle": "Noch keine MCP-Aufrufe",

@@ -349,6 +349,7 @@
     "intervalSave": "{percent}%お得",
     "intervalAnnualNote": "年に1回、{price}を請求します。",
     "upgradeCtaAnnual": "{plan}にアップグレード（年額{price}）",
+    "planFeatures": "プランの機能",
     "comparePlans": "すべてのプランを比較",
     "back": "戻る",
     "verifying": "確認中…",

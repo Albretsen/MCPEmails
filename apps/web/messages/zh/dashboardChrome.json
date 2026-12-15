@@ -325,6 +325,7 @@
     "intervalSave": "省 {percent}%",
     "intervalAnnualNote": "每年一次性收取 {price}。",
     "upgradeCtaAnnual": "升级到 {plan}，{price}/年",
+    "planFeatures": "套餐功能",
     "comparePlans": "比较所有套餐",
     "back": "返回",
     "verifying": "正在验证…",

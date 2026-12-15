@@ -88,7 +88,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
   // other page keeps the table in its usual place, below the method callout.
   const settingsTop = content.settingsTop ?? null;
   const settingsSection = provider.imap && provider.smtp ? (
-    <section className="section" id={air ? 'settings' : undefined} style={{ paddingTop: 40, paddingBottom: 0 }}>
+    <section className="section" id={air ? 'settings' : undefined} style={{ paddingTop: 40, paddingBottom: air ? undefined : 0 }}>
       <div className="container">
         <h2 className="providers-h2">{t('settings.title', named)}</h2>
         <p className="providers-sub">{t('settings.sub')}</p>

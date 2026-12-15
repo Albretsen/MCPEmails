@@ -1,6 +1,7 @@
 /* Shared by journey and workspace experiments. No existing token is changed
    globally, so either arm can run without changing the other. */
 :root {
+  --air-nav-height: 77px;
   --air-ink: #0b2445;
   --air-body: #455670;
   --air-blue: #2143c8;
@@ -106,7 +107,7 @@ html[data-air="air"] .section-head h2 {
   text-wrap: balance;
 }
 html[data-air="air"] .footer {
-  background: linear-gradient(155deg,#102c51,#081c37 76%);
+  background: #0b213e;
   --ink-300: #d8e5fc;
   --ink-400: #b6c9e4;
   --ink-800: #314967;
@@ -123,4 +124,44 @@ html[data-air="air"] .footer a:hover { text-decoration: underline; text-underlin
 html[data-air="air"] .footer :is(.legal,.legal-entity) { font: 400 13px/1.6 var(--font-sans); }
 @media (max-width: 640px) {
   html[data-air="air"] :is(.nav,.pricing-page-hero,.section,.footer) > .container { padding-inline: 20px; }
+}
+
+@media (max-width: 1099px) { :root { --air-nav-height: 65px; } }
+@media (max-width: 767px) { :root { --air-nav-height: 57px; } }
+
+:is(html[data-air="air"],.shell[data-air-dashboard="air"]) .air-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 22px/1 Geist, var(--font-sans);
+  letter-spacing: -.055em;
+  color: var(--air-ink);
+  white-space: nowrap;
+}
+:is(html[data-air="air"],.shell[data-air-dashboard="air"]) .air-wordmark::before {
+  content: "";
+  width: 36px;
+  height: 36px;
+  background: url('/logo-mark.svg') center / contain no-repeat;
+}
+html[data-air="air"] .footer a.air-wordmark {
+  padding: 0;
+  align-self: flex-start;
+  color: white;
+  text-decoration: none;
+}
+html[data-theme="dark"] .shell[data-air-dashboard="air"] .air-wordmark::before,
+html[data-air="air"][data-theme="dark"] .air-wordmark::before,
+html[data-air="air"] .footer .air-wordmark::before { background-image: url('/logo-mark-dark.svg'); }
+html[data-air="air"] :is(.nav, .auth-brand) .brand:hover { text-decoration: none; }
+html[data-air="air"] .auth-brand .air-wordmark { height: 40px; }
+@media (max-width: 480px) {
+  html[data-air="air"] .nav .air-wordmark { font-size: 20px; gap: 4px; }
+  html[data-air="air"] .nav .air-wordmark::before { width: 32px; height: 32px; }
+}
+
+/* Task-focused pages keep a continuous surface through the fold. */
+html[data-air="air"] :is(.trust-page, [data-fares]) > .pricing-page-hero,
+html[data-air="air"] .pricing-page-hero:has(.st-banner) {
+  background: var(--bg-surface);
 }

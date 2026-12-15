@@ -349,6 +349,7 @@
     "intervalSave": "Economize {percent}%",
     "intervalAnnualNote": "Cobrança de {price} uma vez por ano.",
     "upgradeCtaAnnual": "Fazer upgrade para o {plan}, {price}/ano",
+    "planFeatures": "Recursos do plano",
     "comparePlans": "Comparar todos os planos",
     "back": "Voltar",
     "verifying": "Verificando…",

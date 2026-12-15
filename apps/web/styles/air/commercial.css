@@ -132,11 +132,11 @@ html[data-air="air"] .air-persona {
   & .connect-faq summary::after { color: var(--air-blue); font-size: 21px; }
   & :is(.connect-faq summary h3, .faq-q) { font-size: 17px; font-weight: 550; letter-spacing: -.02em; }
   & :is(.connect-faq p, .faq-a) { font-size: 16px; }
-  & .pricing-cta-band { text-align: center; background: var(--air-sky); padding-block: clamp(48px, 6vw, 84px); }
+  & .pricing-cta-band { text-align: center; background: var(--bg-surface); padding-block: clamp(48px, 6vw, 84px); }
   & .pricing-cta-h { color: var(--air-ink); letter-spacing: -.04em; text-wrap: balance; }
   & .pricing-cta-sub { color: var(--air-body); margin-inline: auto; }
   & .pricing-cta-btns { justify-content: center; }
-  & .pricing-cta-btns .btn-on-dark { color: var(--air-blue); background: var(--air-paper); border-color: var(--air-line); }
+  & .pricing-cta-btns .btn-on-dark { color: white; background: #244bda; border-color: #244bda; }
   & .pricing-cta-btns :focus-visible { outline: 3px solid var(--air-blue); outline-offset: 4px; }
   @media (max-width: 850px) {
     & :is(.pricing-page-hero, #day, #control, #data, #faq, #plans) > .container,

@@ -241,6 +241,19 @@
     "callsPerDayTitle": "일별 호출",
     "callsPerDaySub": "최근 {days}일 · 모든 도구",
     "pro": "Business",
+    "feed": {
+      "refresh": "새로고침",
+      "all": "전체",
+      "failed": "실패",
+      "success": "성공",
+      "more": "더 보기",
+      "less": "접기",
+      "email_read": "메일 읽기",
+      "email_compose": "메일 작성",
+      "email_organize": "메일 정리",
+      "inbox_list": "받은편지함 목록",
+      "email_search": "메일 검색"
+    },
     "recentActivityTitle": "최근 활동",
     "recentActivitySub": "실시간 MCP 도구 호출",
     "recentActivityAllInboxes": "모든 메일함",
@@ -734,6 +747,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days}일",
+    "table": "표",
+    "chart": "차트",
+    "date": "날짜",
+    "previousDay": "이전 날짜",
+    "nextDay": "다음 날짜",
     "title": "사용량",
     "sub": "최근 {days}일간의 MCP 도구 호출 활동입니다.",
     "emptyTitle": "아직 MCP 호출이 없습니다",

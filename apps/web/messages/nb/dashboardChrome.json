@@ -349,6 +349,7 @@
     "intervalSave": "Spar {percent} %",
     "intervalAnnualNote": "Faktureres {price} én gang i året.",
     "upgradeCtaAnnual": "Oppgrader til {plan}, {price}/år",
+    "planFeatures": "Inkluderte funksjoner",
     "comparePlans": "Sammenlign alle planer",
     "back": "Tilbake",
     "verifying": "Verifiserer…",

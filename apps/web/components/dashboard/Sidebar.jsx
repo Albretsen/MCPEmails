@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
+import { useAirDashboard } from '@/components/DashboardDesign';
 import { Icon, Avatar } from '../Primitives';
 import { createClient } from '@/lib/supabase/client';
 import { CreateWorkspaceModal } from './CreateWorkspaceModal';
@@ -12,6 +13,33 @@ import { Link } from '@/i18n/navigation';
 
 /* Sidebar.jsx: left nav with mobile-collapsible drawer support. */
 
+
+// One symbol per destination, drawn on the same grid as the utility icons.
+const airNavIcons = {
+  overview: <g><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g>,
+  inboxes: <path d="M3 13 6 5h12l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h5l2 3h4l2-3h5"/>,
+  keys: <g><path d="M10 12a6 6 0 1 1 3 3l-2 2H8v3H3v-1z"/><circle cx="16.5" cy="7.5" r="1"/></g>,
+  members: <g><circle cx="9" cy="8" r="4"/><path d="M2 20a7 6 0 0 1 14 0M16 4.5a4 4 0 0 1 0 7.5m2 3q4 1 4 5"/></g>,
+  usage: <path d="M4 20h16M5 16v-5m7 5V4m7 12V8"/>,
+  workflows: <g><rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="3" width="6" height="6" rx="1.5"/><rect x="16" y="15" width="6" height="6" rx="1.5"/><path d="M8 12h4m4-6h-2q-2 0-2 2v8q0 2 2 2h2"/></g>,
+  approvals: <g><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></g>,
+  invoices: <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6m-6 4h4"/>,
+  automations: <path d="M14 2 4 14h7l-1 8 10-12h-7z"/>,
+  settings: <g><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g>,
+  security: <path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM12 10v4"/>,
+  help: <g><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.6 0 1 1 4 2.4Q12 12 12 13.5M12 17h.01"/></g>,
+};
+
+function NavIcon({ id, fallback }) {
+  const air = useAirDashboard();
+  if (!air) return <Icon name={fallback} size={16} />;
+  return (
+    <svg className="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {airNavIcons[id]}
+    </svg>
+  );
+}
 
 /**
  * Sidebar: vertical navigation column.
@@ -23,6 +51,7 @@ import { Link } from '@/i18n/navigation';
  *   - Clicking a nav item also calls `onClose` so the drawer closes.
  */
 export function Sidebar({ route, setRoute, counts, user, workspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, referralVisible = false, isOpen, onClose }) {
+  const air = useAirDashboard();
   const tr = useTranslations('dashboardChrome');
   const router = useRouter();
   const [wsMenuOpen, setWsMenuOpen] = useState(false);
@@ -144,7 +173,9 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
             signed-in visitor when the request carries this page as its Referer
             (src/lib/home-redirect.ts), and a full page load sends it. */}
         <a className="brand" href="/">
-          <img className="logo-light" src="/logo-wordmark.svg" alt="MCPEmails" /><img className="logo-dark" src="/logo-wordmark-dark.svg" alt="MCPEmails" />
+          {air ? <span className="air-wordmark">MCPEmails</span> : (
+            <><img className="logo-light" src="/logo-wordmark.svg" alt="MCPEmails" /><img className="logo-dark" src="/logo-wordmark-dark.svg" alt="MCPEmails" /></>
+          )}
         </a>
 
         {/* Workspace switcher */}
@@ -259,7 +290,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
                className={"nav-item" + (route === it.id ? " active" : "")}
                aria-current={route === it.id ? "page" : undefined}
                onClick={e => handleNavClick(e, it.id)}>
-              <Icon name={it.icon} size={16} />
+              <NavIcon id={it.id} fallback={it.icon} />
               <span>{it.label}</span>
               {it.count != null ? <span className="count">{it.count}</span> : null}
             </a>
@@ -272,7 +303,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
                className={"nav-item" + (route === it.id ? " active" : "")}
                aria-current={route === it.id ? "page" : undefined}
                onClick={e => handleNavClick(e, it.id)}>
-              <Icon name={it.icon} size={16} />
+              <NavIcon id={it.id} fallback={it.icon} />
               <span>{it.label}</span>
             </a>
           ))}
@@ -283,7 +314,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
              className={"nav-item" + (route === 'help' ? " active" : "")}
              aria-current={route === 'help' ? "page" : undefined}
              onClick={e => handleNavClick(e, 'help')}>
-            <Icon name="mail" size={16} />
+            <NavIcon id="help" fallback="mail" />
             <span>{tr('sidebar.navHelp')}</span>
           </a>
         </nav>
@@ -406,13 +437,14 @@ function TopbarMcpLink({ url }) {
 
 export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sidebarOpen }) {
   const tr = useTranslations('dashboardChrome');
+  const air = useAirDashboard();
   const labels = {
     overview: tr('sidebar.navOverview'),
     inboxes:  tr('sidebar.navInboxes'),
     keys:     tr('sidebar.navKeys'),
     members:  tr('sidebar.navMembers'),
     usage:    tr('sidebar.navUsage'),
-    workflows: 'Workflows',
+    workflows: air ? tr('sidebar.navWorkflows') : 'Workflows',
     approvals: tr('sidebar.navApprovals'),
     invoices: tr('sidebar.navInvoices'),
     automations: tr('sidebar.navAutomations'),
@@ -436,7 +468,7 @@ export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sid
 
       <div className="crumbs">
         <span>{workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? tr('sidebar.workspaceFallback')}</span>
-        <span className="sep">/</span>
+        {air ? <span className="sep" aria-hidden="true"><Icon name="chevron" size={13} /></span> : <span className="sep">/</span>}
         <span className="here">{labels[route]}</span>
       </div>
       <div className="grow"></div>

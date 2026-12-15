@@ -241,6 +241,19 @@
     "callsPerDayTitle": "Chiamate al giorno",
     "callsPerDaySub": "Ultimi {days} giorni · tutti gli strumenti",
     "pro": "Business",
+    "feed": {
+      "refresh": "Aggiorna",
+      "all": "Tutte",
+      "failed": "Non riuscite",
+      "success": "Riuscita",
+      "more": "Mostra di più",
+      "less": "Mostra di meno",
+      "email_read": "Leggi email",
+      "email_compose": "Scrivi email",
+      "email_organize": "Organizza email",
+      "inbox_list": "Elenca caselle",
+      "email_search": "Cerca email"
+    },
     "recentActivityTitle": "Attività recente",
     "recentActivitySub": "Chiamate agli strumenti MCP in tempo reale",
     "recentActivityAllInboxes": "tutte le caselle",
@@ -734,6 +747,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days} g",
+    "table": "Tabella",
+    "chart": "Grafico",
+    "date": "Data",
+    "previousDay": "Giorno precedente",
+    "nextDay": "Giorno successivo",
     "title": "Utilizzo",
     "sub": "Chiamate agli strumenti MCP negli ultimi {days} giorni.",
     "emptyTitle": "Ancora nessuna chiamata MCP",

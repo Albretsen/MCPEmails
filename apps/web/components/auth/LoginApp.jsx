@@ -1,5 +1,6 @@
 'use client';
 
+import Wordmark from '../Wordmark';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
@@ -292,8 +293,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
         </a>
 
         <div className="auth-brand">
-          <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" />
-          <img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" />
+          <Wordmark />
         </div>
 
         {/* ── Full-page loading (password submit or magic link sending) ──── */}

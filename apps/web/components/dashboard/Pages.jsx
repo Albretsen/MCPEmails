@@ -1,5 +1,8 @@
 'use client';
 
+import { useAirDashboard } from '@/components/DashboardDesign';
+import RecentActivity from './RecentActivity';
+import { CallsTimeline, UsageInsights } from './UsageInsights';
 import { StagingProcessingNotice } from './StagingProcessingNotice';
 
 import { useState, useEffect, useRef } from 'react';
@@ -1152,6 +1155,7 @@ function StepDot({ num, done }) {
 
 /* ---------------- Overview ---------------- */
 export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices }) {
+  const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
@@ -1308,7 +1312,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
       )}
       {reviewHasSlot && <ReviewCard dismissed={dismissedNotices} onDismiss={onDismissNotices} />}
 
-      <div className="stat-grid">
+      <div className="stat-grid" data-overview-stats={airDashboard || undefined}>
         <div className="stat">
           <div className="label">{t('overview.inboxesConnected')}</div>
           <div className="value">{inboxCount.toLocaleString()}</div>
@@ -1432,20 +1436,25 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
         />
       ) : (
         <div className="overview-grid" style={{ marginTop: 16 }}>
-          <div className="card">
-            <div className="card-h">
-              <div>
-                <div className="title">{t('overview.callsPerDayTitle')}</div>
-                <div className="sub">{t('overview.callsPerDaySub', { days: overviewDays })}</div>
+          {airDashboard ? (
+            <CallsTimeline compact dailyCounts={last14} onGoToUsage={onGoToUsage} />
+          ) : (
+            <div className="card">
+              <div className="card-h">
+                <div>
+                  <div className="title">{t('overview.callsPerDayTitle')}</div>
+                  <div className="sub">{t('overview.callsPerDaySub', { days: overviewDays })}</div>
+                </div>
+                <div className="grow"></div>
+                <Badge tone="brand">{t('overview.pro')}</Badge>
               </div>
-              <div className="grow"></div>
-              <Badge tone="brand">{t('overview.pro')}</Badge>
+              <div className="card-body">
+                <UsageBars dailyCounts={last14} />
+              </div>
             </div>
-            <div className="card-body">
-              <UsageBars dailyCounts={last14} />
-            </div>
-          </div>
+          )}
 
+          {airDashboard ? <RecentActivity activity={activity} /> : (
           <div className="card">
             <div className="card-h">
               <div>
@@ -1472,6 +1481,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
               )}
             </div>
           </div>
+          )}
         </div>
       )}
     </div>
@@ -5480,6 +5490,7 @@ function BulkRunsPanel({ userRole }) {
  *   byInbox      Array<{ inboxId: string, label: string, address: string, count: number, pct: number }>, sorted desc
  */
 export function UsagePage({ usageData, planLimits, actionAllowance = null, stripePrices = null, workspaceId = null, onConnect, onGoToKeys }) {
+  const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
   // The banner's annual CTA label lives beside the modal's, in dashboardChrome.
   const trc = useTranslations('dashboardChrome');
@@ -5715,6 +5726,8 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
             </div>
           </div>
         </div>
+      ) : airDashboard ? (
+        <UsageInsights dailyCounts={shownCounts} totalCalls={totalCalls} byTool={byTool} byInbox={byInbox} shownDays={shownDays} />
       ) : (
         /* ── Normal state ──────────────────────────────────────────────── */
         <>
@@ -8601,18 +8614,27 @@ function DeleteWorkspaceSection({ workspace, isOwner, isOnlyWorkspace }) {
   );
 }
 
+// Move keyboard navigation into the chosen section without changing the
+// route, remounting forms, or discarding an unsaved draft.
+function focusDashboardSection(section) {
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({ block: 'start' });
+}
+
 /**
  * SettingsSectionLabel: a lightweight scope heading used to group the settings
  * cards into "Account" vs "Workspace" so it's unambiguous which actions affect
  * the whole account and which affect only the current workspace.
  */
 function SettingsSectionLabel({ children }) {
+  const airDashboard = useAirDashboard();
+  if (airDashboard) return <h2 className="settings-group-label">{children}</h2>;
   return <div className="settings-group-label">{children}</div>;
 }
 
 /**
- * The settings page is one scrolling page with a sticky section list on the
- * left (stacked chips on narrow screens). Every card keeps its own save
+ * The settings page is one scrolling page with a responsive index.
+ * Every card keeps its own save
  * button; the list only jumps and shows where you are. Destructive actions
  * sit together at the end, and the internal-only reset comes last.
  */
@@ -8627,6 +8649,7 @@ const SETTINGS_SECTIONS = [
 ];
 
 export function SettingsPage({ user, workspace, workspaces = [], userRole, inboxes = [], proFeatures = null, stripePrices, passState = null, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onboarding = null, onWorkspaceUpdate, onGoToInvite }) {
+  const airDashboard = useAirDashboard();
   const integrationLabels = connectionCopy(useAppLocale()?.locale);
   const t = useTranslations('dashboard');
   const pageRef = useRef(null);
@@ -8640,6 +8663,9 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
   const isOnlyWorkspace = (workspaces?.length ?? 0) <= 1;
   const showInternal = onboarding?.canReset === true;
   const sections = SETTINGS_SECTIONS.filter(s => !s.internalOnly || showInternal);
+  const sectionProps = (id) => airDashboard
+    ? { tabIndex: -1, 'aria-label': t(sections.find(section => section.id === id).label) }
+    : {};
 
   // Scroll spy: the active entry is the last section whose top has passed the
   // top of the scrolling page (or the last one, once the page hits bottom).
@@ -8647,7 +8673,8 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
     const page = pageRef.current;
     if (!page) return undefined;
     const onScroll = () => {
-      const top = page.getBoundingClientRect().top + 48;
+      const offset = airDashboard ? parseFloat(getComputedStyle(page).scrollPaddingTop) || 0 : 0;
+      const top = page.getBoundingClientRect().top + offset + 48;
       let current = sections[0].id;
       for (const s of sections) {
         const el = page.querySelector(`#settings-${s.id}`);
@@ -8658,25 +8685,41 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
     };
     page.addEventListener('scroll', onScroll, { passive: true });
     return () => page.removeEventListener('scroll', onScroll);
-  }, [showInternal]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [showInternal, airDashboard]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the current item in sight when the rail becomes a narrow strip.
+  useEffect(() => {
+    if (!airDashboard) return;
+    const nav = pageRef.current?.querySelector('.settings-nav');
+    const item = nav?.querySelector('[aria-current="true"]');
+    if (!item || nav.scrollWidth <= nav.clientWidth) return;
+    const { left, right } = item.getBoundingClientRect();
+    const bounds = nav.getBoundingClientRect();
+    if (left < bounds.left) nav.scrollLeft += left - bounds.left - 12;
+    else if (right > bounds.right) nav.scrollLeft += right - bounds.right + 12;
+  }, [airDashboard, active]);
 
   const jump = (id) => {
     setActive(id);
-    pageRef.current?.querySelector(`#settings-${id}`)?.scrollIntoView({ block: 'start' });
+    const section = pageRef.current?.querySelector(`#settings-${id}`);
+    if (airDashboard) focusDashboardSection(section);
+    else section?.scrollIntoView({ block: 'start' });
   };
 
   return (
-    <div className="page" ref={pageRef}>
+    <div className={airDashboard ? "page air-settings" : "page"} ref={pageRef}>
       <PageHeader title={t('settings.title')} sub={t('settings.sub')} />
 
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={t('settings.nav.label')}>
+          {airDashboard && <span className="settings-rail-title">{t('settings.nav.label')}</span>}
           {sections.map(s => (
             <button
               key={s.id}
               type="button"
               className={s.danger ? 'settings-nav-danger' : undefined}
               aria-current={active === s.id ? 'true' : undefined}
+              aria-controls={airDashboard ? `settings-${s.id}` : undefined}
               onClick={() => jump(s.id)}
             >
               {t(s.label)}
@@ -8692,14 +8735,14 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
           {/* ── Account: settings that affect your whole account ─────────── */}
           <SettingsSectionLabel>{t('settings.sections.account')}</SettingsSectionLabel>
 
-          <section id="settings-profile" className="settings-section">
+          <section id="settings-profile" className="settings-section" {...sectionProps('profile')}>
             <ProfileSection
               displayName={user?.displayName ?? ''}
               email={user?.email ?? ''}
             />
           </section>
 
-          <section id="settings-sign-in" className="settings-section">
+          <section id="settings-sign-in" className="settings-section" {...sectionProps('sign-in')}>
             {/* Sign-in methods (MCPE-16): link Google/GitHub to this account. */}
             <SignInMethodsSection email={user?.email ?? ''} hasPassword={user?.hasPassword ?? null} />
             {/* Password: change it, or set one when the account has none (a
@@ -8707,14 +8750,14 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
             {user?.hasPassword === false ? <SetPasswordSection /> : <PasswordSection />}
           </section>
 
-          <section id="settings-language" className="settings-section">
+          <section id="settings-language" className="settings-section" {...sectionProps('language')}>
             <LanguageSection />
           </section>
 
           {/* Billing: current plan + upgrade (account-level subscription), then
               referral credit and the code field while workspaces.referral_enabled
               is on (InvitePanel.jsx). */}
-          <section id="settings-billing" className="settings-section">
+          <section id="settings-billing" className="settings-section" {...sectionProps('billing')}>
             <BillingSection
               currentPlan={workspace?.plan ?? 'free'}
               compedScale={workspace?.compedScale ?? false}
@@ -8736,7 +8779,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
           </section>
 
           {/* ── Workspace: settings that affect only the current workspace ─ */}
-          <section id="settings-workspace" className="settings-section">
+          <section id="settings-workspace" className="settings-section" {...sectionProps('workspace')}>
             <SettingsSectionLabel>{t('settings.sections.workspace')}</SettingsSectionLabel>
             <StagingProcessingNotice />
             <WorkspaceSection workspace={workspace} onWorkspaceUpdate={onWorkspaceUpdate} />
@@ -8759,7 +8802,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
           </section>
 
           {/* ── Danger zone: this workspace, then the whole account ───────── */}
-          <section id="settings-danger" className="settings-section">
+          <section id="settings-danger" className="settings-section" {...sectionProps('danger')}>
             <SettingsSectionLabel>{t('settings.sections.dangerZone')}</SettingsSectionLabel>
             <DeleteWorkspaceSection
               workspace={workspace}
@@ -8771,7 +8814,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
 
           {/* Internal accounts only: rerun the setup flow (OnboardingEntry.jsx). */}
           {showInternal && (
-            <section id="settings-internal" className="settings-section">
+            <section id="settings-internal" className="settings-section" {...sectionProps('internal')}>
               <SettingsSectionLabel>{t('settings.nav.internal')}</SettingsSectionLabel>
               <ResetOnboardingCard onboarding={onboarding} />
             </section>
@@ -8869,6 +8912,7 @@ function SessionsSkeleton({ t }) {
 }
 
 function ActiveSessionsSection() {
+  const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
   const [signingOut, setSigningOut] = useState(false);
   // Tracks which individual session IDs are currently being revoked.
@@ -9009,12 +9053,12 @@ function ActiveSessionsSection() {
       )}
 
       {sessions !== null && sessions.length > 0 && (
-        <div className="tbl-wrap">
+        <div className={airDashboard ? "tbl-wrap session-list" : "tbl-wrap"}>
         <table className="tbl">
           <SessionsHead t={t} />
           <tbody>
             {sessions.map(session => (
-              <tr key={session.id}>
+              <tr key={session.id} data-current={airDashboard && session.isCurrent ? "true" : undefined}>
                 {/* Device */}
                 <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -9044,7 +9088,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* IP address */}
-                <td>
+                <td data-label={airDashboard ? t('security.colIp') : undefined}>
                   <code style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12.5,
                     color: 'var(--fg-3)',
@@ -9054,7 +9098,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* Signed in (created_at) */}
-                <td style={{ whiteSpace: 'nowrap' }}>
+                <td data-label={airDashboard ? t('security.colSignedIn') : undefined} style={{ whiteSpace: 'nowrap' }}>
                   <span style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
@@ -9064,7 +9108,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* Last active (refreshed_at or updated_at) */}
-                <td style={{ whiteSpace: 'nowrap' }}>
+                <td data-label={airDashboard ? t('security.colLastActive') : undefined} style={{ whiteSpace: 'nowrap' }}>
                   <span style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
@@ -9292,6 +9336,8 @@ function AuditTable({ entries }) {
  * Subsequent pages are fetched client-side from GET /api/security/audit-log.
  */
 export function SecurityPage({ auditLog, userRole }) {
+  const airDashboard = useAirDashboard();
+  const auditRef = useRef(null);
   const t = useTranslations('dashboard');
   const canManageAudit = userRole === 'owner' || userRole === 'admin';
   const initialEntries = auditLog?.entries ?? [];
@@ -9335,6 +9381,7 @@ export function SecurityPage({ auditLog, userRole }) {
       const data = await res.json();
       setEntries(data.entries ?? []);
       setTotal(data.total ?? 0);
+      if (airDashboard && nextPage !== page) focusDashboardSection(auditRef.current);
       setPage(nextPage);
       setQuery(nextQuery);
     } catch {
@@ -9351,19 +9398,45 @@ export function SecurityPage({ auditLog, userRole }) {
   const rangeEnd   = Math.min((page + 1) * pageSize, total);
 
   return (
-    <div className="page">
+    <div className={airDashboard ? "page air-security" : "page"}>
       <PageHeader
         title={t('security.title')}
         sub={t('security.sub')}
       />
 
-      {/* Active sessions: loaded client-side */}
-      <ActiveSessionsSection />
+      {airDashboard && (
+        <nav className="security-jumps" aria-label={t('security.title')}>
+          {[
+            ['sessions', 'shield', 'security.sessionsTitle'],
+            ...(canManageAudit ? [['events', 'users', 'security.events.title']] : []),
+            ['calls', 'activity', 'security.auditTitle'],
+            ...(canManageAudit ? [['sso', 'key', 'sso.title']] : []),
+          ].map(([id, icon, label]) => (
+            <button key={id} type="button" aria-controls={`security-${id}`}
+              onClick={() => focusDashboardSection(document.getElementById(`security-${id}`))}>
+              <Icon name={icon} />{t(label)}
+            </button>
+          ))}
+        </nav>
+      )}
 
-      {/* Team changes and the CSV export: owners and admins only. */}
-      {canManageAudit && <AuditTeamChanges />}
+      {airDashboard ? (
+        <section id="security-sessions" tabIndex={-1} aria-label={t('security.sessionsTitle')}>
+          <ActiveSessionsSection />
+        </section>
+      ) : <ActiveSessionsSection />}
 
-      <div className="card" style={{ marginTop: 14 }}>
+      {canManageAudit && (airDashboard ? (
+        <section id="security-events" tabIndex={-1} aria-label={t('security.events.title')}>
+          <AuditTeamChanges />
+        </section>
+      ) : <AuditTeamChanges />)}
+
+      <div className="card" style={{ marginTop: 14 }} ref={auditRef}
+        id={airDashboard ? 'security-calls' : undefined}
+        role={airDashboard ? 'region' : undefined}
+        tabIndex={airDashboard ? -1 : undefined}
+        aria-label={airDashboard ? t('security.auditTitle') : undefined}>
         <div className="card-h">
           <div>
             <div className="title">{t('security.auditTitle')}</div>
@@ -9391,6 +9464,8 @@ export function SecurityPage({ auditLog, userRole }) {
                 icon="chevron"
                 onClick={handlePrev}
                 disabled={page === 0 || loading}
+                className={airDashboard ? 'audit-prev' : undefined}
+                aria-label={airDashboard ? t('security.prevPage') : undefined}
                 title={t('security.prevPage')}
               >
                 {''}
@@ -9401,6 +9476,7 @@ export function SecurityPage({ auditLog, userRole }) {
                 icon="chevron"
                 onClick={handleNext}
                 disabled={page >= totalPages - 1 || loading}
+                aria-label={airDashboard ? t('security.nextPage') : undefined}
                 title={t('security.nextPage')}
               >
                 {''}
@@ -9412,6 +9488,7 @@ export function SecurityPage({ auditLog, userRole }) {
 
         {/* Find one send by its send id or Message-ID (MCPE-21). */}
         <form
+          role={airDashboard ? "search" : undefined}
           onSubmit={(e) => { e.preventDefault(); loadPage(0, draftQuery.trim()); }}
           style={{ display: 'flex', gap: 8, padding: '10px 20px', borderBottom: '1px solid var(--border-1)' }}
         >
@@ -9441,13 +9518,13 @@ export function SecurityPage({ auditLog, userRole }) {
         </form>
 
         {/* Loading overlay: subtle opacity shift while fetching subsequent pages */}
-        <div style={{ opacity: loading ? 0.55 : 1, transition: 'opacity 150ms' }}>
+        <div aria-busy={airDashboard ? loading : undefined} style={{ opacity: loading ? 0.55 : 1, transition: 'opacity 150ms' }}>
           <AuditTable entries={entries} />
         </div>
 
         {/* Fetch error */}
         {fetchErr && (
-          <div style={{
+          <div role={airDashboard ? 'alert' : undefined} style={{
             margin: '12px 20px',
             padding: '10px 14px',
             background: 'var(--red-100)',
@@ -9502,7 +9579,11 @@ export function SecurityPage({ auditLog, userRole }) {
       {/* SAML single sign-on: owner/admin on the enterprise plan only. Last on
           the page: whether it shows is known only once GET /api/sso answers,
           so it must never appear above content already on screen. */}
-      <SsoSettingsSection userRole={userRole} />
+      {airDashboard ? (
+        <section id="security-sso" tabIndex={-1} aria-label={t('sso.title')}>
+          <SsoSettingsSection userRole={userRole} />
+        </section>
+      ) : <SsoSettingsSection userRole={userRole} />}
     </div>
   );
 }

@@ -214,3 +214,8 @@ html[data-air="air"] .air-guide {
     & .principle { grid-template-columns: minmax(0, 1fr); }
   }
 }
+
+/* Settings may be followed immediately by the tinted setup section. */
+html[data-air="air"] .air-guide #settings.section {
+  padding-bottom: clamp(36px, 4.5vw, 64px);
+}

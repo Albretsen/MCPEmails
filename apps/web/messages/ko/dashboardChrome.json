@@ -349,6 +349,7 @@
     "intervalSave": "{percent}% 절약",
     "intervalAnnualNote": "1년에 한 번 {price}가 결제됩니다.",
     "upgradeCtaAnnual": "{plan}로 업그레이드, 연 {price}",
+    "planFeatures": "요금제 기능",
     "comparePlans": "모든 요금제 비교",
     "back": "뒤로",
     "verifying": "확인 중…",

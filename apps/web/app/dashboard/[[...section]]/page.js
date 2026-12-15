@@ -178,6 +178,7 @@ async function fetchActivityFeed(supabase, workspaceId) {
       tool: row.tool_name,
       account,
       time: formatRelativeTime(row.created_at),
+      createdAt: row.created_at,
       ok: row.status === 'success',
     };
   });

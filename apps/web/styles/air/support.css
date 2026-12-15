@@ -78,6 +78,7 @@ html[data-air="air"] .st-banner {
   }
 }
 html[data-air="air"] .st-page {
+  background: var(--bg-surface);
   overflow-wrap: anywhere;
   & .st-card { margin: 0; padding: 36px 0; background: transparent; border: none; border-radius: 0; }
   & .st-card + .st-card { border-top: 1px solid var(--air-line); }
@@ -87,7 +88,7 @@ html[data-air="air"] .st-page {
   & :is(.st-banner-time,.st-uptime-label,.st-uptime-since,.st-strip-ends,.st-step-detail,.st-incident-when,.st-note,.st-muted) { color: var(--air-body); }
   & .st-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   & .st-table :is(th,td) { padding: 14px; text-align: start; }
-  & .st-table th { font-size: 14px; background: var(--air-wash); }
+  & .st-table th { font-size: 14px; background: transparent; color: var(--air-body); }
   & .st-table tr { border-bottom: 1px solid var(--air-line); }
   & .st-pill { white-space: normal; }
   & .st-legend { gap: 8px 16px; }

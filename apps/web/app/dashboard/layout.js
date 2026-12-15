@@ -1,6 +1,10 @@
 import '../../styles/air/onboarding.css';
 import '../../styles/air/dashboard.css';
 import '../../components/dashboard/inbox-memory.css';
+import '../../styles/air/charts.css';
+import '../../styles/air/workspace.css';
+import '../../styles/air/dialogs.css';
+import '../../styles/air/settings.css';
 import AppLocaleProvider from '../../components/i18n/AppLocaleProvider';
 
 /**

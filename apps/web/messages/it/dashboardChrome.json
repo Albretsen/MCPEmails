@@ -349,6 +349,7 @@
     "intervalSave": "Risparmi il {percent}%",
     "intervalAnnualNote": "Addebito di {price} una volta all'anno.",
     "upgradeCtaAnnual": "Passa a {plan}, {price}/anno",
+    "planFeatures": "Funzionalità del piano",
     "comparePlans": "Confronta tutti i piani",
     "back": "Indietro",
     "verifying": "Verifica in corso…",

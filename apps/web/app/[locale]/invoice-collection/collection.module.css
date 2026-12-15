@@ -263,7 +263,7 @@
    same country and dashboard redirect as the software directory. */
 :global(html[data-air="air"]) .page {
   --accent: var(--air-blue);
-  background: var(--air-sky) top / 100% 700px no-repeat;
+  background: var(--air-paper);
 }
 :global(html[data-air="air"]) .page :focus-visible { outline: 3px solid var(--air-blue); outline-offset: 4px; }
 :global(html[data-air="air"]) .page .hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 6%; }
@@ -281,8 +281,32 @@
   box-shadow: inset 0 2px 1px #ffffff36, 0 4px 8px #16379720;
 }
 :global(html[data-air="air"]) .page .actions a:first-child:hover { background: #122fb4; }
-:global(html[data-air="air"]) .page .art::before { background: radial-gradient(ellipse, #6399fd40, transparent 70%); }
-:global(html[data-air="air"]) .page .envelope { transform: rotate(-5deg); filter: drop-shadow(0 3cqw 4cqw #15418938); }
+:global(html[data-air="air"]) .page .art::before { content: none; }
+/* Keep the invoice live and shade each fold with the same painted grain. */
+:global(html[data-air="air"]) .page .envelope {
+  --grain: url('/air/paper-grain.webp') center / cover;
+  --ink-200: #bfd4eb;
+  --ink-500: #536888;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 3cqw 3cqw #15418924);
+}
+:global(html[data-air="air"]) .page .back { background: var(--grain) #124db9; }
+:global(html[data-air="air"]) .page .sheet { background: var(--grain) #e7eef9; }
+:global(html[data-air="air"]) .page .paper { background: var(--grain) #fff8eb; }
+:global(html[data-air="air"]) .page .front {
+  background: var(--grain) #1765d9;
+  clip-path: polygon(0 0, 45% 41.4%, 50% 39%, 55% 41.4%, 100% 0, 100% 100%, 0 100%);
+}
+:global(html[data-air="air"]) .page .front::before { background: var(--grain) #68aafa; }
+:global(html[data-air="air"]) .page .front::after {
+  transform: scaleX(-1);
+  clip-path: polygon(0 100%, 0 96%, 45% 41%, 50% 39%, 55% 41%, 100% 96%, 100% 100%);
+  background: var(--grain) #3985f5;
+  box-shadow: inset 0 -1cqw 2cqw #124db944;
+}
+:global(html[data-air="air"]) .page :is(.back, .sheet, .paper, .front),
+:global(html[data-air="air"]) .page .front::before,
+:global(html[data-air="air"]) .page .front::after { background-blend-mode: overlay; }
 :global(html[data-air="air"]) .page .preview { width: 100%; max-width: 440px; margin-inline: auto; }
 :global(html[data-air="air"]) .page .previewChoice {
   display: flex;
@@ -308,7 +332,7 @@
   font: 550 15px var(--font-sans);
 }
 :global(html[data-air="air"]) .page .steps p, :global(html[data-air="air"]) .page .split details p { font-size: 16px; }
-:global(html[data-air="air"]) .page .software { background: var(--air-wash); border: none; }
+:global(html[data-air="air"]) .page .software { background: transparent; border: none; }
 :global(html[data-air="air"]) .page .destinations { border-radius: var(--air-radius); background: var(--air-paper); box-shadow: var(--air-shadow); }
 :global(html[data-air="air"]) .page .provider a { min-height: 44px; white-space: normal; }
 :global(html[data-air="air"]) .page .provider { scroll-margin-top: 96px; }

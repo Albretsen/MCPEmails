@@ -99,6 +99,7 @@ export default function BlogPostClient({ post }) {
   const t = useTranslations('blog');
   const locale = useLocale();
   const articleRef = useRef(null);
+  const air = useAir();
   const author = post.author;
 
   return (
@@ -207,7 +208,12 @@ export default function BlogPostClient({ post }) {
               )}
 
               <div className="blog-backrow">
-                <Link href="/blog" className="blog-back">{t('post.back')}</Link>
+                <Link href="/blog" className="blog-back">
+                  {air && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="m10 3-5 5 5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>}
+                  {air ? t('post.back').replace(/^←\s*/u, '') : t('post.back')}
+                </Link>
               </div>
             </div>
           </div>
