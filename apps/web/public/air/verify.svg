@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" fill="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".47" stop-color="#eaf6ff"/><stop offset="1" stop-color="#97c9ff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="cloud" fill="url(#mist)">
+      <path d="M0 44Q6 40 23 39Q25 30 35 32Q38 23 48 25C54 5 79 4 87 16Q97 15 99 24Q112 21 116 33Q128 30 131 38L161 42Q115 55 0 44"/>
+      <path d="M25 43Q39 39 52 39Q58 31 68 34Q81 14 97 35Q111 31 115 43L133 46Q75 58 25 43"/>
+    </g>
+    <linearGradient id="paper" x2=".25" y2="1">
+      <stop stop-color="#8bd1ff"/><stop offset=".65" stop-color="#4486ff"/><stop offset="1" stop-color="#2350df"/>
+    </linearGradient>
+  </defs>
+  <use href="#cloud" transform="translate(17 96) scale(.81)"/>
+  <use href="#cloud" transform="translate(219 40) scale(.76)"/>
+  <use href="#cloud" transform="translate(157 125) scale(1.14)"/>
+  <g transform="rotate(-9 180 100)">
+    <path d="M105 71L170 23Q177 18 185 23L250 71V152H105Z" fill="#174ac6"/>
+    <path d="M105 71H250L177 132Z" fill="#092d74"/>
+    <rect x="120" y="49" width="115" height="96" rx="6" fill="#cdeaff"/>
+    <rect x="120" y="45" width="115" height="96" rx="6" fill="white"/>
+    <circle cx="177" cy="78" r="21" fill="#14386f"/>
+    <path d="M167 78L174 85 188 71" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M105 71L177 121 250 71V151Q250 159 242 159H113Q105 159 105 151Z" fill="url(#paper)"/>
+    <path d="M106 155L167 110Q177 103 187 110L249 155Q247 159 242 159H113Q108 159 106 155" fill="url(#paper)"/>
+    <path d="M106 155L167 110Q177 103 187 110L249 155 186 113Q177 107 168 113Z" fill="#b7e9ff"/>
+  </g>
+  <path fill="#3e82f4" d="M73 56Q85 54 86 40Q88 54 99 56Q87 58 86 72Q84 58 73 56M275 110Q282 108 283 100Q284 108 291 110Q284 111 283 120Q282 111 275 110"/>
+</svg>

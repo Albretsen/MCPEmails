@@ -1,5 +1,6 @@
 'use client';
 
+import Wordmark from '../Wordmark';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
@@ -10,7 +11,7 @@ import { MIcon, MBtn } from '../MarketingPrimitives';
  * Duplicated per auth page so auth pages don't depend on a shared wrapper.
  */
 function ThemeBtn() {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(null);
 
   useEffect(() => {
     // Reads the theme the pre-paint script already applied to <html>. It cannot be a useState
@@ -23,6 +24,7 @@ function ThemeBtn() {
   }, []);
 
   useEffect(() => {
+    if (dark === null) return;
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     try {
       localStorage.setItem('mcpe-theme', dark ? 'dark' : 'light');
@@ -148,7 +150,7 @@ export function ForgotPasswordApp() {
   }
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
         <a className="auth-back" href="/login">
@@ -157,8 +159,7 @@ export function ForgotPasswordApp() {
         </a>
 
         <div className="auth-brand">
-          <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" />
-          <img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" />
+          <Wordmark />
         </div>
 
         {/* ── Form state ──────────────────────────────────────────── */}
@@ -257,7 +258,7 @@ export function ForgotPasswordApp() {
 
         {/* ── Sent / success state ─────────────────────────────────── */}
         {step === 'sent' && (
-          <div className="auth-card">
+          <div className="auth-card auth-check-email" role="status">
             <div
               style={{
                 width: 48,

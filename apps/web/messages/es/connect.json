@@ -85,6 +85,7 @@
       "description": "Consulta {count} guías para Claude, Cursor y ChatGPT con ajustes IMAP y SMTP verificados, acceso y alternativas para proveedores sin conexión directa."
     },
     "breadcrumb": "Proveedores de correo",
+    "search": "Buscar por proveedor o servidor de correo",
     "eyebrow": "Todos los proveedores",
     "title": "Conecta tu buzón a tu asistente de IA",
     "lead": "Elige tu proveedor de correo para ver cómo iniciar sesión, qué ajustes de servidor usar y cómo resolver problemas de conexión habituales.",

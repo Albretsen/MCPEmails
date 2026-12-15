@@ -1,0 +1,18 @@
+/* Documentation and dashboard snippets always use a dark surface. */
+.syntax, .blog-prose pre code {
+  --syntax-key: #1756ab;
+  --syntax-value: #07654d;
+  --syntax-literal: #963b14;
+  --syntax-comment: #546278;
+}
+html[data-theme="dark"] :is(.syntax, .blog-prose pre code),
+.docs-pre .syntax, .copy-code .syntax, html[data-air="air"] .sh-code .syntax {
+  --syntax-key: #99ceff;
+  --syntax-value: #8cebc6;
+  --syntax-literal: #ffc18b;
+  --syntax-comment: #adbed5;
+}
+:is(.syntax, .blog-prose pre code) :is(.hljs-attr, .hljs-attribute, .hljs-title) { color: var(--syntax-key); }
+:is(.syntax, .blog-prose pre code) :is(.hljs-string, .hljs-regexp) { color: var(--syntax-value); }
+:is(.syntax, .blog-prose pre code) :is(.hljs-number, .hljs-literal, .hljs-keyword, .hljs-built_in, .hljs-variable) { color: var(--syntax-literal); }
+:is(.syntax, .blog-prose pre code) :is(.hljs-comment, .hljs-punctuation) { color: var(--syntax-comment); }

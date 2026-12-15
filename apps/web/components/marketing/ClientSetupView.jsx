@@ -1,3 +1,6 @@
+import Syntax from '../Syntax';
+import yaml from 'highlight.js/lib/languages/yaml';
+import { createHighlighter } from '@/lib/syntax.mjs';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
@@ -9,6 +12,7 @@ import { MCP_URL, getClient, relatedClients } from '@/lib/clients/clients.mjs';
 import { orderClients, signupClientParam } from '@/lib/clients/preferred.mjs';
 import { withClientIntent } from '@/lib/connect/intent-carry.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
+import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { docsPageInstallAction } from '@/lib/clients/install-links.mjs';
 import DocsInstallCta, { DocsCopyButton } from './DocsInstallCta';
 import ConnectFolds, { ConnectFold } from './ConnectFolds';
@@ -16,6 +20,14 @@ import { ARABIC_GUIDE_PATH } from '@/lib/acquisition-browser-language.mjs';
 
 /** "Setup guide in Arabic", the link text for /docs/claude-email-arabic. */
 const ARABIC_GUIDE_LABEL = 'دليل إعداد Claude بالعربية';
+
+const OTHER_LANGUAGES = {
+  en: 'Guide in another language', nb: 'Veiledning på et annet språk',
+  es: 'Guía en otro idioma', fr: 'Guide dans une autre langue',
+  de: 'Anleitung in einer anderen Sprache', it: 'Guida in un’altra lingua',
+  pt: 'Guia em outro idioma', ja: '他の言語のガイド',
+  ko: '다른 언어로 된 가이드', zh: '其他语言版本的指南',
+};
 
 /**
  * A per-client setup page, rendered on the server.
@@ -56,14 +68,15 @@ function ClientLogo({ color, logo, size = 44 }) {
   );
 }
 
-function CodeBlock({ label, code, copyLabels, wrap = false }) {
+const highlight = createHighlighter({ yaml });
+function CodeBlock({ label, code, language, copyLabels, wrap = false }) {
   return (
     <div className="docs-code-wrap">
       <div className="docs-code-bar">
         <span className="docs-code-lang">{label}</span>
         {copyLabels && <DocsCopyButton text={code} labels={copyLabels} />}
       </div>
-      <pre className="docs-pre" style={wrap ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } : undefined}><code>{code}</code></pre>
+      <pre className="docs-pre" style={wrap ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } : undefined}><code><Syntax code={code} language={language} highlight={highlight} /></code></pre>
     </div>
   );
 }
@@ -83,7 +96,7 @@ export function relatedForVisitor(slug, locale, preferred) {
   return [extra, ...related.slice(0, Math.max(0, related.length - 1))];
 }
 
-export default async function ClientSetupView({ locale, client, content, preferred = null }) {
+export default async function ClientSetupView({ locale, client, content, preferred = null, air = false }) {
   const t = await getTranslations({ locale, namespace: 'connect' });
   const ui = clientUi(locale).page;
   const related = relatedForVisitor(client.slug, locale, preferred);
@@ -97,8 +110,79 @@ export default async function ClientSetupView({ locale, client, content, preferr
   // Cowork needs a paid Claude plan, so the Claude Free note does not apply there.
   const install = found && client.slug === 'cowork' ? { ...found, note: undefined } : found;
 
+  // Read just the localized manual fallback on the server. Do not ship the
+  // dashboard catalog to public pages or assume a deep link opened the form.
+  const manualClaude = air && client.slug === 'claude'
+    ? (await import(`../../messages/${locale}/dashboard.json`)).default.clients.claude.step1 : null;
+  const custom = air && customChatGPTSetup(client.slug, MCP_URL, locale);
+
+  const arabicGuide = client.slug === 'claude' && (
+    <a href={ARABIC_GUIDE_PATH} lang="ar" dir="rtl" hrefLang="ar">{ARABIC_GUIDE_LABEL}</a>
+  );
+  const setup = (
+      <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
+        <div className="container">
+          <div className="section-head">
+            <div className="eye-label">{ui.how.eyebrow}</div>
+            <h2>{fill(ui.how.title, { client: client.name })}</h2>
+            <p className="sub">{content.prompt?.intro ?? ui.how.sub}</p>
+          </div>
+          <div className="how-steps">
+            {content.setup.map((s, i) => (
+              <div className="step" key={i}>
+                <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                <h3>{s.h}</h3>
+                <p><RichText>{s.p}</RichText></p>
+              </div>
+            ))}
+          </div>
+
+          {content.prompt && (
+            <CodeBlock label={content.prompt.label} code={fill(content.prompt.text, { url: MCP_URL })} copyLabels={ui.install} wrap />
+          )}
+
+          {/* The client's listing in its own directory (ChatGPT: Any Mailbox), when there is one. */}
+          {client.listingUrl && content.listingLink && (
+            <p className="how-guide-link">
+              <a href={client.listingUrl} target="_blank" rel="noopener noreferrer">{content.listingLink}</a>
+            </p>
+          )}
+
+          {config && (
+            <div style={{ maxWidth: 820, marginTop: 28 }}>
+              <CodeBlock language={isTerminal ? 'bash' : client.configFile?.endsWith('.yaml') ? 'yaml' : 'json'} label={configLabel} code={config} copyLabels={air ? ui.install : null} />
+            </div>
+          )}
+
+          {client.guide && (
+            <p className="how-guide-link">
+              {fill(ui.guideLink.intro, { client: client.name })}{' '}
+              <a href={client.guide} target="_blank" rel="noopener noreferrer">{client.guide}</a>
+            </p>
+          )}
+          {/* The blog walkthrough for this client, where one exists (clients.mjs `post`). */}
+          {client.post && (
+            <p className="how-guide-link">
+              {ui.postLink.intro}{' '}
+              <Link href={client.post.href}>{ui.postLink[client.post.key]}</Link>
+            </p>
+          )}
+          <p className="how-guide-link">
+            {ui.providers.intro} <Link href="/docs/providers">{ui.providers.label}</Link>
+          </p>
+          {/*
+            The Arabic Claude guide exists under the English route only, so a
+            plain <a> to the unprefixed path. Its label is written in Arabic on
+            every locale, like a language-switcher option, because it is for
+            readers of Arabic.
+          */}
+          {!air && arabicGuide && <p className="how-guide-link">{arabicGuide}</p>}
+        </div>
+      </section>
+  );
+
   return (
-    <div>
+    <div className="docs-setup">
       <Nav />
 
       <section className="pricing-page-hero">
@@ -112,6 +196,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
           {install ? (
             <DocsInstallCta
               action={install}
+              command={install.command && <Syntax language="bash" code={install.command} />}
               clientName={install.client === 'claude' ? 'Claude' : name}
               signupHref={signupHref}
               labels={{ ctaPrimary: ui.ctaPrimary, ctaSecondary: ui.ctaSecondary, ...ui.install }}
@@ -122,6 +207,19 @@ export default async function ClientSetupView({ locale, client, content, preferr
               <Link className="btn btn-secondary btn-lg" href="/docs">{ui.ctaSecondary}</Link>
             </div>
           )}
+          {(manualClaude || custom) && (
+            <div className="docs-manual-install">
+              {manualClaude ? <p>{manualClaude}</p> : <>
+                <a href={custom.href} target="_blank" rel="noopener noreferrer">{custom.label}</a>
+                <ol>{custom.steps.map(step => <li key={step}>{step}</li>)}</ol>
+                <p>{custom.note}</p>
+              </>}
+              <div className="docs-manual-url">
+                <code>{MCP_URL}</code>
+                <DocsCopyButton text={MCP_URL} labels={ui.install} />
+              </div>
+            </div>
+          )}
           <SetupBadges
             t={t}
             detail={content.hero.meta1}
@@ -129,6 +227,8 @@ export default async function ClientSetupView({ locale, client, content, preferr
           />
         </div>
       </section>
+
+      {air && setup}
 
       {/*
         The endpoint, the transport and which of the two auth paths this client
@@ -217,72 +317,16 @@ export default async function ClientSetupView({ locale, client, content, preferr
               )}
             </div>
           )}
-        </div>
-      </section>
-
-      <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
-        <div className="container">
-          <div className="section-head">
-            <div className="eye-label">{ui.how.eyebrow}</div>
-            <h2>{fill(ui.how.title, { client: client.name })}</h2>
-            <p className="sub">{content.prompt?.intro ?? ui.how.sub}</p>
-          </div>
-          <div className="how-steps">
-            {content.setup.map((s, i) => (
-              <div className="step" key={i}>
-                <span className="num">{String(i + 1).padStart(2, '0')}</span>
-                <h3>{s.h}</h3>
-                <p><RichText>{s.p}</RichText></p>
-              </div>
-            ))}
-          </div>
-
-          {content.prompt && (
-            <CodeBlock label={content.prompt.label} code={fill(content.prompt.text, { url: MCP_URL })} copyLabels={ui.install} wrap />
-          )}
-
-          {/* The client's listing in its own directory (ChatGPT: Any Mailbox), when there is one. */}
-          {client.listingUrl && content.listingLink && (
-            <p className="how-guide-link">
-              <a href={client.listingUrl} target="_blank" rel="noopener noreferrer">{content.listingLink}</a>
-            </p>
-          )}
-
-          {config && (
-            <div style={{ maxWidth: 820, marginTop: 28 }}>
-              <CodeBlock label={configLabel} code={config} />
-            </div>
-          )}
-
-          {client.guide && (
-            <p className="how-guide-link">
-              {fill(ui.guideLink.intro, { client: client.name })}{' '}
-              <a href={client.guide} target="_blank" rel="noopener noreferrer">{client.guide}</a>
-            </p>
-          )}
-          {/* The blog walkthrough for this client, where one exists (clients.mjs `post`). */}
-          {client.post && (
-            <p className="how-guide-link">
-              {ui.postLink.intro}{' '}
-              <Link href={client.post.href}>{ui.postLink[client.post.key]}</Link>
-            </p>
-          )}
-          <p className="how-guide-link">
-            {ui.providers.intro} <Link href="/docs/providers">{ui.providers.label}</Link>
-          </p>
-          {/*
-            The Arabic Claude guide exists under the English route only, so a
-            plain <a> to the unprefixed path. Its label is written in Arabic on
-            every locale, like a language-switcher option, because it is for
-            readers of Arabic.
-          */}
-          {client.slug === 'claude' && (
-            <p className="how-guide-link">
-              <a href={ARABIC_GUIDE_PATH} lang="ar" dir="rtl" hrefLang="ar">{ARABIC_GUIDE_LABEL}</a>
+          {air && arabicGuide && (
+            <p className="docs-guide-language">
+              <span>{OTHER_LANGUAGES[locale] ?? OTHER_LANGUAGES.en}</span>
+              {arabicGuide}
             </p>
           )}
         </div>
       </section>
+
+      {!air && setup}
 
       {/*
         A second way in, after the main one. On ChatGPT: the custom MCP server
@@ -307,7 +351,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
               ))}
             </div>
             {client.fallbackCommand && (
-              <CodeBlock label={ui.config.terminal} code={client.fallbackCommand(MCP_URL)} copyLabels={ui.install} />
+              <CodeBlock language="bash" label={ui.config.terminal} code={client.fallbackCommand(MCP_URL)} copyLabels={ui.install} />
             )}
             {client.fallbackGuide && (
               <p className="how-guide-link">

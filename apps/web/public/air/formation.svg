@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" fill="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".47" stop-color="#eaf6ff"/><stop offset="1" stop-color="#97c9ff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="cloud" fill="url(#mist)">
+      <path d="M0 44Q6 40 23 39Q25 30 35 32Q38 23 48 25C54 5 79 4 87 16Q97 15 99 24Q112 21 116 33Q128 30 131 38L161 42Q115 55 0 44"/>
+      <path d="M25 43Q39 39 52 39Q58 31 68 34Q81 14 97 35Q111 31 115 43L133 46Q75 58 25 43"/>
+    </g>
+    <linearGradient id="wing" x1=".4" y1="0" x2=".63" y2="1">
+      <stop stop-color="#2857f0"/><stop offset=".52" stop-color="#438dff"/><stop offset="1" stop-color="#99dbff"/>
+    </linearGradient>
+    <linearGradient id="crease" x2=".77" y2=".3">
+      <stop stop-color="#1447ce"/><stop offset="1" stop-color="#092564"/>
+    </linearGradient>
+    <g id="glider">
+      <path fill="url(#wing)" d="M0 34L170 0 86 85 63 71 28 88 33 52Z"/>
+      <path fill="url(#crease)" d="M33 52L170 0 63 71 28 88Z"/>
+      <path fill="#2265ed" d="M28 88L45 60 63 71Z"/>
+      <path fill="url(#wing)" d="M45 60L170 0 86 85Z"/>
+      <path fill="#1650df" opacity=".26" d="M45 60L170 0 86 56 86 85Z"/>
+      <path fill="#a4e0ff" opacity=".35" d="M86 85L86 56 120 49Z"/>
+      <path fill="#1053e7" opacity=".22" d="M33 52L54 23 93 29Z"/>
+      <path fill="#b9ecff" opacity=".4" d="M0 34L55 36 33 52ZM45 60L145 12 67 53Z"/>
+    </g>
+  </defs>
+  <use href="#cloud" transform="translate(193 126) scale(.96)"/>
+  <use href="#cloud" transform="translate(5 85) scale(.66)"/>
+  <g stroke-linecap="round">
+    <path stroke="#86baff" stroke-width="1.5" d="M23 76Q51 75 81 59M83 178Q126 178 169 163"/>
+    <path stroke="#fff" stroke-width="3" d="M28 149Q82 150 147 112"/>
+    <path stroke="#448be7" stroke-width="1.4" d="M45 153Q89 151 122 133"/>
+  </g>
+  <use href="#glider" transform="translate(64 14) scale(.56)" opacity=".77"/>
+  <use href="#glider" transform="translate(151 121) scale(.57)" opacity=".84"/>
+  <use href="#glider" transform="translate(121 24) scale(1.1)"/>
+</svg>

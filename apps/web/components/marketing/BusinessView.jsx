@@ -1,3 +1,5 @@
+import { airJourney } from '@/lib/experiments/air-journey';
+import AirPersonaHero from './AirPersonaHero';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { MIcon } from '../MarketingPrimitives';
@@ -33,28 +35,34 @@ const PLAN_KEYS = ['free', 'personal', 'pro'];
 const TEAM_KEYS = ['private', 'company', 'agent', 'rules', 'audit', 'paperwork'];
 const TEAM_ICONS = { private: 'lock', company: 'inbox', agent: 'cpu', rules: 'shield', audit: 'check', paperwork: 'eu' };
 
-export default function BusinessView({ copy, locale }) {
+export default async function BusinessView({ copy, locale }) {
   const { hero, pains, day, does, safety, providers, pricing, faq, ctaBand, team } = copy;
   const planKeys = pricing.items.business ? [...PLAN_KEYS, 'business'] : PLAN_KEYS;
 
+  const air = await airJourney();
+
   return (
-    <div>
+    <div className={air ? 'air-persona' : undefined}>
       <Nav />
 
       {/* Hero */}
-      <section className="pricing-page-hero">
-        <div className="container">
-          <div className="eye-label">{hero.eyebrow}</div>
-          <h1 className="pricing-page-h1">
-            {hero.titleLine1}<br />{hero.titleLine2}
-          </h1>
-          <p className="pricing-page-lead">{hero.lead}</p>
-          <div className="hero-cta" style={{ marginTop: 24 }}>
-            <a className="btn btn-primary btn-lg" href={withReadingLang('/signup', locale)}>{hero.ctaPrimary}</a>
-            <a className="btn btn-secondary btn-lg" href="#day">{hero.ctaSecondary}</a>
+      {air ? (
+        <AirPersonaHero hero={hero} signup={withReadingLang('/signup', locale)} prompt={day.prompts[0]} plans={pricing} team={team} />
+      ) : (
+        <section className="pricing-page-hero">
+          <div className="container">
+            <div className="eye-label">{hero.eyebrow}</div>
+            <h1 className="pricing-page-h1">
+              {hero.titleLine1}<br />{hero.titleLine2}
+            </h1>
+            <p className="pricing-page-lead">{hero.lead}</p>
+            <div className="hero-cta" style={{ marginTop: 24 }}>
+              <a className="btn btn-primary btn-lg" href={withReadingLang('/signup', locale)}>{hero.ctaPrimary}</a>
+              <a className="btn btn-secondary btn-lg" href="#day">{hero.ctaSecondary}</a>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* A team: private mailboxes per person, shared ones company-wide */}
       {team && (
@@ -114,7 +122,7 @@ export default function BusinessView({ copy, locale }) {
             <p className="sub">{day.sub}</p>
           </div>
           <ul className="founder-prompts">
-            {day.prompts.map((p, i) => (
+            {day.prompts.slice(air ? 1 : 0).map((p, i) => (
               <li key={i} className="founder-prompt">
                 <span className="founder-prompt-mark" aria-hidden="true">&gt;_</span>
                 <span>{p}</span>
@@ -212,7 +220,12 @@ export default function BusinessView({ copy, locale }) {
           </div>
           <p className="how-guide-link">
             {pricing.note}{' '}
-            <Link href="/pricing">{pricing.cta}</Link>
+            {air ? (
+              <span className="persona-plan-actions">
+                <Link className="btn btn-primary btn-lg" href="/pricing">{pricing.cta}</Link>
+                <a href={withReadingLang('/signup', locale)}>{hero.ctaPrimary}</a>
+              </span>
+            ) : <Link href="/pricing">{pricing.cta}</Link>}
           </p>
         </div>
       </section>

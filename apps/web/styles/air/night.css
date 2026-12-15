@@ -1,0 +1,20 @@
+/* The legacy inverse surface turns white while its text stays white. */
+html[data-air="air"][data-theme="dark"] {
+  & .air-guide .connect-callout { --cobalt-600: var(--air-blue); }
+  & .pricing-cta-band { --bg-inverse: var(--air-wash); }
+  & .pricing-cta-band .pricing-cta-sub { color: var(--air-body); }
+  & .footer .footer-copy-field {
+    --ink-200: var(--air-ink);
+    --ink-700: var(--air-wash);
+  }
+  & .footer .legal, & .tbl-dash span, & .blog-dot { color: var(--air-body); }
+
+  & :is(.docs-reference, .docs-setup) {
+    --fg-4: var(--air-body);
+    --cobalt-600: var(--air-blue);
+    --cobalt-700: var(--air-blue);
+  }
+  & :is(.st-note, .sh-section, .cl-footnote, .dev-card, .help-contact) a:not(.btn) {
+    color: var(--air-blue);
+  }
+}

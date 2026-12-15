@@ -1,5 +1,6 @@
 'use client';
 
+import { useAir } from '@/components/AirProvider';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Link } from '@/i18n/navigation';
@@ -63,6 +64,7 @@ function Providers({ providers, guide }) {
 }
 
 export default function InvoiceCollection({ c, locale, guides }) {
+  const air = useAir();
   const t = useTranslations('home.footer');
   const hasLanding = LOCALES.includes(locale);
   const [country, setCountry] = useState(() => invoiceCountry(locale));
@@ -87,12 +89,22 @@ export default function InvoiceCollection({ c, locale, guides }) {
     return () => clearTimeout(timer);
   }, [locale, hasLanding]);
 
+  const countrySelect = !isGuide && (
+    <label className={styles.selector}>
+      <MIcon name="globe" />
+      <select aria-label={c.country} value={country} onChange={e => setCountry(e.target.value)}>
+        {invoiceCountries(locale).map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+      </select>
+      <MIcon name="chevron-down" size={16} />
+    </label>
+  );
+
   return (
     <>
       <Nav authRedirect={redirect} onGetStarted={onStart} />
       <main className={styles.page}>
-        <div className="container">
-          <section className={isGuide ? `${styles.hero} ${styles.guide}` : styles.hero}>
+        <div className={styles.masthead}>
+          <section className={`container ${styles.hero}${isGuide ? ' ' + styles.guide : ''}`}>
             <div>
               <div className={styles.label}><MIcon name="inbox" size={17} />{c.eyebrow || c.label}</div>
               <h1>{c.title} {c.accent && <em>{c.accent}</em>}</h1>
@@ -103,8 +115,18 @@ export default function InvoiceCollection({ c, locale, guides }) {
               </div>
               <div className={styles.note}><MIcon name="lock" size={14} />{c.note}</div>
             </div>
-            <Envelope c={c} destination={isGuide ? c.name : featured[0].name} />
+            {air && !isGuide ? (
+              <div className={styles.preview}>
+                <Envelope c={c} destination={featured[0].name} />
+                <div className={styles.previewChoice}>
+                  <span>{c.country}</span>
+                  {countrySelect}
+                </div>
+              </div>
+            ) : <Envelope c={c} destination={isGuide ? c.name : featured[0].name} />}
           </section>
+        </div>
+        <div className="container">
           {isGuide && <h2 className={styles.stepsTitle} id="steps">{c.stepsTitle}</h2>}
           <ol className={styles.steps}>
             {c.steps.map(([title, text], i) => (
@@ -134,13 +156,13 @@ export default function InvoiceCollection({ c, locale, guides }) {
               <div>
                 <h2>{c.software}</h2>
                 <p>{c.intro}</p>
-                <label className={styles.selector}>
-                  <MIcon name="globe" />
-                  <select aria-label={c.country} value={country} onChange={e => setCountry(e.target.value)}>
-                    {invoiceCountries(locale).map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-                  </select>
-                  <MIcon name="chevron-down" size={16} />
-                </label>
+                {countrySelect}
+                {air && (
+                  <div className={styles.actions}>
+                    <a className="btn btn-primary btn-lg" href={signup} onClick={onStart}>{c.cta} <MIcon name="arrow" /></a>
+                    <Link href="/pricing">{c.pricing || t('linkPricing')}</Link>
+                  </div>
+                )}
               </div>
               <div>
                 <div aria-live="polite" className={styles.destinations}>

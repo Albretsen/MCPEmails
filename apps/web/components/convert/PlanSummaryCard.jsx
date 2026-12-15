@@ -100,7 +100,7 @@ export function PlanSummaryCard({ flowB, surface, businessShaped = false, onHidd
         fontFamily: 'var(--font-sans)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+      <div className="summary-heading" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 id={`plan-summary-${surface}`} style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--fg-1)' }}>{t('title')}</h2>
           <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--fg-3)', lineHeight: 1.5 }}>{t('lead')}</p>
@@ -142,7 +142,7 @@ export function PlanSummaryCard({ flowB, surface, businessShaped = false, onHidd
         </div>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 12, alignItems: 'stretch' }}>
+      <div className="summary-plans" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 12, alignItems: 'stretch' }}>
         <PlanColumn name={t('freeName')} price={null} lines={freeLines}>
           <button
             type="button"

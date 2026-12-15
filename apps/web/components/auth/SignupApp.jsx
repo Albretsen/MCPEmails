@@ -1,5 +1,6 @@
 'use client';
 
+import Wordmark from '../Wordmark';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { trackProductEvent } from '@/lib/analytics.mjs';
@@ -281,7 +282,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   );
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
         {/* Inside an AI app's connect flow, Back to home would drop the request. */}
@@ -293,8 +294,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
         )}
 
         <div className="auth-brand">
-          <img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" />
-          <img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" />
+          <Wordmark />
         </div>
 
         {/* ── Form ──────────────────────────────────────────────────── */}
@@ -376,7 +376,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
 
         {/* ── Sent ──────────────────────────────────────────────────── */}
         {step === 'sent' && (
-          <div className="auth-card">
+          <div className="auth-card auth-check-email" role="status">
             <div style={{ width: 48, height: 48, borderRadius: 999, background: 'var(--mint-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
               <MIcon name="mail" size={22} color="var(--mint-600)" />
             </div>

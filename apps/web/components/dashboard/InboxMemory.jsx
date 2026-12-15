@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useAirDashboard } from '@/components/DashboardDesign';
 import { Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { memoryCopy } from './inbox-memory-copy.mjs';
@@ -35,12 +36,14 @@ export function InboxMemory({ inboxes, onGoToAutomations }) {
 }
 
 function InboxPanel({ inbox, t, locale, manage }) {
+  const air = useAirDashboard();
   const endpoint = '/api/inbox-memory?inbox=' + encodeURIComponent(inbox.id);
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('review');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [edit, setEdit] = useState(null);
+  const [started, setStarted] = useState(false);
   const [preview, setPreview] = useState('');
   const [copied, setCopied] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -97,6 +100,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
       if (result.memory) setData((prev) => ({ ...prev, memory: result.memory }));
       else await load();
       if (action !== 'use') reset();
+      setStarted(action === 'start');
     } catch {
       setError(t.error);
     } finally {
@@ -140,6 +144,36 @@ function InboxPanel({ inbox, t, locale, manage }) {
       )}
     </div>
   );
+  const promptContent = text && (
+        <PromptSlot started={started} active={air && tab === 'review'} label={t.paste} instruction={t.instruction}>
+        <div className={'mcpe-memory-prompt'}>
+          <label>
+            {t.paste}
+            <textarea className="input" rows={4} value={text} readOnly onFocus={(e) => e.target.select()} />
+          </label>
+          <div className={'mcpe-memory-actions'}>
+            <Btn size="sm" onClick={() => copy(text)}>
+              {copied ? t.copied : t.copy}
+            </Btn>
+            {tab === 'review' && (
+              <>
+                <Btn
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => (confirmFinish ? change('finish', { id: m.review_id }) : setConfirmFinish(true))}
+                >
+                  {confirmFinish ? t.checked : t.finish}
+                </Btn>
+                <Btn size="sm" variant="ghost" disabled={busy} onClick={() => change('discard', { id: m.review_id })}>
+                  {t.discard}
+                </Btn>
+              </>
+            )}
+          </div>
+        </div>
+        </PromptSlot>
+      );
   return (
     <>
       <div className={'mcpe-memory-tabs'}>
@@ -159,6 +193,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
           </button>
         ))}
       </div>
+      <ReviewSlot active={air && tab === 'review'} loading={!data && !error}>
       {error && (
         <div role="alert">
           {error}{' '}
@@ -187,9 +222,11 @@ function InboxPanel({ inbox, t, locale, manage }) {
               </Btn>
             )}
           </div>
-          {m.review_id && <p>{t.instruction}</p>}
+          {m.review_id && !air && <p>{t.instruction}</p>}
         </>
       )}
+      {tab === 'review' && promptContent}
+      </ReviewSlot>
       {data && tab === 'waiting' && (
         <>
           {!data.allowed ? (
@@ -351,34 +388,7 @@ function InboxPanel({ inbox, t, locale, manage }) {
           )}
         </>
       )}
-      {text && (
-        <div className={'mcpe-memory-prompt'}>
-          <label>
-            {t.paste}
-            <textarea className="input" rows={4} value={text} readOnly onFocus={(e) => e.target.select()} />
-          </label>
-          <div className={'mcpe-memory-actions'}>
-            <Btn size="sm" onClick={() => copy(text)}>
-              {copied ? t.copied : t.copy}
-            </Btn>
-            {tab === 'review' && (
-              <>
-                <Btn
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => (confirmFinish ? change('finish', { id: m.review_id }) : setConfirmFinish(true))}
-                >
-                  {confirmFinish ? t.checked : t.finish}
-                </Btn>
-                <Btn size="sm" variant="ghost" disabled={busy} onClick={() => change('discard', { id: m.review_id })}>
-                  {t.discard}
-                </Btn>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      {tab !== 'review' && promptContent}
       {data && tab === 'workflows' && (
         <div className={'mcpe-memory-schedule'}>
           <strong>{t.scheduled}</strong>
@@ -406,4 +416,14 @@ function InboxPanel({ inbox, t, locale, manage }) {
       )}
     </>
   );
+}
+
+function ReviewSlot({ active, loading, children }) {
+  if (!active) return children;
+  return <div className="memory-review" aria-busy={loading}>{children}</div>;
+}
+
+function PromptSlot({ started, active, label, instruction, children }) {
+  if (!active) return children;
+  return <details open={started} className="memory-prompt"><summary>{label}</summary><p>{instruction}</p>{children}</details>;
 }

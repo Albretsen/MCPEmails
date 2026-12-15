@@ -1,3 +1,5 @@
+import '../../../styles/air/trust.css';
+import LegalReader, { LegalSection } from '../trust/LegalReader';
 import { Fragment } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
@@ -77,7 +79,7 @@ export default async function WithdrawalPage({ params }) {
     .join('\n\n');
 
   return (
-    <div>
+    <div className="trust-page">
       <Nav />
 
       <section className="pricing-page-hero" style={{ paddingBottom: 48 }}>
@@ -89,33 +91,27 @@ export default async function WithdrawalPage({ params }) {
       </section>
 
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <div className="container" style={{ maxWidth: 800 }}>
-          <div className="legal-body">
-            <div className="legal-section" id="notice">
-              <h2>{c.notice.h}</h2>
+        <LegalReader>
+            <LegalSection id="notice" title={c.notice.h}>
               {c.notice.paras.map((p, i) => <p key={i}><Filled text={p} nodes={nodes} /></p>)}
               <p>
                 <Link href="/cancel?type=withdraw" className="btn btn-primary">{c.cta}</Link>
               </p>
-            </div>
+            </LegalSection>
 
-            <div className="legal-section" id="effects">
-              <h2>{c.effects.h}</h2>
+            <LegalSection id="effects" title={c.effects.h}>
               {c.effects.paras.map((p, i) => <p key={i}><Filled text={p} nodes={nodes} /></p>)}
-            </div>
+            </LegalSection>
 
-            <div className="legal-section" id="model-form">
-              <h2>{c.form.h}</h2>
+            <LegalSection id="model-form" title={c.form.h}>
               <p>{c.form.intro}</p>
               <pre className="withdrawal-form">{formText}</pre>
-            </div>
+            </LegalSection>
 
-            <div className="legal-section" id="cancelling">
-              <h2>{c.cancelling.h}</h2>
+            <LegalSection id="cancelling" title={c.cancelling.h}>
               <p><Filled text={c.cancelling.para} nodes={{ ...nodes, cancelLink: <Link href="/cancel">{CANCEL_LABEL}</Link> }} /></p>
-            </div>
-          </div>
-        </div>
+            </LegalSection>
+        </LegalReader>
       </section>
 
       <Footer />

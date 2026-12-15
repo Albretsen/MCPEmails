@@ -46,3 +46,30 @@ export function homeMetrics(rows: Cohort[], customers: Entry[] | null) {
   }
   return { visitors, signups, activated, perThousand: complete && visitors ? (minor * 10) / visitors : null };
 }
+
+export type AirTest<Row> = {
+  journey: boolean;
+  status: 'draft' | 'running' | 'concluded';
+  started_at: string | null;
+  fixed_split: boolean;
+  latest: string | null;
+  rows: Row[];
+};
+
+export type DashboardCohort = {
+  arm: Cohort['arm'];
+  assigned: number;
+  eligible_day: number;
+  active_day: number;
+  eligible_week: number;
+  active_week: number;
+};
+
+export function airStatus(test: AirTest<unknown>, enabled: boolean) {
+  if (test.status === 'concluded') return 'Concluded';
+  if (test.status === 'draft') return test.started_at ? 'Paused' : 'Draft';
+  if (!test.fixed_split) return 'Blocked · expected 50/50';
+  if (!test.started_at) return 'Missing start time';
+  if (!enabled) return 'Running in database · release off';
+  return test.latest ? 'Running' : 'Running · awaiting exposure';
+}

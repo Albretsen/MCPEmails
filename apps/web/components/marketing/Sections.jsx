@@ -1,5 +1,6 @@
 'use client';
 
+import Wordmark from '../Wordmark';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -57,7 +58,7 @@ function MinimalNav() {
   return (
     <header className="nav">
       <div className="container nav-row">
-        <Link className="brand" href="/"><img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" /><img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" /></Link>
+        <Link className="brand" href="/"><Wordmark /></Link>
       </div>
     </header>
   );
@@ -91,7 +92,7 @@ function FullNav({ onSignIn, onGetStarted, user, authRedirect }) {
   return (
     <header className="nav">
       <div className="container nav-row">
-        <Link className="brand" href="/" onClick={closeMenu}><img className="logo-light" src="/logo-wordmark.svg" width="280" height="48" alt="MCPEmails" /><img className="logo-dark" src="/logo-wordmark-dark.svg" width="280" height="48" alt="MCPEmails" /></Link>
+        <Link className="brand" href="/" onClick={closeMenu}><Wordmark /></Link>
         {/* Compare and Self-host live in the mobile menu and the footer: with
             them the row needs about 1240 px in French, wider than the container. */}
         <nav className="nav-links" aria-label={t('nav.primaryNav')}>
@@ -191,6 +192,7 @@ export function HeroTextBlock({ onGetStarted }) {
 }
 
 /* Variant A: Endpoint + client-tabbed code snippet (developer mockup, untranslated) */
+const EndpointSyntax = React.lazy(() => import('../Syntax'));
 export function HeroEndpointCard() {
   const [client, setClient] = useState("oauth");
   const [copied, setCopied] = useState(false);
@@ -266,7 +268,13 @@ Token:  mcpe_••••`,
         <span className="path">{paths[client]}</span>
         <span className="pill"><span className="d"/>Live</span>
       </div>
-      <pre className="code">{snippets[client]}</pre>
+      <pre className="code">
+        {client === 'claude' || client === 'cursor' ? (
+          <React.Suspense fallback={snippets[client]}>
+            <EndpointSyntax code={snippets[client]} language="json" />
+          </React.Suspense>
+        ) : snippets[client]}
+      </pre>
     </div>
   );
 }
@@ -1524,7 +1532,7 @@ export function Footer({ locales } = {}) {
       <div className="container">
         <div className="footer-grid">
           <div className="brand-cell">
-            <img src="/logo-mark-dark.svg" width="48" height="48" alt="MCPEmails" />
+            <Wordmark footer />
             <p>{t('footer.tagline')}</p>
             <div className="footer-contact">
               <FooterCopy icon="mail" label={t('footer.contactLabel')} value={FOOTER_CONTACT_EMAIL} href={`mailto:${FOOTER_CONTACT_EMAIL}`} />

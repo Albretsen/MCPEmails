@@ -106,3 +106,20 @@
   .directory {grid-template-columns:1fr 1fr;gap:28px 16px}
   .locale nav {gap:8px 14px}
 }
+
+:global(html[data-air="air"][data-theme="dark"]) .journey {
+  --ink: var(--air-ink);
+  --body: var(--air-body);
+  --blue: var(--air-blue);
+  --line: var(--air-line);
+  color-scheme: dark;
+  background: var(--air-paper);
+  & h2 em, & .quote p { color: var(--blue); }
+  & :focus-visible { outline-color: var(--blue); }
+  & .pager button, & .manifest article:not(:first-child) a:not(:hover) { background: var(--air-wash); }
+  & .pager button:hover { border-color: var(--blue); }
+  /* Remove the baked-in white paper around the envelope. */
+  & .guide img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+  & .brand img { content: url('/logo-mark-dark.svg'); }
+  & .landing::before { opacity: .32; }
+}

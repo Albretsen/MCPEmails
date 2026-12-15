@@ -1,3 +1,4 @@
+import '../../../styles/air/editorial.css';
 import { setRequestLocale } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd, APP_URL } from '@/i18n/seo';
 import { getEntriesByMonth, getEntries, getLatestDate } from '@/lib/changelog/entries.mjs';

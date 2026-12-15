@@ -27,6 +27,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useAirDashboard } from '@/components/DashboardDesign';
 import { Icon, Badge, Btn, ProviderLogo } from '../Primitives';
 import { lastErrorForDisplay } from '@/lib/inboxes/health';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
@@ -229,19 +230,45 @@ function ReviewSection({ inbox, onSaveSignature, canManageInbox, canManageReview
   );
 }
 
-function SendingBody({ inbox, onSaveSignature, onSaveSenderName, canManageInbox, manageNote, onTrack, t }) {
+function SendingBody({ inbox, onSaveSignature, onSaveSenderName, canManageInbox, manageNote, onTrack, t, openReview, chatConfirmRolledOut }) {
+  const air = useAirDashboard();
+  const combined = air && onSaveSenderName;
+  const aliases = inbox.hasImap && inbox.connectionMode !== 'imap'
+    ? <SendAsEditor inbox={inbox} t={t} readOnly={!canManageInbox} onTrack={onTrack} />
+    : null;
+  const current = resolveReviewMode(inbox);
+  const save = (id, patch) => {
+    if (!('display_name' in patch)) return onSaveSignature(id, patch);
+    // One atomic PATCH updates both fields. Record both outcomes as usual.
+    return tracked(onSaveSignature, 'sender_name')(id, patch, { successMessage: t('inboxes.settings.sendingSaved') });
+  };
   return (
     <>
       {!canManageInbox ? <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p> : null}
-      {onSaveSenderName && <SenderNameEditor inbox={inbox} onSave={onSaveSenderName} t={t} readOnly={!canManageInbox} />}
-      {inbox.hasImap && inbox.connectionMode !== 'imap' && <SendAsEditor inbox={inbox} t={t} readOnly={!canManageInbox} onTrack={onTrack} />}
+      {air && (
+        <button type="button" className="mailbox-review" onClick={openReview}>
+          <span>
+            <strong>{t('approvals.mode.label')}</strong>
+            <span>{t(`approvals.mode.${current}`)}</span>
+          </span>
+          <span className="mailbox-review-link">
+            {chatConfirmRolledOut && current !== 'chat' ? t('approvals.mode.chat') : t('inboxes.viewDetails')}
+            <Icon name="chevron" size={15} />
+          </span>
+        </button>
+      )}
+      {!combined && onSaveSenderName && <SenderNameEditor inbox={inbox} onSave={onSaveSenderName} t={t} readOnly={!canManageInbox} />}
+      {!combined && aliases}
       <SignatureEditor
         inbox={inbox}
-        onSave={onSaveSignature}
+        onSave={save}
+        saveSenderName={combined || null}
         t={t}
         readOnly={!canManageInbox}
         includeReview={false}
-      />
+      >
+        {combined ? aliases : null}
+      </SignatureEditor>
     </>
   );
 }
@@ -256,11 +283,14 @@ function AdvancedBody({ inbox, t, onConnectionChanged, onTrack }) {
   );
 }
 
+export function hasSendingSettings(inbox, onSaveSignature) {
+  return Boolean(onSaveSignature) && inbox.status !== 'pending';
+}
+
 /** Which sections an inbox has, from the same rules the modal used. */
 function sectionsFor(p) {
   const { inbox } = p;
-  const notPending = inbox.status !== 'pending';
-  const sending = Boolean(p.onSaveSignature) && notPending;
+  const sending = hasSendingSettings(inbox, p.onSaveSignature);
   const visibility = p.visibilityEditable && (inbox.visibility === 'private' || inbox.visibility === 'company');
   const draftCard = p.draftEditorRolledOut && Boolean(p.onSaveDraftEditorHidden);
   const instructions = p.canManageInbox && inboxInstructionsAvailable(inbox, p.proFeatures);
@@ -336,6 +366,7 @@ function tracked(save, setting) {
 }
 
 export function InboxSettingsPanel(rawProps) {
+  const air = useAirDashboard();
   const t = useTranslations('dashboard');
   // The App handlers, wrapped to record each save's outcome. The review
   // choice goes through the signature PATCH with only the review fields.
@@ -350,11 +381,11 @@ export function InboxSettingsPanel(rawProps) {
   const has = sectionsFor(props);
   const tabs = [
     ...(has.sending ? [['sending', t('inboxes.settings.tabSending')]] : []),
-    ...(has.review ? [['review', t('inboxes.settings.tabReview')]] : []),
+    ...(has.review ? [['review', t(air ? 'approvals.mode.label' : 'inboxes.settings.tabReview')]] : []),
     ...((has.access || has.ai) ? [['access', t('inboxes.settings.tabAccess')]] : []),
     ...((has.advanced || has.danger) ? [['advanced', t('inboxes.settings.tabAdvanced')]] : []),
   ];
-  const firstTab = tabs[0]?.[0] ?? null;
+  const firstTab = tabs.find(([key]) => key === props.initialTab)?.[0] ?? tabs[0]?.[0] ?? null;
   const [tab, setTabState] = useState(firstTab);
   const setTab = (next) => {
     if (next !== tab) recordInboxSettingsEvent('tab_viewed', next);
@@ -448,9 +479,13 @@ export function InboxSettingsPanel(rawProps) {
         </div>
 
         <div className="inbox-panel-body" role="tabpanel" id={`inbox-tabpanel-${active}`} aria-labelledby={`inbox-tab-${active}`}>
-          {active === 'sending' && (
-            <PanelSection>
-              <SendingBody {...props} t={t} />
+          {/* Keep an Air draft intact when following the review shortcut. */}
+          {has.sending && (air || active === 'sending') && (
+            <PanelSection hidden={active !== 'sending'}>
+              <SendingBody key={air ? inbox.id : undefined} {...props} t={t} openReview={() => {
+                setTab('review');
+                document.getElementById('inbox-tab-review')?.focus();
+              }} />
             </PanelSection>
           )}
           {active === 'review' && (
@@ -493,9 +528,9 @@ export function InboxSettingsPanel(rawProps) {
   );
 }
 
-function PanelSection({ title, description, tone, children }) {
+function PanelSection({ title, description, tone, children, hidden = false }) {
   return (
-    <section className={`inbox-panel-section${tone === 'danger' ? ' is-danger' : ''}`}>
+    <section hidden={hidden} className={`inbox-panel-section${tone === 'danger' ? ' is-danger' : ''}`}>
       {title ? <h3>{title}</h3> : null}
       {description ? <p className="inbox-panel-desc">{description}</p> : null}
       {children}

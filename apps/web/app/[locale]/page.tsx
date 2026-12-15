@@ -1,3 +1,5 @@
+import { airJourney } from '@/lib/experiments/air-journey';
+import { isStaging } from '@/lib/env/app-env';
 import { homePilot } from '@/lib/experiments/home-pilot';
 import HomeExposure from '../../components/marketing/HomeExposure';
 import type { Metadata } from 'next';
@@ -58,10 +60,10 @@ export default async function HomePage({
   requireLocale(locale);
   setRequestLocale(locale);
   // Keep the production route, alternates and indexability for both arms.
-  const pilot = locale === 'en' && process.env.AIR_HOME_PILOT === 'enabled'
+  const pilot = !isStaging() && locale === 'en' && process.env.AIR_HOME_PILOT === 'enabled'
     ? await homePilot() : null;
   const exposure = pilot?.subject && <HomeExposure arm={pilot.arm}/>;
-  if (pilot?.arm === 'air') {
+  if (pilot?.arm === 'air' || (locale === 'en' && await airJourney())) {
     const { default: AirHome } = await import('../lab/air-final/AirHome');
     return <>{exposure}<AirHome/></>;
   }

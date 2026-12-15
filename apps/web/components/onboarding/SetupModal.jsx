@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSetupExposure } from '@/components/AirProvider';
 import { createPortal } from 'react-dom';
 import OnboardingLocaleProvider from '../i18n/OnboardingLocaleProvider';
 import { OnboardingApp } from './OnboardingApp';
@@ -23,6 +24,7 @@ import '../../styles/onboarding-inbox.css';
  * on screen, so the dashboard can drop its placeholder scrim).
  */
 export default function SetupModal({ setup, mcpUrl, flowB = null, onClose, onMounted }) {
+  useSetupExposure();
   // One status read, started when the dialog mounts; never rejects.
   const [statusPromise] = useState(() => fetchOnboardingStatus().catch((error) => {
     console.error('[onboarding] initial status failed', error instanceof Error ? error.message : String(error));

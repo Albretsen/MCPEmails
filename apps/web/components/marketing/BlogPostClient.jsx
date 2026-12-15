@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
+import { useAir } from '@/components/AirProvider';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
@@ -46,6 +47,8 @@ function ReadingProgress({ targetRef }) {
 /** Table of contents with scroll-spy active highlighting. */
 function Toc({ headings }) {
   const t = useTranslations('blog');
+  const air = useAir();
+  const [expanded, setExpanded] = useState(false);
   const [active, setActive] = useState(headings[0]?.id ?? '');
   useEffect(() => {
     if (!headings.length) return;
@@ -69,7 +72,13 @@ function Toc({ headings }) {
   return (
     <nav className="blog-toc" aria-label={t('post.toc')}>
       <div className="blog-toc-title">{t('post.toc')}</div>
-      <ul>
+      {air && (
+        <button type="button" className="blog-outline-toggle" aria-expanded={expanded}
+          aria-controls="blog-outline" onClick={() => setExpanded(!expanded)}>
+          {t('post.toc')}
+        </button>
+      )}
+      <ul id={air ? 'blog-outline' : undefined}>
         {headings.map((h) => (
           <li key={h.id} className={h.level === 3 ? 'toc-sub' : ''}>
             <a
@@ -90,7 +99,11 @@ export default function BlogPostClient({ post }) {
   const t = useTranslations('blog');
   const locale = useLocale();
   const articleRef = useRef(null);
+  const air = useAir();
   const author = post.author;
+  const avatar = air && author.avatar === '/blog/author-asgeir.svg'
+    ? '/blog/author-asgeir.jpeg'
+    : author.avatar;
 
   return (
     <div>
@@ -121,7 +134,7 @@ export default function BlogPostClient({ post }) {
             <div className="blog-byline">
               <img
                 className="blog-byline-avatar"
-                src={author.avatar}
+                src={avatar}
                 alt={author.name}
                 width={44}
                 height={44}
@@ -164,7 +177,7 @@ export default function BlogPostClient({ post }) {
               <div className="blog-authorcard">
                 <img
                   className="blog-authorcard-avatar"
-                  src={author.avatar}
+                  src={avatar}
                   alt={author.name}
                   width={64}
                   height={64}
@@ -198,7 +211,12 @@ export default function BlogPostClient({ post }) {
               )}
 
               <div className="blog-backrow">
-                <Link href="/blog" className="blog-back">{t('post.back')}</Link>
+                <Link href="/blog" className="blog-back">
+                  {air && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="m10 3-5 5 5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>}
+                  {air ? t('post.back').replace(/^←\s*/u, '') : t('post.back')}
+                </Link>
               </div>
             </div>
           </div>

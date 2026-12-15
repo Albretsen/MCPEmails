@@ -19,8 +19,8 @@
     "officialGuide": "Official {name} guide ↗",
     "done": "Done",
     "claude": {
-      "step1": "In claude.ai or Claude Desktop, open Customize → Connectors, click \"+ Add\", then \"Add custom connector\".",
-      "step2": "Name it MCPEmails, paste the URL above and click \"Continue\".",
+      "step1": "If Claude only opens the Connectors list, select Add → Custom → Web. If the form is empty, enter MCPEmails and paste the MCP server URL.",
+      "step2": "Check the name and URL, then click Continue.",
       "step3": "Review the sign-in settings (the defaults are fine), then click \"Add\".",
       "step4": "Sign in with MCPEmails to authorize. No API key needed. On Team and Enterprise, an Owner adds it under Organization settings → Connectors, then members click \"Connect\" under Customize → Connectors."
     },
@@ -241,6 +241,20 @@
     "callsPerDayTitle": "Calls per day",
     "callsPerDaySub": "Last {days} days · across all tools",
     "pro": "Business",
+    "feed": {
+      "refresh": "Refresh",
+      "all": "All",
+      "failure": "Failed",
+      "failed": "Failed",
+      "success": "Succeeded",
+      "more": "Show more",
+      "less": "Show fewer",
+      "email_read": "Read mail",
+      "email_compose": "Compose mail",
+      "email_organize": "Organize mail",
+      "inbox_list": "List inboxes",
+      "email_search": "Search mail"
+    },
     "recentActivityTitle": "Recent activity",
     "recentActivitySub": "Live MCP tool calls",
     "recentActivityAllInboxes": "all inboxes",
@@ -266,6 +280,9 @@
     "errorBannerOne": "1 inbox has lost access and needs to be reconnected.",
     "errorBannerMany": "{count} inboxes have lost access and need to be reconnected.",
     "errorBannerSupport": "Reconnect not working? Email support",
+    "colInbox": "Inbox",
+    "colActions": "Actions",
+    "viewDetails": "Details",
     "colLabel": "Label",
     "colAddress": "Address",
     "colProvider": "Provider",
@@ -507,6 +524,8 @@
       "readOnly": "Can read"
     },
     "settings": {
+      "chooseInbox": "Choose an inbox to edit sending settings",
+      "sendingSaved": "Sender name and signature saved",
       "tabSending": "Sending",
       "tabReview": "Review",
       "tabAccess": "Access and AI",
@@ -734,6 +753,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days}d",
+    "table": "Table",
+    "chart": "Chart",
+    "date": "Date",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
     "title": "Usage",
     "sub": "MCP tool call activity over the last {days} days.",
     "emptyTitle": "No MCP calls yet",
@@ -937,6 +962,7 @@
       "label": "Settings sections",
       "profile": "Profile",
       "signIn": "Sign-in",
+      "appearance": "Appearance",
       "language": "Language",
       "billing": "Billing",
       "internal": "Internal"

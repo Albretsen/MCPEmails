@@ -1,3 +1,7 @@
+import Syntax from '../Syntax';
+import javascript from 'highlight.js/lib/languages/javascript';
+import http from 'highlight.js/lib/languages/http';
+import { createHighlighter } from '@/lib/syntax.mjs';
 import { Fragment } from 'react';
 import { Link } from '@/i18n/navigation';
 
@@ -31,14 +35,16 @@ export function Inline({ text }) {
   });
 }
 
+const highlight = createHighlighter({ javascript, http });
+
 /** A read-only code block in the docs page's style. No copy button: this is a server component. */
-export function CodeBlock({ label, code }) {
+export function CodeBlock({ label, code, language }) {
   return (
     <div className="docs-code-wrap dev-code">
       <div className="docs-code-bar">
         <span className="docs-code-lang">{label}</span>
       </div>
-      <pre className="docs-pre"><code>{code}</code></pre>
+      <pre className="docs-pre"><code><Syntax code={code} language={language} highlight={highlight} /></code></pre>
     </div>
   );
 }

@@ -1,7 +1,25 @@
-# Air homepage experiment
+# Air release candidate
 
-English homepage only, using the existing URL, canonical and alternates. Other languages retain their existing homepages. The lab pages stay in staging. Follow [Google's website testing guidance](https://developers.google.com/search/docs/crawling-indexing/website-testing).
+Hold for explicit approval. No automatic reset. The migrations alone do not restart the site test.
 
-AIR_HOME_PILOT must be enabled and homepage_air_night_v1 running with exactly 50 Original and 50 Air. Only a visible page counts. If assignment is unavailable, serve Original. There is no scheduled end. Pause the experiment in Growth → Experiments to return visitors to Original. Allow 30 seconds for cache expiry, check the public page and retain assignments. Keep the existing experiment key to preserve attribution.
+## Assignment and measurement
 
-OWED: 2026-12-22 review visitors, signup, first real action within seven days and net new monthly USD per 1,000 visitors. Estimated visitor IDs rotate at UTC midnight and shared networks may merge. Signup attribution is same UTC day only. Revenue tracks current subscriptions. Compare mature cohorts before drawing conclusions.
+- The public journey reuses homepage_air_night_v1. A visitor who accepts gets a signed first-party preference for 90 days. Half see Original and half see Air. Clearing cookies, changing browsers or withdrawing ends that continuity. A decline saves only the word declined. Visitors without consent see Original and are excluded from both arms. Change the choice at /privacy#air-consent. Signed-in visitors without a choice are not prompted. The redesigned homepage is English only.
+- Dashboard air_dashboard_v1 uses a separate 50/50 hash of the workspace ID. Everyone in that workspace gets the same dashboard across devices. Dashboard exposure begins on a signed-in dashboard render. Preview pins are staging only. Keep the experiment keys, order, weights and the site name “Air · Site journey” fixed.
+- Keep existing URLs, canonical tags and alternates. See [Google’s website testing guidance](https://developers.google.com/search/docs/crawling-indexing/website-testing).
+
+## Launch after approval
+
+1. Verify the target database and deployment revision. Apply 20261215142000_air_dashboard_experiment.sql then 20261215143000_air_growth.sql through the normal migration process. Confirm the dashboard is a fresh draft and Growth can read both tests. Check the preview on staging with overrides cleared.
+2. Pause the homepage pilot in Growth → Experiments. Leave both tests in draft with control then air, 50 each, and no winner. Disable AIR_HOME_PILOT. Deploy the candidate with AIR_JOURNEY_RELEASE=enabled and AIR_DASHBOARD_RELEASE=enabled. Verify EXPERIMENT_SUBJECT_SECRET is set and consistent across instances. Drain all previous pilot writers and wait at least 30 seconds for cached decisions to expire. Confirm Original on both surfaces before cutover.
+3. With psql connected to the verified target, run the following once. It archives only the pilot definition and assignments in the restricted air_pilot_archive schema, clears only pilot assignments and starts both tests atomically. Shared signup links and unrelated experiments remain intact. On failure inspect the guard conditions before proceeding. Do not bypass the replay guard.
+
+    psql -X -v ON_ERROR_STOP=1 -v approve_air=reset-air-and-start -f scripts/releases/air-cutover.sql
+
+4. Allow cache expiry. Check decline, acceptance, repeat navigation and withdrawal with a clean browser. Check a signed-in workspace on two devices. Verify /admin/growth#air shows both tests running, a fresh start time, new assignments and recent exposure times. A new run starts empty. Watch for missing traffic, persistent imbalance, database errors and unavailable Stripe matches. Review archive retention separately.
+
+## Review and rollback
+
+Site signup attribution lasts 30 days from first exposure. Check activation within seven days of signup and current monthly revenue per 1,000 opted-in browsers. Dashboard activity measures successful inbox actions in the first 24 hours and days 2–7. Only completed dashboard intervals enter those rates. Compare mature cohorts and review both tests separately.
+
+Pause either experiment independently in Growth and allow 30 seconds for caches. Verify Original on that surface. Keep the site flag enabled while paused to allow withdrawal. For emergency rollback disable the affected release flag, keep the legacy pilot off on every revision and retain assignments. Never repeat the reset to resume a test.

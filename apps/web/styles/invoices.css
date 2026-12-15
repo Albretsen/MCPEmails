@@ -76,12 +76,12 @@
 .inv-meta progress { accent-color: var(--cobalt-600); max-width: 100%; }
 .inv-row { display: flex; gap: 14px; align-items: center; padding: 0 20px; border-top: 1px solid var(--border-1); }
 .inv-row:hover { background: var(--ink-25); }
-.inv-row button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 15px 0; }
+.inv-row :is(button, .inv-row-body) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 15px 0; }
 .inv-row .inv-sub { display: block; }
 .inv-row strong { color: var(--fg-1); }
 .inv-row .inv-right { text-align: right; font-variant-numeric: tabular-nums; }
 .inv-row .badge { min-width: 82px; justify-content: center; }
-.inv-row button > svg { flex: none; }
+.inv-row :is(button, .inv-row-body) > svg { flex: none; }
 .inv-more, .inv-empty { text-align: center; padding: 15px; }
 .inv-empty { display: grid; place-items: center; gap: 10px; color: var(--fg-3); padding: 48px 12px; }
 .inv-facts { display: grid; grid-template-columns: minmax(80px, 24%) 1fr; gap: 6px 15px; margin: 0; }
@@ -90,28 +90,27 @@
 /* Keep the centered dialog and its actions fixed during provider fetches. */
 .inv-preview { width: 100%; height: min(460px, 48vh); flex: none; border: 1px solid var(--border-1); border-radius: 8px; overflow: hidden; }
 .inv-preview > * { display: block; width: 100%; height: 100%; object-fit: contain; }
-.inv-placeholder-line { display: flex; align-items: center; justify-content: space-between; height: 21px; }
-.inv-meta.inv-placeholder-line { height: 28px; }
-.inv-placeholder .inv-tabs { align-items: center; height: 53px; max-width: 100%; }
-.inv-placeholder .inv-tabs .sk { max-width: 104px; }
-.inv-placeholder .inv-row { height: 72px; pointer-events: none; }
-.inv-placeholder .inv-grow { display: grid; gap: 8px; }
-.inv-placeholder-icon .sk { border-radius: 10px; }
+.inv-placeholder .inv-tabs:has(.sk) { align-items: center; height: 53px; }
+.inv-placeholder .inv-row { pointer-events: none; }
+.inv-placeholder .inv-row .inv-grow, .inv-placeholder .inv-right {
+  display: grid; gap: 8px; align-content: center; min-height: 41px; overflow: hidden;
+}
+.inv-placeholder .inv-right { justify-items: end; }
 .invoices .sk { max-width: 100%; opacity: .85; }
-.invoices .page-header .sk { border-radius: 8px; flex-shrink: 1; }
+.inv-placeholder .inv-options .sk { flex-shrink: 1; }
+.inv-placeholder .inv-options label { min-height: 44px; }
 @media (max-width: 900px) {
-  .inv-placeholder-icon { display: none; }
-  .inv-placeholder .inv-row { height: 96px; }
-  .inv-placeholder .inv-grow { overflow: hidden; }
+  .inv-placeholder .inv-row .inv-grow { min-height: 38px; }
+  .inv-placeholder .inv-row .inv-right { min-height: 18px; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .invoices .sk { animation: none; }
 }
 @media (max-width: 900px) {
-  .inv-row .inv-symbol, .inv-row button > svg { display: none; }
+  .inv-row .inv-symbol, .inv-row :is(button, .inv-row-body) > svg { display: none; }
   .inv-tabs { gap: 14px; padding: 0 12px; font-size: 13px; }
   .inv-row, .inv-toolbar { padding-inline: 12px; gap: 10px; }
-  .inv-row button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; font-size: 13px; }
+  .inv-row :is(button, .inv-row-body) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; font-size: 13px; }
   .inv-row .inv-right { text-align: left; grid-row: 2; grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
   .inv-row .inv-sub { font-size: 12px; }
   .inv-row .badge { min-width: 0; }

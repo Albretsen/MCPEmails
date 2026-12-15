@@ -555,3 +555,28 @@ test('invoice comparison matches preview, export and review policies across all 
   assert.deepEqual(row('Export destinations'), ['No export', '1', '8', '8']);
   assert.deepEqual(row('Team review by admins'), ['–', '–', '–', 'check']);
 });
+
+test('Air pricing preserves annual totals and checkout targets with keyboard-readable controls and comparison headings', async t => {
+  const { AirProvider } = await import('@/components/AirProvider');
+  session = { user: null };
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({}) });
+  t.after(() => { globalThis.fetch = previousFetch; });
+  const view = await mount(createElement(AirProvider, { air: true, measure: false }, tree()));
+  t.after(() => view.unmount());
+  const root = view.container;
+  const cards = [...root.querySelectorAll('[data-fares] .price')];
+  assert.deepEqual(cards.map(card => card.querySelector('h2').textContent), PLAN_KEYS.map(key => pricing.plans[key].name));
+  assert.equal(cards[1].querySelector('strong').textContent, pricing.plans.personal.features[1]);
+  assert.equal(cards[1].querySelector('.price-annual-note').textContent, pricingHost(undefined).host.querySelector('.price-annual-note').textContent);
+  assert.ok(cards[2].querySelector('.btn-primary'));
+  assert.equal(root.querySelectorAll('#compare th[scope="col"]').length, 5);
+  assert.ok(root.querySelector('#compare th[scope="row"]'));
+  const [monthly, annual] = root.querySelectorAll('.billing-opt');
+  assert.equal(annual.getAttribute('aria-pressed'), 'true');
+  await flush(() => monthly.click());
+  assert.equal(annual.getAttribute('aria-pressed'), 'false');
+  assert.equal(monthly.getAttribute('aria-pressed'), 'true');
+  assert.equal(cards[1].querySelector('.price-annual-note'), null);
+  assert.deepEqual(cards.map(card => card.querySelector('a.btn').getAttribute('href')), loggedOutCtas('month').map(([, href]) => href));
+});

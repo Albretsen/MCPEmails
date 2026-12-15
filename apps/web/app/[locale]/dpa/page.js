@@ -1,3 +1,5 @@
+import '../../../styles/air/trust.css';
+import LegalReader, { LegalSection, TableScroll } from '../trust/LegalReader';
 import { Fragment } from 'react';
 import { setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
@@ -70,7 +72,7 @@ function Block({ block }) {
   }
   if (block.table) {
     return (
-      <div className="dpa-table-wrap">
+      <TableScroll className="dpa-table-wrap">
         <table className="dpa-table">
           <thead>
             <tr>{block.table.head.map((h, i) => <th key={i}>{h}</th>)}</tr>
@@ -81,7 +83,7 @@ function Block({ block }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     );
   }
   return null;
@@ -94,7 +96,7 @@ export default async function DpaPage({ params }) {
   const c = dpaPageCopy(locale);
 
   return (
-    <div>
+    <div className="trust-page">
       <Nav />
 
       <section className="pricing-page-hero" style={{ paddingBottom: 32 }}>
@@ -112,16 +114,13 @@ export default async function DpaPage({ params }) {
       </section>
 
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <div className="container" style={{ maxWidth: 800 }}>
-          <div className="dpa-body" lang="en">
+        <LegalReader className="dpa-body" lang="en">
             {DPA_DOCUMENT.sections.map((section) => (
-              <div className="dpa-section" id={section.id} key={section.id}>
-                <h2>{section.h}</h2>
+              <LegalSection className="dpa-section" id={section.id} key={section.id} title={section.h}>
                 {section.blocks.map((block, i) => <Block key={i} block={block} />)}
-              </div>
+              </LegalSection>
             ))}
-          </div>
-        </div>
+        </LegalReader>
       </section>
 
       <Footer />

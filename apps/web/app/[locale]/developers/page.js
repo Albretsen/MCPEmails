@@ -1,3 +1,4 @@
+import '../../../styles/air/docs.css';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
@@ -63,7 +64,7 @@ export default async function DevelopersPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div>
+      <div className="dev-home">
         <Nav />
 
         <section className="pricing-page-hero">
@@ -98,7 +99,7 @@ export default async function DevelopersPage({ params }) {
             <ol className="read-only-list">
               {copy.how.steps.map((step, i) => <li key={i}><Inline text={step} /></li>)}
             </ol>
-            <CodeBlock label={copy.how.codeLabel} code={CODE.toolsCall} />
+            <CodeBlock language="bash" label={copy.how.codeLabel} code={CODE.toolsCall} />
           </div>
         </section>
 

@@ -85,6 +85,7 @@
       "description": "{count} Anleitungen für Claude, Cursor und ChatGPT mit geprüften IMAP- und SMTP-Einstellungen, Anmeldehinweisen und Alternativen für nicht unterstützte Anbieter."
     },
     "breadcrumb": "E-Mail-Anbieter",
+    "search": "Nach Anbieter oder Mailserver suchen",
     "eyebrow": "Alle Anbieter",
     "title": "Verbinden Sie Ihr Postfach mit Ihrer KI",
     "lead": "Wählen Sie Ihren E-Mail-Anbieter. Die Anleitung zeigt, wie Sie sich anmelden, welche Servereinstellungen Sie brauchen und wie Sie häufige Verbindungsprobleme lösen.",

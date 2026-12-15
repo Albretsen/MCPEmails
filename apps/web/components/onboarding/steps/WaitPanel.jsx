@@ -106,7 +106,7 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
       {prompts.replyRadar ? (
         <PromptBlock text={t(prompts.replyRadar)} kind="reply_radar" testId="onb-prompt" />
       ) : (
-        <CopyField value={curlFirstCall(mcpUrl, memory.revealedKeys.get(client))} multiline testId="onb-prompt" />
+        <CopyField language="bash" value={curlFirstCall(mcpUrl, memory.revealedKeys.get(client))} multiline testId="onb-prompt" />
       )}
       {open && (
         <div className="onb-actions onb-actions-wide">

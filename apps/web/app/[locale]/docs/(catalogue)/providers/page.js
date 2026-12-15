@@ -1,3 +1,4 @@
+import '../../../../../styles/air/docs.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, pageJsonLd } from '@/i18n/seo';
 import ProvidersClient from '../../../../../components/marketing/ProvidersClient';

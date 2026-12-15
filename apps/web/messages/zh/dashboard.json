@@ -19,8 +19,8 @@
     "officialGuide": "{name} 官方指南 ↗",
     "done": "完成",
     "claude": {
-      "step1": "在 claude.ai 或 Claude Desktop 中，打开 Customize → Connectors，点击 \"+ Add\"，再点击 \"Add custom connector\"。",
-      "step2": "将名称设为 MCPEmails，粘贴上方的 URL，然后点击 \"Continue\"。",
+      "step1": "如果 Claude 只显示连接器列表，请选择 Add → Custom → Web。如果表单为空，请填写名称 MCPEmails 并粘贴 MCP 服务器网址。",
+      "step2": "检查名称和网址，然后点击 Continue。",
       "step3": "检查登录设置（保留默认值即可），然后点击 \"Add\"。",
       "step4": "使用 MCPEmails 登录以授权。无需 API 密钥。在 Team 和 Enterprise 上，由 Owner 在 Organization settings → Connectors 中添加，成员再在 Customize → Connectors 中点击 \"Connect\"。"
     },
@@ -235,6 +235,20 @@
     "callsPerDayTitle": "每日调用量",
     "callsPerDaySub": "最近 {days} 天 · 所有工具",
     "pro": "Business",
+    "feed": {
+      "refresh": "刷新",
+      "all": "全部",
+      "failure": "失败",
+      "failed": "失败",
+      "success": "成功",
+      "more": "显示更多",
+      "less": "收起",
+      "email_read": "读取邮件",
+      "email_compose": "撰写邮件",
+      "email_organize": "整理邮件",
+      "inbox_list": "列出收件箱",
+      "email_search": "搜索邮件"
+    },
     "recentActivityTitle": "近期活动",
     "recentActivitySub": "实时 MCP 工具调用",
     "recentActivityAllInboxes": "所有收件箱",
@@ -260,6 +274,16 @@
     "errorBannerOne": "1 个收件箱已失去访问权限，需要重新连接。",
     "errorBannerMany": "{count} 个收件箱已失去访问权限，需要重新连接。",
     "errorBannerSupport": "重新连接无效？给我们写信",
+    "settings": {
+      "chooseInbox": "选择要更改发送设置的收件箱",
+      "sendingSaved": "已保存发件人姓名和签名",
+      "tabSending": "发送",
+      "saving": "正在保存…",
+      "unsaved": "尚未保存"
+    },
+    "colInbox": "收件箱",
+    "colActions": "操作",
+    "viewDetails": "详细信息",
     "colLabel": "标签",
     "colAddress": "地址",
     "colProvider": "提供商",
@@ -570,6 +594,12 @@
     }
   },
   "usage": {
+    "rangeDays": "{days}天",
+    "table": "表格",
+    "chart": "图表",
+    "date": "日期",
+    "previousDay": "前一天",
+    "nextDay": "后一天",
     "title": "用量",
     "sub": "过去 {days} 天的 MCP 工具调用活动。",
     "emptyTitle": "尚无 MCP 调用",
@@ -609,6 +639,9 @@
   "settings": {
     "title": "设置",
     "sub": "个人资料、工作区和账户。",
+    "nav": {
+      "appearance": "外观"
+    },
     "languageHeading": "语言",
     "langEnglish": "English",
     "langNorwegian": "Norsk",

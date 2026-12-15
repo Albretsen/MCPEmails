@@ -53,7 +53,7 @@ const baseInbox = {
   signatureEnabled: true,
 };
 
-async function renderDashboard(t, { inbox = baseInbox, userRole = 'owner' } = {}) {
+async function renderDashboard(t, { initialRoute = 'inboxes', inbox = baseInbox, inboxes = [inbox], userRole = 'owner', airDashboard = false, chatConfirmEnabled = true } = {}) {
   const requests = [];
   const previous = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -67,6 +67,7 @@ async function renderDashboard(t, { inbox = baseInbox, userRole = 'owner' } = {}
     if (u.endsWith('/folders')) return json(200, { roles: [], folders: [] });
     if (method === 'PATCH' && u === `/api/inboxes/${inbox.id}`) {
       return json(200, {
+        display_name: body.display_name || null,
         signature: { signature_html: inbox.signatureHtml, signature_text: inbox.signatureText, signature_enabled: true, signature_source: 'manual' },
         sendReviewMode: body.send_review_mode ?? inbox.sendReviewMode,
         sendApprovalRequired: body.send_approval_required ?? false,
@@ -77,9 +78,10 @@ async function renderDashboard(t, { inbox = baseInbox, userRole = 'owner' } = {}
 
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
-      initialRoute: 'inboxes',
+      airDashboard,
+      initialRoute,
       user: { displayName: 'Ada', email: 'ada@acme.com', initials: 'A', id: 'u-0001' },
-      workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', chatConfirmEnabled: true },
+      workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', chatConfirmEnabled },
       workspaces: [],
       activeWorkspaceId: WORKSPACE_ID,
       mcpUrl: 'https://mcpemails.com/api/mcp',
@@ -88,7 +90,7 @@ async function renderDashboard(t, { inbox = baseInbox, userRole = 'owner' } = {}
       stripePrices: {},
       overviewStats: {},
       activityFeed: [],
-      inboxes: [inbox],
+      inboxes,
       apiKeys: [],
       usageData: {},
       auditLog: [],
@@ -107,7 +109,7 @@ const events = (requests) => requests
   .map((r) => [r.body.event, r.body.setting, r.body.outcome].filter(Boolean).join(':'));
 
 async function openPanel(view) {
-  const row = view.container.querySelector('tr[role="button"]');
+  const row = view.container.querySelector('tr[role="button"], .mailbox-details');
   await flush(() => row.click());
   return waitFor(() => view.container.querySelector('.inbox-panel'), { message: 'panel open' });
 }
@@ -183,4 +185,131 @@ test('Disconnect is under Advanced, and Escape closes the panel', async (t) => {
 
   await flush(() => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' })));
   assert.equal(view.container.querySelector('.inbox-panel'), null);
+});
+
+async function typeName(panel, text) {
+  const input = panel.querySelector('#sender-name-ib-0001');
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+}
+
+test('Air sending link opens a single inbox and name-only save leaves the imported signature alone', async (t) => {
+  window.history.replaceState(null, '', '/dashboard/inboxes#sending');
+  const { view, requests } = await renderDashboard(t, { airDashboard: true, inbox: { ...baseInbox, signatureSource: 'gmail_import' } });
+  const panel = view.container.querySelector('.inbox-panel');
+  assert.ok(panel);
+  assert.ok(!button(panel, en.inboxes.detail.senderName.save));
+  await typeName(panel, ' Ada   Smith ');
+  assert.ok(panel.textContent.includes(S.unsaved));
+  assert.ok(panel.querySelector('.mailbox-review').textContent.includes(en.approvals.mode.chat));
+  await flush(() => panel.querySelector('.mailbox-review').click());
+  assert.ok(panel.querySelector('[value="chat"]'));
+  await flush(() => tab(view, S.tabSending).click());
+  assert.equal(panel.querySelector('#sender-name-ib-0001').value, ' Ada   Smith ');
+  await flush(() => button(panel, en.settings.profile.saveChanges).click());
+  assert.deepEqual(requests.filter(r => r.method === 'PATCH').map(r => r.body), [{ display_name: 'Ada Smith' }]);
+  assert.ok(view.container.querySelector('.mailbox-list').textContent.includes('Ada Smith'));
+  assert.equal(button(panel, en.settings.profile.saveChanges).disabled, true);
+});
+
+test('Air saves a changed signature preference and sender together without changing review', async (t) => {
+  const { view, requests } = await renderDashboard(t, { airDashboard: true });
+  const panel = await openPanel(view);
+  await typeName(panel, 'Ada');
+  const select = panel.querySelector('select');
+  await flush(() => {
+    select.value = 'always';
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await flush(() => button(panel, en.settings.profile.saveChanges).click());
+  await waitFor(() => requests.some(r => r.method === 'PATCH'), { message: 'combined patch' });
+  const patches = requests.filter(r => r.method === 'PATCH');
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0].body.display_name, 'Ada');
+  assert.equal(patches[0].body.signature_reply_mode, 'always');
+  assert.ok(!('send_review_mode' in patches[0].body));
+  assert.ok(view.container.querySelector('.mailbox-list').textContent.includes('Ada'));
+});
+
+test('Air sending link lets a viewer choose an inbox without exposing disabled chat rollout or save', async (t) => {
+  window.history.replaceState(null, '', '/dashboard/inboxes#sending');
+  const { view } = await renderDashboard(t, {
+    airDashboard: true, userRole: 'viewer', chatConfirmEnabled: false,
+    inboxes: [baseInbox, { ...baseInbox, id: 'ib-0002', address: 'other@example.com' }],
+  });
+  assert.equal(view.container.querySelector('.inbox-panel'), null);
+  assert.equal(document.activeElement.textContent, S.chooseInbox);
+  const panel = await openPanel(view);
+  assert.ok(panel.querySelector('#sender-name-ib-0001').disabled);
+  assert.ok(!panel.querySelector('.mailbox-save'));
+  assert.ok(!panel.querySelector('.mailbox-review').textContent.includes(en.approvals.mode.chat));
+  await flush(() => panel.querySelector('.mailbox-review').click());
+  assert.ok(!panel.querySelector('[value="chat"]'));
+  assert.ok(panel.querySelector('[value="off"]').disabled);
+});
+
+test('Air opens review for the selected mailbox and skips pending mailboxes', async t => {
+  const { view } = await renderDashboard(t, {
+    airDashboard: true,
+    inboxes: [baseInbox, { ...baseInbox, id: 'ib-0002', address: 'other@example.com' },
+      { ...baseInbox, id: 'ib-0003', status: 'pending' }],
+  });
+  const triggers = view.container.querySelectorAll('.mailbox-more');
+  const menu = () => view.container.querySelector('.mailbox-menu');
+  await flush(() => triggers[2].click());
+  assert.ok(!menu().textContent.includes(en.approvals.mode.label));
+  await flush(() => triggers[1].click());
+  assert.equal(document.activeElement.textContent.trim(), en.approvals.mode.label);
+  await flush(() => document.activeElement.click());
+  const panel = view.container.querySelector('.inbox-panel');
+  assert.ok(panel.textContent.includes('other@example.com'));
+  assert.equal(tab(view, en.approvals.mode.label).getAttribute('aria-selected'), 'true');
+  await flush(() => panel.querySelector('.inbox-panel-close').click());
+  await openPanel(view);
+  assert.equal(tab(view, S.tabSending).getAttribute('aria-selected'), 'true');
+});
+
+test('Air Settings keeps the theme switch in Appearance and omits the sending shortcut', async t => {
+  window.history.replaceState(null, '', '/dashboard/settings#settings-appearance');
+  const { view } = await renderDashboard(t, { airDashboard: true, initialRoute: 'settings' });
+  assert.equal(view.container.querySelector('.preferences-header a'), null);
+  const toggle = view.container.querySelector('#settings-appearance:not([hidden]) [role="switch"]');
+  assert.ok(toggle);
+  const before = toggle.getAttribute('aria-checked');
+  await flush(() => toggle.click());
+  assert.notEqual(toggle.getAttribute('aria-checked'), before);
+  await flush(() => toggle.click());
+});
+
+test('Air mailbox menu supports keyboard navigation, dismissal and disconnect confirmation', async t => {
+  const { view } = await renderDashboard(t, { airDashboard: true });
+  const trigger = view.container.querySelector('.mailbox-more');
+  const press = key => flush(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true })));
+  trigger.focus();
+  await press('ArrowUp');
+  assert.equal(document.activeElement.textContent.trim(), en.inboxes.detail.disconnect);
+  await press('ArrowUp');
+  assert.equal(document.activeElement.textContent.trim(), en.inboxes.checkConnection);
+  await press('Escape');
+  assert.equal(document.activeElement, trigger);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  await press('ArrowDown');
+  await press('End');
+  await flush(() => document.activeElement.click());
+  assert.ok(view.container.querySelector('#disconnect-dialog-title'));
+  assert.equal(view.container.querySelector('.mailbox-menu'), null);
+});
+
+test('Air viewers cannot check or disconnect mailboxes', async t => {
+  const { view, requests } = await renderDashboard(t, { airDashboard: true, userRole: 'viewer' });
+  await flush(() => view.container.querySelector('.mailbox-more').click());
+  const menu = view.container.querySelector('.mailbox-menu');
+  assert.ok(!menu.querySelector('.mailbox-remove'));
+  const check = button(menu, en.inboxes.checkConnection);
+  assert.equal(check.getAttribute('aria-disabled'), 'true');
+  assert.equal(check.title, en.inboxes.viewerActionsNote);
+  await flush(() => check.click());
+  assert.ok(!requests.some(r => r.url.endsWith('/check')));
 });

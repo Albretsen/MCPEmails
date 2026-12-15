@@ -1,9 +1,10 @@
 /**
  * The request-scoped half of the subject join. Server only (next/headers).
  */
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { isValidSubjectId } from './bucketing.ts';
 import { SUBJECT_HEADER } from './constants.ts';
+import { AIR_COOKIE, airSubject } from './air-preference.ts';
 import { linkExperimentSubject } from './link.ts';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isNewAccountSignup } from '@/lib/acquisition-context.mjs';
@@ -33,9 +34,14 @@ export async function linkExperimentSubjectForRequest({
     if (!isNewAccountSignup(userCreatedAt)) return;
 
     const subjectId = (await headers()).get(SUBJECT_HEADER);
-    if (!isValidSubjectId(subjectId)) return;
-
-    await linkExperimentSubject(createServiceRoleClient(), { subjectId, workspaceId, userId });
+    // Keep the daily join for other tests. Air links only a valid, opted-in
+    // subject and still requires a visible exposure before signup in Growth.
+    const air = process.env.AIR_JOURNEY_RELEASE === 'enabled'
+      ? airSubject((await cookies()).get(AIR_COOKIE)?.value) : null;
+    const ids = [subjectId, air].filter(isValidSubjectId);
+    if (!ids.length) return;
+    const db = createServiceRoleClient();
+    await Promise.all(ids.map(id => linkExperimentSubject(db, { subjectId: id, workspaceId, userId })));
   } catch (error) {
     console.error('[experiments] subject link for request threw', {
       error: error instanceof Error ? error.message : String(error),

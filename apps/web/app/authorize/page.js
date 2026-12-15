@@ -17,6 +17,8 @@ import { getOnboardingVariant, ENROLL_WINDOW_MS } from '@/lib/onboarding/variant
 import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { isYoungWorkspace, recordAuthorizeFunnelOnce, SIGNUP_ENTRY_PARAM, SIGNUP_ENTRY_VALUE } from '@/lib/onboarding/authorize-funnel';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { airJourney } from '@/lib/experiments/air-journey';
+import { canManageMailbox, canManageWorkspace } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isScopeLimitedRole, lookupWorkspaceRole, scopesAllowedForRole } from '@/lib/oauth/grant-role';
 import { AuthorizeApp } from '../../components/auth/AuthorizeApp';
@@ -307,10 +309,12 @@ export default async function AuthorizePage({ searchParams }) {
   // ── 7. Fetch the active workspace and its inboxes ─────────────────────────
   //    Match the workspace the consent POST will mint the key for.
   const activeWorkspaceId = await resolveActiveWorkspaceId(supabase, user.id);
+  const air = await airJourney();
   const { data: workspace } = activeWorkspaceId
     ? await supabase
         .from('workspaces')
-        .select('id, display_name, slug, owner_id, created_at')
+        .select(air ? 'id, display_name, slug, owner_id, created_at, chat_send_confirm_enabled'
+          : 'id, display_name, slug, owner_id, created_at')
         .eq('id', activeWorkspaceId)
         .is('deleted_at', null)
         .maybeSingle()
@@ -323,8 +327,10 @@ export default async function AuthorizePage({ searchParams }) {
   //    cap; this keeps the screen honest so a viewer is never offered a
   //    checkbox the server would refuse. Owner/admin/member: unchanged.
   let roleLimited = false;
+  let workspaceRole = null;
   if (workspace) {
     const { role } = await lookupWorkspaceRole(supabase, workspace.id, user.id);
+    workspaceRole = role;
     if (role && isScopeLimitedRole(role)) {
       roleLimited = true;
       offeredScopes = scopesAllowedForRole(role, offeredScopes);
@@ -336,11 +342,21 @@ export default async function AuthorizePage({ searchParams }) {
   if (workspace) {
     const { data: inboxRows } = await supabase
       .from('inboxes')
-      .select('id, email_address, display_name, provider, status')
+      .select(air
+        ? 'id, email_address, display_name, provider, status, send_review_mode, send_approval_required, visibility, owner_user_id'
+        : 'id, email_address, display_name, provider, status')
       .eq('workspace_id', workspace.id)
       .is('deleted_at', null)
       .order('created_at', { ascending: true });
-    inboxes = inboxRows ?? [];
+    inboxes = (inboxRows ?? []).map(row => {
+      if (!air) return row;
+      return {
+        id: row.id, email_address: row.email_address, display_name: row.display_name,
+        provider: row.provider, status: row.status,
+        reviewMode: row.send_review_mode ?? (row.send_approval_required ? 'dashboard' : 'off'),
+        canEditReview: canManageWorkspace(workspaceRole) && canManageMailbox(workspaceRole, row, user.id),
+      };
+    });
   }
 
   // ── 7c. Connector-first onboarding ────────────────────────────────────────
@@ -454,6 +470,8 @@ export default async function AuthorizePage({ searchParams }) {
 
   return (
     <AuthorizeApp
+      air={air}
+      chatEnabled={workspace?.chat_send_confirm_enabled === true}
       client={{
         client_id:      oauthClient.client_id,
         client_name:    identity.displayName,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { homeMetrics, type Cohort } from './home-growth.ts';
+import { airStatus, homeMetrics, type Cohort } from './home-growth.ts';
 
 const since = '2026-12-01T10:00:00Z';
 const air: Cohort = {
@@ -11,7 +11,12 @@ const air: Cohort = {
   recent: 2,
   subscriptions: { sub: since },
 };
-const control: Cohort = { ...air, arm: 'control', visitors: 900, subscriptions: {} };
+const control: Cohort = {
+  ...air,
+  arm: 'control',
+  visitors: 900,
+  subscriptions: {},
+};
 const sub = {
   subscriptionId: 'sub',
   startedAt: '2026-12-02T10:00:00Z',
@@ -43,4 +48,22 @@ test('distinguish missing data from zero and exclude non-paying or pre-existing 
     { startedAt: '2026-11-24' },
   ])
     assert.equal(homeMetrics([air], [{ ...sub, ...change }]).perThousand, 0);
+});
+
+test('Air status distinguishes launch gates, paused traffic and empty running cohorts', () => {
+  const running = {
+    journey: true,
+    status: 'running' as const,
+    started_at: since,
+    latest: since,
+    fixed_split: true,
+    rows: [],
+  };
+  assert.equal(airStatus(running, true), 'Running');
+  assert.match(airStatus(running, false), /release off/);
+  assert.match(airStatus({ ...running, fixed_split: false }, true), /Blocked/);
+  assert.match(airStatus({ ...running, latest: null }, true), /awaiting exposure/);
+  assert.equal(airStatus({ ...running, status: 'draft' }, true), 'Paused');
+  assert.equal(airStatus({ ...running, status: 'draft', started_at: null }, false), 'Draft');
+  assert.equal(airStatus({ ...running, status: 'concluded' }, false), 'Concluded');
 });

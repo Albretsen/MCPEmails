@@ -197,7 +197,7 @@
       "lead": "Dette går videre av seg selv når {client} har koblet til.",
       "urlLabel": "Server-URL for MCPEmails",
       "linkAfter": "Bekreft i {client}, og logg inn på MCPEmails.",
-      "claudeAfter": "I Claude klikker du Fortsett, så Legg til og så Koble til.",
+      "claudeAfter": "Viser Claude bare listen over koblinger? Velg Add → Custom → Web. Er skjemaet tomt, skriver du MCPEmails og limer inn URL-en til MCP-serveren. I Claude klikker du Fortsett, så Legg til og så Koble til.",
       "commandAfter": "Start så {client} og logg inn på MCPEmails når du blir spurt.",
       "configLead": "Legg dette inn i {file}, last inn {client} på nytt og logg inn på MCPEmails når du blir spurt.",
       "muse": {

@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation';
+import { CODE_ENTRY_WINDOW_DAYS } from '@/lib/referrals/constants';
 import { after } from 'next/server';
 import { cookies, headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
@@ -8,6 +9,8 @@ import { decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmai
 import { zohoOAuthConfigured } from '@/lib/email-providers/zoho-oauth';
 import { fastmailOAuthConfigured } from '@/lib/email-providers/fastmail-oauth';
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/workspace/active';
+import { createExperimentStore } from '@/lib/experiments/store';
+import { dashboardDecision, DASHBOARD_KEY } from '@/lib/experiments/air-journey';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { stampAcquisitionSegment } from '@/lib/segment/record-segment';
 import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
@@ -41,7 +44,7 @@ import { withBusinessSeatPrices } from '../../../src/lib/stripe/business-seat-di
 import { loadPassBillingState } from '@/lib/billing/pass-offer';
 import { inboxAlertMode } from '@/lib/retention/inbox-alert';
 import { loadInboxAlertArm } from '@/lib/retention/inbox-alert-store';
-import { clientOnboardingVariant, getOnboardingVariant } from '@/lib/onboarding/variant';
+import { clientOnboardingVariant, getOnboardingVariant, onboardingSubject } from '@/lib/onboarding/variant';
 import { inferOnboardingClient } from '@/lib/onboarding/clients.mjs';
 import { isOnboardingStep } from '@/lib/onboarding/flow';
 import { CLIENT_INTENT_PARAM, CONNECT_INTENT_PARAM, connectIntentSlugShape } from '@/lib/connect/intent-carry.mjs';
@@ -176,6 +179,7 @@ async function fetchActivityFeed(supabase, workspaceId) {
       tool: row.tool_name,
       account,
       time: formatRelativeTime(row.created_at),
+      createdAt: row.created_at,
       ok: row.status === 'success',
     };
   });
@@ -1044,6 +1048,15 @@ export default async function DashboardPage({ params, searchParams }) {
   // than hardcoded here. See src/lib/analytics/retention.ts.
   const historyDays = retentionDays(rawLimits);
 
+  const design = await dashboardDecision(workspace?.id);
+  // Start alongside the existing dashboard reads. Absence of a collector means
+  // first scan. Never wait for this hint or fetch settings or invoice contents.
+  const invoiceHint = design.air && workspace && (userRole === 'owner' || userRole === 'admin')
+    ? createServiceRoleClient().from('invoice_collectors')
+        .select('workspace_id').eq('workspace_id', workspace.id).maybeSingle()
+        .then(({ data, error }) => !error && data === null, () => false)
+    : Promise.resolve(false);
+
   // Fetch all page data in parallel; skip if no workspace row exists yet.
   const [overviewStats, activityFeed, inboxes, apiKeys, usageData, auditLog, members, pendingInvites] = workspace
     ? await Promise.all([
@@ -1164,10 +1177,13 @@ export default async function DashboardPage({ params, searchParams }) {
   // unlimited inboxes and does not need to be told they were spared anything.
   const inboxesGrandfathered = unlimitedInboxes && !compedScale && plan === 'free';
 
-  // The two facts the Overview's referral tile needs that no client array
+  // The facts the Overview's referral tile needs that no client array
   // holds. Read only while the program is rolled out to this workspace.
   const referralTileFacts = referralEnabled && workspace
-    ? await fetchReferralTileFacts(supabase, workspace.id, plan)
+    ? {
+        ...await fetchReferralTileFacts(supabase, workspace.id, plan),
+        codeEntryClosed: new Date().getTime() - Date.parse(user.created_at) > CODE_ENTRY_WINDOW_DAYS * 86_400_000,
+      }
     : null;
 
   // "How did you hear about MCPEmails?" (components/dashboard/HeardAboutCard.jsx):
@@ -1347,8 +1363,26 @@ export default async function DashboardPage({ params, searchParams }) {
         subscriptionStatus: ownBilling?.subscription_status ?? null,
       });
 
+  const dashboardSubject = design.measure ? onboardingSubject(workspace?.id) : null;
+  if (dashboardSubject) {
+    const request = await headers();
+    if (!request.has('next-router-prefetch') && request.get('purpose') !== 'prefetch') {
+      // Growth joins workspace subjects directly. Linking an anonymous
+      // subject here would discard workspaces created before exposure.
+      after(async () => {
+        try {
+          await createExperimentStore().assign(DASHBOARD_KEY, dashboardSubject, design.air ? 'air' : 'control');
+        } catch {
+          console.error('[air] dashboard exposure unavailable');
+        }
+      });
+    }
+  }
+
   return (
     <DashboardApp
+      invoiceSetup={await Promise.race([invoiceHint, false])}
+      airDashboard={design.air}
       initialRoute={initialRoute}
       user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
       workspace={{

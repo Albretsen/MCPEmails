@@ -1,3 +1,4 @@
+import '../../styles/air/auth.css';
 import '../../styles/dashboard.css';
 import AuthLocaleProvider from '../../components/i18n/AuthLocaleProvider';
 

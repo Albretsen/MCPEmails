@@ -1,3 +1,4 @@
+import '../../../../styles/air/docs.css';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
@@ -119,7 +120,7 @@ export default async function ClientHubPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div>
+      <div className="docs-clients">
         <Nav />
 
         <section className="pricing-page-hero">

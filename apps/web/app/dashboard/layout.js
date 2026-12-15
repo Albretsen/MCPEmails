@@ -1,4 +1,15 @@
+import '../../styles/air/onboarding.css';
+import '../../styles/air/dashboard.css';
 import '../../components/dashboard/inbox-memory.css';
+import '../../styles/air/charts.css';
+import '../../styles/air/workspace.css';
+import '../../styles/air/dialogs.css';
+import '../../styles/air/settings.css';
+import '../../styles/air/preferences.css';
+import '../../styles/air/billing.css';
+import '../../styles/air/overview.css';
+import '../../styles/air/mailboxes.css';
+import '../../styles/air/keys.css';
 import AppLocaleProvider from '../../components/i18n/AppLocaleProvider';
 
 /**

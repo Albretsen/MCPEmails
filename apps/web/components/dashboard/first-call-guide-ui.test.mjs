@@ -30,7 +30,7 @@ import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 installDom();
 
 const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.jsx');
-const { GettingStartedGuide } = await import('./Pages.jsx');
+const { GettingStartedGuide, PostConnectGuide, MCP_CLIENTS } = await import('./Pages.jsx');
 const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const {
   FIRST_CALL_PROMPT_KEYS,
@@ -241,6 +241,45 @@ test('a client tile opens its guide with the one-click install button above the 
   action().click();
   await waitFor(() => net.events('install_link_clicked').length === 1, { message: 'the install_link_clicked beacon' });
   assert.equal(net.events('install_link_clicked')[0].body.client, 'claude');
+});
+
+test('post-connect guide: a missing or unknown client opens a picker, then the selected staging guide', async (t) => {
+  stubFetch(t);
+  const picked = [];
+  const mcpUrl = 'https://eu-staging.mcpemails.com/api/mcp';
+  for (const initialClient of [null, 'unknown']) {
+    const view = await mount(createElement(AppLocaleProvider, null, createElement(PostConnectGuide, {
+      initialClient, mcpUrl, onClientSelected: client => picked.push(client), onClose: () => {},
+    })));
+    t.after(() => view.unmount());
+    const root = view.container;
+    await flush(async () => root.querySelector('[role="dialog"] [data-client-tile="chatgpt"]').click());
+    assert.equal(root.querySelector('[data-install-action="chatgpt"] a').href, 'https://chatgpt.com/plugins');
+    assert.ok(root.textContent.includes('Add custom MCP server'));
+    assert.ok(root.textContent.includes(mcpUrl));
+    assert.ok(!root.textContent.includes('Any Mailbox'));
+  }
+  assert.deepEqual(picked, ['chatgpt', 'chatgpt']);
+});
+
+test('post-connect guide: a known client goes straight to the prefilled link and manual fallback', async (t) => {
+  const mcpUrl = 'https://eu-staging.mcpemails.com/api/mcp';
+  const view = await mount(createElement(AppLocaleProvider, null, createElement(PostConnectGuide, {
+    initialClient: 'claude', mcpUrl, onClose: () => {},
+  })));
+  t.after(() => view.unmount());
+  const link = view.container.querySelector('[data-install-action="claude"] a');
+  assert.equal(new URL(link.href).searchParams.get('connectorUrl'), mcpUrl);
+  assert.ok(view.container.textContent.includes('Add → Custom → Web'));
+  assert.equal(view.container.querySelector('code').textContent, mcpUrl);
+});
+
+test('client fallback snippets are valid JSON', () => {
+  for (const id of ['cursor', 'vscode', 'windsurf', 'gemini', 'zed']) {
+    const url = 'https://eu-staging.mcpemails.com/api/mcp';
+    const config = JSON.parse(MCP_CLIENTS.find(c => c.k === id).config(url));
+    assert.ok(JSON.stringify(config).includes(url));
+  }
 });
 
 test('the key reveal modal reads the shared prompt list', () => {

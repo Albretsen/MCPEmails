@@ -197,7 +197,7 @@
       "lead": "{client} 연결이 확인되면 자동으로 다음 단계로 넘어갑니다.",
       "urlLabel": "MCPEmails 서버 URL",
       "linkAfter": "{client}에서 확인한 다음 MCPEmails에 로그인하세요.",
-      "claudeAfter": "Claude에서 Continue, Add, Connect를 차례로 클릭하세요.",
+      "claudeAfter": "Claude에 커넥터 목록만 보이면 Add → Custom → Web을 선택하세요. 양식이 비어 있으면 이름에 MCPEmails를 입력하고 MCP 서버 URL을 붙여넣으세요. Claude에서 Continue, Add, Connect를 차례로 클릭하세요.",
       "commandAfter": "그런 다음 {client} 앱을 실행하고, 요청이 나오면 MCPEmails에 로그인하세요.",
       "configLead": "{file}에 아래 내용을 추가한 다음 {client} 앱을 다시 불러오고, 요청이 나오면 MCPEmails에 로그인하세요.",
       "muse": {

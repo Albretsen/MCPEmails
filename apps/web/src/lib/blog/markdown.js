@@ -1,5 +1,10 @@
+import python from 'highlight.js/lib/languages/python';
+import { createHighlighter } from '../syntax.mjs';
+
+const highlight = createHighlighter({ python });
+
 /**
- * Tiny, dependency-free Markdown → HTML renderer for blog posts.
+ * Tiny Markdown → HTML renderer for blog posts.
  *
  * Blog content is authored by us (trusted), so this favours a small, fast,
  * server-side render over a heavyweight client library: the full article HTML
@@ -119,8 +124,9 @@ export function renderMarkdown(markdown, { hrefFor = (href) => href } = {}) {
         i++;
       }
       i++; // skip closing fence
-      const cls = lang ? ` class="language-${lang}"` : '';
-      html.push(`<pre><code${cls}>${escapeHtml(code.join('\n'))}</code></pre>`);
+      const cls = /^[a-z0-9_-]+$/i.test(lang) ? ` class="language-${lang}"` : '';
+      const source = code.join('\n');
+      html.push(`<pre><code${cls}>${highlight(source, lang) ?? escapeHtml(source)}</code></pre>`);
       continue;
     }
 

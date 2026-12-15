@@ -5,7 +5,10 @@ import { useLocale } from 'next-intl';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { Badge, Btn, Icon } from '../Primitives';
 import { CollectionForm, ScanForm, destinationName } from './InvoiceSetup';
-import { InvoiceRowsSkeleton, InvoiceSkeleton } from './InvoiceSkeleton';
+import {
+  InvoiceRowsSkeleton, InvoiceSkeleton, InvoiceFilters, InvoiceLoadingHeader, InvoiceLoadingMeta,
+  InvoicePaywall, emptyFilters, hasFilters, invoiceLayoutKey, useInvoiceSetupHint,
+} from './InvoiceSkeleton';
 import { invoiceCopy } from './invoice-copy.mjs';
 
 const needsReview = item => ['review', 'failed'].includes(item.status);
@@ -191,38 +194,6 @@ function Details({ item, locale, endpoint, error, ...actions }) {
   </>;
 }
 
-const emptyFilters = { q: '', month: '' };
-const hasFilters = filters => !!(filters.q || filters.month);
-
-function InvoiceFilters({ c, pending, active, search }) {
-  const [draft, setDraft] = useState(active);
-  const reset = () => {
-    setDraft(emptyFilters);
-    if (hasFilters(active)) search(emptyFilters);
-  };
-  return <form className="inv-filters" role="search" autoComplete="off" onSubmit={event => {
-    event.preventDefault();
-    if (!pending) search({ ...draft, q: draft.q.trim() });
-  }}>
-    <label className="inv-search">
-      <Icon name="search" size={16} />
-      <input className="input" type="search" aria-label={c.searchHint} placeholder={c.searchHint}
-        value={draft.q} maxLength={80} disabled={!!pending}
-        onChange={e => setDraft({ ...draft, q: e.target.value })} />
-    </label>
-    <label className="inv-month">{c.receivedMonth}
-      <input className="input" type="month" value={draft.month} disabled={!!pending}
-        pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM"
-        onChange={e => setDraft({ ...draft, month: e.target.value })} />
-    </label>
-    <div className="inv-inline">
-      <Btn variant="secondary" type="submit" busy={pending === 'search'} disabled={!!pending}>{c.search}</Btn>
-      {(hasFilters(active) || hasFilters(draft)) && <Btn variant="ghost" icon="x" title={c.clearSearch}
-        aria-label={c.clearSearch} disabled={!!pending} onClick={reset} />}
-    </div>
-  </form>;
-}
-
 function MissingInvoices({ missing, locale, c, pending, search }) {
   // The expected day is an estimate. A bill due on the 31st in a short
   // month belongs in that month, never the following one.
@@ -351,7 +322,7 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
   </div>;
 }
 
-export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onConnect, dashboardLocale }) {
+export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, currentUserId, plan: workspacePlan, userRole, inboxCount, onConnect, dashboardLocale }) {
   // During catalog loading next-intl can still show the previous language.
   const shownLocale = useLocale();
   const locale = dashboardLocale ?? shownLocale;
@@ -365,6 +336,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
   const [selected, select] = useState([]);
   const [tab, changeTab] = useState('all');
   const [active, setActive] = useState(emptyFilters);
+  const [startedBrowsing, setStartedBrowsing] = useState(false);
   const appliedFilters = useRef(emptyFilters);
   const generation = useRef(0);
   const moreLoaded = useRef(false);
@@ -462,14 +434,45 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
     } finally { setPending(null); }
   };
 
+  const layoutKey = air && canManage ? invoiceLayoutKey(currentUserId, workspaceId) : null;
+  const setupHint = useInvoiceSetupHint(layoutKey, inboxCount, invoiceSetup);
+  const unconfigured = data?.canManage && data.canConfigure !== false && !data.lastScan &&
+    !data.items.length && !data.settings.enabled && !data.busy && !data.settings.inboxIds.length;
+  useEffect(() => {
+    if (!layoutKey || !data?.canManage || hasFilters(active)) return;
+    try {
+      if (unconfigured) window.sessionStorage.setItem(layoutKey, 'setup');
+      else window.sessionStorage.setItem(layoutKey, 'list');
+    } catch { /* Storage can be unavailable in private browsing. */ }
+  }, [layoutKey, data, active, unconfigured]);
+
   if (!canManage || data?.canManage === false) return <div className="page invoices">{c.admin}</div>;
   const retry = <div className="inv-inline" role="alert">{c.loadError}
     <Btn variant="secondary" onClick={() => refresh()}>{c.retry}</Btn></div>;
-  if (!data) return loadFailed ? <div className="page invoices"><div className="inv-main">{retry}</div></div>
-    : <InvoiceSkeleton title={c.title} label={c.loading} />;
+  if (!data && (!air || loadFailed)) return loadFailed ? <div className="page invoices"><div className="inv-main">{retry}</div></div>
+    : <InvoiceSkeleton c={c} />;
+  // Paint the real filters and view controls while the initial read is in
+  // flight. Keep the form mounted so that a slow response cannot eat a draft.
+  const loading = !data;
+  const filters = <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }}
+    onEdit={air && loading ? () => setStartedBrowsing(true) : undefined} />;
+  if (loading && setupHint && !startedBrowsing) return <InvoiceSkeleton c={c} setup inboxCount={inboxCount} />;
+  if (loading) return <div className="page invoices" aria-busy="true">
+    <div className="inv-main">
+      <InvoiceLoadingHeader c={c} />
+      {filters}
+      <InvoiceLoadingMeta c={c} plan={workspacePlan} />
+      {workspacePlan === 'free' && <InvoicePaywall c={c} />}
+      <InvoiceRowsSkeleton selectable={workspacePlan !== 'free' && tab !== 'activity'} tabs={<div className="inv-tabs">
+        {['all', 'attention', 'activity'].map(id => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setStartedBrowsing(true); changeTab(id); }}>{c[id]}</button>
+        ))}
+      </div>} />
+    </div>
+  </div>;
   const { settings, plan, items, lastScan } = data;
   const canConfigure = data.canConfigure !== false;
-  const first = canConfigure && !lastScan && !items.length && !settings.enabled && !data.busy && !settings.inboxIds.length;
+  const first = (!air || (!startedBrowsing && !hasFilters(active))) && unconfigured;
   const configured = data.configured ?? !!settings.inboxIds.length;
   const paid = plan !== 'free';
   const actions = { c, data, locale, run, pending, open };
@@ -511,6 +514,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
         {data.inboxes.length ? <ScanForm {...actions} error={error} />
           : <div className="modal-foot"><Btn icon="plus" onClick={onConnect}>{c.connect}</Btn></div>}
       </div>}
+      {air && !first && filters}
       {!first && <>
         <div className="inv-inline inv-meta">
           <div className="inv-grow inv-inline" role="status">
@@ -522,15 +526,12 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
           </div>
           {paid && <span>{c.month} · {data.used} / {data.limit}</span>}
         </div>
-        {!paid && <div className="inv-inline inv-paywall">
-          <span className="inv-grow">{c.paid}</span>
-          <a className="btn btn-primary" href="/dashboard/settings#settings-billing">{c.upgrade}</a>
-        </div>}
+        {!paid && <InvoicePaywall c={c} />}
         {paid && canConfigure && items.some(disabledKind) && <div className="inv-warning">{c.includeHint}</div>}
         {!loadFailed && !pending && !data.busy && !hasFilters(active) && !!data.missing?.length &&
           <MissingInvoices {...{ c, locale, pending, search }} missing={data.missing} />}
-        <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }} />
-        {!loadFailed && ((data.busy && !items.length) || pending === 'search' ? <InvoiceRowsSkeleton /> : <Documents {...actions} {...{ selected, select, tab, changeTab }}
+        {!air && filters}
+        {!loadFailed && ((data.busy && !items.length) || pending === 'search' ? <InvoiceRowsSkeleton selectable={paid && tab !== 'activity'} c={c} tab={tab} /> : <Documents {...actions} {...{ selected, select, tab, changeTab }}
           filtered={hasFilters(active)}
           loadMore={async () => { setPending('more'); await refresh(data.nextCursor); setPending(null); }} />)}
       </>}

@@ -347,6 +347,7 @@
     "intervalSave": "Save {percent}%",
     "intervalAnnualNote": "Billed {price} once a year.",
     "upgradeCtaAnnual": "Upgrade to {plan}, {price}/yr",
+    "planFeatures": "Plan features",
     "comparePlans": "Compare all plans",
     "back": "Back",
     "verifying": "Verifying…",

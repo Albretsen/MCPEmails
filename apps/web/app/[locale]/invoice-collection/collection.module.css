@@ -29,7 +29,7 @@
 .page svg { flex-shrink: 0; }
 .page section { scroll-margin-top: 70px; }
 .hero, .split { display: grid; align-items: center; grid-template-columns: 1.05fr 1fr; gap: 5%; }
-.hero { padding: clamp(52px, 6.8vw, 98px) 0; }
+.hero { padding-block: clamp(52px, 6.8vw, 98px); }
 .label, .note, .actions, .actions a, .provider a, .source, .stamp, .page summary {
   display: flex;
   align-items: center;
@@ -222,7 +222,7 @@
 
 @media (max-width: 840px) {
   .hero, .split, .steps { grid-template-columns: 1fr; gap: 36px; }
-  .hero { padding: 50px 0 38px; }
+  .hero { padding-block: 50px 38px; }
   .hero h1 { font-size: clamp(42px, 10.8vw, 70px); }
   .hero p { max-width: 610px; }
   .art { max-width: 430px; margin-inline: auto; }
@@ -258,3 +258,102 @@
 .guideLink:hover { text-decoration: underline; }
 .guideLink svg { vertical-align: middle; }
 .guideLink span { display: block; margin-top: 6px; color: var(--fg-2); line-height: 1.5; }
+
+/* Landing and localized accounting guides. The preview selector shares the
+   same country and dashboard redirect as the software directory. */
+:global(html[data-air="air"]) .page {
+  --accent: var(--air-blue);
+  background: var(--air-paper);
+}
+:global(html[data-air="air"]) .page .masthead { background: var(--air-postmark); }
+:global(html[data-air="air"]) .page :focus-visible { outline: 3px solid var(--air-blue); outline-offset: 4px; }
+:global(html[data-air="air"]) .page .hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 6%; }
+:global(html[data-air="air"]) .page .hero h1 { font-size: clamp(40px, 5.7vw, 80px); line-height: 1.04; }
+:global(html[data-air="air"]) .page .guide h1 { font-size: clamp(36px, 4.7vw, 62px); }
+:global(html[data-air="air"]) .page .label { font-size: 14px; }
+:global(html[data-air="air"]) .page .actions a { min-height: 44px; max-width: 100%; white-space: normal; }
+:global(html[data-air="air"]) .page .actions a:first-child {
+  border: 1px solid #2040c4;
+  border-radius: 99px;
+  background: var(--air-cta);
+  padding-inline: 22px;
+  text-align: center;
+  color: white;
+  box-shadow: inset 0 2px 1px #ffffff36, 0 4px 8px #16379720;
+}
+:global(html[data-air="air"]) .page .actions a:first-child:hover { background: #122fb4; }
+:global(html[data-air="air"]) .page .art::before { content: none; }
+/* Keep the invoice live and shade each fold with the same painted grain. */
+:global(html[data-air="air"]) .page .envelope {
+  --ink-900: #23354b;
+  --grain: url('/air/paper-grain.webp') center / cover;
+  --ink-200: #cdd6de;
+  --ink-500: #586575;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 3cqw 3cqw #29405a24);
+}
+:global(html[data-air="air"]) .page .back { background: var(--grain) #124db9; }
+:global(html[data-air="air"]) .page .sheet { background: var(--grain) #edf1f5; }
+:global(html[data-air="air"]) .page .paper { background: var(--grain) #fff; }
+:global(html[data-air="air"]) .page .front {
+  background: var(--grain) #1765d9;
+  clip-path: polygon(0 0, 45% 41.4%, 50% 39%, 55% 41.4%, 100% 0, 100% 100%, 0 100%);
+}
+:global(html[data-air="air"]) .page .front::before { background: var(--grain) #68aafa; }
+:global(html[data-air="air"]) .page .front::after {
+  transform: scaleX(-1);
+  clip-path: polygon(0 100%, 0 96%, 45% 41%, 50% 39%, 55% 41%, 100% 96%, 100% 100%);
+  background: var(--grain) #3985f5;
+  box-shadow: inset 0 -1cqw 2cqw #124db944;
+}
+:global(html[data-air="air"]) .page :is(.back, .sheet, .paper, .front),
+:global(html[data-air="air"]) .page .front::before,
+:global(html[data-air="air"]) .page .front::after { background-blend-mode: overlay; }
+:global(html[data-air="air"]) .page .preview { width: 100%; max-width: 440px; margin-inline: auto; }
+:global(html[data-air="air"]) .page .previewChoice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-weight: 550;
+  font-size: 15px;
+  margin-top: 12px;
+}
+:global(html[data-air="air"]) .page .selector { border-color: var(--air-line); border-radius: 99px; box-shadow: var(--air-shadow); }
+:global(html[data-air="air"]) .page .selector select { background: var(--air-paper); min-height: 48px; }
+:global(html[data-air="air"]) .page .previewChoice .selector { margin: 0; }
+:global(html[data-air="air"]) .page .steps { gap: 5%; }
+:global(html[data-air="air"]) .page .steps span {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--air-wash);
+  font: 550 15px var(--font-sans);
+}
+:global(html[data-air="air"]) .page .steps p, :global(html[data-air="air"]) .page .split details p { font-size: 16px; }
+:global(html[data-air="air"]) .page .software { background: transparent; border: none; }
+:global(html[data-air="air"]) .page .destinations { border-radius: var(--air-radius); background: var(--air-paper); box-shadow: var(--air-shadow); }
+:global(html[data-air="air"]) .page .provider a { min-height: 44px; white-space: normal; }
+:global(html[data-air="air"]) .page .provider { scroll-margin-top: 96px; }
+:global(html[data-air="air"]) .page .guideLink { border-top: 1px solid var(--air-line); padding-top: 18px; }
+:global(html[data-air="air"]) .page .guideLink strong { font-size: 17px; }
+:global(html[data-air="air"]) .page .split summary { font-size: 17px; line-height: 1.45; }
+:global(html[data-air="air"]) .page .split summary svg { color: var(--air-blue); }
+:global(html[data-air="air"]) .page .software, :global(html[data-air="air"]) .page .stepsTitle { scroll-margin-top: 94px; }
+@media (min-width: 841px) {
+  :global(html[data-air="air"]) .page .stepsTitle { float: left; width: 36%; line-height: 1.12; }
+  :global(html[data-air="air"]) .page .stepsTitle + .steps { margin-left: 43%; display: block; padding-top: 0; border: none; }
+  :global(html[data-air="air"]) .page .stepsTitle + .steps li { position: relative; padding: 0 0 32px 60px; }
+  :global(html[data-air="air"]) .page .stepsTitle + .steps span { position: absolute; left: 0; top: 0; }
+  :global(html[data-air="air"]) .page .stepsTitle + .steps h2 { margin-top: 0; }
+}
+@media (max-width: 840px) {
+  :global(html[data-air="air"]) .page .hero, :global(html[data-air="air"]) .page .steps, :global(html[data-air="air"]) .page .split { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  :global(html[data-air="air"]) .page .steps li { padding-left: 52px; }
+  :global(html[data-air="air"]) .page .steps span { top: 0; }
+  :global(html[data-air="air"]) .page .hero h1 { font-size: clamp(38px, 10vw, 62px); }
+  :global(html[data-air="air"]) .page > div, :global(html[data-air="air"]) .page .split { padding-inline: 20px; }
+}

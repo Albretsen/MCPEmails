@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
+import { useAir } from '@/components/AirProvider';
+import AirPersonaHero from './AirPersonaHero';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { MIcon } from '../MarketingPrimitives';
@@ -38,24 +40,30 @@ export default function FoundersClient() {
   const prompts = Array.isArray(t.raw('day.prompts')) ? t.raw('day.prompts') : [];
   const faqItems = Array.isArray(t.raw('faq.items')) ? t.raw('faq.items') : [];
 
+  const air = useAir();
+
   return (
-    <div>
+    <div className={air ? 'air-persona' : undefined}>
       <Nav />
 
       {/* Hero */}
-      <section className="pricing-page-hero">
-        <div className="container">
-          <div className="eye-label">{t('hero.eyebrow')}</div>
-          <h1 className="pricing-page-h1">
-            {t('hero.titleLine1')}<br />{t('hero.titleLine2')}
-          </h1>
-          <p className="pricing-page-lead">{t('hero.lead')}</p>
-          <div className="hero-cta" style={{ marginTop: 24 }}>
-            <a className="btn btn-primary btn-lg" href={withReadingLang('/signup', locale)}>{t('hero.ctaPrimary')}</a>
-            <a className="btn btn-secondary btn-lg" href="#day">{t('hero.ctaSecondary')}</a>
+      {air ? (
+        <AirPersonaHero hero={t.raw('hero')} signup={withReadingLang('/signup', locale)} prompt={prompts[0]} />
+      ) : (
+        <section className="pricing-page-hero">
+          <div className="container">
+            <div className="eye-label">{t('hero.eyebrow')}</div>
+            <h1 className="pricing-page-h1">
+              {t('hero.titleLine1')}<br />{t('hero.titleLine2')}
+            </h1>
+            <p className="pricing-page-lead">{t('hero.lead')}</p>
+            <div className="hero-cta" style={{ marginTop: 24 }}>
+              <a className="btn btn-primary btn-lg" href={withReadingLang('/signup', locale)}>{t('hero.ctaPrimary')}</a>
+              <a className="btn btn-secondary btn-lg" href="#day">{t('hero.ctaSecondary')}</a>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Why founders pick it */}
       <section className="section principles">
@@ -91,7 +99,7 @@ export default function FoundersClient() {
             <p className="sub">{t('day.sub')}</p>
           </div>
           <ul className="founder-prompts">
-            {prompts.map((p, i) => (
+            {prompts.slice(air ? 1 : 0).map((p, i) => (
               <li key={i} className="founder-prompt">
                 <span className="founder-prompt-mark" aria-hidden="true">&gt;_</span>
                 <span>{p}</span>

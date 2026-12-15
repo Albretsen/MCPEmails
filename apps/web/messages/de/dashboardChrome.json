@@ -347,6 +347,7 @@
     "intervalSave": "{percent} % sparen",
     "intervalAnnualNote": "{price} einmal pro Jahr abgerechnet.",
     "upgradeCtaAnnual": "Auf {plan} upgraden, {price}/Jahr",
+    "planFeatures": "Tariffunktionen",
     "comparePlans": "Alle Tarife vergleichen",
     "back": "Zurück",
     "verifying": "Wird geprüft…",

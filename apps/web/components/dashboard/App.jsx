@@ -1,17 +1,19 @@
 'use client';
 
+import { DashboardDesign } from '@/components/DashboardDesign';
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { usePageTheme } from '../usePageTheme';
 import { useTweaks, TweakSection, TweakRadio, TweakToggle, TweaksPanel } from '../tweaks-panel';
 import { Icon, Btn } from '../Primitives';
 import { Sidebar, Topbar } from './Sidebar';
 import { sectionToPath, pathSegmentToSection } from './routes';
 import { waitingApprovals, waitingLabel } from '@/lib/approvals/waiting';
-import { OverviewPage, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, InvitePage, planDisplayName, PLAN_LADDER } from './Pages';
+import { OverviewPage, PostConnectGuide, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, InvitePage, planDisplayName, PLAN_LADDER } from './Pages';
 import { ConnectModal, supportContactHref } from './ConnectModal';
 import { HelpSection, helpDataUrl } from './HelpSection';
 import { companyMailVisible } from './CompanyMailSection';
@@ -153,13 +155,15 @@ export function DashboardApp(props) {
   return (
     <ToastProvider>
       <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
-        <DashboardInner {...props} />
+        <DashboardDesign.Provider value={props.airDashboard === true}>
+          <DashboardInner {...props} />
+        </DashboardDesign.Provider>
       </DashboardDataProvider>
     </ToastProvider>
   );
 }
 
-const InvoicesPanel = dynamic(() => import('./InvoicesPanel'), { loading: InvoiceLoading });
+const InvoicesPanel = lazy(() => import('./InvoicesPanel'));
 
 // The setup flow (onboarding), a dialog over the dashboard. Loaded only when
 // the page came with `?setup=1` for a workspace in the new flow.
@@ -172,7 +176,7 @@ const SETUP_PARAMS = ['setup', 'client', 'provider', 'step', 'from', 'exp', 'sig
  * DashboardInner: holds all dashboard state and routing logic.
  * Calls useToast() for user-facing feedback on all mutating actions.
  */
-function DashboardInner({ initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null }) {
+function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const tr = useTranslations('dashboardChrome');
@@ -542,6 +546,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   // 3-month pass card (treatment arm only; see PersonalPass.jsx).
   const [cancelledPlan, setCancelledPlan] = useState(null);
   const [onboardingClient, setOnboardingClient] = useState(returnedOnboardingClient);
+  const [postConnectGuide, setPostConnectGuide] = useState(null);
   const [guideResumeKey, setGuideResumeKey] = useState(0);
 
   /**
@@ -591,21 +596,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Apply theme
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", t.dark ? "dark" : "light");
-    try { localStorage.setItem("mcpe-theme", t.dark ? "dark" : "light"); } catch {}
-  }, [t.dark]);
-
-  // Read saved theme on first mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mcpe-theme");
-      if (saved === "dark" && !t.dark) setTweak("dark", true);
-      if (saved === "light" && t.dark) setTweak("dark", false);
-    } catch {}
-    // eslint-disable-next-line
-  }, []);
+  const [dark, chooseTheme] = usePageTheme();
 
   // Auto-open Connect modal on first run, with a brief welcome delay.
   //
@@ -1158,6 +1149,10 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
       x.id === id
         ? {
             ...x,
+            ...('display_name' in patch && 'display_name' in data ? {
+              displayName: data.display_name,
+              label: data.display_name ?? String(x.address ?? '').split('@')[0],
+            } : {}),
             signatureText: sig.signature_text ?? null,
             signatureHtml: sig.signature_html ?? null,
             signatureEnabled: sig.signature_enabled ?? true,
@@ -1742,7 +1737,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
   };
 
   return (
-    <div className="shell" data-screen-label={"Dashboard / " + route}>
+    <div className="shell" data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
       {setupOpen && setup && !setupMounted && <div className="scrim scrim-setup" aria-hidden="true" data-testid="setup-pending" />}
       {setupOpen && setup && <SetupModal setup={setup} mcpUrl={mcpUrl} flowB={serverWorkspace?.flowB ?? null} onClose={closeSetup} onMounted={onSetupMounted} />}
       <Sidebar
@@ -1805,7 +1800,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? SEED_ACTIVITY} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? (airDashboard ? [] : SEED_ACTIVITY)} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={postConnectGuide ? null : onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
           noticeOnArrival,
           serverWorkspace?.isOwner === true && ['past_due', 'unpaid'].includes(serverWorkspace?.subscriptionStatus),
           brokenInboxBannerState({ enabled: serverWorkspace?.inboxAlertBanner === true, route, userRole, inboxes }),
@@ -1820,14 +1815,21 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
-        {route === "invoices" && <InvoicesPanel
+        {route === "invoices" && <Suspense fallback={<InvoiceLoading
+          air={airDashboard} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
+          inboxCount={inboxes.length} plan={workspace?.plan} dashboardLocale={appLocale} />}>
+        <InvoicesPanel
+          invoiceSetup={invoiceSetup}
+          currentUserId={user?.id}
+          plan={workspace?.plan}
+          air={airDashboard}
           key={wsId}
           dashboardLocale={appLocale}
           workspaceId={workspace?.id}
           userRole={userRole}
           inboxCount={inboxes.length}
           onConnect={() => openConnect('other')}
-        />}
+        /></Suspense>}
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
@@ -1843,6 +1845,17 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
           and quote its real saving. It also carries the only signal that says
           whether a yearly price exists to be bought at all, so without it the
           panel sells monthly and nothing else. */}
+      {postConnectGuide && (
+        <PostConnectGuide
+          initialClient={postConnectGuide.client}
+          onClientSelected={selectOnboardingClient}
+          onClose={() => setPostConnectGuide(null)}
+          mcpUrl={mcpUrl}
+          inbox={inboxes[0]}
+          canCheckConnection={userRole !== 'viewer'}
+          onGoToKeys={() => setRoute('keys')}
+        />
+      )}
       {showConnect && (
         <ConnectModal
           reconnect={reconnectInbox}
@@ -1856,8 +1869,9 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
             setConnectPreselect(null);
             setConnectNotice(null);
             if (client) setOnboardingClient(client);
-            // Remounts the Overview guide, which opens ClientGuideModal for
-            // `onboardingClient` when one is set.
+            // Air owns the dialog outside the optional Overview card. Avoid
+            // also auto-opening a second copy when the card remounts.
+            if (airDashboard) setPostConnectGuide({ client });
             setGuideResumeKey(value => value + 1);
             setRoute('overview');
           }}
@@ -1919,7 +1933,7 @@ function DashboardInner({ initialRoute = 'overview', user, workspace: serverWork
 
       <TweaksPanel>
         <TweakSection label={tr('app.themeLabel')}/>
-        <TweakToggle  label={tr('app.darkModeLabel')} value={t.dark} onChange={v => setTweak("dark", v)}/>
+        <TweakToggle  label={tr('app.darkModeLabel')} value={dark} onChange={chooseTheme}/>
         <TweakSection label={tr('app.layoutLabel')}/>
         <TweakRadio   label={tr('app.densityLabel')} value={t.density}
                       options={[{value:"compact", label:tr('app.densityCompact')},{value:"spacious", label:tr('app.densitySpacious')}]}

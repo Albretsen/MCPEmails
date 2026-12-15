@@ -1,3 +1,4 @@
+import '../../../../styles/air/docs.css';
 import { Fragment } from 'react';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';

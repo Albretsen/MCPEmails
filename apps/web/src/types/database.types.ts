@@ -8707,6 +8707,7 @@ export type Database = {
         Returns: undefined
       }
       erase_account_now: { Args: { p_user_id: string }; Returns: Json }
+      air_growth: { Args: { p_days: number }; Returns: Json }
       homepage_air_growth: { Args: { p_days: number }; Returns: Json }
       experiment_assign: {
         Args: { p_key: string; p_subject_id: string; p_variant_id: string }

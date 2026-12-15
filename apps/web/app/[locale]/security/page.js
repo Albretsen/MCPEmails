@@ -1,3 +1,5 @@
+import '../../../styles/air/trust.css';
+import LegalReader, { LegalSection, TableScroll } from '../trust/LegalReader';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
 import { Link } from '@/i18n/navigation';
@@ -62,7 +64,7 @@ export default async function SecurityPage({ params }) {
     code: (c) => <code>{c}</code>,
   };
   return (
-    <div>
+    <div className="trust-page">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -84,8 +86,7 @@ export default async function SecurityPage({ params }) {
 
       {/* Body */}
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <div className="container" style={{ maxWidth: 800 }}>
-          <div className="legal-body">
+        <LegalReader>
 
             {/* 1 - TL;DR */}
             <LegalSection id="short-version" title={t('tldr.title')}>
@@ -100,7 +101,7 @@ export default async function SecurityPage({ params }) {
             {/* 2 - Access vs store */}
             <LegalSection id="access-vs-store" title={t('access.title')}>
               <p>{t('access.intro')}</p>
-              <div className="legal-table-wrap">
+              <TableScroll className="legal-table-wrap">
                 <table className="legal-table">
                   <thead>
                     <tr>
@@ -119,7 +120,7 @@ export default async function SecurityPage({ params }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
               <p>{t('access.outro')}</p>
             </LegalSection>
 
@@ -195,7 +196,7 @@ export default async function SecurityPage({ params }) {
                  The DPA section 8 table says the same. Change them together. */}
             <LegalSection id="deletion" title={t('deletion.title')}>
               <p>{t('deletion.intro')}</p>
-              <div className="legal-table-wrap">
+              <TableScroll className="legal-table-wrap">
                 <table className="legal-table">
                   <thead>
                     <tr>
@@ -212,7 +213,7 @@ export default async function SecurityPage({ params }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
               <p>
                 {t.rich('deletion.outro', {
                   supportEmail: () => <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>,
@@ -236,7 +237,7 @@ export default async function SecurityPage({ params }) {
             {/* 8 - Subprocessors */}
             <LegalSection id="subprocessors" title={t('subprocessors.title')}>
               <p>{t.rich('subprocessors.intro', { dpa: (c) => <Link href="/dpa">{c}</Link> })}</p>
-              <div className="legal-table-wrap">
+              <TableScroll className="legal-table-wrap">
                 <table className="legal-table">
                   <thead>
                     <tr>
@@ -255,7 +256,7 @@ export default async function SecurityPage({ params }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </LegalSection>
 
             {/* 9 - Vulnerability disclosure */}
@@ -297,8 +298,7 @@ export default async function SecurityPage({ params }) {
               <p style={{ margin: 0 }}>{t('operator.p3')}</p>
             </LegalSection>
 
-          </div>
-        </div>
+        </LegalReader>
       </section>
 
       {/* CTA band */}
@@ -337,17 +337,6 @@ export default async function SecurityPage({ params }) {
         .legal-table tr:last-child td { border-bottom: none; }
         .legal-table tbody tr:hover { background: var(--bg-hover); }
       `}</style>
-    </div>
-  );
-}
-
-/* ─── Helper ─────────────────────────────────────────────────── */
-
-function LegalSection({ id, title, children }) {
-  return (
-    <div className="legal-section" id={id}>
-      <h2>{title}</h2>
-      {children}
     </div>
   );
 }

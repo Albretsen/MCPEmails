@@ -197,7 +197,7 @@
       "lead": "This moves on by itself once {client} connects.",
       "urlLabel": "MCPEmails server URL",
       "linkAfter": "Confirm in {client}, then sign in to MCPEmails.",
-      "claudeAfter": "In Claude, click Continue, then Add, then Connect.",
+      "claudeAfter": "If Claude only opens the Connectors list, select Add → Custom → Web. If the form is empty, enter MCPEmails and paste the MCP server URL. In Claude, click Continue, then Add, then Connect.",
       "commandAfter": "Then start {client} and sign in to MCPEmails when it asks.",
       "configLead": "Add this to {file}, then reload {client} and sign in to MCPEmails when it asks.",
       "muse": {

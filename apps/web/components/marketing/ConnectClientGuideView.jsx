@@ -10,21 +10,38 @@ import RichText from './RichText';
  * back to its provider page and across to the other assistant's guide.
  * Copy and data: src/lib/connect/client-guides.mjs.
  */
-export default function ConnectClientGuideView({ locale, providerSlug, guide, locales }) {
+export default function ConnectClientGuideView({ air = false, locale, providerSlug, guide, locales }) {
   const signup = withReadingLang(`/signup?provider=${providerSlug}`, locale);
+  const intro = (
+    <>
+      {air && <Link className="air-guide-back" href={guide.parent.href}>← {guide.providerShort}</Link>}
+      <div className="eye-label">{guide.eyebrow}</div>
+      <h1 className="pricing-page-h1">{guide.h1}</h1>
+      <p className="pricing-page-lead">{guide.answer}</p>
+      <div className="hero-cta" style={{ marginTop: 24 }}>
+        <a className="btn btn-primary btn-lg" href={signup}>{guide.ui.ctaPrimary}</a>
+      </div>
+      <p className="how-guide-link" style={{ marginTop: 12 }}>{guide.ui.ctaNote}</p>
+    </>
+  );
+
   return (
-    <div>
+    <div className={air ? 'air-guide' : undefined}>
       <Nav />
 
       <section className="pricing-page-hero">
         <div className="container">
-          <div className="eye-label">{guide.eyebrow}</div>
-          <h1 className="pricing-page-h1">{guide.h1}</h1>
-          <p className="pricing-page-lead">{guide.answer}</p>
-          <div className="hero-cta" style={{ marginTop: 24 }}>
-            <a className="btn btn-primary btn-lg" href={signup}>{guide.ui.ctaPrimary}</a>
-          </div>
-          <p className="how-guide-link" style={{ marginTop: 12 }}>{guide.ui.ctaNote}</p>
+          {air ? <div>{intro}</div> : intro}
+          {air && (
+            <aside className="air-guide-panel">
+              <h2>{guide.stepsTitle}</h2>
+              <ol>
+                {guide.steps.map((step, i) => (
+                  <li key={i}><a href={`#step-${i + 1}`}>{step.h}</a></li>
+                ))}
+              </ol>
+            </aside>
+          )}
         </div>
       </section>
 
@@ -35,7 +52,7 @@ export default function ConnectClientGuideView({ locale, providerSlug, guide, lo
           </div>
           <div className="how-steps">
             {guide.steps.map((s, i) => (
-              <div className="step" key={i}>
+              <div className="step" key={i} id={air ? `step-${i + 1}` : undefined}>
                 <span className="num">{String(i + 1).padStart(2, '0')}</span>
                 <h3>{s.h}</h3>
                 <p><RichText>{s.p}</RichText></p>

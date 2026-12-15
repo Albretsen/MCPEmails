@@ -197,7 +197,7 @@
       "lead": "La suite s'affiche dès que {client} est connecté.",
       "urlLabel": "URL du serveur MCPEmails",
       "linkAfter": "Confirmez dans {client}, puis connectez-vous à MCPEmails.",
-      "claudeAfter": "Dans Claude, cliquez sur Continuer, puis Ajouter, puis Connecter.",
+      "claudeAfter": "Si Claude affiche seulement la liste des connecteurs, choisissez Add → Custom → Web. Si le formulaire est vide, saisissez MCPEmails et collez l’URL du serveur MCP. Dans Claude, cliquez sur Continuer, puis Ajouter, puis Connecter.",
       "commandAfter": "Lancez ensuite {client} et connectez-vous à MCPEmails quand on vous le demande.",
       "configLead": "Ajoutez ceci dans {file}, rechargez {client} et connectez-vous à MCPEmails quand on vous le demande.",
       "muse": {

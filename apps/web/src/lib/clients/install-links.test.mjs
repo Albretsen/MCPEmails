@@ -148,3 +148,29 @@ test('README install badges are the links this file builds, for the production U
   assert.equal(cursorInstallHref(PRODUCTION_MCP_URL).endsWith(`config=${cursorConfig}`), true);
   assert.equal(JSON.parse(new URL(vscodeWebInstallHref(PRODUCTION_MCP_URL)).searchParams.get('config')).url, PRODUCTION_MCP_URL);
 });
+
+test('manual Cursor configuration matches the install link, including on staging', () => {
+  for (const mcpUrl of [PRODUCTION_MCP_URL, 'https://staging.example.test/api/mcp']) {
+    const action = getInstallAction('cursor', { mcpUrl });
+    assert.deepEqual(JSON.parse(action.config), { mcpServers: { mcpemails: { url: decodeInstallTarget(action) } } });
+  }
+});
+
+test('desktop fallback and CLI sign-in notes preserve the steps in all languages', () => {
+  const required = {
+    cursor: ['~/.cursor/mcp.json', 'mcpServers', 'mcpemails'],
+    vscode: ['F1', 'MCP: Add Server', 'HTTP', 'mcpemails'],
+    goose: ['Add custom extension', 'Streamable HTTP'],
+    claude_code: ['/mcp', 'mcpemails'],
+    codex: ['codex mcp login mcpemails'],
+  };
+  for (const [client, tokens] of Object.entries(required)) {
+    const notes = new Set();
+    for (const locale of ['en', 'de', 'pt', 'ja', 'it', 'ko', 'fr', 'es', 'nb', 'zh']) {
+      const { note } = getInstallAction(client, { locale });
+      for (const token of tokens) assert.ok(note?.includes(token), `${locale} ${client}: ${token}`);
+      notes.add(note);
+    }
+    assert.equal(notes.size, 10, client);
+  }
+});

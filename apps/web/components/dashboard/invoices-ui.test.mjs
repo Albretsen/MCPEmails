@@ -62,7 +62,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     return Response.json({ ok: true });
   };
   const panel = dashboardLocale => createElement(NextIntlClientProvider, { locale: 'en', timeZone: 'UTC', messages: {} },
-    createElement(InvoicesPanel, { workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
+    createElement(InvoicesPanel, { air: delays.air, invoiceSetup: delays.invoiceSetup, currentUserId: delays.userId, plan: data.plan, workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
       dashboardLocale, onConnect: () => posted.push('connect') }));
   const view = await mount(panel());
   t.after(async () => { await view.unmount(); globalThis.fetch = previous; });
@@ -229,6 +229,64 @@ test('a slow invoice list keeps the localized title and a non-interactive list p
   await flush(() => initial.resolve());
   await waitFor(() => q('.inv-row button'));
   assert.equal(q('.inv-placeholder'), null);
+});
+
+test('Air opens invoice tools before data and preserves the draft filter and tab', async t => {
+  const initial = Promise.withResolvers();
+  const { q, click, fill, button } = await render(t, scanned, 'owner', { initial: initial.promise, air: true });
+  assert.ok(button(c.scan).disabled);
+  await fill('input[type=search]', 'orders');
+  await click(c.activity);
+  await flush(() => initial.resolve());
+  await waitFor(() => !q('.inv-placeholder'));
+  assert.equal(q('input[type=search]').value, 'orders');
+  assert.equal(button(c.activity).getAttribute('aria-pressed'), 'true');
+});
+
+test('Air shows the setup form before the first response when no collector exists', async t => {
+  const initial = Promise.withResolvers();
+  const { q } = await render(t, {}, 'owner', { air: true, userId: 'first-visit', invoiceSetup: true, initial: initial.promise });
+  assert.ok(q('.inv-onboard .inv-options'));
+  assert.equal(q('.inv-list'), null);
+  await flush(() => initial.resolve());
+  await waitFor(() => q('.inv-onboard form'));
+});
+
+test('Air remembers only the setup layout for the same user and workspace', async t => {
+  const userId = 'setup-owner';
+  await render(t, {}, 'owner', { air: true, userId });
+  const initial = Promise.withResolvers();
+  const { q } = await render(t, {}, 'owner', { air: true, userId, initial: initial.promise });
+  assert.equal(q('.inv-onboard h2').textContent, c.preview);
+  assert.equal(q('.inv-onboard button').disabled, true);
+  assert.ok(q('.inv-pair input[type=date]'));
+  assert.equal(q('.inv-list'), null);
+  await flush(() => initial.resolve());
+  await waitFor(() => q('.inv-onboard form'));
+  const next = Promise.withResolvers();
+  const other = await render(t, scanned, 'owner', { air: true, userId: 'another-owner', initial: next.promise });
+  assert.ok(other.q('.inv-filters + .inv-meta + .inv-list .inv-right'));
+  assert.equal(other.q('.inv-onboard'), null);
+  await flush(() => next.resolve());
+  await waitFor(() => other.q('.inv-row button'));
+});
+
+test('Air reserves the connect card for an empty workspace', async t => {
+  const initial = Promise.withResolvers();
+  const { q } = await render(t, { inboxes: [] }, 'owner', { air: true, userId: 'empty', initial: initial.promise });
+  assert.equal(q('.inv-onboard button').textContent, c.connect);
+  assert.equal(q('.inv-options'), null);
+  await flush(() => initial.resolve());
+  await waitFor(() => !q('.inv-onboard button').disabled);
+});
+
+test('Air keeps a typed filter even on the first visit before any scan', async t => {
+  const initial = Promise.withResolvers();
+  const { q, fill } = await render(t, {}, 'owner', { initial: initial.promise, air: true });
+  await fill('input[type=search]', 'invoice-203');
+  await flush(() => initial.resolve());
+  await waitFor(() => !q('.inv-placeholder'));
+  assert.equal(q('input[type=search]').value, 'invoice-203');
 });
 
 test('attachment metadata is visible before the bytes arrive and keeps the same row on success or failure', async t => {

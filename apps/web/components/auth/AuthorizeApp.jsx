@@ -35,7 +35,7 @@ function reportAuthorizeEvent(stage, client) {
 
 function ThemeBtn() {
   const t = useTranslations('auth');
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(null);
 
   useEffect(() => {
     // Reads the theme the pre-paint script already applied to <html>. It cannot be a useState
@@ -49,6 +49,7 @@ function ThemeBtn() {
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    if (dark === null) return;
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     try { localStorage.setItem('mcpe-theme', dark ? 'dark' : 'light'); } catch {}
   }, [dark]);
@@ -520,6 +521,8 @@ export function AuthorizeApp({
   preferStandard = false,
   inboxStep = null,
   connectedOnStep = false,
+  air = false,
+  chatEnabled = false,
 }) {
   const router = useRouter();
   const t = useTranslations('auth');
@@ -684,6 +687,69 @@ export function AuthorizeApp({
   // In "all inboxes" mode the effective grant count is the whole workspace.
   const grantCount = allInboxes ? inboxes.length : selectedInboxIds.length;
 
+  const [drafts, setDrafts] = useState({});
+  const [savedModes, setSavedModes] = useState({});
+  const [savingId, setSavingId] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const canSend = !!enabledScopes['send:email'];
+  const visibleInboxes = inboxes.filter(ib => ib.reviewMode && (allInboxes || grantedInboxes[ib.id]));
+  const unsaved = air && canSend && visibleInboxes.some(ib =>
+    drafts[ib.id] && drafts[ib.id] !== (savedModes[ib.id] ?? ib.reviewMode));
+  // This is an explicit mailbox edit. OAuth approval never saves a preference.
+  async function saveMode(id, mode) {
+    if (savingId) return;
+    setSavingId(id);
+    try {
+      const response = await fetch('/api/inboxes/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ send_review_mode: mode }),
+      });
+      if (!response.ok || (await response.json()).sendReviewMode !== mode) throw new Error();
+      setSavedModes(prev => ({ ...prev, [id]: mode }));
+      setNotice({ id });
+    } catch {
+      setNotice({ id, failed: true });
+    } finally {
+      setSavingId(null);
+    }
+  }
+  const clientBadge = (
+    <div className="az-client-id" style={{
+      display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16,
+      padding: '10px 12px', borderRadius: 8,
+      background: 'var(--ink-25)', border: '1px solid var(--border-1)',
+    }}>
+      <Icon name="key" size={14} color="var(--fg-3)" />
+      <span style={{
+        fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)',
+        letterSpacing: '0.04em', textTransform: 'uppercase', fontWeight: 500,
+        whiteSpace: 'nowrap',
+      }}>
+        {t('authorize.oauthClient')}
+      </span>
+      <code className="mono" style={{
+        fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-2)',
+        marginLeft: 'auto',
+      }}>
+        {client.client_id}
+      </code>
+    </div>
+  );
+  const nameField = (
+    <div className="field" style={{ marginBottom: 6 }}>
+      <label htmlFor="az-name">{t('authorize.nameConnection')}</label>
+      <input id="az-name"
+        className="input"
+        value={keyLabel}
+        onChange={(e) => setKeyLabel(e.target.value)}
+      />
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
+        {t('authorize.nameConnectionHint')}
+      </span>
+    </div>
+  );
+
   const handleAllow = async () => {
     setStep('granting');
 
@@ -774,7 +840,7 @@ export function AuthorizeApp({
           {t('authorize.backToDashboard')}
         </a>
 
-        <div className="az-card">
+        <div className="az-card" data-step={step}>
           {/* Header: client logo ↔ MCPEmails logo */}
           {step !== 'done' && (
             <div className="az-head">
@@ -866,27 +932,7 @@ export function AuthorizeApp({
                 {/* Where the authorization code will be sent */}
                 {identity && <DestinationPanel identity={identity} />}
 
-                {/* Client ID badge */}
-                <div style={{
-                  display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16,
-                  padding: '10px 12px', borderRadius: 8,
-                  background: 'var(--ink-25)', border: '1px solid var(--border-1)',
-                }}>
-                  <Icon name="key" size={14} color="var(--fg-3)" />
-                  <span style={{
-                    fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)',
-                    letterSpacing: '0.04em', textTransform: 'uppercase', fontWeight: 500,
-                    whiteSpace: 'nowrap',
-                  }}>
-                    {t('authorize.oauthClient')}
-                  </span>
-                  <code className="mono" style={{
-                    fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-2)',
-                    marginLeft: 'auto',
-                  }}>
-                    {client.client_id}
-                  </code>
-                </div>
+                {!air && clientBadge}
 
                 {/* Pre-approved notice */}
                 {preApproved && (
@@ -905,7 +951,7 @@ export function AuthorizeApp({
                 {/* Requested permissions */}
                 {requestedScopes.length > 0 ? (
                   <>
-                    <div style={{
+                    <div className="az-section-label" style={{
                       fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
                       color: 'var(--fg-2)', marginBottom: 8,
                     }}>
@@ -977,7 +1023,7 @@ export function AuthorizeApp({
                 )}
 
                 {/* Inbox selection */}
-                <div style={{
+                <div className="az-section-label" style={{
                   fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
                   color: 'var(--fg-2)', marginBottom: 8,
                 }}>
@@ -985,7 +1031,7 @@ export function AuthorizeApp({
                 </div>
 
                 {/* Access mode: all inboxes vs a specific allowlist */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                <div className="az-inbox-modes" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
                   <label style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px',
                     border: '1px solid ' + (allInboxes ? 'var(--brand)' : 'var(--border-1)'),
@@ -1077,18 +1123,54 @@ export function AuthorizeApp({
                   )
                 )}
 
-                {/* Connection name */}
-                <div className="field" style={{ marginBottom: 6 }}>
-                  <label>{t('authorize.nameConnection')}</label>
-                  <input
-                    className="input"
-                    value={keyLabel}
-                    onChange={(e) => setKeyLabel(e.target.value)}
-                  />
-                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                    {t('authorize.nameConnectionHint')}
-                  </span>
-                </div>
+                {air ? <>
+                  {canSend ? visibleInboxes.length > 0 && (
+                    <section className="az-sending">
+                      <h2>{t('authorize.sending.title')}</h2>
+                      {visibleInboxes.map(ib => {
+                        const current = savedModes[ib.id] ?? ib.reviewMode;
+                        const mode = drafts[ib.id] ?? current;
+                        const dirty = mode !== current;
+                        return <div className="az-mode" key={ib.id}>
+                          <label>
+                            <span>{ib.email_address}</span>
+                            {ib.canEditReview ? (
+                              <select value={mode} disabled={!!savingId}
+                                onChange={e => {
+                                  setDrafts({ ...drafts, [ib.id]: e.target.value });
+                                  setNotice(null);
+                                }}>
+                                {['off', 'chat', 'inline', 'dashboard'].filter(id =>
+                                  id !== 'chat' || chatEnabled || current === 'chat'
+                                ).map(id => <option value={id} key={id}>{t('authorize.sending.' + id)}</option>)}
+                              </select>
+                            ) : <strong>{t('authorize.sending.' + mode)}</strong>}
+                          </label>
+                          {mode === 'chat' && <p>{t('authorize.sending.chatHint')}</p>}
+                          {dirty && <>
+                            <p>{t('authorize.sending.scope')}</p>
+                            <div className="az-mode-actions">
+                              <Btn size="sm" variant="secondary" disabled={!!savingId}
+                                onClick={() => saveMode(ib.id, mode)}>{t('authorize.sending.save')}</Btn>
+                              <Btn size="sm" variant="ghost" disabled={!!savingId} onClick={() => {
+                                setDrafts({ ...drafts, [ib.id]: current });
+                                setNotice(null);
+                              }}>{t('authorize.cancel')}</Btn>
+                            </div>
+                          </>}
+                          {notice?.id === ib.id && <p role={notice.failed ? 'alert' : 'status'}>
+                            {t(notice.failed ? 'authorize.sending.error' : 'authorize.sending.saved')}
+                          </p>}
+                        </div>;
+                      })}
+                    </section>
+                  ) : <p className="az-readonly">{t('authorize.sending.none')}</p>}
+                  <details className="az-advanced">
+                    <summary>{t('authorize.sending.advanced')}</summary>
+                    {clientBadge}
+                    {nameField}
+                  </details>
+                </> : nameField}
               </div>
 
               <div className="az-foot">
@@ -1110,7 +1192,7 @@ export function AuthorizeApp({
                   variant="primary"
                   icon="shield"
                   onClick={handleAllow}
-                  disabled={(!allInboxes && grantCount === 0) || selectedScopes.length === 0}
+                  disabled={!!savingId || unsaved || (!allInboxes && grantCount === 0) || selectedScopes.length === 0}
                 >
                   {t('authorize.allowAccess')}
                 </Btn>

@@ -1,3 +1,4 @@
+import '../../../../styles/air/commercial.css';
 import { setRequestLocale } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
 import { BUSINESS_PATH, getBusinessCopy } from '@/lib/personas/business.mjs';

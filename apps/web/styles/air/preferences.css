@@ -1,0 +1,163 @@
+.air-preferences {
+  container: preferences / inline-size;
+  scroll-padding-block: 20px;
+}
+
+.preferences-layout {
+  display: grid;
+  grid-template-columns: clamp(178px, 23%, 238px) minmax(0, 1fr);
+  gap: 24px clamp(24px, 4cqi, 52px);
+  align-items: start;
+  max-width: 1080px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.preferences-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  border-bottom: 1px solid var(--air-line);
+  padding-bottom: 18px;
+}
+
+.preferences-header h1 { margin: 0; }
+
+.preferences-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 14px 18px;
+  border: 1px solid var(--air-line);
+  border-radius: 12px;
+  color: var(--air-body);
+  background: transparent;
+  font: 500 14px/1.4 var(--font-sans);
+  cursor: pointer;
+}
+
+.preferences-theme:hover { color: var(--air-ink); }
+
+.preferences-theme span {
+  display: flex;
+  padding: 3px;
+  width: 38px;
+  box-sizing: border-box;
+  border-radius: 30px;
+  background: var(--fg-3);
+}
+
+.preferences-theme span::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0003;
+}
+
+.preferences-theme[aria-checked="true"] span {
+  justify-content: flex-end;
+  background: #4269eb;
+}
+
+.preferences-nav {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.preferences-nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--air-body);
+  font: 500 14px/1.5 var(--font-sans);
+  text-decoration: none;
+}
+
+.preferences-nav a span { display: flex; flex: none; }
+.preferences-nav a:hover { background: var(--air-wash); color: var(--air-ink); }
+.preferences-nav a[aria-current] {
+  background: var(--dash-hover);
+  color: var(--air-ink);
+  font-weight: 600;
+}
+.preferences-nav a[aria-current] span { color: var(--air-blue); }
+.preferences-nav select { display: none; }
+
+.preferences-layout > section:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.preferences-layout > section > h2 {
+  margin: 0;
+  color: var(--air-ink);
+  font: 600 21px/40px var(--font-sans);
+  letter-spacing: -.025em;
+}
+
+.air-preferences .card-h { flex-wrap: wrap; }
+.air-preferences .card-h .grow { min-width: min(210px, 100%); }
+.air-preferences :is(.card, .card-body, .card-h > *) { min-width: 0; }
+.air-preferences :is(.btn, input, select, textarea) { max-width: 100%; }
+
+@container preferences (max-width: 730px) {
+  .preferences-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .preferences-header { padding: 0; border: 0; }
+  .preferences-nav { position: static; min-width: 0; }
+  .preferences-nav a { display: none; }
+  .preferences-nav select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding-inline: 12px;
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    background-color: var(--air-wash);
+    color: var(--air-ink);
+    font: 600 16px var(--font-sans);
+  }
+
+  /* Keep the section heading available to assistive technology. */
+  .preferences-layout > section > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .air-preferences :is(.card-h, .card-body) { padding: 16px; }
+  .air-preferences .btn { white-space: normal; height: auto; min-height: 40px; }
+}
+/* The profile form already has a section heading in the new layout. */
+.air-preferences #settings-profile > .card {
+  max-width: 680px !important;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.air-preferences #settings-profile .card-h {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-bottom: 24px;
+}
+.air-preferences #settings-profile .card-h .title { display: none; }
+.air-preferences #settings-profile .card-h .sub { margin: 0; font-size: 14px; }
+.air-preferences #settings-profile .card-body { padding: 0; gap: 22px !important; }
+.air-preferences #settings-profile label { color: var(--air-ink) !important; font-weight: 550 !important; }
+.air-preferences #settings-profile input { min-height: 44px; border-radius: 9px; }
+.air-preferences #settings-profile .card-foot { padding-inline: 0; margin-top: 22px; background: transparent; }

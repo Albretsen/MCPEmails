@@ -1,0 +1,170 @@
+/* Only the completed Flow B needs room for three plans. Keep one scroll
+   container for small displays, zoom and long translations. */
+html[data-air="air"] .onb-dialog:has([data-plan-summary="onboarding"]) {
+  max-width: 836px;
+  padding: 18px 24px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  & .onb-close { z-index: 1; }
+  & .onb-chain { display: none; }
+  & .onb-done { margin-top: 0; }
+  & .onb-success-mark { width: 32px; height: 32px; margin: 0 0 4px; }
+  & .onb-title { font-size: 26px; margin: 0 0 4px; }
+  & .onb-sub { margin: 0; }
+  & .onb-second-inbox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    background: var(--air-wash);
+    border: 0;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    text-align: start;
+  }
+  & .onb-second-inbox :is(.onb-strong, .onb-muted) { display: none; }
+  & .onb-second-inbox .onb-hint { flex: 1 1 240px; font-size: 13px; margin: 0; }
+  & .onb-second-inbox .onb-actions { margin: 0 auto; }
+  & .onb-second-inbox .btn { flex: auto; background: var(--air-paper); }
+  & .onb-done > .onb-actions { margin-top: 14px; align-items: center; }
+  & .onb-done > .onb-actions .btn { width: auto; min-width: 152px; min-height: 44px; }
+
+  /* The shared overview card specifies its defaults inline. */
+  & [data-plan-summary] {
+    margin: 14px 0 0 !important;
+    border: none !important;
+    padding: 0 !important;
+    text-align: start;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  & .summary-heading { align-items: center !important; }
+  & .summary-heading > div { flex: none !important; max-width: calc(100% - 42px); }
+  & .summary-heading button { min-width: 36px; min-height: 36px; }
+  & .summary-heading p { display: none; }
+  & [data-plan-summary] [role="group"] { margin: 0 !important; overflow: visible !important; }
+  & [data-plan-summary] [aria-pressed] { min-height: 36px; border-radius: 7px; }
+  & [data-plan-summary] [aria-pressed="true"] { background: #2143c8 !important; }
+  & .summary-plans, & [data-checkout-reassurance] { grid-column: 1 / -1; }
+  & .summary-plans {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  & .summary-plans > div { border-radius: 14px !important; }
+  & .summary-plans .btn { padding: 8px; }
+  & [data-checkout-reassurance] { text-align: center !important; font-size: 12.5px !important; }
+  & .btn-primary:not(:disabled) { background: #2143c8; }
+}
+
+@media (max-width: 700px) {
+  html[data-air="air"] .onb-dialog:has([data-plan-summary="onboarding"]) {
+    padding: 16px;
+    & .onb-top { display: none; }
+    & .onb-success-mark { display: none; }
+    & .onb-title { padding-inline: 42px; font-size: 23px; }
+    & .onb-second-inbox { margin-top: 8px; gap: 6px; padding: 8px 12px; }
+    & .onb-second-inbox .onb-hint { line-height: 1.4; }
+    & .onb-done > .onb-actions { margin-top: 8px; }
+    & [data-checkout-reassurance] { margin: 0 !important; }
+    & .summary-plans { grid-template-columns: minmax(0, 1fr); }
+    & .summary-plans > div { display: grid !important; grid-template-columns: 1fr auto; align-items: center; gap: 4px !important; padding: 9px 12px !important; }
+    & .summary-plans ul, & .summary-plans > div > :last-child { grid-column: 1 / -1; }
+    & .summary-plans > div > :last-child { padding-top: 2px !important; }
+    & [data-plan-summary] { margin-top: 8px !important; row-gap: 8px; }
+    & [data-plan-summary] [role="group"] { justify-self: start; }
+    & .summary-plans { margin-top: 0 !important; }
+  }
+}
+@media (max-width: 359px) {
+  html[data-air="air"] .onb-dialog:has([data-plan-summary="onboarding"]) [data-plan-summary] {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  html[data-air="air"] .onb-dialog:has([data-plan-summary="onboarding"]) {
+    max-height: 100dvh;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+/* The inbox cap is a dashboard offer, including after a second-inbox handoff. */
+.shell[data-air-dashboard="air"] .modal:has(.limit-offer) {
+  --fg-1: var(--air-ink);
+  --fg-2: var(--air-body);
+  --fg-3: var(--air-body);
+  --bg-surface: var(--air-paper);
+  --border-1: var(--air-line);
+  border-radius: 18px;
+  background: var(--air-paper);
+  overflow-wrap: anywhere;
+
+  & .limit-offer { gap: 12px !important; }
+  & .limit-intro { text-align: start !important; align-items: start !important; }
+  & [data-cap-offer] > div { gap: 6px !important; box-shadow: none !important; }
+  & .limit-offer button[aria-expanded] { min-height: 36px; color: var(--air-blue) !important; }
+  & [data-checkout-reassurance] { font-size: 12.5px !important; }
+  & .modal-body { padding-bottom: 16px; }
+  & .modal-foot { background: var(--air-paper); padding: 12px 20px; align-items: center; }
+  & [data-cap-offer-plan], & .modal-foot > :is(a,button) {
+    min-height: 44px !important;
+    height: auto !important;
+    white-space: normal !important;
+    text-align: center;
+  }
+  & [data-cap-offer-variant="primary"] { background: #2143c8 !important; }
+  & .modal-foot [data-cap-offer-plan] { flex: 1 1 auto; }
+}
+@media (max-height: 480px) {
+  .shell[data-air-dashboard="air"] .modal:has(.limit-offer) {
+    overflow-y: auto;
+    & .modal-body { overflow: visible; flex: none; }
+  }
+}
+
+/* The selected provider already explains its sign-in method below the group. */
+.shell[data-air-dashboard="air"] .modal:has(.provider-grid) {
+  background: var(--air-paper);
+  color: var(--air-ink);
+  border-radius: 18px;
+
+  & .provider-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  & .provider-chip {
+    justify-content: center;
+    min-height: 70px;
+    padding: 8px 4px;
+    gap: 5px;
+    background: transparent;
+    border-color: transparent;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  & .provider-chip:hover { background: var(--bg-sunken); }
+  & .provider-chip.sel {
+    background: var(--air-wash);
+    border-color: var(--air-blue);
+  }
+  & .provider-chip:focus-visible { outline: 2px solid var(--air-blue); outline-offset: 1px; }
+  & .provider-chip .pn { font-size: 13px; font-weight: 550; }
+  & .provider-chip .ps {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & .provider-grid + div { margin-top: 0 !important; }
+  & .modal-foot { background: transparent; border-color: var(--air-line); }
+}
+@media (max-width: 375px) {
+  .shell[data-air-dashboard="air"] .modal:has(.provider-grid) {
+    & .modal-body { padding-inline: 12px; }
+    & .provider-chip .pn { font-size: 12px; }
+    & .modal-foot { padding-inline: 12px; }
+  }
+}

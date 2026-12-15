@@ -1,3 +1,4 @@
+import '../../../styles/air/editorial.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, APP_URL } from '@/i18n/seo';
 import { getAllPosts, getAuthor, getLocalizedPost } from '@/lib/blog/posts';

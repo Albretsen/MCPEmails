@@ -1,5 +1,6 @@
 'use client';
 
+import Syntax from '../../Syntax';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { assistEvent, emailMe } from './assist-actions';
@@ -18,7 +19,7 @@ export async function copyText(text) {
  * A read-only value with a Copy button. `multiline` renders a code block.
  * `onCopy` runs after a successful copy (funnel events).
  */
-export function CopyField({ label, value, multiline = false, onCopy, testId }) {
+export function CopyField({ label, value, language, multiline = false, onCopy, testId }) {
   const t = useTranslations('onboarding');
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -32,7 +33,11 @@ export function CopyField({ label, value, multiline = false, onCopy, testId }) {
     <div className="onb-copy" data-testid={testId}>
       {label && <div className="onb-copy-label">{label}</div>}
       <div className="onb-copy-row">
-        {multiline ? <pre className="onb-copy-value">{value}</pre> : <code className="onb-copy-value">{value}</code>}
+        {multiline ? (
+          <pre className="onb-copy-value"><Syntax code={value} language={language} /></pre>
+        ) : (
+          <code className="onb-copy-value"><Syntax code={value} language={language} /></code>
+        )}
         <button type="button" className="btn btn-secondary onb-copy-btn" onClick={copy}>
           {copied ? t('actions.copied') : t('actions.copy')}
         </button>

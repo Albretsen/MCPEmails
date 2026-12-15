@@ -1,3 +1,4 @@
+import '../../../../styles/air/commercial.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
 import FoundersClient from '../../../../components/marketing/FoundersClient';

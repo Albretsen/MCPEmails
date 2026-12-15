@@ -34,7 +34,7 @@ export default function EmailSettingsLookupView({ c, locale, registry, href, che
   const fill = (s) => s.replace('{date}', checkedOn);
 
   return (
-    <div>
+    <div className="settings-lookup-page">
       <Nav />
 
       <section className="pricing-page-hero">

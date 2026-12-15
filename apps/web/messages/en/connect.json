@@ -85,6 +85,7 @@
       "description": "Browse {count} email guides for Claude, Cursor and ChatGPT. Find verified IMAP and SMTP settings, sign-in instructions and alternatives for unsupported providers."
     },
     "breadcrumb": "Email providers",
+    "search": "Search by provider or mail server",
     "eyebrow": "Every provider",
     "title": "Connect your mailbox to your AI",
     "lead": "Choose your email provider to see how to sign in, which server settings to use and how to fix common connection problems.",

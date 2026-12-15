@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 680" fill="none" stroke="#7897bc" stroke-width="1.4">
+  <g opacity=".38">
+    <path stroke-dasharray="5 8" d="M-8 543C145 550 138 673 390 645S740 475 734 269 952 22 1120 64 1334 218 1460 100"/>
+    <g transform="translate(1356 115) rotate(18)">
+      <circle r="91"/><circle r="83"/><circle r="58"/>
+      <path stroke-width="9" stroke-dasharray="2 9" d="M70 0a70 70 0 1 1-140 0 70 70 0 1 1 140 0"/>
+      <path d="M-30-19h60v38h-60zm0 0L0 4l30-23m-60 38-0 0 21-22m39 22L9-3"/>
+    </g>
+    <path d="M590 562l70-31-29 67-9-25zM622 573l38-42" fill="#8eafd5"/>
+    <g transform="translate(-30 87) rotate(-8)">
+      <path id="wave" d="M0 0q34-24 68 0t68 0 68 0 68 0 68 0 68 0"/>
+      <use href="#wave" y="10"/><use href="#wave" y="20"/><use href="#wave" y="30"/>
+    </g>
+  </g>
+</svg>

@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useAirDashboard } from '@/components/DashboardDesign';
+import { OverviewPrompt } from './OverviewPrompt';
 import { Icon, Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { Link } from '@/i18n/navigation';
@@ -270,8 +272,9 @@ export function InvitePanel() {
  */
 export function ReferralTile({ onOpen }) {
   const t = useTranslations('dashboard');
+  const airDashboard = useAirDashboard();
   const [dismissed, setDismissed] = useState(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let value = false;
     try { value = window.localStorage.getItem(TILE_DISMISSED_KEY) === '1'; } catch { /* storage blocked: show it */ }
     // Browser storage is only readable after mount.
@@ -283,6 +286,28 @@ export function ReferralTile({ onOpen }) {
     setDismissed(true);
     try { window.localStorage.setItem(TILE_DISMISSED_KEY, '1'); } catch { /* not remembered: gone for this view */ }
   };
+  const actions = (
+    <>
+      <Btn variant="secondary" size="sm" onClick={onOpen}>{t('referral.tileCta')}</Btn>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label={t('referral.tileDismiss')}
+        title={t('referral.tileDismiss')}
+        data-referral-tile-dismiss=""
+        style={airDashboard ? undefined : { background: 'transparent', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', color: 'var(--fg-3)' }}
+      >
+        <Icon name="x" size={14} />
+      </button>
+    </>
+  );
+  if (airDashboard) {
+    return (
+      <OverviewPrompt data-referral-tile="" icon="gift" title={t('referral.tileTitle')} description={t('referral.tileBody')}>
+        {actions}
+      </OverviewPrompt>
+    );
+  }
   return (
     <div
       data-referral-tile=""
@@ -298,17 +323,7 @@ export function ReferralTile({ onOpen }) {
         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{t('referral.tileTitle')}</div>
         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', marginTop: 2 }}>{t('referral.tileBody')}</div>
       </div>
-      <Btn variant="secondary" size="sm" onClick={onOpen}>{t('referral.tileCta')}</Btn>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label={t('referral.tileDismiss')}
-        title={t('referral.tileDismiss')}
-        data-referral-tile-dismiss=""
-        style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', color: 'var(--fg-3)' }}
-      >
-        <Icon name="x" size={14} />
-      </button>
+      {actions}
     </div>
   );
 }
@@ -452,8 +467,10 @@ export function BillingReferralCode() {
  * code field lives in Settings > Billing (BillingReferralCode), so nothing
  * shows here while a code can still be entered.
  */
-export function OverviewReferral({ eligible, onOpenInvite }) {
+export function OverviewReferral({ eligible, codeEntryClosed = false, onOpenInvite }) {
   const { status, data } = useReferralSummary(true);
-  if (status !== 'ready' || !data?.enabled || data.canEnterCode) return null;
-  return eligible ? <ReferralTile onOpen={onOpenInvite} /> : null;
+  // The server already verified rollout and knows when the viewer is past
+  // the code window. Don't wait for Stripe credit to display that invitation.
+  const show = status === 'loading' ? codeEntryClosed : data?.enabled && !data.canEnterCode;
+  return eligible && show ? <ReferralTile onOpen={onOpenInvite} /> : null;
 }

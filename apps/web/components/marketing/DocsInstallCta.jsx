@@ -20,7 +20,7 @@ import { trackProductEvent } from '@/lib/analytics.mjs';
  *
  * The only client component on the page: the rest stays server-rendered.
  */
-export default function DocsInstallCta({ action, clientName, signupHref, labels }) {
+export default function DocsInstallCta({ action, command, clientName, signupHref, labels }) {
   const phone = useSyncExternalStore(subscribeNothing, phoneSnapshot, desktopSnapshot);
   const clicked = () => trackProductEvent('install_link_clicked', { client: action.client, surface: 'docs' });
   const web = /^https?:/i.test(action.href ?? '');
@@ -71,8 +71,9 @@ export default function DocsInstallCta({ action, clientName, signupHref, labels 
             <span className="docs-code-lang">{labels.command}</span>
             <DocsCopyButton text={action.command} labels={labels} onCopy={clicked} />
           </div>
-          <pre className="docs-pre"><code>{action.command}</code></pre>
+          <pre className="docs-pre"><code>{command ?? action.command}</code></pre>
         </div>
+        {action.note && <p className="docs-install-after">{action.note}</p>}
       </>
     );
   }

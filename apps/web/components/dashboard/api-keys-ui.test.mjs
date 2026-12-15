@@ -39,7 +39,7 @@ const MEMBERS = [
   { userId: VIEWER_ID, role: 'viewer', email: 'viewer@acme.test', displayName: 'Viewer' },
 ];
 
-async function renderKeys(t, { userRole, userId = ME, keys }) {
+async function renderKeys(t, { userRole, userId = ME, keys, airDashboard = false }) {
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -52,6 +52,7 @@ async function renderKeys(t, { userRole, userId = ME, keys }) {
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
       initialRoute: 'keys',
+      airDashboard,
       user: { displayName: 'Me', email: 'me@acme.test', initials: 'M', id: userId },
       workspace: { id: WS, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner' },
       workspaces: [],
@@ -157,4 +158,49 @@ test('the Claude setup step offers only the server URL, separate from the API ke
   assert.ok(modal.textContent.includes('Bearer secret-for-test'));
   assert.equal(modal.querySelector('ol code').textContent, 'https://mcpemails.com/api/mcp');
   assert.ok(!modal.querySelector('ol').textContent.includes('secret-for-test'));
+});
+
+test('Air shows localized compact key details and retains role restrictions', async (t) => {
+  const view = await renderKeys(t, {
+    airDashboard: true, userRole: 'member', keys: [apiKey('mine', ME, ['read:email', 'send:email']), apiKey('theirs', OTHER)],
+  });
+  const mine = row(view, 'mine');
+  assert.ok(mine.closest('.air-keys'));
+  assert.equal(mine.cells.length, 5);
+  assert.equal(mine.cells[0].querySelector('strong').textContent, 'Key mine');
+  assert.equal(mine.cells[1].querySelector('.key-access').textContent, en.apiKeys.accessAll);
+  const permissions = mine.querySelector('details');
+  assert.equal(permissions.open, false);
+  permissions.querySelector('summary').click();
+  assert.equal(permissions.open, true);
+  assert.deepEqual([...permissions.querySelectorAll('li')].map(li => li.textContent), ['read:email', 'send:email']);
+  assert.equal(mine.querySelector('code').textContent.trim(), 'mcpe_abcd1234••••');
+  assert.equal(mine.querySelector('button').getAttribute('aria-label'), en.apiKeys.copyPrefix);
+  assert.deepEqual([...mine.querySelectorAll('[data-label]')].map(cell => cell.dataset.label), [
+    en.apiKeys.colAccess, en.apiKeys.colCreated, en.apiKeys.colLastUsed,
+  ]);
+  assert.deepEqual(buttons(mine), [en.apiKeys.editAccess, en.apiKeys.revoke]);
+  assert.deepEqual(buttons(row(view, 'theirs')), []);
+});
+
+test('highlighted API key examples copy the original JSON and cURL', async (t) => {
+  const view = await renderKeys(t, { airDashboard: true, userRole: 'owner', keys: [] });
+  const copied = [];
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async text => { copied.push(text); } },
+  });
+  t.after(() => {
+    if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+    else delete navigator.clipboard;
+  });
+
+  const [json, curl] = view.container.querySelectorAll('.key-config code.copy-code');
+  assert.equal(json.querySelector('.hljs-attr').textContent, '"url"');
+  assert.equal(JSON.parse(json.textContent).headers.Authorization, 'Bearer YOUR_API_KEY');
+  assert.match(curl.querySelector('.hljs-string').textContent, /Authorization: Bearer YOUR_API_KEY/);
+  assert.match(curl.textContent, /\n  -H "Authorization: Bearer YOUR_API_KEY"/);
+  for (const code of [json, curl]) await flush(() => code.nextElementSibling.click());
+  assert.deepEqual(copied, [json.textContent, curl.textContent]);
 });

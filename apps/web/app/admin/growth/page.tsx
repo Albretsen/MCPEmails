@@ -98,7 +98,7 @@
  */
 
 import { InboxGrowth } from '../../../components/admin/growth/board/inbox';
-import { HomepageGrowth } from '../../../components/admin/growth/board/homepage';
+import { AirGrowth } from '../../../components/admin/growth/board/air';
 import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/admin/require-admin';
@@ -165,6 +165,7 @@ function Band({ id, title, question }: { id: string; title: string; question: st
 /** The bands, in page order. The header renders these as jump links. */
 const BANDS = [
   { id: 'money', title: 'Money', question: 'what have we earned' },
+  { id: 'air', title: 'Air', question: 'how do visitors and workspaces respond' },
   { id: 'inbox-health', title: 'Inbox health', question: 'are saved routines affecting MCP quality' },
   { id: 'usage-cap', title: 'Usage cap', question: 'who is near the wall' },
   { id: 'draft-card', title: 'Draft card', question: 'is it used, and is it worth keeping' },
@@ -261,7 +262,11 @@ export default async function GrowthBoardPage({
             <MoneySection days={days} />
           </Suspense>
 
-          <Suspense fallback={<Skeleton span={12} />}><HomepageGrowth days={days} /></Suspense>n
+          <Band id="air" title="Air" question="how do visitors and workspaces respond" />
+          <Suspense fallback={<Skeleton span={12} />}>
+            <AirGrowth days={days} />
+          </Suspense>
+
           <Band id="inbox-health" title="Inbox health" question="are saved routines affecting MCP quality" />
           <Suspense fallback={<Skeleton span={12} />}>
             <InboxGrowth />

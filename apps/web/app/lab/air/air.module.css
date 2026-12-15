@@ -53,13 +53,14 @@
   .sky {height:85%;left:-7%;width:107%}
 }
 @media(max-width:780px){
-  .bar nav {display:none}
-  .bar {height:72px;font-size:14px}
+  .bar {height:auto;flex-wrap:wrap;padding-top:15px;font-size:14px}
+  .bar nav {order:1;flex:1 0 100%;justify-content:space-evenly;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .bar nav a {display:flex;align-items:center;min-height:44px}
   .bar div {gap:14px}
   .brand {font-size:19px;gap:3px}
   .brand img {width:30px;height:30px}
   .bar .start {padding:9px 14px}
-  .hero {padding:90px 0 32px}
+  .hero {padding:54px 0 32px}
   .hero h1 {font-size:min(13.4vw,75px)}
   .hero p {max-width:460px;margin:20px auto 24px}
   .scene {overflow-x:clip;padding:0 14px;background:linear-gradient(#a3ddff 32%,white 78%)}
@@ -146,4 +147,32 @@
   .setup[data-launch=true] .apps {max-width:420px;gap:8px}
   .setup[data-launch=true] .apps :is(button,.other) {font-size:14px;padding:10px 12px;gap:6px}
   .setup[data-launch=true] .apps svg {width:18px;height:18px}
+}
+
+/* A translucent ink layer keeps the original sky and its animation intact. */
+:global(html[data-air="air"][data-theme="dark"]) .air {
+  background: var(--air-paper);
+  color: var(--air-ink);
+  color-scheme: dark;
+  & .scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgb(17 29 51 / 74%);
+    pointer-events: none;
+  }
+  & .category { color: var(--air-ink); }
+  & .brand img, & .response img { content: url('/logo-mark-dark.svg'); }
+  & .demo { background: var(--air-wash); border-color: var(--air-line); box-shadow: var(--air-shadow); }
+  & .chat { background: var(--air-paper); }
+  & .prompt { background: var(--air-wash); }
+  & .response details { border-color: var(--air-line); }
+  & .response small, & details p, & .setup > p { color: var(--air-body); }
+  & .tabs button:is(:hover,[aria-pressed=true]) { background: var(--air-paper); color: var(--air-blue); }
+  & .apps :is(button,.other) { background: var(--air-wash); }
+  & .apps :is(button,.other):is(:hover,[aria-pressed=true]) { border-color: var(--air-blue); }
+  & .apps svg:is([fill="#14191d"],[fill="#151b2a"]) { fill: currentColor; }
+  & .setup .more { color: var(--air-blue); }
+  & :focus-visible { outline-color: var(--air-blue); }
 }

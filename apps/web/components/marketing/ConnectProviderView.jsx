@@ -57,7 +57,7 @@ export function nameGrammar(name) {
  * src/lib/connect/content, where only this page loads it. Nav and Footer are
  * still client components; they are the only things on the page that hydrate.
  */
-export default async function ConnectProviderView({ locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null, clientGuides = null, hubLink = null }) {
+export default async function ConnectProviderView({ air = false, locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null, clientGuides = null, hubLink = null }) {
   const t = await getTranslations({ locale, namespace: 'connect' });
   // Only providers whose page exists in this locale: next-intl's Link adds the
   // locale prefix, so a provider missing here would be a link to a 404.
@@ -88,11 +88,12 @@ export default async function ConnectProviderView({ locale, provider, content, m
   // other page keeps the table in its usual place, below the method callout.
   const settingsTop = content.settingsTop ?? null;
   const settingsSection = provider.imap && provider.smtp ? (
-    <section className="section" style={{ paddingTop: 40, paddingBottom: 0 }}>
+    <section className="section" id={air ? 'settings' : undefined} style={{ paddingTop: 40, paddingBottom: air ? undefined : 0 }}>
       <div className="container">
         <h2 className="providers-h2">{t('settings.title', named)}</h2>
         <p className="providers-sub">{t('settings.sub')}</p>
-        <div className="comparison-wrap">
+        <div className="comparison-wrap" role={air ? 'region' : undefined}
+          aria-label={air ? t('settings.title', named) : undefined} tabIndex={air ? 0 : undefined}>
           <table className="comparison-tbl providers-conn-tbl">
             <thead>
               <tr>
@@ -154,40 +155,98 @@ export default async function ConnectProviderView({ locale, provider, content, m
     </section>
   ) : null;
 
+  const method = (
+    <div className="connect-callout">
+      <MIcon name="lock" size={20} color="var(--cobalt-600)" />
+      <div>
+        <h2 style={{ margin: '0 0 6px', fontSize: 16 }}>{content.method.title}</h2>
+        <p style={{ margin: 0, color: 'var(--fg-2)', fontSize: 14, lineHeight: 1.6 }}>
+          <RichText>{content.method.body}</RichText>
+        </p>
+      </div>
+    </div>
+  );
+  const badges = (
+    <SetupBadges
+      t={t}
+      detail={content.hero.meta1}
+      extra={provider.slug === 'office365' || !connectable ? content.hero.meta2 : null}
+      connectable={connectable}
+    />
+  );
+  const capabilities = connectable && (
+    <section className="section principles">
+      <div className="container">
+        <div className="section-head principles-head">
+          <div className="eye-label">{t('caps.eyebrow')}</div>
+          <h2>{t('caps.title', named)}</h2>
+          <p className="sub">{t('caps.sub', { provider: provider.name, toolCount: MODEL_VISIBLE_TOOL_COUNT })}</p>
+        </div>
+        <ol className="principle-list">
+          {t.raw('capabilities').map((c, i) => (
+            <li className="principle" key={i}>
+              <div className="p-num">
+                <span className="n">{String(i + 1).padStart(2, '0')}</span>
+                <span className="t">{c.tag}</span>
+              </div>
+              <div className="p-body">
+                <h3>{c.h}</h3>
+                <p>{c.p}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+
+  const intro = (
+    <>
+      {air && <Link className="air-guide-back" href="/connect">← {t('hub.breadcrumb')}</Link>}
+      <div className="eye-label">{content.hero.eyebrow}</div>
+      <h1 className="pricing-page-h1">
+        {content.hero.titleLine1}{air ? ' ' : <br />}{content.hero.titleLine2}
+      </h1>
+      <p className="pricing-page-lead">{content.hero.lead}</p>
+      {/*
+        Optional pointer for the company-mailbox operator. /connect/imap
+        sends them to /for/business: more than half of the business-domain
+        mailboxes we see sit on a host with no brand of its own. The ten
+        shared-host pages that lead with several mailboxes send them to
+        /pricing, which is where the mailbox counts per plan are.
+      */}
+      {content.persona?.href && (
+        <p className="how-guide-link" style={{ marginTop: 16 }}>
+          {content.persona.intro}{' '}
+          <Link href={content.persona.href}>{content.persona.label}</Link>
+        </p>
+      )}
+      <div className="hero-cta" style={{ marginTop: 24 }}>
+        {primaryAction}
+        <Link className="btn btn-secondary btn-lg" href="/docs">{t('cta.secondary')}</Link>
+      </div>
+    </>
+  );
+
   return (
-    <div>
+    <div className={air ? 'air-guide' : undefined}>
       <Nav />
 
       <section className="pricing-page-hero">
         <div className="container">
-          <div className="eye-label">{content.hero.eyebrow}</div>
-          <h1 className="pricing-page-h1">
-            {content.hero.titleLine1}<br />{content.hero.titleLine2}
-          </h1>
-          <p className="pricing-page-lead">{content.hero.lead}</p>
-          {/*
-            Optional pointer for the company-mailbox operator. /connect/imap
-            sends them to /for/business: more than half of the business-domain
-            mailboxes we see sit on a host with no brand of its own. The ten
-            shared-host pages that lead with several mailboxes send them to
-            /pricing, which is where the mailbox counts per plan are.
-          */}
-          {content.persona?.href && (
-            <p className="how-guide-link" style={{ marginTop: 16 }}>
-              {content.persona.intro}{' '}
-              <Link href={content.persona.href}>{content.persona.label}</Link>
-            </p>
-          )}
-          <div className="hero-cta" style={{ marginTop: 24 }}>
-            {primaryAction}
-            <Link className="btn btn-secondary btn-lg" href="/docs">{t('cta.secondary')}</Link>
-          </div>
-          <SetupBadges
-            t={t}
-            detail={content.hero.meta1}
-            extra={provider.slug === 'office365' || !connectable ? content.hero.meta2 : null}
-            connectable={connectable}
-          />
+          {air ? <div>{intro}</div> : intro}
+          {air ? (
+            <aside className="air-guide-panel">
+              {method}
+              {badges}
+              <nav>
+                <a href="#how">{connectable ? t('how.eyebrow') : howToName}</a>
+                {settingsSection && <a href="#settings">{t('settings.colHost')}</a>}
+                {content.gotchas?.length > 0 && <a href="#gotchas">{t('gotchas.eyebrow')}</a>}
+                {faq.length > 0 && <a href="#faq">{t('faq.eyebrow')}</a>}
+              </nav>
+            </aside>
+          ) : badges}
         </div>
       </section>
 
@@ -224,15 +283,7 @@ export default async function ConnectProviderView({ locale, provider, content, m
               ))}
             </p>
           )}
-          <div className="connect-callout">
-            <MIcon name="lock" size={20} color="var(--cobalt-600)" />
-            <div>
-              <h2 style={{ margin: '0 0 6px', fontSize: 16 }}>{content.method.title}</h2>
-              <p style={{ margin: 0, color: 'var(--fg-2)', fontSize: 14, lineHeight: 1.6 }}>
-                <RichText>{content.method.body}</RichText>
-              </p>
-            </div>
-          </div>
+          {!air && method}
 
           {/*
             Optional pointer to the page that actually connects this reader's
@@ -280,31 +331,7 @@ export default async function ConnectProviderView({ locale, provider, content, m
       */}
       {!settingsTop && settingsSection}
 
-      {connectable && (
-        <section className="section principles">
-          <div className="container">
-            <div className="section-head principles-head">
-              <div className="eye-label">{t('caps.eyebrow')}</div>
-              <h2>{t('caps.title', named)}</h2>
-              <p className="sub">{t('caps.sub', { provider: provider.name, toolCount: MODEL_VISIBLE_TOOL_COUNT })}</p>
-            </div>
-            <ol className="principle-list">
-              {t.raw('capabilities').map((c, i) => (
-                <li className="principle" key={i}>
-                  <div className="p-num">
-                    <span className="n">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="t">{c.tag}</span>
-                  </div>
-                  <div className="p-body">
-                    <h3>{c.h}</h3>
-                    <p>{c.p}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      )}
+      {!air && capabilities}
 
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
         <div className="container">
@@ -475,6 +502,8 @@ export default async function ConnectProviderView({ locale, provider, content, m
           </div>
         </section>
       )}
+
+      {air && capabilities}
 
       {faq.length > 0 && (
         <section className="section" id="faq" style={{ background: 'var(--bg-page)' }}>

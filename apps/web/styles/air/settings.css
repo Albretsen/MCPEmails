@@ -1,0 +1,82 @@
+.shell[data-air-dashboard="air"] :is(.air-security > section, #security-calls) {
+  border-radius: var(--dash-radius);
+}
+
+/* A single in-page link strip leaves room for the form or table below it. */
+.shell[data-air-dashboard="air"] .air-security { scroll-padding-top: 72px; }
+.shell[data-air-dashboard="air"] .security-jumps {
+  display: flex;
+  gap: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  overflow-x: auto;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--air-line);
+  background: var(--air-paper);
+  scrollbar-width: thin;
+}
+.shell[data-air-dashboard="air"] .security-jumps button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 14px;
+  min-height: 42px;
+  font: 500 14px var(--font-sans);
+  color: var(--air-ink);
+  background: var(--dash-tint);
+  cursor: pointer;
+}
+.shell[data-air-dashboard="air"] .security-jumps button:hover { background: var(--dash-hover); }
+.shell[data-air-dashboard="air"] .security-jumps svg { color: var(--air-blue); }
+.shell[data-air-dashboard="air"] .security-jumps :focus-visible { outline-offset: -2px; }
+.shell[data-air-dashboard="air"] .air-security:not(:has(#security-sso .card)) :is(#security-sso, [aria-controls="security-sso"]) {
+  display: none;
+}
+.shell[data-air-dashboard="air"] .air-security :is(.card-h, .card-h > div, #security-calls > div:last-child) {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.shell[data-air-dashboard="air"] .air-security .card-h > div:first-child { flex: 1 1 16rem; }
+.shell[data-air-dashboard="air"] .air-security .card-h .sub { margin-top: 4px; line-height: 1.5; }
+.shell[data-air-dashboard="air"] .session-list tr[data-current] td { background: var(--dash-tint); }
+.shell[data-air-dashboard="air"] .session-list tr[data-current] td:first-child { box-shadow: inset 3px 0 var(--air-blue); }
+.shell[data-air-dashboard="air"] #security-calls form { background: var(--dash-tint); flex-wrap: wrap; }
+.shell[data-air-dashboard="air"] #security-calls form input { flex-basis: 15rem !important; }
+.shell[data-air-dashboard="air"] #security-calls .audit-prev svg { transform: rotate(180deg); }
+
+@media (max-width: 1000px) {
+  .shell[data-air-dashboard="air"] .air-security .btn { min-height: 40px; white-space: normal; }
+}
+
+/* Keep device metadata and the revoke action together at narrow widths. */
+.shell[data-air-dashboard="air"] .session-list { container-type: inline-size; }
+@container (max-width: 760px) {
+  .shell[data-air-dashboard="air"] .session-list .tbl { display: block; min-width: 0; }
+  .shell[data-air-dashboard="air"] .session-list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .shell[data-air-dashboard="air"] .session-list tbody { display: block; }
+  .shell[data-air-dashboard="air"] .session-list tr { display: grid; padding: 12px 0; border-bottom: 1px solid var(--air-line); }
+  .shell[data-air-dashboard="air"] .session-list tr[data-current] { background: var(--dash-tint); }
+  .shell[data-air-dashboard="air"] .session-list .tbl td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 16px;
+    border: none;
+    overflow-wrap: anywhere;
+  }
+  .shell[data-air-dashboard="air"] .session-list td[data-label]::before {
+    content: attr(data-label);
+    color: var(--air-body);
+    white-space: normal;
+  }
+  .shell[data-air-dashboard="air"] .session-list td:last-child > div {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    width: 100%;
+  }
+}

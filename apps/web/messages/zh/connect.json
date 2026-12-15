@@ -85,6 +85,7 @@
       "description": "查看适用于 Claude、Cursor 和 ChatGPT 的 {count} 篇邮箱设置指南，了解已验证的 IMAP 和 SMTP 设置、登录方法以及无法直连时的替代方案。"
     },
     "breadcrumb": "邮箱服务商",
+    "search": "按服务商或邮件服务器搜索",
     "eyebrow": "全部服务商",
     "title": "将邮箱连接到 AI 助手",
     "lead": "选择邮件服务商，查看登录方法、服务器设置和常见连接问题的解决办法。",

@@ -1,0 +1,66 @@
+.strip {
+  background: var(--bg-page);
+  color: var(--fg-2);
+  border-bottom: 1px solid var(--border-1);
+  font: 400 14px/1.45 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.row {
+  max-width: 1200px;
+  padding: 12px clamp(16px, 4vw, 32px);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.strip a {
+  color: var(--fg-1);
+  text-decoration: underline;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: none;
+}
+
+.actions button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--fg-1);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.actions button:disabled {
+  cursor: default;
+}
+
+.actions button[aria-pressed='true'],
+.actions button:enabled:hover {
+  background: var(--bg-sunken);
+  border-color: currentColor;
+}
+
+.strip :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.actions button[aria-pressed='true']::before {
+  content: '✓ ';
+}
