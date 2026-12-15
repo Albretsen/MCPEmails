@@ -1,0 +1,28 @@
+[Unit]
+Description=German staging synthetic IMAP and SMTP authentication (%i)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+AssertPathIsMountPoint=/srv/eu
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+SupplementaryGroups=docker
+WorkingDirectory=/srv/eu/mail-health/%i
+LoadCredentialEncrypted=staging-b:/srv/eu/mail-health/staging-b.cred
+ExecStart=/usr/bin/bash /srv/eu/mail-health/%i/self-host/eu-stack/health/run.sh %i
+TimeoutStartSec=280
+TimeoutStopSec=20
+Restart=no
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes

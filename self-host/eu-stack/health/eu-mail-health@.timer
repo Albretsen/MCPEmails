@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly German synthetic mailbox health (%i)
+
+[Timer]
+OnCalendar=*-*-* *:23:00 UTC
+AccuracySec=1min
+RandomizedDelaySec=120
+Persistent=false
+
+[Install]
+WantedBy=timers.target
