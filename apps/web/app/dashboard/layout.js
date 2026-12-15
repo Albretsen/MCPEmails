@@ -1,3 +1,4 @@
+import './calendars/management.css';
 import '../../styles/air/onboarding.css';
 import '../../styles/air/dashboard.css';
 import '../../components/dashboard/inbox-memory.css';

@@ -38,6 +38,10 @@ function prepareInvoices() {
   void import('./InvoicesPanel').catch(() => {});
 }
 
+function prepareCalendars() {
+  void import('../../app/dashboard/calendars/Workspace').catch(() => {});
+}
+
 function NavIcon({ id, fallback }) {
   const air = useAirDashboard();
   if (!air && !["contacts", "calendars"].includes(id)) return <Icon name={fallback} size={16} />;
@@ -166,8 +170,8 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
          href={sectionToPath(it.id)}
          className={"nav-item" + (route === it.id ? " active" : "")}
          aria-current={route === it.id ? "page" : undefined}
-         onFocus={air && it.id === 'invoices' ? prepareInvoices : undefined}
-         onPointerEnter={air && it.id === 'invoices' ? prepareInvoices : undefined}
+         onFocus={it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
+         onPointerEnter={it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
          onClick={it.external ? undefined : e => handleNavClick(e, it.id)}>
         <NavIcon id={it.id} fallback={it.icon} />
         <span>{it.label}</span>

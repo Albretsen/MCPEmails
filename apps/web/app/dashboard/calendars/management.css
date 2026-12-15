@@ -11,14 +11,14 @@
 .calendar-manager :is(p,small,dt,time) {color:var(--fg-3);font-size:13px}
 .calendar-manager :is(small,.calendar-owner) {display:block}
 .calendar-manager .calendar-heading {justify-content:space-between;margin:22px 0 12px}
-.calendar-manager :is(article,section,.calendar-help,.calendar-main > form,.calendar-setup) {
+.calendar-manager :is(article,section,.calendar-main > form,.calendar-setup) {
   border:1px solid var(--border-1);border-radius:var(--dash-radius,12px);background:var(--bg-surface);
   box-shadow:var(--dash-shadow,none);margin-bottom:14px;
 }
 .calendar-manager :is(form,section,fieldset) {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;padding:20px}
 .calendar-manager fieldset,.calendar-manager .calendar-repair form {border:0;padding:0}
 .calendar-manager .calendar-repair form {margin-top:12px}
-.calendar-manager :is(.calendar-repair,.calendar-help) {padding:13px 20px}
+.calendar-manager .calendar-repair {padding:13px 20px}
 .calendar-manager :is(.calendar-repair,.calendar-grant,.calendar-credentials,dl div,article > form + form,.calendar-pending a) {
   border-top:1px solid var(--border-1);
 }
@@ -50,7 +50,7 @@
 .calendar-manager dd {white-space:pre-wrap}
 .calendar-manager #accounts {scroll-margin-top:16px}
 @container (max-width:599px) {
-  .calendar-manager :is(form,section,.calendar-help,.calendar-repair) {padding:14px}
+  .calendar-manager :is(form,section,.calendar-repair) {padding:14px}
   .calendar-manager :is(input:not([type=checkbox]),select) {font-size:16px;width:100%}
   .calendar-manager button {min-height:42px}
 }
@@ -71,9 +71,7 @@
 .calendar-manager .calendar-save p {margin-bottom:10px}
 .calendar-manager .calendar-notice {padding:15px 20px}
 .calendar-manager .calendar-repair {padding:10px 20px}
-.calendar-manager .calendar-repair summary,.calendar-manager .calendar-explanation summary {font-size:13px;font-weight:500;color:var(--fg-2)}
-.calendar-manager .calendar-explanation {margin:0 0 14px}
-.calendar-manager .calendar-explanation p {max-width:75ch}
+.calendar-manager .calendar-repair summary {font-size:13px;font-weight:500;color:var(--fg-2)}
 .calendar-manager .calendar-grant select {cursor:pointer;text-overflow:ellipsis;width:100%}
 @container (min-width:600px) {
   .calendar-manager .calendar-grant {grid-template-columns:minmax(0,1fr) minmax(265px,35%);align-items:center}
@@ -85,3 +83,40 @@
 
 .calendar-manager form.calendar-sign-in {padding:0;margin-inline-start:auto}
 .calendar-manager .calendar-notice [role=alert] {flex:1 1 250px}
+
+/* Reserve the logo, account name, row labels and access fields during discovery. */
+.calendar-manager .calendar-placeholder-id {display:grid;gap:8px;width:min(70%,320px)}
+.calendar-manager .calendar-placeholder .calendar-grant {display:grid;gap:6px}
+.calendar-manager .calendar-placeholder .calendar-name {min-height:21px}
+.calendar-manager .calendar-placeholder .sk,.calendar-manager .calendar-actions .sk {max-width:100%}
+.calendar-manager article[aria-hidden] .calendar-repair {padding-block:13px}
+.calendar-manager[aria-busy] .calendar-heading {min-height:38px}
+@container (max-width:599px) {
+  .calendar-manager .calendar-placeholder .calendar-grant > .sk {min-height:42px}
+  .calendar-manager[aria-busy] .calendar-actions .sk {min-height:42px}
+}
+
+/* Help stays outside the account list and scrolls independently. */
+#calendar-help {
+  margin:auto;padding:0;width:min(560px,calc(100vw - 32px));max-height:85dvh;
+  border:1px solid var(--border-1);border-radius:var(--dash-radius,14px);
+  background:var(--bg-surface);color:var(--fg-1);box-shadow:0 18px 70px #101d3733;
+  text-align:start;overscroll-behavior:contain;
+}
+#calendar-help::backdrop {background:rgb(12 23 42 / 42%)}
+#calendar-help header,#calendar-help footer {display:flex;align-items:center;padding:14px 22px;background:var(--bg-surface)}
+#calendar-help header {justify-content:space-between;position:sticky;top:0;border-bottom:1px solid var(--border-1);z-index:1}
+#calendar-help header button {padding:8px}
+#calendar-help footer {gap:20px;background:var(--bg-sunken);font-size:13px}
+#calendar-help .calendar-topics {padding:0 22px}
+#calendar-help details + details {border-top:1px solid var(--border-1)}
+#calendar-help summary {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;font-weight:500;color:var(--fg-1);list-style:none}
+#calendar-help summary::-webkit-details-marker {display:none}
+#calendar-help summary::after {content:"";width:7px;height:7px;border:solid var(--fg-3);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-inline-end:6px}
+#calendar-help details[open] summary::after {transform:rotate(225deg)}
+#calendar-help details[open] {padding-bottom:18px}
+#calendar-help details[open] > summary + * {margin-top:0}
+#calendar-help :is(p,li) {font-size:14px;line-height:1.6;color:var(--fg-2)}
+#calendar-help ul {padding-inline-start:18px;margin-bottom:0}
+#calendar-help li + li {margin-top:8px}
+#calendar-help blockquote {border-left:3px solid var(--air-blue,var(--brand));border-radius:0 8px 8px 0}

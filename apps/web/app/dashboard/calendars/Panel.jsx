@@ -12,8 +12,8 @@ import { connectionMessage, healthCopy } from './health-copy.mjs';
 import { manage, loadCalendarLists, saveSelection, reconnectDav } from './actions';
 import { useRouter } from 'next/navigation';
 import Setup from './Setup';
-import ChatPrompt from './ChatPrompt';
-import AccessGuide from './AccessGuide';
+import CalendarHelp from './CalendarHelp';
+import { CalendarRows } from './CalendarSkeleton';
 import { connectionCopy } from './connection-copy.mjs';
 import Review from './Review';
 import DavAccess from './DavAccess';
@@ -137,6 +137,7 @@ export default function Panel({refresh, pending = [], keys, connections, review,
         <div className="page-sub">{t.intro}</div>
       </div>
       <div className="calendar-actions">
+        <CalendarHelp locale={locale} t={t} providers={providers} writes={writes} ready={ready && !review && !selection}/>
         {!!connections.length && <button className="btn btn-secondary" type="button" disabled={refreshing}
           onClick={refreshAll}>{refreshing ? '…' : t.reload}</button>}
         {!!connections.length && setup && <button type="button" className="btn btn-primary"
@@ -170,20 +171,8 @@ export default function Panel({refresh, pending = [], keys, connections, review,
       <h2 id="accounts">{t.accounts} ({connections.length})</h2>
       {connections.length >= 4 && <Search label={t.findAccount} query={query} setQuery={setQuery} empty={!connections.some(visible)} t={t}/>}
     </div>}
-    {!!connections.length && !review && <details className="calendar-explanation"><summary>{t.explanation}</summary><p>{t.guidance} {t.providerLimit}</p></details>}
     {[...connections].sort((a,b) => Number(b.id === configure) - Number(a.id === configure)).map(c => <Account loadLists={loadLists} key={c.id} hidden={!visible(c)} c={c} label={label(c)} t={t}
       editable={operator && !!label(c)} writes={writes} initial={selection && current.id === c.id ? calendars : undefined} refresh={reload} review={review}/>)}
-    {ready && !review && !selection && <ChatPrompt copy={copy} prompt={copy.prompt}/>}
-    <AccessGuide providers={providers} locale={locale} writes={writes}>
-      <p>{t.flow}</p>
-      <ul>
-        {providers.includes('graph') && <li>{t.graphHelp}</li>}
-        {providers.includes('google') && <li>{t.googleHelp}</li>}
-        {providers.includes('custom') && <li>{t.nextHelp}</li>}
-        {providers.some(id => id !== 'graph' && id !== 'google') && <li>{t.davHelp}</li>}
-      </ul>
-    </AccessGuide>
-
   </div></main>;
 }
 
@@ -224,7 +213,7 @@ function Account({loadLists, hidden, c, label, t, editable, initial, writes, ref
             <Submit action="reconnect">{t.reauthorize}</Submit>
           </form> : <button type="button" disabled={isValidating} onClick={() => mutate()}>{isValidating ? t.loading : t.retry}</button>}
         </div>
-        : <p role="status" className="calendar-notice">{t.loading}</p>)}
+        : <CalendarRows count={Object.keys(c.calendar_grants).length} label={t.loading}/>)}
     <Recovery key={c.grant_revision} c={c} keyLabel={label} editable={editable} writes={writes} t={t}/>
   </article>;
 }

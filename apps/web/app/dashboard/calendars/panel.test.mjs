@@ -91,7 +91,7 @@ test('privacy guide follows available providers, workspace write status and the 
   const view = await mount(h(Calendars,props));
   t.after(view.unmount);
   const root = view.container;
-  const guide = () => root.querySelector('a[href="/dashboard/security"]').closest('details');
+  const guide = () => root.querySelector('#calendar-help') ?? root.querySelector('a[href="/dashboard/security"]').closest('details');
   assert.match(guide().textContent,/provider the requested date range/);
   assert.match(guide().textContent,/account, calendar name and free or busy times/);
   assert.match(guide().textContent,/encrypts each proposal/);
@@ -283,4 +283,34 @@ test('failed Google sign-in has an account-specific recovery action next to the 
   assert.equal(form.querySelector('[name=id]').value,'expired');
   assert.equal(form.querySelector('[name=revision]').value,'v1');
   assert.equal(form.querySelector('button').value,'reconnect');
+});
+
+test('calendar loading reserves account and access rows without exposing inactive controls', async t => {
+  const {default: CalendarSkeleton, CalendarRows} = await import('./CalendarSkeleton.jsx');
+  const view = await mount(h(CalendarSkeleton));
+  t.after(view.unmount);
+  const root = view.container;
+  assert.equal(root.querySelector('main').getAttribute('aria-busy'),'true');
+  assert.equal(root.querySelector('h1').textContent,'Calendars');
+  assert.ok(root.querySelectorAll('article .calendar-identity .sk').length > 0);
+  assert.ok(root.querySelectorAll('.calendar-grant .sk').length > 0);
+  assert.equal(root.querySelectorAll('button,select,input').length,0);
+  await view.update(h(CalendarRows,{count:0,label:'Calendars'}));
+  assert.equal(root.querySelectorAll('.calendar-grant').length,1);
+  await view.update(h(CalendarRows,{count:3,label:'Calendars'}));
+  assert.equal(root.querySelectorAll('.calendar-grant').length,3);
+});
+
+test('help and chat are confined to the header dialog, separate from connected accounts', async t => {
+  const view = await mount(h(Calendars,{...props,connections:[{...connection,calendar_grants:{one:'read'}}]}));
+  t.after(view.unmount);
+  const root = view.container;
+  assert.equal(root.querySelector('header button[aria-haspopup=dialog]').getAttribute('aria-controls'),'calendar-help');
+  assert.equal(root.querySelector('dialog').open,false);
+  assert.equal(root.querySelectorAll('.calendar-main > details, article .calendar-help').length,0);
+  assert.equal(root.querySelectorAll('dialog blockquote').length,1);
+  assert.equal(root.querySelectorAll('dialog summary').length,5);
+  assert.equal(root.querySelectorAll('dialog details[open]').length,0);
+  await view.update(h(Calendars,props));
+  assert.equal(root.querySelectorAll('dialog blockquote').length,0);
 });

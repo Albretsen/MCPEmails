@@ -1,7 +1,7 @@
 import { guideCopy } from './access-guide.mjs';
 import { providers as contactNames } from '../contacts/policy.mjs';
 
-const calendarNames = {
+export const calendarNames = {
   graph:'Microsoft Outlook', google:'Google Calendar', icloud:'Apple iCloud',
   fastmail:'Fastmail', migadu:'Migadu', mailbox:'mailbox.org', zoho:'Zoho Calendar',
   custom:'Nextcloud / CalDAV',
