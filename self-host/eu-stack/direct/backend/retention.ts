@@ -11,7 +11,7 @@ async function request(path: string, method = "GET", body?: unknown): Promise<Ro
   const key = Deno.env.get("SERVICE_KEY");
   if (!key) throw new Error("missing key");
   const response = await fetch(base + path, {
-    method, body: body && JSON.stringify(body) || undefined,
+    method, body: body === undefined ? undefined : JSON.stringify(body),
     headers: { apikey: key, authorization: "Bearer " + key, "content-type": "application/json" },
     redirect: "error", signal: AbortSignal.timeout(15000),
   });
