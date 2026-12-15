@@ -14543,7 +14543,8 @@ interface EmailSummary {
   /** First ≤200 characters of the plain-text body, whitespace-normalised. */
   preview: string;
   is_read: boolean;
-  has_attachments: boolean;
+  /** Absent when search could retrieve only the IMAP envelope. */
+  has_attachments?: boolean;
   folder: string;
   thread_id: string;
   /**
@@ -15914,7 +15915,7 @@ async function searchImapMessages(
       date: s.envelope.date,
       preview: tidyPreview(s.preview),
       is_read: s.flags.includes("\\Seen"),
-      has_attachments: s.hasAttachments,
+      ...(scan?.envelopeOnly.has(s.uid) ? {} : { has_attachments: s.hasAttachments }),
       folder,
       thread_id: String(s.uid),
       // The ENVELOPE this FETCH already carries holds the Message-ID: free.
