@@ -64,7 +64,9 @@ export async function generateViewport({
 }: {
   params: Promise<{ locale: string }>;
 }): Promise<Viewport> {
-  const { air } = await homeVariant((await params).locale);
+  const { locale } = await params;
+  requireLocale(locale);
+  const { air } = await homeVariant(locale);
   if (!air) return {};
   return {
     viewportFit: 'cover',
