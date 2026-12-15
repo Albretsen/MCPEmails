@@ -323,7 +323,7 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
   </div>;
 }
 
-export default function InvoicesPanel({ air = false, workspaceId, currentUserId, plan: workspacePlan, userRole, inboxCount, onConnect, dashboardLocale }) {
+export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, currentUserId, plan: workspacePlan, userRole, inboxCount, onConnect, dashboardLocale }) {
   // During catalog loading next-intl can still show the previous language.
   const shownLocale = useLocale();
   const locale = dashboardLocale ?? shownLocale;
@@ -436,14 +436,14 @@ export default function InvoicesPanel({ air = false, workspaceId, currentUserId,
   };
 
   const layoutKey = air && canManage ? invoiceLayoutKey(currentUserId, workspaceId) : null;
-  const setupHint = useInvoiceSetupHint(layoutKey, inboxCount);
+  const setupHint = useInvoiceSetupHint(layoutKey, inboxCount, invoiceSetup);
   const unconfigured = data?.canManage && data.canConfigure !== false && !data.lastScan &&
     !data.items.length && !data.settings.enabled && !data.busy && !data.settings.inboxIds.length;
   useEffect(() => {
     if (!layoutKey || !data?.canManage || hasFilters(active)) return;
     try {
       if (unconfigured) window.sessionStorage.setItem(layoutKey, 'setup');
-      else window.sessionStorage.removeItem(layoutKey);
+      else window.sessionStorage.setItem(layoutKey, 'list');
     } catch { /* Storage can be unavailable in private browsing. */ }
   }, [layoutKey, data, active, unconfigured]);
 

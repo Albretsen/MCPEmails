@@ -162,10 +162,15 @@ test('the Claude setup step offers only the server URL, separate from the API ke
 
 test('Air shows localized compact key details and retains role restrictions', async (t) => {
   const view = await renderKeys(t, {
-    airDashboard: true, userRole: 'member', keys: [apiKey('mine', ME), apiKey('theirs', OTHER)],
+    airDashboard: true, userRole: 'member', keys: [apiKey('mine', ME, ['read:email', 'send:email']), apiKey('theirs', OTHER)],
   });
   const mine = row(view, 'mine');
   assert.ok(mine.closest('.air-keys'));
+  const permissions = mine.querySelector('details');
+  assert.equal(permissions.open, false);
+  permissions.querySelector('summary').click();
+  assert.equal(permissions.open, true);
+  assert.deepEqual([...permissions.querySelectorAll('li')].map(li => li.textContent), ['read:email', 'send:email']);
   assert.equal(mine.querySelector('code').textContent.trim(), 'mcpe_abcd1234••••');
   assert.equal(mine.querySelector('button').getAttribute('aria-label'), en.apiKeys.copyPrefix);
   assert.deepEqual([...mine.querySelectorAll('[data-label]')].map(cell => cell.dataset.label), [

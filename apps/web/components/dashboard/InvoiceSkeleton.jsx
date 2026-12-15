@@ -12,12 +12,15 @@ const staging = process.env.NEXT_PUBLIC_APP_ENV === 'staging';
 export const invoiceLayoutKey = (userId, workspaceId) =>
   userId && workspaceId ? 'invoice-layout:' + userId + ':' + workspaceId : null;
 const subscribe = () => () => {};
-export function useInvoiceSetupHint(key, inboxCount) {
+export function useInvoiceSetupHint(key, inboxCount, invoiceSetup = false) {
   return useSyncExternalStore(subscribe, () => {
     if (!key) return false;
-    try { return inboxCount === 0 || window.sessionStorage.getItem(key) === 'setup'; }
-    catch { return inboxCount === 0; }
-  }, () => !!key && inboxCount === 0);
+    if (inboxCount === 0) return true;
+    try {
+      const layout = window.sessionStorage.getItem(key);
+      return layout === null ? invoiceSetup : layout === 'setup';
+    } catch { return invoiceSetup; }
+  }, () => !!key && (inboxCount === 0 || invoiceSetup));
 }
 
 export const emptyFilters = { q: '', month: '' };
@@ -155,8 +158,14 @@ export function InvoiceSkeleton({ c, setup, inboxCount, air = false, plan }) {
   </div>;
 }
 
-export default function InvoiceLoading({ currentUserId, workspaceId, inboxCount, dashboardLocale, air = true, plan }) {
+export default function InvoiceLoading({ invoiceSetup, currentUserId, workspaceId, inboxCount, dashboardLocale, air = true, plan }) {
   const locale = useLocale();
-  const setup = useInvoiceSetupHint(air && invoiceLayoutKey(currentUserId, workspaceId), inboxCount);
-  return <InvoiceSkeleton c={invoiceCopy(dashboardLocale ?? locale)} {...{ setup, inboxCount, air, plan }} />;
+  const setup = useInvoiceSetupHint(air && invoiceLayoutKey(currentUserId, workspaceId), inboxCount, invoiceSetup);
+  const c = invoiceCopy(dashboardLocale ?? locale);
+  // The route boundary has no workspace yet. Render only the shared heading
+  // until the dashboard can choose the scan form or results layout.
+  if (!workspaceId) return <div className="page invoices" aria-busy="true" aria-label={c.loading}>
+    <div className="inv-main"><InvoiceLoadingHeader c={c} setup /></div>
+  </div>;
+  return <InvoiceSkeleton c={c} {...{ setup, inboxCount, air, plan }} />;
 }

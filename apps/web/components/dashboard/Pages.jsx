@@ -5396,12 +5396,17 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                     </div>
                   </td>
                   <td data-label={t('apiKeys.colScopes')}>
-                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                    {airDashboard && k.scopes.length > 1 ? (
+                      <details className="key-scopes">
+                        <summary>{t('apiKeys.createModal.permissions')} ({k.scopes.length})</summary>
+                        <ul>{k.scopes.map(scope => <li key={scope}><code>{scope}</code></li>)}</ul>
+                      </details>
+                    ) : <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                       {k.scopes.length === 0
                         ? <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg-3)" }}>{t('apiKeys.noScopes')}</span>
                         : k.scopes.map(s => <Badge key={s} tone="neutral">{s}</Badge>)
                       }
-                    </div>
+                    </div>}
                   </td>
                   <td data-label={t('apiKeys.colAccess')}>
                     {k.inboxIds == null
@@ -5476,7 +5481,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
               url: mcpUrl,
               headers: { Authorization: 'Bearer YOUR_API_KEY' },
             }, null, 2)}
-            label={t('apiKeys.mcpServerUrl')}
+            label={airDashboard ? 'JSON' : t('apiKeys.mcpServerUrl')}
             multiline
           />
           <div className="key-warning" style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.6 }}>
@@ -5484,7 +5489,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
           </div>
           <CopyField
             value={`curl -X POST ${mcpUrl} \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`}
-            label={t('apiKeys.authHeaderLabel')}
+            label={airDashboard ? 'cURL' : t('apiKeys.authHeaderLabel')}
             multiline
           />
         </div>

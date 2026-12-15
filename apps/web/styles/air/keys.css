@@ -82,3 +82,18 @@
   .key-list td.right .btn { flex: 1 1 auto; }
   .air-keys .card-body, .air-keys .card-h { padding-inline: 16px; }
 }
+
+.key-list .key-scopes summary {
+  padding-block: 8px;
+  color: var(--air-blue);
+  font: 500 13px/1.45 var(--font-sans);
+  cursor: pointer;
+}
+.key-list .key-scopes ul { list-style: none; padding: 0; margin: 0; }
+.key-list .key-scopes code { font-size: 12px; color: var(--fg-2); }
+html[data-theme="dark"] .key-list .badge.b-live { color: #92eccb; }
+html[data-theme="dark"] .key-list .btn-danger { color: #ffadb6; }
+html[data-theme="dark"] .key-list .btn-danger:enabled:hover { background: #482933; }
+@container keys (max-width: 520px) {
+  .key-list td:has(.key-scopes[open]) { grid-column: 1 / -1; }
+}

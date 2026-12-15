@@ -62,7 +62,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     return Response.json({ ok: true });
   };
   const panel = dashboardLocale => createElement(NextIntlClientProvider, { locale: 'en', timeZone: 'UTC', messages: {} },
-    createElement(InvoicesPanel, { air: delays.air, currentUserId: delays.userId, plan: data.plan, workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
+    createElement(InvoicesPanel, { air: delays.air, invoiceSetup: delays.invoiceSetup, currentUserId: delays.userId, plan: data.plan, workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
       dashboardLocale, onConnect: () => posted.push('connect') }));
   const view = await mount(panel());
   t.after(async () => { await view.unmount(); globalThis.fetch = previous; });
@@ -241,6 +241,15 @@ test('Air opens invoice tools before data and preserves the draft filter and tab
   await waitFor(() => !q('.inv-placeholder'));
   assert.equal(q('input[type=search]').value, 'orders');
   assert.equal(button(c.activity).getAttribute('aria-pressed'), 'true');
+});
+
+test('Air shows the setup form before the first response when no collector exists', async t => {
+  const initial = Promise.withResolvers();
+  const { q } = await render(t, {}, 'owner', { air: true, userId: 'first-visit', invoiceSetup: true, initial: initial.promise });
+  assert.ok(q('.inv-onboard .inv-options'));
+  assert.equal(q('.inv-list'), null);
+  await flush(() => initial.resolve());
+  await waitFor(() => q('.inv-onboard form'));
 });
 
 test('Air remembers only the setup layout for the same user and workspace', async t => {

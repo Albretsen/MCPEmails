@@ -1048,6 +1048,15 @@ export default async function DashboardPage({ params, searchParams }) {
   // than hardcoded here. See src/lib/analytics/retention.ts.
   const historyDays = retentionDays(rawLimits);
 
+  const design = await dashboardDecision(workspace?.id);
+  // Start alongside the existing dashboard reads. Absence of a collector means
+  // first scan. Never wait for this hint or fetch settings or invoice contents.
+  const invoiceHint = design.air && workspace && (userRole === 'owner' || userRole === 'admin')
+    ? createServiceRoleClient().from('invoice_collectors')
+        .select('workspace_id').eq('workspace_id', workspace.id).maybeSingle()
+        .then(({ data, error }) => !error && data === null, () => false)
+    : Promise.resolve(false);
+
   // Fetch all page data in parallel; skip if no workspace row exists yet.
   const [overviewStats, activityFeed, inboxes, apiKeys, usageData, auditLog, members, pendingInvites] = workspace
     ? await Promise.all([
@@ -1354,7 +1363,6 @@ export default async function DashboardPage({ params, searchParams }) {
         subscriptionStatus: ownBilling?.subscription_status ?? null,
       });
 
-  const design = await dashboardDecision(workspace?.id);
   const dashboardSubject = design.measure ? onboardingSubject(workspace?.id) : null;
   if (dashboardSubject) {
     const request = await headers();
@@ -1373,6 +1381,7 @@ export default async function DashboardPage({ params, searchParams }) {
 
   return (
     <DashboardApp
+      invoiceSetup={await Promise.race([invoiceHint, false])}
       airDashboard={design.air}
       initialRoute={initialRoute}
       user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
