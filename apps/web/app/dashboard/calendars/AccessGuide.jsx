@@ -16,6 +16,7 @@ export default function AccessGuide({locale, providers, contacts = false, writes
     <summary>{t.summary}</summary>
     <p>{contacts ? t.contacts : t.calendar}</p>
     <p>{t.storage}</p>
+    {!contacts && writes && <p>{t.retention}</p>}
     {!!available.length && <>
       <strong>{t.providers}</strong>
       <p>{available.join(' · ')}</p>

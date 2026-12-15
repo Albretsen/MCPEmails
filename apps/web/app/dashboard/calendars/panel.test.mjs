@@ -90,6 +90,11 @@ test('privacy guide follows available providers, workspace write status and the 
   t.after(view.unmount);
   const root = view.container;
   const guide = () => root.querySelector('a[href="/dashboard/security"]').closest('details');
+  assert.match(guide().textContent,/provider the requested date range/);
+  assert.match(guide().textContent,/account, calendar name and free or busy times/);
+  assert.match(guide().textContent,/encrypts each proposal/);
+  assert.match(guide().textContent,/10 minutes after creation, even if approved/);
+  assert.match(guide().textContent,/every 5 minutes/);
   assert.match(guide().textContent,/12 calendars and 31 days/);
   assert.match(guide().textContent,/30\/min, 180\/h/);
   assert.match(guide().textContent,/10\/min, 60\/h/);
@@ -97,16 +102,17 @@ test('privacy guide follows available providers, workspace write status and the 
   assert.doesNotMatch(guide().textContent,/Google|iCloud/);
   assert.equal(guide().querySelectorAll('a[href="/dashboard/usage"]').length,1);
   await view.update(h(Calendars,{...props,writes:false}));
-  assert.doesNotMatch(guide().textContent,/Proposals per key/);
+  assert.doesNotMatch(guide().textContent,/Proposals per key|encrypts each proposal/);
   await view.update(h(Contacts,{keys,providers:['carddav'],connections:[]}));
   assert.match(guide().textContent,/6 connections.*50 matches/);
   assert.match(guide().textContent,/CardDAV/);
-  assert.doesNotMatch(guide().textContent,/Google|Outlook|Proposals per key/);
+  assert.doesNotMatch(guide().textContent,/Google|Outlook|Proposals per key|encrypts each proposal|calendar name/);
   for (const locale of ['nb','es','fr','de']) {
     const labels = guideCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(guideCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
-    assert.notEqual(labels.summary,guideCopy('en').summary);
+    for (const key of ['summary','calendar','retention','writes']) assert.notEqual(labels[key],guideCopy('en')[key]);
+    assert.match(labels.retention,/10 .*5/);
   }
 });
 
@@ -140,4 +146,18 @@ test('CalDAV access needs two decisions and cannot be downgraded with a writable
   await open();
   await flush(() => root.querySelector('[value="ask-dav-access"]').click());
   assert.deepEqual(davPreparations.at(-1),['c','v3',false]);
+});
+
+test('calendar privacy and invitation risks are visible at the decision point', async t => {
+  const view = await mount(h(Calendars,{...props,configure:'c',calendars:[{id:'one',name:'Home'}]}));
+  t.after(view.unmount);
+  const selection = view.container.querySelector('[name="grant"]').closest('form');
+  assert.match(selection.textContent,/account, calendar name and free or busy times/);
+  assert.match(selection.textContent,/Event titles and attendees stay hidden/);
+  const review = {connection:'c',id:'r',plan:{action:'update',calendar:'Home',args:{title:'Test'}}};
+  await view.update(h(Calendars,{...props,review}));
+  const form = view.container.querySelector('[value="approve"]').closest('form');
+  assert.match(form.textContent,/this key can use your approval once for the change shown/i);
+  assert.match(form.textContent,/provider receives the meeting details/);
+  assert.match(form.textContent,/Removed guests may receive cancellations/);
 });

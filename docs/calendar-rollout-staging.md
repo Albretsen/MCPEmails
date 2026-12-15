@@ -61,3 +61,15 @@ For a single read-only check, run `node scripts/check-calendar-staging.mjs` from
 Keep the staging allowlist for invitations. The request limits are independent of the mail send scope and billing. Keep the current plan behavior until pricing is decided. Review releases as an isolated calendar and contact change set against current main. Exclude unrelated staging experiments, infrastructure and Gmail changes. Before any future production approval, require a production-specific recipient policy, registered callbacks, privacy review and a compatible rollback build. Default unverified providers to disabled for any future beta. No production switch is enabled by this migration.
 
 A deployment introducing review ID binding requires a new proposal for outstanding reviews issued by the previous edge function. Wait for the new edge deployment before testing approvals on the new dashboard.
+
+## Validate rollback before a release
+
+Run `supabase test db supabase/tests/calendar_rollback.sql` on a disposable local stack after migrations. The test temporarily changes the global rollout row inside a transaction. Never run this drill against a shared database. It checks approved and pending reviews, in-flight grant revisions, write pause and resume, provider removal, workspace restrictions, the global stop, and preservation of encrypted credentials and calendar selections.
+
+If an application rollback is necessary, pause writes first. Keep the schema and the current policy row. Use a build that enforces the same rollout checks and review binding. A build that predates those controls can ignore the pause. Check the deployed dashboard and MCP server separately, then verify that a previously approved request cannot be confirmed. Restore the recorded policy only after that check succeeds. Use a fresh proposal to verify recovery.
+
+## Invitation verification
+
+The review must identify everyone the provider might notify. Reject incomplete guest lists and hidden forwarding or delegation fields. CalDAV updates rewrite the resource, so also check overrides and alarms. A reminder directed only to the connected account can remain. External forwarding rules and distribution list expansion are outside the provider event response.
+
+Before enabling invitations outside the controlled pair, test a recurring series with a different guest on a single occurrence in each provider. Confirm that series edits and cancellations include that guest in the review or are blocked. A series master alone may omit exception guests. Keep this case out of a broader rollout until verified.

@@ -290,3 +290,30 @@ Deno.test("Google calendar: fail closed for stale versions, hidden guests, id tr
     assertEquals(requests.length, 13);
   });
 });
+
+Deno.test("Google rejects invitations with hidden guests and ambiguous self identities", async () => {
+  const responses = [
+    {
+      ...instance,
+      organizer: { email: guest },
+      guestsCanSeeOtherGuests: false,
+    },
+    {
+      ...instance,
+      attendees: [{ email: self, self: true }, { email: guest, self: true }],
+    },
+    { ...instance, attendees: [{ email: guest, self: "false" }] },
+    { ...instance, organizer: { email: guest, self: "false" } },
+  ];
+  await fixture([...responses], async (requests) => {
+    const p = google("test", true);
+    for (const _response of responses) {
+      await assertRejects(
+        () => p.get(id, instance.id),
+        Error,
+        "complete guest list",
+      );
+    }
+    assert(requests.every((r) => r.method === "GET"));
+  });
+});

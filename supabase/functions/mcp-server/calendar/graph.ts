@@ -47,6 +47,9 @@ type GraphEvent = {
   isCancelled: boolean;
   showAs: string;
   isOrganizer: boolean;
+  hideAttendees?: boolean;
+  "attendees@odata.nextLink"?: string;
+  "attendees@odata.count"?: number;
   isAllDay: boolean;
   attendees: { emailAddress: { address: string } }[];
   organizer?: { emailAddress: { address: string } };
@@ -288,7 +291,21 @@ export function graph(token: string, delegate?: string): Provider {
         !occurrence,
         "Use the Microsoft occurrence event_id from calendar_events.",
       );
-      return entry(await call(item(id, event)));
+      const current: GraphEvent = await call(item(id, event));
+      requireValid(
+        current.id === event && typeof current.isOrganizer === "boolean" &&
+          (current.isOrganizer || !current.hideAttendees) &&
+          !current["attendees@odata.nextLink"] &&
+          Array.isArray(current.attendees) &&
+          (current["attendees@odata.count"] === undefined ||
+            current["attendees@odata.count"] === current.attendees.length) &&
+          current.attendees.every((a) =>
+            typeof a?.emailAddress?.address === "string" &&
+            a.emailAddress.address.trim()
+          ),
+        "Microsoft did not return an unambiguous guest list.",
+      );
+      return entry(current);
     },
     async write(id, action, a, prior) {
       checkProviderEvent("graph", action, a, prior);

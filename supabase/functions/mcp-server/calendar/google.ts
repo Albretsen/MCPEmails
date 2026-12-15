@@ -76,6 +76,7 @@ type Event = {
   description?: string;
   attendees?: Guest[];
   attendeesOmitted?: boolean;
+  guestsCanSeeOtherGuests?: boolean;
   recurringEventId?: string;
   recurrence?: string[];
   originalStartTime?: When;
@@ -272,7 +273,16 @@ export function google(token: string, write: boolean): Provider {
         "Google event is no longer available.",
       );
       requireValid(
-        !event.attendeesOmitted && !event.attendees?.some((a) => !a.email),
+        !event.attendeesOmitted &&
+          (event.organizer?.self === true ||
+            event.guestsCanSeeOtherGuests !== false) &&
+          (event.organizer?.self === undefined ||
+            typeof event.organizer.self === "boolean") &&
+          (event.attendees ?? []).every((a) =>
+            typeof a?.email === "string" && a.email.trim() &&
+            (a.self === undefined || typeof a.self === "boolean")
+          ) &&
+          (event.attendees ?? []).filter((a) => a.self).length <= 1,
         "Google did not return the complete guest list.",
       );
       current = { calendar, event };

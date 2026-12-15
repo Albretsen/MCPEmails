@@ -270,3 +270,108 @@ Deno.test("Graph keeps occurrence ids distinct from the series and preserves onl
     globalThis.fetch = original;
   }
 });
+
+Deno.test("CalDAV rejects unreviewed recipient routes and new guests even when a server reuses an ETag", async () => {
+  const original = globalThis.fetch;
+  const provider = dav("cdav.migadu.com", user, "test");
+  const alarm = (address: string) =>
+    [
+      "BEGIN:VALARM",
+      "ACTION:EMAIL",
+      "TRIGGER:-PT15M",
+      "ATTENDEE:mailto:" + address,
+      "END:VALARM",
+    ].join("\r\n");
+  const source = davBody(user, "create", series);
+  const resource = (extra: string) =>
+    source.replace("END:VEVENT", extra + "\r\nEND:VEVENT");
+  let current = resource(alarm(user));
+  const writes: string[] = [];
+  try {
+    globalThis.fetch = (_url, init) => {
+      if (init?.method !== "GET") writes.push(init!.method!);
+      return Promise.resolve(
+        new Response(current, { headers: { etag: '"same"' } }),
+      );
+    };
+    const prior = await provider.get(calendar_id, event_id);
+    assertEquals(prior.attendees, []);
+    for (
+      const extra of [
+        "ATTENDEE;EMAIL=unseen@example.org:mailto:staging-a@mcpemails.com",
+        alarm("unseen@example.org"),
+        "ORGANIZER:mailto:" + user + "\r\nORGANIZER:mailto:unseen@example.org",
+        'ORGANIZER;SENT-BY="mailto:unseen@example.org":mailto:' + user,
+        'ATTENDEE;DELEGATED-TO="mailto:unseen@example.org":mailto:staging-a@mcpemails.com',
+        'ATTENDEE;MEMBER="mailto:unseen@example.org":mailto:staging-a@mcpemails.com',
+      ]
+    ) {
+      current = resource(extra);
+      await assertRejects(
+        () => provider.get(calendar_id, event_id),
+        CalendarError,
+        "Hidden calendar recipients",
+      );
+      await assertRejects(
+        () =>
+          provider.write(
+            calendar_id,
+            "cancel",
+            { calendar_id, event_id },
+            prior,
+          ),
+        CalendarError,
+        "Hidden calendar recipients",
+      );
+    }
+    current = resource("ATTENDEE:mailto:unseen@example.org");
+    await assertRejects(
+      () =>
+        provider.write(calendar_id, "update", {
+          calendar_id,
+          event_id,
+          title: "Edited",
+        }, prior),
+      CalendarError,
+      "changed",
+    );
+    assertEquals(writes, []);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+Deno.test("Graph rejects hidden, paged, malformed or mismatched recipient data before editing", async () => {
+  const original = globalThis.fetch;
+  const provider = graph("fixture");
+  try {
+    for (
+      const invalid of [
+        { "attendees@odata.count": 2 },
+        { hideAttendees: true, isOrganizer: false },
+        { "attendees@odata.nextLink": "https://example.org/next" },
+        { attendees: [{ emailAddress: {} }] },
+        { attendees: null },
+        { id: "wrong" },
+        { isOrganizer: "false" },
+      ]
+    ) {
+      globalThis.fetch = () =>
+        Promise.resolve(
+          Response.json({
+            id: "item",
+            isOrganizer: true,
+            attendees: [],
+            ...invalid,
+          }),
+        );
+      await assertRejects(
+        () => provider.get("work", "item"),
+        CalendarError,
+        "guest list",
+      );
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});

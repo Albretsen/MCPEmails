@@ -153,6 +153,45 @@ export function parseDav(
   });
   return { doc, entries };
 }
+// A PUT replays the entire calendar object, including components outside
+// the reviewed guest list. Never silently preserve other notification routes.
+// Some servers add a reminder addressed only to the authenticated owner.
+function verifyDavRecipients(doc: ICAL.Component, login: string) {
+  const reason = "Hidden calendar recipients. Edit in your calendar app.";
+  function check(component: ICAL.Component, parent?: ICAL.Component) {
+    const event = parent === doc && component.name === "vevent";
+    const alarm = parent?.name === "vevent" && component.name === "valarm";
+    const organizers = component.getAllProperties("organizer");
+    requireValid(organizers.length <= (event ? 1 : 0), reason);
+    for (
+      const property of [
+        ...organizers,
+        ...component.getAllProperties("attendee"),
+      ]
+    ) {
+      const value = property.getFirstValue();
+      const alternate = property.getParameter("email");
+      requireValid(
+        typeof value === "string" && value.length &&
+          (event ||
+            (alarm && /^mailto:/i.test(value) &&
+              mail(value) === login.toLowerCase())) &&
+          (alternate === undefined ||
+            (typeof alternate === "string" &&
+              mail(alternate) === mail(value))) &&
+          ["sent-by", "delegated-to", "delegated-from", "member"].every(
+            (name) => property.getParameter(name) === undefined,
+          ),
+        reason,
+      );
+    }
+    for (const child of component.getAllSubcomponents()) {
+      check(child, component);
+    }
+  }
+  check(doc);
+}
+
 function calendarTime(
   event: ICAL.Component,
   key: string,
@@ -580,6 +619,7 @@ export function dav(
       "UTC",
       headers.get("etag") ?? undefined,
     );
+    verifyDavRecipients(resource.doc, user);
     const master = masterEvent(resource.doc);
     const base = resource.entries.find((e) => !e.occurrence_id)!;
     requireValid(
@@ -761,7 +801,12 @@ export function dav(
       const current = prior ? await load(cal, id) : undefined;
       const resource = davUrl(id, root, resolve(cal));
       requireValid(
-        !prior || current?.base.version === prior.version,
+        !prior || (current && current.base.version === prior.version &&
+          current.base.uid === prior.uid &&
+          current.base.organizer === prior.organizer &&
+          current.entries.every((e) =>
+            e.attendees.every((address) => prior.attendees.includes(address))
+          )),
         "Event changed. Read again and request fresh approval.",
       );
       const condition: Record<string, string> = prior
