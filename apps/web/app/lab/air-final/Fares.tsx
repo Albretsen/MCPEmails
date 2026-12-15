@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useDisplayCurrency } from '../../../components/marketing/useDisplayCurrency';
 import { pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
 import { formatMoneyCents } from '@/lib/stripe/eur-prices';
@@ -8,7 +9,7 @@ import s from './journey.module.css';
 
 export type Fare = { usd: number; eur: number; minimum?: number };
 
-export default function Fares({ prices, eurEnabled, sandboxSeats }: { prices: Fare[]; eurEnabled: boolean; sandboxSeats: boolean }) {
+export default function Fares({ prices, eurEnabled, sandboxSeats, children }: { children: ReactNode; prices: Fare[]; eurEnabled: boolean; sandboxSeats: boolean }) {
   const currency = useDisplayCurrency(eurEnabled) === 'eur' ? 'eur' : 'usd';
   return <section id="pricing" className={s.fares}>
     <h2>One inbox is <em>free.</em></h2>
@@ -34,7 +35,7 @@ export default function Fares({ prices, eurEnabled, sandboxSeats }: { prices: Fa
     <p className={s.terms}>Paid plans charge today. Cancel anytime. <a href="mailto:support@mcpemails.com">Email us within 14 days</a> for a full refund of your first charge.</p>
     {sandboxSeats && <small className={s.sandbox}>Staging only · Sandbox checkout tests per-person pricing for Business.</small>}
     {currency === 'eur' && <p>Prices include VAT.</p>}
-    <p>Managing several company addresses? <a href="/for/business">See how to handle business email with AI</a>.</p>
+    <p>{children}</p>
     <a href="/pricing">Compare all plans and billing options →</a>
   </section>;
 }

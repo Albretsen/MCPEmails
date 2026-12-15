@@ -16,21 +16,21 @@
   },
   "meta": {
     "title": "Connecter toute boîte IMAP à Claude, Cursor et MCP",
-    "description": "Connectez toute boîte IMAP d'entreprise à Claude, Cursor et tout client MCP. Serveur et mot de passe suffisent : IMAP 993 ou 143, SMTP 465 ou 587."
+    "description": "Connectez vos e-mails pro à Claude et ChatGPT via un serveur MCP pour IMAP. Consultez plusieurs boîtes et vérifiez vos réponses avant envoi. Une boîte gratuite."
   },
   "hero": {
     "eyebrow": "IMAP + IA",
     "titleLine1": "Le serveur MCP IMAP pour toute boîte mail,",
     "titleLine2": "dans Claude, Cursor, ChatGPT et tout client MCP",
-    "lead": "Connectez toutes les boîtes de votre entreprise, quel que soit leur hébergeur : info@, sales@, invoices@ et la vôtre. Votre agent IA lit, recherche, envoie, répond, planifie et organise ce courrier en IMAP et SMTP standard, et les mêmes boîtes fonctionnent dans tous les clients MCP, pas un seul.",
+    "lead": "Connectez vos boîtes IMAP même si ventes@ et support@ ont des hébergeurs différents. Demandez à votre agent IA dans Claude, ChatGPT ou Cursor quels clients attendent une réponse, puis rédigez depuis la bonne boîte.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Tout serveur IMAP, sans configuration OAuth",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Claude n'a pas de client IMAP à lui. MCPEmails est un serveur MCP IMAP hébergé qui se connecte à votre serveur mail en IMAP et SMTP avec l'adresse, le serveur et le mot de passe que votre fournisseur vous a déjà donnés, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Tout serveur qui parle IMAP fonctionne, les adresses génériques d'une entreprise se connectent de la même façon qu'une adresse personnelle, et une boîte est gratuite."
+    "answer": "MCPEmails utilise IMAP pour lire et classer les e-mails et SMTP pour les envoyer. Saisissez l'adresse complète et le mot de passe de la boîte ou de l'application. Si plusieurs adresses sont des alias, connectez la boîte une seule fois et vérifiez les autres adresses dans Envoyer en tant que."
   },
   "persona": {
     "intro": "Vous gérez plusieurs boîtes d'entreprise ?",
-    "label": "Découvrez comment une seule personne gère toutes les adresses de l'entreprise avec un seul agent",
+    "label": "Gérez vos e-mails professionnels en solo ou en équipe",
     "href": "/for/business"
   },
   "method": {

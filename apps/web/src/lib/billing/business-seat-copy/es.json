@@ -41,10 +41,10 @@
   },
   "forBusiness": {
     "hero": {
-      "eyebrow": "Para una pequeña empresa y quienes llevan su correo",
-      "titleLine1": "Tu buzón sigue siendo privado,",
-      "titleLine2": "las direcciones de la empresa son compartidas",
-      "lead": "Cada persona conecta su propio buzón, y sigue siendo privado para ella. info@, ventas@ y soporte@ se conectan una vez y se comparten con toda la empresa. La IA que usa cada persona solo ve lo que esa persona puede ver, y los administradores fijan las reglas de lo que sale. Una persona que lleva todas las direcciones sola también está cubierta."
+      "eyebrow": "Asistente de correo con IA para pequeñas empresas",
+      "titleLine1": "Gestiona el correo de tu empresa",
+      "titleLine2": "con ChatGPT y Claude",
+      "lead": "Gestiona tus buzones de trabajo o comparte ventas@ y soporte@ con tu equipo. La IA de cada persona solo accede a los buzones autorizados. Los buzones personales siguen siendo privados y los administradores pueden revisar los envíos."
     },
     "team": {
       "eyebrow": "Para un equipo",

@@ -1,42 +1,42 @@
 {
   "meta": {
-    "title": "E-mail IA en entreprise : toutes les boîtes sur un agent",
-    "description": "Une personne, toutes les boîtes de l'entreprise. Connectez info@, ventes@ et factures@ en IMAP, Gmail ou Microsoft 365, et gérez-les depuis Claude."
+    "title": "Assistant IA pour la messagerie des petites entreprises",
+    "description": "Utilisez ChatGPT ou Claude pour gérer plusieurs boîtes pro, rédiger vos réponses depuis la bonne adresse et les relire avant envoi. Une boîte gratuite."
   },
   "hero": {
-    "eyebrow": "Pour la personne qui gère les e-mails de l'entreprise",
-    "titleLine1": "Toutes les boîtes de l'entreprise,",
-    "titleLine2": "une personne, un agent",
-    "lead": "info@, ventes@, factures@, support@ et votre propre adresse finissent en général chez la même personne. MCPEmails les connecte toutes à Claude, Cursor, ChatGPT ou tout client MCP, pour lire, répondre, transférer et classer sur chaque adresse depuis une seule conversation. Cela fonctionne quel que soit l'hébergeur de votre messagerie, et vous pouvez retenir chaque message sortant jusqu'à votre approbation.",
+    "eyebrow": "Assistant IA pour les petites entreprises",
+    "titleLine1": "Gérez vos e-mails professionnels",
+    "titleLine2": "avec ChatGPT et Claude",
+    "lead": "Demandez quels clients attendent une réponse dans ventes@, support@ et votre propre boîte. Rédigez depuis la bonne adresse, relisez avant envoi et donnez un accès individuel à vos collègues si nécessaire.",
     "ctaPrimary": "Connectez votre première boîte gratuitement",
     "ctaSecondary": "Voir ce qu'il fait"
   },
   "pains": {
-    "eyebrow": "Le travail",
-    "title": "Cinq adresses, une seule personne pour y répondre",
-    "sub": "Une petite entreprise a plus de boîtes que de personnes. Chacune est une connexion de plus, un onglet de plus, et un endroit de plus où un client peut rester sans réponse.",
+    "eyebrow": "Votre organisation",
+    "title": "Qui répond aux e-mails de votre entreprise ?",
+    "sub": "Commencez par une boîte. Ajoutez des adresses ou des collègues selon vos besoins.",
     "items": {
       "coverage": {
-        "tag": "Couverture",
-        "h": "Une seule demande, toutes les adresses vérifiées",
-        "p": "Demandez à votre agent de <b>parcourir ventes@, info@ et support@ et de lister ce qui attend encore une réponse</b>. Il lit en direct chaque boîte connectée et vous rend une seule liste, pour que rien ne dorme dans l'adresse que personne n'a ouverte aujourd'hui."
+        "tag": "En solo",
+        "h": "Une personne gère plusieurs boîtes",
+        "p": "Connectez chaque boîte que vous gérez. Demandez à Claude ou ChatGPT de <b>repérer les demandes sans réponse dans ventes@ et info@</b> et de rédiger depuis l'adresse utilisée par le client. Chaque boîte conserve sa signature."
       },
       "sender": {
-        "tag": "Bon expéditeur",
-        "h": "Les réponses partent de la bonne adresse",
-        "p": "Chaque boîte garde <b>son propre nom d'expéditeur et sa propre signature</b>, et son courrier part par le fournisseur ou le serveur SMTP de cette même boîte. La réponse à une question sur une facture part de factures@, signée comme signe factures@."
+        "tag": "Boîte partagée",
+        "h": "Plusieurs personnes répondent depuis support@",
+        "p": "Avec Business, chaque collègue dispose de ses propres identifiants pour la boîte partagée. Une personne peut <b>préparer un brouillon</b> et une autre, autorisée à envoyer des messages, peut le relire dans la même boîte."
       },
       "routine": {
-        "tag": "Routine",
-        "h": "Mettez la routine en pilote automatique",
-        "p": "Les tâches récurrentes peuvent tourner sous forme d'<b>automatisations de tri</b> : une recherche enregistrée plus une action fixe (déplacer, étiqueter, marquer comme lu, transférer ou rédiger une réponse) à intervalle régulier, sans aucun modèle d'IA dans la boucle. Une automatisation ne peut jamais supprimer de courrier, et un transfert qu'elle met en file attend votre approbation, sauf si vous avez autorisé cette adresse précise."
+        "tag": "Validation",
+        "h": "Un responsable vérifie les envois",
+        "p": "Activez la <b>validation avant envoi</b> pour vérifier l'expéditeur, les destinataires et le texte. Avec Business, les administrateurs peuvent aussi définir les domaines auxquels l'équipe peut écrire."
       }
     }
   },
   "day": {
     "eyebrow": "Une journée dans les boîtes de l'entreprise",
-    "title": "De vraies demandes, telles qu'on les tape",
-    "sub": "Aucune nouvelle application à apprendre. Vous parlez à votre client IA, et il travaille dans les vraies boîtes.",
+    "title": "Essayez ces consignes dans ChatGPT ou Claude",
+    "sub": "Remplacez les adresses des exemples par celles de vos boîtes connectées.",
     "prompts": [
       "Parcours ventes@ et info@ et liste toutes les demandes de cette semaine auxquelles personne n'a répondu.",
       "Transfère les factures de ce mois depuis factures@ à notre expert-comptable, pièces jointes comprises.",

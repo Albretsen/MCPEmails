@@ -1,42 +1,42 @@
 {
   "meta": {
-    "title": "AI-e-post for bedrifter: alle firmaets postkasser i én agent",
-    "description": "Én person, alle firmaets postkasser. Koble til post@, salg@ og faktura@ over IMAP, Gmail eller Microsoft 365, og jobb i alle fra Claude eller en MCP-klient."
+    "title": "AI-assistent for e-post i små bedrifter",
+    "description": "Bruk ChatGPT eller Claude til å håndtere flere innbokser, skrive svar fra riktig adresse og godkjenne e-post før den sendes. Én innboks er gratis."
   },
   "hero": {
-    "eyebrow": "For den som tar seg av firmaets e-post",
-    "titleLine1": "Alle firmaets postkasser,",
-    "titleLine2": "én person, én agent",
-    "lead": "post@, salg@, faktura@, support@ og din egen adresse havner som regel hos den samme personen. MCPEmails kobler alle sammen til Claude, Cursor, ChatGPT eller en annen MCP-klient, så du kan lese, svare, videresende og rydde i hver adresse fra én samtale. Det fungerer uansett hvem som drifter e-posten, og du kan holde tilbake hver utgående melding til du har godkjent den.",
+    "eyebrow": "AI-assistent for små bedrifter",
+    "titleLine1": "Håndter bedriftens e-post",
+    "titleLine2": "med ChatGPT og Claude",
+    "lead": "Spør hvilke kunder som venter på svar i salg@, support@ og din egen innboks. Lag utkast fra riktig adresse, se over svarene før du sender dem og gi kollegene egne innlogginger når du trenger hjelp.",
     "ctaPrimary": "Koble til den første postkassen gratis",
     "ctaSecondary": "Se hva den gjør"
   },
   "pains": {
-    "eyebrow": "Jobben",
-    "title": "Fem adresser, én person som svarer på dem",
-    "sub": "Et lite firma har flere postkasser enn ansatte. Hver av dem er en egen innlogging, en egen fane og enda et sted der en kunde kan bli stående uten svar.",
+    "eyebrow": "Slik jobber dere",
+    "title": "Hvem svarer på bedriftens e-post?",
+    "sub": "Begynn med én innboks. Legg til flere adresser eller kolleger etter behov.",
     "items": {
       "coverage": {
-        "tag": "Oversikt",
-        "h": "Spør én gang, sjekk alle adressene",
-        "p": "Be agenten <b>gå gjennom salg@, post@ og support@ og liste opp det som fortsatt venter på svar</b>. Den leser hver tilkoblede postkasse direkte og kommer tilbake med én liste, så ingenting blir liggende usett i den adressen ingen åpnet i dag."
+        "tag": "Alene",
+        "h": "Du har ansvar for flere innbokser",
+        "p": "Koble til hver postkasse du bruker. Be Claude eller ChatGPT <b>finne ubesvarte henvendelser i salg@ og post@</b>, og lag et svar fra adressen kunden skrev til. Hver innboks beholder sin egen signatur."
       },
       "sender": {
-        "tag": "Riktig avsender",
-        "h": "Svarene går ut fra riktig adresse",
-        "p": "Hver postkasse beholder <b>sitt eget avsendernavn og sin egen signatur</b>, og e-posten sendes gjennom den postkassens egen leverandør eller SMTP-server. Svaret på et fakturaspørsmål kommer fra faktura@, signert slik faktura@ signerer."
+        "tag": "Delt innboks",
+        "h": "Flere svarer fra support@",
+        "p": "Med Business får kollegene egne innlogginger og tilgang til den delte innboksen. Én person kan <b>lage et utkast</b> som en kollega med senderettigheter ser over i samme innboks."
       },
       "routine": {
-        "tag": "Rutine",
-        "h": "Sett rutinearbeidet på timeplan",
-        "p": "Gjentakende oppgaver kan kjøre som <b>automatiserte sorteringsregler</b>: et lagret søk pluss én fast handling (flytt, merk, marker som lest, videresend eller skriv et svarutkast) med faste mellomrom, uten noen AI-modell i løkken. En automatisering kan aldri slette e-post, og en videresending den legger i kø, venter på din godkjenning med mindre du har tillatt akkurat den adressen."
+        "tag": "Godkjenning",
+        "h": "En leder ser over utgående e-post",
+        "p": "Slå på <b>godkjenning før sending</b>. Kontroller avsender, mottakere og ordlyd før meldingen sendes. Med Business kan administratorer også styre hvilke domener teamet kan sende til."
       }
     }
   },
   "day": {
     "eyebrow": "En dag i firmaets postkasser",
-    "title": "Ekte forespørsler, slik de skrives",
-    "sub": "Ingen ny app å lære. Du snakker med AI-klienten din, og den jobber i de ekte postkassene.",
+    "title": "Prøv disse spørsmålene i ChatGPT eller Claude",
+    "sub": "Bytt ut eksempeladressene med adressene du har koblet til.",
     "prompts": [
       "Gå gjennom salg@ og post@ og list opp alle henvendelser fra denne uken som ingen har svart på.",
       "Videresend månedens fakturaer fra faktura@ til regnskapsføreren vår, med vedleggene.",

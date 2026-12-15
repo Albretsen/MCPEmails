@@ -37,7 +37,11 @@ export default async function Launch({ previewFlat = false }: { previewFlat?: bo
     <Mail/>
     <Letters/>
     <Permissions/>
-    <Fares sandboxSeats={showSandboxNotice} prices={prices} eurEnabled={eurEnabled}/>
+    <Fares sandboxSeats={showSandboxNotice} prices={prices} eurEnabled={eurEnabled}>
+      {t.rich('hero.businessLine', {
+        business: (label) => <a href="/for/business">{label}</a>,
+      })}
+    </Fares>
     <Answers/>
     <Landing/>
   </div>;

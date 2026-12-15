@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { businessGuides } from './business.mjs';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -559,6 +560,24 @@ test('the operator FAQ answer names Pro for one person and Business for a second
   }
 });
 
+test('business guide labels and both hero variants are localized for the launch locales', () => {
+  const enLabels = Object.keys(businessGuides.en).filter(key => key !== 'customDomain');
+  for (const locale of ['nb', 'es', 'fr'] as const) {
+    const guides = businessGuides[locale];
+    assert.deepEqual(Object.keys(guides).sort(), [...enLabels].sort());
+    for (const key of Object.keys(guides) as Array<keyof typeof guides>) {
+      assert.ok(guides[key].trim());
+      assert.notEqual(guides[key], businessGuides.en[key]);
+    }
+    const base = messages(locale, 'forBusiness');
+    const seats = readJson(`src/lib/billing/business-seat-copy/${locale}.json`);
+    for (const field of ['titleLine1', 'titleLine2']) {
+      assert.equal(str(seats, `forBusiness.hero.${field}`, locale), str(base, `hero.${field}`, locale));
+    }
+    assert.match(str(base, 'hero.titleLine2', locale), /ChatGPT.*Claude/);
+  }
+});
+
 test('the English business page serves solo and team buyers under both pricing models', () => {
   const base = messages('en', 'forBusiness');
   const seats = readJson('src/lib/billing/business-seat-copy/en.json');
@@ -576,5 +595,5 @@ test('the English business page serves solo and team buyers under both pricing m
     assert.ok(view.includes(`href="/${path}"`), `missing /${path}`);
   }
   assert.match(view, /providerLocales\('google-workspace'\).includes\(locale\)/);
-  assert.match(readText('app/lab/air-final/Fares.tsx'), /href="\/for\/business"/);
+  assert.match(readText('app/lab/air-final/Launch.tsx'), /href="\/for\/business"/);
 });

@@ -5,7 +5,8 @@ import { Nav, Footer } from './Sections';
 import { MIcon } from '../MarketingPrimitives';
 import RichText from './RichText';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
-import { providerLocales } from '@/lib/connect/providers.mjs';
+import { businessGuides } from '@/lib/personas/business.mjs';
+import { getProvider, providerLocales } from '@/lib/connect/providers.mjs';
 
 /**
  * /for/business, rendered on the server.
@@ -37,6 +38,7 @@ const TEAM_ICONS = { private: 'lock', company: 'inbox', agent: 'cpu', rules: 'sh
 
 export default async function BusinessView({ copy, locale }) {
   const { hero, pains, day, does, safety, providers, pricing, faq, ctaBand, team } = copy;
+  const guides = businessGuides[locale];
   const planKeys = pricing.items.business ? [...PLAN_KEYS, 'business'] : PLAN_KEYS;
 
   const air = await airJourney();
@@ -110,9 +112,9 @@ export default async function BusinessView({ copy, locale }) {
               </li>
             ))}
           </ol>
-          {locale === 'en' && (
+          {guides && (
             <p className="how-guide-link">
-              <Link href="/for/teams">Set up shared inboxes and permissions for your team</Link>
+              <Link href="/for/teams">{guides.teams}</Link>
             </p>
           )}
         </div>
@@ -134,14 +136,14 @@ export default async function BusinessView({ copy, locale }) {
               </li>
             ))}
           </ul>
-          {locale === 'en' && (
-            <nav aria-label="Email workflows by industry" className="hero-cta" style={{ marginTop: 24, flexWrap: 'wrap' }}>
-              <Link className="btn btn-secondary" href="/for/agencies">Agencies</Link>
-              <Link className="btn btn-secondary" href="/for/customer-support">Customer support</Link>
-              <Link className="btn btn-secondary" href="/for/ecommerce">Ecommerce</Link>
-              <Link className="btn btn-secondary" href="/for/accountants">Accountants</Link>
-              <Link className="btn btn-secondary" href="/for/real-estate">Real estate</Link>
-              <Link className="btn btn-secondary" href="/for/law-firms">Law firms</Link>
+          {guides && (
+            <nav aria-label={guides.label} className="hero-cta" style={{ marginTop: 24, flexWrap: 'wrap' }}>
+              <Link className="btn btn-secondary" href="/for/agencies">{guides.agencies}</Link>
+              <Link className="btn btn-secondary" href="/for/customer-support">{guides.support}</Link>
+              <Link className="btn btn-secondary" href="/for/ecommerce">{guides.ecommerce}</Link>
+              <Link className="btn btn-secondary" href="/for/accountants">{guides.accountants}</Link>
+              <Link className="btn btn-secondary" href="/for/real-estate">{guides.property}</Link>
+              <Link className="btn btn-secondary" href="/for/law-firms">{guides.legal}</Link>
             </nav>
           )}
         </div>
@@ -204,11 +206,11 @@ export default async function BusinessView({ copy, locale }) {
           </div>
           <div className="hero-cta" style={{ marginTop: 8, flexWrap: 'wrap' }}>
             <Link className="btn btn-secondary" href="/connect/imap">{providers.ctaImap}</Link>
-            {locale === 'en' && (
-              <Link className="btn btn-secondary" href="/connect/custom-domain">Email on your own domain</Link>
+            {guides?.customDomain && (
+              <Link className="btn btn-secondary" href="/connect/custom-domain">{guides.customDomain}</Link>
             )}
             {providerLocales('google-workspace').includes(locale) && (
-              <Link className="btn btn-secondary" href="/connect/google-workspace">Google Workspace</Link>
+              <Link className="btn btn-secondary" href="/connect/google-workspace">{getProvider('google-workspace').name}</Link>
             )}
             <Link className="btn btn-secondary" href="/connect/gmail">{providers.ctaGmail}</Link>
             <Link className="btn btn-secondary" href="/connect/office365">{providers.ctaMicrosoft}</Link>
