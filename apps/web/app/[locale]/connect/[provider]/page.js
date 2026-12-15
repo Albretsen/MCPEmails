@@ -1,5 +1,4 @@
 import '../../../../styles/air/connect.css';
-import { isStaging } from '@/lib/env/app-env';
 import { airJourney } from '@/lib/experiments/air-journey';
 import { notFound } from 'next/navigation';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
@@ -89,11 +88,9 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function ConnectProviderPage({ params, searchParams }) {
+export default async function ConnectProviderPage({ params }) {
   const { locale, provider: slug } = await params;
   requireLocale(locale);
-  const preview = slug === 'icloud' && isStaging() ? (await searchParams)?.backdrop : null;
-  const backdrop = ['postmark', 'fold', 'linen'].includes(preview) ? preview : undefined;
   const registered = getProvider(slug);
   // Providers are released in waves (see lib/connect/release.mjs). A wave that
   // has not opened yet has no page at all, rather than a page carrying noindex:
@@ -150,7 +147,7 @@ export default async function ConnectProviderPage({ params, searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ConnectProviderView backdrop={backdrop} air={await airJourney()} locale={locale} provider={provider} content={content} multiMailbox={multiMailbox} guides={guides} moreGuides={moreGuides} chatgpt={chatgpt} clientGuides={clientGuides} hubLink={hubLinkFor(locale, registered)} />
+      <ConnectProviderView air={await airJourney()} locale={locale} provider={provider} content={content} multiMailbox={multiMailbox} guides={guides} moreGuides={moreGuides} chatgpt={chatgpt} clientGuides={clientGuides} hubLink={hubLinkFor(locale, registered)} />
     </>
   );
 }

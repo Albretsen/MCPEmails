@@ -8,6 +8,7 @@ import '../../styles/air/settings.css';
 import '../../styles/air/preferences.css';
 import '../../styles/air/overview.css';
 import '../../styles/air/mailboxes.css';
+import '../../styles/air/keys.css';
 import AppLocaleProvider from '../../components/i18n/AppLocaleProvider';
 
 /**

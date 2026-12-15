@@ -962,6 +962,7 @@
       "label": "설정 섹션",
       "profile": "프로필",
       "signIn": "로그인",
+      "appearance": "화면 설정",
       "language": "언어",
       "billing": "결제",
       "internal": "내부"

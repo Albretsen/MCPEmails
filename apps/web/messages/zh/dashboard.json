@@ -639,6 +639,9 @@
   "settings": {
     "title": "设置",
     "sub": "个人资料、工作区和账户。",
+    "nav": {
+      "appearance": "外观"
+    },
     "languageHeading": "语言",
     "langEnglish": "English",
     "langNorwegian": "Norsk",

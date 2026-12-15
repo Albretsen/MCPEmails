@@ -53,7 +53,7 @@ const baseInbox = {
   signatureEnabled: true,
 };
 
-async function renderDashboard(t, { inbox = baseInbox, inboxes = [inbox], userRole = 'owner', airDashboard = false, chatConfirmEnabled = true } = {}) {
+async function renderDashboard(t, { initialRoute = 'inboxes', inbox = baseInbox, inboxes = [inbox], userRole = 'owner', airDashboard = false, chatConfirmEnabled = true } = {}) {
   const requests = [];
   const previous = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -79,7 +79,7 @@ async function renderDashboard(t, { inbox = baseInbox, inboxes = [inbox], userRo
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
       airDashboard,
-      initialRoute: 'inboxes',
+      initialRoute,
       user: { displayName: 'Ada', email: 'ada@acme.com', initials: 'A', id: 'u-0001' },
       workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', chatConfirmEnabled },
       workspaces: [],
@@ -248,4 +248,33 @@ test('Air sending link lets a viewer choose an inbox without exposing disabled c
   await flush(() => panel.querySelector('.mailbox-review').click());
   assert.ok(!panel.querySelector('[value="chat"]'));
   assert.ok(panel.querySelector('[value="off"]').disabled);
+});
+
+test('Air opens review for the selected mailbox and skips pending mailboxes', async t => {
+  const { view } = await renderDashboard(t, {
+    airDashboard: true,
+    inboxes: [baseInbox, { ...baseInbox, id: 'ib-0002', address: 'other@example.com' },
+      { ...baseInbox, id: 'ib-0003', status: 'pending' }],
+  });
+  const actions = view.container.querySelectorAll('.mailbox-open-review');
+  assert.equal(actions.length, 2);
+  await flush(() => actions[1].click());
+  const panel = view.container.querySelector('.inbox-panel');
+  assert.ok(panel.textContent.includes('other@example.com'));
+  assert.equal(tab(view, en.approvals.mode.label).getAttribute('aria-selected'), 'true');
+  await flush(() => panel.querySelector('.inbox-panel-close').click());
+  await openPanel(view);
+  assert.equal(tab(view, S.tabSending).getAttribute('aria-selected'), 'true');
+});
+
+test('Air Settings keeps the theme switch in Appearance and omits the sending shortcut', async t => {
+  window.history.replaceState(null, '', '/dashboard/settings#settings-appearance');
+  const { view } = await renderDashboard(t, { airDashboard: true, initialRoute: 'settings' });
+  assert.equal(view.container.querySelector('.preferences-header a'), null);
+  const toggle = view.container.querySelector('#settings-appearance:not([hidden]) [role="switch"]');
+  assert.ok(toggle);
+  const before = toggle.getAttribute('aria-checked');
+  await flush(() => toggle.click());
+  assert.notEqual(toggle.getAttribute('aria-checked'), before);
+  await flush(() => toggle.click());
 });

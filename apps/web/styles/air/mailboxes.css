@@ -104,6 +104,20 @@
 .mailbox-list svg { flex: none; }
 .mailbox-list [stroke="#0B1020"] { stroke: var(--air-ink); }
 .mailbox-list [fill="#0B1020"] { fill: var(--air-ink); }
+.mailbox-open-review {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--air-blue);
+  text-align: start;
+  font: 550 13px/1.4 var(--font-sans);
+  cursor: pointer;
+}
+.mailbox-open-review:hover { text-decoration: underline; text-underline-offset: 3px; }
 .mailbox-address { display: block; margin-top: 4px; color: var(--air-body); font-size: 13px; }
 .mailbox-action-label, .mailbox-count-label { display: none; }
 .air-mailboxes .tbl .btn {

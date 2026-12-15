@@ -30,10 +30,11 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 14px 18px;
+  border: 1px solid var(--air-line);
+  border-radius: 12px;
   color: var(--air-body);
   background: transparent;
   font: 500 14px/1.4 var(--font-sans);
@@ -141,18 +142,6 @@
   .air-preferences :is(.card-h, .card-body) { padding: 16px; }
   .air-preferences .btn { white-space: normal; height: auto; min-height: 40px; }
 }
-.preferences-sending {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  color: var(--air-blue);
-  font-size: 14px;
-  font-weight: 550;
-}
-.preferences-header h1 { margin-inline-end: auto; }
-.preferences-header .preferences-theme { order: 2; }
-
 /* The profile form already has a section heading in the new layout. */
 .air-preferences #settings-profile > .card {
   max-width: 680px !important;

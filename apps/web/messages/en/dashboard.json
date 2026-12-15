@@ -962,6 +962,7 @@
       "label": "Settings sections",
       "profile": "Profile",
       "signIn": "Sign-in",
+      "appearance": "Appearance",
       "language": "Language",
       "billing": "Billing",
       "internal": "Internal"

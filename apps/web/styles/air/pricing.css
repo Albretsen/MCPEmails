@@ -161,7 +161,7 @@ html[data-air="air"] [data-fares] {
   & #faq .faq-list { margin-inline: auto; }
   & #faq .faq-q { font-size: 18px; text-align: start; letter-spacing: -.02em; }
   & #faq .faq-a { font-size: 16px; }
-  & .pricing-cta-band { background: var(--air-paper); text-align: center; padding-block: clamp(52px,7vw,100px); }
+  & .pricing-cta-band { background: var(--air-postmark); text-align: center; padding-block: clamp(52px,7vw,100px); }
   & .pricing-cta-h { color: var(--air-ink); font-size: clamp(32px,4vw,54px); letter-spacing: -.05em; text-wrap: balance; }
   & .pricing-cta-sub { color: var(--air-body); margin-inline: auto; text-wrap: balance; }
   & .pricing-cta-btns { justify-content: center; flex-wrap: wrap; }

@@ -103,8 +103,8 @@ export default function InvoiceCollection({ c, locale, guides }) {
     <>
       <Nav authRedirect={redirect} onGetStarted={onStart} />
       <main className={styles.page}>
-        <div className="container">
-          <section className={isGuide ? `${styles.hero} ${styles.guide}` : styles.hero}>
+        <div className={styles.masthead}>
+          <section className={`container ${styles.hero}${isGuide ? ' ' + styles.guide : ''}`}>
             <div>
               <div className={styles.label}><MIcon name="inbox" size={17} />{c.eyebrow || c.label}</div>
               <h1>{c.title} {c.accent && <em>{c.accent}</em>}</h1>
@@ -125,6 +125,8 @@ export default function InvoiceCollection({ c, locale, guides }) {
               </div>
             ) : <Envelope c={c} destination={isGuide ? c.name : featured[0].name} />}
           </section>
+        </div>
+        <div className="container">
           {isGuide && <h2 className={styles.stepsTitle} id="steps">{c.stepsTitle}</h2>}
           <ol className={styles.steps}>
             {c.steps.map(([title, text], i) => (

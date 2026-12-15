@@ -13,7 +13,7 @@ html[data-air="air"] :is(.ab-story,.cl-section) > .container { max-width: 1040px
 
 /* Index masthead and the latest four articles */
 html[data-air="air"] .blog-index-head {
-  background: var(--air-paper);
+  background: var(--air-postmark);
   padding: clamp(44px,6vw,88px) 0 0;
   border: 0;
 }
@@ -100,7 +100,7 @@ html[data-air="air"] .blog-card:hover .blog-card-title { color: var(--air-blue);
 html[data-air="air"] .blog-card-meta { flex-wrap: wrap; gap: 5px; }
 
 /* Reading column, with a compact outline on narrow screens */
-html[data-air="air"] .blog-post { background: var(--air-paper); }
+html[data-air="air"] .blog-post { background: var(--air-paper) var(--air-postmark-art) top center / 100% auto no-repeat; }
 html[data-air="air"] .blog-progress-bar { background: var(--air-blue); }
 html[data-air="air"] .blog-head { max-width: 920px; }
 html[data-air="air"] .blog-title {

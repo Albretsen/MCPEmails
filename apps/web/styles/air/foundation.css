@@ -8,6 +8,8 @@
   --air-line: #dbe5f2;
   --air-wash: #edf3ff;
   --air-paper: #fff;
+  --air-postmark-art: url('/air/postmark.svg');
+  --air-postmark-tint: #eff5fb;
   --air-shadow: 0 18px 48px -18px #17418430, 0 2px 5px #2246750d;
   --air-radius: 22px;
   --air-cta: linear-gradient(#315cf7, #2141dc);
@@ -20,6 +22,7 @@ html[data-theme="dark"] {
   --air-line: #334562;
   --air-wash: #1d3050;
   --air-paper: #111d33;
+  --air-postmark-tint: #101e33;
   --air-shadow: 0 18px 48px -18px #040c2166;
   --air-sky: linear-gradient(#1b355b, #141f38 56%, var(--bg-surface));
 }
@@ -68,7 +71,7 @@ html[data-air="air"] .pricing-page-hero {
   padding-block: clamp(48px,6vw,92px) clamp(32px,4vw,68px);
   text-align: center;
   border: 0;
-  background: var(--air-paper);
+  background: var(--air-postmark);
 }
 html[data-air="air"] .pricing-page-h1 {
   color: var(--air-ink);
@@ -160,8 +163,12 @@ html[data-air="air"] .auth-brand .air-wordmark { height: 40px; }
   html[data-air="air"] .nav .air-wordmark::before { width: 32px; height: 32px; }
 }
 
-/* Task-focused pages keep a continuous surface through the fold. */
-html[data-air="air"] :is(.trust-page, [data-fares]) > .pricing-page-hero,
-html[data-air="air"] .pricing-page-hero:has(.st-banner) {
-  background: var(--bg-surface);
+/* Keep the stamp in view on shallow mastheads and outside narrow text columns. */
+html[data-air="air"] {
+  --air-postmark: var(--air-postmark-tint) var(--air-postmark-art) center top / 100% auto no-repeat;
+}
+@media (max-width: 840px) {
+  html[data-air="air"] {
+    --air-postmark: var(--air-postmark-tint) var(--air-postmark-art) right bottom / auto min(54%, 420px) no-repeat;
+  }
 }

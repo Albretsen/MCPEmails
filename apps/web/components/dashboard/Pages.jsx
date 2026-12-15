@@ -1,6 +1,6 @@
 'use client';
 
-import AirSettings from './AirSettings';
+import AirSettings, { DarkModeSwitch } from './AirSettings';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import RecentActivity from './RecentActivity';
 import { CallsTimeline, UsageInsights } from './UsageInsights';
@@ -69,7 +69,7 @@ import { CompanyMailSection } from './CompanyMailSection';
 import { AuditExportLink, AuditTeamChanges, personLabel } from './AuditTeamChanges';
 import { FolderOverridesEditor } from './FolderOverridesEditor';
 import { useShortCopy } from './ShortCopy';
-import { InboxSettingsPanel, inboxSettingsLayout } from './InboxSettings';
+import { InboxSettingsPanel, inboxSettingsLayout, hasSendingSettings } from './InboxSettings';
 import { MorningBriefSection } from './MorningBriefSection';
 import { CloudStorageSection } from './CloudStorageSection';
 import { ResetOnboardingCard } from './OnboardingEntry';
@@ -1857,6 +1857,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   const [checkingId, setCheckingId] = useState(null);
   // inbox whose detail modal is open, or null
   const [detailInbox, setDetailInbox] = useState(null);
+  const [initialTab, setInitialTab] = useState(null);
 
   // Keep the open detail modal in sync with refreshed inbox data (e.g. after a
   // connection check updates status) instead of showing a stale snapshot.
@@ -1886,7 +1887,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
     if (chooseSendingInbox) sendingChoices.current?.focus();
   }, [chooseSendingInbox]);
   const openDetail = (ib) => setDetailInbox(ib);
-  const closeDetail = () => setDetailInbox(null);
+  const closeDetail = () => { setDetailInbox(null); setInitialTab(null); };
 
 
   // Viewers are read-only: checking, reconnecting and disconnecting an inbox
@@ -2323,6 +2324,20 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                     <strong style={{ fontWeight: 600 }}>{ib.label}</strong>
                     {visibilityBadge(ib)}
                     {airDashboard && <span className="mailbox-address">{ib.address}</span>}
+                    {airDashboard && detailLayout === 'panel' && hasSendingSettings(ib, onSaveSignature) && (
+                      <button
+                        type="button"
+                        className="mailbox-open-review"
+                        aria-label={t('approvals.mode.label') + ' — ' + ib.address}
+                        onClick={event => {
+                          event.stopPropagation();
+                          setInitialTab('review');
+                          openDetail(ib);
+                        }}
+                      >
+                        {t('approvals.mode.label')} <Icon name="chevron" size={13} />
+                      </button>
+                    )}
                   </td>
                   {!airDashboard && <td className="mono">{ib.address}</td>}
                   <td>
@@ -2536,7 +2551,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
 
       {/* Inbox settings: the side panel, or the legacy modal on rollback */}
       {detailInboxLive && detailLayout === 'panel' && (
-        <InboxSettingsPanel {...detailProps} />
+        <InboxSettingsPanel {...detailProps} initialTab={initialTab} />
       )}
       {detailInboxLive && detailLayout === 'modal' && (
         <InboxDetailModal
@@ -4621,7 +4636,7 @@ function CreateKeyModal({ onCreate, onCancel, existingNames = [] }) {
                     : t('apiKeys.createModal.selectAll')}
                 </button>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="key-permissions" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {SCOPE_OPTIONS.map(opt => {
                   const checked = selectedScopes.includes(opt.value);
                   return (
@@ -4827,7 +4842,7 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
                   {t(scopeCap === 'viewer' ? 'apiKeys.editModal.viewerCapNote' : 'apiKeys.editModal.noWidenNote')}
                 </div>
               )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="key-permissions" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {SCOPE_OPTIONS.map(opt => {
                   const checked = selectedScopes.includes(opt.value);
                   const locked = !checked && scopeLocked(opt.value);
@@ -5255,6 +5270,7 @@ function RevokeDialog({ apiKey, revoking, onConfirm, onCancel }) {
 
 /* ---------------- API Keys ---------------- */
 export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
+  const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
   // Edit and Revoke are offered only on keys this person may change: any key
   // for an owner/admin, otherwise only their own. Same rule the two routes
@@ -5337,17 +5353,17 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
   };
 
   return (
-    <div className="page">
+    <div className={airDashboard ? "page air-keys" : "page"}>
       <PageHeader
         title={t('apiKeys.title')}
         sub={t('apiKeys.sub')}
-        action={<Btn variant="primary" icon={creating ? 'refresh' : 'plus'} onClick={() => setCreateOpen(true)} disabled={creating}>{creating ? t('apiKeys.creating') : t('apiKeys.newKey')}</Btn>}
+        action={airDashboard && !keys.length ? null : <Btn variant="primary" icon={creating ? 'refresh' : 'plus'} onClick={() => setCreateOpen(true)} disabled={creating}>{creating ? t('apiKeys.creating') : t('apiKeys.newKey')}</Btn>}
       />
 
       <div className="card">
         {keys.length > 0 ? (
           <>
-          <div className="tbl-wrap">
+          <div className={airDashboard ? "tbl-wrap key-list" : "tbl-wrap"}>
           <table className="tbl tbl-api-keys">
             <thead>
               <tr>
@@ -5367,7 +5383,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                   <td>
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <code className="mono" style={{ background: "var(--bg-sunken)", padding: "3px 8px", borderRadius: 6, letterSpacing: "0.01em" }}>
-                        {maskedKey(k.keyPrefix)}
+                        {airDashboard ? `mcpe_${k.keyPrefix}••••` : maskedKey(k.keyPrefix)}
                       </code>
                       <Btn
                         variant="ghost"
@@ -5375,10 +5391,11 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                         icon={copiedId === k.id ? "check" : "copy"}
                         onClick={() => copyPrefix(k)}
                         title={t('apiKeys.copyPrefix')}
+                        aria-label={copiedId === k.id ? t('copy.copied') : t('apiKeys.copyPrefix')}
                       >{""}</Btn>
                     </div>
                   </td>
-                  <td>
+                  <td data-label={t('apiKeys.colScopes')}>
                     <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                       {k.scopes.length === 0
                         ? <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg-3)" }}>{t('apiKeys.noScopes')}</span>
@@ -5386,16 +5403,16 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                       }
                     </div>
                   </td>
-                  <td>
+                  <td data-label={t('apiKeys.colAccess')}>
                     {k.inboxIds == null
                       ? <Badge tone="live">{t('apiKeys.accessAll')}</Badge>
                       : <Badge tone="neutral">{t('apiKeys.accessCount', { count: k.inboxIds.length })}</Badge>
                     }
                   </td>
-                  <td style={{ whiteSpace: "nowrap", color: "var(--fg-2)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
+                  <td data-label={t('apiKeys.colCreated')} style={{ whiteSpace: "nowrap", color: "var(--fg-2)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
                     {formatDate(k.createdAt)}
                   </td>
-                  <td style={{ whiteSpace: "nowrap", color: k.lastUsedAt ? "var(--fg-2)" : "var(--fg-3)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
+                  <td data-label={t('apiKeys.colLastUsed')} style={{ whiteSpace: "nowrap", color: k.lastUsedAt ? "var(--fg-2)" : "var(--fg-3)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       {formatLastUsed(k.lastUsedAt, t)}
                       {idleDays(k) >= DORMANT_AFTER_DAYS && (
@@ -5430,7 +5447,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
             clients do not always do it, so the row above can still be a live
             credential. This page is where access actually ends.
           */}
-          <p data-testid="revoke-reality" style={{ margin: 0, padding: "12px 20px 14px", borderTop: "1px solid var(--border-1)", fontFamily: "var(--font-sans)", fontSize: 12.5, color: "var(--fg-3)", lineHeight: 1.6 }}>
+          <p className="key-notice" data-testid="revoke-reality" style={{ margin: 0, padding: "12px 20px 14px", borderTop: "1px solid var(--border-1)", fontFamily: "var(--font-sans)", fontSize: 12.5, color: "var(--fg-3)", lineHeight: 1.6 }}>
             {t('apiKeys.revokeReality')}
           </p>
           </>
@@ -5446,7 +5463,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
         )}
       </div>
 
-      <div className="card" style={{ marginTop: 14 }}>
+      <div className="card key-config" style={{ marginTop: 14 }}>
         <div className="card-h">
           <div>
             <div className="title">{t('apiKeys.connectUrlTitle')}</div>
@@ -5462,7 +5479,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
             label={t('apiKeys.mcpServerUrl')}
             multiline
           />
-          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.6 }}>
+          <div className="key-warning" style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.6 }}>
             {t.rich('apiKeys.urlWarning', RICH)}
           </div>
           <CopyField
@@ -8777,6 +8794,7 @@ function SettingsSectionLabel({ children }) {
 const SETTINGS_SECTIONS = [
   { id: 'profile', label: 'settings.nav.profile' },
   { id: 'sign-in', label: 'settings.nav.signIn' },
+  { id: 'appearance', label: 'settings.nav.appearance', airOnly: true },
   { id: 'language', label: 'settings.nav.language' },
   { id: 'billing', label: 'settings.nav.billing' },
   { id: 'workspace', label: 'settings.sections.workspace' },
@@ -8798,7 +8816,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
   // (they delete their account instead).
   const isOnlyWorkspace = (workspaces?.length ?? 0) <= 1;
   const showInternal = onboarding?.canReset === true;
-  const sections = SETTINGS_SECTIONS.filter(s => !s.internalOnly || showInternal);
+  const sections = SETTINGS_SECTIONS.filter(s => (!s.internalOnly || showInternal) && (!s.airOnly || airDashboard));
   // Scroll spy: the active entry is the last section whose top has passed the
   // top of the scrolling page (or the last one, once the page hits bottom).
   useEffect(() => {
@@ -8826,6 +8844,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
   };
 
   const forms = {
+    'appearance': <DarkModeSwitch />,
     'profile': <>
       <ProfileSection
         displayName={user?.displayName ?? ''}

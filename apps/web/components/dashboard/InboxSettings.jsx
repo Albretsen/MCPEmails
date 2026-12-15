@@ -283,11 +283,14 @@ function AdvancedBody({ inbox, t, onConnectionChanged, onTrack }) {
   );
 }
 
+export function hasSendingSettings(inbox, onSaveSignature) {
+  return Boolean(onSaveSignature) && inbox.status !== 'pending';
+}
+
 /** Which sections an inbox has, from the same rules the modal used. */
 function sectionsFor(p) {
   const { inbox } = p;
-  const notPending = inbox.status !== 'pending';
-  const sending = Boolean(p.onSaveSignature) && notPending;
+  const sending = hasSendingSettings(inbox, p.onSaveSignature);
   const visibility = p.visibilityEditable && (inbox.visibility === 'private' || inbox.visibility === 'company');
   const draftCard = p.draftEditorRolledOut && Boolean(p.onSaveDraftEditorHidden);
   const instructions = p.canManageInbox && inboxInstructionsAvailable(inbox, p.proFeatures);
@@ -382,7 +385,7 @@ export function InboxSettingsPanel(rawProps) {
     ...((has.access || has.ai) ? [['access', t('inboxes.settings.tabAccess')]] : []),
     ...((has.advanced || has.danger) ? [['advanced', t('inboxes.settings.tabAdvanced')]] : []),
   ];
-  const firstTab = tabs[0]?.[0] ?? null;
+  const firstTab = tabs.find(([key]) => key === props.initialTab)?.[0] ?? tabs[0]?.[0] ?? null;
   const [tab, setTabState] = useState(firstTab);
   const setTab = (next) => {
     if (next !== tab) recordInboxSettingsEvent('tab_viewed', next);

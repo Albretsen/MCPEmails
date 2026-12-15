@@ -61,7 +61,7 @@ html[data-air="air"] .onb-dialog {
   padding: 22px clamp(20px, 5vw, 40px) 18px;
   border-radius: var(--air-radius);
   box-shadow: var(--air-shadow);
-  background: var(--air-paper);
+  background: var(--air-paper) var(--air-postmark-art) center top / 100% auto no-repeat;
 
   & .onb-close { width: 42px; height: 42px; border-radius: 50%; }
   & .onb-chat-return { padding-top: 36px; text-align: center; }
@@ -93,7 +93,9 @@ html[data-air="air"] .onb-dialog {
 /* Consent. Keep account, destination and alerts ahead of every choice. */
 html[data-air="air"] .auth-shell:has(> .az-wrap) {
   grid-template-columns: minmax(0,1fr);
-  background: var(--air-paper);
+  background: var(--air-postmark);
+  background-position: center 72px;
+  background-size: 100% auto;
   & > .theme-toggle { position: absolute; }
 }
 html[data-air="air"] .auth-shell:has(> .az-wrap)::before { display: none; }

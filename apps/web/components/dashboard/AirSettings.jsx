@@ -14,6 +14,11 @@ const icons = {
 };
 
 function SectionIcon({ id }) {
+  if (id === 'appearance') return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+      <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
+    </svg>
+  );
   if (icons[id]) return <Icon name={icons[id]} size={17} />;
   return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
@@ -24,7 +29,7 @@ function SectionIcon({ id }) {
   );
 }
 
-function DarkModeSwitch() {
+export function DarkModeSwitch() {
   const t = useTranslations('dashboardChrome.app');
   const [dark, chooseTheme] = usePageTheme();
 
@@ -52,7 +57,6 @@ function readSection() {
 }
 
 export default function AirSettings({ sections, title, initialSection }) {
-  const t = useTranslations('dashboard');
   const page = useRef(null);
   const requested = useSyncExternalStore(watchHash, readSection, () => '');
   const active = sections.find(section => section.id === requested)?.id
@@ -74,10 +78,6 @@ export default function AirSettings({ sections, title, initialSection }) {
       <div className="preferences-layout">
         <header className="preferences-header">
           <h1 className="page-title">{title}</h1>
-          <DarkModeSwitch />
-          <a href="/dashboard/inboxes#sending" className="preferences-sending">
-            <Icon name="mail" size={16} /> {t('approvals.mode.label')}
-          </a>
         </header>
         <nav aria-label={title} className="preferences-nav">
           {sections.map(({ id, label }) => (

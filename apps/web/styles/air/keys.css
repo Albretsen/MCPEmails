@@ -1,0 +1,84 @@
+.air-keys {
+  container: keys / inline-size;
+  overflow-wrap: anywhere;
+  /* CopyField uses light code and icons in both themes. */
+  --bg-inverse: #14233b;
+}
+.air-keys .card-h { flex-wrap: wrap; gap: 12px; }
+.air-keys .card-h > div:first-child { flex: 1 1 280px; }
+.air-keys .card-h .sub { margin-top: 4px; line-height: 1.55; }
+.air-keys .empty { padding: 36px 20px; background: var(--dash-tint); border-radius: inherit; }
+.air-keys .empty .ico { background: var(--air-paper); color: var(--air-blue); border: 1px solid var(--air-line); }
+.air-keys .empty h3 { font-size: 18px; letter-spacing: -.025em; }
+.air-keys .empty p { color: var(--air-body); line-height: 1.55; }
+.air-keys .key-notice { background: var(--dash-tint); border-radius: 0 0 var(--dash-radius) var(--dash-radius); }
+
+.air-keys .key-list { overflow: hidden; }
+.air-keys .key-list .tbl { table-layout: fixed; min-width: 0; }
+.key-list .tbl :is(th,td) { padding: 16px 8px; text-align: start; }
+.key-list .tbl th { background: var(--dash-tint); padding-block: 12px; }
+.key-list .tbl :is(th,td):first-child { padding-inline-start: 20px; }
+.key-list th:nth-child(2) { width: 212px; }
+.key-list th:nth-child(3) { width: 17%; }
+.key-list th:nth-child(4) { width: 13%; }
+.key-list th:nth-child(5), .key-list th:nth-child(6) { width: 108px; }
+.key-list th:last-child { width: 216px; }
+.key-list .tbl .right { text-align: end; padding-inline-end: 18px; }
+.key-list .tbl td[data-label] { white-space: normal !important; }
+.key-list td > div { flex-wrap: wrap; }
+.key-list .tbl .mono { font-size: 12px; direction: ltr; }
+.key-list .badge { max-width: 100%; white-space: normal; }
+.air-keys .btn { max-width: 100%; height: auto; min-height: 36px; padding-block: 8px; white-space: normal; justify-content: center; }
+.air-keys .btn svg { flex: none; }
+.key-list .btn-ghost { min-width: 36px; border-color: var(--air-line); background: var(--air-paper); }
+.key-list .btn-danger { color: var(--red-700); background: transparent; border-color: transparent; }
+.key-list .btn-danger:enabled:hover { background: var(--red-100); color: var(--red-700); }
+.air-keys .modal-foot { background: var(--dash-tint); flex-wrap: wrap; }
+.air-keys .modal-body > div:last-child { flex-wrap: wrap; }
+.air-keys .key-permissions {
+  --brand-soft: color-mix(in srgb, var(--air-blue) 8%, var(--air-paper));
+  --border-focus: var(--air-blue);
+  --cobalt-700: var(--air-blue);
+}
+.air-keys .key-permissions label:hover { box-shadow: var(--dash-shadow); }
+.air-keys .key-permissions input { width: 16px; height: 16px; }
+.air-keys .key-config .card-body { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.air-keys .key-warning { grid-column: 1 / -1; grid-row: 2; }
+.air-keys .key-config .card-body > div:not(.key-warning) { display: flex; flex-direction: column; }
+.air-keys .key-config .card-body > div > div:last-child { flex: 1; align-items: flex-start !important; }
+
+@container keys (max-width: 1120px) {
+  .key-list .tbl, .key-list tbody { display: block; }
+  .key-list thead { display: none; }
+  .key-list tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px;
+    padding: 18px;
+  }
+  .key-list tr + tr { border-top: 1px solid var(--air-line); }
+  .key-list tr:hover { background: var(--dash-tint); }
+  .key-list .tbl tr td { border: 0; padding: 0; }
+  .key-list td:first-child, .key-list td:nth-child(2) { grid-column: span 2; align-self: center; }
+  .key-list td:nth-child(2) > div { justify-content: flex-end; }
+  .key-list td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font: 500 12px/1.5 var(--font-sans);
+    color: var(--fg-3);
+    margin-bottom: 5px;
+  }
+  .key-list td.right { grid-column: 1 / -1; }
+  .air-keys .btn { min-height: 44px; }
+  .key-list .btn-ghost { min-width: 44px; }
+}
+@container keys (max-width: 760px) {
+  .air-keys .key-config .card-body { grid-template-columns: minmax(0, 1fr); }
+  .key-list tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .key-list td:nth-child(2) > div { justify-content: flex-start; }
+  .key-list .tbl td:nth-child(2) .mono { white-space: normal; overflow-wrap: anywhere; }
+  .key-list .tbl td.right { text-align: start; }
+  .key-list td.right .btn { flex: 1 1 auto; }
+  .air-keys .card-body, .air-keys .card-h { padding-inline: 16px; }
+}

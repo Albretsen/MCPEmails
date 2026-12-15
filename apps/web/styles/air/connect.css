@@ -220,46 +220,10 @@ html[data-air="air"] .air-guide #settings.section {
   padding-bottom: clamp(36px, 4.5vw, 64px);
 }
 
-/* Staging-only treatments on /connect/icloud. The plain page stays the default. */
-html[data-air="air"] .air-guide[data-backdrop] .pricing-page-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
+html[data-air="air"] .air-guide .pricing-page-hero {
   padding-block: clamp(48px, 7vw, 104px);
   border-bottom: 1px solid var(--air-line);
 }
-html[data-air="air"] .air-guide[data-backdrop="postmark"] .pricing-page-hero {
-  background: #eff5fb url('/air/postmark.svg') center / 100% auto no-repeat;
-}
-html[data-air="air"] .air-guide[data-backdrop="fold"] .pricing-page-hero {
-  background: var(--air-paper);
-  &::before, &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: #dcebe9;
-    clip-path: polygon(72% 0,100% 0,100% 100%,54% 100%);
-  }
-  &::after {
-    background: #b9d8d4;
-    clip-path: polygon(78% 58%,100% 20%,100% 100%,54% 100%);
-  }
-  & .air-guide-panel { border-color: transparent; box-shadow: 0 16px 40px #183f4321; }
-}
-html[data-air="air"] .air-guide[data-backdrop="linen"] .pricing-page-hero {
-  background: #faf7ef url('/air/linen.svg') center;
-  & .air-guide-panel { border-radius: 6px; box-shadow: 5px 5px 0 #94836b29; border-color: #a491714d; }
-}
-html[data-air="air"][data-theme="dark"] .air-guide {
-  &[data-backdrop="postmark"] .pricing-page-hero { background-color: #101e33; }
-  &[data-backdrop="linen"] .pricing-page-hero { background-color: #262421; }
-  &[data-backdrop="fold"] .pricing-page-hero::before { background: #15343e; }
-  &[data-backdrop="fold"] .pricing-page-hero::after { background: #204b51; }
-}
-@media (max-width: 840px) {
-  html[data-air="air"] .air-guide[data-backdrop="postmark"] .pricing-page-hero { background-size: auto 54%; background-position: right bottom; }
-  html[data-air="air"] .air-guide[data-backdrop="fold"] .pricing-page-hero::before { clip-path: polygon(0 65%,100% 46%,100% 100%,0 100%); }
-  html[data-air="air"] .air-guide[data-backdrop="fold"] .pricing-page-hero::after { clip-path: polygon(0 84%,100% 65%,100% 100%); }
+@media (min-width: 841px) {
+  html[data-air="air"] .air-guide .pricing-page-hero { background-position: center; }
 }

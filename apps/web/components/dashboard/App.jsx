@@ -2,7 +2,7 @@
 
 import { DashboardDesign } from '@/components/DashboardDesign';
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -164,7 +164,7 @@ export function DashboardApp(props) {
   );
 }
 
-const InvoicesPanel = dynamic(() => import('./InvoicesPanel'), { loading: InvoiceLoading });
+const InvoicesPanel = lazy(() => import('./InvoicesPanel'));
 
 // The setup flow (onboarding), a dialog over the dashboard. Loaded only when
 // the page came with `?setup=1` for a workspace in the new flow.
@@ -1827,7 +1827,12 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
-        {route === "invoices" && <InvoicesPanel
+        {route === "invoices" && <Suspense fallback={<InvoiceLoading
+          air={airDashboard} currentUserId={user?.id} workspaceId={workspace?.id}
+          inboxCount={inboxes.length} plan={workspace?.plan} dashboardLocale={appLocale} />}>
+        <InvoicesPanel
+          currentUserId={user?.id}
+          plan={workspace?.plan}
           air={airDashboard}
           key={wsId}
           dashboardLocale={appLocale}
@@ -1835,7 +1840,7 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
           userRole={userRole}
           inboxCount={inboxes.length}
           onConnect={() => openConnect('other')}
-        />}
+        /></Suspense>}
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
