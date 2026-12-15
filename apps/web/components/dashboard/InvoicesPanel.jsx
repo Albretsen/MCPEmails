@@ -5,7 +5,10 @@ import { useLocale } from 'next-intl';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { Badge, Btn, Icon } from '../Primitives';
 import { CollectionForm, ScanForm, destinationName } from './InvoiceSetup';
-import { InvoiceRowsSkeleton, InvoiceSkeleton, InvoiceFilters, emptyFilters, hasFilters, stagingNote, invoiceLayoutKey, useInvoiceSetupHint, InvoiceLoadingHeader, InvoiceLoadingMeta } from './InvoiceSkeleton';
+import {
+  InvoiceRowsSkeleton, InvoiceSkeleton, InvoiceFilters, InvoiceLoadingHeader, InvoiceLoadingMeta,
+  InvoicePaywall, emptyFilters, hasFilters, stagingNote, invoiceLayoutKey, useInvoiceSetupHint,
+} from './InvoiceSkeleton';
 import { invoiceCopy } from './invoice-copy.mjs';
 
 const stagingDeliveryDisabled = () => process.env.NEXT_PUBLIC_APP_ENV === 'staging';
@@ -459,7 +462,8 @@ export default function InvoicesPanel({ air = false, workspaceId, currentUserId,
     <div className="inv-main">
       <InvoiceLoadingHeader c={c} />
       {filters}
-      <InvoiceLoadingMeta c={c} />
+      <InvoiceLoadingMeta c={c} plan={workspacePlan} />
+      {workspacePlan === 'free' && <InvoicePaywall c={c} />}
       <InvoiceRowsSkeleton selectable={workspacePlan !== 'free' && tab !== 'activity'} tabs={<div className="inv-tabs">
         {['all', 'attention', 'activity'].map(id => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setStartedBrowsing(true); changeTab(id); }}>{c[id]}</button>
@@ -524,10 +528,7 @@ export default function InvoicesPanel({ air = false, workspaceId, currentUserId,
           </div>
           {paid && <span>{c.month} · {data.used} / {data.limit}</span>}
         </div>
-        {!paid && <div className="inv-inline inv-paywall">
-          <span className="inv-grow">{c.paid}</span>
-          <a className="btn btn-primary" href="/dashboard/settings#settings-billing">{c.upgrade}</a>
-        </div>}
+        {!paid && <InvoicePaywall c={c} />}
         {paid && canConfigure && items.some(disabledKind) && <div className="inv-warning">{c.includeHint}</div>}
         {!loadFailed && !pending && !data.busy && !hasFilters(active) && !!data.missing?.length &&
           <MissingInvoices {...{ c, locale, pending, search }} missing={data.missing} />}

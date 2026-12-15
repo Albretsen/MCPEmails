@@ -96,10 +96,17 @@ export function InvoiceLoadingHeader({ c, setup, passive }) {
   </div>;
 }
 
-export function InvoiceLoadingMeta({ c }) {
+export function InvoicePaywall({ c }) {
+  return <div className="inv-inline inv-paywall">
+    <span className="inv-grow">{c.paid}</span>
+    <a className="btn btn-primary" href="/dashboard/settings#settings-billing">{c.upgrade}</a>
+  </div>;
+}
+
+export function InvoiceLoadingMeta({ c, plan }) {
   return <div className="inv-inline inv-meta">
     <div className="inv-grow inv-inline" role="status">{c.loading}</div>
-    <Block width={120} />
+    {plan !== 'free' && <Block width={120} />}
   </div>;
 }
 
@@ -137,7 +144,8 @@ export function InvoiceSkeleton({ c, setup, inboxCount, air = false, plan }) {
       <InvoiceLoadingHeader c={c} setup={setup} passive={!air} />
       {setup ? <SetupSkeleton c={c} inboxCount={inboxCount} /> : <>
         {air && <InvoiceFilters c={c} pending="loading" active={emptyFilters} />}
-        <InvoiceLoadingMeta c={c} />
+        <InvoiceLoadingMeta c={c} plan={plan} />
+        {air && plan === 'free' && <InvoicePaywall c={c} />}
         {!air && <div className="inv-filters" aria-hidden="true">
           <Block width="100%" height={36} /><Block width={185} height={36} /><Block width={80} height={36} />
         </div>}

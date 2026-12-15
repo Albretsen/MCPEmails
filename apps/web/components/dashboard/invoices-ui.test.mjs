@@ -252,11 +252,14 @@ test('Air remembers only the setup layout for the same user and workspace', asyn
   assert.equal(q('.inv-onboard button').disabled, true);
   assert.ok(q('.inv-pair input[type=date]'));
   assert.equal(q('.inv-list'), null);
-  const other = await render(t, scanned, 'owner', { air: true, userId: 'another-owner', initial: initial.promise });
-  assert.ok(other.q('.inv-filters + .inv-meta + .inv-list .inv-right'));
-  assert.equal(other.q('.inv-onboard'), null);
   await flush(() => initial.resolve());
   await waitFor(() => q('.inv-onboard form'));
+  const next = Promise.withResolvers();
+  const other = await render(t, scanned, 'owner', { air: true, userId: 'another-owner', initial: next.promise });
+  assert.ok(other.q('.inv-filters + .inv-meta + .inv-list .inv-right'));
+  assert.equal(other.q('.inv-onboard'), null);
+  await flush(() => next.resolve());
+  await waitFor(() => other.q('.inv-row button'));
 });
 
 test('Air reserves the connect card for an empty workspace', async t => {
