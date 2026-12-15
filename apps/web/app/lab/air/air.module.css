@@ -53,6 +53,9 @@
   .sky {height:85%;left:-7%;width:107%}
 }
 @media(max-width:780px){
+  /* Safari samples the page canvas above the visual viewport for the status bar. */
+  :global(html):has(.scene), :global(body):has(.scene) {background-color:#c9ebff}
+  :global(html[data-theme="dark"]):has(.scene), :global(html[data-theme="dark"] body):has(.scene) {background-color:#414f68}
   .bar {height:auto;flex-wrap:wrap;padding-top:15px;font-size:14px}
   .bar nav {order:1;flex:1 0 100%;justify-content:space-evenly;gap:8px;margin-top:6px;flex-wrap:wrap}
   .bar nav a {display:flex;align-items:center;min-height:44px}
