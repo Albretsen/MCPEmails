@@ -1,3 +1,4 @@
+import { isStaging } from '@/lib/env/app-env';
 import { getExperimentSubjectId, getOwnerOverrides } from './request';
 import { createExperimentStore } from './store';
 import { hashUnit } from './bucketing';
@@ -7,7 +8,7 @@ export const HOME_KEY = 'homepage_air_v1';
 // Frozen split. A different allocation requires a new cohort key.
 // Only the visibility POST persists the assignment, never a prefetch.
 export async function homePilot() {
-  if (process.env.AIR_HOME_PILOT !== 'enabled') return null;
+  if (isStaging() || process.env.AIR_HOME_PILOT !== 'enabled') return null;
   try {
     const subject = await getExperimentSubjectId();
     if (!subject || (await getOwnerOverrides())[HOME_KEY]) return null;

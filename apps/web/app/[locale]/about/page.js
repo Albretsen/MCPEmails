@@ -1,3 +1,4 @@
+import '../../../styles/air/editorial.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import {
   metaAlternates,
@@ -154,7 +155,7 @@ export default async function AboutPage({ params }) {
   };
 
   return (
-    <div>
+    <div className="ab-page">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -191,7 +192,7 @@ export default async function AboutPage({ params }) {
       </section>
 
       {/* Body */}
-      <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
+      <section className="section ab-story" style={{ paddingTop: 16, paddingBottom: 80 }}>
         <div className="container" style={{ maxWidth: 800 }}>
           <div className="ab-body">
 

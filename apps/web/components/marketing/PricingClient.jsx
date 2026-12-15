@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, Fragment, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { useAir } from '@/components/AirProvider';
 import { Nav, Footer } from './Sections';
 import { useSignedInUser } from './useSignedInUser';
 import { MIcon } from '../MarketingPrimitives';
@@ -239,17 +240,22 @@ function seatTableSections(sections, seat) {
 /* ─── Sub-components ─────────────────────────────────────────── */
 
 function BillingToggle({ annual, onChange }) {
+  const air = useAir();
   const t = useTranslations('pricing');
   return (
     <div className="billing-toggle">
       <button
         className={'billing-opt' + (!annual ? ' active' : '')}
+        type={air ? 'button' : undefined}
+        aria-pressed={air ? !annual : undefined}
         onClick={() => onChange(false)}
       >
         {t('billing.monthly')}
       </button>
       <button
         className={'billing-opt' + (annual ? ' active' : '')}
+        type={air ? 'button' : undefined}
+        aria-pressed={air ? annual : undefined}
         onClick={() => onChange(true)}
       >
         {t('billing.annual')}
@@ -384,6 +390,7 @@ const HIGHLIGHTS = {
 };
 
 function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currency = 'usd', seasonalOffers = null, businessSeat = null }) {
+  const air = useAir();
   const t = useTranslations('pricing');
   const locale = useLocale();
   // EUR (an EU visitor, STRIPE_EUR_PRICES on): same digits, euro sign in the
@@ -454,7 +461,8 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
         const features = (seat ? seat.features : t.raw(`plans.${plan.key}.features`)).map(money);
 
         const highlights = seat ? [2, 1, 3] : HIGHLIGHTS[plan.key];
-        const visibleFeatures = compact ? highlights.map(i => features[i]) : features;
+        const visibleFeatures = air ? highlights.slice(1).map(i => features[i])
+          : compact ? highlights.map(i => features[i]) : features;
 
         // The card the visitor was quoted at an in-product paywall, if they
         // arrived from one. It gets the ring .featured already uses and NOT the
@@ -475,8 +483,14 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
             data-badge={plan.featured ? t('mostPopular') : undefined}
             key={plan.key}
           >
+            {air && (
+              <div className="fare-title">
+                <h2>{t(`plans.${plan.key}.name`)}</h2>
+                <strong>{features[highlights[0]]}</strong>
+              </div>
+            )}
             <div>
-              <h4>{t(`plans.${plan.key}.name`)}</h4>
+              {!air && <h4>{t(`plans.${plan.key}.name`)}</h4>}
               {/* Price and unit stay on one line. The lengths feed the CSS
                   that shrinks the figure only when a card is too narrow for
                   both (Business: "/person/month"), so it never wraps. */}
@@ -506,7 +520,7 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
                 <SeasonalOfferLine offer={seasonalOfferForPlan(seasonalOffers, plan.key)} planKey={plan.key} />
               )}
               {!compact && founder && <FounderNote founder={founder} currency={currency} />}
-              {compact ? (
+              {air ? null : compact ? (
                 <p className="price-tagline">{t(`compact.${plan.key}`)}</p>
               ) : (
                 <>
@@ -517,11 +531,11 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
                 </>
               )}
             </div>
-            <ul>
+            {!air && <ul>
               {visibleFeatures.map((f) => (
                 <li key={f}><MIcon name="check" size={14} color="var(--mint-600)" />{f}</li>
               ))}
-            </ul>
+            </ul>}
             {plan.key === 'free' ? (
               <a
                 className={'btn btn-lg ' + (ctaPrimary ? 'btn-primary' : 'btn-secondary')}
@@ -554,6 +568,29 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
                 <CheckoutReassurance locale={locale} align="center" style={{ margin: '-10px 0 0' }} />
               </>
             )}
+            {air && (
+              <div className="fare-features">
+                <ul>
+                  {visibleFeatures.map(f => (
+                    <li key={f}><MIcon name="check" size={14} />{f}</li>
+                  ))}
+                </ul>
+                {compact ? <p className="price-tagline">{t(`compact.${plan.key}`)}</p> : (
+                  <details>
+                    <summary>{t('comparison.sections.usage.label')}</summary>
+                    {t.has(`plans.${plan.key}.tagline`) && (
+                      <p className="price-tagline">{t(`plans.${plan.key}.tagline`)}</p>
+                    )}
+                    <p className="price-desc">{seat ? seat.desc : t(`plans.${plan.key}.desc`)}</p>
+                    <ul>
+                      {features.map((f, i) => highlights.includes(i) ? null : (
+                        <li key={f}><MIcon name="check" size={14} />{f}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            )}
           </div>
         );
       })}
@@ -578,6 +615,8 @@ function TableCell({ value }) {
 function ComparisonTable({ currency = 'usd', businessSeat = null }) {
   const t = useTranslations('pricing');
   const locale = useLocale();
+  const air = useAir();
+  const RowLabel = air ? 'th' : 'td';
   // String cell values are stored as message keys (e.g. "values.unlimited");
   // booleans render as check/dash. Translate keys, pass booleans through.
   // "then $3 a month each" follows the visitor's currency like the cards do.
@@ -593,15 +632,15 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
   const sections = seatTableSections(TABLE_SECTIONS, businessSeat?.pricing ?? null);
 
   return (
-    <div className="comparison-wrap">
+    <div className="comparison-wrap" role={air ? "region" : undefined} aria-label={air ? t('comparison.title') : undefined} tabIndex={air ? 0 : undefined}>
       <table className="comparison-tbl">
         <thead>
           <tr>
-            <th className="feat-col">{t('comparison.featureCol')}</th>
-            <th>{t('comparison.free')}</th>
-            <th>{t('comparison.personal')}</th>
-            <th className="featured-col">{t('comparison.solo')}</th>
-            <th>{t('comparison.business')}</th>
+            <th scope={air ? 'col' : undefined} className="feat-col">{t('comparison.featureCol')}</th>
+            <th scope={air ? 'col' : undefined}>{t('comparison.free')}</th>
+            <th scope={air ? 'col' : undefined}>{t('comparison.personal')}</th>
+            <th scope={air ? 'col' : undefined} className="featured-col">{t('comparison.solo')}</th>
+            <th scope={air ? 'col' : undefined}>{t('comparison.business')}</th>
           </tr>
         </thead>
         <tbody>
@@ -622,7 +661,7 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
                   : row.label ?? t(`comparison.sections.${section.key}.rows.${row.key}`);
                 return (
                   <tr key={row.name || row.key}>
-                    <td className="feat-name">{featureLabel}</td>
+                    <RowLabel scope={air ? "row" : undefined} className="feat-name">{featureLabel}</RowLabel>
                     <TableCell value={cell(row.free)} />
                     <TableCell value={cell(row.personal)} />
                     <TableCell value={cell(row.solo)} />
@@ -683,6 +722,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
   // deliberately preselects monthly so a $5 gesture never quietly becomes a $48
   // one, and this page undoing that decision one click later showed the same
   // person two prices for the same plan minutes apart.
+  const air = useAir();
   const [annual, setAnnual] = useState(true);
   // Signed-in visitors see Dashboard in the Nav (resolved in the browser).
   const user = useSignedInUser();
@@ -727,8 +767,15 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
   // Black Week 2026, fetched after mount (see useSeasonalOffers).
   const seasonalOffers = useSeasonalOffers();
 
+  const lead = !compact && (
+    <p className="pricing-page-lead">
+      {money(businessSeat ? businessSeat.pricing.heroLead : t('hero.lead'))}
+    </p>
+  );
+  const headlinePrice = money(annual ? t('hero.titleLine2Yearly') : t('hero.titleLine2'));
+
   return (
-    <div className={compact ? 'pricing-compact' : undefined}>
+    <div data-fares={air ? '' : undefined} className={compact ? 'pricing-compact' : undefined}>
       <Suspense fallback={null}>
         <UpgradeIntentReader onIntent={applyIntent} />
       </Suspense>
@@ -746,11 +793,9 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
               rather than a per-month figure stripped of its commitment. */}
           <h1 className="pricing-page-h1">
             {t('hero.titleLine1')}<br />
-            {money(annual ? t('hero.titleLine2Yearly') : t('hero.titleLine2'))}
+            {air ? <em>{headlinePrice}</em> : headlinePrice}
           </h1>
-          {!compact && <p className="pricing-page-lead">
-            {money(businessSeat ? businessSeat.pricing.heroLead : t('hero.lead'))}
-          </p>}
+          {!air && lead}
           <BillingToggle annual={annual} onChange={setAnnual} />
         </div>
       </section>
@@ -771,6 +816,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
               <FounderNote founder={stripePrices.pro.founder} currency={currency} />
             </aside>
           )}
+          {air && !compact && <a className="fare-compare" href="#compare">{t('compact.compare')} <span aria-hidden>↓</span></a>}
           <p className="pricing-footnote" style={{ marginTop: 24 }}>
             {t('cardsFootnote.all')}
           </p>
@@ -812,6 +858,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
             <div className="section-head" style={{ marginBottom: 32 }}>
               <div className="eye-label">{t('comparison.eyebrow')}</div>
               <h2 style={{ fontSize: 36 }}>{t('comparison.title')}</h2>
+              {air && lead}
             </div>
             <ComparisonTable currency={currency} businessSeat={businessSeat} />
           </div>

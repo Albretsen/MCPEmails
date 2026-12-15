@@ -85,6 +85,7 @@
       "description": "Consulta {count} guide per Claude, Cursor e ChatGPT con impostazioni IMAP e SMTP verificate, istruzioni di accesso e alternative per i provider non supportati."
     },
     "breadcrumb": "Provider di posta",
+    "search": "Cerca per provider o server di posta",
     "eyebrow": "Tutti i provider",
     "title": "Collega la tua casella di posta al tuo assistente AI",
     "lead": "Scegli il tuo provider di posta per scoprire come accedere, quali impostazioni del server usare e come risolvere i problemi di connessione più comuni.",

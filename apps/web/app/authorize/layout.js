@@ -1,3 +1,4 @@
+import '../../styles/air/onboarding.css';
 import '../../styles/dashboard.css';
 import AuthorizeLocaleProvider from '../../components/i18n/AuthorizeLocaleProvider';
 

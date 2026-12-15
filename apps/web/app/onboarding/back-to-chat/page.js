@@ -1,3 +1,4 @@
+import '../../../styles/air/onboarding.css';
 import { redirect } from 'next/navigation';
 
 import { createClient } from '@/lib/supabase/server';

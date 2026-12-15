@@ -1,0 +1,13 @@
+.review { display:grid; grid-template-rows:auto 1fr; min-height:100dvh; background:#edf3ff; color:#102744;color-scheme:light; font:500 14px/1.4 Geist,sans-serif }
+.review header,.review header div {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.review header {justify-content:center;background:white;padding:10px;gap:12px 20px}
+.review header div {border-radius:24px;background:#edf3ff;padding:3px;gap:2px}
+.review button,.review select {font:inherit;color:inherit;cursor:pointer;padding:9px 14px;border:none;background:transparent;border-radius:22px}
+.review select {max-width:100%;border:1px solid #a8b9ce}
+.review [aria-pressed=true] {background:#102744;color:white}
+.review a {color:#2143c8}
+.review section {width:min(94%,820px);margin:24px auto 64px;background:white;border-radius:22px;padding:clamp(12px,3vw,32px)}
+.review p {margin:0 0 20px;line-height:1.6;color:#455670}
+.review article {display:flex;align-items:center;gap:12px;border-top:1px solid #dbe5f2}
+.review article strong {margin-right:auto;overflow-wrap:anywhere}
+.review article a {flex:none;padding:16px 0}

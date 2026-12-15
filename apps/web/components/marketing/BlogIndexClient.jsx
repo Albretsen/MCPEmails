@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
+import { useAir } from '@/components/AirProvider';
 import NextLink from 'next/link';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
@@ -18,7 +19,7 @@ function fmtDate(iso, locale) {
 /** How many of the newest posts the "Latest guides" row links. */
 const LATEST_COUNT = 4;
 
-function PostCard({ post, t, locale, tagLabels }) {
+function PostCard({ post, t, locale, tagLabels, featured = false }) {
   // A post with no translation in this locale lives at its English URL only
   // (the localized one 308s there), so link straight to it. next-intl's Link
   // would add the current locale; its `locale` prop would emit /en/..., a 307.
@@ -26,7 +27,7 @@ function PostCard({ post, t, locale, tagLabels }) {
   return (
     <CardLink href={`/blog/${post.slug}`} className="blog-card">
       <div className="blog-card-media">
-        <img src={post.cover} alt={post.coverAlt} loading="lazy" decoding="async" />
+        <img src={post.cover} alt={post.coverAlt} loading={featured ? 'eager' : 'lazy'} decoding="async" />
       </div>
       <div className="blog-card-body">
         <div className="blog-card-tags">
@@ -58,6 +59,7 @@ function PostCard({ post, t, locale, tagLabels }) {
 export default function BlogIndexClient({ posts, tagLabels = {} }) {
   const t = useTranslations('blog');
   const locale = useLocale();
+  const air = useAir();
   // Distinct tags across all posts, ordered by how often they appear so the
   // most useful filters sit first.
   const tags = useMemo(() => {
@@ -83,6 +85,33 @@ export default function BlogIndexClient({ posts, tagLabels = {} }) {
     [posts, active],
   );
 
+  const filters = (
+    <div className="blog-filter" role="tablist" aria-label={t('index.filterAria')}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={active === 'All'}
+        className={'blog-chip' + (active === 'All' ? ' is-active' : '')}
+        onClick={() => setActive('All')}
+      >
+        {t('index.all')}
+        <span className="blog-chip-count">{posts.length}</span>
+      </button>
+      {tags.map((t) => (
+        <button
+          key={t}
+          type="button"
+          role="tab"
+          aria-selected={active === t}
+          className={'blog-chip' + (active === t ? ' is-active' : '')}
+          onClick={() => setActive(t)}
+        >
+          {tagLabels[t] ?? t}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div>
       <Nav />
@@ -95,8 +124,11 @@ export default function BlogIndexClient({ posts, tagLabels = {} }) {
           <p className="blog-index-lead">{t('index.lead')}</p>
 
           <nav className="blog-latest" aria-label={t('index.latest')}>
-            <span className="blog-latest-label">{t('index.latest')}:</span>
-            {latest.map((p) => {
+            <span className="blog-latest-label">{t('index.latest')}{!air && ':'}</span>
+            {latest.map((p, index) => {
+              if (air && index === 0) {
+                return <PostCard key={p.slug} post={p} t={t} locale={locale} tagLabels={tagLabels} featured />;
+              }
               const PostLink = p.canonicalLocale === locale ? Link : NextLink;
               return (
                 <PostLink key={p.slug} href={`/blog/${p.slug}`} className="blog-latest-link">{p.title}</PostLink>
@@ -105,30 +137,15 @@ export default function BlogIndexClient({ posts, tagLabels = {} }) {
           </nav>
 
           {/* Tag filter */}
-          <div className="blog-filter" role="tablist" aria-label={t('index.filterAria')}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={active === 'All'}
-              className={'blog-chip' + (active === 'All' ? ' is-active' : '')}
-              onClick={() => setActive('All')}
-            >
-              {t('index.all')}
-              <span className="blog-chip-count">{posts.length}</span>
-            </button>
-            {tags.map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={active === t}
-                className={'blog-chip' + (active === t ? ' is-active' : '')}
-                onClick={() => setActive(t)}
-              >
-                {tagLabels[t] ?? t}
-              </button>
-            ))}
-          </div>
+          {air ? (
+            <details className="blog-topics">
+              <summary>
+                {t('index.filterAria')}
+                <span>{active === 'All' ? t('index.all') : (tagLabels[active] ?? active)} · {filtered.length}</span>
+              </summary>
+              {filters}
+            </details>
+          ) : filters}
         </div>
       </section>
 

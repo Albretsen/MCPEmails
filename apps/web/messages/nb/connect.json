@@ -85,6 +85,7 @@
       "description": "Se {count} e-postveiledninger for Claude, Cursor og ChatGPT. Finn bekreftede IMAP- og SMTP-innstillinger, hjelp til innlogging og alternativer."
     },
     "breadcrumb": "E-postleverandører",
+    "search": "Søk etter leverandør eller e-postserver",
     "eyebrow": "Alle leverandører",
     "title": "Koble innboksen til KI-assistenten din",
     "lead": "Velg e-postleverandøren din for å se hvordan du logger inn, hvilke serverinnstillinger du trenger og hvordan du løser vanlige tilkoblingsproblemer.",

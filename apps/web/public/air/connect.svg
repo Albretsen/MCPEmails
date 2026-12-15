@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" fill="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".47" stop-color="#eaf6ff"/><stop offset="1" stop-color="#97c9ff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="cloud" fill="url(#mist)">
+      <path d="M0 44Q6 40 23 39Q25 30 35 32Q38 23 48 25C54 5 79 4 87 16Q97 15 99 24Q112 21 116 33Q128 30 131 38L161 42Q115 55 0 44"/>
+      <path d="M25 43Q39 39 52 39Q58 31 68 34Q81 14 97 35Q111 31 115 43L133 46Q75 58 25 43"/>
+    </g>
+    <linearGradient id="wing" x1=".4" y1="0" x2=".63" y2="1">
+      <stop stop-color="#2857f0"/><stop offset=".52" stop-color="#438dff"/><stop offset="1" stop-color="#99dbff"/>
+    </linearGradient>
+    <linearGradient id="crease" x2=".77" y2=".3">
+      <stop stop-color="#1447ce"/><stop offset="1" stop-color="#092564"/>
+    </linearGradient>
+    <g id="glider">
+      <path fill="url(#wing)" d="M0 34L170 0 86 85 63 71 28 88 33 52Z"/>
+      <path fill="url(#crease)" d="M33 52L170 0 63 71 28 88Z"/>
+      <path fill="#2265ed" d="M28 88L45 60 63 71Z"/>
+      <path fill="url(#wing)" d="M45 60L170 0 86 85Z"/>
+      <path fill="#1650df" opacity=".26" d="M45 60L170 0 86 56 86 85Z"/>
+      <path fill="#a4e0ff" opacity=".35" d="M86 85L86 56 120 49Z"/>
+      <path fill="#1053e7" opacity=".22" d="M33 52L54 23 93 29Z"/>
+      <path fill="#b9ecff" opacity=".4" d="M0 34L55 36 33 52ZM45 60L145 12 67 53Z"/>
+    </g>
+    <g id="mail">
+      <circle r="21" fill="#568adc" opacity=".15" cy="3"/>
+      <circle r="20" fill="white" stroke="#c4e4ff"/>
+      <rect x="-11" y="-8" width="22" height="16" rx="3" fill="#103469"/>
+      <path d="M-10-6L-2 0Q0 2 2 0L10-6" stroke="#e4f6ff" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <use href="#cloud" transform="translate(8 16) scale(.65)"/>
+  <use href="#cloud" transform="translate(5 129)"/>
+  <use href="#cloud" transform="translate(202 93) scale(.94)"/>
+  <path d="M49 129C105 136 130 74 94 88S112 179 165 96S290 36 308 92" stroke="#3479ea" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 7"/>
+  <use href="#mail" x="48" y="129"/>
+  <use href="#mail" x="309" y="92"/>
+  <use href="#glider" transform="translate(108 25) scale(.91)"/>
+</svg>

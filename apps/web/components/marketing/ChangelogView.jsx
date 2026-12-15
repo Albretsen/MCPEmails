@@ -50,7 +50,7 @@ function Entry({ entry, copy, locale }) {
 
 export default function ChangelogView({ locale, copy, months }) {
   return (
-    <div>
+    <div className="cl-page">
       <Nav />
 
       <section className="pricing-page-hero" style={{ paddingBottom: 40 }}>
@@ -68,7 +68,7 @@ export default function ChangelogView({ locale, copy, months }) {
       <section className="section cl-section">
         <div className="container" style={{ maxWidth: 800 }}>
           {months.map((month) => (
-            <section className="cl-month" key={month.key}>
+            <section className="cl-month" key={month.key} id={month.key}>
               <h2 className="cl-month-title">{formatMonth(month.key, locale)}</h2>
               <ul className="cl-list">
                 {month.entries.map((entry, i) => (

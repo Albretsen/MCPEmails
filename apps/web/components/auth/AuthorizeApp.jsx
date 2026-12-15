@@ -774,7 +774,7 @@ export function AuthorizeApp({
           {t('authorize.backToDashboard')}
         </a>
 
-        <div className="az-card">
+        <div className="az-card" data-step={step}>
           {/* Header: client logo ↔ MCPEmails logo */}
           {step !== 'done' && (
             <div className="az-head">
@@ -867,7 +867,7 @@ export function AuthorizeApp({
                 {identity && <DestinationPanel identity={identity} />}
 
                 {/* Client ID badge */}
-                <div style={{
+                <div className="az-client-id" style={{
                   display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16,
                   padding: '10px 12px', borderRadius: 8,
                   background: 'var(--ink-25)', border: '1px solid var(--border-1)',
@@ -905,7 +905,7 @@ export function AuthorizeApp({
                 {/* Requested permissions */}
                 {requestedScopes.length > 0 ? (
                   <>
-                    <div style={{
+                    <div className="az-section-label" style={{
                       fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
                       color: 'var(--fg-2)', marginBottom: 8,
                     }}>
@@ -977,7 +977,7 @@ export function AuthorizeApp({
                 )}
 
                 {/* Inbox selection */}
-                <div style={{
+                <div className="az-section-label" style={{
                   fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500,
                   color: 'var(--fg-2)', marginBottom: 8,
                 }}>
@@ -985,7 +985,7 @@ export function AuthorizeApp({
                 </div>
 
                 {/* Access mode: all inboxes vs a specific allowlist */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                <div className="az-inbox-modes" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
                   <label style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px',
                     border: '1px solid ' + (allInboxes ? 'var(--brand)' : 'var(--border-1)'),

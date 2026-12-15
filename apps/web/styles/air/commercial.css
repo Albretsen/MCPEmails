@@ -1,0 +1,157 @@
+/* Persona pages share their structure. Each example comes from the role's
+   existing translated prompt list, including the first one in the hero. */
+html[data-air="air"] .air-persona {
+  & > section { overflow-wrap: anywhere; scroll-margin-top: 78px; }
+  & .pricing-page-hero { text-align: start; }
+  & .pricing-page-hero .container {
+    display: grid;
+    grid-template-columns: minmax(0, 1.33fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 5%;
+  }
+  & .pricing-page-h1 {
+    margin-inline: 0;
+    font-size: clamp(38px, 4.3vw, 64px);
+    max-width: none;
+    text-wrap: pretty;
+  }
+  & .pricing-page-h1 em {
+    font: italic 400 1.08em/1 var(--font-display);
+    color: var(--air-blue);
+    letter-spacing: -.025em;
+  }
+  & .pricing-page-hero .pricing-page-lead {
+    margin-inline: 0;
+    font-size: clamp(16px, 1.4vw, 18px);
+    text-wrap: pretty;
+  }
+  & :is(.hero-cta, .persona-shortcuts, .persona-plan-actions, .pricing-cta-btns) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px 20px;
+  }
+  & :is(.hero-cta, .persona-shortcuts, .persona-plan-actions) a:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-weight: 550;
+    color: var(--air-blue);
+  }
+  & .btn { max-width: 100%; height: auto; padding-block: 13px; line-height: 1.35; }
+  & .btn svg { flex-shrink: 0; }
+  & .persona-example { max-width: 480px; margin-inline: auto; }
+  & .persona-example::before {
+    content: '';
+    display: block;
+    aspect-ratio: 360 / 200;
+    background: url('/air/formation.svg') center / contain no-repeat;
+  }
+  & .persona-example blockquote {
+    margin: -3% 3% 0;
+    padding: clamp(18px, 2.1vw, 30px);
+    background: var(--air-paper);
+    border: 1px solid var(--air-line);
+    border-radius: var(--air-radius) var(--air-radius) 5px var(--air-radius);
+    box-shadow: var(--air-shadow);
+    color: var(--air-ink);
+    font-size: clamp(17px, 1.6vw, 22px);
+    letter-spacing: -.023em;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  & .persona-example blockquote::before { content: open-quote; color: var(--air-blue); }
+  & .persona-example blockquote::after { content: close-quote; color: var(--air-blue); }
+  & .persona-shortcuts { margin: 18px 3% 0; justify-content: center; }
+  & .section { background: var(--air-paper) !important; }
+  & :is(#day, #team, #plans, .section:has(.founder-quote)) { background: var(--air-wash) !important; }
+  & .section-head h2 { font-size: clamp(30px, 3.1vw, 44px) !important; }
+  & .section .sub { font-size: 17px; text-wrap: pretty; }
+  & .principle-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4%;
+  }
+  & .principle { display: block; border: none; padding-block: 24px 0; }
+  & .principle .p-num { flex-direction: row; align-items: center; gap: 12px; margin-bottom: 18px; }
+  & .p-num .n { font: 550 18px var(--font-sans); color: var(--air-blue); }
+  & .p-num .t { color: var(--air-body); }
+  & .principle .p-body h3 { font-size: 22px; font-weight: 600; letter-spacing: -.035em; }
+
+  & :is(#day, #control, #data, #faq, #plans) > .container {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 7%;
+    align-items: start;
+  }
+  & .how-guide-link { grid-column: -2 / -1; }
+  & .how-guide-link a:not(.btn) { color: var(--air-blue); }
+  & :is(#day, #data) .founder-prompts { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  & #day .founder-prompt {
+    justify-self: end;
+    max-width: 92%;
+    border-radius: 20px 20px 4px 20px;
+    padding: 15px 20px;
+    font-size: 16px;
+    background: var(--air-paper);
+    text-wrap: pretty;
+  }
+  & #day .founder-prompt-mark { display: none; }
+  & #day .founder-prompt:first-child { background: var(--air-cta); color: white; border: none; }
+  & #data .founder-prompt { background: none; border: none; padding: 6px 0; }
+  & #data svg { flex: none; margin-top: 5px; color: var(--air-blue); }
+  & .founder-does-grid { gap: 0 6%; }
+  & .founder-does-card {
+    border: 0;
+    border-top: 1px solid var(--air-line);
+    border-radius: 0;
+    background: transparent;
+    padding: 24px 0;
+  }
+  & .founder-does-card h3 { font-size: 20px; letter-spacing: -.03em; }
+  & .founder-does-card p { font-size: 16px; }
+  & .founder-does-icon { float: left; margin: 0 16px 0 0; border: 0; background: var(--air-wash); border-radius: 50%; }
+  & .founder-does-icon svg { color: var(--air-blue); stroke: currentColor; }
+  & .founder-does-icon ~ :is(h3,p) { margin-inline-start: 56px; }
+  & #team .founder-does-icon { background: var(--air-paper); }
+  & :is(#control, #plans) .founder-does-grid { grid-template-columns: minmax(0, 1fr); }
+  & #plans .business-plan-grid {
+    background: var(--air-paper);
+    border-radius: var(--air-radius);
+    padding-inline: clamp(18px, 2.4vw, 32px);
+    box-shadow: var(--air-shadow);
+  }
+  & #plans .founder-does-card:first-child { border: 0; }
+  & #plans .how-guide-link { font-size: 16px; }
+  & .persona-plan-actions { margin-top: 20px; }
+  & .founder-quote blockquote { font: italic 400 clamp(32px, 3.6vw, 50px)/1.16 var(--font-display); }
+  & .connect-faq { border-top: 1px solid var(--air-line); }
+  & .connect-faq summary { display: flex; gap: 16px; justify-content: space-between; align-items: center; }
+  & .connect-faq summary::after { color: var(--air-blue); font-size: 21px; }
+  & :is(.connect-faq summary h3, .faq-q) { font-size: 17px; font-weight: 550; letter-spacing: -.02em; }
+  & :is(.connect-faq p, .faq-a) { font-size: 16px; }
+  & .pricing-cta-band { text-align: center; background: var(--air-sky); padding-block: clamp(48px, 6vw, 84px); }
+  & .pricing-cta-h { color: var(--air-ink); letter-spacing: -.04em; text-wrap: balance; }
+  & .pricing-cta-sub { color: var(--air-body); margin-inline: auto; }
+  & .pricing-cta-btns { justify-content: center; }
+  & .pricing-cta-btns .btn-on-dark { color: var(--air-blue); background: var(--air-paper); border-color: var(--air-line); }
+  & .pricing-cta-btns :focus-visible { outline: 3px solid var(--air-blue); outline-offset: 4px; }
+  @media (max-width: 850px) {
+    & :is(.pricing-page-hero, #day, #control, #data, #faq, #plans) > .container,
+    & .principle-list, & .founder-does-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    & .persona-example { margin-top: 22px; }
+    & .principle + .principle { border-top: 1px solid var(--air-line); margin-top: 24px; }
+    & .section-head { margin-bottom: 24px !important; }
+    & .pricing-page-h1 { font-size: clamp(36px, 7vw, 54px); }
+  }
+  @media (max-width: 540px) {
+    & :is(.hero-cta, .persona-plan-actions, .pricing-cta-btns) { flex-direction: column; align-items: stretch; gap: 8px; }
+    & :is(.hero-cta, .persona-plan-actions) a { justify-content: center; text-align: center; }
+    & .persona-example::before { max-width: 250px; margin-inline: auto; }
+    & .pricing-cta-band .container { padding-inline: 20px; }
+    & .founder-does-icon ~ p { margin: 18px 0 0; clear: both; }
+    & .founder-does-card h3 { min-height: 40px; display: flex; align-items: center; }
+  }
+}

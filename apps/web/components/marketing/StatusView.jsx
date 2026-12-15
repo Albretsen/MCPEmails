@@ -245,12 +245,12 @@ function Components({ c, locale, snapshot, days }) {
                     <strong>{copy.name}</strong>
                     <span className="st-step-detail">{copy.detail}</span>
                   </td>
-                  <td>
+                  <td data-label={c.components.thNow}>
                     <span className={`st-pill st-pill-${item ? item.state : 'unknown'}`}>
                       {c.components.state[item ? item.state : 'unknown']}
                     </span>
                   </td>
-                  <td>
+                  <td data-label={fill(c.components.thWindow, { days })}>
                     {!item || item.rate === null ? (
                       <span className="st-muted">{c.components.noData}</span>
                     ) : (

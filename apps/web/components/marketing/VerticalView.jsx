@@ -1,3 +1,5 @@
+import { airJourney } from '@/lib/experiments/air-journey';
+import AirPersonaHero from './AirPersonaHero';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { MIcon } from '../MarketingPrimitives';
@@ -10,27 +12,33 @@ import { withReadingLang } from '@/i18n/reading-lang.mjs';
  * so each profession can carry its own number of points. Copy and rules:
  * src/lib/personas/verticals.mjs.
  */
-export default function VerticalView({ copy, locale }) {
+export default async function VerticalView({ copy, locale }) {
   const { hero, pains, day, safety, data, providers, faq, ctaBand } = copy;
   const signup = withReadingLang('/signup', locale);
 
+  const air = await airJourney();
+
   return (
-    <div>
+    <div className={air ? 'air-persona' : undefined}>
       <Nav />
 
-      <section className="pricing-page-hero">
-        <div className="container">
-          <div className="eye-label">{hero.eyebrow}</div>
-          <h1 className="pricing-page-h1">
-            {hero.titleLine1}<br />{hero.titleLine2}
-          </h1>
-          <p className="pricing-page-lead">{hero.lead}</p>
-          <div className="hero-cta" style={{ marginTop: 24 }}>
-            <a className="btn btn-primary btn-lg" href={signup}>{hero.ctaPrimary}</a>
-            <a className="btn btn-secondary btn-lg" href="#day">{hero.ctaSecondary}</a>
+      {air ? (
+        <AirPersonaHero hero={hero} signup={signup} prompt={day.prompts[0]} />
+      ) : (
+        <section className="pricing-page-hero">
+          <div className="container">
+            <div className="eye-label">{hero.eyebrow}</div>
+            <h1 className="pricing-page-h1">
+              {hero.titleLine1}<br />{hero.titleLine2}
+            </h1>
+            <p className="pricing-page-lead">{hero.lead}</p>
+            <div className="hero-cta" style={{ marginTop: 24 }}>
+              <a className="btn btn-primary btn-lg" href={signup}>{hero.ctaPrimary}</a>
+              <a className="btn btn-secondary btn-lg" href="#day">{hero.ctaSecondary}</a>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="section principles">
         <div className="container">
@@ -64,7 +72,7 @@ export default function VerticalView({ copy, locale }) {
             <p className="sub">{day.sub}</p>
           </div>
           <ul className="founder-prompts">
-            {day.prompts.map((p, i) => (
+            {day.prompts.slice(air ? 1 : 0).map((p, i) => (
               <li key={i} className="founder-prompt">
                 <span className="founder-prompt-mark" aria-hidden="true">&gt;_</span>
                 <span>{p}</span>

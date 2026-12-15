@@ -85,6 +85,7 @@
       "description": "Consultez {count} guides pour Claude, Cursor et ChatGPT avec des réglages IMAP et SMTP vérifiés, des conseils de connexion et des solutions de remplacement."
     },
     "breadcrumb": "Fournisseurs d'e-mail",
+    "search": "Rechercher par fournisseur ou serveur mail",
     "eyebrow": "Tous les fournisseurs",
     "title": "Connectez votre boîte mail à votre assistant IA",
     "lead": "Choisissez votre fournisseur pour savoir comment vous identifier, quels réglages utiliser et comment résoudre les problèmes de connexion courants.",

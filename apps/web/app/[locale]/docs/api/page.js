@@ -1,3 +1,4 @@
+import '../../../../styles/air/docs.css';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
@@ -156,7 +157,7 @@ export default async function DeveloperDocsPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div>
+      <div className="dev-guide">
         <Nav />
 
         <section className="pricing-page-hero">

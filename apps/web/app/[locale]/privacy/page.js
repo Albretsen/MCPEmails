@@ -1,3 +1,5 @@
+import '../../../styles/air/trust.css';
+import LegalReader, { LegalSection, TableScroll } from '../trust/LegalReader';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { Link } from '@/i18n/navigation';
@@ -71,7 +73,7 @@ export default async function PrivacyPage({ params }) {
     dpa: (c) => <Link href="/dpa">{c}</Link>,
   };
   return (
-    <div>
+    <div className="trust-page">
       <Nav />
 
       {/* Hero */}
@@ -84,7 +86,7 @@ export default async function PrivacyPage({ params }) {
           <p className="pricing-page-lead" style={{ maxWidth: 600 }}>
             {t('hero.lead')}
           </p>
-          <p style={{ fontSize: 13, color: 'var(--fg-4)', marginTop: 8 }}>
+          <p className="legal-dates" style={{ fontSize: 13, color: 'var(--fg-4)', marginTop: 8 }}>
             {t('hero.dates', { lastUpdated: formatLegalDate(PRIVACY_LAST_UPDATED, locale), effectiveDate: formatLegalDate(EFFECTIVE_DATE, locale) })}
           </p>
         </div>
@@ -92,8 +94,7 @@ export default async function PrivacyPage({ params }) {
 
       {/* Body */}
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <div className="container" style={{ maxWidth: 800 }}>
-          <div className="legal-body">
+        <LegalReader>
 
             {/* 1 - Who we are */}
             <LegalSection id="who-we-are" title={t('whoWeAre.title')}>
@@ -260,7 +261,7 @@ export default async function PrivacyPage({ params }) {
             <LegalSection id="data-retention" title={t('dataRetention.title')}>
               <p>{t('dataRetention.intro')}</p>
 
-              <div className="legal-table-wrap">
+              <TableScroll className="legal-table-wrap">
                 <table className="legal-table">
                   <thead>
                     <tr>
@@ -279,7 +280,7 @@ export default async function PrivacyPage({ params }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
 
               <p>{t('dataRetention.outro')}</p>
             </LegalSection>
@@ -290,7 +291,7 @@ export default async function PrivacyPage({ params }) {
               <h4>{t('thirdParties.infraTitle')}</h4>
               <p>{t.rich('thirdParties.infraP', richTags)}</p>
 
-              <div className="legal-table-wrap">
+              <TableScroll className="legal-table-wrap">
                 <table className="legal-table">
                   <thead>
                     <tr>
@@ -345,7 +346,7 @@ export default async function PrivacyPage({ params }) {
                     </tr>
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
 
               <h4>{t('thirdParties.emailProvidersTitle')}</h4>
               <p>{t('thirdParties.emailProvidersP')}</p>
@@ -452,8 +453,7 @@ export default async function PrivacyPage({ params }) {
               </div>
             </LegalSection>
 
-          </div>
-        </div>
+        </LegalReader>
       </section>
 
       {/* CTA band */}
@@ -638,17 +638,6 @@ export default async function PrivacyPage({ params }) {
           }
         }
       `}</style>
-    </div>
-  );
-}
-
-/* ─── Helper component ───────────────────────────────────────── */
-
-function LegalSection({ id, title, children }) {
-  return (
-    <div className="legal-section" id={id}>
-      <h2>{title}</h2>
-      {children}
     </div>
   );
 }

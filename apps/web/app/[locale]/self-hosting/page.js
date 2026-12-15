@@ -1,3 +1,4 @@
+import '../../../styles/air/docs.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { Nav, Footer } from '../../../components/marketing/Sections';
@@ -57,7 +58,7 @@ export default async function SelfHostingPage({ params }) {
   };
 
   return (
-    <div>
+    <div className="dev-host">
       <Nav />
 
       {/* Hero */}

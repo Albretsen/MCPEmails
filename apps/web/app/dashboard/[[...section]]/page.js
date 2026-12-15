@@ -8,6 +8,8 @@ import { decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmai
 import { zohoOAuthConfigured } from '@/lib/email-providers/zoho-oauth';
 import { fastmailOAuthConfigured } from '@/lib/email-providers/fastmail-oauth';
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/workspace/active';
+import { createExperimentStore } from '@/lib/experiments/store';
+import { dashboardDecision, DASHBOARD_KEY } from '@/lib/experiments/air-journey';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { stampAcquisitionSegment } from '@/lib/segment/record-segment';
 import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
@@ -41,7 +43,7 @@ import { withBusinessSeatPrices } from '../../../src/lib/stripe/business-seat-di
 import { loadPassBillingState } from '@/lib/billing/pass-offer';
 import { inboxAlertMode } from '@/lib/retention/inbox-alert';
 import { loadInboxAlertArm } from '@/lib/retention/inbox-alert-store';
-import { clientOnboardingVariant, getOnboardingVariant } from '@/lib/onboarding/variant';
+import { clientOnboardingVariant, getOnboardingVariant, onboardingSubject } from '@/lib/onboarding/variant';
 import { inferOnboardingClient } from '@/lib/onboarding/clients.mjs';
 import { isOnboardingStep } from '@/lib/onboarding/flow';
 import { CLIENT_INTENT_PARAM, CONNECT_INTENT_PARAM, connectIntentSlugShape } from '@/lib/connect/intent-carry.mjs';
@@ -1347,8 +1349,26 @@ export default async function DashboardPage({ params, searchParams }) {
         subscriptionStatus: ownBilling?.subscription_status ?? null,
       });
 
+  const design = await dashboardDecision(workspace?.id);
+  const dashboardSubject = design.measure ? onboardingSubject(workspace?.id) : null;
+  if (dashboardSubject) {
+    const request = await headers();
+    if (!request.has('next-router-prefetch') && request.get('purpose') !== 'prefetch') {
+      // Growth joins workspace subjects directly. Linking an anonymous
+      // subject here would discard workspaces created before exposure.
+      after(async () => {
+        try {
+          await createExperimentStore().assign(DASHBOARD_KEY, dashboardSubject, design.air ? 'air' : 'control');
+        } catch {
+          console.error('[air] dashboard exposure unavailable');
+        }
+      });
+    }
+  }
+
   return (
     <DashboardApp
+      airDashboard={design.air}
       initialRoute={initialRoute}
       user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
       workspace={{

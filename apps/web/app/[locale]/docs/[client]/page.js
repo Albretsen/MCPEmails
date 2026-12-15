@@ -1,3 +1,5 @@
+import '../../../../styles/air/docs.css';
+import { airJourney } from '@/lib/experiments/air-journey';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { guidePath } from '@/lib/llms/guide.mjs';
@@ -95,7 +97,7 @@ export default async function ClientSetupPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ClientSetupView locale={locale} client={client} content={content} preferred={await getPreferredClient()} />
+      <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} />
     </>
   );
 }

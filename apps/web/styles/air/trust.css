@@ -1,0 +1,166 @@
+/* Trust centre and the five long-form documents. Keep the reading measure
+   independent of the width of the section index. */
+html[data-air="air"] .trust-page {
+  & > .pricing-page-hero, & > .section { overflow-wrap: anywhere; }
+  & > .pricing-page-hero .container { max-width: 1060px !important; }
+  & .pricing-page-h1 { font-size: clamp(38px,5vw,72px) !important; text-wrap: balance; }
+  & .trust-lead {
+    margin: 18px auto 24px;
+    font-size: clamp(17px,1.5vw,21px);
+    text-wrap: balance;
+    color: var(--air-body);
+  }
+  & :is(.legal-dates,.dpa-version) { color: var(--air-body) !important; font-size: 14px !important; }
+  & .dpa-notice { margin-inline: auto; max-width: 65ch; background: var(--air-paper); }
+  & .dpa-download a {
+    display: inline-block;
+    padding: 11px 20px;
+    background: var(--air-wash);
+    color: var(--air-blue);
+    font-weight: 550;
+    border-radius: 26px;
+    text-underline-offset: 4px;
+  }
+  & .legal-reader {
+    display: grid;
+    grid-template-columns: minmax(0,260px) minmax(0,700px);
+    gap: clamp(40px,7vw,96px);
+    max-width: 1120px;
+    align-items: start;
+  }
+  & .legal-index {
+    position: sticky;
+    top: 100px;
+    max-height: calc(100dvh - 124px);
+    overflow-y: auto;
+    padding: 6px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  & .legal-index details { display: none; }
+  & .legal-index :is(summary,strong) { color: var(--air-ink); font-weight: 600; font-size: 16px; }
+  & .legal-index ul { padding: 0; margin: 14px 0 0; list-style: none; }
+  & .legal-index a {
+    display: block;
+    padding: 8px 14px;
+    color: var(--air-body);
+    text-decoration: none;
+    border-left: 2px solid var(--air-line);
+  }
+  & .legal-index a:is(:hover,:focus-visible) {
+    background: var(--air-wash);
+    border-color: var(--air-blue);
+    color: var(--air-blue);
+  }
+  & .legal-reader [id], & .trust-card { scroll-margin-top: 104px; }
+  & :is(.legal-section,.dpa-section):not(:last-child) {
+    border-bottom: 1px solid var(--air-line);
+    margin-bottom: 38px;
+    padding-bottom: 24px;
+  }
+  & :is(.legal-reader h2,.trust-h2) {
+    color: var(--air-ink);
+    font: 600 clamp(24px,2.25vw,32px)/1.2 var(--font-sans);
+    letter-spacing: -.036em;
+    margin: 0 0 20px;
+  }
+  & .legal-reader :is(h3,h4) {
+    color: var(--air-ink);
+    font: 600 19px/1.35 var(--font-sans);
+    letter-spacing: -.022em;
+    margin: 28px 0 12px;
+  }
+  & .legal-reader :is(.legal-section,.dpa-section) :is(p,li) {
+    color: var(--air-body);
+    font-size: 16px;
+    line-height: 1.72;
+    margin: 0 0 16px;
+  }
+  & .legal-reader :is(.legal-section,.dpa-section) li { margin-bottom: 8px; }
+  & .legal-reader strong, & .legal-reader li::marker { color: var(--air-ink); }
+  & :is(.legal-contact-card,.withdrawal-form) {
+    border: 1px solid var(--air-line);
+    border-radius: var(--air-radius);
+    background: var(--air-wash);
+    color: var(--air-ink);
+  }
+  & .withdrawal-form { padding: clamp(16px,3vw,32px); user-select: all; }
+  & .legal-contact-row { display: grid; grid-template-columns: 32% minmax(0,1fr); gap: 12px; }
+  & .legal-contact-row strong { min-width: 0; }
+  & :is(.legal-table-wrap,.dpa-table-wrap) { border-radius: 16px; margin-block: 24px; }
+  & .legal-reader table { font-size: 14px; min-width: 34rem; }
+  & .legal-reader th {
+    background: var(--air-wash);
+    color: var(--air-ink);
+    font-size: 14px;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & .legal-reader td { color: var(--air-body); }
+  & :is(.legal-body,.dpa-body,.trust-docs,.trust-contact,.trust-card) a:not(.btn) {
+    color: var(--air-blue);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* Short answers read as a sequence of ruled rows, with the source
+     directly beneath each answer. */
+  & .trust-grid { display: block; }
+  & .trust-card {
+    display: grid;
+    grid-template-columns: 32% minmax(0,1fr);
+    gap: 12px 6%;
+    padding: 32px 0;
+    border: 0;
+    border-top: 1px solid var(--air-line);
+    border-radius: 0;
+    background: transparent;
+  }
+  & .trust-card h2 {
+    font: 600 clamp(21px,2vw,26px)/1.22 var(--font-sans);
+    letter-spacing: -.032em;
+    color: var(--air-ink);
+    margin: 0;
+  }
+  & :is(.trust-contact,.trust-card p) { margin: 0; color: var(--air-body); font-size: 16px; line-height: 1.65; }
+  & .trust-link { grid-column: 2; justify-self: start; }
+  & .trust-docs { border: 0; border-radius: 0; }
+  & .trust-docs li {
+    display: grid;
+    grid-template-columns: 32% minmax(0,1fr);
+    gap: 6%;
+    padding: 18px 0;
+    border: 0;
+    border-top: 1px solid var(--air-line);
+  }
+  & .trust-docs a { min-width: 0; font-size: 16px; }
+  & .trust-docs span { font-size: 15px; color: var(--air-body); }
+  & .trust-contact a { display: block; width: fit-content; margin-top: 8px; font-size: 18px; font-weight: 550; }
+}
+
+@media (max-width: 900px) {
+  html[data-air="air"] .trust-page {
+    & .legal-reader { grid-template-columns: minmax(0,1fr); max-width: 760px; gap: 32px; }
+    & .legal-index { position: static; max-height: none; padding: 0; overflow: visible; }
+    & .legal-index-wide { display: none; }
+    & .legal-index details { display: block; background: var(--air-wash); border-radius: 16px; padding: 0 16px; }
+    & .legal-index summary { cursor: pointer; padding-block: 15px; }
+    & .legal-index ul { margin: 0; padding-bottom: 16px; }
+    & .legal-index a { padding-block: 13px; }
+  }
+}
+@media (max-width: 720px) {
+  html[data-air="air"] .trust-page {
+    & > :is(.section,.pricing-page-hero) > .container { padding-inline: 20px; }
+    & :is(.trust-card,.trust-docs li,.legal-contact-row) { grid-template-columns: minmax(0,1fr); gap: 8px; }
+    & .trust-link { grid-column: 1; }
+  }
+}
+@media print {
+  html[data-air="air"] .trust-page {
+    & .legal-reader { display: block; }
+    & .legal-index { display: none; }
+    & .legal-reader table { min-width: 0; }
+    & :is(.legal-table-wrap,.dpa-table-wrap) { overflow: visible; }
+  }
+}

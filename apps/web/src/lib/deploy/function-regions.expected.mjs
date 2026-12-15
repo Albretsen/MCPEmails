@@ -207,6 +207,8 @@ export const ROUTES = [
   // switch includes the launch flag, one pricing_switches read cached 60 s
   // (src/lib/stripe/eur-launch.ts); before it, no database at all.
   ['app/api/geo/route.ts', 'arn1', '0-1', '-'],
+  ['app/api/air-exposure/route.ts', 'arn1', '0-3', '-'],
+  ['app/api/air-preview/route.ts', 'arn1', '0', '-'],
   ['app/api/home-pilot/[action]/route.ts', 'arn1', '0-4', '-'],
   ['app/api/inbox-memory/route.ts', 'arn1', '3-6', '-'],
   ['app/api/inboxes/[id]/check/route.ts', 'arn1', '5', 'IMAP login to the mail host, or Gmail API / Microsoft Graph'],
@@ -350,6 +352,7 @@ export const ROUTES = [
   ['app/invite/[token]/page.js', 'arn1', '4', '-'],
   ['app/lab/page.tsx', 'arn1', '0', '-'],
   ['app/lab/air/page.tsx', 'arn1', '0', '-'],
+  ['app/lab/facelift/page.tsx', 'arn1', '0', '-'],
   ['app/lab/air-final/page.tsx', 'arn1', '0', '-'],
   ['app/lab/post/page.tsx', 'arn1', '0', '-'],
   ['app/lab/relay/page.tsx', 'arn1', '0', '-'],

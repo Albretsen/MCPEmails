@@ -1,0 +1,150 @@
+/* Workspace assignment is independent of the public journey. Keep the palette
+   on the two dashboard columns so sibling dialogs retain their own theme. */
+.shell[data-air-dashboard="air"] > :is(.sidebar, .main-col) {
+  --fg-1: var(--air-ink);
+  --fg-2: var(--air-body);
+  --fg-3: color-mix(in srgb, var(--air-body) 88%, var(--air-paper));
+  --border-1: var(--air-line);
+  --bg-surface: var(--air-paper);
+  --dash-tint: color-mix(in srgb, var(--air-wash) 46%, var(--air-paper));
+  --dash-shadow: 0 2px 4px #10295408, 0 8px 24px -14px #10295420;
+  color: var(--air-ink);
+}
+
+/* Let the links scroll on short screens without losing the account controls. */
+.shell[data-air-dashboard="air"] .sidebar {
+  background: linear-gradient(var(--air-wash), var(--dash-tint) 210px);
+  min-width: 0;
+  overflow-y: auto;
+}
+.shell[data-air-dashboard="air"] .sidebar > :not(.nav) { flex-shrink: 0; }
+.shell[data-air-dashboard="air"] .sidebar .nav {
+  min-height: 128px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.shell[data-air-dashboard="air"] .ws-switcher-btn {
+  background: var(--air-paper);
+  border-radius: 12px;
+  box-shadow: var(--dash-shadow);
+}
+.shell[data-air-dashboard="air"] .ws-glyph:not(.plus) { background: var(--air-cta); color: white; }
+.shell[data-air-dashboard="air"] .ws-menu { border-radius: 14px; box-shadow: var(--air-shadow); }
+.shell[data-air-dashboard="air"] .sidebar .section-label {
+  color: var(--fg-3);
+  letter-spacing: .085em;
+  font-weight: 600;
+}
+.shell[data-air-dashboard="air"] .nav .nav-item {
+  height: auto;
+  min-height: 32px;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+}
+.shell[data-air-dashboard="air"] .nav-item {
+  border-radius: 9px;
+  text-decoration: none;
+}
+.shell[data-air-dashboard="air"] .nav-item .icon { flex-shrink: 0; }
+.shell[data-air-dashboard="air"] .nav-item .count {
+  margin-inline: auto 0;
+  background: var(--air-wash);
+  color: var(--air-body);
+}
+.shell[data-air-dashboard="air"] .nav-item:hover { background: var(--air-wash); }
+.shell[data-air-dashboard="air"] :is(.nav-item.active, .ws-menu-item.active, .settings-nav button[aria-current="true"]:not(.settings-nav-danger)) {
+  background: var(--air-paper);
+  color: var(--air-blue);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--air-line), var(--dash-shadow);
+}
+.shell[data-air-dashboard="air"] .nav-item.active .count { background: var(--air-cta); color: white; }
+.shell[data-air-dashboard="air"] .sidebar .invite-promo { border-block-start: 1px solid var(--air-line); }
+.shell[data-air-dashboard="air"] .topbar {
+  flex-shrink: 0;
+  gap: 12px;
+}
+.shell[data-air-dashboard="air"] .topbar :is(.crumbs, .crumbs span, .mcp-link, .search) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell[data-air-dashboard="air"] .topbar .mcp-link { min-width: 44px; justify-content: center; }
+.shell[data-air-dashboard="air"] .crumbs .here { flex-shrink: 0; max-width: 100%; }
+.shell[data-air-dashboard="air"] .topbar :is(.search, .mcp-link) {
+  background: var(--dash-tint);
+  border-radius: 10px;
+}
+.shell[data-air-dashboard="air"] :is(.ws-switcher-btn, .topbar .search, .topbar .mcp-link, .stat[role="button"]):hover {
+  background: var(--air-wash);
+  border-color: var(--air-blue);
+}
+.shell[data-air-dashboard="air"] :is(.sidebar, .topbar, .page) :focus-visible {
+  outline: 2px solid var(--air-blue);
+  outline-offset: 2px;
+}
+.shell[data-air-dashboard="air"] :is(.nav-item, .ws-menu-item):focus-visible { outline-offset: -2px; }
+
+.shell[data-air-dashboard="air"] .main-col {
+  background: linear-gradient(var(--air-wash), var(--dash-tint) 320px);
+}
+.shell[data-air-dashboard="air"] .page-header { flex-wrap: wrap; }
+.shell[data-air-dashboard="air"] .page-header .grow { flex-basis: min(22rem, 100%); min-width: 0; }
+.shell[data-air-dashboard="air"] .page-title {
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+  color: var(--air-ink);
+}
+.shell[data-air-dashboard="air"] .page-sub { color: var(--air-body); text-wrap: pretty; }
+.shell[data-air-dashboard="air"] .page-header .btn-primary {
+  background: var(--air-cta);
+  border-radius: 10px;
+  color: white;
+  box-shadow: inset 0 1px 1px #ffffff38, 0 3px 6px #16379720;
+}
+.shell[data-air-dashboard="air"] .page-header .btn-primary:hover { background: #122fb4; }
+.shell[data-air-dashboard="air"] .page :is(.card, .stat, .sk-card-wrap, .sk-stat) {
+  border-radius: 16px;
+  box-shadow: var(--dash-shadow);
+}
+.shell[data-air-dashboard="air"] .card-h .title { letter-spacing: -.018em; }
+.shell[data-air-dashboard="air"] .page :is(.tbl, .data-table) th {
+  color: var(--air-body);
+  font-weight: 600;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+.shell[data-air-dashboard="air"] .page :is(.tbl, .data-table) tbody tr:hover td { background: var(--dash-tint); }
+.shell[data-air-dashboard="air"] .stat { min-width: 0; overflow-wrap: anywhere; }
+.shell[data-air-dashboard="air"] .stat .value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+.shell[data-air-dashboard="air"] .stat[role="button"] .label { color: var(--air-blue); }
+.shell[data-air-dashboard="air"] .stat[role="button"]:hover .label { text-decoration: underline; }
+
+/* The overview has five live metrics, referrals two. Leave usage and the
+   four-placeholder loading grid at their existing breakpoints. */
+@media (min-width: 480px) {
+  .shell[data-air-dashboard="air"] .stat-grid:has(> .stat:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 480px) and (max-width: 767px) {
+  .shell[data-air-dashboard="air"] .stat-grid > .stat:nth-child(5):last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .shell[data-air-dashboard="air"] .stat-grid:has(> .stat:nth-child(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .shell[data-air-dashboard="air"] .stat-grid:has(> .stat:nth-child(5):last-child) > .stat { grid-column: span 2; }
+  .shell[data-air-dashboard="air"] .stat-grid:has(> .stat:nth-child(5):last-child) > .stat:nth-child(n+4) { grid-column: span 3; }
+}
+@media (min-width: 1200px) {
+  .shell[data-air-dashboard="air"] .stat-grid:has(> .stat:nth-child(5):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .shell[data-air-dashboard="air"] .nav .nav-item { min-height: 44px; }
+}

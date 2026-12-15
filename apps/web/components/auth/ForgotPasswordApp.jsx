@@ -148,7 +148,7 @@ export function ForgotPasswordApp() {
   }
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
         <a className="auth-back" href="/login">
@@ -257,7 +257,7 @@ export function ForgotPasswordApp() {
 
         {/* ── Sent / success state ─────────────────────────────────── */}
         {step === 'sent' && (
-          <div className="auth-card">
+          <div className="auth-card auth-check-email" role="status">
             <div
               style={{
                 width: 48,

@@ -1,3 +1,4 @@
+import '../../../styles/air/pricing.css';
 import ClientMessages from '../../../components/i18n/ClientMessages';
 import { requireLocale } from '@/i18n/require-locale';
 

@@ -1,3 +1,5 @@
+import '../../../styles/air/trust.css';
+import LegalReader, { LegalSection } from '../trust/LegalReader';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { Link } from '@/i18n/navigation';
@@ -84,7 +86,7 @@ export default async function TermsPage({ params }) {
     dpa: (c) => <Link href="/dpa">{c}</Link>,
   };
   return (
-    <div>
+    <div className="trust-page">
       <Nav />
 
       {/* Hero */}
@@ -97,7 +99,7 @@ export default async function TermsPage({ params }) {
           <p className="pricing-page-lead" style={{ maxWidth: 600 }}>
             {t('hero.lead')}
           </p>
-          <p style={{ fontSize: 13, color: 'var(--fg-4)', marginTop: 8 }}>
+          <p className="legal-dates" style={{ fontSize: 13, color: 'var(--fg-4)', marginTop: 8 }}>
             {t('hero.dates', { lastUpdated: formatLegalDate(LAST_UPDATED, locale), effective: formatLegalDate(EFFECTIVE_DATE, locale) })}
           </p>
         </div>
@@ -105,8 +107,7 @@ export default async function TermsPage({ params }) {
 
       {/* Body */}
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <div className="container" style={{ maxWidth: 800 }}>
-          <div className="legal-body">
+        <LegalReader>
 
             {/* 1 - Agreement */}
             <LegalSection id="agreement" title={t('agreement.title')}>
@@ -391,8 +392,7 @@ export default async function TermsPage({ params }) {
               </div>
             </LegalSection>
 
-          </div>
-        </div>
+        </LegalReader>
       </section>
 
       {/* CTA band */}
@@ -525,17 +525,6 @@ export default async function TermsPage({ params }) {
           }
         }
       `}</style>
-    </div>
-  );
-}
-
-/* ─── Helper component ───────────────────────────────────────── */
-
-function LegalSection({ id, title, children }) {
-  return (
-    <div className="legal-section" id={id}>
-      <h2>{title}</h2>
-      {children}
     </div>
   );
 }

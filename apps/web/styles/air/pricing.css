@@ -1,0 +1,172 @@
+/* The full and compact pricing pages share the same comparison grid. */
+html[data-air="air"] [data-fares] {
+  background: var(--air-paper);
+  overflow-wrap: anywhere;
+  & :focus-visible { outline: 3px solid var(--air-blue); outline-offset: 4px; }
+  & .pricing-page-hero { padding-block: clamp(32px,4vw,64px) 38px; }
+  & .pricing-page-h1 { max-width: 30ch; margin: 10px auto 26px; }
+  & .pricing-page-h1 em {
+    display: inline-block;
+    color: var(--air-blue);
+    font: italic 400 .85em/1.12 var(--font-display), Georgia, serif;
+    letter-spacing: -.03em;
+  }
+  & .billing-toggle {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    padding: 4px;
+    background: var(--air-wash);
+    border: 1px solid var(--air-line);
+    border-radius: 36px;
+  }
+  & .billing-opt {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    min-height: 44px;
+    padding: 8px clamp(10px,1.6vw,22px);
+    border-radius: 32px;
+    color: var(--air-body);
+  }
+  & .billing-opt.active {
+    background: var(--air-paper);
+    color: var(--air-ink);
+    box-shadow: 0 2px 6px #16379722;
+  }
+  & .billing-save { background: var(--air-wash); border: none; color: var(--air-blue); font-size: 12px; }
+
+  & .pricing-page-cards { padding-block: 0 32px; background: var(--air-paper); }
+  & .pricing-page-cards > .container { max-width: 1296px; padding-inline: clamp(20px,3vw,40px); }
+  & .price-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px 16px; }
+  & .price {
+    min-width: 0;
+    border-radius: var(--air-radius);
+    padding: 26px clamp(18px,1.7vw,26px) 20px;
+    background: var(--air-paper);
+    border: 1px solid var(--air-line);
+    gap: 16px;
+  }
+  & .price.featured::before {
+    width: max-content;
+    max-width: 90%;
+    background: var(--air-cta);
+    top: 0;
+    transform: translate(-50%,-50%);
+    font-size: 12px;
+    letter-spacing: 0;
+    text-align: center;
+  }
+  & .price.featured, & .price.price-chosen {
+    background: linear-gradient(var(--air-wash), var(--air-paper) 75%);
+    border-color: var(--air-blue);
+    box-shadow: var(--air-shadow);
+  }
+  & .price-grid:has(.price-chosen) .featured:not(.price-chosen) {
+    border-color: var(--air-line);
+    background: var(--air-paper);
+    box-shadow: none;
+  }
+  & .fare-title h2 {
+    margin: 0 0 8px;
+    font: 550 25px/1.15 var(--font-sans);
+    letter-spacing: -.045em;
+  }
+  & .fare-title strong { display: block; font: 500 15px/1.4 var(--font-sans); color: var(--air-blue); }
+  & .price .num {
+    margin: 0;
+    font-size: clamp(28px,4vw,44px);
+    font-weight: 550;
+    line-height: 1.2;
+    letter-spacing: -.05em;
+    white-space: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  & .price .num small { display: inline-block; line-height: 1.4; max-width: 100%; }
+  & .price .price-annual-note { color: var(--air-body); font-size: 14px; line-height: 1.5; }
+  & .price [data-business-seat-minimum] { margin-top: 8px; }
+  & .price .btn { width: 100%; padding: 12px 10px; height: auto; font-size: 15px; }
+  & :is(.price .btn-secondary,.pricing-cta-band .btn-on-dark) {
+    background: var(--air-wash);
+    color: var(--air-blue);
+    border: 1px solid var(--air-line);
+  }
+  & :is(.price .btn-secondary,.pricing-cta-band .btn-on-dark):hover { background: #183cbe; color: white; }
+  & .fare-features { border-top: 1px solid var(--air-line); padding-top: 16px; }
+  & .fare-features ul { gap: 10px; line-height: 1.5; }
+  & .fare-features li svg { stroke: var(--air-blue); }
+  & summary { cursor: pointer; color: var(--air-blue); }
+  & .fare-features summary { padding: 12px 0 8px; font: 500 14px/1.55 var(--font-sans); }
+  & .fare-features .price-desc { margin: 0 0 12px; font-size: 14px; }
+  & .fare-features .price-tagline { margin: 8px 0; }
+  & .fare-compare { display: table; margin: 22px auto 0; padding: 10px; font-weight: 500; }
+  & .pricing-footnote { max-width: 90ch; margin-inline: auto; text-align: center; font-size: 14px; text-wrap: balance; }
+  & :is(.fare-compare,.pricing-footnote a,.comparison-tbl a) { color: var(--air-blue); }
+  & :is(.fare-compare,summary):hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  & #compare { scroll-margin-top: 84px; }
+  & .section-head { text-align: center; }
+  & #compare .pricing-page-lead { max-width: 78ch; margin: 16px auto; font-size: 16px; text-wrap: pretty; }
+  & .comparison-wrap {
+    max-height: 76svh;
+    overflow: auto;
+    border-radius: var(--air-radius);
+    box-shadow: none;
+  }
+  & .comparison-tbl { min-width: 740px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  & .comparison-tbl thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 16px 10px;
+    color: var(--air-ink);
+    background: var(--air-wash);
+    font-size: 15px;
+    white-space: normal;
+  }
+  & .comparison-tbl thead .featured-col { background: #2143c8; border: 0; color: white; }
+  & .comparison-tbl :is(.feat-col,.feat-name) {
+    position: sticky;
+    inset-inline-start: 0;
+    padding: 12px;
+    text-align: start;
+    box-shadow: 1px 0 var(--air-line);
+  }
+  & .comparison-tbl .feat-col { width: clamp(126px,34vw,320px); z-index: 3; }
+  & .comparison-tbl .feat-name { background: var(--air-paper); border-bottom: 1px solid var(--air-line); }
+  & .comparison-tbl tbody td { padding: 12px 10px; }
+  & .comparison-tbl .tbl-section-head td { background: var(--air-wash); color: var(--air-blue); text-transform: none; font-size: 14px; letter-spacing: 0; }
+  & .comparison-tbl .tbl-check svg { stroke: var(--air-blue); }
+  & .comparison-tbl tbody tr:hover, & .comparison-tbl tbody tr:hover .feat-name { background: var(--air-wash); }
+
+  & #faq .faq-list { margin-inline: auto; }
+  & #faq .faq-q { font-size: 18px; text-align: start; letter-spacing: -.02em; }
+  & #faq .faq-a { font-size: 16px; }
+  & .pricing-cta-band { background: var(--air-sky); text-align: center; padding-block: clamp(52px,7vw,100px); }
+  & .pricing-cta-h { color: var(--air-ink); font-size: clamp(32px,4vw,54px); letter-spacing: -.05em; text-wrap: balance; }
+  & .pricing-cta-sub { color: var(--air-body); margin-inline: auto; text-wrap: balance; }
+  & .pricing-cta-btns { justify-content: center; flex-wrap: wrap; }
+}
+
+/* Share the title, amount, checkout and reassurance tracks across each row.
+   The Free plan has no payment terms. Its features start on the same line. */
+@supports (grid-template-rows: subgrid) {
+  html[data-air="air"] [data-fares] .price {
+    container-type: normal;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 5;
+    grid-template-columns: minmax(0,1fr);
+  }
+  html[data-air="air"] [data-fares] .fare-features { grid-row: 5; }
+}
+@media (max-width: 1050px) {
+  html[data-air="air"] [data-fares] .price-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 620px) {
+  html[data-air="air"] [data-fares] .price-grid { grid-template-columns: minmax(0,1fr); }
+  html[data-air="air"] [data-fares] .price { display: flex; grid-row: auto; }
+  html[data-air="air"] [data-fares] .price .num { font-size: 38px; }
+  html[data-air="air"] [data-fares] .pricing-page-h1 { font-size: clamp(34px,7vw,44px); }
+  html[data-air="air"] [data-fares] .pricing-cta-band .container { padding-inline: 20px; }
+}

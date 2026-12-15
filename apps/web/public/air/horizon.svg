@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" fill="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".47" stop-color="#eaf6ff"/><stop offset="1" stop-color="#97c9ff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="cloud" fill="url(#mist)">
+      <path d="M0 44Q6 40 23 39Q25 30 35 32Q38 23 48 25C54 5 79 4 87 16Q97 15 99 24Q112 21 116 33Q128 30 131 38L161 42Q115 55 0 44"/>
+      <path d="M25 43Q39 39 52 39Q58 31 68 34Q81 14 97 35Q111 31 115 43L133 46Q75 58 25 43"/>
+    </g>
+    <linearGradient id="wing" x1=".4" y1="0" x2=".63" y2="1">
+      <stop stop-color="#2857f0"/><stop offset=".52" stop-color="#438dff"/><stop offset="1" stop-color="#99dbff"/>
+    </linearGradient>
+    <linearGradient id="crease" x2=".77" y2=".3">
+      <stop stop-color="#1447ce"/><stop offset="1" stop-color="#092564"/>
+    </linearGradient>
+    <g id="glider">
+      <path fill="url(#wing)" d="M0 34L170 0 86 85 63 71 28 88 33 52Z"/>
+      <path fill="url(#crease)" d="M33 52L170 0 63 71 28 88Z"/>
+      <path fill="#2265ed" d="M28 88L45 60 63 71Z"/>
+      <path fill="url(#wing)" d="M45 60L170 0 86 85Z"/>
+      <path fill="#1650df" opacity=".26" d="M45 60L170 0 86 56 86 85Z"/>
+      <path fill="#a4e0ff" opacity=".35" d="M86 85L86 56 120 49Z"/>
+      <path fill="#1053e7" opacity=".22" d="M33 52L54 23 93 29Z"/>
+      <path fill="#b9ecff" opacity=".4" d="M0 34L55 36 33 52ZM45 60L145 12 67 53Z"/>
+    </g>
+    <radialGradient id="light">
+      <stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffdf8c"/><stop offset="1" stop-color="#fff9e6"/>
+    </linearGradient>
+  </defs>
+  <circle cx="122" cy="111" r="99" fill="url(#light)"/>
+  <circle cx="122" cy="111" r="40" fill="url(#sun)"/>
+  <path d="M11 138L75 118 103 127 154 105 181 121 242 89 339 138Z" fill="url(#mist)"/>
+  <path d="M22 136L108 124 152 135 212 117 236 124 285 110 348 136Z" fill="#a2ceff"/>
+  <path d="M14 136H345L186 141 256 145 123 151 181 145Z" fill="#5798ed"/>
+  <use href="#cloud" transform="translate(188 93)"/>
+  <use href="#cloud" transform="translate(11 91) scale(1.12)"/>
+  <use href="#cloud" transform="translate(122 128) scale(.89)"/>
+  <path d="M48 79Q114 102 186 67" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <use href="#glider" transform="translate(173 17) scale(.65)"/>
+</svg>

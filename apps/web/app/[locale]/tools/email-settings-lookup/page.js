@@ -1,3 +1,4 @@
+import '../../../../styles/air/support.css';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';

@@ -1,6 +1,9 @@
 import '../styles/theme.css';
 import '../styles/colors_and_type.css';
 import '../styles/marketing.css';
+import '../styles/air/foundation.css';
+import { AirProvider } from '@/components/AirProvider';
+import { journeyDecision } from '@/lib/experiments/air-journey';
 // Self-hosted @font-face rules + the Geist preload. See app/fonts.js.
 import { preloadFonts } from './fonts';
 import { NextIntlClientProvider } from 'next-intl';
@@ -73,8 +76,9 @@ export const viewport = {
 export default async function RootLayout({ children }) {
   preloadFonts();
   const locale = await getLocale();
+  const { air, subject } = await journeyDecision();
   return (
-    <html lang={languageTag(locale)} suppressHydrationWarning>
+    <html lang={languageTag(locale)} data-air={air ? 'air' : 'control'} suppressHydrationWarning>
       <head>
         <link rel="index" type="text/plain" href="/llms.txt" />
         <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
@@ -116,7 +120,9 @@ export default async function RootLayout({ children }) {
           purpose; leaving the prop out makes next-intl pass everything.
         */}
         <NextIntlClientProvider locale={locale} messages={null}>
-          {children}
+          {isStaging() ? (
+            <AirProvider air={air} measure={Boolean(subject)}>{children}</AirProvider>
+          ) : children}
         </NextIntlClientProvider>
         <AcquisitionCapture />
         {/*

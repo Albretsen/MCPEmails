@@ -1,3 +1,4 @@
+import '../../../styles/air/support.css';
 import { setRequestLocale } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { getSupportViewer } from '@/lib/support/viewer';

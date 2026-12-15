@@ -1,3 +1,4 @@
+import '../../../styles/air/trust.css';
 import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
@@ -56,7 +57,7 @@ export default async function TrustPage({ params }) {
   const docHref = { ...TRUST_LINKS.docs, dpa: DPA_PDF_PATH };
 
   return (
-    <div>
+    <div className="trust-page">
       <Nav />
 
       <section className="pricing-page-hero" style={{ paddingBottom: 24 }}>

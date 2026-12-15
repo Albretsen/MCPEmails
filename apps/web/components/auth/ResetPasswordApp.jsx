@@ -180,7 +180,7 @@ export function ResetPasswordApp() {
   }
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
         {/* Back link only shown on the form and error states */}
@@ -224,7 +224,7 @@ export function ResetPasswordApp() {
 
         {/* ── Expired / invalid session state ─────────────────────── */}
         {step === 'expired' && (
-          <div className="auth-card">
+          <div className="auth-card auth-reset-result">
             <div
               style={{
                 width: 48,
@@ -371,7 +371,7 @@ export function ResetPasswordApp() {
 
         {/* ── Success state ────────────────────────────────────────── */}
         {step === 'success' && (
-          <div className="auth-card">
+          <div className="auth-card auth-reset-result">
             <div
               style={{
                 width: 48,

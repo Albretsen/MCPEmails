@@ -1,3 +1,4 @@
+import '../../../../styles/air/editorial.css';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { localePath, OG_LOCALE, APP_URL } from '@/i18n/seo';

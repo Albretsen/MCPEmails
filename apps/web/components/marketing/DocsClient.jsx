@@ -1,5 +1,7 @@
 'use client';
 
+import { useAir } from '@/components/AirProvider';
+import { DocsCopyButton } from './DocsInstallCta';
 import { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
@@ -1311,6 +1313,7 @@ const ERROR_CODES = [
 /* ─── Sub-components ─────────────────────────────────────────── */
 
 function CodeBlock({ code, lang = '' }) {
+  const air = useAir();
   const t = useTranslations('docs');
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -1324,22 +1327,20 @@ function CodeBlock({ code, lang = '' }) {
     <div className="docs-code-wrap">
       <div className="docs-code-bar">
         {lang && <span className="docs-code-lang">{lang}</span>}
-        <button className="copy-btn" onClick={copy} style={{ marginLeft: 'auto' }}>
-          <MIcon name="copy" size={12} color="var(--fg-3)" />
-          {copied ? t('copy.copied') : t('copy.copy')}
-        </button>
+        {air ? <DocsCopyButton key={code} text={code} labels={{ copy: t('copy.copy'), copied: t('copy.copied') }} /> : (
+          <button className="copy-btn" onClick={copy} style={{ marginLeft: 'auto' }}>
+            <MIcon name="copy" size={12} color="var(--fg-3)" />
+            {copied ? t('copy.copied') : t('copy.copy')}
+          </button>
+        )}
       </div>
-      <pre className="docs-pre"><code>{code}</code></pre>
+      <pre className="docs-pre" tabIndex={air ? 0 : undefined}><code>{code}</code></pre>
     </div>
   );
 }
 
-function ClientTabs() {
+function ClientTabs({ tab, setTab, air }) {
   const t = useTranslations('docs');
-  // A visitor from Cursor opens on the Cursor tab (src/lib/clients/preferred.mjs).
-  // Claude and ChatGPT visitors connect by OAuth, the default tab.
-  const preferred = usePreferredClient();
-  const [tab, setTab] = useState(preferred === 'cursor' ? 'cursor' : 'oauth');
   const tabKeys = ['oauth', 'claude', 'cursor', 'raw'];
   return (
     <div style={{ marginTop: 16 }}>
@@ -1348,24 +1349,25 @@ function ClientTabs() {
           <button
             key={k}
             className={'client-tab' + (tab === k ? ' active' : '')}
+            aria-pressed={air ? tab === k : undefined}
             onClick={() => setTab(k)}
           >
             {t(`clientTabs.${k}`)}
           </button>
         ))}
       </div>
-      <CodeBlock code={CLIENT_SNIPPETS[tab]} lang={tab === 'raw' ? 'bash' : 'json'} />
+      <CodeBlock code={CLIENT_SNIPPETS[tab]} lang={air && tab === 'oauth' ? 'OAuth' : tab === 'raw' ? 'bash' : 'json'} />
     </div>
   );
 }
 
-function QuickstartStep({ step }) {
+function QuickstartStep({ step, tabs }) {
   const t = useTranslations('docs');
   const locale = useLocale();
   const signupHref = useSignupHref();
   const base = `quickstart.steps.${step.id}`;
   return (
-    <div className="docs-step">
+    <div className="docs-step" id={tabs.air ? `step-${step.id}` : undefined}>
       <div className="docs-step-num">
         <span className="num">{step.num}</span>
         <span className="t">{t(`${base}.label`)}</span>
@@ -1373,7 +1375,7 @@ function QuickstartStep({ step }) {
       <div className="docs-step-body">
         <h3>{t(`${base}.heading`)}</h3>
         <p>{t(`${base}.body`)}</p>
-        {step.tabs && <ClientTabs />}
+        {step.tabs && <ClientTabs {...tabs} />}
         {step.code && <CodeBlock code={step.code} />}
         {step.cta && (
           <a className="btn btn-primary" href={step.cta.href === '/signup' ? signupHref : withReadingLang(step.cta.href, locale)} style={{ marginTop: 16 }}>
@@ -1414,6 +1416,7 @@ function ScopeBadge({ scope }) {
 }
 
 function ToolSection({ tool }) {
+  const air = useAir();
   const t = useTranslations('docs');
   const [showExample, setShowExample] = useState(false);
   return (
@@ -1457,6 +1460,7 @@ function ToolSection({ tool }) {
 
       <button
         className="docs-example-toggle"
+        aria-expanded={air ? showExample : undefined}
         onClick={() => setShowExample(v => !v)}
       >
         <MIcon name="arrow" size={12} color="var(--cobalt-600)" />
@@ -1482,22 +1486,48 @@ function ToolSection({ tool }) {
 /* ─── Page ───────────────────────────────────────────────────── */
 
 export default function DocsClient() {
+  const air = useAir();
+  // A visitor from Cursor opens on the Cursor tab (src/lib/clients/preferred.mjs).
+  // Claude and ChatGPT visitors connect by OAuth, the default tab.
+  const preferred = usePreferredClient();
+  const [tab, setTab] = useState(preferred === 'cursor' ? 'cursor' : 'oauth');
+  const tabs = { tab, setTab, air };
   const t = useTranslations('docs');
   const signupHref = useSignupHref();
   return (
-    <div>
+    <div className="docs-reference">
       <Nav />
 
       {/* Hero */}
       <section className="pricing-page-hero">
         <div className="container">
-          <div className="eye-label">{t('hero.eyebrow')}</div>
-          <h1 className="pricing-page-h1">
-            {t('hero.titleLine1')}<br />{t('hero.titleLine2')}
-          </h1>
-          <p className="pricing-page-lead">
-            {t('hero.lead')}
-          </p>
+          {air ? (
+            <div className="docs-overview">
+              <div>
+                <div className="eye-label">{t('hero.eyebrow')}</div>
+                <h1 className="pricing-page-h1">{t('hero.titleLine1')} <em>{t('hero.titleLine2')}</em></h1>
+                <p className="pricing-page-lead">{t('hero.lead')}</p>
+                <ol>
+                  {QUICKSTART_STEPS.map(({ id, num }) => (
+                    <li key={id}>
+                      <a href={`#step-${id}`}><span>{num}</span>{t(`quickstart.steps.${id}.label`)}</a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <ClientTabs {...tabs} />
+            </div>
+          ) : (
+            <>
+              <div className="eye-label">{t('hero.eyebrow')}</div>
+              <h1 className="pricing-page-h1">
+                {t('hero.titleLine1')}<br />{t('hero.titleLine2')}
+              </h1>
+              <p className="pricing-page-lead">
+                {t('hero.lead')}
+              </p>
+            </>
+          )}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <a className="btn btn-primary btn-lg" href="#quickstart">{t('hero.ctaQuickStart')}</a>
             <a className="btn btn-secondary btn-lg" href="#oauth">{t('hero.ctaOAuth')}</a>
@@ -1519,7 +1549,7 @@ export default function DocsClient() {
           </div>
           <div className="docs-steps">
             {QUICKSTART_STEPS.map(step => (
-              <QuickstartStep key={step.num} step={step} />
+              <QuickstartStep key={step.num} step={step} tabs={tabs} />
             ))}
           </div>
         </div>

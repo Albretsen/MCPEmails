@@ -283,7 +283,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
   );
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
         <a className="auth-back" href="/">
@@ -313,7 +313,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
 
         {/* ── Magic link sent ────────────────────────────────────────────── */}
         {step === 'sent' && (
-          <div className="auth-card">
+          <div className="auth-card auth-check-email" role="status">
             <div style={{ width: 48, height: 48, borderRadius: 999, background: 'var(--mint-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
               <MIcon name="mail" size={22} color="var(--mint-600)" />
             </div>
@@ -354,7 +354,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                 {emailError && <div id="login-email-error" className="err-msg" role="alert">{emailError}</div>}
               </div>
               <div className="field">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <div className="auth-password-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <label htmlFor="login-password">{t('login.passwordLabel')}</label>
                   <a href="/forgot-password" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', textDecoration: 'none' }}>
                     {t('login.forgotPassword')}
@@ -374,13 +374,13 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                 {t('login.submit')}
               </MBtn>
             </form>
-            <div style={{ textAlign: 'center', marginTop: 12 }}>
+            <div className="auth-mode" style={{ textAlign: 'center', marginTop: 12 }}>
               <button onClick={() => switchMode('magic-link')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)', textDecoration: 'underline' }}>
                 {t('login.switchToMagicLink')}
               </button>
             </div>
             {ssoOn && (
-              <div style={{ textAlign: 'center', marginTop: 8 }}>
+              <div className="auth-mode" style={{ textAlign: 'center', marginTop: 8 }}>
                 <button onClick={() => switchMode('sso')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)', textDecoration: 'underline' }}>
                   {t('login.ssoLink')}
                 </button>
@@ -419,13 +419,13 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                 {t('login.sendMagicLink')}
               </MBtn>
             </form>
-            <div style={{ textAlign: 'center', marginTop: 12 }}>
+            <div className="auth-mode" style={{ textAlign: 'center', marginTop: 12 }}>
               <button onClick={() => switchMode('password')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)', textDecoration: 'underline' }}>
                 {t('login.switchToPassword')}
               </button>
             </div>
             {ssoOn && (
-              <div style={{ textAlign: 'center', marginTop: 8 }}>
+              <div className="auth-mode" style={{ textAlign: 'center', marginTop: 8 }}>
                 <button onClick={() => switchMode('sso')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)', textDecoration: 'underline' }}>
                   {t('login.ssoLink')}
                 </button>
@@ -462,7 +462,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                 {t('login.ssoSubmit')}
               </MBtn>
             </form>
-            <div style={{ textAlign: 'center', marginTop: 12 }}>
+            <div className="auth-mode" style={{ textAlign: 'center', marginTop: 12 }}>
               <button onClick={() => switchMode('password')} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)', textDecoration: 'underline' }}>
                 {t('login.switchToPassword')}
               </button>

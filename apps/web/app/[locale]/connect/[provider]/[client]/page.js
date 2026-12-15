@@ -1,3 +1,5 @@
+import '../../../../../styles/air/connect.css';
+import { airJourney } from '@/lib/experiments/air-journey';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, connectJsonLd } from '@/i18n/seo';
@@ -76,6 +78,7 @@ export default async function ConnectClientGuidePage({ params }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <ConnectClientGuideView
+        air={await airJourney()}
         locale={locale}
         providerSlug={provider}
         guide={guide}
