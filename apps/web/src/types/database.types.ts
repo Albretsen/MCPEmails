@@ -8859,6 +8859,42 @@ export type Database = {
         Args: { p_from?: string }
         Returns: number
       }
+      growth_billing_metrics: {
+        Args: {
+          p_days: number
+          p_internal_domains: string[]
+          p_internal_emails: string[]
+        }
+        Returns: {
+          abandoned: number
+          checkout_completed: number
+          checkout_failed: number
+          checkout_started: number
+          internal_excluded: number
+          last_completed_at: string | null
+          plan_downgraded: number
+          plan_upgraded: number
+          portal_opened: number
+          pricing_viewed: number
+          recent: number
+          recent_paid: number
+          total: number
+          total_paid: number
+        }[]
+      }
+      growth_call_window: {
+        Args: { p_profile: boolean; p_since: string }
+        Returns: {
+          affected: number
+          calls: number
+          errors: number
+          rest_calls: number
+          rest_errors: number
+          rest_successes: number
+          successes: number
+          worst_errors: number
+        }[]
+      }
       growth_client_family: { Args: { p_client_name: string }; Returns: string }
       growth_client_mix: {
         Args: Record<PropertyKey, never>

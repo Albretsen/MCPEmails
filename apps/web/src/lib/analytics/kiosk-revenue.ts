@@ -21,10 +21,11 @@
  * the pricing rung of the funnel into a measure of our own browsing.
  */
 
+import { cache } from 'react';
 import type Stripe from 'stripe';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { basePlanItem, getPlanByStripePriceId, planDisplayName } from '@/lib/stripe/plans';
-import { isInternalAccount } from '@/lib/analytics/internal-accounts';
+import { internalAccountMatchers, isInternalAccount } from '@/lib/analytics/internal-accounts';
 import { GROWTH_TAGS, cachedSection, type GrowthResult } from '@/lib/analytics/growth-queries';
 import {
   DEFAULT_VALUATION_ARR_MULTIPLE,
@@ -44,61 +45,47 @@ import {
 // that compute the same figure independently eventually disagree about it in
 // public.
 import { rollUpCash, stripeMode, type CashMonth } from '@/lib/analytics/cash-math';
-import { chargesInUsd } from '@/lib/analytics/fx';
+import { chargesInUsd, type ChargeAmounts } from '@/lib/analytics/fx';
 
-/**
- * Hard ceiling on subscriptions pulled from Stripe.
- *
- * The account has fewer than twenty of any status. This exists so a future
- * where that is no longer true fails as a visibly capped number rather than as
- * a wall display quietly spending a minute paginating on every refresh.
- */
-const MAX_SUBSCRIPTIONS = 500;
-
-/** PostgREST returns at most 1000 rows per request, with no error when it truncates. */
-const PAGE_SIZE = 1000;
-/** Ceiling on billing-event paging, for the same reason as MAX_SUBSCRIPTIONS. */
-const MAX_EVENT_PAGES = 10;
-
-/**
- * Recurring revenue, priced from Stripe.
- *
- * Cached like every other growth read, so the board's five minute refresh
- * costs one Stripe call every ten minutes rather than one per render.
- */
-export async function fetchRecurringRevenue(windowDays: number): Promise<GrowthResult<RevenueSummary>> {
-  return cachedSection<RevenueSummary>(['recurring_revenue', String(windowDays)], GROWTH_TAGS.revenue, () =>
-    loadRecurringRevenue(windowDays));
+// Stripe's async iterator follows every cursor. A page failure must reject the
+// read so that a partial result can never replace the last good snapshot.
+export async function readSubscriptions(stripe: Stripe) {
+  const subscriptions: Stripe.Subscription[] = [];
+  for await (const sub of stripe.subscriptions.list({
+    status: 'all', limit: 100, expand: SUBSCRIPTION_EXPAND,
+  })) subscriptions.push(sub);
+  return { subscriptions, options: await loadCurrencyOptions(stripe, subscriptions) };
 }
 
-/**
- * The same read with no cache in front of it, for callers that must not be
- * served a figure older than their own schedule (`unstable_cache` revalidates
- * stale-while-revalidate, so the 10 minute window above can serve an older
- * figure). Throws on a Stripe failure.
- */
-export async function loadRecurringRevenue(windowDays: number): Promise<RevenueSummary> {
-  // Imported inside the read, not at module scope. `@/lib/stripe/client`
-  // throws on an unset STRIPE_SECRET_KEY, and at module scope that throw takes
-  // the whole board down rather than one tile: a wall display that shows
-  // nothing at all because of one missing environment variable is a worse
-  // failure than one that says which panel could not load.
+// Keep expanded customer/invoice objects request-local. The named table and
+// the anonymous metrics share this work on a cold render.
+export const subscriptionSnapshot = cache(async () => {
   const { stripe } = await import('@/lib/stripe/client');
-  const subscriptions = await stripe.subscriptions
-    .list({
-      status: 'all',
-      limit: 100,
-      // The customer carries the email the internal check runs on; the
-      // discounts carry the coupons that make a comp worth nothing; the
-      // latest invoice carries the VAT share of an inclusive price.
-      expand: SUBSCRIPTION_EXPAND,
-    })
-    .autoPagingToArray({ limit: MAX_SUBSCRIPTIONS });
-  const options = await loadCurrencyOptions(stripe, subscriptions);
-  return summarizeSubscriptions(subscriptions.map((subscription) => subscriptionFacts(subscription, options)), {
-    nowSeconds: Math.floor(Date.now() / 1000),
-    windowDays,
-  });
+  return readSubscriptions(stripe);
+});
+
+async function loadFacts() {
+  const { subscriptions, options } = await subscriptionSnapshot();
+  return subscriptions.map((sub) => subscriptionFacts(sub, options));
+}
+
+// A change of reporting window only changes the arithmetic.
+const fetchFacts = cache(() =>
+  cachedSection(['subscription_facts'], GROWTH_TAGS.revenue, loadFacts));
+
+export async function fetchRecurringRevenue(windowDays: number): Promise<GrowthResult<RevenueSummary>> {
+  const result = await fetchFacts();
+  if (!result.ok) return result;
+  return {
+    ...result,
+    data: summarizeSubscriptions(result.data, {
+      nowSeconds: Math.floor(Date.parse(result.fetchedAt) / 1000), windowDays,
+    }),
+  };
+}
+
+export async function loadRecurringRevenue(windowDays: number): Promise<RevenueSummary> {
+  return summarizeSubscriptions(await loadFacts(), { nowSeconds: Math.floor(Date.now() / 1000), windowDays });
 }
 
 /**
@@ -108,9 +95,6 @@ export async function loadRecurringRevenue(windowDays: number): Promise<RevenueS
  * paged list call, and is what `taxInclusiveRatio` reads.
  */
 export const SUBSCRIPTION_EXPAND = ['data.customer', 'data.discounts.source.coupon', 'data.latest_invoice'];
-
-/** Matches MAX_SUBSCRIPTIONS: the catalogue holds a few dozen prices. */
-const MAX_PRICES = 500;
 
 /**
  * `currency_options` for every price a subscription bills in a currency other
@@ -133,10 +117,7 @@ export async function loadCurrencyOptions(
     subscription.items.data.some((item) => item.price.currency !== subscription.currency));
   if (!needed) return options;
   try {
-    const prices = await stripe.prices
-      .list({ limit: 100, expand: ['data.currency_options'] })
-      .autoPagingToArray({ limit: MAX_PRICES });
-    for (const price of prices) {
+    for await (const price of stripe.prices.list({ limit: 100, expand: ['data.currency_options'] })) {
       if (price.currency_options) options.set(price.id, price.currency_options as CurrencyOptions);
     }
   } catch (error) {
@@ -319,125 +300,6 @@ export type CheckoutFunnel = {
   lastCompletedAt: string | null;
 };
 
-const BILLING_STAGES = [
-  'pricing_viewed',
-  'checkout_started',
-  'checkout_completed',
-  'billing_portal_opened',
-  'plan_upgraded',
-  'plan_downgraded',
-] as const;
-
-/** The two stages that can carry a non-success outcome worth excluding. */
-const PLAN_CHANGE_STAGES: ReadonlySet<string> = new Set(['plan_upgraded', 'plan_downgraded']);
-
-/**
- * The checkout funnel, counted in distinct workspaces, all time.
- *
- * NOT read from `billing_funnel_by_workspace`. That view is the right shape but
- * it cannot exclude internal accounts: it aggregates before anything knows who
- * owns the workspace, and the owner's own pricing views and live test purchases
- * are a large share of every row in it. This reads the events with the owner
- * email embedded and filters in Node, where `isInternalAccount` already lives.
- * No address is returned to the caller; the shape above is counts only.
- *
- * All time rather than windowed on purpose, and for the same reason the
- * milestone funnel is: at a handful of checkouts a year, a 28 day window shows
- * zeros and hides the shape.
- */
-export async function fetchCheckoutFunnel(): Promise<GrowthResult<CheckoutFunnel>> {
-  return cachedSection<CheckoutFunnel>(['checkout_funnel'], GROWTH_TAGS.revenue, async () => {
-    const rows = await loadBillingEvents();
-    return summarizeCheckoutFunnel(rows);
-  });
-}
-
-type BillingEventRow = {
-  stage: string;
-  outcome: string | null;
-  workspace_id: string;
-  occurred_at: string;
-  workspaces: { users: { email: string | null } | null } | null;
-};
-
-/**
- * Every billing-stage event, paged.
- *
- * PostgREST caps a response at 1000 rows and reports no error when it
- * truncates, so a plain select would silently stop counting the day this table
- * outgrows one page. Paging with `range` is the fix; the ceiling is there so
- * the failure mode stays "capped" rather than "slow forever".
- */
-async function loadBillingEvents(): Promise<BillingEventRow[]> {
-  const service = createServiceRoleClient();
-  const rows: BillingEventRow[] = [];
-  for (let page = 0; page < MAX_EVENT_PAGES; page += 1) {
-    const from = page * PAGE_SIZE;
-    const { data, error } = await service
-      .from('product_funnel_events')
-      .select('stage, outcome, workspace_id, occurred_at, workspaces!inner(users!workspaces_owner_id_fkey(email))')
-      .in('stage', BILLING_STAGES)
-      .order('occurred_at', { ascending: true })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
-    const batch = (data ?? []) as BillingEventRow[];
-    rows.push(...batch);
-    if (batch.length < PAGE_SIZE) break;
-  }
-  return rows;
-}
-
-/** Pure roll-up, separated from the query so the counting rules are readable. */
-export function summarizeCheckoutFunnel(rows: BillingEventRow[]): CheckoutFunnel {
-  const reached = new Map<string, Set<string>>();
-  const failed = new Set<string>();
-  const internal = new Set<string>();
-  let lastCompletedAt: string | null = null;
-
-  for (const row of rows) {
-    const email = row.workspaces?.users?.email ?? null;
-    if (isInternalAccount(email)) {
-      internal.add(row.workspace_id);
-      continue;
-    }
-    if (row.outcome === 'failure') {
-      if (row.stage === 'checkout_started') failed.add(row.workspace_id);
-      continue;
-    }
-    // A plan change Stripe is holding as an unpaid pending update is recorded
-    // as `started`: the customer agreed to it and is still on the plan they
-    // had. Only a completed change belongs on the tiles below.
-    if (row.outcome !== 'success' && PLAN_CHANGE_STAGES.has(row.stage)) continue;
-    const seen = reached.get(row.stage) ?? new Set<string>();
-    seen.add(row.workspace_id);
-    reached.set(row.stage, seen);
-    if (row.stage === 'checkout_completed') {
-      // Rows arrive oldest first, so the last one wins.
-      lastCompletedAt = row.occurred_at;
-    }
-  }
-
-  const started = reached.get('checkout_started') ?? new Set<string>();
-  const completed = reached.get('checkout_completed') ?? new Set<string>();
-  const abandoned = [...started].filter((id) => !completed.has(id)).length;
-
-  return {
-    pricingViewed: (reached.get('pricing_viewed') ?? new Set()).size,
-    checkoutStarted: started.size,
-    checkoutCompleted: completed.size,
-    abandoned,
-    checkoutFailed: [...failed].filter((id) => !internal.has(id)).length,
-    portalOpened: (reached.get('billing_portal_opened') ?? new Set()).size,
-    // Completed changes only: the loop above drops the held and failed ones.
-    planUpgraded: (reached.get('plan_upgraded') ?? new Set()).size,
-    planDowngraded: (reached.get('plan_downgraded') ?? new Set()).size,
-    internalExcluded: internal.size,
-    lastCompletedAt,
-  };
-}
-
-/* -------------------------------------------------------------- conversion */
-
 /** Signed-up workspaces and how many of them ever completed a checkout. */
 export type ConversionCohort = { workspaces: number; paid: number };
 
@@ -448,61 +310,37 @@ export type SignupConversion = {
   allTime: ConversionCohort;
 };
 
-type WorkspaceRow = {
-  id: string;
-  created_at: string;
-  users: { email: string | null } | null;
-};
-
-/**
- * Signup to paid, as a rate, for the window's signup cohort and for all time.
- *
- * COHORT, NOT RATIO OF TWO COUNTS. "Sales in 28d / signups in 28d" divides
- * people who paid this month by different people who arrived this month, and
- * at our volumes one early buyer from August swings it by whole points. This
- * asks the question a founder means: of the workspaces that signed up in the
- * window, how many have paid us. A recent cohort is young and will keep
- * converting, which is why the all-time rate sits beside it.
- *
- * Paid means a `checkout_completed` event, the same source as the checkout
- * funnel, so someone who paid and later cancelled still converted. Churn is a
- * separate figure. Our own accounts are excluded on both sides.
- */
-export async function fetchSignupConversion(windowDays: number): Promise<GrowthResult<SignupConversion>> {
-  return cachedSection<SignupConversion>(['signup_conversion', String(windowDays)], GROWTH_TAGS.revenue, async () => {
-    const [workspaces, events] = await Promise.all([loadWorkspaces(), loadBillingEvents()]);
-    const paid = new Set(
-      events
-        .filter((row) => row.stage === 'checkout_completed' && row.outcome !== 'failure')
-        .map((row) => row.workspace_id),
-    );
-    const windowStart = Date.now() - windowDays * 86_400_000;
-    const external = workspaces.filter((row) => !isInternalAccount(row.users?.email ?? null));
-    const recent = external.filter((row) => Date.parse(row.created_at) >= windowStart);
+// One aggregate for both consumers, including workspaces without billing events.
+const fetchBillingMetrics = cache((days: number) =>
+  cachedSection(['billing_metrics', String(days)], GROWTH_TAGS.revenue, async () => {
+    const { emails, domains } = internalAccountMatchers();
+    const { data, error } = await createServiceRoleClient().rpc('growth_billing_metrics', {
+      p_days: days, p_internal_emails: emails, p_internal_domains: domains,
+    }).single();
+    if (error) throw new Error(error.message);
     return {
-      window: { workspaces: recent.length, paid: recent.filter((row) => paid.has(row.id)).length },
-      allTime: { workspaces: external.length, paid: external.filter((row) => paid.has(row.id)).length },
+      funnel: {
+        pricingViewed: data.pricing_viewed, checkoutStarted: data.checkout_started,
+        checkoutCompleted: data.checkout_completed, abandoned: data.abandoned,
+        checkoutFailed: data.checkout_failed, portalOpened: data.portal_opened,
+        planUpgraded: data.plan_upgraded, planDowngraded: data.plan_downgraded,
+        internalExcluded: data.internal_excluded, lastCompletedAt: data.last_completed_at,
+      },
+      conversion: {
+        window: { workspaces: data.recent, paid: data.recent_paid },
+        allTime: { workspaces: data.total, paid: data.total_paid },
+      },
     };
-  });
+  }));
+
+export async function fetchCheckoutFunnel(days = 28): Promise<GrowthResult<CheckoutFunnel>> {
+  const result = await fetchBillingMetrics(days);
+  return result.ok ? { ...result, data: result.data.funnel } : result;
 }
 
-/** Every workspace with its owner's email, paged past PostgREST's 1000-row cap. */
-async function loadWorkspaces(): Promise<WorkspaceRow[]> {
-  const service = createServiceRoleClient();
-  const rows: WorkspaceRow[] = [];
-  for (let page = 0; page < MAX_EVENT_PAGES; page += 1) {
-    const from = page * PAGE_SIZE;
-    const { data, error } = await service
-      .from('workspaces')
-      .select('id, created_at, users!workspaces_owner_id_fkey(email)')
-      .order('created_at', { ascending: true })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
-    const batch = (data ?? []) as unknown as WorkspaceRow[];
-    rows.push(...batch);
-    if (batch.length < PAGE_SIZE) break;
-  }
-  return rows;
+export async function fetchSignupConversion(days: number): Promise<GrowthResult<SignupConversion>> {
+  const result = await fetchBillingMetrics(days);
+  return result.ok ? { ...result, data: result.data.conversion } : result;
 }
 
 /* -------------------------------------------------------------------- cash */
@@ -528,10 +366,8 @@ async function loadWorkspaces(): Promise<WorkspaceRow[]> {
  * Same `isInternalAccount` rule as everywhere else, including the plus-tag
  * aliasing.
  *
- * "ALL TIME" IS HONEST BUT BOUNDED. It reaches back `CASH_HISTORY_DAYS` and
- * pages to a ceiling, and reports both, so the day this outgrows the ceiling
- * the tile can say "at least" rather than quietly understating. Stripe holds
- * nothing older than the account, so today the two are the same thing.
+ * Keep only the monetary fields as each page arrives. Expanded customer
+ * details are needed only to exclude internal accounts.
  */
 export type CashCollected = {
   /** Always 'usd': charges in other currencies are converted (fx.ts). */
@@ -545,7 +381,7 @@ export type CashCollected = {
   charges: number;
   /** ISO date of the oldest charge read, or null when there are none. */
   since: string | null;
-  /** Stripe had more than the ceiling: every figure above is a floor. */
+  /** Older cached snapshots may have capped the history. */
   truncated: boolean;
   /** `test` means these are not real dollars. The tile must say so. */
   mode: 'live' | 'test' | 'unknown';
@@ -553,30 +389,23 @@ export type CashCollected = {
   otherCurrencies: string[];
 };
 
-/** Two years covers the account's entire life and costs one paged request. */
-const CASH_HISTORY_DAYS = 730;
-/** Same posture as MAX_SUBSCRIPTIONS: fail as a visibly capped number. */
-const MAX_CHARGES = 1000;
+export async function readCashCharges(stripe: Stripe) {
+  const amounts: ChargeAmounts[] = [];
+  for await (const charge of stripe.charges.list({ limit: 100, expand: ['data.customer'] })) {
+    if (charge.status !== 'succeeded' || isInternalAccount(chargeEmail(charge))) continue;
+    const { amount, amount_refunded, currency, created } = charge;
+    amounts.push({ amount, amount_refunded, currency, created });
+  }
+  return chargesInUsd(amounts);
+}
 
-export async function fetchCashCollected(): Promise<GrowthResult<CashCollected>> {
+export const fetchCashCollected = cache(async (): Promise<GrowthResult<CashCollected>> => {
   return cachedSection<CashCollected>(['cash_collected'], GROWTH_TAGS.revenue, async () => {
     // Imported inside the cached read for the same reason fetchRecurringRevenue
     // does it: an unset STRIPE_SECRET_KEY throws at import time, and at module
     // scope that throw takes the whole board down rather than one tile.
     const { stripe } = await import('@/lib/stripe/client');
-    const since = Math.floor(Date.now() / 1000) - CASH_HISTORY_DAYS * 86_400;
-    const charges = await stripe.charges
-      .list({ limit: 100, created: { gte: since }, expand: ['data.customer'] })
-      .autoPagingToArray({ limit: MAX_CHARGES });
-
-    // Each charge in USD at the rate of the month it landed in. Charges list
-    // newest first, and the conversion keeps that order.
-    const { rows: counted, otherCurrencies } = chargesInUsd(
-      charges
-        .filter((charge) => charge.status === 'succeeded')
-        .filter((charge) => !isInternalAccount(chargeEmail(charge))),
-    );
-
+    const { rows: counted, otherCurrencies } = await readCashCharges(stripe);
     const months = rollUpCash(counted);
     const thirtyDaysAgo = Date.now() - 30 * 86_400_000;
 
@@ -591,12 +420,12 @@ export async function fetchCashCollected(): Promise<GrowthResult<CashCollected>>
       months,
       charges: counted.length,
       since: counted[counted.length - 1]?.at ?? counted[0]?.at ?? null,
-      truncated: charges.length >= MAX_CHARGES,
+      truncated: false,
       mode: stripeMode(process.env.STRIPE_SECRET_KEY),
       otherCurrencies,
     };
   });
-}
+});
 
 /**
  * The multiple behind the board's valuation figure.

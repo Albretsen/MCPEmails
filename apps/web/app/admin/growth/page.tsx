@@ -317,7 +317,7 @@ export default async function GrowthBoardPage({
 
           <Band id="milestones" title="Milestones" question="how far, and how fast" />
           <Suspense fallback={<Skeleton span={12} tall={3} />}>
-            <MilestoneSection />
+            <MilestoneSection days={days} />
           </Suspense>
 
           <Band id="growth" title="Growth" question="who is arriving" />

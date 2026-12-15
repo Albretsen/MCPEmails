@@ -117,7 +117,6 @@ function Subscriptions({ detail }: { detail: RevenueDetail }) {
       <p className="bd-note">
         Stripe is in {detail.mode} mode. A comped row is a real person on a 100% off coupon and
         contributes nothing to MRR; rows marked ours are excluded from every figure on this page.
-        {detail.truncated ? ' Stripe held more objects than the read ceiling, so this list is partial.' : ''}
       </p>
     </>
   );

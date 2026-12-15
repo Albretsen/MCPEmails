@@ -14,12 +14,6 @@
  * roster, behind an ADMIN_EMAILS session, and at one paying customer a revenue
  * panel that cannot say which customer is close to useless.
  *
- * It also adds CASH, which is a different question from MRR and, at this size,
- * the more important one. The first sale was a year up front: $48 arrived in
- * August and the MRR it created is $4. A page that showed only one of those
- * would either claim the business earns twelve times what it does, or hide the
- * only money that has ever actually landed. Both are shown, labelled.
- *
  * NOTHING THROWS. Same contract as growth-queries.ts: every export returns a
  * `GrowthResult`, and `@/lib/stripe/client` is imported dynamically because it
  * throws at import time on an unset `STRIPE_SECRET_KEY` and that throw would
@@ -39,19 +33,9 @@ import {
   type CurrencyOptions,
   type SubscriptionFacts,
 } from '@/lib/analytics/revenue-math';
-import { rollUpCash, stripeMode, type CashMonth } from '@/lib/analytics/cash-math';
-import { chargesInUsd, monthOf, toUsdMinor } from '@/lib/analytics/fx';
-import { SUBSCRIPTION_EXPAND, couponAmountOff, loadCurrencyOptions, pricedItems } from '@/lib/analytics/kiosk-revenue';
-
-// Re-exported because this is where the page looks for them.
-export { rollUpCash, stripeMode };
-export type { CashMonth };
-
-/** Matches the ceiling in kiosk-revenue.ts: the account holds fewer than twenty. */
-const MAX_SUBSCRIPTIONS = 500;
-
-/** Two years of charges covers the cash chart and costs one request. */
-const CASH_DAYS = 730;
+import { stripeMode } from '@/lib/analytics/cash-math';
+import { monthOf, toUsdMinor } from '@/lib/analytics/fx';
+import { couponAmountOff, subscriptionSnapshot, pricedItems } from '@/lib/analytics/kiosk-revenue';
 
 /**
  * Statuses that mean the subscription is over. Kept in step with `LIVE_STATUSES`
@@ -108,72 +92,17 @@ export type RevenueDetail = {
    * must say so: a test-mode figure that looks like revenue is worse than none.
    */
   mode: 'live' | 'test' | 'unknown';
-  /** Currency of the cash figures: always 'usd', converted per charge. */
-  currency: string;
-  /** Every subscription Stripe returned, newest first, live and dead. */
   customers: RevenueCustomerRow[];
-  /** Cash by UTC month, oldest first. */
-  cash: CashMonth[];
-  cashLast30Minor: number;
-  cashAllTimeMinor: number;
-  /** True when Stripe had more objects than the ceiling, so totals are floors. */
-  truncated: boolean;
-  /** Charge currencies left out of the cash figures for want of a rate. */
-  otherCurrencies: string[];
 };
 
-/**
- * Subscriptions and cash, in one cached read.
- *
- * Both come from the same refresh so the customer table and the cash chart can
- * never disagree about which subscription existed when.
- */
+// The table only needs subscriptions. Cash has its own cached aggregate.
 export async function fetchRevenueDetail(): Promise<GrowthResult<RevenueDetail>> {
-  return cachedSection<RevenueDetail>(['revenue_detail', 'pause-v1'], GROWTH_TAGS.revenue, async () => {
-    const { stripe } = await import('@/lib/stripe/client');
-    const since = Math.floor(Date.now() / 1000) - CASH_DAYS * 24 * 60 * 60;
-
-    const [subscriptions, charges] = await Promise.all([
-      stripe.subscriptions
-        .list({
-          status: 'all',
-          limit: 100,
-          expand: SUBSCRIPTION_EXPAND,
-        })
-        .autoPagingToArray({ limit: MAX_SUBSCRIPTIONS }),
-      stripe.charges.list({ limit: 100, created: { gte: since } }),
-    ]);
-    const options = await loadCurrencyOptions(stripe, subscriptions);
+  return cachedSection<RevenueDetail>(['revenue_detail', 'full-history-v2'], GROWTH_TAGS.revenue, async () => {
+    const { subscriptions, options } = await subscriptionSnapshot();
     const now = Math.floor(Date.now() / 1000);
-
-    const customers = subscriptions
-      .map((subscription) => toCustomerRow(subscription, options, now))
-      .sort((a, b) => (b.startedAt ?? '').localeCompare(a.startedAt ?? ''));
-
-    // A charge from one of our own accounts is not income. Same rule as
-    // everywhere else on the page; it matters here because the live 100% off
-    // test purchases would otherwise show up as cash that never arrived.
-    // Converted to USD per charge, at the month it landed in (fx.ts).
-    const { rows: cashCharges, otherCurrencies } = chargesInUsd(
-      charges.data
-        .filter((charge) => charge.status === 'succeeded')
-        .filter((charge) => !isInternalAccount(chargeEmail(charge))),
-    );
-
-    const cash = rollUpCash(cashCharges);
-    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-
     return {
       mode: stripeMode(process.env.STRIPE_SECRET_KEY),
-      currency: 'usd',
-      customers,
-      cash,
-      cashLast30Minor: cashCharges
-        .filter((charge) => Date.parse(charge.at) >= thirtyDaysAgo)
-        .reduce((total, charge) => total + charge.grossMinor - charge.refundedMinor, 0),
-      cashAllTimeMinor: cash.reduce((total, month) => total + month.netMinor, 0),
-      truncated: subscriptions.length >= MAX_SUBSCRIPTIONS || charges.has_more,
-      otherCurrencies,
+      customers: subscriptions.map((subscription) => toCustomerRow(subscription, options, now)),
     };
   });
 }
@@ -330,10 +259,6 @@ function customerEmail(customer: Stripe.Subscription['customer']): string | null
   if (!customer || typeof customer === 'string') return null;
   if (customer.deleted) return null;
   return customer.email ?? null;
-}
-
-function chargeEmail(charge: Stripe.Charge): string | null {
-  return charge.billing_details?.email ?? charge.receipt_email ?? null;
 }
 
 function isoOrNull(unixSeconds: number | null | undefined): string | null {
