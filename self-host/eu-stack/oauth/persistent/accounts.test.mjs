@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,6 +32,7 @@ function fixture(t, provider = 'gmail') {
       const form = options.body;
       if (form.get('grant_type') === 'refresh_token') {
         used.push(form.get('refresh_token'));
+        if (flags.unavailable) return Response.json({ error: 'invalid_grant' }, { status: flags.unavailable });
         if (flags.revoked) return Response.json({ error: 'invalid_grant' }, { status: 400 });
       }
       return Response.json({
@@ -69,7 +70,54 @@ function fixture(t, provider = 'gmail') {
   return { flags, used, restart, start, options, path: join(directory, provider + '.grant') };
 }
 
+// Read only our synthetic test data. Assert the plaintext contents of the
+// encrypted marker and exercise migration of the deployed version 1 layout.
+function grantFile({ path, options }) {
+  const [{ provider, email, clientId, personalDesktop }] = options.accounts;
+  const binding = Buffer.from(JSON.stringify(['eu-operator-v1', provider, email, clientId, !!personalDesktop]));
+  return {
+    read() {
+      const raw = readFileSync(path);
+      const decoder = createDecipheriv('aes-256-gcm', options.key, raw.subarray(0, 12));
+      decoder.setAAD(binding);
+      decoder.setAuthTag(raw.subarray(12, 28));
+      return JSON.parse(Buffer.concat([decoder.update(raw.subarray(28)), decoder.final()]).toString());
+    },
+    writeLegacy(value) {
+      const iv = randomBytes(12);
+      const encoder = createCipheriv('aes-256-gcm', options.key, iv);
+      encoder.setAAD(binding);
+      const body = Buffer.concat([encoder.update(JSON.stringify(value)), encoder.final()]);
+      writeFileSync(path, Buffer.concat([iv, encoder.getAuthTag(), body]));
+    },
+  };
+}
+
 for (const provider of ['gmail', 'outlook']) {
+  test(provider + ' retains grants on transient failure and removes rejected credentials, including previous revisions', async t => {
+    const trial = fixture(t, provider);
+    const { flags, used, restart, start } = trial;
+    const file = grantFile(trial);
+    const store = restart();
+    assert.equal(await (await start(store))(), 'verified');
+    const original = file.read();
+    for (const code of [429, 503]) {
+      flags.unavailable = code;
+      assert.equal((await store.refresh(provider)).status, 'error');
+      assert.equal(file.read().refreshToken, original.refreshToken);
+    }
+    flags.unavailable = null;
+    flags.revoked = true;
+    assert.equal((await store.refresh(provider)).status, 'reconnect');
+    const marker = { status: 'reconnect', refreshToken: '[removed]', subject: '[removed]', verifiedAt: null };
+    assert.deepEqual(file.read(), marker);
+    const count = used.length;
+    file.writeLegacy({ ...original, status: 'reconnect' });
+    assert.equal((await restart().refresh(provider)).status, 'reconnect');
+    assert.deepEqual(file.read(), marker);
+    assert.equal(used.length, count);
+  });
+
   test(provider + ' encrypts grants and refreshes after restart, preserving every rotation', async t => {
     const { used, restart, start, options, path, flags } = fixture(t, provider);
     const store = restart();
@@ -127,8 +175,9 @@ for (const provider of ['gmail', 'outlook']) {
     const store = restart();
     assert.equal(await (await start(store))(), 'verified');
     flags.changed = true;
-    assert.equal((await store.refresh(provider)).status, 'error');
+    assert.equal((await store.refresh(provider)).status, 'reconnect');
     flags.changed = false;
+    assert.equal(await (await start(store))(), 'verified');
     flags.broad = true;
     assert.equal((await store.refresh(provider)).status, 'reconnect');
     assert.throws(() => openAccounts({ ...options, key: randomBytes(32) }));

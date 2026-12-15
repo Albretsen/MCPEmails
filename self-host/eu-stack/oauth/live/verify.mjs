@@ -58,6 +58,8 @@ function client({ provider, clientId, clientSecret, email }, spec, send, step) {
       ...options, redirect: 'error', signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok && url === spec.token) {
+      // Outages and rate limits must never erase a usable refresh grant.
+      requireValid(response.status === 400 || response.status === 401);
       const error = (await response.json().catch(() => null))?.error;
       const known = ['invalid_client', 'invalid_grant', 'invalid_scope', 'invalid_request', 'unauthorized_client'];
       throw new GrantFailure(known.includes(error) ? error : 'provider-refused');
@@ -80,9 +82,9 @@ function client({ provider, clientId, clientSecret, email }, spec, send, step) {
       const profile = await request(spec.identity, { headers });
       const id = gmail ? profile.sub : profile.id;
       const address = gmail ? profile.email : profile.mail || profile.userPrincipalName;
-      requireValid(present(id) && address?.toLowerCase() === email.toLowerCase());
-      if (expectedSubject) requireValid(id === expectedSubject);
-      if (gmail) requireValid(profile.email_verified === true);
+      requireValid(present(id) && present(address));
+      if (address.toLowerCase() !== email.toLowerCase() || (expectedSubject && id !== expectedSubject) ||
+          (gmail && profile.email_verified !== true)) throw new GrantFailure('identity-mismatch');
       return id;
     });
     await step(expectedSubject ? 'refreshed-mailbox' : 'mailbox', async () => {
@@ -126,7 +128,11 @@ export async function rotateGrant(config, saved, saveRotation, send = fetch) {
     await probe(next.access_token, saved.subject);
     return 'connected';
   } catch (error) {
-    return error instanceof GrantFailure ? 'reconnect' : 'error';
+    // Client credential/configuration failures and ambiguous upstream
+    // responses are retriable. Reconnect destroys the stored credential.
+    const terminal = ['invalid_grant', 'invalid_scope', 'identity-mismatch', 'extra-identity',
+      'extra-permission', 'missing-permission', 'scope-absent'];
+    return error instanceof GrantFailure && terminal.includes(error.message) ? 'reconnect' : 'error';
   }
 }
 

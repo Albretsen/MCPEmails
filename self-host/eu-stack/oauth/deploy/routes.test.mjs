@@ -66,3 +66,15 @@ test('dashboard needs gateway authentication and same-origin actions, and only r
   assert.deepEqual(JSON.parse((await post(op))[2]), row);
   assert.deepEqual(calls, ['gmail', 'gmail']);
 });
+
+test('drops abandoned proof state after ten minutes without needing another request', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  // Freeze the wall clock to distinguish timer cleanup from the request guard.
+  const route = grantRoutes({
+    list: () => [row],
+    createFlow: () => () => [200, {}, 'pending'],
+  }, () => 0);
+  assert.equal((await route(grant('/auth/gmail')))[2], 'pending');
+  t.mock.timers.tick(600_001);
+  assert.equal((await route(grant('/auth/gmail/callback')))[0], 403);
+});

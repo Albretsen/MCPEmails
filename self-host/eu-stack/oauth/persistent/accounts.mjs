@@ -11,6 +11,12 @@ function check(value) {
   if (!value) throw Error('Private account configuration or storage invalid');
 }
 
+// Version 1 readers require two truthy strings even for a skipped grant.
+// These fixed sentinels keep rollback safe without preserving any credential.
+const reconnect = Object.freeze({
+  status: 'reconnect', subject: '[removed]', refreshToken: '[removed]', verifiedAt: null,
+});
+
 function vault(directory, key, config) {
   const { provider, email, clientId, personalDesktop } = config;
   const path = join(directory, provider + '.grant');
@@ -99,7 +105,13 @@ export function openAccounts({ directory, key, accounts, send = fetch, now = Dat
       if (temporary.test(name)) rmSync(join(directory, name));
     }
     const file = vault(directory, key, config);
-    const initial = file.load();
+    let initial = file.load();
+    if (initial?.status === 'reconnect' &&
+        (initial.refreshToken !== reconnect.refreshToken || initial.subject !== reconnect.subject)) {
+      // The previous worker retained rejected tokens indefinitely.
+      file.save(reconnect);
+      initial = reconnect;
+    }
     let status = initial?.status ?? 'disconnected';
     let verifiedAt = initial?.verifiedAt ?? null;
     let generation = 0;
@@ -141,12 +153,18 @@ export function openAccounts({ directory, key, accounts, send = fetch, now = Dat
       refresh() {
         return serial(async () => {
           const saved = file.load();
-          if (!saved || saved.status === 'reconnect') return row();
+          if (!saved) {
+            status = 'disconnected';
+            verifiedAt = null;
+            return row();
+          }
+          if (saved.status === 'reconnect') return row();
           const outcome = await rotateGrant(config, saved, refreshToken => {
             saved.refreshToken = refreshToken;
             // Crash before re-verification must not claim a successful refresh.
             commit({ ...saved, status: 'error' });
           }, send);
+          if (outcome === 'reconnect') return commit(reconnect);
           return commit({
             ...saved, status: outcome,
             verifiedAt: outcome === 'connected' ? timestamp() : saved.verifiedAt,

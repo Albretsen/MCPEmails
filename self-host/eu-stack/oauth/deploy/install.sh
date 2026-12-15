@@ -8,10 +8,13 @@ sha=$1 digest=$2
 [[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
 base=/srv/eu/mail-oauth
 [[ ! -L $base && ! -e $base/$sha ]]
-install -d -o root -g deploy -m 0750 "$base"
+if [[ ! -d $base ]]; then
+  install -d -o root -g deploy -m 0750 "$base"
+fi
+[[ $(stat -c %U:%G:%a "$base") == root:deploy:750 ]]
 for dir in state run; do
   [[ ! -L $base/$dir ]]
-  install -d -o deploy -g deploy -m 0700 "$base/$dir"
+  [[ -d $base/$dir ]] || install -d -o root -g root -m 0700 "$base/$dir"
 done
 tmp=$(mktemp -d "$base/.verify.XXXXXXXX")
 trap 'find "$tmp" -depth -delete' EXIT

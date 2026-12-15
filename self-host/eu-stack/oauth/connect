@@ -7,13 +7,23 @@ cd "$(dirname "$0")"
 [[ $# == 1 && ( $1 == gmail || $1 == outlook ) ]]
 base=$HOME/.config/mcpemails-staging/eu-core-staging
 ip=$(cat "$base/server.ip")
-revision=$(git log -1 --format=%H -- .)
+# Local docs and tests may be newer than the installed worker. Compare the
+# immutable installed bundle with its reviewed Git objects, not the worktree.
+revision=${EU_OAUTH_REVISION:-$(git log -1 --format=%H -- .)}
 [[ $revision =~ ^[a-f0-9]{40}$ && $ip =~ ^[0-9.]+$ ]]
-git diff --quiet HEAD --  .
+git diff --quiet HEAD -- connect loopback.mjs
+git diff --quiet "$revision" -- loopback.mjs
 remote="/srv/eu/mail-oauth/$revision/self-host/eu-stack/oauth"
 sshargs=(-T -F /dev/null -o ConnectTimeout=12 -o StrictHostKeyChecking=yes -o ForwardAgent=no
   -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$base/known_hosts" -i "$base/operator")
-shasum -a 256 operator/{relay.mjs,host} deploy/{server,routes}.mjs live/verify.mjs persistent/accounts.mjs | ssh "${sshargs[@]}" "deploy@$ip" \
+manifest() {
+  local file digest
+  for file in operator/{relay.mjs,host} deploy/{server,routes}.mjs live/verify.mjs persistent/accounts.mjs dashboard/page.mjs; do
+    digest=$(git show "$revision:./$file" | shasum -a 256) || return 1
+    printf '%s  %s\n' "${digest%% *}" "$file"
+  done
+}
+manifest | ssh "${sshargs[@]}" "deploy@$ip" \
   "cd $remote && sha256sum --check --strict --quiet"
 # Fail before transferring any input if either loopback port is already bound.
 node --input-type=module -e '

@@ -12,10 +12,10 @@ script=self-host/eu-stack/oauth/persistent/revoke-google.mjs
 [[ -f $script ]]
 # Take the same lock as every worker revision. No automatic stop or restart.
 exec systemd-run --quiet --wait --pipe --collect --service-type=exec \
-  --property=User=deploy --property=Group=deploy --property=LimitCORE=0 \
+  --property=User=eu-grants --property=Group=deploy --property=LimitCORE=0 \
   --property=LoadCredentialEncrypted=key:$base/key.cred \
   --property=LoadCredentialEncrypted=accounts:$base/accounts.cred \
   --property=ProtectSystem=strict --property=PrivateTmp=yes \
   --property=NoNewPrivileges=yes --property=UMask=0077 \
   --property="ReadWritePaths=$base/run" --working-directory="$PWD" \
-  /usr/bin/flock -n -F "$base/run/worker.lock" /srv/eu/deploy/bin/node "$script" --revoke-staging-google
+  /usr/bin/flock -n -F "$base/run/worker.lock" /srv/eu/mail-oauth/node "$script" --revoke-staging-google

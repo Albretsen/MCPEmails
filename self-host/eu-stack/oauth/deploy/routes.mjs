@@ -6,6 +6,11 @@ const denied = [403, {}, 'Denied'];
 export function grantRoutes(store, now = Date.now) {
   // The operator uses one local redirect port, hence one pending flow.
   let current;
+  let expiry;
+  function forget() {
+    clearTimeout(expiry);
+    current = undefined;
+  }
   return async (req) => {
     if (!req.socket.authorized || req.socket.servername !== hostname ||
       req.method !== 'GET' || req.headers.host !== hostname) return denied;
@@ -13,12 +18,16 @@ export function grantRoutes(store, now = Date.now) {
     const start = /^\/auth\/(gmail|outlook)$/.exec(req.url);
     if (start) {
       if (!store.list().some(row => row.provider === start[1])) return denied;
+      forget();
       current = { route: store.createFlow(start[1]), expires: now() + 600_000 };
+      // Drop the PKCE verifier and browser binding even when no one returns.
+      expiry = setTimeout(forget, 600_000);
+      expiry.unref();
     }
     const pending = current;
     if (!pending || now() >= pending.expires) return denied;
     const result = await pending.route(req);
-    if (current === pending && req.url === '/result' && result[2]) current = undefined;
+    if (current === pending && req.url === '/result' && result[2]) forget();
     return result;
   };
 }

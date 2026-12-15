@@ -34,12 +34,45 @@ provider issuance and the local write can still require fresh consent.
 | --- | --- |
 | connected | Check the last successful verification timestamp after restart. |
 | error | Retry refresh and check provider availability and account identity. |
-| reconnect | Reauthorize through the operator bridge. The worker skips rejected grants. |
+| reconnect | Reauthorize through the operator bridge. The worker skips rejected grants and retains only a reconnect marker. |
 | disconnected | No current local grant. Start consent through the operator bridge if needed. |
 
 Disconnect invalidates pending callbacks and removes the local encrypted
 grant. It does not revoke provider-side consent or erase historical backup
 copies. Reconnecting requires a new successful consent and verification.
+
+## Data destinations and retention
+
+* The operator browser contacts Google or Microsoft for consent. The current
+  loopback flow returns a code and state to the operator machine before the
+  private bridge forwards them to Germany over mutual TLS. The application
+  expires the pending session after ten minutes, even without a callback.
+* The German worker sends the code, PKCE verifier and client information or
+  the refresh credential to `oauth2.googleapis.com` or
+  `login.microsoftonline.com`. It sends access tokens to
+  `openidconnect.googleapis.com` and `gmail.googleapis.com`, or to
+  `graph.microsoft.com`. It checks identity, Google's profile email or the
+  Microsoft inbox folder ID. Requests refuse HTTP redirects. The operator
+  Google revocation command also uses `oauth2.googleapis.com`. The code
+  constrains those HTTPS destinations. It does not establish the physical
+  location of provider processing or prevent other processes from making
+  outbound connections.
+* Access tokens and provider replies are transient. A terminal grant rejection
+  or a mismatched account replaces the local encrypted record with a marker
+  that has no provider subject, refresh credential or verification timestamp.
+  Version 1 requires two nonempty strings, so both fields use a fixed
+  `[removed]` value. Earlier reconnect records are minimized at startup.
+  This change requires deployment of the updated worker.
+* Active and retryable grants have no fixed expiration in this service.
+  Outages, rate limits and client configuration errors preserve the last
+  credential for retry. Disconnect the account when the rehearsal ends.
+  Disconnect deletes the local grant or reconnect marker. The configured
+  address remains visible to the authenticated operator until removed from
+  the encrypted registration list. Disconnect **before** removing the
+  registration since the worker only manages configured accounts.
+* These files are separate from the application database. Deleting or
+  replacing a file does not guarantee physical erasure, removal of any
+  historical copies, deletion at the provider or revocation of consent.
 
 Run the offline checks from the repository root. Tests create temporary
 encrypted files with synthetic grants and do not contact providers.

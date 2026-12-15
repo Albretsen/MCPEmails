@@ -37,6 +37,20 @@ the dashboard ingress mount. The existing deploy user needs Node 24 at
 `/srv/eu/deploy/eu-state/operator-tls`. Treat deploy, root and Docker
 administrators as trusted operators.
 
+## Select the installed worker
+
+The operator's `./connect gmail` and `./connect outlook` commands default to
+the last Git commit touching this OAuth directory. If the working tree has
+newer documentation, code or tests, or a different release is active, set
+`EU_OAUTH_REVISION` to the full reviewed SHA in the running unit name.
+The launcher verifies remote file hashes against Git objects from that
+revision and requires a matching local loopback bridge. For the original
+deployment, use this command from the repository root.
+
+```bash
+EU_OAUTH_REVISION=88b3eac55c1dfd1fba47825e55773e93131cd151 self-host/eu-stack/oauth/connect gmail
+```
+
 ## Credentials and startup
 
 Once only, create the grant encryption key on the German host. Never
@@ -66,15 +80,23 @@ cred=/srv/eu/mail-oauth/accounts.cred
 test ! -e "$cred" && systemd-creds encrypt --with-key=host --name=accounts - "$cred"
 ```
 
-Start one revision only. The service takes an exclusive lock, restarts on
-failure and uses systemd's transient credential files.
+Activate from the installed archive. Pin the SHA-256 of the approved Node 24
+binary independently. Set previous to the full active release SHA, or none
+for an empty installation. Activation creates a non-login eu-grants account
+without Docker membership. Its primary service group is deploy so the mTLS
+gateway can traverse the run directory and reach the socket. The service
+cannot read the deployment home or Docker socket. A root-owned Node copy
+executes the verified release. Systemd supplies TLS material and encrypted
+credentials through the service credential directory. The separate systemd
+host key remains on the root filesystem. Never place a copy of that key in
+the grant directory. Runtime tmp directories are memory-backed.
 
 ```bash
 unit=eu-mail-oauth@$sha.service
-systemctl start "$unit"
+bash "/srv/eu/mail-oauth/$sha/self-host/eu-stack/oauth/deploy/activate.sh" "$sha" "$previous" "$node_hash"
 systemctl is-active "$unit"
 test -S /srv/eu/mail-oauth/run/dashboard.sock
-systemctl enable "$unit"
+systemctl is-enabled "$unit"
 ```
 
 Once the mTLS ingress is installed, confirm that unauthenticated requests
@@ -88,6 +110,15 @@ an hour. Check `systemctl show "$unit" -p ActiveState -p NRestarts`
 for repeated failures. Restart the unit after rotating the TLS certificates.
 
 ## Rollback and retirement
+
+Activation checks the socket from the gateway account and restores previous
+ownership and the previous service on failure. For a later rollback between
+isolated releases, use the same activation command with reversed SHAs.
+The following manual commands are only for releases with the same service UID.
+Before restoring a pre-isolation release stop both units, confirm there are
+no live writers, remove the stale dashboard socket, restore deploy ownership
+on state, run, the grant files and the worker lock and restore mode 0700 on
+both directories. This reintroduces membership in the Docker group.
 
 Disable and stop the current revision before starting a previously verified
 compatible one with the same credentials and grant directory. Retain the

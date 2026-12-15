@@ -8,7 +8,7 @@ import * as page from '../dashboard/page.mjs';
 
 const base = '/srv/eu/mail-oauth';
 const socket = base + '/run/dashboard.sock';
-const readTLS = name => readFileSync(join('/srv/eu/deploy/eu-state/operator-tls', name));
+const readTLS = name => readFileSync(join(process.env.CREDENTIALS_DIRECTORY, name));
 const readCred = name => readFileSync(join(process.env.CREDENTIALS_DIRECTORY, name), 'utf8').trim();
 const limits = { requestTimeout: 15_000, headersTimeout: 10_000, keepAliveTimeout: 5_000 };
 
@@ -49,7 +49,8 @@ async function main() {
   for (const server of [op, ui]) server.on('error', () => process.exit(1));
   await new Promise(resolve => op.listen(19443, '127.0.0.1', resolve));
   await new Promise(resolve => ui.listen(socket, resolve));
-  chmodSync(socket, 0o600);
+  // Only the gateway group can reach this socket through the 0710 directory.
+  chmodSync(socket, 0o660);
   const stop = store.startWorker();
   process.once('SIGTERM', () => {
     stop();

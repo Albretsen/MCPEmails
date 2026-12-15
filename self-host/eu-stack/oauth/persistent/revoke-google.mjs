@@ -5,7 +5,7 @@ import { revokeStagingGoogle } from './accounts.mjs';
 
 async function main() {
   if (process.argv.length !== 3 || process.argv[2] !== '--revoke-staging-google' ||
-      hostname() !== 'eu-core-staging' || userInfo().username !== 'deploy' ||
+      hostname() !== 'eu-core-staging' || userInfo().username !== 'eu-grants' ||
       process.stdin.isTTY || process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0' ||
       !/^\/srv\/eu\/mail-oauth\/[0-9a-f]{40}$/.test(process.cwd())) throw Error();
   const read = name => readFileSync(join(process.env.CREDENTIALS_DIRECTORY, name), 'utf8').trim();
