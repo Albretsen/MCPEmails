@@ -226,6 +226,7 @@
     "errorUnreachableShort": "Não foi possível acessar esse servidor.",
     "errorTimeoutShort": "O servidor não respondeu a tempo.",
     "errorSecurityShort": "O modo de segurança não corresponde à porta.",
+    "errorWeakDhShort": "O servidor IMAP usa uma chave de criptografia fraca.",
     "errorCertNameShort": "O nome do servidor não corresponde ao certificado.",
     "errorLoginTakenShort": "Esse login de caixa de correio já está conectado.",
     "errorInboxOtherProviderShort": "Esse endereço já está conectado por outro método. Remova essa caixa de entrada primeiro para trocar.",
@@ -553,6 +554,7 @@
         "next": "Peça ao seu provedor o nome do servidor de e-mail e teste novamente."
       },
       "tls": {
+        "weakDh": "Peça ao provedor para atualizar as configurações TLS do servidor IMAP (chave DH muito curta).",
         "tried": "Tentamos a porta {tlsPort} com TLS e a porta {starttlsPort} com STARTTLS, e a conexão segura falhou nas duas.",
         "next": "Se o seu provedor indica outra porta ou configuração de segurança, altere aqui e teste de novo."
       },

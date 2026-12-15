@@ -226,6 +226,7 @@
     "errorUnreachableShort": "서버에 연결할 수 없습니다.",
     "errorTimeoutShort": "서버가 제시간에 응답하지 않았습니다.",
     "errorSecurityShort": "보안 방식이 포트와 맞지 않습니다.",
+    "errorWeakDhShort": "IMAP 서버의 암호화 키가 너무 짧습니다.",
     "errorCertNameShort": "서버 이름이 인증서와 일치하지 않습니다.",
     "errorLoginTakenShort": "이 메일함 로그인은 이미 연결되어 있습니다.",
     "errorInboxOtherProviderShort": "이 주소는 이미 다른 방식으로 연결되어 있습니다. 방식을 바꾸려면 먼저 그 메일함을 제거하세요.",
@@ -553,6 +554,7 @@
         "next": "이메일 서비스에 메일 서버 이름을 문의한 다음 다시 테스트하세요."
       },
       "tls": {
+        "weakDh": "메일 제공업체에 IMAP 서버의 TLS 설정 업데이트를 요청하세요(DH 키가 너무 짧음).",
         "tried": "포트 {tlsPort}에서 TLS로, 포트 {starttlsPort}에서 STARTTLS로 시도했지만 두 곳 모두 보안 연결에 실패했습니다.",
         "next": "이메일 서비스가 안내하는 포트나 보안 설정이 다르다면 여기서 바꾸고 다시 테스트하세요."
       },

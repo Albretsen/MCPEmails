@@ -226,6 +226,7 @@
     "errorUnreachableShort": "Could not reach that server.",
     "errorTimeoutShort": "The server did not answer in time.",
     "errorSecurityShort": "The security mode does not match the port.",
+    "errorWeakDhShort": "The IMAP server uses a weak encryption key.",
     "errorCertNameShort": "The server name does not match its certificate.",
     "errorLoginTakenShort": "That mailbox login is already connected.",
     "errorInboxOtherProviderShort": "That address is already connected with a different method. Remove that inbox first to switch.",
@@ -553,6 +554,7 @@
         "next": "Ask your provider for the mail server name, then test again."
       },
       "tls": {
+        "weakDh": "Ask your provider to update the IMAP server’s TLS settings (DH key too small).",
         "tried": "We tried port {tlsPort} with TLS and port {starttlsPort} with STARTTLS, and the secure connection failed on both.",
         "next": "If your provider lists a different port or security setting, change it here and test again."
       },

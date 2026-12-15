@@ -302,6 +302,8 @@ const ROWS: RowCase[] = [
     name: 'tls on IMAP', input: { errorCode: 'tls_handshake_failed', reason: null, phase: 'tls', email: 'a@firm.example' },
     row: 'tls', steps: ['connect.fix.tls.tried', 'connect.fix.tls.next'], passwordProblem: false,
   },
+  { name: 'weak IMAP key exchange', input: { errorCode: 'tls_dh_key_too_small', reason: null, phase: 'tls' },
+    row: 'tls_weak_dh', steps: ['connect.fix.tls.weakDh'], passwordProblem: false },
   { name: 'tls on SMTP, branded card', input: { card: 'gmail', errorCode: 'tls_handshake_failed', reason: null, phase: 'smtp_tls' }, row: 'tls', steps: ['connect.fix.tls.tried'] },
 ];
 

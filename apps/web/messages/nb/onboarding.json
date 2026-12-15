@@ -165,6 +165,8 @@
         "blocked": "E-postserveren avviste tilkoblingen vår. Noen leverandører blokkerer skyservere.",
         "hostNotFound": "Vi fant ikke den e-postserveren. Sjekk servernavnet.",
         "unreachable": "E-postserveren svarte ikke. Sjekk servernavn og port.",
+        "tlsCertName": "Servernavnet stemmer ikke med sertifikatet. Be leverandøren om riktig navn på e-postserveren.",
+        "tlsWeakDh": "IMAP-serveren bruker en svak krypteringsnøkkel. Be leverandøren oppdatere TLS-innstillingene på IMAP-serveren (for kort DH-nøkkel).",
         "tls": "Den sikre tilkoblingen til e-postserveren mislyktes. Prøv den andre porten.",
         "hostRefused": "Vi kan ikke koble til det servernavnet eller den porten. Sjekk serverinnstillingene.",
         "saveFailed": "Logget inn, men lagringen mislyktes. Prøv igjen om litt.",

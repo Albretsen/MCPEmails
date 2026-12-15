@@ -226,6 +226,7 @@
     "errorUnreachableShort": "Fikk ikke kontakt med serveren.",
     "errorTimeoutShort": "Serveren svarte ikke i tide.",
     "errorSecurityShort": "Sikkerhetsmodusen passer ikke med porten.",
+    "errorWeakDhShort": "IMAP-serveren bruker en svak krypteringsnøkkel.",
     "errorCertNameShort": "Servernavnet stemmer ikke med sertifikatet.",
     "errorLoginTakenShort": "Denne postkasseinnloggingen er allerede koblet til.",
     "errorInboxOtherProviderShort": "Den adressen er allerede koblet til med en annen metode. Fjern den innboksen først for å bytte.",
@@ -553,6 +554,7 @@
         "next": "Spør leverandøren om navnet på e-postserveren, og test igjen."
       },
       "tls": {
+        "weakDh": "Be leverandøren oppdatere TLS-innstillingene på IMAP-serveren (for kort DH-nøkkel).",
         "tried": "Vi prøvde port {tlsPort} med TLS og port {starttlsPort} med STARTTLS, og den sikre tilkoblingen feilet på begge.",
         "next": "Hvis leverandøren oppgir en annen port eller sikkerhetsinnstilling, endrer du den her og tester på nytt."
       },

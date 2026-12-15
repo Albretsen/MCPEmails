@@ -62,6 +62,7 @@ export const TRANSPORT_RETRY_CODES: ReadonlySet<string> = new Set([
   'CONNECTION_REFUSED',
   'CONNECTION_TIMEOUT',
   'TLS_HANDSHAKE_FAILED',
+  'TLS_DH_KEY_TOO_SMALL', // Another listener may have different TLS settings.
   'IMAP_PROTOCOL_ERROR',
   'SMTP_PROTOCOL_ERROR',
 ]);

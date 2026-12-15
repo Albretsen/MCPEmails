@@ -165,6 +165,8 @@
         "blocked": "El servidor de correo rechazó nuestra conexión. Algunos proveedores bloquean los servidores en la nube.",
         "hostNotFound": "No encontramos ese servidor de correo. Revisa el nombre del servidor.",
         "unreachable": "El servidor de correo no respondió. Revisa el nombre del servidor y el puerto.",
+        "tlsCertName": "El nombre del servidor no coincide con su certificado. Pide a tu proveedor el nombre correcto del servidor de correo.",
+        "tlsWeakDh": "El servidor IMAP usa una clave de cifrado débil. Pide a tu proveedor que actualice la configuración TLS del servidor IMAP (clave DH demasiado corta).",
         "tls": "Falló la conexión segura con el servidor de correo. Prueba el otro puerto.",
         "hostRefused": "No podemos conectar con ese nombre de servidor o puerto. Revisa los ajustes del servidor.",
         "saveFailed": "Sesión iniciada, pero no se pudo guardar. Inténtalo de nuevo en un momento.",

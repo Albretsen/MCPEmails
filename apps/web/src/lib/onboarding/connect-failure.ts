@@ -20,7 +20,7 @@ export type FailureReason = (typeof FAILURE_REASONS)[number];
 export type FailureMessage =
   | `reason.${FailureReason}`
   | 'network' | 'limit' | 'sessionExpired' | 'notAllowed' | 'alreadyConnected' | 'useMicrosoft'
-  | 'smtpRejected' | 'blocked' | 'hostNotFound' | 'unreachable' | 'tls' | 'hostRefused'
+  | 'smtpRejected' | 'blocked' | 'hostNotFound' | 'unreachable' | 'tls' | 'tlsCertName' | 'tlsWeakDh' | 'hostRefused'
   | 'saveFailed' | 'generic';
 
 export type FailureLinkKind = 'twoStep' | 'appPasswords' | 'imapSetting' | 'providerHelp' | 'adminGuide';
@@ -120,6 +120,7 @@ export function describeConnectFailure(input: {
     errorCode: code,
     reason,
     phase,
+    certHost: typeof data.cert_host === 'string' ? data.cert_host : null,
     host: typeof data.host === 'string' ? data.host : null,
     email: input.email ?? null,
     imapHost: input.imapHost ?? null,
@@ -148,6 +149,10 @@ export function describeConnectFailure(input: {
     message = 'blocked';
   } else if (fix?.row === 'host_not_found' || code === 'host_not_found') {
     message = 'hostNotFound';
+  } else if (fix?.row === 'tls_weak_dh') {
+    message = 'tlsWeakDh';
+  } else if (fix?.row === 'tls_cert_name') {
+    message = 'tlsCertName';
   } else if (fix?.row === 'tls' || code === 'tls_handshake_failed') {
     message = 'tls';
   } else if (fix?.row === 'server_unreachable' || ['connection_refused', 'connection_timeout', 'imap_protocol_error', 'smtp_protocol_error'].includes(code)) {

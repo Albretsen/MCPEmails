@@ -226,6 +226,7 @@
     "errorUnreachableShort": "Der Server war nicht erreichbar.",
     "errorTimeoutShort": "Der Server hat nicht rechtzeitig geantwortet.",
     "errorSecurityShort": "Der Sicherheitsmodus passt nicht zum Port.",
+    "errorWeakDhShort": "Der IMAP-Server verwendet einen zu schwachen Schlüssel.",
     "errorCertNameShort": "Der Servername passt nicht zu seinem Zertifikat.",
     "errorLoginTakenShort": "Dieser Postfach-Login ist bereits verbunden.",
     "errorInboxOtherProviderShort": "Diese Adresse ist bereits über eine andere Methode verbunden. Entfernen Sie dieses Postfach zuerst, um zu wechseln.",
@@ -553,6 +554,7 @@
         "next": "Fragen Sie Ihren Anbieter nach dem Namen des Mailservers und testen Sie erneut."
       },
       "tls": {
+        "weakDh": "Bitte deinen Anbieter, die TLS-Einstellungen des IMAP-Servers zu aktualisieren (DH-Schlüssel zu kurz).",
         "tried": "Wir haben Port {tlsPort} mit TLS und Port {starttlsPort} mit STARTTLS versucht, und die sichere Verbindung ist bei beiden fehlgeschlagen.",
         "next": "Wenn Ihr Anbieter einen anderen Port oder eine andere Sicherheitseinstellung angibt, ändern Sie sie hier und testen Sie erneut."
       },

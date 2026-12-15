@@ -226,6 +226,7 @@
     "errorUnreachableShort": "Impossible de joindre ce serveur.",
     "errorTimeoutShort": "Le serveur n’a pas répondu à temps.",
     "errorSecurityShort": "Le mode de sécurité ne correspond pas au port.",
+    "errorWeakDhShort": "Le serveur IMAP utilise une clé de chiffrement trop faible.",
     "errorCertNameShort": "Le nom du serveur ne correspond pas à son certificat.",
     "errorLoginTakenShort": "Cet identifiant de boîte mail est déjà connecté.",
     "errorInboxOtherProviderShort": "Cette adresse est déjà connectée par une autre méthode. Supprimez d'abord cette boîte pour changer.",
@@ -553,6 +554,7 @@
         "next": "Demandez à votre fournisseur le nom du serveur de messagerie, puis testez à nouveau."
       },
       "tls": {
+        "weakDh": "Demandez à votre fournisseur de mettre à jour les paramètres TLS du serveur IMAP (clé DH trop courte).",
         "tried": "Nous avons essayé le port {tlsPort} en TLS et le port {starttlsPort} en STARTTLS, et la connexion sécurisée a échoué sur les deux.",
         "next": "Si votre fournisseur indique un autre port ou un autre réglage de sécurité, modifiez-le ici et testez à nouveau."
       },

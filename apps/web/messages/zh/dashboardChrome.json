@@ -204,6 +204,7 @@
     "errorUnreachableShort": "无法连接到该服务器。",
     "errorTimeoutShort": "服务器未能及时响应。",
     "errorSecurityShort": "安全模式与端口不匹配。",
+    "errorWeakDhShort": "IMAP 服务器使用的加密密钥强度不足。",
     "errorCertNameShort": "服务器名称与其证书不匹配。",
     "errorLoginTakenShort": "该邮箱登录名已连接。",
     "errorInboxOtherProviderShort": "该地址已通过其他方式连接。请先移除该收件箱再切换。",
@@ -529,6 +530,7 @@
         "next": "请向服务商确认邮件服务器名称，然后再次测试。"
       },
       "tls": {
+        "weakDh": "请联系服务商更新 IMAP 服务器的 TLS 设置（DH 密钥过短）。",
         "tried": "我们尝试了使用 TLS 的端口 {tlsPort} 和使用 STARTTLS 的端口 {starttlsPort}，两者的安全连接都失败了。",
         "next": "如果服务商提供了其他端口或安全设置，请在此修改后重新测试。"
       },

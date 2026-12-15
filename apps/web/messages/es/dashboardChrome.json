@@ -226,6 +226,7 @@
     "errorUnreachableShort": "No se pudo contactar con ese servidor.",
     "errorTimeoutShort": "El servidor no respondió a tiempo.",
     "errorSecurityShort": "El modo de seguridad no coincide con el puerto.",
+    "errorWeakDhShort": "El servidor IMAP usa una clave de cifrado débil.",
     "errorCertNameShort": "El nombre del servidor no coincide con su certificado.",
     "errorLoginTakenShort": "Ese usuario de buzón ya está conectado.",
     "errorInboxOtherProviderShort": "Esa dirección ya está conectada con otro método. Elimina primero esa bandeja para cambiarlo.",
@@ -553,6 +554,7 @@
         "next": "Pide a tu proveedor el nombre del servidor de correo y vuelve a probar."
       },
       "tls": {
+        "weakDh": "Pide a tu proveedor que actualice la configuración TLS del servidor IMAP (clave DH demasiado corta).",
         "tried": "Probamos el puerto {tlsPort} con TLS y el puerto {starttlsPort} con STARTTLS, y la conexión segura falló en ambos.",
         "next": "Si tu proveedor indica otro puerto u otra seguridad, cámbialo aquí y prueba de nuevo."
       },
