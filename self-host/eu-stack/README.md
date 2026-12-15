@@ -6,7 +6,7 @@ synthetic data. GreenMail handles IMAP and SMTP in memory. The browser and
 MCP client connect to the same TLS origin on loopback. A remote operator
 uses SSH forwarding. There is no DNS change, public web listener, CDN or ACME.
 
-**Scope.** The operator login, seeded inbox and a limited set of mail workflows
+**Base Compose scope.** The operator login, seeded inbox and a limited set of mail workflows
 are exercised. Real provider connections, public registration, storage API,
 Edge dispatch endpoints, payment and third-party integrations are unavailable.
 Storage runs only to prepare its schema. Database cron is off and all jobs are
@@ -15,6 +15,12 @@ Messages and drafts disappear on restart. Use no customer mail, production
 credentials, production database restores or operator personal data.
 The region check confirms inventory only. It does not establish EU residency
 for a browser, operator, dependencies, logs, backups or real mail providers.
+
+The optional [operator dashboard](oauth/dashboard/README.md) and
+[provider health timer](health/README.md) run separately. The dashboard
+displays the approved test addresses and verification status to the signed-in
+operator. Only the grant worker retains encrypted refresh credentials.
+Keep this deployment separate from the synthetic queue and its backups.
 
 ## Local proof
 
@@ -164,7 +170,7 @@ For a German run verify inventory using the approved operator IPv4 and
 Use a reviewed matching release for the [provider checks](proofs/README.md).
 Record only the revision, region, time and pass or fail for each step.
 
-| Remaining live evidence | Completion criterion |
+| Live evidence | Completion criterion |
 | --- | --- |
 | German application | Matching revision passes the browser, TLS, mail, cancellation and worker restart checks in Germany. |
 | External test mailbox | Real provider search, read, attachment and SMTP authentication pass. Verify immediate and scheduled delivery to dedicated test recipients separately with approval. |
@@ -172,6 +178,30 @@ Record only the revision, region, time and pass or fail for each step.
 | Background processing | Verify delivery, cancellation, duplicate prevention and provider renewal on the deployed worker. Record disabled jobs and unsupported operations. |
 
 The offline suites use simulated providers. The isolated worker sends to
-GreenMail only. A successful one-shot provider read does not connect a
-provider to the dashboard or the queue. Keep Milestone 1 open until the
-live evidence is recorded.
+GreenMail only. Record the live evidence separately for every rehearsal.
+
+### Falkenstein operator rehearsal, 15 December 2026
+
+| UTC | Revision | Verified outcome |
+| --- | --- | --- |
+| 13:33–13:34 | Candidate later committed as 7b6765d1d | Disposable application passed dashboard, synthetic attachment, cancellation and single delivery after worker restart. |
+| 13:51 | 95d9492f9 mail overlay | Existing private stack passed draft, immediate and scheduled delivery, attachment and replay checks. |
+| Before 15:43 | c0dc40cf0 and 95d9492f9 | Dedicated external test mailbox passed IMAP search, read, attachment digest and SMTP self-delivery. The separate durable dispatcher survived database recreation without replay. |
+| 15:43–15:49 | 88b3eac55 | Both providers passed consent, callback, mailbox metadata, refresh on restart, provider-side revocation, reconnect and dashboard refresh. The gateway denied signed-out reads. |
+
+The two owner-approved accounts used [operator consent](oauth/deploy/README.md)
+via registered localhost redirects. The German worker reads only the Gmail
+profile address or Microsoft inbox folder ID and verifies identity. Positive
+consent through the private hostname was not exercised. The regular private
+dashboard cannot browse or send personal mail. The external delivery proof
+uses a dedicated mailbox and a separate adapter. App cron and general
+background jobs remain paused. The fixture dispatcher, backup and pruning,
+external mailbox check and grant worker are separate. See [mail limits](mail/README.md)
+for attachment restrictions. The replay test covers worker downtime before
+dispatch. It gives no exactly-once guarantee if SMTP accepts a message before
+the database records it.
+
+The [hosted staging runbook](../../docs/runbooks/eu-staging.md) describes
+the separate regional checks. Before production, review ingress, operator
+access, external processors, keys, backups, logs, deletion, failover and
+recovery across the full data path.
