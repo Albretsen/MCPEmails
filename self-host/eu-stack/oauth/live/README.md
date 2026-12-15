@@ -64,3 +64,14 @@ node --permission --allow-fs-read=. self-host/eu-stack/oauth/live/verify.test.mj
 Tests use synthetic HTTP requests, TLS attributes and provider responses.
 They do not verify a real TLS connection, account consent, refresh policy,
 physical location or production readiness.
+
+### Personal Microsoft test registration
+
+Use a separate personal-accounts-only public client with a native redirect
+of `http://localhost:3000/auth/outlook/callback` for the operator loopback
+test. Supply `personalDesktop: true` and `loopbackCallback: true` in the JSON
+input with `provider: "outlook"`, `email` and `clientId`. Omit `clientSecret`.
+This mode requires S256 PKCE and uses the consumers authority. Both token
+requests specify the same restricted scopes. Unexpected permissions fail
+closed before account access. Exchange failures can include a fixed local
+category such as `extra-permission`. Never retry by accepting broader grants.

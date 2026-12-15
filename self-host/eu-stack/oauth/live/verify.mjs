@@ -52,8 +52,7 @@ function checkGrant(grant, provider) {
   for (const scope of allowed) if (scope !== 'offline_access' && !scopes.has(scope)) throw new GrantFailure('missing-permission');
 }
 
-async function verify({ provider, clientId, clientSecret, email }, redirect, code, verifier, send, step) {
-  const spec = providers[provider];
+async function verify({ provider, clientId, clientSecret, email }, spec, redirect, code, verifier, send, step) {
   async function request(url, options) {
     const response = await send(url, {
       ...options, redirect: 'error', signal: AbortSignal.timeout(10_000),
@@ -69,7 +68,7 @@ async function verify({ provider, clientId, clientSecret, email }, redirect, cod
   async function token(fields) {
     const grant = await request(spec.token, {
       method: 'POST',
-      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...fields }),
+      body: new URLSearchParams({ client_id: clientId, ...(clientSecret && { client_secret: clientSecret }), ...fields }),
     });
     checkGrant(grant, provider);
     return grant;
@@ -113,8 +112,15 @@ export function createFlow(config, send = fetch, now = Date.now, report = () => 
   const { provider, email, clientId, clientSecret } = config;
   requireValid(provider === 'gmail' || provider === 'outlook');
   requireValid(present(email) && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email));
-  requireValid(present(clientId) && present(clientSecret));
-  const spec = providers[provider];
+  requireValid(present(clientId));
+  let spec = providers[provider];
+  if (config.personalDesktop === true) {
+    requireValid(provider === 'outlook' && config.loopbackCallback === true && clientSecret === undefined);
+    const authority = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/';
+    spec = { ...spec, authorize: authority + 'authorize', token: authority + 'token' };
+  } else {
+    requireValid(config.personalDesktop === undefined && present(clientSecret));
+  }
   const start = '/auth/' + provider;
   // Only two registered origins. Neither callback parameters nor forwarded
   // headers can set the redirect used in the provider requests.
@@ -182,7 +188,7 @@ export function createFlow(config, send = fetch, now = Date.now, report = () => 
       await step('authorization', () => {
         requireValid(!params.has('error') && params.getAll('code').length === 1 && present(params.get('code')));
       });
-      await verify(input, redirect, params.get('code'), verifier, send, step);
+      await verify(input, spec, redirect, params.get('code'), verifier, send, step);
       result = true;
     } catch {
       result = false;

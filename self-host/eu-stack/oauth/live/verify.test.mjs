@@ -27,13 +27,18 @@ const spec = {
 };
 
 function setup(provider, options = {}) {
-  const endpoints = spec[provider];
+  const endpoints = { ...spec[provider] };
+  if (options.personalDesktop) {
+    endpoints.start = endpoints.start.replace('/common/', '/consumers/');
+    endpoints.token = endpoints.token.replace('/common/', '/consumers/');
+  }
   const calls = [];
   const reports = [];
   const callbackOrigin = options.loopbackCallback === true ? 'http://localhost:3000' : 'https://' + host;
   let time = 0;
   const flow = createFlow({
-    provider, email, clientId: 'client-id', clientSecret: 'secret', loopbackCallback: options.loopbackCallback,
+    provider, email, clientId: 'client-id', clientSecret: options.personalDesktop ? undefined : 'secret',
+    personalDesktop: options.personalDesktop, loopbackCallback: options.loopbackCallback,
   }, async (url, init) => {
     calls.push({ url, ...init });
     if (options.failAt === calls.length) throw Error('private upstream detail');
@@ -207,5 +212,20 @@ test('exchange diagnostics never disclose arbitrary provider input', async () =>
     assert.equal((await get('/result'))[2], 'failed');
     assert.equal(calls.length, 1);
     assert.deepEqual(reports, ['authorization=pass exchange=fail:' + reason]);
+  }
+});
+
+test('personal desktop client requires PKCE on loopback and sends no client secret', async () => {
+  assert.throws(() => setup('gmail', { personalDesktop: true, loopbackCallback: true }));
+  assert.throws(() => setup('outlook', { personalDesktop: true }));
+  const { get, start, calls } = setup('outlook', { personalDesktop: true, loopbackCallback: true });
+  const { url, challenge } = await start();
+  await get(url);
+  assert.equal((await get('/result'))[2], 'verified');
+  assert.equal(createHash('sha256').update(calls[0].body.get('code_verifier')).digest('base64url'), challenge);
+  for (const i of [0, 3]) {
+    assert.equal(calls[i].url, 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token');
+    assert.equal(calls[i].body.has('client_secret'), false);
+    assert.equal(calls[i].body.get('scope'), spec.outlook.request);
   }
 });
