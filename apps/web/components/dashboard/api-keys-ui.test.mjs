@@ -199,7 +199,7 @@ test('highlighted API key examples copy the original JSON and cURL', async (t) =
   const [json, curl] = view.container.querySelectorAll('.key-config code.copy-code');
   assert.equal(json.querySelector('.hljs-attr').textContent, '"url"');
   assert.equal(JSON.parse(json.textContent).headers.Authorization, 'Bearer YOUR_API_KEY');
-  assert.equal(curl.querySelector('.hljs-attr').textContent, '-X');
+  assert.match(curl.querySelector('.hljs-string').textContent, /Authorization: Bearer YOUR_API_KEY/);
   assert.match(curl.textContent, /\n  -H "Authorization: Bearer YOUR_API_KEY"/);
   for (const code of [json, curl]) await flush(() => code.nextElementSibling.click());
   assert.deepEqual(copied, [json.textContent, curl.textContent]);

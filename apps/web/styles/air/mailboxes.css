@@ -145,6 +145,8 @@
   margin-top: 4px;
   box-shadow: 0 -4px var(--air-paper), 0 -5px var(--air-line);
 }
+html[data-theme="dark"] .mailbox-menu .mailbox-remove { color: #ffadb6; }
+html[data-theme="dark"] .mailbox-list .b-live { color: #92eccb; }
 .mailbox-address { display: block; margin-top: 4px; color: var(--air-body); font-size: 13px; }
 .mailbox-count-label { display: none; }
 .air-mailboxes .tbl .btn {

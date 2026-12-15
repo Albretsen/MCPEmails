@@ -42,7 +42,7 @@
 }
 .air-keys .key-permissions label:hover { box-shadow: var(--dash-shadow); }
 .air-keys .key-permissions input { width: 16px; height: 16px; }
-.air-keys .key-config .card-body { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.air-keys .key-config .card-body { display: grid !important; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
 .air-keys .key-warning { grid-column: 1 / -1; grid-row: 2; }
 .air-keys .key-config .card-body > div:not(.key-warning) { display: flex; flex-direction: column; }
 .air-keys .key-config .card-body > div > div:last-child { flex: 1; align-items: flex-start !important; }

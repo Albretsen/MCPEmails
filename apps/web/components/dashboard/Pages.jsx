@@ -258,7 +258,8 @@ function CopyField({ value, label, language, multiline = false, onCopy }) {
         <code className="copy-code" style={{
           fontFamily: 'var(--font-mono)', fontSize: 13,
           color: '#E6EAFB', lineHeight: 1.6,
-          wordBreak: 'break-all',
+          wordBreak: multiline ? 'normal' : 'break-all',
+          overflowWrap: 'anywhere',
           whiteSpace: multiline ? 'pre-wrap' : 'nowrap',
           overflow: multiline ? 'visible' : 'hidden',
           textOverflow: multiline ? 'clip' : 'ellipsis',
