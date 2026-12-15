@@ -101,6 +101,9 @@ export default function BlogPostClient({ post }) {
   const articleRef = useRef(null);
   const air = useAir();
   const author = post.author;
+  const avatar = air && author.avatar === '/blog/author-asgeir.svg'
+    ? '/blog/author-asgeir.jpeg'
+    : author.avatar;
 
   return (
     <div>
@@ -131,7 +134,7 @@ export default function BlogPostClient({ post }) {
             <div className="blog-byline">
               <img
                 className="blog-byline-avatar"
-                src={author.avatar}
+                src={avatar}
                 alt={author.name}
                 width={44}
                 height={44}
@@ -174,7 +177,7 @@ export default function BlogPostClient({ post }) {
               <div className="blog-authorcard">
                 <img
                   className="blog-authorcard-avatar"
-                  src={author.avatar}
+                  src={avatar}
                   alt={author.name}
                   width={64}
                   height={64}

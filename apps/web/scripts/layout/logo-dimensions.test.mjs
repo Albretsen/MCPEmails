@@ -72,10 +72,29 @@ const images = logoImages();
 
 test('the scan finds the logo images', () => {
   const files = new Set(images.map((image) => image.file));
-  assert.ok(images.length >= 30, `only ${images.length} logo <img> tags found`);
-  for (const expected of ['components/marketing/Sections.jsx', 'components/auth/SignupApp.jsx', 'components/auth/LoginApp.jsx', 'app/not-found.js', 'app/error.js']) {
+  // Header, footer and auth pages now share the same three image tags.
+  const shared = images.filter(image => image.file === 'components/Wordmark.jsx');
+  assert.deepEqual(shared.map(image => image.src).sort(), [
+    'logo-mark-dark.svg', 'logo-wordmark-dark.svg', 'logo-wordmark.svg',
+  ]);
+  assert.ok(images.length >= 27, `only ${images.length} logo <img> tags found`);
+  for (const expected of ['components/Wordmark.jsx', 'app/not-found.js', 'app/error.js']) {
     assert.ok(files.has(expected), `${expected} was not scanned`);
   }
+});
+
+test('navigation, footer and auth pages render the shared wordmark', () => {
+  const sections = readFileSync(path.join(webRoot, 'components/marketing/Sections.jsx'), 'utf8');
+  assert.equal(sections.match(/<Wordmark \/>/g)?.length, 2);
+  assert.match(sections, /<Wordmark footer \/>/);
+  for (const page of ['Login', 'Signup', 'ForgotPassword', 'ResetPassword', 'AuthError']) {
+    const source = readFileSync(path.join(webRoot, 'components/auth', page + 'App.jsx'), 'utf8');
+    assert.match(source, /<Wordmark \/>/, page);
+  }
+  const css = readFileSync(path.join(webRoot, 'styles/air/foundation.css'), 'utf8');
+  const mark = rule(css, ':is(html[data-air="air"],.shell[data-air-dashboard="air"]) .air-wordmark::before');
+  assert.equal(mark?.width, '36px');
+  assert.equal(mark?.height, '36px');
 });
 
 test('every logo <img> carries width and height attributes in the SVG\'s own aspect ratio', () => {
@@ -105,7 +124,7 @@ test('the exemptions are real files that still contain a logo', () => {
 function rule(css, selector) {
   const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const match of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (match[1].split(',').map((s) => s.trim()).includes(selector)) {
+    if (match[1].trim() === selector || match[1].split(',').map((s) => s.trim()).includes(selector)) {
       return Object.fromEntries(match[2].split(';').map((d) => d.split(':').map((s) => s.trim())).filter((d) => d.length === 2));
     }
   }
