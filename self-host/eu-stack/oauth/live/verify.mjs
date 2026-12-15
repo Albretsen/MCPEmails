@@ -31,18 +31,25 @@ const opaque = () => randomBytes(32).toString('base64url');
 const present = value => typeof value === 'string' && value.length > 0;
 const cookie = '__Host-eu-proof';
 
+// Only locally defined labels can reach the operator. Never include upstream
+// messages, response bodies, authorization codes or actual grant values.
+class GrantFailure extends Error {}
 function checkGrant(grant, provider) {
   requireValid(present(grant.access_token) && grant.token_type?.toLowerCase() === 'bearer');
   // Inspect actual grants before using the bearer. Dedicated clients only.
-  requireValid(present(grant.scope));
+  if (!present(grant.scope)) throw new GrantFailure('scope-absent');
   const scopes = new Set(grant.scope.trim().split(/\s+/).map(scope => {
     if (provider === 'gmail') return scope === google + 'userinfo.email' ? 'email' : scope;
     if (scope === 'User.Read' || scope === 'Mail.ReadBasic') return graph + scope;
     return scope;
   }));
   const allowed = providers[provider].scopes;
-  for (const scope of scopes) requireValid(allowed.includes(scope));
-  for (const scope of allowed) if (scope !== 'offline_access') requireValid(scopes.has(scope));
+  for (const scope of scopes) {
+    if (!allowed.includes(scope)) {
+      throw new GrantFailure(['openid', 'profile', 'email'].includes(scope) ? 'extra-identity' : 'extra-permission');
+    }
+  }
+  for (const scope of allowed) if (scope !== 'offline_access' && !scopes.has(scope)) throw new GrantFailure('missing-permission');
 }
 
 async function verify({ provider, clientId, clientSecret, email }, redirect, code, verifier, send, step) {
@@ -51,6 +58,11 @@ async function verify({ provider, clientId, clientSecret, email }, redirect, cod
     const response = await send(url, {
       ...options, redirect: 'error', signal: AbortSignal.timeout(10_000),
     });
+    if (!response.ok && url === spec.token) {
+      const error = (await response.json().catch(() => null))?.error;
+      const known = ['invalid_client', 'invalid_grant', 'invalid_scope', 'invalid_request', 'unauthorized_client'];
+      throw new GrantFailure(known.includes(error) ? error : 'provider-refused');
+    }
     requireValid(response.ok);
     return response.json();
   }
@@ -83,8 +95,9 @@ async function verify({ provider, clientId, clientSecret, email }, redirect, cod
   const grant = await step('exchange', async () => {
     const issued = await token({
       grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier,
+      ...(provider === 'outlook' && { scope: spec.scopes.join(' ') }),
     });
-    requireValid(present(issued.refresh_token));
+    if (!present(issued.refresh_token)) throw new GrantFailure('refresh-absent');
     return issued;
   });
   const subject = await probe(grant.access_token);
@@ -114,8 +127,8 @@ export function createFlow(config, send = fetch, now = Date.now, report = () => 
       const value = await run();
       phases.push(label + '=pass');
       return value;
-    } catch {
-      phases.push(label + '=fail');
+    } catch (error) {
+      phases.push(label + '=fail' + (error instanceof GrantFailure ? ':' + error.message : ''));
       throw Error('Check failed');
     }
   }

@@ -38,6 +38,7 @@ function setup(provider, options = {}) {
     calls.push({ url, ...init });
     if (options.failAt === calls.length) throw Error('private upstream detail');
     if (url === endpoints.token) {
+      if (options.refused) return Response.json({error:options.refused,error_description:'sensitive'}, {status:400});
       const first = calls.length === 1;
       return Response.json({
         access_token: first ? 'first' : 'second',
@@ -189,6 +190,22 @@ test('personal Microsoft account with qualified delegated grants and UPN fallbac
   const { url } = await start();
   assert.deepEqual(await get(url), [303, { Location: '/result' }]);
   assert.equal((await get('/result'))[2], 'verified');
+  assert.equal(calls[0].body.get('scope'), spec.outlook.request);
   assert.equal(calls[3].body.get('scope'), spec.outlook.request);
   assert.equal(calls[5].url, spec.outlook.mailbox);
+});
+
+test('exchange diagnostics never disclose arbitrary provider input', async () => {
+  for (const [options, reason] of [
+    [{ refused: 'private-info' }, 'provider-refused'],
+    [{ refused: 'invalid_client' }, 'invalid_client'],
+    [{ excess: true }, 'extra-permission'],
+    [{ noRefresh: true }, 'refresh-absent'],
+  ]) {
+    const { start, get, reports, calls } = setup('outlook', options);
+    await get((await start()).url);
+    assert.equal((await get('/result'))[2], 'failed');
+    assert.equal(calls.length, 1);
+    assert.deepEqual(reports, ['authorization=pass exchange=fail:' + reason]);
+  }
 });
