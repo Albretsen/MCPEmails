@@ -6,7 +6,7 @@ const app = 'https://staging.mcpemails.com';
 const db = 'https://' + STAGING_SUPABASE_REF + '.supabase.co';
 const names = ['calendar_list','calendar_events','calendar_availability','calendar_find_times',
   'calendar_prepare','calendar_from_email','calendar_create','calendar_update','calendar_reschedule',
-  'calendar_rsvp','calendar_cancel','calendar_confirm','contact_resolve','address_book_search',
+  'calendar_rsvp','calendar_cancel','calendar_confirm','contact_search',
   'address_book_list','contact_create','contact_update','contact_delete','contact_confirm'];
 
 export async function check(env, request = fetch) {

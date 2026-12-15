@@ -22,12 +22,12 @@ Disconnecting deletes the selected grant and stored credential. Revoke the app p
 ## Verify search and name resolution
 
 1. In a controlled test address book, add a unique synthetic contact with an address under `example.invalid`. Connect it to a test key. Verify another key without a grant cannot use the tools.
-2. Run `address_book_search` with a name or email fragment in `query` (2 to 100 characters). The default result limit is 20 and the maximum is 50. Use a returned `connection_id` to restrict a subsequent lookup.
-3. Run `contact_resolve` with the exact full name or address. A unique exact saved match yields `resolved_email`. Check the address with the user before using it. Two matching addresses, incomplete results or a fragment alone require selection. Duplicate addresses are combined.
-4. Optionally pass one explicit mailbox UUID as `inbox_id`. Only keys with `manage:contacts` or `read:email` may add recent mail correspondents from that accessible mailbox. A name found only in mail never resolves automatically. The existing `contact_search` remains available independently for recent mail headers.
+2. Run `contact_search` with a name or email fragment in `query` (2 to 100 characters for books). It combines authorized address books and recent mail by default. Set `source` to `mail` or `address_book` for one source. Use a returned `connection_id` to restrict books and `inbox_id` to restrict mail.
+3. Search for an exact full name or address. A unique exact saved match on a complete search yields `resolved_email`. Confirm the address before using it. Ambiguous, partial and mail-only matches require selection.
+4. Verify a book-only key cannot access mail. Keys with `manage:contacts` or `read:email` can search recent correspondents. Matching book entries enrich mail results per inbox. Book-only entries have zero messages and a null inbox ID.
 5. Remove only the synthetic contact, repeat the lookup, then disconnect the test grant. Confirm its connection ID no longer works.
 
-Search filters results locally. Opted-in directory searches also send the query to the provider. One call checks up to six connections, five pages per primary OAuth source (200 Google contacts or 100 Microsoft contacts per page) and five collections per CardDAV connection. Responses larger than 3 MB per request are rejected. A provider failure or scan cap sets `partial` when another source succeeds. All-source failure returns an error. Narrowing with a connection ID helps isolate a provider. Use a more specific query for `has_more`. Untrusted names, labels and excerpts can contain misleading text.
+Search filters results locally. Opted-in directory searches also send the query to the provider. One call checks up to six connections, five pages per primary OAuth source (200 Google contacts or 100 Microsoft contacts per page) and five collections per CardDAV connection. Responses larger than 3 MB per request are rejected. A provider failure or scan cap sets `scan_truncated` when another source succeeds. All-source failure returns an error. Narrowing with a connection ID helps isolate a provider. Pass `next_offset` as `offset` while `has_more` is true. Untrusted names, labels and excerpts can contain misleading text.
 
 ## Schedule from a conversation
 

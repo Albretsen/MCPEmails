@@ -204,8 +204,9 @@ export interface ContactHit {
   email_address: string;
   display_name: string | null;
   message_count: number;
-  last_contacted_at: string;
-  inbox_id: string;
+  last_contacted_at: string | null;
+  inbox_id: string | null;
+  source_ids?: string[];
 }
 
 export type PlanSlug = "free" | "personal" | "solo" | "pro";

@@ -587,7 +587,7 @@ export class MockMailApi implements MailApi {
         const cur = hits.get(k);
         if (cur) {
           cur.message_count++;
-          if (m.date > cur.last_contacted_at) cur.last_contacted_at = m.date;
+          if (!cur.last_contacted_at || m.date > cur.last_contacted_at) cur.last_contacted_at = m.date;
         } else {
           hits.set(k, {
             email_address: p.email,

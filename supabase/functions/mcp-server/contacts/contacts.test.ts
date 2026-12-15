@@ -3,7 +3,16 @@ import {
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { contactCall, contactListing, matches } from "./service.ts";
+import {
+  contactCall,
+  contactResolution,
+  contactSources,
+  contactTools,
+  hasAddressBook,
+  matches,
+  mergeContacts,
+  searchConnectedBooks,
+} from "./service.ts";
 import { readDirectory } from "./providers.ts";
 import { encryptForStorage } from "../storage-crypto.ts";
 
@@ -205,10 +214,10 @@ Deno.test("address books: People and Graph token rotation, page bounds and hosti
   });
 });
 
-Deno.test("address books: scoped grants, current membership, explicit authorized mailbox enrichment only", async () => {
+Deno.test("address books: scoped grants, current membership, combined search with independent grants", async () => {
   await withEnv(["ENCRYPTION_KEY"], async () => {
     const token = await encryptForStorage(JSON.stringify(secret));
-    let role = "member", granted = true, reads = 0, enabled = true;
+    let role = "member", granted = true, enabled = true;
     const db = {
       from(table: string) {
         return {
@@ -247,52 +256,73 @@ Deno.test("address books: scoped grants, current membership, explicit authorized
         };
       },
     } as unknown as Parameters<typeof contactCall>[0];
-    assertEquals((await contactListing(db, key)).length, 2);
+    assert(await hasAddressBook(db, key));
     const previous = globalThis.fetch;
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) =>
       dav(String(url), init!)) as typeof fetch;
-    const run = (scopes: string[], inbox_id?: string) =>
-      contactCall(db, { ...key, scopes }, "address_book_search", {
-        query: "Alice",
-        inbox_id,
-      }, async (args) => {
-        assertEquals(args.inbox_id, id);
-        reads++;
-        return {
-          result: {
-            structuredContent: {
-              contacts: [{
-                email_address: "a@example.org",
-                display_name: "Alice",
-              }],
-            },
-          },
-        };
-      });
     try {
-      assertEquals((await run([], id)).logStatus, "error");
-      assertEquals((await run(["read:email"], "all")).logStatus, "error");
-      assertEquals((await run([])).logStatus, "success");
-      assertEquals(reads, 0);
-      for (const scope of ["read:email", "manage:contacts"]) {
-        const result = await run([scope], id);
-        assertEquals(
-          JSON.parse(result.result.content[0].text).contacts.length,
-          2,
-        );
-      }
-      assertEquals(reads, 2);
+      const directory = await searchConnectedBooks(db, key, "Alice");
+      assertEquals(mergeContacts([], directory), [{
+        email_address: person.email,
+        display_name: person.name,
+        source_ids: [id],
+        message_count: 0,
+        last_contacted_at: null,
+        inbox_id: null,
+      }]);
+      const hit = {
+        email_address: "ALICE@example.org",
+        display_name: null,
+        inbox_id: id,
+        message_count: 3,
+        last_contacted_at: "2026-12-01T00:00:00Z",
+      };
+      const other = { ...hit, email_address: "alice2@example.org" };
+      assertEquals(mergeContacts([hit, other], directory), [
+        {
+          ...hit,
+          display_name: person.name,
+          source_ids: [id, "correspondents"],
+        },
+        other,
+      ]);
+      const working = globalThis.fetch;
+      globalThis.fetch = () =>
+        Promise.reject(new Error("offline"));
+      const failed = await searchConnectedBooks(db, key, "Alice");
+      assertEquals(failed?.partial, true);
+      assertEquals(mergeContacts([hit], failed), [hit]);
+      globalThis.fetch = working;
+      const exact = await searchConnectedBooks(db, key, person.name, id);
+      assertEquals(
+        contactResolution(person.name, [hit], exact, false).resolved_email,
+        person.email,
+      );
+      assertEquals(
+        contactResolution(
+          person.name,
+          [{ ...other, display_name: person.name }],
+          exact,
+          false,
+        ).resolved_email,
+        null,
+      );
+      assertEquals(
+        contactResolution(person.name, [hit], exact, true).resolved_email,
+        null,
+      );
+      assertEquals(
+        contactResolution(person.name, [hit], null, false).resolved_email,
+        null,
+      );
       enabled = false;
-      assertEquals(await contactListing(db, key), []);
-      assertEquals((await run(["read:email"], id)).logStatus, "error");
+      assertEquals(await hasAddressBook(db, key), false);
       enabled = true;
       role = "viewer";
-      assertEquals(await contactListing(db, key), []);
-      assertEquals((await run(["read:email"], id)).logStatus, "error");
+      assertEquals(await hasAddressBook(db, key), false);
       granted = false;
       role = "owner";
-      assertEquals((await run(["manage:contacts"], id)).logStatus, "error");
-      assertEquals(reads, 2);
+      assertEquals(await searchConnectedBooks(db, key, "Alice"), null);
     } finally {
       globalThis.fetch = previous;
     }
@@ -322,4 +352,42 @@ Deno.test("address books: display names cannot redirect exact addresses or hide 
     assertEquals(result.requires_selection, true);
     assertEquals(result.contacts[0].display_name, person.name);
   }
+});
+
+Deno.test("contact_search is the only lookup and cannot elevate book grants to mail", () => {
+  assert(
+    !contactTools.some((t) =>
+      ["address_book_search", "contact_resolve", "contact_search"].includes(
+        t.name,
+      )
+    ),
+  );
+  const args = { query: "Alice" };
+  for (const scope of ["read:email", "manage:contacts"]) {
+    assertEquals(contactSources([scope], args, true), {
+      mail: true,
+      directory: true,
+      connection: undefined,
+    });
+    assertEquals(
+      contactSources([scope], { ...args, source: "mail" }, true)?.directory,
+      false,
+    );
+    assertEquals(
+      contactSources([scope], {
+        ...args,
+        source: "address_book",
+        connection_id: id,
+      }, true)?.mail,
+      false,
+    );
+    assertEquals(contactSources([scope], args, false)?.directory, false);
+  }
+  assertEquals(contactSources([], args, true)?.mail, false);
+  assertEquals(contactSources([], { ...args, inbox_id: id }, true), null);
+  assertEquals(contactSources([], { ...args, source: "mail" }, true), null);
+  assertEquals(
+    contactSources([], { ...args, connection_id: "bad" }, true),
+    null,
+  );
 });

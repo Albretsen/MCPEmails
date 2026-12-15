@@ -86,7 +86,7 @@ select tool_name, status, count(*) as calls,
        percentile_disc(0.95) within group (order by duration_ms) as p95_ms
 from public.activity_log
 where created_at >= now() - interval '1 hour'
-  and (left(tool_name, 9) = 'calendar_' or tool_name in ('address_book_search', 'contact_resolve'))
+  and (left(tool_name, 9) = 'calendar_' or tool_name = 'contact_search')
 group by tool_name, status
 order by tool_name, status;
 ```
