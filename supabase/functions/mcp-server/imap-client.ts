@@ -2172,6 +2172,66 @@ export class ImapClient {
     }, "fetch");
   }
 
+  /** Read inline text without transferring a large attachment. A missing,
+   * unsupported or oversized part must not turn into a definitive miss. */
+  fetchSearchText(uid: number, budget: number) {
+    return this.runExclusive(async () => {
+      const probe = this.nextTag();
+      await this.write(`${probe} UID FETCH ${uid} (UID BODYSTRUCTURE)${CRLF}`);
+      const response = await this.readTagged(probe, { maxLiteralBytes: 65536 });
+      if (response.status !== "OK") return null;
+      const tree = response.untagged.map(sectionAttributes)
+        .find(a => a.get("UID") === String(uid))?.get("BODYSTRUCTURE");
+      const paths: string[] = [];
+      let complete = true;
+      let bytes = 0;
+      function visit(node: Token | undefined, path: string, depth: number) {
+        if (!Array.isArray(node) || depth > 12) { complete = false; return; }
+        if (Array.isArray(node[0])) {
+          const count = node.findIndex(v => !Array.isArray(v));
+          if (count < 1) { complete = false; return; }
+          const disposition = node[count + 2];
+          if (Array.isArray(disposition) && /^attachment$/i.test(String(disposition[0]))) return;
+          for (let i = 0; i < count; i++) visit(node[i], path ? path + "." + (i+1) : String(i+1), depth+1);
+          return;
+        }
+        if (/^message$/i.test(String(node[0]))) complete = false;
+        if (!/^text$/i.test(String(node[0])) || !/^(plain|html)$/i.test(String(node[1]))) return;
+        const disposition = node[9];
+        if (Array.isArray(disposition) && /^attachment$/i.test(String(disposition[0]))) return;
+        const size = Number(node[6]);
+        if (!Number.isSafeInteger(size) || size < 0 || bytes + size > budget || paths.length >= 8) {
+          complete = false;
+          return;
+        }
+        bytes += size;
+        paths.push(path || "1");
+      }
+      visit(tree, "", 0);
+      if (!paths.length) return null;
+      const tag = this.nextTag();
+      const items = paths.map(p => `BODY.PEEK[${p}.MIME] BODY.PEEK[${p}]`).join(" ");
+      await this.write(`${tag} UID FETCH ${uid} (UID ${items})${CRLF}`);
+      const resp = await this.readTagged(tag, {
+        captureLiterals: true, maxLiteralBytes: budget, beforeLiteral: reserveForIncomingBytes,
+      });
+      if (resp.status !== "OK") return null;
+      const attrs = resp.untagged.map(sectionAttributes).find(a => a.get("UID") === String(uid));
+      if (!attrs) return null;
+      const parts: string[] = [];
+      for (const path of paths) {
+        const mime = attrs.get(`BODY[${path}.MIME]`);
+        const body = attrs.get(`BODY[${path}]`);
+        if (typeof mime !== "string" || typeof body !== "string" || mime === "NIL" || body === "NIL") {
+          complete = false;
+          continue;
+        }
+        parts.push(resolveLiteral(mime, resp.literals) + resolveLiteral(body, resp.literals));
+      }
+      return { parts, complete };
+    }, "fetch");
+  }
+
   /**
    * UID FETCH the full raw RFC 822 message plus flags. Returns null if the UID
    * is not present in the FETCH response.

@@ -951,7 +951,7 @@ import {
   withByteTicket,
   withRequestByteScope,
 } from "./byte-budget.ts";
-import { recoverEmptySearch } from "./netease-search.ts";
+import { directEnterpriseSearch, enterprisePage, recoverEmptySearch } from "./netease-search.ts";
 import { hasTimeForNextFolder, imapSearchStoppedEarlyNote } from "./imap-search-budget.ts";
 import {
   groupImapIdsByFolder,
@@ -9579,7 +9579,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       total: {
         type: ["integer", "null"],
         description:
-          "Total matching messages. Exact for IMAP/Fastmail, an estimate for " +
+          "Total matching messages. Null for partial or resumed local scans. An estimate for " +
           "Gmail (see total_is_estimate), null when the provider cannot supply a " +
           "count (an Outlook text search). Never below the number of results you " +
           "have already been given.",
@@ -15811,6 +15811,7 @@ async function searchImapMessages(
     let total = 0;
     const notes: string[] = [];
     let incomplete = false;
+    let scan: Awaited<ReturnType<typeof recoverEmptySearch>> = null;
     const candidates: Array<{ folder: string; summary: ImapMessageSummary; time: number }> = [];
     const folderTimesMs: number[] = [];
     let skippedFolders: string[] = [];
@@ -15824,6 +15825,20 @@ async function searchImapMessages(
       }
       const folderStartedMs = imapClockMs();
       await session.select(folder);
+      if (singlePass && directEnterpriseSearch(inbox.imap_host, search, deadlineAtMs)) {
+        scan = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs,
+          enterprisePage(client, offset, limit, () => session.abort()));
+        if (scan) {
+          notes.push(scan.note);
+          incomplete = scan.partial || offset > 0;
+          total = scan.summaries.length;
+          for (const summary of scan.summaries) {
+            const date = Date.parse(summary.envelope.date ?? "");
+            candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+          }
+          break;
+        }
+      }
       let allUids = await client.uidSearch(criteria);
       if (!allUids.length && deadlineAtMs !== undefined) {
         const recovery = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs);
@@ -15857,7 +15872,7 @@ async function searchImapMessages(
     // Sort by envelope date descending; messages with an unparseable/absent date
     // sort last, tie-broken by UID descending (newest arrival first).
     candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
-    const rankedPage = candidates.slice(offset, offset + limit).map(({folder, summary}) => ({folder, summary}));
+    const rankedPage = (scan ? candidates : candidates.slice(offset, offset + limit)).map(({folder, summary}) => ({folder, summary}));
 
     // `preview` is a declared string field in the tool response, so a
     // multi-folder search fetches it for the final page only, once the global
@@ -15916,8 +15931,8 @@ async function searchImapMessages(
       // IMAP UID SEARCH returns the full matching set for every folder scanned,
       // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool).
       total_is_estimate: false,
-      has_more: offset + limit < total,
-      next_offset: offset + limit,
+      has_more: scan ? scan.next !== null : offset + limit < total,
+      next_offset: scan ? scan.next : offset + limit,
       query_normalized: criteria,
       searched_folders: searchedFolders,
       ...(notes.length ? { notes } : {}),
@@ -25363,6 +25378,8 @@ async function executeSearchEmails(
   // Same boundary as email_list: neutralise the scanned fields, mark the whole
   // result set as untrusted mailbox content.
   searchResult.messages = neutralizeSummaries(searchResult.messages);
+  // A local scan advances by candidates examined, even on an empty page.
+  const providerNext = searchResult.next_offset;
   // Same pagination reconciliation as email_list — one contract, one helper.
   Object.assign(
     searchResult,
@@ -25375,6 +25392,9 @@ async function executeSearchEmails(
       hasMore: searchResult.has_more,
     }),
   );
+  if (searchResult.has_more && providerName === "imap" && providerNext !== null) {
+    searchResult.next_offset = providerNext;
+  }
   return {
     result: {
       ...jsonOk(markUntrusted(searchResult as unknown as Record<string, unknown>)),
@@ -45952,7 +45972,7 @@ export {
 // tool result the executor returns and on the requests it issued. A separate
 // statement rather than three more names in the block above, so the two do not
 // collide when another branch edits that list.
-export { executeListDrafts, executeListInbox, executeReadEmails };
+export { executeListDrafts, executeListInbox, executeReadEmails, executeSearchEmails };
 
 // Exported for reminders-surface.test.ts (Pro reminders): the gate on the
 // tools, the follow_up_days hook and the follow_up_radar variant.

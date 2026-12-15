@@ -1,5 +1,14 @@
+import {
+  FakeImapServer,
+  fakeMessageWithAttachment,
+  fakeTextMessage,
+} from "./imap-fake-server.ts";
 import { assertEquals } from "jsr:@std/assert@1";
-import { recoverEmptySearch } from "./netease-search.ts";
+import {
+  directEnterpriseSearch,
+  enterprisePage,
+  recoverEmptySearch,
+} from "./netease-search.ts";
 
 const host = "imap.qiye.163.com";
 function fixture(n = 1) {
@@ -112,4 +121,167 @@ Deno.test("No recovery for raw, other hosts, date-only queries or callers withou
     assertEquals(await recoverEmptySearch(f.client, h, q, d), null);
   }
   assertEquals(f.searches, []);
+});
+
+Deno.test("body phrase spanning whitespace or present only in HTML alternative", async () => {
+  for (
+    const raw of [
+      "Content-Type: text/plain\r\n\r\nright\r\n  label",
+      'Content-Type: multipart/alternative; boundary="b"\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nshort version\r\n--b\r\nContent-Type: text/html\r\n\r\n<p>right&nbsp;<b>label</b></p>\r\n--b--\r\n',
+    ]
+  ) {
+    const { client } = fixture();
+    client.fetchMessageRaw = () => Promise.resolve({ raw, flags: [] });
+    assertEquals(
+      (await recoverEmptySearch(
+        client,
+        host,
+        { body: "right label" },
+        Infinity,
+      ))?.matches,
+      [1],
+    );
+  }
+});
+
+Deno.test("Enterprise scan resumes beyond 4000 even after an empty page, scoped to selected Sent year or INBOX", async () => {
+  for (const folder of ["INBOX", "Sent"]) {
+    const query = folder === "INBOX"
+      ? { from: "sender1@example.com" }
+      : { subject: "67890", since: "2022-01-01", before: "2023-01-01" };
+    const messages = Array.from(
+      { length: 4003 },
+      (_, i) =>
+        fakeTextMessage(i + 1, {
+          subject: i === 0 || i === 4002 ? "ref 67890" : "other",
+          date: i === 4002
+            ? "01 Jan 2023 10:00:00 +0000"
+            : "02 Feb 2022 10:00:00 +0000",
+        }),
+    );
+    const server = new FakeImapServer({
+      mailboxes: [{ name: folder, messages }],
+    });
+    const client = server.client();
+    await client.selectMailbox(folder);
+    assertEquals(directEnterpriseSearch(host, query, Infinity), true);
+    const scan = (offset: number) =>
+      recoverEmptySearch(
+        client,
+        host,
+        query,
+        Infinity,
+        enterprisePage(client, offset, 20, () => client.destroy()),
+      );
+    const first = await scan(0);
+    assertEquals(first?.next, 4000);
+    assertEquals(first?.summaries, []);
+    const last = await scan(first!.next!);
+    assertEquals(last?.summaries.map((m) => m.uid), [1]);
+    assertEquals(last?.next, null);
+    assertEquals(last?.partial, false);
+    assertEquals(
+      server.commands.filter((c) => c.startsWith("UID SEARCH")),
+      Array(2).fill(
+        folder === "INBOX"
+          ? "UID SEARCH ALL"
+          : "UID SEARCH SINCE 1-Jan-2022 BEFORE 1-Jan-2023",
+      ),
+    );
+    client.destroy();
+  }
+});
+
+Deno.test("large multipart body is searchable without downloading attachment", async () => {
+  const message = fakeMessageWithAttachment(1, { content: "x".repeat(550000) });
+  const server = new FakeImapServer({
+    mailboxes: [{ name: "INBOX", messages: [message] }],
+  });
+  const client = server.client();
+  await client.selectMailbox("INBOX");
+  const result = await recoverEmptySearch(client, host, {
+    body: "attached file",
+  }, Infinity);
+  assertEquals(result?.matches, [1]);
+  assertEquals(
+    server.commands.some((c) => c.includes("BODY.PEEK[1.MIME] BODY.PEEK[1]")),
+    true,
+  );
+  assertEquals(
+    server.commands.some((c) =>
+      c.includes("BODY.PEEK[]") || c.includes("BODY.PEEK[2")
+    ),
+    false,
+  );
+  client.destroy();
+});
+
+Deno.test("enterprise direct scan never replaces native bulk, raw, personal or date-only searches", () => {
+  assertEquals(directEnterpriseSearch(host, { from: "a" }), false);
+  assertEquals(
+    directEnterpriseSearch(host, { from: "a", raw: "ALL" }, Infinity),
+    false,
+  );
+  assertEquals(
+    directEnterpriseSearch("imap.163.com", { from: "a" }, Infinity),
+    false,
+  );
+  assertEquals(
+    directEnterpriseSearch(host, { since: "2022-01-01" }, Infinity),
+    false,
+  );
+});
+
+Deno.test("body continuation finds a match past the 20-body cap", async () => {
+  const f = fixture(21);
+  f.client.fetchMessageRaw = (uid) =>
+    Promise.resolve({
+      flags: [],
+      raw: "Content-Type: text/plain\r\n\r\n" +
+        (uid === 1 ? "find me" : "other"),
+    });
+  const scan = (offset: number) =>
+    recoverEmptySearch(f.client, host, { body: "find me" }, Infinity, {
+      offset,
+      limit: 20,
+      envelopes: async () => [],
+      summaries: async () => [],
+      abort: () => {},
+    });
+  assertEquals((await scan(0))?.next, 20);
+  assertEquals((await scan(20))?.matches, [1]);
+});
+
+Deno.test("a stalled second batch closes the socket and resumes at the last completed batch", async () => {
+  const f = fixture(207);
+  let aborted = false;
+  const server = new FakeImapServer({
+    mailboxes: [{
+      name: "INBOX",
+      messages: Array.from({ length: 207 }, (_, i) => fakeTextMessage(i + 1)),
+    }],
+  });
+  const client = server.client();
+  await client.selectMailbox("INBOX");
+  const page = enterprisePage(client, 0, 20, () => {
+    aborted = true;
+    client.destroy();
+  });
+  const envelopes = page.envelopes;
+  let calls = 0;
+  page.envelopes = (uids) => {
+    if (calls++) throw new Error("IMAP read timeout");
+    return envelopes(uids);
+  };
+  const result = await recoverEmptySearch(
+    f.client,
+    host,
+    { subject: "Message 207" },
+    performance.now() + 30000,
+    page,
+  );
+  assertEquals(aborted, true);
+  assertEquals(result?.partial, true);
+  assertEquals(result?.next, 100);
+  assertEquals(result?.summaries.map((m) => m.uid), [207]);
 });
