@@ -37,6 +37,8 @@ services:
     volumes:
       - "${STATE_DIR:?}/operator-tls:/tls:ro"
       - "./tls.conf:/etc/nginx/nginx.conf:ro"
+      # Only the worker socket directory. Never mount registration or grant files.
+      - "${EU_OAUTH_RUN:-/srv/eu/mail-oauth/run}:/run/eu-oauth:ro"
     tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
   eu-storage:
     <<: *private

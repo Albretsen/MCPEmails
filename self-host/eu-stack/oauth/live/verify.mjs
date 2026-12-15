@@ -1,5 +1,5 @@
-// Operator-only, one grant per process. Do not import application credentials,
-// accept user-supplied endpoints or retain provider replies in a session.
+// Operator-only. Endpoints are fixed. Only the separate persistent service
+// supplies a sink for a verified refresh credential. Never retain access tokens.
 import { createHash, randomBytes } from 'node:crypto';
 
 export const host = 'eu-staging.mcpemails.com';
@@ -52,7 +52,7 @@ function checkGrant(grant, provider) {
   for (const scope of allowed) if (scope !== 'offline_access' && !scopes.has(scope)) throw new GrantFailure('missing-permission');
 }
 
-async function verify({ provider, clientId, clientSecret, email }, spec, redirect, code, verifier, send, step) {
+function client({ provider, clientId, clientSecret, email }, spec, send, step) {
   async function request(url, options) {
     const response = await send(url, {
       ...options, redirect: 'error', signal: AbortSignal.timeout(10_000),
@@ -91,6 +91,16 @@ async function verify({ provider, clientId, clientSecret, email }, spec, redirec
     });
     return subject;
   }
+  const refresh = refreshToken => step('refresh', () => token({
+    grant_type: 'refresh_token', refresh_token: refreshToken,
+    ...(provider === 'outlook' && { scope: spec.scopes.join(' ') }),
+  }));
+  return { token, refresh, probe };
+}
+
+async function verify(config, spec, redirect, code, verifier, send, step) {
+  const { provider } = config;
+  const { token, refresh, probe } = client(config, spec, send, step);
   const grant = await step('exchange', async () => {
     const issued = await token({
       grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier,
@@ -100,15 +110,27 @@ async function verify({ provider, clientId, clientSecret, email }, spec, redirec
     return issued;
   });
   const subject = await probe(grant.access_token);
-  const refreshed = await step('refresh', () => token({
-    grant_type: 'refresh_token', refresh_token: grant.refresh_token,
-    ...(provider === 'outlook' && { scope: spec.scopes.join(' ') }),
-  }));
+  const refreshed = await refresh(grant.refresh_token);
   await probe(refreshed.access_token, subject);
+  return { subject, refreshToken: refreshed.refresh_token || grant.refresh_token };
 }
 
-// No global registry. Only the calling HTTPS server can reference this flow.
-export function createFlow(config, send = fetch, now = Date.now, report = () => {}) {
+// The worker pins the stored subject as well as the configured email. Save
+// validated token rotation before a later transient profile failure can lose it.
+export async function rotateGrant(config, saved, saveRotation, send = fetch) {
+  const spec = providerSpec(config);
+  const { refresh, probe } = client(config, spec, send, (_, run) => run());
+  try {
+    const next = await refresh(saved.refreshToken);
+    if (present(next.refresh_token)) saveRotation(next.refresh_token);
+    await probe(next.access_token, saved.subject);
+    return 'connected';
+  } catch (error) {
+    return error instanceof GrantFailure ? 'reconnect' : 'error';
+  }
+}
+
+export function providerSpec(config) {
   const { provider, email, clientId, clientSecret } = config;
   requireValid(provider === 'gmail' || provider === 'outlook');
   requireValid(present(email) && /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email));
@@ -121,6 +143,12 @@ export function createFlow(config, send = fetch, now = Date.now, report = () => 
   } else {
     requireValid(config.personalDesktop === undefined && present(clientSecret));
   }
+  return spec;
+}
+
+export function createFlow(config, send = fetch, now = Date.now, report = () => {}, onVerified) {
+  const { provider, clientId } = config;
+  const spec = providerSpec(config);
   const start = '/auth/' + provider;
   // Only two registered origins. Neither callback parameters nor forwarded
   // headers can set the redirect used in the provider requests.
@@ -188,7 +216,8 @@ export function createFlow(config, send = fetch, now = Date.now, report = () => 
       await step('authorization', () => {
         requireValid(!params.has('error') && params.getAll('code').length === 1 && present(params.get('code')));
       });
-      await verify(input, spec, redirect, params.get('code'), verifier, send, step);
+      const saved = await verify(input, spec, redirect, params.get('code'), verifier, send, step);
+      if (onVerified) await step('storage', () => onVerified(saved));
       result = true;
     } catch {
       result = false;

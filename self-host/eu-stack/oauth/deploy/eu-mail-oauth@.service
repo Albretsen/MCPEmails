@@ -1,0 +1,34 @@
+[Unit]
+Description=Private German staging mailbox grants and hourly verification (%i)
+After=network-online.target
+Wants=network-online.target
+AssertPathIsMountPoint=/srv/eu
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=deploy
+Group=deploy
+WorkingDirectory=/srv/eu/mail-oauth/%i
+LoadCredentialEncrypted=key:/srv/eu/mail-oauth/key.cred
+LoadCredentialEncrypted=accounts:/srv/eu/mail-oauth/accounts.cred
+ExecStart=/usr/bin/bash self-host/eu-stack/oauth/deploy/run.sh %i
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=70
+StandardError=null
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/eu/mail-oauth/state /srv/eu/mail-oauth/run
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

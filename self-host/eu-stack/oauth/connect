@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# One authorization per process. The installed worker holds provider configuration.
+set -euo pipefail
+umask 077
+ulimit -c 0
+cd "$(dirname "$0")"
+[[ $# == 1 && ( $1 == gmail || $1 == outlook ) ]]
+base=$HOME/.config/mcpemails-staging/eu-core-staging
+ip=$(cat "$base/server.ip")
+revision=$(git log -1 --format=%H -- .)
+[[ $revision =~ ^[a-f0-9]{40}$ && $ip =~ ^[0-9.]+$ ]]
+git diff --quiet HEAD --  .
+remote="/srv/eu/mail-oauth/$revision/self-host/eu-stack/oauth"
+sshargs=(-T -F /dev/null -o ConnectTimeout=12 -o StrictHostKeyChecking=yes -o ForwardAgent=no
+  -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$base/known_hosts" -i "$base/operator")
+shasum -a 256 operator/{relay.mjs,host} deploy/{server,routes}.mjs live/verify.mjs persistent/accounts.mjs | ssh "${sshargs[@]}" "deploy@$ip" \
+  "cd $remote && sha256sum --check --strict --quiet"
+# Fail before transferring any input if either loopback port is already bound.
+node --input-type=module -e '
+  import net from "node:net";
+  for (const port of [19444,3000]) {
+    const s=net.createServer();
+    s.listen(port,"127.0.0.1",()=>s.close());
+  }' </dev/null
+# Closing stdin on completion tells the relay to restore the test front.
+{
+  env -i HOME="$HOME" PATH="$PATH" node loopback.mjs "$1" </dev/null >&2
+  echo finished
+} | ssh "${sshargs[@]}" -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=2 \
+  -L 127.0.0.1:19444:127.0.0.1:18443 "deploy@$ip" "cd $remote && exec bash operator/host persistent"

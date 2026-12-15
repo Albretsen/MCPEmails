@@ -11,6 +11,11 @@ state=$HOME/eu-state
 [[ $(findmnt -n -o SOURCE -T "$state") = /dev/mapper/eu_stage && -f $state/ready ]]
 [[ -z ${DOCKER_HOST:-} && $(docker context inspect --format '{{.Endpoints.docker.Host}}') == unix:* ]]
 [[ $("$HOME/bin/node" -p 'process.versions.node.split(".")[0]') == 24 ]]
+[[ $# == 0 || ( $# == 1 && $1 == persistent ) ]]
+if [[ ${1:-} == persistent ]]; then
+  [[ -S /srv/eu/mail-oauth/run/dashboard.sock ]]
+  timeout 3 bash -c 'exec 3<>/dev/tcp/127.0.0.1/19443'
+fi
 exec 9>"$state/.oauth.lock"
 flock -n 9
 project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$state/compose.env")
@@ -34,5 +39,9 @@ resume() {
 trap resume EXIT
 trap 'exit 1' INT TERM HUP
 docker stop -t 5 "$front" </dev/null >/dev/null
+if [[ ${1:-} == persistent ]]; then
+  timeout -k 3 605 env -i HOME="$HOME" PATH=/usr/bin:/bin "$HOME/bin/node" relay.mjs <&8 8<&-
+  exit
+fi
 timeout -k 3 605 env -i HOME="$HOME" PATH=/usr/bin:/bin EU_OPERATOR_LOOPBACK=1 \
   "$HOME/bin/node" ../live/server.mjs <&8 8<&-
