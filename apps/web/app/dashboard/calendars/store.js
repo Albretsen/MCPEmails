@@ -41,12 +41,16 @@ export async function context() {
   const role = await fetchWorkspaceRole(db, workspace, user.id);
   if (!role) return null;
   const owner = { workspace_id: workspace, user_id: user.id };
-  const { data, error } = await db.from('api_keys').select('id,name,key_prefix,expires_at')
+  const { data, error } = await db.from('api_keys').select('id,name,key_prefix,expires_at,scopes')
     .eq('workspace_id', workspace).eq('created_by', user.id).is('deleted_at', null);
   if (error) throw new Error('Calendar keys unavailable');
   const operator = canOperateWorkspace(role);
   const rollout = await getRollout(db, workspace);
-  return { owner, keys: usableKeys(data, operator && rollout.writes), operator, db, rollout };
+  const writable = new Set(data.filter(k => k.scopes?.includes('manage:contacts')).map(k => k.id));
+  const keys = usableKeys(data, operator && rollout.writes).map(key => ({
+    ...key, contactWrite: operator && rollout.contactWrites && writable.has(key.id),
+  }));
+  return { owner, keys, operator, db, rollout };
 }
 
 export async function connect(ctx, key, write, provider, account, credentials, replacement = null) {

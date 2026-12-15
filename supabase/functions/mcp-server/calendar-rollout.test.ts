@@ -153,3 +153,26 @@ Deno.test("a paused provider or calendar write denies direct calls even for a ca
   role = "viewer";
   assertEquals(await names(), []);
 });
+
+Deno.test("contact editing and snapshot imports need distinct grants and respect global pauses", () => {
+  const flags = {
+    ...active,
+    writes: false,
+    contact_writes: true,
+    contact_imports: true,
+  };
+  const enabled = rolloutPolicy(flags, key.workspace_id);
+  assert(enabled.contactWrites && enabled.contact("vcf") && !enabled.writes);
+  for (
+    const row of [
+      active,
+      { ...flags, enabled: false },
+      { ...flags, workspace_ids: [] },
+      { ...flags, contact_providers: [] },
+      { ...flags, contact_providers: ["unknown"] },
+    ]
+  ) {
+    const policy = rolloutPolicy(row, key.workspace_id);
+    assert(!policy.contactWrites && !policy.contact("vcf"));
+  }
+});

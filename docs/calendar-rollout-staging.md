@@ -8,7 +8,7 @@ The dashboard and MCP server require the exact staging app URL. A single databas
 2. Verify the staging migration and then the staging web and edge deployments. Earlier versions ignore the switches. Keep the values below in a private operator session for rollback. Workspace IDs must stay out of tickets and shared logs.
 
 ```sql
-select enabled, writes, calendar_providers, contact_providers, workspace_ids
+select enabled, writes, contact_writes, contact_imports, calendar_providers, contact_providers, workspace_ids
 from public.calendar_rollout where id;
 ```
 
@@ -24,10 +24,12 @@ These commands are separate options. Apply only the intended change in the confi
 | Pause all calendar and address book operations | `update public.calendar_rollout set enabled=false where id;` |
 | Keep calendar reads, pause proposals and confirmations | `update public.calendar_rollout set writes=false where id;` |
 | Pause a calendar provider | `update public.calendar_rollout set calendar_providers=array_remove(calendar_providers,'zoho') where id;` |
+| Pause reviewed contact changes | `update public.calendar_rollout set contact_writes=false where id;` |
+| Pause snapshot imports and reads | `update public.calendar_rollout set contact_imports=false where id;` |
 | Pause all address books | `update public.calendar_rollout set contact_providers='{}' where id;` |
 | Restrict to a single test workspace | `update public.calendar_rollout set workspace_ids=array['<workspace UUID>'::uuid] where id;` |
 
-Calendar values are `graph`, `google`, `icloud`, `fastmail`, `migadu`, `mailbox`, `zoho` and `custom`. Nextcloud and other custom servers share the custom control. Recognized built-in DAV hosts retain their own controls even when entered manually. Address book values are `graph`, `google` and `carddav`. All CardDAV hosts share the CardDAV control.
+Calendar values are `graph`, `google`, `icloud`, `fastmail`, `migadu`, `mailbox`, `zoho` and `custom`. Nextcloud and other custom servers share the custom control. Recognized built-in DAV hosts retain their own controls even when entered manually. Address book values are `graph`, `google` and `carddav`. All CardDAV hosts share the CardDAV control. See [contact setup and provider checks](contact-provider-readiness.md). Changes to the global, workspace, contact provider or contact write controls invalidate pending contact reviews. The contact-expire-reviews job deletes expired reviews every five minutes.
 
 Refresh the dashboard and MCP tools. Confirm paused sources cannot be used through cached tool names. Check that a paused write cannot be confirmed, unrelated email tools still work, and the connection owner can disconnect. Before resuming, verify provider state for any outstanding requests. Restore the prior policy fields from the private snapshot and repeat permission checks. Create fresh proposals.
 

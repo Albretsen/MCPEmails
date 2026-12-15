@@ -1,6 +1,6 @@
 # Address books, email scheduling and meeting briefs on staging
 
-Use controlled test accounts, synthetic contacts and private test messages only. The tools below do not modify contacts, send messages, create events or RSVP. Refresh the MCP client after connecting or disconnecting.
+Use controlled test accounts, synthetic contacts and private test messages only. The search and meeting tools below are read-only. See [provider setup and reviewed changes](contact-provider-readiness.md) for write access and imports. Refresh the MCP client after connecting or disconnecting.
 
 ## Connect an address book
 
@@ -10,11 +10,12 @@ The independent `read:contacts` grant lets the selected key search names and ema
 
 | Provider | What is searched | Staging prerequisites |
 | --- | --- | --- |
-| Google Contacts | Saved contacts returned by [People connections](https://developers.google.com/people/api/rest/v1/people.connections/list). Directory entries and Other Contacts are excluded. | Enable People API in the staging OAuth project. Authorize `https://www.googleapis.com/auth/contacts.readonly` using an approved test account. |
-| Microsoft Outlook | The [default contacts folder](https://learn.microsoft.com/en-us/graph/api/user-list-contacts?view=graph-rest-1.0). Other folders and the organization directory are excluded. | Allow delegated `Contacts.Read` and `offline_access` in the staging Microsoft application. Tenant approval may be required. |
-| CardDAV | Accessible address books discovered under the authenticated principal’s [address book home](https://www.rfc-editor.org/rfc/rfc6352.html). | Choose Migadu, Fastmail or mailbox.org. Provide the account email and a dedicated app password. The provider may give that credential broader permissions. MCP uses it only for discovery and contact reads. Redirects and cross-host discovery are blocked. |
+| Google Contacts | Saved contacts returned by [People connections](https://developers.google.com/people/api/rest/v1/people.connections/list). Optional Workspace directory and Other Contacts require separate consent. | Enable People API in the staging OAuth project. Authorize `https://www.googleapis.com/auth/contacts.readonly` using an approved test account. |
+| Microsoft Outlook | The [default contacts folder](https://learn.microsoft.com/en-us/graph/api/user-list-contacts?view=graph-rest-1.0). Nested folders, organization users and organizational contacts can be enabled independently. | Allow delegated `Contacts.Read` and `offline_access` in the staging Microsoft application. Tenant approval may be required. |
+| CardDAV | Accessible address books discovered under the authenticated principal’s [address book home](https://www.rfc-editor.org/rfc/rfc6352.html). | Choose a provider preset, Nextcloud or a public HTTPS CardDAV endpoint. Provide the account email and a dedicated app password. The provider may give that credential broader permissions. MCP uses it only for discovery and contact reads. Discovery redirects are restricted to the same host and approved iCloud shards. |
+| vCard | Encrypted read-only snapshot of imported names and addresses. | Export a UTF-8 .vcf file up to 512 KiB with up to 1,000 addresses. |
 
-The Google and Microsoft integrations use the existing staging Gmail and Outlook callback URLs with separate authorization requests, PKCE and short-lived state tied to the user, workspace, key and provider. Staging needs the corresponding client ID and secret on both the web and MCP services. Apply the address book migration and configure the same storage encryption key on both services. Refresh tokens and CardDAV credentials are encrypted. The integration stores no local copy of the contact list.
+The Google and Microsoft integrations use the existing staging Gmail and Outlook callback URLs with separate authorization requests, PKCE and short-lived state tied to the user, workspace, key and provider. Staging needs the corresponding client ID and secret on both the web and MCP services. Apply the address book migration and configure the same storage encryption key on both services. Refresh tokens and CardDAV credentials are encrypted. Live searches store no contact list. Imported snapshots and temporary change reviews are encrypted.
 
 Disconnecting deletes the selected grant and stored credential. Revoke the app password at the provider if no longer needed. Provider-wide OAuth revocation may also affect other connections using that client.
 
@@ -26,7 +27,7 @@ Disconnecting deletes the selected grant and stored credential. Revoke the app p
 4. Optionally pass one explicit mailbox UUID as `inbox_id`. Only keys with `manage:contacts` or `read:email` may add recent mail correspondents from that accessible mailbox. A name found only in mail never resolves automatically. The existing `contact_search` remains available independently for recent mail headers.
 5. Remove only the synthetic contact, repeat the lookup, then disconnect the test grant. Confirm its connection ID no longer works.
 
-Search filters provider results locally. One call checks up to six connections, five pages per OAuth connection (200 Google contacts or 100 Microsoft contacts per page) and five collections per CardDAV connection. Responses larger than 3 MB per request are rejected. A provider failure or scan cap sets `partial` when another source succeeds. All-source failure returns an error. Narrowing with a connection ID helps isolate a provider. Use a more specific query for `has_more`. Untrusted names, labels and excerpts can contain misleading text.
+Search filters results locally. Opted-in directory searches also send the query to the provider. One call checks up to six connections, five pages per primary OAuth source (200 Google contacts or 100 Microsoft contacts per page) and five collections per CardDAV connection. Responses larger than 3 MB per request are rejected. A provider failure or scan cap sets `partial` when another source succeeds. All-source failure returns an error. Narrowing with a connection ID helps isolate a provider. Use a more specific query for `has_more`. Untrusted names, labels and excerpts can contain misleading text.
 
 ## Schedule from a conversation
 

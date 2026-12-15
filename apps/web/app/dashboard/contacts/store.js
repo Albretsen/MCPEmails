@@ -5,33 +5,36 @@ import { NextResponse } from 'next/server';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint, outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { recordCalendarAudit, isStaging, context, googleCallback, callback } from '../calendars/store';
-import { mayConnect, pendingMatches, scope, validGrant } from './policy.mjs';
+import { parseVcf, MAX_VCF_BYTES } from '../../../../../supabase/functions/mcp-server/contacts/vcf.ts';
+import { reviewSummary, mayWrite, mayConnect, pendingMatches, scope, validGrant } from './policy.mjs';
 
 export const path = '/dashboard/contacts';
 const cookie = provider => '__Host-contacts-' + provider;
 
 export async function save(ctx, key, label, provider, credentials) {
   if (!ctx?.rollout.contact(provider) || !mayConnect(ctx, key, label, provider)) return false;
+  if (credentials.write && !mayWrite(ctx,key,provider)) return false;
   const secret = encryptToken(JSON.stringify(credentials));
   const { error } = await ctx.db.from('address_book_connections')
-    .insert({...ctx.owner, api_key_id: key, label, provider, secret});
+    .insert({...ctx.owner, api_key_id: key, label, provider, secret, writes: credentials.write === true});
   if (!error) await recordCalendarAudit(ctx, 'address_book_connected');
   return !error;
 }
 
-export async function consent(ctx, key, label, provider) {
+export async function consent(ctx, key, label, provider, options = {}) {
+  if (!scope(provider,options) || (options.write && !mayWrite(ctx,key,provider))) return null;
   const google = provider === 'google';
   const client_id = google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID;
   if (!client_id || !ctx?.rollout.contact(provider) || !mayConnect(ctx, key, label, provider) || provider === 'carddav') return null;
   const state = (google ? 'gcontacts.' : 'contacts.') + randomBytes(32).toString('base64url');
   const verifier = randomBytes(48).toString('base64url');
-  const pending = { ...ctx.owner, state, verifier, provider, label, key, expires: Date.now() + 600000 };
+  const pending = { ...ctx.owner, state, verifier, provider, label, key, options, expires: Date.now() + 600000 };
   (await cookies()).set(cookie(provider), encryptToken(JSON.stringify(pending)), {
     secure: true, httpOnly: true, sameSite: 'lax', path: '/', maxAge: 600,
   });
   const endpoint = google ? 'https://accounts.google.com/o/oauth2/v2/auth' : outlookAuthorizeEndpoint();
   return endpoint + '?' + new URLSearchParams({
-    state, client_id, redirect_uri: google ? googleCallback : callback, scope: scope(provider),
+    state, client_id, redirect_uri: google ? googleCallback : callback, scope: scope(provider,options),
     response_type: 'code', prompt: 'consent', code_challenge_method: 'S256',
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
     ...(google ? { access_type: 'offline' } : {}),
@@ -57,12 +60,12 @@ export async function contactCallback(request, provider) {
         redirect_uri: google ? googleCallback : callback,
         client_id: google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID,
         client_secret: google ? process.env.GMAIL_CLIENT_SECRET : process.env.OUTLOOK_CLIENT_SECRET,
-        ...(google ? {} : {scope: scope(provider)}),
+        ...(google ? {} : {scope: scope(provider,pending.options)}),
       }),
     });
     if (!response.ok) throw new Error();
     const token = await response.json();
-    if (validGrant(provider,token) && await save(ctx, pending.key, pending.label, provider, {refresh: token.refresh_token})) {
+    if (validGrant(provider,token,pending.options) && await save(ctx, pending.key, pending.label, provider, {...pending.options, refresh: token.refresh_token})) {
       target.searchParams.set('status','connected');
     }
   } catch {
@@ -71,4 +74,32 @@ export async function contactCallback(request, provider) {
   const response = NextResponse.redirect(target);
   response.cookies.set(cookie(provider), '', { path:'/', secure:true, httpOnly:true, maxAge:0 });
   return response;
+}
+
+export async function importCards(ctx,key,label,file) {
+  if (!file?.size || file.size > MAX_VCF_BYTES) return false;
+  try {
+    const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    return await save(ctx,key,label,'vcf',{cards:parseVcf(text)});
+  } catch {
+    return false;
+  }
+}
+
+export async function loadReview(ctx,id) {
+  if (!ctx?.operator || !ctx.rollout.contactWrites || typeof id !== 'string' ||
+      !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)) return null;
+  const {data} = await ctx.db.from('contact_reviews')
+    .select('payload,connection_id,address_book_connections!inner(id,label,provider,api_key_id,writes,grant_revision)')
+    .eq('id',id).eq('approved',false).gt('expires_at',new Date().toISOString())
+    .eq('address_book_connections.workspace_id',ctx.owner.workspace_id)
+    .eq('address_book_connections.user_id',ctx.owner.user_id).maybeSingle();
+  if (!data) return null;
+  try {
+    const plan = JSON.parse(decryptToken(data.payload));
+    const summary = reviewSummary(ctx,data.address_book_connections,plan,id);
+    return summary && {summary, payload:data.payload, connection:data.connection_id};
+  } catch {
+    return null;
+  }
 }

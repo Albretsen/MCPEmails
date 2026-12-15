@@ -36,3 +36,37 @@ test('contacts screen provides the same labels for all supported locales', () =>
     assert.notEqual(copy(locale).title,copy('en').title);
   }
 });
+
+test('OAuth additions require explicit consent and each requested permission', () => {
+  const token = {access_token:'test',refresh_token:'test'};
+  const options = {write:true,directory:true,other:true,orgContacts:true,folders:true};
+  assert.equal(scope('graph',options),'offline_access Contacts.ReadWrite User.ReadBasic.All OrgContact.Read.All');
+  assert.equal(scope('google',options),['contacts','directory.readonly','contacts.other.readonly']
+    .map(s=>'https://www.googleapis.com/auth/'+s).join(' '));
+  for (const provider of ['google','graph']) {
+    assert.equal(validGrant(provider,{...token,scope:scope(provider)},options),false);
+    const granted = scope(provider,options).replace('offline_access ','');
+    assert.equal(validGrant(provider,{...token,scope:granted},options),true);
+    for (const permission of granted.split(' ')) {
+      assert.equal(validGrant(provider,{...token,scope:granted.replace(permission,'')},options),false);
+    }
+  }
+});
+
+test('contact review binds current authority, grant revision, connection, change and review ID', async () => {
+  const {reviewSummary} = await import('./policy.mjs');
+  const owner = {...ctx,rollout:{contactWrites:true,contact:p=>p==='graph'},keys:[{id:'key',contactWrite:true,label:'Agent'}]};
+  const book = {writes:true,api_key_id:'key',id:'book',grant_revision:'v',provider:'graph',label:'Work'};
+  const plan = {reviewId:'r',revision:'v',connectionId:'book',action:'delete',before:{name:'Test',email:'person@example.invalid'},target:{id:'private'}};
+  const summary = reviewSummary(owner,book,plan,'r');
+  assert.equal(summary.action,'delete');
+  assert.equal(summary.target,undefined);
+  for (const patch of [{reviewId:'wrong'},{revision:'old'},{connectionId:'other'},{action:'create'},{before:null}]) {
+    assert.equal(reviewSummary(owner,book,{...plan,...patch},'r'),null);
+  }
+  for (const patch of [{writes:false},{provider:'vcf'},{api_key_id:'another'}]) {
+    assert.equal(reviewSummary(owner,{...book,...patch},plan,'r'),null);
+  }
+  assert.equal(reviewSummary(ctx,book,plan,'r'),null);
+  assert.equal(pendingMatches(owner,{...pending,options:{write:true}},'unique','google',999),false);
+});

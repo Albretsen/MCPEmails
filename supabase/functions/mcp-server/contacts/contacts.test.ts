@@ -31,7 +31,7 @@ const xml = (props: string) =>
 const principal =
   "<current-user-principal><href>/principal</href></current-user-principal>";
 function dav(url: string, init: RequestInit) {
-  assertEquals(init.redirect, "error");
+  assertEquals(init.redirect, init.method === "PROPFIND" ? "manual" : "error");
   assertEquals(new URL(url).host, secret.host);
   if (url.endsWith("/principal")) {
     return xml(

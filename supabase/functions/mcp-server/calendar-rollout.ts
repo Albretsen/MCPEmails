@@ -53,9 +53,13 @@ export function rolloutPolicy(
   const contactProviders = active
     ? allowed(data.contact_providers, contacts)
     : [];
+  if (contactProviders.length && data?.contact_imports === true) {
+    contactProviders.push("vcf");
+  }
   return {
     calendarProviders,
     contactProviders,
+    contactWrites: contactProviders.length > 0 && data?.contact_writes === true,
     writes: calendarProviders.length > 0 && data?.writes === true,
     contact: (provider: string) => contactProviders.includes(provider),
     calendar(provider: string, account: string) {
@@ -90,7 +94,7 @@ export async function getRollout(db: Database, workspace: string) {
     const table = db.from("calendar_rollout") as PolicyTable;
     const { data, error } = await table
       .select(
-        "enabled,calendar_providers,contact_providers,writes,workspace_ids",
+        "enabled,calendar_providers,contact_providers,contact_imports,contact_writes,writes,workspace_ids",
       )
       .eq("id", true).maybeSingle();
     if (!error && data && typeof data === "object") {

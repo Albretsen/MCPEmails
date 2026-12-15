@@ -39064,7 +39064,7 @@ async function handleToolsCall(
   // consolidated tool the scope checked is the resolved action's scope.
   // A calendar permission lives on the per-key grant for a specific calendar.
   // calendarCall enforces that grant (and read:email for email-derived proposals).
-  const calendarGrant = [...calendarTools, ...contactTools].some(t => t.name === toolName && t.requiredScope === effectiveScope);
+  const calendarGrant = [...calendarTools, ...contactTools.filter(t => t.requiredScope === "read:contacts")].some(t => t.name === toolName && t.requiredScope === effectiveScope);
   const scopeAuthorized = calendarGrant || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false);
   // An automation create/update also needs the scope of the RULE action it

@@ -161,3 +161,61 @@ test('calendar privacy and invitation risks are visible at the decision point', 
   assert.match(form.textContent,/provider receives the meeting details/);
   assert.match(form.textContent,/Removed guests may receive cancellations/);
 });
+
+test('CardDAV asks for an explicit server and clears credentials on server or key changes', async t => {
+  const view = await mount(h(Contacts,{keys:[...keys,{id:'second',label:'Another key'}],providers:['carddav'],connections:[]}));
+  t.after(view.unmount);
+  const field = name => view.container.querySelector('[name="' + name + '"]');
+  const select = (name,value) => flush(() => {
+    field(name).value = value;
+    field(name).dispatchEvent(new window.Event('change',{bubbles:true}));
+  });
+  assert.equal(field('host').value,'');
+  assert.equal(field('password'),null);
+  await select('host','contacts.icloud.com');
+  assert.equal(field('user').type,'email');
+  field('password').value = 'fixture';
+  await select('host','nextcloud');
+  assert.equal(field('server_url').required,true);
+  assert.equal(field('user').type,'text');
+  assert.equal(field('password').value,'');
+  field('password').value = 'different';
+  await select('key','second');
+  assert.equal(field('host').value,'');
+  assert.equal(field('password'),null);
+});
+
+test('address book opt-ins reset with the key and snapshot imports cannot request writes', async t => {
+  const view = await mount(h(Contacts,{keys:[{...keys[0],contactWrite:true},{id:'second',label:'Another key'}],
+    providers:['graph','google','vcf'],connections:[]}));
+  t.after(view.unmount);
+  const field = name => view.container.querySelector('[name="' + name + '"]');
+  const change = (name,value) => flush(() => {
+    field(name).value = value;
+    field(name).dispatchEvent(new window.Event('change',{bubbles:true}));
+  });
+  await change('provider','graph');
+  for (const name of ['write','directory','orgContacts','folders']) assert.equal(field(name).checked,false);
+  field('write').checked = field('directory').checked = true;
+  await change('key','second');
+  assert.equal(field('write'),null);
+  assert.equal(field('directory').checked,false);
+  await change('key','k');
+  await change('provider','vcf');
+  assert.equal(field('write'),null);
+  assert.equal(field('directory'),null);
+  assert.equal(field('vcf').required,true);
+  assert.match(view.container.textContent,/No sync/);
+});
+
+test('contact deletion review shows full impact and only submits a decision and review reference', async t => {
+  const review = {action:'delete',label:'Work',provider:'google',key:'Agent',id:'review',
+    before:{name:'Test Person',email:'fixture@example.invalid'}};
+  const view = await mount(h(Contacts,{keys,connections:[],providers:['google'],review}));
+  t.after(view.unmount);
+  const form = view.container.querySelector('[name="review"]').closest('form');
+  assert.match(form.textContent,/Deletion removes the entire contact/);
+  assert.match(form.textContent,/fixture@example.invalid/);
+  assert.match(form.textContent,/10 minutes/);
+  assert.deepEqual(Array.from(form.elements,e=>e.value),['review','reject','approve']);
+});

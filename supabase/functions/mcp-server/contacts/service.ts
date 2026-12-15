@@ -1,3 +1,8 @@
+import {
+  contactWriteListing,
+  contactWriteTools,
+  runContactWrite,
+} from "./writes.ts";
 import { getRollout, type Rollout } from "../calendar-rollout.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { decryptStoredToken, encryptForStorage } from "../storage-crypto.ts";
@@ -70,7 +75,7 @@ function tool(name: string, title: string, description: string) {
     },
   };
 }
-export const contactTools = [
+const readTools = [
   tool(
     "address_book_search",
     "Search address books",
@@ -82,6 +87,8 @@ export const contactTools = [
     "Find a unique exact name or address. If ambiguous, incomplete or found only in mail, ask which address to use.",
   ),
 ];
+
+export const contactTools = [...readTools, ...contactWriteTools];
 
 async function books(
   db: SupabaseClient,
@@ -114,9 +121,11 @@ export async function contactListing(
   key: Key,
   policy?: Rollout,
 ) {
-  return (await books(db, key, undefined, true, policy)).length
-    ? contactTools
-    : [];
+  policy ??= await getRollout(db, key.workspace_id);
+  if (!(await books(db, key, undefined, true, policy)).length) return [];
+  return policy.contactWrites && key.scopes.includes("manage:contacts")
+    ? [...readTools, ...await contactWriteListing(db, key, policy)]
+    : readTools;
 }
 
 export function matches(
@@ -139,7 +148,7 @@ export function matches(
   let exactSaved = false;
   for (const source of sources) {
     partial ||= source.partial;
-    for (const { name, email } of source.rows) {
+    for (const { name, email, saved } of source.rows) {
       if (
         typeof email !== "string" || email.length > 254 ||
         !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)
@@ -159,7 +168,8 @@ export function matches(
         };
       if (exact && !row.exact) row.display_name = safe(name || "");
       row.exact ||= exact;
-      exactSaved ||= exact && source.id !== "correspondents" &&
+      exactSaved ||= exact && saved !== false &&
+        source.id !== "correspondents" &&
         (q === key || visible === name);
       if (!row.source_ids.includes(source.id)) row.source_ids.push(source.id);
       candidates.set(key, row);
@@ -189,7 +199,10 @@ async function run(
   args: unknown,
   read?: Correspondents,
 ) {
-  const tool = contactTools.find((t) => t.name === name);
+  if (contactWriteTools.some((t) => t.name === name)) {
+    return await runContactWrite(db, key, name, args);
+  }
+  const tool = readTools.find((t) => t.name === name);
   requireValid(
     tool && typeof args === "object" && args !== null &&
       Object.keys(args).every((k) =>
@@ -233,10 +246,14 @@ async function run(
       credentials,
       async (refresh) => {
         const { error } = await db.from("address_book_connections").update({
-          secret: await encryptForStorage(JSON.stringify({ refresh })),
+          secret: await encryptForStorage(
+            JSON.stringify({ ...credentials, refresh }),
+          ),
         }).eq("id", book.id).eq("secret", book.secret);
         requireValid(!error, "Credential rotation failed.");
       },
+      undefined,
+      query,
     );
     return { id: book.id, ...data };
   });
@@ -305,7 +322,7 @@ export async function contactCall(
   } catch (error) {
     const text = error instanceof CalendarError
       ? error.message
-      : "Contact lookup failed. Check the selected connections.";
+      : "Contact operation failed. Check the selected connections.";
     return {
       result: { content: [{ type: "text", text }], isError: true },
       logStatus: "error" as const,

@@ -12,7 +12,7 @@ test('only aggregate tool results and count overdue reviews',async()=>{
   const result=await check(env,async(url,opts)=>{
     assert.equal(opts.redirect,'error');
     assert(url.startsWith(env.NEXT_PUBLIC_SUPABASE_URL+'/rest/v1/'));
-    if(url.includes('calendar_reviews')){
+    if(url.includes('_reviews')){
       assert.equal(opts.method,'HEAD');
       return new Response(null,{headers:{'content-range':'0-1/2'}});
     }
@@ -21,5 +21,7 @@ test('only aggregate tool results and count overdue reviews',async()=>{
   });
   assert.equal(result.overdue,2);
   assert.equal(result.writes,false);
+  assert.equal(result.contactOverdue,2);
+  assert.equal(result.contactWrites,false);
   assert.deepEqual(result.tools,{calendar_list:{calls:2,unsuccessful:1,p95ms:27}});
 });

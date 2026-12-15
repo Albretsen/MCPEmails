@@ -3863,21 +3863,34 @@ alter table public.calendar_connections
   drop constraint if exists calendar_connections_provider_check,
   add constraint calendar_connections_provider_check check (provider in ('graph','caldav','google'));
 
--- Read-only address-book access is an explicit per-key grant. No contacts,
--- mail headers or calendar credentials are copied into this table.
+-- Per-key address book credentials or encrypted vCard snapshots.
 create table if not exists public.address_book_connections (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   user_id uuid not null references public.users(id) on delete cascade,
   api_key_id uuid not null references public.api_keys(id) on delete cascade,
-  provider text not null check (provider in ('google','graph','carddav')),
+  provider text not null check (provider in ('google','graph','carddav','vcf')),
   label text not null check (char_length(trim(label)) between 1 and 80),
   secret text not null,
+  writes boolean not null default false check (provider <> 'vcf' or not writes),
+  grant_revision uuid not null default gen_random_uuid(),
   unique(api_key_id, provider, label)
 );
 alter table public.address_book_connections enable row level security;
 revoke all on public.address_book_connections from public, anon, authenticated;
 grant select, insert, update, delete on public.address_book_connections to service_role;
+create table if not exists public.contact_reviews (
+  id uuid primary key default gen_random_uuid(),
+  connection_id uuid not null references public.address_book_connections(id) on delete cascade,
+  payload text not null,
+  approved boolean not null default false,
+  expires_at timestamptz not null default now() + interval '10 minutes'
+);
+create index if not exists contact_reviews_connection on public.contact_reviews(connection_id,expires_at);
+create index if not exists contact_reviews_expiry on public.contact_reviews(expires_at);
+alter table public.contact_reviews enable row level security;
+revoke all on public.contact_reviews from public, anon, authenticated;
+grant select,insert,update,delete on public.contact_reviews to service_role;
 -- Operator-only staging controls. Service tokens may read, never modify, policy.
 CREATE TABLE IF NOT EXISTS public.calendar_rollout (
   id boolean primary key default true check (id),
@@ -3886,6 +3899,8 @@ CREATE TABLE IF NOT EXISTS public.calendar_rollout (
     array['graph','google','fastmail','icloud','migadu','zoho','mailbox','custom']),
   contact_providers text[] not null default '{}' check (contact_providers <@
     array['graph','google','carddav']),
+  contact_imports boolean not null default false,
+  contact_writes boolean not null default false,
   writes boolean not null default false,
   workspace_ids uuid[]
 );
@@ -3923,6 +3938,11 @@ CREATE TABLE IF NOT EXISTS public.workspace_audit_events (
     'calendar_approved',
     'calendar_rejected',
     'address_book_connected',
+    'contact_approved',
+    'contact_rejected',
+    'contact_created',
+    'contact_updated',
+    'contact_deleted',
     'address_book_disconnected',
     'calendar_event_created',
     'calendar_event_updated',

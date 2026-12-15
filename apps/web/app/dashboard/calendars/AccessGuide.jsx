@@ -6,7 +6,7 @@ const calendarNames = {
   fastmail:'Fastmail', migadu:'Migadu', mailbox:'mailbox.org', zoho:'Zoho Calendar',
   custom:'Nextcloud / CalDAV',
 };
-const books = {...contactNames, carddav:'CardDAV (Migadu, Fastmail, mailbox.org)'};
+const books = {...contactNames, carddav:'CardDAV (Apple iCloud, Yahoo, AOL, Zoho, Fastmail, Migadu, mailbox.org, GMX, WEB.DE, Nextcloud, …)'};
 
 export default function AccessGuide({locale, providers, contacts = false, writes = false, children}) {
   const t = guideCopy(locale);
