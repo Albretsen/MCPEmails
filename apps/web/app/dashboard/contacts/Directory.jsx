@@ -39,6 +39,13 @@ function initials(row) {
   return [parts[0],parts.length>1?parts.at(-1):''].map(word=>Array.from(word)[0]).join('').toUpperCase();
 }
 
+function FilterSelect(props) {
+  return <span className="ct-filter-select">
+    <select {...props}/>
+    <Icon name="chevron" size={16}/>
+  </span>;
+}
+
 function Portrait({row}) {
   return <span className="book-initial" data-tone={row.email.codePointAt(0)%5} aria-hidden="true">{initials(row)}</span>;
 }
@@ -210,13 +217,13 @@ export default function Directory(props) {
       <div className="book-actions book-filters">
         <label><Icon name="search"/><input type="search" maxLength={100} placeholder={t.search} aria-label={t.search}
           value={query} onChange={e=>{clear();setQuery(e.target.value);if(remote){setLoading(true);setRemote(null);}}}/></label>
-        {connections.length>1 && <select aria-label={t.book} value={book} onChange={e=>{clear();setBook(e.target.value);if(remote){setLoading(true);setRemote(null);}}}>
+        {connections.length>1 && <FilterSelect aria-label={t.book} value={book} onChange={e=>{clear();setBook(e.target.value);if(remote){setLoading(true);setRemote(null);}}}>
           <option value="">{t.all}</option>
           {connections.map(c=><option key={c.id} value={c.id}>{c.label}{c.disabled?' · '+t.inactive:''}</option>)}
-        </select>}
-        <select aria-label={t.access} value={access} onChange={e=>{clear();setAccess(e.target.value);}}>
+        </FilterSelect>}
+        <FilterSelect aria-label={t.access} value={access} onChange={e=>{clear();setAccess(e.target.value);}}>
           <option value="">{t.access}</option><option value="edit">{t.edit}</option><option value="read">{t.read}</option>
-        </select>
+        </FilterSelect>
         <button disabled={loading} onClick={reload} title={t.refresh} aria-label={t.refresh}><Icon name="refresh"/></button>
       </div>
       {query.trim().length>=2 && !remote && data?.some(r=>r.directory && (!book || book===r.id)) &&

@@ -63,7 +63,13 @@
 .ct-decision { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:14px; padding-top:16px; border-top:1px solid var(--line); margin-top:16px }
 .ct-decision p { flex:1 1 300px; max-width:66ch; font-size:13px }
 .book-filters { margin:20px 0 14px }
-.book-filters select { max-width:min(100%,245px); color:var(--fg-2) }
+.ct-filter-select { position:relative; display:flex; min-width:0; max-width:min(100%,245px); color:var(--fg-2) }
+.ct-filter-select select { appearance:none; width:100%; padding-inline-end:38px; color:inherit; text-overflow:ellipsis }
+.ct-filter-select svg { position:absolute; inset-inline-end:12px; top:50%; transform:translateY(-50%) rotate(90deg); pointer-events:none }
+@media (forced-colors:active) {
+  .ct-filter-select select { appearance:auto; padding-inline-end:8px }
+  .ct-filter-select svg { display:none }
+}
 .book-filters label { display:flex; position:relative; align-items:center; flex:1 1 220px; color:var(--fg-3) }
 .book-filters label svg { position:absolute; left:13px }
 .book-filters input[type=search] { padding-left:38px; width:100% }
@@ -145,8 +151,9 @@
   .book-person .ct-email { grid-column:1; grid-row:2; padding-left:44px; margin-top:-13px }
   .book-person .ct-meta { grid-row:1/span 2; grid-column:2 }
   .contact-page .book-person { row-gap:0 }
-  .book-filters:has(select+select) label { flex-basis:100% }
-  .book-filters select { flex:1 1 112px; max-width:none; padding-inline:8px; font-size:13px }
+  .book-filters:has(.ct-filter-select + .ct-filter-select) label { flex-basis:100% }
+  .ct-filter-select { flex:1 1 112px; max-width:none }
+  .ct-filter-select select { padding-inline-start:10px; font-size:13px }
 }
 @container contacts (max-width:520px) {
   .book-filters label { flex-basis:100% }
@@ -166,8 +173,8 @@
   .book-dialog { padding:18px }
 }
 
-@container contacts (max-width:345px) {
-  .book-filters select:first-of-type:not(:only-of-type) { flex-basis:100% }
+@container contacts (max-width:390px) {
+  .book-filters .ct-filter-select:first-of-type:not(:only-of-type) { flex-basis:100% }
 }
 
 .ct-wait { padding:20px; color:var(--fg-2) }
