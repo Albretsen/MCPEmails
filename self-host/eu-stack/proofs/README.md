@@ -41,3 +41,19 @@ For an isolated proof release set `EU_PROOF_CANDIDATE=1` to select
 that private directory from the same committed archive, include
 `supabase/functions`, `self-host/eu-stack` and `deno.lock`, and write its
 full commit ID to `REVISION`. No web listener or database is needed.
+
+For an approved end-to-end queue check run
+`./check.sh durable --send-staging-b-to-self`. This sends one additional
+message. Include the entire committed `self-host/eu-stack`, `self-host/cli`,
+`supabase/migrations`, `supabase/functions` and lockfile in the proof
+release. The host needs the stack prerequisites, local images and GNU timeout.
+
+The disposable writer inserts one encrypted scheduled send. It recreates
+the database and gateway containers on the same private volume before a
+separate dispatcher runs. Its provider adapter passes one strictly validated
+synthetic message to an isolated sender and waits for IMAP confirmation.
+The sender has no database access. The private workers never receive a real
+password. The final check requires a sent timestamp and no replay. This is
+a one-shot test with a dedicated adapter, not a permanent scheduler.
+If the receipt is uncertain, reconcile it before any new send. Verify removal
+of the temporary Compose project and volume when the process exits.

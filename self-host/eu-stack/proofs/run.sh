@@ -44,12 +44,12 @@ case "${1:-}" in
     [[ $(docker inspect -f '{{.HostConfig.NetworkMode}}' "$id") == none ]]
     printf %s "$ref" | run "container:$id" 127.0.0.1:8080 inference
     ;;
-  migadu|smtp|provider|deliver|schedule)
+  migadu|smtp|provider|deliver|schedule|durable)
     # Refuse unreviewed DNS changes. Only reviewed provider IPs and DNS are
     # allowed by Deno. The shared host guard pins one IP and validates its peer.
     servers=(imap.migadu.com)
     if [[ $1 == smtp ]]; then servers=(smtp.migadu.com); fi
-    if [[ $1 == deliver || $1 == schedule ]]; then servers+=(smtp.migadu.com); fi
+    if [[ $1 == deliver || $1 == schedule || $1 == durable ]]; then servers+=(smtp.migadu.com); fi
     targets=""
     for server in "${servers[@]}"; do
       before=$targets
@@ -63,7 +63,7 @@ case "${1:-}" in
       [[ $targets != "$before" ]]
     done
     targets="$targets,185.12.64.1:53,185.12.64.2:53"
-    if [[ $1 =~ ^(provider|deliver|schedule)$ ]]; then
+    if [[ $1 =~ ^(provider|deliver|schedule|durable)$ ]]; then
       script=read
       opts=()
       if [[ $1 != provider ]]; then
@@ -78,6 +78,10 @@ case "${1:-}" in
       [[ $mail =~ ^[a-f0-9]{12}$ ]]
       image=$(docker inspect -f '{{.Image}}' "$mail")
       [[ $image =~ ^sha256:[0-9a-f]{64}$ ]]
+      if [[ $1 == durable ]]; then
+        export PATH="$HOME/bin:$PATH"
+        exec timeout 600 bash "$here/../provider/durable.sh" "$image" "$targets"
+      fi
       timeout 180 docker run "${limits[@]}" -i --memory=768m --network bridge \
         -v "$src:/code/supabase/functions:ro" -v "$here/../provider:/code/self-host/eu-stack/provider:ro" "${opts[@]}" \
         --pull never -e DENO_NO_UPDATE_CHECK=1 --entrypoint deno "$image" run --cached-only --no-config --allow-env \
