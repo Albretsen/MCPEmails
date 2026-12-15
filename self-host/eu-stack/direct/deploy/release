@@ -11,7 +11,7 @@ state=$base/state
 repo=Albretsen/MCPEmails
 remote="https://github.com/$repo.git"
 branch=refs/heads/staging
-src=$base/staging-source.git
+src=$base/releases.git
 if [[ ${1:-} == apply ]]; then
   exec >>"$state/release.log" 2>&1
 fi
@@ -46,22 +46,16 @@ if ! ci; then echo "Waiting for staging CI at $sha"; exit 0; fi
 if [[ ! -d $src ]]; then
   git -c init.defaultBranch=staging init -q --bare "$src"
   git -C "$src" remote add origin "$remote"
-  git -C "$src" config remote.origin.promisor true
-  git -C "$src" config remote.origin.partialclonefilter blob:none
 fi
 g() { git -C "$src" "$@"; }
 [[ $(g remote get-url origin) == "$remote" ]]
-g fetch --quiet --depth=1 --filter=blob:none --no-tags origin "+$branch:refs/remotes/origin/staging"
+g fetch --quiet --depth=1 --no-tags origin "+$branch:refs/remotes/origin/staging"
 [[ $(g rev-parse refs/remotes/origin/staging) == "$sha" ]]
 paths=(package.json package-lock.json deno.lock server.json apps/web apps/client apps/mcp-app/package.json supabase/functions supabase/migrations self-host/eu-stack)
 [[ -z $(g ls-tree -r "$sha" -- "${paths[@]}" | awk '/^(120000|160000)/ {print $1}') ]]
 mkdir -p releases
 release=$base/releases/$sha
 if [[ ! -d $release ]]; then
-  g rev-list --objects --missing=print "$sha" -- "${paths[@]}" | sed -n 's/^?//p' > "$state/objects"
-  if [[ -s $state/objects ]]; then
-    g fetch -q --stdin --no-tags --no-write-fetch-head origin < "$state/objects"
-  fi
   tmp=$(mktemp -d releases/.incoming.XXXXXXXX)
   g archive "$sha" "${paths[@]}" | (umask 022; tar xf - -C "$tmp")
   mv "$tmp" "$release"
@@ -74,7 +68,18 @@ cd "$base"
 if [[ -n $current ]]; then
   [[ $current =~ ^[0-9a-f]{40}$ && -d releases/$current ]]
   # Do not replace stateful services or the host installer automatically.
-  g diff --quiet "$current" "$sha" -- self-host/eu-stack/compose.yml "$direct/deploy" \
+  if ! g diff --quiet "$current" "$sha" -- "$direct/deploy"; then
+    # Allow a reviewed host upgrade only after the operator installs it.
+    for script in builder release; do
+      cmp -s "$release/$direct/deploy/$script" "/usr/local/libexec/eu-direct-$script" ||
+        { echo 'Install the reviewed release helpers first'; exit 1; }
+    done
+    for unit in service timer; do
+      cmp -s "$release/$direct/deploy/eu-direct-release.$unit" "/etc/systemd/system/eu-direct-release.$unit" ||
+        { echo 'Install the reviewed service definitions first'; exit 1; }
+    done
+  fi
+  g diff --quiet "$current" "$sha" -- self-host/eu-stack/compose.yml \
     "$direct/backend/compose.yml" "$direct/backend/storage.yml" "$direct/backend/providers.yml" ||
     { echo 'Infrastructure change needs an operator'; exit 1; }
 fi
