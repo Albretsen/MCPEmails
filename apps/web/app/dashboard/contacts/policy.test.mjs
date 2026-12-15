@@ -70,3 +70,35 @@ test('contact review binds current authority, grant revision, connection, change
   assert.equal(reviewSummary(ctx,book,plan,'r'),null);
   assert.equal(pendingMatches(owner,{...pending,options:{write:true}},'unique','google',999),false);
 });
+
+test('changing access requires the current book revision and write authority, but revocation survives a pause',async()=>{
+  const {accessChange,upgradeOptions}=await import('./access.mjs');
+  const owner={...ctx,keys:[{id:'key',contactWrite:true}],rollout:{contactWrites:true,contact:()=>true}};
+  const book={api_key_id:'key',grant_revision:'v',provider:'google',writes:false};
+  for(const provider of ['graph','google','carddav']) assert.equal(accessChange(owner,{...book,provider},'v','edit'),true);
+  for(const patch of [{api_key_id:'other'},{grant_revision:'old'},{provider:'vcf'},{writes:true}])
+    assert.equal(accessChange(owner,{...book,...patch},'v','edit'),false);
+  for(const patch of [{operator:false},{keys:[]},{rollout:{contactWrites:false}}])
+    assert.equal(accessChange({...owner,...patch},book,'v','edit'),false);
+  assert.equal(accessChange(ctx,{...book,writes:true},'v','read'),true);
+  assert.deepEqual(upgradeOptions({directory:true,folders:true,refresh:'private'}),
+    {directory:true,folders:true,write:true,other:false,orgContacts:false});
+});
+
+test('reconsent uses a provider identifier and fails closed on missing identity',async()=>{
+  const {accountProof}=await import('./access.mjs');
+  const send=value=>async (_url,opts)=>{
+    assert.equal(opts.redirect,'error');
+    assert.equal(opts.headers.authorization,'Bearer fixture');
+    return Response.json(value);
+  };
+  for(const [provider,result,expected] of [
+    ['google',{resourceName:'people/345'},{kind:'person',id:'people/345'}],
+    ['google',{connections:[{resourceName:'people/c123'}]},{kind:'contact',id:'people/c123'}],
+    ['graph',{value:[{parentFolderId:'folder'}]},{kind:'parent',id:'folder'}],
+    ['graph',{value:[{id:'abc'}]},{kind:'folder',id:'abc'}],
+  ]){
+    assert.deepEqual(await accountProof(provider,'fixture',null,send(result)),expected);
+    assert.equal(await accountProof(provider,'fixture',expected.kind,send({})),null);
+  }
+});

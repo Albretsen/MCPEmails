@@ -17,6 +17,8 @@ export default async function Contacts({ searchParams }) {
   const params = await searchParams;
   const connections = (data ?? []).map(c => ({
     id:c.id, label:c.label, provider:c.provider, api_key_id:c.api_key_id, writes:c.writes,
+    revision:c.grant_revision, canEnable:!c.writes && mayWrite(ctx,c.api_key_id,c.provider),
+    canDisable:c.writes && ctx.operator,
     editable:c.writes && mayWrite(ctx,c.api_key_id,c.provider),
     disabled:!ctx.operator || !ctx.keys.some(k => k.id === c.api_key_id) || !ctx.rollout.contact(c.provider),
   }));
@@ -40,7 +42,7 @@ export default async function Contacts({ searchParams }) {
       } catch { reviewError = true; }
     }
   }
-  return <Directory key={[params.review,params.status,...connections.map(c=>c.id)].join('/')}
+  return <Directory key={[params.review,params.status,...connections.map(c=>c.revision)].join('/')}
     review={review} pending={pending} keys={ctx.operator ? ctx.keys : []}
     providers={ctx.rollout.contactProviders} connections={connections}
     status={error || reviewError || (params.review && !review) ? 'error' : params.status}/>;

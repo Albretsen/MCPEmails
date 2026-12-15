@@ -16,6 +16,18 @@ function Submit({children, id}) {
   return <button type="submit" name={id ? 'disconnect' : undefined} value={id} disabled={pending}>{pending ? '…' : children}</button>;
 }
 
+export function AccessButton({book,locale}) {
+  if (!book?.canEnable && !book?.canDisable) return null;
+  const t = directoryCopy(locale);
+  return <form action={manageContacts} className="book-access">
+    <input type="hidden" name="book" value={book.id}/>
+    <input type="hidden" name="revision" value={book.revision}/>
+    <input type="hidden" name="access" value={book.canEnable ? 'edit' : 'read'}/>
+    <p>{book.canEnable ? t.enableHint : t.disableHint}</p>
+    <Submit>{book.canEnable ? t.enable : t.disable}</Submit>
+  </form>;
+}
+
 export default function Panel({review, keys, connections, providers: enabled}) {
   const locale = useAppLocale()?.locale;
   const t = copy(locale);
@@ -43,18 +55,21 @@ export default function Panel({review, keys, connections, providers: enabled}) {
       </div>
     </form>}
     {!review && <>
+    {connections.map(c => <section key={c.id} className="book-account">
+      <div className="calendar-actions">
+        <strong><bdi>{c.label}</bdi></strong>
+        <span>{c.editable ? directoryCopy(locale).edit : directoryCopy(locale).read}</span>
+      </div>
+      <span>{providers[c.provider]} · {keys.find(k => k.id === c.api_key_id)?.label ?? t.inactive}</span>
+      {c.disabled && <span role="status">{labels.paused}</span>}
+      <AccessButton book={c} locale={locale}/>
+      <form action={manageContacts} onSubmit={e => { if (!window.confirm(directoryCopy(locale).disconnect + " " + c.label)) e.preventDefault(); }}>
+        <Submit id={c.id}>{t.disconnect}</Submit>
+      </form>
+    </section>)}
     <p>{t.info}</p>
     {ready && <ChatPrompt copy={labels} prompt={labels.contactsPrompt}/>}
     <AccessGuide providers={enabled} locale={locale} contacts/>
-    {connections.map(c => <form key={c.id} action={manageContacts} onSubmit={e => { if (!window.confirm(directoryCopy(locale).disconnect + " " + c.label)) e.preventDefault(); }}>
-      <strong><bdi>{c.label}</bdi></strong>
-      {c.writes && <span>{t.write}</span>}
-      {c.disabled && <span role="status">{labels.paused}</span>}
-      <div className="calendar-actions">
-        <span>{providers[c.provider]} · {keys.find(k => k.id === c.api_key_id)?.label ?? t.inactive}</span>
-        <Submit id={c.id}>{t.disconnect}</Submit>
-      </div>
-    </form>)}
     {!options.length ? <p role="status">{labels.noSetup}</p> : !keys.length ?
       <p>{t.noKeys} <a href="/dashboard/keys">{labels.refreshKey} →</a></p> : <form action={manageContacts}>
       <h2>{t.connect}</h2>

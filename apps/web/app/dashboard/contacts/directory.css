@@ -50,3 +50,9 @@
   .book-filters select { flex:auto }
   .book-dialog { padding:16px }
 }
+.book-dialog .calendar-settings .book-account form { margin:0; border:0; padding:0 }
+.book-dialog .book-account form:last-child { justify-self:end }
+.book-dialog .book-account form:last-child button { font-size:13px; min-height:32px; padding:4px 10px }
+.book-dialog .book-access { display:grid; justify-items:start; gap:12px; margin-top:16px }
+.book-dialog .book-access p { margin:0; line-height:1.5; color:var(--fg-2) }
+.book-dialog .book-access button { color:var(--accent); border-color:currentColor }

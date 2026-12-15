@@ -7,7 +7,7 @@ import { cards, filterRows } from './directory.mjs';
 import { directoryCopy } from './directory-copy.mjs';
 import { providers } from './policy.mjs';
 import { copy } from './copy.mjs';
-import Panel from './Panel';
+import Panel, { AccessButton } from './Panel';
 import { managementCopy } from '../calendars/management-copy.mjs';
 
 function download(rows) {
@@ -77,8 +77,10 @@ export default function Directory(props) {
   const picked = matches.filter(row => selected.has(row.id));
   const partial = data?.filter(r=>r.partial || r.error).map(r=>r.connection.label);
   const all = !!matches.length && picked.length === matches.length;
-  const shown = ['connected','disconnected','error','approved','rejected'].includes(status) ? status : '';
+  const shown = ['editing','readOnly','accessError','unchanged','connected','disconnected','error','approved','rejected'].includes(status) ? status : '';
   const editing = modal?.row;
+  const current = connections.find(c=>c.id === (editing?.book || book)) ?? (!book && connections.length === 1 ? connections[0] : null);
+  const accessTitle = current?.canEnable ? t.enable : t.disable;
   const deleting = modal?.action === 'delete';
 
   async function submit(e) {
@@ -106,6 +108,8 @@ export default function Directory(props) {
       <h1 className="page-title">{t.contacts}</h1>
       {!review && <div className="book-actions">
         <button onClick={()=>setModal({action:'books'})}><Icon name="users" size={16}/>{t.title} · {connections.length}</button>
+        {(current?.canEnable || current?.canDisable) && <button className={current.canEnable ? 'book-primary' : undefined}
+          onClick={()=>setModal({action:'access'})}>{accessTitle}</button>}
         {!!writable.length && <button className="book-primary" onClick={()=>setModal({action:'create'})}>+ {t.create}</button>}
       </div>}
     </div>
@@ -166,8 +170,11 @@ export default function Directory(props) {
         {count < matches.length && <button className="book-more" onClick={()=>setCount(n=>n+50)}>{t.more}</button>}
       </section>
     </>}
-    {modal && <Dialog cancel={t.cancel} title={modal.action === 'books' ? t.title : editing && !editing.editable ? t.read : t[modal.action]} busy={busy} close={close}>
-      {modal.action === 'books' ? <Panel {...props}/> :
+    {modal && <Dialog cancel={t.cancel} title={modal.action === 'access' ? accessTitle : modal.action === 'books' ? t.title : editing && !editing.editable ? t.read : t[modal.action]} busy={busy} close={close}>
+      {modal.action === 'books' ? <Panel {...props}/> : modal.action === 'access' ? <>
+        <strong><bdi>{current.label}</bdi> · {providers[current.provider]} · <bdi>{props.keys.find(k=>k.id===current.api_key_id)?.label}</bdi></strong>
+        <AccessButton book={current} locale={locale}/>
+      </> : <>
       <form className="book-editor" onSubmit={submit}>
         {deleting ? <>
           <strong>{t.warning}</strong>
@@ -187,7 +194,9 @@ export default function Directory(props) {
             {progress || (deleting ? t.delete+' · '+modal.rows.length : editing ? t.save : t.create)}
           </button>}
         </div>
-      </form>}
+      </form>
+      {editing && current?.canEnable && <AccessButton book={current} locale={locale}/>}
+      </>}
     </Dialog>}
   </main>;
 }

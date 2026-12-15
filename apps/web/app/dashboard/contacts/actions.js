@@ -1,7 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { context, recordCalendarAudit } from '../calendars/store';
-import { path, loadReview, save, consent, importCards } from './store';
+import { path, loadReview, save, consent, importCards, switchAccess } from './store';
 import { mayConnect } from './policy.mjs';
 import { customDav } from '../calendars/custom-dav';
 import { cardDavAccount, authenticate } from './carddav.mjs';
@@ -11,7 +11,10 @@ export async function manageContacts(form) {
   const get = name => String(form.get(name) ?? '');
   const key = get('key'), provider = get('provider'), label = get('label').trim();
   let destination;
-  if (get('review')) {
+  if (get('access')) {
+    destination = await switchAccess(ctx,get('book'),get('revision'),get('access')).catch(()=>null);
+    if (!destination) destination = path + '?status=accessError';
+  } else if (get('review')) {
     const id = get('review'), decision = get('decision');
     const review = await loadReview(ctx,id);
     if (review && ['approve','reject'].includes(decision)) {

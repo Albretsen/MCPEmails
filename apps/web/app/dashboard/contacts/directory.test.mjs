@@ -58,3 +58,22 @@ test('selection covers all filtered rows, clears on filter change and protects r
   await flush(()=>{get('dialog input').value='Updated';get('dialog [type=submit]').click();});
   assert.deepEqual(calls[0],['a','update',{name:'Example 0',email:'a0@example.invalid'},{name:'Updated',email:'a0@example.invalid'}]);
 });
+
+test('one book exposes access from the toolbar, contact details and account settings',async t=>{
+  const book={...props.connections[1],canEnable:true,revision:'revision',api_key_id:'key'};
+  const view=await mount(h(Directory,{...props,connections:[book]}));
+  t.after(view.unmount);
+  const get=s=>view.container.querySelector(s);
+  await waitFor(()=>!!get('.book-person'));
+  for(const selector of ['.page-header .book-primary','.book-person','.page-header button:first-child']){
+    await flush(()=>get(selector).click());
+    const form=get('dialog form.book-access');
+    assert.equal(form.querySelector('button').textContent,'Enable editing');
+    assert.deepEqual(Object.fromEntries(new win.FormData(form)),{access:'edit',book:'b',revision:'revision'});
+    await flush(()=>get('dialog header button').click());
+  }
+  await view.update(h(Directory,{...props,connections:[{...book,canEnable:false,canDisable:true,editable:true,writes:true}]}));
+  await flush(()=>get('.page-header button:nth-child(2)').click());
+  assert.equal(get('dialog [name=access]').value,'read');
+  assert.equal(get('dialog .book-access button').textContent,'Switch to read only');
+});
