@@ -165,6 +165,8 @@
         "blocked": "Le serveur de messagerie a refusé notre connexion. Certains fournisseurs bloquent les serveurs cloud.",
         "hostNotFound": "Nous n'avons pas trouvé ce serveur de messagerie. Vérifiez son nom.",
         "unreachable": "Le serveur de messagerie n'a pas répondu. Vérifiez le nom du serveur et le port.",
+        "tlsCertName": "Le nom du serveur ne correspond pas à son certificat. Demandez à votre fournisseur le nom exact du serveur de messagerie.",
+        "tlsWeakDh": "Le serveur IMAP utilise une clé de chiffrement trop faible. Demandez à votre fournisseur de mettre à jour les paramètres TLS du serveur IMAP (clé DH trop courte).",
         "tls": "La connexion sécurisée au serveur de messagerie a échoué. Essayez l'autre port.",
         "hostRefused": "Nous ne pouvons pas nous connecter à ce nom de serveur ou à ce port. Vérifiez les paramètres du serveur.",
         "saveFailed": "Connecté, mais l'enregistrement a échoué. Réessayez dans un instant.",

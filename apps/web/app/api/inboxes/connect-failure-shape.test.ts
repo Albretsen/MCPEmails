@@ -177,6 +177,16 @@ test('imap route: a server that never answered names the host, the phase and the
   assertNoSecrets(body);
 });
 
+test('imap route: weak DH remains a distinct TLS error for the client', async () => {
+  world.imap = { ok: false, code: 'TLS_DH_KEY_TOO_SMALL', phase: 'tls', message: 'weak key' };
+  const res = await post(imapPOST, '/api/inboxes/imap', GENERIC);
+  const body = await res.json();
+  assert.equal(res.status, 422);
+  assert.equal(body.error_code, 'tls_dh_key_too_small');
+  assert.equal(body.phase, 'tls');
+  assertNoSecrets(body);
+});
+
 test('imap route: a rejected login carries the reason and the authentication phase', async () => {
   world.imap = { ok: false, code: 'AUTH_FAILED', phase: 'authentication', message: 'rejected', detail: 'NO [AUTHENTICATIONFAILED] Invalid credentials' };
   world.imapRoute = 'fallback';

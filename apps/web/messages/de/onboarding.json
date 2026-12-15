@@ -165,6 +165,8 @@
         "blocked": "Der Mailserver hat unsere Verbindung abgelehnt. Manche Anbieter sperren Cloud-Server.",
         "hostNotFound": "Wir konnten diesen Mailserver nicht finden. Prüfen Sie den Servernamen.",
         "unreachable": "Der Mailserver hat nicht geantwortet. Prüfen Sie Servername und Port.",
+        "tlsCertName": "Der Servername passt nicht zu seinem Zertifikat. Frage deinen Anbieter nach dem richtigen Mailservernamen.",
+        "tlsWeakDh": "Der IMAP-Server verwendet einen zu schwachen Schlüssel. Bitte deinen Anbieter, die TLS-Einstellungen des IMAP-Servers zu aktualisieren (DH-Schlüssel zu kurz).",
         "tls": "Die sichere Verbindung zum Mailserver ist fehlgeschlagen. Versuchen Sie den anderen Port.",
         "hostRefused": "Mit diesem Servernamen oder Port können wir uns nicht verbinden. Prüfen Sie die Servereinstellungen.",
         "saveFailed": "Angemeldet, aber das Speichern ist fehlgeschlagen. Versuchen Sie es gleich noch einmal.",

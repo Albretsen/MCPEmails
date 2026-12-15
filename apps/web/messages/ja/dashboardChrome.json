@@ -224,6 +224,7 @@
     "errorUnreachableShort": "サーバーに接続できませんでした。",
     "errorTimeoutShort": "サーバーが時間内に応答しませんでした。",
     "errorSecurityShort": "セキュリティモードがポートと一致していません。",
+    "errorWeakDhShort": "IMAP サーバーの暗号鍵が短すぎます。",
     "errorCertNameShort": "サーバー名が証明書と一致しません。",
     "errorLoginTakenShort": "このメールボックスのログインはすでに接続されています。",
     "errorInboxOtherProviderShort": "このアドレスは別の方法ですでに接続されています。切り替えるには、先にその受信トレイを削除してください。",
@@ -550,6 +551,7 @@
         "next": "プロバイダーにメールサーバー名を確認してから、もう一度テストしてください。"
       },
       "tls": {
+        "weakDh": "プロバイダーに IMAP サーバーの TLS 設定の更新を依頼してください（DH 鍵が短すぎます）。",
         "tried": "ポート{tlsPort} (TLS) とポート{starttlsPort} (STARTTLS) を試しましたが、どちらも安全な接続に失敗しました。",
         "next": "プロバイダーが別のポートやセキュリティ設定を案内している場合は、ここで変更してもう一度テストしてください。"
       },

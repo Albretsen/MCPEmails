@@ -1378,6 +1378,9 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
   }
 
   // ── TLS: say which two transports were tried, and what to change ─────────
+  if (code === 'tls_dh_key_too_small') {
+    return { ...base, row: 'tls_weak_dh', provider: null, steps: [{ key: 'connect.fix.tls.weakDh' }], links: [] };
+  }
   if (code === 'tls_handshake_failed' || TLS_PHASES.has(phase)) {
     // The certificate is for another name, and we could not prove that name
     // reaches the same server (otherwise the route would have used it).

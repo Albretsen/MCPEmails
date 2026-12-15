@@ -15,6 +15,7 @@ test('only failures that never established a session are retried', () => {
   // the protocol. None of these reached the point of presenting a credential.
   assert.equal(isTransportFailure('CONNECTION_REFUSED'), true);
   assert.equal(isTransportFailure('CONNECTION_TIMEOUT'), true);
+  assert.equal(isTransportFailure('TLS_DH_KEY_TOO_SMALL'), true);
   assert.equal(isTransportFailure('TLS_HANDSHAKE_FAILED'), true);
   assert.equal(isTransportFailure('IMAP_PROTOCOL_ERROR'), true);
   assert.equal(isTransportFailure('SMTP_PROTOCOL_ERROR'), true);

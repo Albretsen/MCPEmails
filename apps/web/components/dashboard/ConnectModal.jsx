@@ -253,6 +253,7 @@ const ERROR_HEADLINE_KEYS = {
   auth_mechanism_unsupported: 'connect.errorAuthMechanismShort',
   connection_refused: 'connect.errorUnreachableShort',
   connection_timeout: 'connect.errorTimeoutShort',
+  tls_dh_key_too_small: 'connect.errorWeakDhShort',
   tls_handshake_failed: 'connect.errorSecurityShort',
   // Both protocol errors share a headline: from the user's side they are the
   // same event, a server that answered with something we could not parse. The
@@ -2208,7 +2209,8 @@ function ConnectAttempt({
             ? data.auth_reason
             : null;
         // The certificate names another server: say that, not "security mode".
-        const certHost = typeof data.cert_host === 'string' ? data.cert_host : null;
+        const weakDh = code === 'tls_dh_key_too_small';
+        const certHost = !weakDh && typeof data.cert_host === 'string' ? data.cert_host : null;
         const headline = reason
           ? tr(AUTH_REASON_HEADLINE_KEYS[reason], { provider: appPasswordProvider })
           : certHost
@@ -2219,8 +2221,8 @@ function ConnectAttempt({
         // message, not a catalogue key). When we have a classified reason the
         // disclosure already carries a localised sentence that says more, so
         // the untranslated one is dropped rather than stacked on top of it.
-        if (!reason && !certHost && typeof data.error === 'string' && data.error.trim()) details.push(data.error.trim());
-        if (count >= 2) details.push(tr('connect.errorRepeatHint'));
+        if (!reason && !certHost && !weakDh && typeof data.error === 'string' && data.error.trim()) details.push(data.error.trim());
+        if (count >= 2 && !weakDh && !certHost) details.push(tr('connect.errorRepeatHint'));
         const detail = details.length > 0 ? details.join(' ') : null;
 
         // The modal is gone: the person closed it while this was in flight and

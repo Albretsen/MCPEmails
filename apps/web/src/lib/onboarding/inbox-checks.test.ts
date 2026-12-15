@@ -68,6 +68,8 @@ test('failure: codes outside the mailbox get their own message', () => {
   assert.equal(at({ error_code: 'microsoft_account_use_outlook' }), 'useMicrosoft');
   assert.equal(at({ error_code: 'host_not_found', phase: 'tcp' }), 'hostNotFound');
   assert.equal(at({ error_code: 'connection_timeout', phase: 'tcp' }), 'unreachable');
+  assert.equal(at({ error_code: 'tls_dh_key_too_small', phase: 'tls' }), 'tlsWeakDh');
+  assert.equal(at({ error_code: 'tls_handshake_failed', phase: 'tls', cert_host: '*.example.test' }), 'tlsCertName');
   assert.equal(at({ error_code: 'tls_handshake_failed', phase: 'tls' }), 'tls');
   assert.equal(describeConnectFailure({ result: { network: true }, kind: 'gmail' }).message, 'network');
   assert.equal(failureCodeOf(503, {}), 'save_failed');

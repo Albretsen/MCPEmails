@@ -165,6 +165,8 @@
         "blocked": "Il server di posta ha rifiutato la nostra connessione. Alcuni provider bloccano i server cloud.",
         "hostNotFound": "Non siamo riusciti a trovare questo server di posta. Controlla il nome del server.",
         "unreachable": "Il server di posta non ha risposto. Controlla il nome del server e la porta.",
+        "tlsCertName": "Il nome del server non corrisponde al suo certificato. Chiedi al provider il nome corretto del server di posta.",
+        "tlsWeakDh": "Il server IMAP usa una chiave di cifratura debole. Chiedi al provider di aggiornare le impostazioni TLS del server IMAP (chiave DH troppo corta).",
         "tls": "La connessione sicura al server di posta non è riuscita. Prova con l'altra porta.",
         "hostRefused": "Non possiamo collegarci a questo nome di server o a questa porta. Controlla le impostazioni del server.",
         "saveFailed": "Accesso riuscito, ma il salvataggio no. Riprova tra un attimo.",

@@ -165,6 +165,8 @@
         "blocked": "The mail server refused our connection. Some providers block cloud servers.",
         "hostNotFound": "We could not find that mail server. Check the server name.",
         "unreachable": "The mail server did not answer. Check the server name and port.",
+        "tlsCertName": "The server name does not match its certificate. Ask your provider for the correct mail server name.",
+        "tlsWeakDh": "The IMAP server uses a weak encryption key. Ask your provider to update the IMAP server’s TLS settings (DH key too small).",
         "tls": "The secure connection to the mail server failed. Try the other port.",
         "hostRefused": "We cannot connect to that server name or port. Check the server settings.",
         "saveFailed": "Signed in, but saving failed. Try again in a moment.",
