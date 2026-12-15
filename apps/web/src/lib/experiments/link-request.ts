@@ -4,7 +4,7 @@
 import { cookies, headers } from 'next/headers';
 import { isValidSubjectId } from './bucketing.ts';
 import { SUBJECT_HEADER } from './constants.ts';
-import { AIR_COOKIE, airSubject } from './air-preference.ts';
+import { AIR_COOKIE, airSubject, norwayAir } from './air-preference.ts';
 import { linkExperimentSubject } from './link.ts';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isNewAccountSignup } from '@/lib/acquisition-context.mjs';
@@ -33,10 +33,11 @@ export async function linkExperimentSubjectForRequest({
     if (!workspaceId) return;
     if (!isNewAccountSignup(userCreatedAt)) return;
 
-    const subjectId = (await headers()).get(SUBJECT_HEADER);
-    // Keep the daily join for other tests. Air links only a valid, opted-in
+    const requestHeaders = await headers();
+    const subjectId = requestHeaders.get(SUBJECT_HEADER);
+    // Keep the daily join for other tests. Air links only a valid, signed
     // subject and still requires a visible exposure before signup in Growth.
-    const air = process.env.AIR_JOURNEY_RELEASE === 'enabled'
+    const air = process.env.AIR_JOURNEY_RELEASE === 'enabled' && !norwayAir(requestHeaders)
       ? airSubject((await cookies()).get(AIR_COOKIE)?.value) : null;
     const ids = [subjectId, air].filter(isValidSubjectId);
     if (!ids.length) return;

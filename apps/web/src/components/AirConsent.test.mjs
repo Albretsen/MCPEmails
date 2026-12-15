@@ -26,16 +26,16 @@ function render(path, choice = 'ask', locale = 'en') {
   return createElement(AirConsent, { choice, locale });
 }
 
-test('only marketing pages prompt, and previous choices remain editable on privacy', async () => {
+test('no marketing pages prompt, and previous choices remain editable on privacy', async () => {
   const { update, container, unmount } = await mount(render('/'));
   try {
-    assert.equal(container.querySelectorAll('button:enabled').length, 2);
+    assert.equal(container.childElementCount, 0);
     for (const path of ['/admin', '/dashboard', '/login', '/signup', '/auth/error', '/onboarding', '/invite', '/lab', '/upload', '/billing']) {
       await update(render(path));
       assert.equal(container.childElementCount, 0, path);
     }
     await update(render('/nb/pricing', 'ask', 'nb'));
-    assert.equal(container.querySelector('a').getAttribute('href'), '/nb/privacy#air-consent');
+    assert.equal(container.childElementCount, 0);
     for (const choice of ['accepted', 'declined']) {
       await update(render('/pricing', choice));
       assert.equal(container.childElementCount, 0);
@@ -49,7 +49,7 @@ test('only marketing pages prompt, and previous choices remain editable on priva
 
 test('only a click saves a choice, and failed requests allow a retry', async (t) => {
   const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 409 }));
-  const { container, unmount } = await mount(render('/'));
+  const { container, unmount } = await mount(render('/privacy'));
   try {
     assert.equal(request.mock.callCount(), 0);
     for (const [index, value] of ['accept', 'decline'].entries()) {

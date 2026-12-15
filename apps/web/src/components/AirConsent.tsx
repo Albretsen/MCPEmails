@@ -8,9 +8,6 @@ import styles from './AirConsent.module.css';
 
 type Props = { choice: 'ask' | 'accepted' | 'declined'; locale: string };
 
-// Explicit public routes only. Never reload a form, auth flow or app screen.
-const marketing = /^\/(?:about|best-email-mcp-servers|blog|changelog|connect|developers|docs|email-mcp-servers-compared|for|invoice-collection|native-connectors-vs-mcp|pricing|security|self-hosting|trust)(?:\/|$)/;
-
 export default function AirConsent({ choice, locale }: Props) {
   const pathname = usePathname();
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
@@ -18,7 +15,7 @@ export default function AirConsent({ choice, locale }: Props) {
   const localized = pathname === prefix || pathname.startsWith(prefix + '/');
   const path = (localized ? pathname.slice(prefix.length) : pathname).replace(/\/$/, '') || '/';
   const privacy = path === '/privacy';
-  if (!privacy && (choice !== 'ask' || (path !== '/' && !marketing.test(path)))) return null;
+  if (!privacy) return null;
   const copy = airConsentCopy[locale as Locale] ?? airConsentCopy.en;
 
   async function save(value: 'accept' | 'decline') {
@@ -40,8 +37,7 @@ export default function AirConsent({ choice, locale }: Props) {
     <aside id="air-consent" className={styles.strip} aria-label="Air">
       <div className={styles.row}>
         <div>
-          {copy.message}{' '}
-          {!privacy && <a href={prefix + '/privacy#air-consent'}>{copy.privacy}</a>}
+          {copy.message}
           {status === 'error' && <div role="alert">{copy.error}</div>}
         </div>
         <div className={styles.actions}>

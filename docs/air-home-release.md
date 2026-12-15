@@ -4,7 +4,9 @@ Hold for explicit approval. No automatic reset. The migrations alone do not rest
 
 ## Assignment and measurement
 
-- The public journey reuses homepage_air_night_v1. A visitor who accepts gets a signed first-party preference for 90 days. Half see Original and half see Air. Clearing cookies, changing browsers or withdrawing ends that continuity. A decline saves only the word declined. Visitors without consent see Original and are excluded from both arms. Change the choice at /privacy#air-consent. Signed-in visitors without a choice are not prompted. The redesigned homepage is English only.
+Norwegian connections receive Air on both surfaces while running. They do not enroll, create an Air cookie or change an existing assignment. Prior assignments and workspace-level activity remain in the report. The split below applies elsewhere.
+
+- The public journey reuses homepage_air_night_v1. Eligible HTML visits automatically receive a signed first-party preference for 30 days. Turning off AIR_JOURNEY_RELEASE stops issuance. Half see Original and half see Air. Clearing cookies, changing browsers or withdrawing ends that continuity. A decline saves only the word declined. Visitors who decline see Original and are excluded from both arms. Change the choice at /privacy#air-consent. Signed-in visitors without a choice are not prompted. The redesigned homepage is English only.
 - Dashboard air_dashboard_v1 uses a separate 50/50 hash of the workspace ID. Everyone in that workspace gets the same dashboard across devices. Dashboard exposure begins on a signed-in dashboard render. Preview pins are staging only. Keep the experiment keys, order, weights and the site name “Air · Site journey” fixed.
 - Keep existing URLs, canonical tags and alternates. See [Google’s website testing guidance](https://developers.google.com/search/docs/crawling-indexing/website-testing).
 
@@ -20,6 +22,6 @@ Hold for explicit approval. No automatic reset. The migrations alone do not rest
 
 ## Review and rollback
 
-Site signup attribution lasts 30 days from first exposure. Check activation within seven days of signup and current monthly revenue per 1,000 opted-in browsers. Dashboard activity measures successful inbox actions in the first 24 hours and days 2–7. Only completed dashboard intervals enter those rates. Compare mature cohorts and review both tests separately.
+Site signup attribution lasts 30 days from first exposure. Check activation within seven days of signup and current monthly revenue per 1,000 participating browsers. Dashboard activity measures successful inbox actions in the first 24 hours and days 2–7. Only completed dashboard intervals enter those rates. Compare mature cohorts and review both tests separately.
 
 Pause either experiment independently in Growth and allow 30 seconds for caches. Verify Original on that surface. Keep the site flag enabled while paused to allow withdrawal. For emergency rollback disable the affected release flag, keep the legacy pilot off on every revision and retain assignments. Never repeat the reset to resume a test.

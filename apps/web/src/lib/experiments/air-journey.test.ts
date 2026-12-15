@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 
+const requestHeaders = new Headers();
 const jar = new Map<string, { value: string }>();
 const modules = mock as unknown as {
   module(specifier: string, options: { namedExports: Record<string, unknown> }): void;
 };
 let nextId = 0;
 modules.module('./cookies.ts', { namedExports: { generateSubjectId: () => (++nextId).toString(16).padStart(32, '0') } });
-const { AIR_COOKIE, preferenceCookie, airSubject, MAX_AGE } = await import('./air-preference.ts');
+const { AIR_COOKIE, automaticAirCookie, preferenceCookie, airSubject, MAX_AGE } = await import('./air-preference.ts');
 function accept() {
   const raw = preferenceCookie(true).split(';')[0].split('=')[1];
   jar.set(AIR_COOKIE, { value: raw });
@@ -18,7 +19,7 @@ let pilot = false;
 let subject: string | null = null;
 let running = false;
 const assign = mock.fn();
-modules.module('next/headers', { namedExports: { cookies: async () => ({ get: jar.get.bind(jar), getAll: () => Array.from(jar.keys(), name => ({name})) }) } });
+modules.module('next/headers', { namedExports: { headers: async () => requestHeaders, cookies: async () => ({ get: jar.get.bind(jar), getAll: () => Array.from(jar.keys(), name => ({name})) }) } });
 modules.module('./request.ts', { namedExports: {
   getExperimentSubjectId: async () => subject,
   getOwnerOverrides: async () => ({}),
@@ -47,6 +48,7 @@ test.beforeEach(() => {
   delete process.env.AIR_JOURNEY_RELEASE;
   delete process.env.AIR_DASHBOARD_RELEASE;
   pilot = false;
+  requestHeaders.delete('x-vercel-ip-country');
   jar.clear();
   subject = null;
   running = false;
@@ -146,7 +148,7 @@ test('production reuses the pilot key but cannot contaminate the old measurement
   assert.equal((await journeyDecision()).subject, null);
 });
 
-test('optional 90-day preference survives daily rotation and is never minted on an exposure', async () => {
+test('temporary 30-day preference survives daily rotation and is never minted on an exposure', async () => {
   process.env.APP_ENV = 'production';
   process.env.AIR_JOURNEY_RELEASE = 'enabled';
   running = true;
@@ -161,7 +163,7 @@ test('optional 90-day preference survives daily rotation and is never minted on 
   assert.equal((await choose('accept', 'https://other.example')).status, 403);
   assert.equal((await choose('oops')).status, 400);
   const cookie = (await choose('accept')).headers.get('set-cookie')!;
-  assert.match(cookie, /Max-Age=7776000; Path=\/; Secure; HttpOnly; SameSite=Lax/);
+  assert.match(cookie, /Max-Age=2592000; Path=\/; Secure; HttpOnly; SameSite=Lax/);
   const raw = cookie.split(';')[0].split('=')[1];
   jar.set(AIR_COOKIE, { value: raw });
   const first = await journeyDecision();
@@ -179,4 +181,48 @@ test('optional 90-day preference survives daily rotation and is never minted on 
   jar.delete('sb-test-auth-token.0');
   assert.equal(await consentChoice(), 'declined');
   assert.deepEqual(await journeyDecision(), { air: false, subject: null });
+});
+
+test('automatic Air starts once on document visits and respects opt-outs', async () => {
+  const html = new Headers({ accept: 'text/html' });
+  assert.equal(automaticAirCookie('GET', html), null);
+  process.env.AIR_JOURNEY_RELEASE = 'enabled';
+  assert.equal(automaticAirCookie('POST', html), null);
+  assert.equal(automaticAirCookie('GET', new Headers()), null);
+  for (const key of ['rsc', 'purpose', 'sec-purpose', 'next-router-prefetch']) {
+    assert.equal(automaticAirCookie('GET', new Headers({ accept: 'text/html', [key]: 'prefetch' })), null);
+  }
+  assert.equal(automaticAirCookie('GET', html, 'declined'), null);
+  running = true;
+  const value = automaticAirCookie('GET', html)!.split(';')[0].split('=')[1];
+  jar.set(AIR_COOKIE, { value });
+  assert.ok((await journeyDecision()).subject);
+  assert.equal(automaticAirCookie('GET', html, value), null);
+  delete process.env.EXPERIMENT_SUBJECT_SECRET;
+  assert.equal(automaticAirCookie('GET', html), null);
+});
+
+test('Norwegian connections see Air on both surfaces without enrolling or changing the normal split', async () => {
+  process.env.APP_ENV = 'production';
+  process.env.AIR_JOURNEY_RELEASE = 'enabled';
+  process.env.AIR_DASHBOARD_RELEASE = 'enabled';
+  running = true;
+  const html = new Headers({ accept: 'text/html', 'x-vercel-ip-country': 'NO' });
+  assert.equal(automaticAirCookie('GET', html), null);
+  accept();
+  const prior = await journeyDecision();
+  const workspace = await dashboardDecision('test-workspace');
+  requestHeaders.set('x-vercel-ip-country', 'NO');
+  assert.deepEqual(await journeyDecision(), { air: true, subject: null });
+  assert.deepEqual(await dashboardDecision('test-workspace'), { air: true, measure: false });
+  await expose('air');
+  assert.equal(assign.mock.callCount(), 0);
+  assert.equal(await consentChoice(), null);
+  requestHeaders.set('x-vercel-ip-country', 'SE');
+  assert.deepEqual(await journeyDecision(), prior);
+  assert.deepEqual(await dashboardDecision('test-workspace'), workspace);
+  requestHeaders.set('x-vercel-ip-country', 'NO');
+  running = false;
+  assert.equal(await airJourney(), false);
+  assert.equal(await airDashboard('test-workspace'), false);
 });

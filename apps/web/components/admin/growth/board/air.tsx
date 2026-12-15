@@ -118,7 +118,7 @@ export async function AirGrowth({ days }: { days: number }) {
         enabled={(pilot ? process.env.AIR_HOME_PILOT : process.env.AIR_JOURNEY_RELEASE) === 'enabled'}
         columns={[
           'Arm',
-          pilot ? 'Daily visitors' : 'Opted-in browsers',
+          pilot ? 'Daily visitors' : 'Browsers',
           'Signups / visitors',
           'Activated / visitors',
           'Activated / signups',
@@ -128,7 +128,7 @@ export async function AirGrowth({ days }: { days: number }) {
           <>
             {pilot
               ? 'English homepage · same UTC day signups.'
-              : 'Only opted-in browsers enter either arm. Signups count within 30 days of first exposure.'}{' '}
+              : 'Automatic 50/50 split outside Norway. Excludes signed-in visits and opt-outs. Signups count within 30 days of first exposure.'}{' '}
             Activation requires a successful inbox action within 7 days of signup. {formatCount(recent)}{' '}
             signups are under 7 days old. Current net monthly USD per 1,000 visitors ·{' '}
             {detail?.ok ? 'Stripe ' + detail.data.mode : 'Stripe unavailable'}. A dash means missing data or
@@ -158,7 +158,7 @@ export async function AirGrowth({ days }: { days: number }) {
         test={dashboard}
         enabled={process.env.AIR_DASHBOARD_RELEASE === 'enabled'}
         columns={['Arm', 'Workspaces', 'Active in first 24 hours', 'Active on days 2–7']}
-        note="Successful inbox actions excluding inbox lists, measured from first dashboard exposure. Each rate includes only workspaces that completed that interval. Choose 28 or 90 days to see full weeks."
+        note="Norwegian connections bypass assignment. Successful inbox actions excluding inbox lists, measured from first dashboard exposure. Each rate includes only workspaces that completed that interval. Choose 28 or 90 days to see full weeks."
       >
         {arms.map((arm) => {
           const r = dashboard?.rows.find((row) => row.arm === arm);

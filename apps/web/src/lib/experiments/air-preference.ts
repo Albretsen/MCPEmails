@@ -3,7 +3,7 @@ import { isValidSubjectId } from './bucketing.ts';
 import { generateSubjectId } from './cookies.ts';
 
 export const AIR_COOKIE = '__Host-mcpe_air';
-export const MAX_AGE = 90 * 86400;
+export const MAX_AGE = 30 * 86400;
 
 // Isolated from the rotating subject for unrelated tests. Bind expiry as well
 // as the random id so a modified cookie cannot select another subject.
@@ -29,4 +29,20 @@ export function preferenceCookie(accept: boolean, now = Date.now()) {
     value = payload + '.' + signature(payload, secret);
   }
   return AIR_COOKIE + '=' + value + '; Max-Age=' + MAX_AGE + '; Path=/; Secure; HttpOnly; SameSite=Lax';
+}
+
+// Per connection, independent of locale or workspace ownership.
+export function norwayAir(headers: Pick<Headers, 'get'>) {
+  return headers.get('x-vercel-ip-country') === 'NO';
+}
+
+// Only issue on a real document visit. Never rotate an existing assignment
+// on navigation, or overwrite an explicit refusal from Privacy or the pilot.
+export function automaticAirCookie(method: string, headers: Headers, raw?: string) {
+  if (process.env.AIR_JOURNEY_RELEASE !== 'enabled' || !process.env.EXPERIMENT_SUBJECT_SECRET ||
+      method !== 'GET' || norwayAir(headers) || raw === 'declined' || airSubject(raw) ||
+      headers.has('rsc') || headers.has('next-router-prefetch') ||
+      /prefetch|prerender/i.test([headers.get('purpose'), headers.get('sec-purpose')].join(' ')) ||
+      !(headers.get('accept') ?? '').includes('text/html')) return null;
+  return preferenceCookie(true);
 }
