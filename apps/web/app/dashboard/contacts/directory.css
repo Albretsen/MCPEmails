@@ -1,0 +1,52 @@
+.sidebar:has(.nav a[href="/dashboard/contacts"]) .nav { min-height:0; overflow-y:auto }
+.contact-page { --accent:var(--air-cta,var(--cobalt-600,#2547e5)); --line:var(--border-1); --radius:var(--dash-radius,9px); color:var(--fg-1); font-size:14px }
+.contact-page .page-header,.book-dialog header,.book-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+.contact-page .page-header,.book-dialog header { justify-content:space-between; margin-bottom:22px }
+.contact-page :where(button,select,input:not([type=checkbox])) { display:inline-flex; align-items:center; justify-content:center; gap:7px; background:var(--bg-surface); color:inherit; font:inherit; min-width:0; min-height:38px; border-radius:9px; padding:8px 13px; border:1px solid var(--border-2,var(--line)) }
+.contact-page :is(button,select,input[type=checkbox]) { cursor:pointer }
+.contact-page button:disabled { opacity:.55; cursor:wait }
+.contact-page button:not(:disabled):hover { border-color:var(--accent) }
+.contact-page button.book-primary { background:var(--accent); color:white; border-color:transparent }
+.contact-page :is(.book-danger,[role=alert]) { color:var(--red-600,#c32f34) }
+.contact-page input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:var(--accent); flex:none }
+.book-filters { margin:16px 0 }
+.book-filters select { max-width:min(100%,270px) }
+.book-filters label { display:flex; position:relative; align-items:center; flex:1 1 240px; color:var(--fg-2) }
+.book-filters label svg { position:absolute; left:13px }
+.contact-page .book-filters input[type=search] { padding-left:38px; width:100% }
+.book-list,.book-empty:not(.book-list *) { border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:var(--bg-surface); margin-top:14px; box-shadow:var(--dash-shadow,none) }
+.book-empty { min-height:245px; display:grid; justify-items:center; align-content:center; gap:16px; text-align:center; padding:25px; color:var(--fg-2) }
+.book-empty h2,.book-dialog h2 { margin:0; font-size:18px; font-weight:600; color:var(--fg-1) }
+.book-toolbar,.book-row { display:flex; align-items:center; padding:0 18px; gap:16px }
+.book-toolbar { min-height:54px; padding-block:7px; background:var(--bg-sunken); font-size:13px; color:var(--fg-2) }
+.book-toolbar span,.book-toolbar button:last-child { margin-left:auto }
+.book-toolbar button { min-height:32px; padding:5px 10px }
+.book-toolbar .book-sort { background:none; padding-left:0; border-color:transparent }
+.book-row { border-top:1px solid var(--line) }
+.book-row:hover { background:var(--dash-hover,var(--bg-sunken)) }
+.book-row[data-picked=true] { background:color-mix(in srgb,var(--accent) 8%,var(--bg-surface)) }
+.contact-page .book-person { flex:1; display:grid; grid-template-columns:36px minmax(0,1.6fr) minmax(0,1fr) auto; background:none; text-align:start; border:none; padding:13px 0; gap:14px; overflow-wrap:anywhere }
+.book-person small { display:block; margin-top:3px; color:var(--fg-3); font-size:13px }
+.book-person span:last-child { font-size:12px; color:var(--fg-2) }
+.book-initial { display:grid; place-items:center; width:36px; height:36px; background:color-mix(in srgb,var(--accent) 10%,var(--bg-surface)); border-radius:50%; color:var(--air-blue,var(--fg-1)); font-weight:600 }
+.book-list .book-more { display:flex; margin:15px auto }
+.book-dialog { margin:auto; width:min(92vw,570px); max-height:86dvh; padding:24px; color:var(--fg-1); background:var(--bg-surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 20px 80px #0002; overflow-wrap:anywhere }
+.book-dialog::backdrop { background:#111d3566 }
+.book-dialog .calendar-settings { margin:0; padding:0; color:inherit }
+.book-dialog .calendar-settings :is(form,section) { padding:16px; border-color:var(--line) }
+.book-dialog .calendar-settings form:last-child { margin-bottom:0 }
+.book-dialog .calendar-settings p { font-size:14px; color:var(--fg-2) }
+.book-editor,.book-editor label { display:grid; gap:14px; min-width:0; grid-template-columns:minmax(0,1fr) }
+.book-editor label { gap:6px }
+.book-editor ul { margin:0; padding-left:18px; max-height:40vh; overflow:auto; line-height:1.7 }
+.book-editor .book-actions { justify-content:flex-end; margin-top:10px }
+.book-editor .book-danger:first-child { margin-right:auto }
+@media(max-width:700px) {
+  .contact-page .book-person { grid-template-columns:minmax(0,1fr) auto; gap:5px }
+  .book-person .book-initial,.book-person span:nth-child(3) small { display:none }
+  .book-person span:nth-child(3) { grid-row:2; color:var(--fg-3); font-size:12px }
+  .book-row,.book-toolbar { padding-inline:12px; gap:10px }
+  .book-filters label { flex-basis:100% }
+  .book-filters select { flex:auto }
+  .book-dialog { padding:16px }
+}

@@ -1,4 +1,4 @@
-import { CalendarError, requireValid } from "../calendar/model.ts";
+import { CalendarError, requireValid } from "../calendar/request.ts";
 import { neutralizeText } from "../text-safety.ts";
 import type { Person } from "./providers.ts";
 

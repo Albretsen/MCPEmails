@@ -5,6 +5,7 @@ import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { manageContacts } from './actions';
 import { providers } from './policy.mjs';
 import CardDavFields from './CardDavFields';
+import { directoryCopy } from './directory-copy.mjs';
 import { copy } from './copy.mjs';
 import { connectionCopy } from '../calendars/connection-copy.mjs';
 import ChatPrompt from '../calendars/ChatPrompt';
@@ -15,7 +16,7 @@ function Submit({children, id}) {
   return <button type="submit" name={id ? 'disconnect' : undefined} value={id} disabled={pending}>{pending ? '…' : children}</button>;
 }
 
-export default function Panel({review, keys, connections, status, providers: enabled}) {
+export default function Panel({review, keys, connections, providers: enabled}) {
   const locale = useAppLocale()?.locale;
   const t = copy(locale);
   const labels = connectionCopy(locale);
@@ -25,13 +26,7 @@ export default function Panel({review, keys, connections, status, providers: ena
   const activeKey = keys.find(k => k.id === keyId) ?? keys[0];
   const provider = options.includes(selected) ? selected : options[0];
   const ready = connections.some(c => !c.disabled && keys.some(k => k.id === c.api_key_id));
-  return <main className="calendar-settings">
-    <nav className="calendar-actions">
-      <a href="/dashboard/settings">← {labels.settings}</a>
-      <a href="/dashboard/calendars">{t.back} →</a>
-    </nav>
-    <h1>{t.title}</h1>
-    {['connected','disconnected','error','approved','rejected'].includes(status) && <p role={status === 'error' ? 'alert' : 'status'}>{t[status]}</p>}
+  return <div className="calendar-settings">
     {review && <form action={manageContacts}>
       <h2>{t[review.action]}</h2>
       <strong><bdi>{review.label}</bdi> · {providers[review.provider]} · <bdi>{review.key}</bdi></strong>
@@ -47,10 +42,11 @@ export default function Panel({review, keys, connections, status, providers: ena
         <button type="submit" name="decision" value="approve">{t.approve}</button>
       </div>
     </form>}
+    {!review && <>
     <p>{t.info}</p>
     {ready && <ChatPrompt copy={labels} prompt={labels.contactsPrompt}/>}
     <AccessGuide providers={enabled} locale={locale} contacts/>
-    {connections.map(c => <form key={c.id} action={manageContacts}>
+    {connections.map(c => <form key={c.id} action={manageContacts} onSubmit={e => { if (!window.confirm(directoryCopy(locale).disconnect + " " + c.label)) e.preventDefault(); }}>
       <strong><bdi>{c.label}</bdi></strong>
       {c.writes && <span>{t.write}</span>}
       {c.disabled && <span role="status">{labels.paused}</span>}
@@ -84,5 +80,6 @@ export default function Panel({review, keys, connections, status, providers: ena
       {provider === 'carddav' && <CardDavFields key={activeKey?.id} t={t} locale={locale}/>}
       <Submit>{t.connect} · {providers[provider]}</Submit>
     </form>}
-  </main>;
+    </>}
+  </div>;
 }

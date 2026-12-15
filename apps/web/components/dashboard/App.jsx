@@ -177,7 +177,7 @@ const SETUP_PARAMS = ['setup', 'client', 'provider', 'step', 'from', 'exp', 'sig
  * DashboardInner: holds all dashboard state and routing logic.
  * Calls useToast() for user-facing feedback on all mutating actions.
  */
-function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null, calendarPanel }) {
+function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null, calendarPanel, contactsPanel }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const tr = useTranslations('dashboardChrome');
@@ -277,7 +277,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
     try {
       const path = sectionToPath(r);
       const params = new URLSearchParams(window.location.search);
-      if (route === 'calendars' && r !== route) {
+      if (["calendars","contacts"].includes(route) && r !== route) {
         for (const key of ['review', 'configure', 'status']) params.delete(key);
       }
       const hadFilter = params.has('rule');
@@ -1831,6 +1831,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
+        {route === "contacts" && contactsPanel}
         {route === "invoices" && <Suspense fallback={<InvoiceLoading
           air={airDashboard} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
           inboxCount={inboxes.length} plan={workspace?.plan} dashboardLocale={appLocale} />}>

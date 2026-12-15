@@ -23,13 +23,14 @@ globalThis.IntersectionObserver ??= class {
 };
 
 const { NextIntlClientProvider } = await import('next-intl');
+const { DashboardDesign } = await import('../../src/components/DashboardDesign.tsx');
 const { Sidebar } = await import('./Sidebar.jsx');
 const en = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 
-async function renderSidebar(t, { route = 'overview', setRoute = () => {}, referralVisible = true } = {}) {
+async function renderSidebar(t, { air = false, route = 'overview', setRoute = () => {}, referralVisible = true } = {}) {
   const view = await mount(
     createElement(NextIntlClientProvider, { locale: 'en', messages: { dashboardChrome: en } },
-      createElement(Sidebar, {
+      createElement(DashboardDesign.Provider, {value:air}, createElement(Sidebar, {
         route,
         setRoute,
         counts: { inboxes: 1, keys: 1, members: 1 },
@@ -40,7 +41,7 @@ async function renderSidebar(t, { route = 'overview', setRoute = () => {}, refer
         referralVisible,
         isOpen: false,
         onClose: () => {},
-      })),
+      }))),
   );
   t.after(() => view.unmount());
   return view;
@@ -85,4 +86,25 @@ test('every locale has the promo line, without < or an em dash', async () => {
     assert.equal(v.includes('<'), false, `${l} no <`);
     assert.equal(v.includes('—'), false, `${l} no em dash`);
   }
+});
+
+test('staging groups Invoices, Contacts and Calendar in both designs', async t => {
+  const previous = process.env.NEXT_PUBLIC_APP_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = previous;
+  });
+  process.env.NEXT_PUBLIC_APP_URL = 'https://staging.mcpemails.com';
+  for (const air of [true,false]) {
+    const view = await renderSidebar(t,{air,route:'contacts'});
+    const current = view.container.querySelector('.nav [aria-current=page]');
+    assert.equal(current.textContent,'Contacts');
+    assert.equal(current.previousElementSibling.previousElementSibling.textContent,'Tools');
+    assert.equal(current.previousElementSibling.getAttribute('href'),'/dashboard/invoices');
+    assert.equal(current.nextElementSibling.getAttribute('href'),'/dashboard/calendars');
+    assert.equal(view.container.querySelectorAll('a[href="/dashboard/invoices"]').length,1);
+  }
+  process.env.NEXT_PUBLIC_APP_URL = 'https://mcpemails.com';
+  const view = await renderSidebar(t);
+  assert.equal(view.container.querySelectorAll('a[href="/dashboard/contacts"]').length,0);
 });

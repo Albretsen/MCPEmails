@@ -1,4 +1,4 @@
-import { request, requireValid } from "../calendar/model.ts";
+import { request, requireValid } from "../calendar/request.ts";
 import {
   type Change,
   type Prepared,

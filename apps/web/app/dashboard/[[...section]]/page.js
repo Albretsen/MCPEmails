@@ -1,4 +1,5 @@
 import Calendars from '../calendars/Calendars';
+import Contacts from '../contacts/Contacts';
 import { redirect, notFound } from 'next/navigation';
 import { CODE_ENTRY_WINDOW_DAYS } from '@/lib/referrals/constants';
 import { after } from 'next/server';
@@ -790,7 +791,7 @@ export default async function DashboardPage({ params, searchParams }) {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    redirect(initialRoute === 'calendars' ? '/login?next=%2Fdashboard%2Fcalendars' : '/login');
+    redirect(['calendars', 'contacts'].includes(initialRoute) ? '/login?next=%2Fdashboard%2F' + initialRoute : '/login');
   }
 
   const cookieStore = await cookies();
@@ -1386,6 +1387,7 @@ export default async function DashboardPage({ params, searchParams }) {
       airDashboard={design.air}
       calendarPanel={initialRoute === 'calendars' ? <Calendars searchParams={searchParams} /> : null}
       initialRoute={initialRoute}
+      contactsPanel={initialRoute === 'contacts' ? <Contacts searchParams={searchParams} /> : null}
       user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
       workspace={{
         id: workspace?.id ?? '',
