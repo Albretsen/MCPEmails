@@ -17,7 +17,14 @@ test('address book authorization binds nonce, expiry, provider, member, key and 
   assert.equal(valid(pending,null),false);
   assert.equal(mayConnect(ctx, 'key', 'Work', 'toString'),false);
   assert.equal(mayConnect(ctx, 'key', 'Work', 'carddav'),true);
-  assert.equal(hosts.includes('https://example.org'),false);
+});
+
+test('every CardDAV preset is a bare, canonical hostname', () => {
+  assert.ok(hosts.length > 0);
+  for (const host of hosts) {
+    assert.equal(new URL('https://' + host).hostname, host);
+    assert.match(host, /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/);
+  }
 });
 
 test('independent contact grants require a refresh token and contact-specific read permission', () => {
