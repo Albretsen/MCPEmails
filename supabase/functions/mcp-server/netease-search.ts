@@ -126,8 +126,10 @@ export async function recoverEmptySearch(
   const maxBody = 512 * 1024;
   const requested = search.text ? fields : fields.filter((k) => search[k]);
   const wantsBody = !!(search.body || search.text);
-  // Each committed batch already has its summaries. If a later command
-  // stalls, discard only its uncommitted work and destroy the busy socket.
+  // Keep the matched envelopes before any optional preview work. Otherwise a
+  // slow BODYSTRUCTURE or body prefix on the first batch traps every retry
+  // at the same offset even though we already know which messages matched.
+  const envelopeOnly = new Set<number>();
   let stopped = false;
   async function run() {
     ids =
@@ -217,7 +219,12 @@ export async function recoverEmptySearch(
         if (scan && matches.length + batch.length >= scan.limit) break;
       }
       if (stopped || !consumed) break;
-      if (scan && batch.length) {
+      if (metadata) {
+        for (const uid of batch) {
+          summaries.push(metadata.get(uid)!);
+          envelopeOnly.add(uid);
+        }
+      } else if (scan && batch.length) {
         const result = await scan.summaries(batch);
         if (stopped) return;
         const byUid = new Map(result.map((s) => [s.uid, s]));
@@ -259,12 +266,35 @@ export async function recoverEmptySearch(
   if (scan && cursor === offset && (stopped || cursor < ids.length)) {
     throw new Error("search_timeout");
   }
+  // One optional FETCH for the whole page. Its timeout closes the socket
+  // without changing scan completeness, total or the continuation offset.
+  if (scan && !stopped && envelopeOnly.size && timeLeft()) {
+    try {
+      const detailed = await raceSearchWithTimeout(
+        () => scan.summaries(matches),
+        Math.min(3000, deadline - imapClockMs() - 2000),
+        scan.abort,
+      );
+      const byUid = new Map(detailed.map((row) => [row.uid, row]));
+      for (const [index, summary] of summaries.entries()) {
+        const row = byUid.get(summary.uid);
+        if (!row) continue;
+        summaries[index] = row;
+        envelopeOnly.delete(row.uid);
+      }
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      if (error.message === "IMAP read timeout") scan.abort();
+      else if (error.message !== "search_timeout") throw error;
+    }
+  }
   const more = cursor < ids.length && cursor > offset;
   const partial = stopped || checked !== Math.max(0, ids.length - offset);
   const skipped = cursor - offset - checked;
   return {
     matches,
     summaries,
+    envelopeOnly,
     partial,
     next: more ? cursor : null,
     note:
@@ -272,6 +302,9 @@ export async function recoverEmptySearch(
         ? "NetEase local search. "
         : "NetEase returned no keyword matches. ") +
       `Checked ${checked} of ${ids.length} candidates in this folder starting at offset ${offset}.` +
+      (envelopeOnly.size
+        ? ` Previews and attachment status are unavailable for ${envelopeOnly.size} matches. Use email_read for details.`
+        : "") +
       (scan && more
         ? " Results are incomplete. Continue with next_offset even if no matches were returned."
         : "") +
