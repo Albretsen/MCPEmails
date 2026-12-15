@@ -948,6 +948,7 @@ import {
   withByteTicket,
   withRequestByteScope,
 } from "./byte-budget.ts";
+import { recoverEmptySearch } from "./netease-search.ts";
 import { hasTimeForNextFolder, imapSearchStoppedEarlyNote } from "./imap-search-budget.ts";
 import {
   groupImapIdsByFolder,
@@ -15729,6 +15730,8 @@ async function searchImapMessages(
     const singlePass = searchFolders.length === 1;
 
     let total = 0;
+    const notes: string[] = [];
+    let incomplete = false;
     const candidates: Array<{ folder: string; summary: ImapMessageSummary; time: number }> = [];
     const folderTimesMs: number[] = [];
     let skippedFolders: string[] = [];
@@ -15742,7 +15745,15 @@ async function searchImapMessages(
       }
       const folderStartedMs = imapClockMs();
       await session.select(folder);
-      const allUids = await client.uidSearch(criteria);
+      let allUids = await client.uidSearch(criteria);
+      if (!allUids.length && deadlineAtMs !== undefined) {
+        const recovery = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs);
+        if (recovery) {
+          allUids = recovery.matches;
+          incomplete ||= recovery.partial;
+          notes.push(recovery.note);
+        }
+      }
       total += allUids.length;
       const candidateUids = allUids
         .slice()
@@ -15819,9 +15830,10 @@ async function searchImapMessages(
       ...gmailThreadField(() => s.gmThreadId),
     }));
 
+    if (skippedFolders.length) notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
     return {
       messages,
-      total,
+      total: incomplete ? null : total,
       // IMAP UID SEARCH returns the full matching set for every folder scanned,
       // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool).
       total_is_estimate: false,
@@ -15829,9 +15841,7 @@ async function searchImapMessages(
       next_offset: offset + limit,
       query_normalized: criteria,
       searched_folders: searchedFolders,
-      ...(skippedFolders.length > 0
-        ? { notes: [imapSearchStoppedEarlyNote(searchedFolders, skippedFolders)] }
-        : {}),
+      ...(notes.length ? { notes } : {}),
     };
   } catch (err) {
     if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
