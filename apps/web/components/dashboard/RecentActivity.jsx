@@ -42,7 +42,7 @@ export default function RecentActivity({ activity }) {
           ? t('feed.' + item.tool) : item.tool.replaceAll('_', ' ');
         return <details key={item.id ?? item.tool + item.time} className="recent-event">
           <summary>
-            <span role="img" aria-label={item.ok ? t('feed.success') : t('feed.failed')} data-success={item.ok}>
+            <span role="img" aria-label={item.ok ? t('feed.success') : t('feed.failure')} data-success={item.ok}>
               <Icon name={item.ok ? 'check' : 'x'} size={15}/>
             </span>
             <span className="recent-action"><strong>{label}</strong>
@@ -51,7 +51,7 @@ export default function RecentActivity({ activity }) {
             <time dateTime={item.createdAt}>{when ? clock.format(when) : item.time}</time>
           </summary>
           <div>
-            <strong>{item.ok ? t('feed.success') : t('feed.failed')}</strong>
+            <strong>{item.ok ? t('feed.success') : t('feed.failure')}</strong>
             <code>{item.tool}()</code>
             <span>{item.account ?? t('recentActivityAllInboxes')}</span>
             {when && <time dateTime={item.createdAt}>{date.format(when)} UTC</time>}

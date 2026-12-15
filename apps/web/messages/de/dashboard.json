@@ -244,6 +244,7 @@
     "feed": {
       "refresh": "Aktualisieren",
       "all": "Alle",
+      "failure": "Fehlgeschlagen",
       "failed": "Fehlgeschlagen",
       "success": "Erfolgreich",
       "more": "Mehr anzeigen",

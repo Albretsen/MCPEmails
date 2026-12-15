@@ -244,6 +244,7 @@
     "feed": {
       "refresh": "새로고침",
       "all": "전체",
+      "failure": "실패",
       "failed": "실패",
       "success": "성공",
       "more": "더 보기",
@@ -251,7 +252,7 @@
       "email_read": "메일 읽기",
       "email_compose": "메일 작성",
       "email_organize": "메일 정리",
-      "inbox_list": "받은편지함 목록",
+      "inbox_list": "메일함 목록",
       "email_search": "메일 검색"
     },
     "recentActivityTitle": "최근 활동",

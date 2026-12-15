@@ -244,6 +244,7 @@
     "feed": {
       "refresh": "更新",
       "all": "すべて",
+      "failure": "失敗",
       "failed": "失敗",
       "success": "成功",
       "more": "もっと見る",

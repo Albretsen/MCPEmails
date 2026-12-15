@@ -238,6 +238,7 @@
     "feed": {
       "refresh": "刷新",
       "all": "全部",
+      "failure": "失败",
       "failed": "失败",
       "success": "成功",
       "more": "显示更多",

@@ -244,6 +244,7 @@
     "feed": {
       "refresh": "Actualizar",
       "all": "Todas",
+      "failure": "Fallida",
       "failed": "Fallidas",
       "success": "Correcta",
       "more": "Ver más",
@@ -251,7 +252,7 @@
       "email_read": "Leer correo",
       "email_compose": "Redactar correo",
       "email_organize": "Organizar correo",
-      "inbox_list": "Listar buzones",
+      "inbox_list": "Listar bandejas",
       "email_search": "Buscar correo"
     },
     "recentActivityTitle": "Actividad reciente",
