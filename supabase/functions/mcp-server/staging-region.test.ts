@@ -8,7 +8,7 @@ async function bootMisroutedWorker() {
     APP_URL: "https://staging.mcpemails.com",
     SB_REGION: "us-east-1",
     MCP_SERVER_NO_LISTEN: "1",
-    SUPABASE_URL: "https://example.invalid",
+    SUPABASE_URL: "https://wwsstwvvkjfqmuuasecu.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "fake",
   };
   const before = Object.keys(env).map((name) => [name, Deno.env.get(name)] as const);
@@ -24,17 +24,31 @@ async function bootMisroutedWorker() {
 }
 
 const { handleRequest } = await bootMisroutedWorker();
-const { stagingPolicy, STAGING_ORIGIN } = await import("./staging-region.ts");
+const { stagingPolicy, STAGING_ORIGIN, STAGING_PROJECT } = await import("./staging-region.ts");
 
 Deno.test("staging trusts only Frankfurt runtime metadata and its own origin", () => {
   for (const region of [undefined, "", "us-east-1", "eu-west-2", "eu-central-2", "eu-north-1"]) {
-    assertEquals(stagingPolicy("Staging ", STAGING_ORIGIN, region).allowed, false);
+    assertEquals(stagingPolicy("Staging ", STAGING_ORIGIN, region, false, STAGING_PROJECT).allowed, false);
     assertEquals(stagingPolicy(undefined, STAGING_ORIGIN + "/", region).allowed, false);
   }
-  assertEquals(stagingPolicy("staging", "https://mcpemails.com", "eu-central-1").allowed, false);
-  assertEquals(stagingPolicy("staging", STAGING_ORIGIN, "eu-central-1").allowed, true);
+  assertEquals(stagingPolicy("staging", "https://mcpemails.com", "eu-central-1", false, STAGING_PROJECT).allowed, false);
+  assertEquals(stagingPolicy("staging", STAGING_ORIGIN, "eu-central-1", false, STAGING_PROJECT).allowed, true);
   assertEquals(stagingPolicy("production", "https://mcpemails.com", "us-east-1").allowed, true);
   assertEquals(stagingPolicy().allowed, true);
+});
+
+Deno.test("the hosted staging project stays restricted even if application markers drift", () => {
+  for (const isolated of [false, true]) {
+    for (const mode of [undefined, "production"]) {
+      const restored = stagingPolicy(mode, undefined, "us-east-1", isolated, STAGING_PROJECT + "/");
+      assertEquals(restored.restricted, true);
+      assertEquals(restored.allowed, false);
+      assertEquals(stagingPolicy(mode, STAGING_ORIGIN, "eu-central-1", isolated, STAGING_PROJECT).allowed, false);
+    }
+    for (const url of [undefined, "https://other.supabase.co"]) {
+      assertEquals(stagingPolicy("staging", STAGING_ORIGIN, "eu-central-1", isolated, url).allowed, false);
+    }
+  }
 });
 
 Deno.test("staging pins download links, other deployments leave URLs alone", () => {
@@ -45,7 +59,10 @@ Deno.test("staging pins download links, other deployments leave URLs alone", () 
 });
 
 Deno.test("outside Frankfurt, direct, rewritten and scheduled paths refuse before reading the body", async () => {
-  for (const path of ["", "/web", "/dispatch", "/triage-dispatch", "/download-link/id"]) {
+  for (const path of [
+    "", "/web", "/dispatch", "/triage-dispatch", "/download-link/id", "/subscription-followup",
+    "/reminders-dispatch", "/morning-brief-dispatch", "/invoice-collection", "/triage-preview", "/approval-original",
+  ]) {
     const req = new Request("https://example.invalid/mcp-server" + path + "?forceFunctionRegion=eu-central-1", {
       method: "POST",
       headers: { "x-region": "eu-central-1", "x-sb-edge-region": "eu-central-1" },

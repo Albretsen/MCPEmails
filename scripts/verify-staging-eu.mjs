@@ -49,18 +49,31 @@ async function probe(name, status) {
   await expectDenied(blocked.response);
 }
 
-async function rpc(key, name, params) {
+async function rpc(key, name, params, listingClient) {
   const method = params ? 'tools/call' : 'tools/list';
   if (params) assertReadOnlyCall(params);
+  // The modern protocol chooses the listing from this request. Do not
+  // initialize a new session or change the seed key's stored client.
+  const version = '2026-07-28';
+  const listing = listingClient && {
+    _meta: {
+      'io.modelcontextprotocol/protocolVersion': version,
+      'io.modelcontextprotocol/clientInfo': { name: listingClient, version: '1.0.0' },
+      'io.modelcontextprotocol/clientCapabilities': {
+        extensions: { 'io.modelcontextprotocol/files': { upload: {}, download: {} } },
+      },
+    },
+  };
   const { response, region } = await request(name, DEFAULT_URL, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
       'user-agent': DEFAULT_USER_AGENT,
+      ...(listing ? { 'mcp-protocol-version': version, 'mcp-method': method } : {}),
       authorization: 'Bearer ' + key,
     },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: listing || params }),
   });
   check(response.ok && region === eu, name + ' expected success in Frankfurt');
   const body = await response.text();
@@ -88,12 +101,22 @@ async function checkRestrictions(key) {
     });
     check(region === eu && response.status === 404, 'Push endpoint unexpectedly available');
   }
-  const tools = await rpc(key, 'Restricted tools/list');
+  checkListing(await rpc(key, 'Restricted tools/list'));
+  for (const [client, expected] of [['mcpemails-conformance', 'email_compose'], ['openai-mcp', 'email_send']]) {
+    const tools = await rpc(key, 'Restricted tools/list ' + client, undefined, client);
+    checkListing(tools);
+    check(tools.some(tool => tool.name === expected), 'Expected ' + expected + ' in ' + client + ' listing');
+  }
+}
+
+function checkListing(tools) {
   check(Array.isArray(tools) && tools.some(tool => tool.name === 'inbox_list'), 'Missing standard mailbox tools');
   check(!tools.some(tool => ['email_save_to_cloud', 'draft_upload_link'].includes(tool.name)), 'Export tool advertised');
   for (const tool of tools) {
     const input = JSON.stringify(tool.inputSchema ?? {});
-    check(!input.includes('"upload_id"') && !input.includes('"upload_link"'), 'Upload input available');
+    check(!input.includes('"upload_id"') && !input.includes('"upload_link"') && !input.includes('"x-mcp-file"'), 'Upload input available');
+    check(!Object.hasOwn(tool.inputSchema?.properties ?? {}, 'files') &&
+      !Object.hasOwn(tool._meta ?? {}, 'openai/fileParams'), 'External shared file input available');
   }
 }
 

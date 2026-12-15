@@ -7,16 +7,22 @@ import { restrictDiagnostics } from "./core-diagnostics.ts";
 export const STAGING_REGION = "eu-central-1";
 export const STAGING_ORIGIN = "https://staging.mcpemails.com";
 
-export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false) {
+// SUPABASE_URL is supplied by the platform. Losing both application
+// markers during a restore must not turn this project into production.
+export const STAGING_PROJECT = "https://wwsstwvvkjfqmuuasecu.supabase.co";
+
+export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string) {
   const origin = appUrl?.trim().replace(/\/+$/, "");
-  const staging = appEnv?.trim().toLowerCase() === "staging" || origin === STAGING_ORIGIN;
+  const stagingEnv = appEnv?.trim().toLowerCase() === "staging";
+  const stagingProject = projectUrl?.trim().replace(/\/+$/, "") === STAGING_PROJECT;
+  const staging = stagingEnv || origin === STAGING_ORIGIN || stagingProject;
   return {
     staging,
     // A local private deployment has no Supabase regional attestation.
     // It can opt into the same feature restrictions, never out of staging.
     restricted: staging || isolated,
     // Refuse conflicting configuration rather than linking to production.
-    allowed: !staging || (origin === STAGING_ORIGIN && region === STAGING_REGION),
+    allowed: !staging || (stagingEnv && stagingProject && origin === STAGING_ORIGIN && region === STAGING_REGION),
     // Links used by browsers cannot set x-region.
     downloadUrl(url: string): string {
       if (!staging) return url;
@@ -27,7 +33,10 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
   };
 }
 
-export const policy = stagingPolicy(Deno.env.get("APP_ENV"), Deno.env.get("APP_URL"), Deno.env.get("SB_REGION"), Deno.env.get("MCP_EU_CORE") === "1");
+export const policy = stagingPolicy(
+  Deno.env.get("APP_ENV"), Deno.env.get("APP_URL"), Deno.env.get("SB_REGION"),
+  Deno.env.get("MCP_EU_CORE") === "1", Deno.env.get("SUPABASE_URL"),
+);
 if (policy.restricted) restrictDiagnostics(console);
 
 export function regionUnavailable(): Response {

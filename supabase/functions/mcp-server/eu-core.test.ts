@@ -52,6 +52,10 @@ Deno.test("both MCP listings omit Storage paths and cloud save but retain ordina
     const listed = await handleToolsList({ jsonrpc: "2.0", id: 1, method: "tools/list" }, 1, key(name));
     const json = JSON.stringify(listed.result);
     assertFalse(/upload_link|upload_id|email_save_to_cloud/.test(json), name);
+    assertFalse(/openai\/fileParams|goes in files instead/.test(json), name);
+    for (const tool of (listed.result as { tools: { name: string; inputSchema: { properties?: Record<string, unknown> } }[] }).tools) {
+      assertFalse(Object.hasOwn(tool.inputSchema.properties ?? {}, "files"), tool.name);
+    }
     assert(json.includes("source_message_id") && json.includes("mime_type"), name);
   }
 });
@@ -87,4 +91,14 @@ Deno.test("the protected attachment skill describes live files without offering 
   const skill = JSON.stringify(skillResourceReadResult("skill://attachments/SKILL.md"));
   assert(skill.includes("source_message_id"));
   assertFalse(skill.includes("upload_link"));
+});
+
+Deno.test("cached ChatGPT draft and compose tools cannot download remote files on restricted deployments", async () => {
+  for (const op of ["draft_create", "draft_reply", "draft_update", "email_send", "email_reply", "email_forward"]) {
+    const file = { download_url: "https://example.invalid/attachment", file_id: "test" };
+    for (const files of [file, [file]]) {
+      const outcome = await dispatchExecutor(op, { files }, key("OAuth: ChatGPT"));
+      assertEquals(outcome?.logErrorCode, "eu_core_unavailable", op);
+    }
+  }
 });

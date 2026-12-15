@@ -11692,6 +11692,10 @@ function buildPerOperationTool(legacy: ToolDefinition, action?: ConsolidatedActi
   // through `files` (openai/fileParams), and its reviewed schemas stay as they
   // were. A per-operation call that passes one is still accepted.
   if (properties.attachments) properties.attachments = withoutUploadIdShape(properties.attachments);
+  // OpenAI shared files use a separate remote downloader, independent of
+  // Storage slots and the MCP files extension. Keep these inputs off both
+  // the public schema and the SDK's file picker on restricted deployments.
+  if (policy.restricted && FILE_PARAM_TOOLS.has(legacy.name)) delete properties.files;
   const { altScopes: _legacyAltScopes, ...rest } = legacy;
   const altScopes = action ? action.altScopes : legacy.altScopes;
   return {
@@ -11714,7 +11718,7 @@ function buildPerOperationTool(legacy: ToolDefinition, action?: ConsolidatedActi
     // ChatGPT passes a file the user shared as { download_url, file_id, ... }
     // in a field this names (Apps SDK `openai/fileParams`). See
     // draft-attachments.ts. withListingCardMeta merges the card's `ui` over it.
-    ...(FILE_PARAM_TOOLS.has(legacy.name) ? { _meta: { "openai/fileParams": ["files"] } } : {}),
+    ...(!policy.restricted && FILE_PARAM_TOOLS.has(legacy.name) ? { _meta: { "openai/fileParams": ["files"] } } : {}),
   };
 }
 
@@ -11774,8 +11778,8 @@ function withoutUploadIdShape(schema: unknown): unknown {
     description:
       `File attachments, ${formatMb(SEND_MAX_BYTES)} total. Each entry is one of: ` +
       "{ source_message_id, attachment_index } for a file already in this inbox, " +
-      "or inline base64 { filename, mime_type, data } for a small file. A file " +
-      "the user shared in this conversation goes in files instead.",
+      "or inline base64 { filename, mime_type, data } for a small file." +
+      (policy.restricted ? "" : " A file the user shared in this conversation goes in files instead."),
     }),
   };
 }
@@ -38280,10 +38284,14 @@ async function runExecutor(
     const hasSlot = Array.isArray(attachments) && attachments.some((item) =>
       item && typeof item === "object" && Object.hasOwn(item, "upload_id")
     );
-    if (dispatchName === CLOUD_SAVE_TOOL_NAME || dispatchName === "draft_upload_link" || hasSlot) {
+    const files = (rawArgs as { files?: unknown } | null)?.files;
+    // parseUploadedFiles accepts either one object or an array.
+    const hasSharedFiles = FILE_PARAM_TOOLS.has(dispatchName) && files != null &&
+      (!Array.isArray(files) || files.length > 0);
+    if (dispatchName === CLOUD_SAVE_TOOL_NAME || dispatchName === "draft_upload_link" || hasSlot || hasSharedFiles) {
       const text = dispatchName === CLOUD_SAVE_TOOL_NAME
         ? "Cloud export is unavailable in this environment. Download the file directly instead."
-        : "Stored uploads are unavailable in this environment. Attach inline bytes or reference a message in this inbox.";
+        : "Stored uploads and shared file links are unavailable in this environment. Attach inline bytes or reference a message in this inbox.";
       return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: "eu_core_unavailable" };
     }
   }
