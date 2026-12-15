@@ -120,6 +120,23 @@ test('ChatGPT gets the plugin directory steps and the custom-server fallback; a 
   assert.ok(view.container.querySelector('[data-testid="onb-command"]').textContent.includes(`claude mcp add --transport http mcpemails ${MCP}`));
 });
 
+test('staging uses the configured endpoint for ChatGPT, Cursor and Claude fallbacks', async (t) => {
+  stubFetch(t);
+  const mcpUrl = 'https://eu-staging.mcpemails.com/api/mcp';
+  const setup = client => props({ client, clientLabel: client, mcpUrl });
+  const { view, update } = await render(t, AddToAiStep, setup('chatgpt'));
+  assert.ok(view.container.querySelector('a[href="https://chatgpt.com/plugins"]'));
+  assert.ok(view.container.textContent.includes('Add custom MCP server'));
+  assert.ok(!view.container.textContent.includes('Any Mailbox'));
+  assert.ok(view.container.textContent.includes(mcpUrl));
+  await update(setup('cursor'));
+  const config = view.container.querySelector('[data-testid="onb-config"] pre').textContent;
+  assert.equal(JSON.parse(config).mcpServers.mcpemails.url, mcpUrl);
+  await update(setup('claude'));
+  assert.ok(view.container.textContent.includes('Add → Custom → Web'));
+  assert.ok(view.container.querySelector('details[open] [data-testid="onb-url"]').textContent.includes(mcpUrl));
+});
+
 test('an API-key client gets a Standard key created and shown once in the header', async (t) => {
   const calls = stubFetch(t, {
     '/api/api-keys': () => ({ status: 201, json: { rawKey: 'mcpe_test_123' } }),

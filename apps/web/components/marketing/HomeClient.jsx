@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { usePageTheme } from '../usePageTheme';
 import { useTweaks, TweakSection, TweakRadio, TweakToggle, TweaksPanel } from '../tweaks-panel';
 import {
   Nav, Hero, Trusted, WhatIs, Features, FeaturedReview, DashboardPreview, HowItWorks, Examples, Quote, Reviews,
@@ -29,25 +29,7 @@ export default function HomeClient({ stripePrices, eurEnabled = false, businessS
   // 'eur' only for an EU visitor while STRIPE_EUR_PRICES is on; see the hook.
   const currency = useDisplayCurrency(eurEnabled);
 
-  // Apply dark mode (also persisted so other pages match)
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', t.dark ? 'dark' : 'light');
-    try {
-      localStorage.setItem('mcpe-theme', t.dark ? 'dark' : 'light');
-    } catch {}
-  }, [t.dark]);
-
-  // Read initial dark state from localStorage on first mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('mcpe-theme');
-      if (saved === 'dark' && !t.dark) setTweak('dark', true);
-      if (saved === 'light' && t.dark) setTweak('dark', false);
-    } catch {}
-  // Mount-only: it seeds the theme from localStorage. Listing t.dark/setTweak would make it
-  // fight the effect above.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [dark, chooseTheme] = usePageTheme();
 
   const onSignIn = () => {};
   const onGetStarted = () => {};
@@ -87,8 +69,8 @@ export default function HomeClient({ stripePrices, eurEnabled = false, businessS
         <TweakSection label="Theme" />
         <TweakToggle
           label="Dark mode"
-          value={t.dark}
-          onChange={(v) => setTweak('dark', v)}
+          value={dark}
+          onChange={chooseTheme}
         />
       </TweaksPanel>
     </div>

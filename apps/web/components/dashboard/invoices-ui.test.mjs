@@ -62,7 +62,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     return Response.json({ ok: true });
   };
   const panel = dashboardLocale => createElement(NextIntlClientProvider, { locale: 'en', timeZone: 'UTC', messages: {} },
-    createElement(InvoicesPanel, { workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
+    createElement(InvoicesPanel, { air: delays.air, workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
       dashboardLocale, onConnect: () => posted.push('connect') }));
   const view = await mount(panel());
   t.after(async () => { await view.unmount(); globalThis.fetch = previous; });
@@ -229,6 +229,18 @@ test('a slow invoice list keeps the localized title and a non-interactive list p
   await flush(() => initial.resolve());
   await waitFor(() => q('.inv-row button'));
   assert.equal(q('.inv-placeholder'), null);
+});
+
+test('Air opens invoice tools before data and preserves the draft filter and tab', async t => {
+  const initial = Promise.withResolvers();
+  const { q, click, fill, button } = await render(t, scanned, 'owner', { initial: initial.promise, air: true });
+  assert.ok(button(c.scan).disabled);
+  await fill('input[type=search]', 'orders');
+  await click(c.activity);
+  await flush(() => initial.resolve());
+  await waitFor(() => !q('.inv-placeholder'));
+  assert.equal(q('input[type=search]').value, 'orders');
+  assert.equal(button(c.activity).getAttribute('aria-pressed'), 'true');
 });
 
 test('attachment metadata is visible before the bytes arrive and keeps the same row on success or failure', async t => {

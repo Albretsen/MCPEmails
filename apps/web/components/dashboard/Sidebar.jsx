@@ -30,6 +30,11 @@ const airNavIcons = {
   help: <g><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.6 0 1 1 4 2.4Q12 12 12 13.5M12 17h.01"/></g>,
 };
 
+// Fetch just the invoice UI on navigation intent, never mailbox data.
+function prepareInvoices() {
+  void import('./InvoicesPanel').catch(() => {});
+}
+
 function NavIcon({ id, fallback }) {
   const air = useAirDashboard();
   if (!air) return <Icon name={fallback} size={16} />;
@@ -289,6 +294,8 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
                href={sectionToPath(it.id)}
                className={"nav-item" + (route === it.id ? " active" : "")}
                aria-current={route === it.id ? "page" : undefined}
+               onFocus={air && it.id === 'invoices' ? prepareInvoices : undefined}
+               onPointerEnter={air && it.id === 'invoices' ? prepareInvoices : undefined}
                onClick={e => handleNavClick(e, it.id)}>
               <NavIcon id={it.id} fallback={it.icon} />
               <span>{it.label}</span>

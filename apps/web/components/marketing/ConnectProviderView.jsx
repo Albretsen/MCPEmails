@@ -57,7 +57,7 @@ export function nameGrammar(name) {
  * src/lib/connect/content, where only this page loads it. Nav and Footer are
  * still client components; they are the only things on the page that hydrate.
  */
-export default async function ConnectProviderView({ air = false, locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null, clientGuides = null, hubLink = null }) {
+export default async function ConnectProviderView({ air = false, backdrop, locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null, clientGuides = null, hubLink = null }) {
   const t = await getTranslations({ locale, namespace: 'connect' });
   // Only providers whose page exists in this locale: next-intl's Link adds the
   // locale prefix, so a provider missing here would be a link to a 404.
@@ -229,7 +229,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
   );
 
   return (
-    <div className={air ? 'air-guide' : undefined}>
+    <div className={air ? 'air-guide' : undefined} data-backdrop={air ? backdrop : undefined}>
       <Nav />
 
       <section className="pricing-page-hero">

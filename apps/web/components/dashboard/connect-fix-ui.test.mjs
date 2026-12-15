@@ -32,7 +32,7 @@ const fixCopy = chrome.connect.fix;
  * Route `fetch`: `connect` answers the connect routes (a function of the
  * request body, or a promise for a slow check); everything else is recorded.
  */
-function stubFetch(t, connect) {
+function stubFetch(t, connect, onboardingClient = 'claude') {
   const requests = [];
   const events = [];
   const previous = globalThis.fetch;
@@ -48,7 +48,7 @@ function stubFetch(t, connect) {
       events.push(JSON.parse(init.body));
       return { ok: true, status: 204, json: async () => ({}) };
     }
-    if (path === '/api/onboarding') return { ok: true, status: 200, json: async () => ({ onboarding_client: 'claude' }) };
+    if (path === '/api/onboarding') return { ok: true, status: 200, json: async () => ({ onboarding_client: onboardingClient }) };
     return { ok: true, status: 200, json: async () => ({}) };
   };
   t.after(() => { globalThis.fetch = previous; });
@@ -242,6 +242,35 @@ test('first inbox connected: "Now connect your AI app", and the guide opens with
   await waitFor(() => view.container.textContent.includes('Now connect Claude'), { message: 'the client from onboarding' });
   await flush(async () => { buttonNamed(view, fixCopy.done.openGuide).click(); });
   assert.deepEqual(opened, ['claude']);
+});
+
+test('Air: Show me how after connecting opens a picker even when the Overview guide is hidden', async (t) => {
+  const { DashboardApp } = await import('./App.jsx');
+  const { default: dashboard } = await import('../../messages/en/dashboard.json', { with: { type: 'json' } });
+  stubFetch(t, () => ({ status: 200, body: { ok: true } }), null);
+  const view = await mount(createElement(AppLocaleProvider, null, createElement(DashboardApp, {
+    airDashboard: true, initialRoute: 'overview',
+    user: { id: 'u-0001', displayName: 'Ada', email: 'me@firm.example', initials: 'A' },
+    workspace: { id: 'ws-0001', slug: 'acme', plan: 'free', displayName: 'Acme', isOwner: true },
+    activeWorkspaceId: 'ws-0001', userRole: 'owner', mcpUrl: 'https://eu-staging.mcpemails.com/api/mcp',
+    planLimits: { maxInboxes: 1, historyDays: 7 }, overviewStats: { callsThisMonth: 5 },
+    inboxes: [], members: [], apiKeys: [], activityFeed: [], usageData: {}, auditLog: [], pendingInvites: [],
+  })));
+  t.after(() => view.unmount());
+  await flush(async () => buttonNamed(view, dashboard.overview.connectInbox).click());
+  const generic = [...view.container.querySelectorAll('.provider-chip')].find(el => el.textContent.includes('IMAP / SMTP'));
+  await flush(async () => generic.click());
+  await openGenericForm(view);
+  await fill(view, { email: 'me@firm.example', imapHost: 'imap.firm.example', smtpHost: 'smtp.firm.example', password: 'Password1!' });
+  await submit({ container: q(view, '[role="dialog"]') });
+  await waitFor(() => buttonNamed(view, fixCopy.done.openGuide), { message: 'the post-connect action' });
+  await flush(async () => buttonNamed(view, fixCopy.done.openGuide).click());
+  assert.equal(q(view, '[data-guide-step2]'), null);
+  await flush(async () => q(view, '[role="dialog"] [data-client-tile="claude"]').click());
+  assert.equal(view.container.querySelectorAll('[role="dialog"]').length, 1);
+  assert.ok(q(view, '[data-install-action="claude"] a'));
+  await flush(async () => buttonNamed(view, dashboard.clients.done).click());
+  assert.equal(q(view, '[role="dialog"]'), null);
 });
 
 test('first inbox on Free: the parent reaching the cap does not swap "Now connect your AI app" for the upgrade panel', async (t) => {

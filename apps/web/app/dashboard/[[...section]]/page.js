@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation';
+import { CODE_ENTRY_WINDOW_DAYS } from '@/lib/referrals/constants';
 import { after } from 'next/server';
 import { cookies, headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
@@ -1167,10 +1168,13 @@ export default async function DashboardPage({ params, searchParams }) {
   // unlimited inboxes and does not need to be told they were spared anything.
   const inboxesGrandfathered = unlimitedInboxes && !compedScale && plan === 'free';
 
-  // The two facts the Overview's referral tile needs that no client array
+  // The facts the Overview's referral tile needs that no client array
   // holds. Read only while the program is rolled out to this workspace.
   const referralTileFacts = referralEnabled && workspace
-    ? await fetchReferralTileFacts(supabase, workspace.id, plan)
+    ? {
+        ...await fetchReferralTileFacts(supabase, workspace.id, plan),
+        codeEntryClosed: new Date().getTime() - Date.parse(user.created_at) > CODE_ENTRY_WINDOW_DAYS * 86_400_000,
+      }
     : null;
 
   // "How did you hear about MCPEmails?" (components/dashboard/HeardAboutCard.jsx):

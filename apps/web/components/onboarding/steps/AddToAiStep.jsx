@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { claudeInstallHref, getInstallAction } from '@/lib/clients/install-links.mjs';
 import { ONBOARDING_KEY_SCOPES, addToAiDone, configSnippet, isPhone, openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
@@ -112,9 +113,10 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
         </div>
         <p className="onb-hint onb-after">{client === 'claude' ? t('steps.add_to_ai.claudeAfter') : t('steps.add_to_ai.linkAfter', vars)}</p>
         {action.note && <p className="onb-hint">{action.note}</p>}
-        <details className="onb-details">
+        <details className="onb-details" open={client === 'claude'}>
           <summary>{t('steps.add_to_ai.manual')}</summary>
           {urlField}
+          {action.config && <CopyField label="~/.cursor/mcp.json" value={action.config} multiline testId="onb-config" />}
         </details>
       </>
     );
@@ -123,7 +125,7 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
     return (
       <>
         <CopyField label={action.label} value={action.command} testId="onb-command" onCopy={clicked} />
-        <p className="onb-hint onb-after">{t('steps.add_to_ai.commandAfter', vars)}</p>
+        <p className="onb-hint onb-after">{action.note ?? t('steps.add_to_ai.commandAfter', vars)}</p>
       </>
     );
   }
@@ -140,6 +142,19 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
     );
   }
   if (client === 'chatgpt') {
+    const custom = customChatGPTSetup(client, mcpUrl, locale);
+    if (custom) return (
+      <>
+        <div className="onb-actions">
+          <a className="btn btn-primary" href={custom.href} {...newTab(custom.href)} onClick={clicked}>{custom.label}</a>
+        </div>
+        {urlField}
+        <ol className="onb-steps" data-testid="onb-chatgpt-steps">
+          {custom.steps.map(step => <li key={step}>{step}</li>)}
+        </ol>
+        <p className="onb-note">{custom.note}</p>
+      </>
+    );
     return (
       <>
         <ol className="onb-steps" data-testid="onb-chatgpt-steps">
@@ -176,6 +191,8 @@ function PhoneClaude({ mcpUrl }) {
       <p className="onb-strong">{t('steps.add_to_ai.phone.claudeTitle')}</p>
       <p className="onb-muted">{t('steps.add_to_ai.phone.claudeBody')}</p>
       <CopyField label={t('steps.add_to_ai.phone.copyLink')} value={claudeInstallHref(mcpUrl)} onCopy={() => recordActivationEvent('install_link_clicked', { client: 'claude' })} />
+      <p className="onb-hint">{t('steps.add_to_ai.claudeAfter')}</p>
+      <CopyField label={t('steps.add_to_ai.urlLabel')} value={mcpUrl} testId="onb-url" />
       {note && <p className="onb-note">{note}</p>}
     </div>
   );

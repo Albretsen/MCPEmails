@@ -11,7 +11,7 @@ import { MIcon, MBtn } from '../MarketingPrimitives';
  * Duplicated per auth page so auth pages don't depend on a shared wrapper.
  */
 function ThemeBtn() {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(null);
 
   useEffect(() => {
     // Reads the theme the pre-paint script already applied to <html>. It cannot be a useState
@@ -24,6 +24,7 @@ function ThemeBtn() {
   }, []);
 
   useEffect(() => {
+    if (dark === null) return;
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     try {
       localStorage.setItem('mcpe-theme', dark ? 'dark' : 'light');

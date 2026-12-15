@@ -44,3 +44,10 @@
   .permissions h2 em:before {content:' '}
   .rules h3 {font-size:19px}
 }
+
+:global(html[data-air="air"][data-theme="dark"]) .mail {
+  &::before { background: linear-gradient(var(--air-paper), var(--air-wash) 52%, var(--air-paper)); }
+  & .choice label, & .note div { border-color: var(--line); }
+  & .note { background: var(--air-paper); box-shadow: var(--air-shadow); }
+}
+:global(html[data-air="air"][data-theme="dark"]) .permissions svg { color: var(--blue); }

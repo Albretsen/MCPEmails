@@ -93,7 +93,7 @@ html[data-air="air"] .onb-dialog {
 /* Consent. Keep account, destination and alerts ahead of every choice. */
 html[data-air="air"] .auth-shell:has(> .az-wrap) {
   grid-template-columns: minmax(0,1fr);
-  background: var(--air-sky);
+  background: var(--air-paper);
   & > .theme-toggle { position: absolute; }
 }
 html[data-air="air"] .auth-shell:has(> .az-wrap)::before { display: none; }
@@ -157,4 +157,23 @@ html[data-air="air"] .az-wrap {
     & .az-perm { display: grid; grid-template-columns: auto minmax(0,1fr); }
     & .az-perm > :last-child { grid-column: 2; justify-self: end; }
   }
+}
+
+html[data-air="air"] .az-wrap {
+  & .az-body { padding-block: 20px; }
+  & .az-body .az-section-label { margin: 14px 0 8px !important; padding-top: 14px; font-size: 16px !important; }
+  & .az-sending, & .az-advanced { border-top: 1px solid var(--air-line); margin-top: 12px; }
+  & .az-sending h2 { margin: 16px 0 6px; font: 600 16px/1.4 var(--font-sans); color: var(--air-ink); }
+  & .az-mode { padding-block: 5px; font-size: 14px; color: var(--air-ink); }
+  & .az-mode label, & .az-mode-actions { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+  & .az-mode label > span { flex: 1 1 185px; overflow-wrap: anywhere; }
+  & .az-mode select {
+    min-height: 42px; max-width: 100%; flex: 1 1 246px; font: inherit; color: inherit;
+    padding: 8px; border-radius: 9px; background: var(--air-paper); border: 1px solid var(--air-line);
+  }
+  & .az-mode p, & .az-readonly { color: var(--air-body); font-size: 13px; line-height: 1.5; margin: 6px 0; }
+  & .az-mode [role=alert] { color: var(--red-700); }
+  & .az-mode-actions button { white-space: normal; height: auto; min-height: 40px; }
+  & .az-advanced summary { cursor: pointer; color: var(--air-blue); font-size: 14px; padding: 14px 0; }
+  & .az-client-id code { overflow-wrap: anywhere; }
 }

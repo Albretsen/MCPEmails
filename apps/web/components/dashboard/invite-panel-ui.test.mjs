@@ -31,6 +31,7 @@ const {
   InvitePanel, ReferralTile, ReferralCodeEntry, BillingReferralCredit, BillingReferralCode, OverviewReferral,
   referralTileEligible, TILE_DISMISSED_KEY,
 } = await import('./InvitePanel.jsx');
+const { DashboardDesign } = await import('../../src/components/DashboardDesign.tsx');
 const { DashboardDataProvider } = await import('./data/dashboardData.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const R = en.referral;
@@ -226,6 +227,25 @@ test('Overview: no code field while a code can be entered', async (t) => {
   await flush(async () => {});
   assert.equal(view.container.querySelectorAll('input').length, 0);
   assert.equal(view.container.textContent, '');
+});
+
+test('Air Overview: eligible accounts past the code window can open or dismiss while the summary is pending', async (t) => {
+  stubFetch(t, { control: { pending: true } });
+  window.localStorage.removeItem(TILE_DISMISSED_KEY);
+  t.after(() => window.localStorage.removeItem(TILE_DISMISSED_KEY));
+  let opened = 0;
+  const renderAir = (props) => render(t, createElement(DashboardDesign.Provider, { value: true },
+    createElement(OverviewReferral, { eligible: true, codeEntryClosed: true, onOpenInvite: () => opened++, ...props })));
+  const tile = '[data-referral-tile]';
+  assert.equal((await renderAir({ eligible: false })).container.querySelector(tile), null);
+  assert.equal((await renderAir({ codeEntryClosed: false })).container.querySelector(tile), null);
+  const view = await renderAir();
+  assert.ok(view.container.querySelector(tile).textContent.includes(R.tileTitle));
+  await flush(async () => view.container.querySelector('[data-referral-tile] .btn').click());
+  assert.equal(opened, 1);
+  await flush(async () => view.container.querySelector('[data-referral-tile-dismiss]').click());
+  assert.equal(view.container.querySelector(tile), null);
+  assert.equal((await renderAir()).container.querySelector(tile), null);
 });
 
 test('tile eligibility: paid needs 10 sends and 14 paid days; Free needs 5 active days', () => {

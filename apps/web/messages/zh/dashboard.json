@@ -19,8 +19,8 @@
     "officialGuide": "{name} 官方指南 ↗",
     "done": "完成",
     "claude": {
-      "step1": "在 claude.ai 或 Claude Desktop 中，打开 Customize → Connectors，点击 \"+ Add\"，再点击 \"Add custom connector\"。",
-      "step2": "将名称设为 MCPEmails，粘贴上方的 URL，然后点击 \"Continue\"。",
+      "step1": "如果 Claude 只显示连接器列表，请选择 Add → Custom → Web。如果表单为空，请填写名称 MCPEmails 并粘贴 MCP 服务器网址。",
+      "step2": "检查名称和网址，然后点击 Continue。",
       "step3": "检查登录设置（保留默认值即可），然后点击 \"Add\"。",
       "step4": "使用 MCPEmails 登录以授权。无需 API 密钥。在 Team 和 Enterprise 上，由 Owner 在 Organization settings → Connectors 中添加，成员再在 Customize → Connectors 中点击 \"Connect\"。"
     },
@@ -274,6 +274,16 @@
     "errorBannerOne": "1 个收件箱已失去访问权限，需要重新连接。",
     "errorBannerMany": "{count} 个收件箱已失去访问权限，需要重新连接。",
     "errorBannerSupport": "重新连接无效？给我们写信",
+    "settings": {
+      "chooseInbox": "选择要更改发送设置的收件箱",
+      "sendingSaved": "已保存发件人姓名和签名",
+      "tabSending": "发送",
+      "saving": "正在保存…",
+      "unsaved": "尚未保存"
+    },
+    "colInbox": "收件箱",
+    "colActions": "操作",
+    "viewDetails": "详细信息",
     "colLabel": "标签",
     "colAddress": "地址",
     "colProvider": "提供商",

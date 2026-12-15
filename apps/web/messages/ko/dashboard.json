@@ -19,8 +19,8 @@
     "officialGuide": "{name} 공식 가이드 ↗",
     "done": "완료",
     "claude": {
-      "step1": "claude.ai 또는 Claude Desktop에서 Customize → Connectors를 열고 \"+ Add\"를 클릭한 다음 \"Add custom connector\"(커스텀 커넥터 추가)를 클릭하세요.",
-      "step2": "이름을 MCPEmails로 입력하고 위의 URL을 붙여넣은 다음 \"Continue\"를 클릭하세요.",
+      "step1": "Claude에 커넥터 목록만 보이면 Add → Custom → Web을 선택하세요. 양식이 비어 있으면 이름에 MCPEmails를 입력하고 MCP 서버 URL을 붙여넣으세요.",
+      "step2": "이름과 URL을 확인하고 Continue를 선택하세요.",
       "step3": "로그인 설정을 확인하고(기본값 그대로 두면 됩니다) \"Add\"를 클릭하세요.",
       "step4": "MCPEmails로 로그인해 승인하세요. API 키는 필요 없습니다. Team과 Enterprise에서는 Owner가 Organization settings → Connectors에서 추가한 뒤, 멤버가 Customize → Connectors에서 \"Connect\"를 클릭합니다."
     },
@@ -280,6 +280,9 @@
     "errorBannerOne": "메일함 1개의 접근 권한이 끊겨 다시 연결해야 합니다.",
     "errorBannerMany": "메일함 {count}개의 접근 권한이 끊겨 다시 연결해야 합니다.",
     "errorBannerSupport": "다시 연결이 안 되나요? 고객 지원에 이메일 보내기",
+    "colInbox": "메일함",
+    "colActions": "관리",
+    "viewDetails": "세부 정보",
     "colLabel": "이름",
     "colAddress": "주소",
     "colProvider": "서비스",
@@ -521,6 +524,8 @@
       "readOnly": "읽기 가능"
     },
     "settings": {
+      "chooseInbox": "전송 설정을 변경할 받은편지함을 선택하세요",
+      "sendingSaved": "보낸 사람 이름과 서명이 저장되었습니다",
       "tabSending": "발송",
       "tabReview": "검토",
       "tabAccess": "접근 및 AI",

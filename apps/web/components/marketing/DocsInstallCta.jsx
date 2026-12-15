@@ -73,6 +73,7 @@ export default function DocsInstallCta({ action, clientName, signupHref, labels 
           </div>
           <pre className="docs-pre"><code>{action.command}</code></pre>
         </div>
+        {action.note && <p className="docs-install-after">{action.note}</p>}
       </>
     );
   }

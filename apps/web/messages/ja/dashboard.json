@@ -19,8 +19,8 @@
     "officialGuide": "{name}の公式ガイド ↗",
     "done": "完了",
     "claude": {
-      "step1": "claude.aiまたはClaude Desktopで「カスタマイズ」→「コネクタ」を開き、「+ 追加」をクリックしてから「カスタムコネクタを追加」をクリックします。",
-      "step2": "名前をMCPEmailsにして上のURLを貼り付け、「続行」をクリックします。",
+      "step1": "Claude でコネクタ一覧だけが開いたら、Add → Custom → Web を選びます。入力欄が空なら、名前に MCPEmails と入力し、MCP サーバーの URL を貼り付けます。",
+      "step2": "名前と URL を確認して Continue を選びます。",
       "step3": "ログイン設定を確認し（初期値のままで問題ありません）、「追加」をクリックします。",
       "step4": "MCPEmailsでログインして承認します。APIキーは不要です。TeamとEnterpriseでは、オーナーが「組織設定」→「コネクタ」で追加し、その後メンバーが「カスタマイズ」→「コネクタ」で「接続」をクリックします。"
     },
@@ -280,6 +280,9 @@
     "errorBannerOne": "1件の受信トレイでアクセスが失われたため、再接続が必要です。",
     "errorBannerMany": "{count}件の受信トレイでアクセスが失われたため、再接続が必要です。",
     "errorBannerSupport": "再接続できない場合はサポートにメール",
+    "colInbox": "受信トレイ",
+    "colActions": "操作",
+    "viewDetails": "詳細",
     "colLabel": "ラベル",
     "colAddress": "アドレス",
     "colProvider": "プロバイダー",
@@ -521,6 +524,8 @@
       "readOnly": "閲覧可"
     },
     "settings": {
+      "chooseInbox": "送信設定を変更する受信トレイを選択してください",
+      "sendingSaved": "送信者名と署名を保存しました",
       "tabSending": "送信",
       "tabReview": "確認",
       "tabAccess": "アクセスとAI",

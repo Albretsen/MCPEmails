@@ -19,8 +19,8 @@
     "officialGuide": "Offisiell veiledning for {name} ↗",
     "done": "Ferdig",
     "claude": {
-      "step1": "I claude.ai eller Claude Desktop åpner du Customize → Connectors, klikker «+ Add» og så «Add custom connector».",
-      "step2": "Gi den navnet MCPEmails, lim inn URL-en over og klikk «Continue».",
+      "step1": "Viser Claude bare listen over koblinger? Velg Add → Custom → Web. Er skjemaet tomt, skriver du MCPEmails og limer inn URL-en til MCP-serveren.",
+      "step2": "Sjekk navnet og URL-en, og klikk på Continue.",
       "step3": "Se over innloggingsinnstillingene (standardvalgene holder), og klikk «Add».",
       "step4": "Logg inn med MCPEmails for å autorisere. Ingen API-nøkkel nødvendig. På Team og Enterprise legger en Owner den til under Organization settings → Connectors, og deretter klikker medlemmene «Connect» under Customize → Connectors."
     },
@@ -280,6 +280,9 @@
     "errorBannerOne": "1 innboks har mistet tilgang og må kobles til på nytt.",
     "errorBannerMany": "{count} innbokser har mistet tilgang og må kobles til på nytt.",
     "errorBannerSupport": "Fungerer ikke ny tilkobling? Skriv til oss",
+    "colInbox": "Innboks",
+    "colActions": "Handlinger",
+    "viewDetails": "Detaljer",
     "colLabel": "Etikett",
     "colAddress": "Adresse",
     "colProvider": "Leverandør",
@@ -521,6 +524,8 @@
       "readOnly": "Kan lese"
     },
     "settings": {
+      "chooseInbox": "Velg en innboks for å endre sendeinnstillingene",
+      "sendingSaved": "Avsendernavn og signatur er lagret",
       "tabSending": "Sending",
       "tabReview": "Gjennomgang",
       "tabAccess": "Tilgang og KI",

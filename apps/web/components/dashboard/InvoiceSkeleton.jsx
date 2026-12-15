@@ -7,9 +7,9 @@ function Block({ width, height = 12 }) {
 }
 
 // Share the same geometry while the route, panel chunk and mailbox data load.
-export function InvoiceRowsSkeleton() {
-  return <div className="card inv-list inv-placeholder" aria-hidden="true">
-    <div className="inv-tabs"><Block width="23%" /><Block width="18%" /><Block width="12%" /></div>
+export function InvoiceRowsSkeleton({ tabs } = {}) {
+  return <div className="card inv-list inv-placeholder" aria-hidden={tabs ? undefined : true}>
+    {tabs ?? <div className="inv-tabs"><Block width="23%" /><Block width="18%" /><Block width="12%" /></div>}
     <div className="inv-toolbar inv-inline"><Block width={16} height={16} /><Block width={98} /></div>
     {[182, 142, 198, 162].map(width =>
       <div className="inv-row" key={width}>

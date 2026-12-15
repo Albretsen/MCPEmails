@@ -197,7 +197,7 @@
       "lead": "{client} 连接后会自动继续。",
       "urlLabel": "MCPEmails 服务器 URL",
       "linkAfter": "在 {client} 中确认，然后登录 MCPEmails。",
-      "claudeAfter": "在 Claude 中点击继续，再点击添加，然后点击连接。",
+      "claudeAfter": "如果 Claude 只显示连接器列表，请选择 Add → Custom → Web。如果表单为空，请填写名称 MCPEmails 并粘贴 MCP 服务器网址。 在 Claude 中点击继续，再点击添加，然后点击连接。",
       "commandAfter": "然后启动 {client}，在提示时登录 MCPEmails。",
       "configLead": "把这段加入 {file}，重新加载 {client}，在提示时登录 MCPEmails。",
       "muse": {

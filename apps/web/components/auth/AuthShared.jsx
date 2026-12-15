@@ -6,7 +6,7 @@ import { MIcon } from '../MarketingPrimitives';
 
 export function ThemeBtn() {
   const t = useTranslations('auth');
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(null);
 
   useEffect(() => {
     // Reads the theme the pre-paint script already applied to <html>. It cannot be a useState
@@ -19,6 +19,7 @@ export function ThemeBtn() {
   }, []);
 
   useEffect(() => {
+    if (dark === null) return;
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     try {
       localStorage.setItem('mcpe-theme', dark ? 'dark' : 'light');

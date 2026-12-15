@@ -352,7 +352,7 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
   </div>;
 }
 
-export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onConnect, dashboardLocale }) {
+export default function InvoicesPanel({ air = false, workspaceId, userRole, inboxCount, onConnect, dashboardLocale }) {
   // During catalog loading next-intl can still show the previous language.
   const shownLocale = useLocale();
   const locale = dashboardLocale ?? shownLocale;
@@ -466,11 +466,34 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
   if (!canManage || data?.canManage === false) return <div className="page invoices">{c.admin}</div>;
   const retry = <div className="inv-inline" role="alert">{c.loadError}
     <Btn variant="secondary" onClick={() => refresh()}>{c.retry}</Btn></div>;
-  if (!data) return loadFailed ? <div className="page invoices"><div className="inv-main">{retry}</div></div>
+  if (!data && (!air || loadFailed)) return loadFailed ? <div className="page invoices"><div className="inv-main">{retry}</div></div>
     : <InvoiceSkeleton title={c.title} label={c.loading} />;
+  // Paint the real filters and view controls while the initial read is in
+  // flight. Keep the form mounted so that a slow response cannot eat a draft.
+  const loading = !data;
+  const filters = <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }} />;
+  const stagingNote = 'Invoice delivery and cloud export are disabled on EU staging.';
+  if (loading) return <div className="page invoices" aria-busy="true">
+    <div className="inv-main">
+      <div className="page-header">
+        <div className="grow">
+          <h1 className="page-title">{c.title}</h1>
+          <div className="page-sub">{stagingDeliveryDisabled() ? stagingNote : c.intro}</div>
+        </div>
+        <Btn icon="search" variant="secondary" disabled>{c.scan}</Btn>
+      </div>
+      <div className="inv-inline inv-meta" role="status">{c.loading}</div>
+      {filters}
+      <InvoiceRowsSkeleton tabs={<div className="inv-tabs">
+        {['all', 'attention', 'activity'].map(id => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => changeTab(id)}>{c[id]}</button>
+        ))}
+      </div>} />
+    </div>
+  </div>;
   const { settings, plan, items, lastScan } = data;
   const canConfigure = data.canConfigure !== false;
-  const first = canConfigure && !lastScan && !items.length && !settings.enabled && !data.busy && !settings.inboxIds.length;
+  const first = !hasFilters(active) && canConfigure && !lastScan && !items.length && !settings.enabled && !data.busy && !settings.inboxIds.length;
   const configured = data.configured ?? !!settings.inboxIds.length;
   const paid = plan !== 'free';
   const actions = { c, data, locale, run, pending, open };
@@ -489,7 +512,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
             {!stagingDeliveryDisabled() && paid && configured && (settings.enabled
               ? <Badge tone="live" dot="live">{c.running}</Badge> : <Badge>{c.paused}</Badge>)}
           </div>
-          <div className="page-sub">{stagingDeliveryDisabled() ? 'Invoice delivery and cloud export are disabled on EU staging.'
+          <div className="page-sub">{stagingDeliveryDisabled() ? stagingNote
             : first ? c.intro : !configured ? c.safe
             : [mode, ...settings.destinations.map(destinationName)].join(' · ')}</div>
         </div>
@@ -513,6 +536,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
         {data.inboxes.length ? <ScanForm {...actions} error={error} />
           : <div className="modal-foot"><Btn icon="plus" onClick={onConnect}>{c.connect}</Btn></div>}
       </div>}
+      {(air && !first) && filters}
       {!first && <>
         <div className="inv-inline inv-meta">
           <div className="inv-grow inv-inline" role="status">
@@ -531,7 +555,7 @@ export default function InvoicesPanel({ workspaceId, userRole, inboxCount, onCon
         {paid && canConfigure && items.some(disabledKind) && <div className="inv-warning">{c.includeHint}</div>}
         {!loadFailed && !pending && !data.busy && !hasFilters(active) && !!data.missing?.length &&
           <MissingInvoices {...{ c, locale, pending, search }} missing={data.missing} />}
-        <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }} />
+        {!air && filters}
         {!loadFailed && ((data.busy && !items.length) || pending === 'search' ? <InvoiceRowsSkeleton /> : <Documents {...actions} {...{ selected, select, tab, changeTab }}
           filtered={hasFilters(active)}
           loadMore={async () => { setPending('more'); await refresh(data.nextCursor); setPending(null); }} />)}

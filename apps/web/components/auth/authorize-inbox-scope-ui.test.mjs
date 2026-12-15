@@ -21,7 +21,7 @@ const auth = (await import('../../messages/en/auth.json', { with: { type: 'json'
 
 window._virtualConsole?.removeAllListeners?.('jsdomError');
 
-async function render(t, inboxes) {
+async function render(t, inboxes, options = {}) {
   const view = await mount(
     createElement(
       NextIntlClientProvider,
@@ -36,6 +36,7 @@ async function render(t, inboxes) {
         codeChallenge: 'c',
         challengeMethod: 'S256',
         csrfToken: 'csrf',
+        ...options,
       }),
     ),
   );
@@ -87,4 +88,46 @@ test('an inbox in error starts unticked in Specific mode', async (t) => {
   const boxes = [...container.querySelectorAll('.az-inbox-grid input[type="checkbox"]')].map((b) => b.checked);
   assert.deepEqual(boxes, [true, false]);
   assert.equal(footer(container), 'Granting access to 1 of 2 inboxes');
+});
+
+const airOptions = {
+  air: true, chatEnabled: true,
+  requestedScopes: [{ scope: 'send:email', icon: 'mail', title: 'Send', desc: '' }],
+  clientRequestedScopes: ['send:email'],
+};
+const sender = { id: 'ib', email_address: 'sender@example.test', status: 'active', reviewMode: 'off', canEditReview: true };
+
+test('Air saves only the chosen mailbox preference, independently of authorization', async t => {
+  const { container } = await render(t, [sender], airOptions);
+  const select = container.querySelector('.az-mode select');
+  assert.equal(select.value, 'off');
+  assert.equal(container.querySelector('.az-advanced').open, false);
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options.method, JSON.parse(options.body)]);
+    return Response.json({ sendReviewMode: 'chat' });
+  });
+  await flush(() => {
+    select.value = 'chat';
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  assert.equal(allowButton(container).disabled, true);
+  assert.equal(calls.length, 0);
+  await flush(() => container.querySelector('.az-mode-actions button').click());
+  assert.deepEqual(calls, [['/api/inboxes/ib', 'PATCH', { send_review_mode: 'chat' }]]);
+  assert.equal(allowButton(container).disabled, false);
+  assert.equal(container.querySelector('.az-mode [role=status]').textContent, auth.authorize.sending.saved);
+});
+
+test('Air shows existing approval rules without granting edit rights', async t => {
+  const { container } = await render(t, [{ ...sender, canEditReview: false, reviewMode: 'dashboard' }], airOptions);
+  assert.equal(container.querySelector('.az-mode select'), null);
+  assert.equal(container.querySelector('.az-mode strong').textContent, auth.authorize.sending.dashboard);
+});
+
+test('Air keeps the chat gate and the no-send state explicit', async t => {
+  const { container } = await render(t, [sender], { ...airOptions, chatEnabled: false });
+  assert.equal(container.querySelector('.az-mode option[value=chat]'), null);
+  const read = await render(t, [sender], { air: true });
+  assert.equal(read.container.querySelector('.az-readonly').textContent, auth.authorize.sending.none);
 });

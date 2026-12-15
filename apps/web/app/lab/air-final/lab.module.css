@@ -19,3 +19,9 @@
 .legal {font:400 14px/1.7 Geist,sans-serif;background:white;color:#455670;padding:25px 18px 110px;text-align:center}
 .legal nav {display:flex;flex-wrap:wrap;gap:10px 23px;justify-content:center;margin-bottom:16px}
 .legal a {color:#2142bc;text-decoration:underline;text-underline-offset:3px}
+
+:global(html[data-air="air"][data-theme="dark"]) .legal {
+  background: var(--air-paper);
+  color: var(--air-body);
+  & a { color: var(--air-blue); }
+}

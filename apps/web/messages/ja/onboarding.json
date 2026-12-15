@@ -197,7 +197,7 @@
       "lead": "{client}が接続すると、自動的に次へ進みます。",
       "urlLabel": "MCPEmailsのサーバーURL",
       "linkAfter": "{client}で確認し、MCPEmailsにログインします。",
-      "claudeAfter": "Claudeで、「続行」、「追加」、「接続」の順にクリックします。",
+      "claudeAfter": "Claude でコネクタ一覧だけが開いたら、Add → Custom → Web を選びます。入力欄が空なら、名前に MCPEmails と入力し、MCP サーバーの URL を貼り付けます。 Claudeで、「続行」、「追加」、「接続」の順にクリックします。",
       "commandAfter": "次に{client}を起動し、求められたらMCPEmailsにログインします。",
       "configLead": "これを{file}に追加し、{client}を再読み込みして、求められたらMCPEmailsにログインします。",
       "muse": {

@@ -7,12 +7,13 @@ import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { usePageTheme } from '../usePageTheme';
 import { useTweaks, TweakSection, TweakRadio, TweakToggle, TweaksPanel } from '../tweaks-panel';
 import { Icon, Btn } from '../Primitives';
 import { Sidebar, Topbar } from './Sidebar';
 import { sectionToPath, pathSegmentToSection } from './routes';
 import { waitingApprovals, waitingLabel } from '@/lib/approvals/waiting';
-import { OverviewPage, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, InvitePage, planDisplayName, PLAN_LADDER } from './Pages';
+import { OverviewPage, PostConnectGuide, InboxesPage, KeysPage, UsagePage, SettingsPage, SecurityPage, MembersPage, WorkflowsPage, ApprovalsPage, AutomationsPage, InvitePage, planDisplayName, PLAN_LADDER } from './Pages';
 import { ConnectModal, supportContactHref } from './ConnectModal';
 import { HelpSection, helpDataUrl } from './HelpSection';
 import { companyMailVisible } from './CompanyMailSection';
@@ -546,6 +547,7 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
   // 3-month pass card (treatment arm only; see PersonalPass.jsx).
   const [cancelledPlan, setCancelledPlan] = useState(null);
   const [onboardingClient, setOnboardingClient] = useState(returnedOnboardingClient);
+  const [postConnectGuide, setPostConnectGuide] = useState(null);
   const [guideResumeKey, setGuideResumeKey] = useState(0);
 
   /**
@@ -595,21 +597,7 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Apply theme
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", t.dark ? "dark" : "light");
-    try { localStorage.setItem("mcpe-theme", t.dark ? "dark" : "light"); } catch {}
-  }, [t.dark]);
-
-  // Read saved theme on first mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mcpe-theme");
-      if (saved === "dark" && !t.dark) setTweak("dark", true);
-      if (saved === "light" && t.dark) setTweak("dark", false);
-    } catch {}
-    // eslint-disable-next-line
-  }, []);
+  const [dark, chooseTheme] = usePageTheme();
 
   // Auto-open Connect modal on first run, with a brief welcome delay.
   //
@@ -1171,6 +1159,10 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
       x.id === id
         ? {
             ...x,
+            ...('display_name' in patch && 'display_name' in data ? {
+              displayName: data.display_name,
+              label: data.display_name ?? String(x.address ?? '').split('@')[0],
+            } : {}),
             signatureText: sig.signature_text ?? null,
             signatureHtml: sig.signature_html ?? null,
             signatureEnabled: sig.signature_enabled ?? true,
@@ -1820,7 +1812,7 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? (airDashboard ? [] : SEED_ACTIVITY)} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? (airDashboard ? [] : SEED_ACTIVITY)} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={postConnectGuide ? null : onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
           noticeOnArrival,
           serverWorkspace?.isOwner === true && ['past_due', 'unpaid'].includes(serverWorkspace?.subscriptionStatus),
           brokenInboxBannerState({ enabled: serverWorkspace?.inboxAlertBanner === true, route, userRole, inboxes }),
@@ -1836,6 +1828,7 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
         {route === "invoices" && <InvoicesPanel
+          air={airDashboard}
           key={wsId}
           dashboardLocale={appLocale}
           workspaceId={workspace?.id}
@@ -1858,6 +1851,17 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
           and quote its real saving. It also carries the only signal that says
           whether a yearly price exists to be bought at all, so without it the
           panel sells monthly and nothing else. */}
+      {postConnectGuide && (
+        <PostConnectGuide
+          initialClient={postConnectGuide.client}
+          onClientSelected={selectOnboardingClient}
+          onClose={() => setPostConnectGuide(null)}
+          mcpUrl={mcpUrl}
+          inbox={inboxes[0]}
+          canCheckConnection={userRole !== 'viewer'}
+          onGoToKeys={() => setRoute('keys')}
+        />
+      )}
       {showConnect && (
         <ConnectModal
           reconnect={reconnectInbox}
@@ -1871,8 +1875,9 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
             setConnectPreselect(null);
             setConnectNotice(null);
             if (client) setOnboardingClient(client);
-            // Remounts the Overview guide, which opens ClientGuideModal for
-            // `onboardingClient` when one is set.
+            // Air owns the dialog outside the optional Overview card. Avoid
+            // also auto-opening a second copy when the card remounts.
+            if (airDashboard) setPostConnectGuide({ client });
             setGuideResumeKey(value => value + 1);
             setRoute('overview');
           }}
@@ -1934,7 +1939,7 @@ function DashboardInner({ airDashboard = false, initialRoute = 'overview', user,
 
       <TweaksPanel>
         <TweakSection label={tr('app.themeLabel')}/>
-        <TweakToggle  label={tr('app.darkModeLabel')} value={t.dark} onChange={v => setTweak("dark", v)}/>
+        <TweakToggle  label={tr('app.darkModeLabel')} value={dark} onChange={chooseTheme}/>
         <TweakSection label={tr('app.layoutLabel')}/>
         <TweakRadio   label={tr('app.densityLabel')} value={t.density}
                       options={[{value:"compact", label:tr('app.densityCompact')},{value:"spacious", label:tr('app.densitySpacious')}]}

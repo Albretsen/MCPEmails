@@ -68,7 +68,7 @@ html[data-air="air"] .pricing-page-hero {
   padding-block: clamp(48px,6vw,92px) clamp(32px,4vw,68px);
   text-align: center;
   border: 0;
-  background: var(--air-sky);
+  background: var(--air-paper);
 }
 html[data-air="air"] .pricing-page-h1 {
   color: var(--air-ink);

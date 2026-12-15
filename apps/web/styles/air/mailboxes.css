@@ -1,0 +1,208 @@
+/* The inbox view shares both billing controls with the connect dialog.
+   Limit overrides of their inline styles to this page's offer. */
+.air-mailboxes { container: mailboxes / inline-size; }
+.air-mailboxes .mailbox-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 34%);
+  gap: 8px 32px;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  background: var(--dash-tint);
+  border: 1px solid var(--air-line);
+  border-radius: var(--dash-radius);
+  font: 14px/1.55 var(--font-sans);
+  color: var(--air-body);
+  overflow-wrap: anywhere;
+}
+.mailbox-copy { grid-row: 1 / span 2; align-self: center; text-wrap: pretty; }
+.mailbox-copy [role="heading"] {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  margin-bottom: 4px;
+  color: var(--air-ink);
+}
+.mailbox-copy [role="group"] {
+  max-width: 100%;
+  padding: 4px;
+  background: var(--dash-hover);
+  border-radius: 12px !important;
+  gap: 4px !important;
+}
+.mailbox-copy button[aria-pressed] {
+  flex: auto;
+  min-width: 0;
+  min-height: 38px;
+  justify-content: center;
+  padding: 7px 14px !important;
+  border-radius: 8px;
+  background: transparent !important;
+  color: var(--air-body) !important;
+  font-size: 13px !important;
+}
+.mailbox-copy button[aria-pressed] > span:first-child { flex-wrap: wrap; max-width: 100%; }
+.mailbox-copy button[aria-pressed] > span + span {
+  font-size: 12px !important;
+  color: var(--air-body) !important;
+}
+.mailbox-copy button[aria-pressed] > span > span {
+  background: var(--mint-50) !important;
+  color: var(--mint-700, var(--air-ink)) !important;
+  font-size: 11px !important;
+}
+.mailbox-copy button[aria-pressed="false"]:hover { background: var(--dash-tint) !important; }
+.mailbox-copy button[aria-pressed="true"] {
+  color: var(--air-ink) !important;
+  background: var(--air-paper) !important;
+  box-shadow: 0 1px 4px #14233b1a, inset 0 0 0 1px var(--border-2);
+  font-weight: 600 !important;
+}
+.air-mailboxes [data-cap-offer] { display: grid; gap: 8px; align-self: end; }
+.air-mailboxes [data-cap-offer-plan] {
+  min-height: 42px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  border-radius: 9px !important;
+  box-shadow: var(--dash-shadow);
+}
+.air-mailboxes [data-cap-offer-variant="primary"] { background: var(--air-cta) !important; }
+.air-mailboxes [data-cap-offer-variant="primary"]:hover { background: #193ab6 !important; }
+.air-mailboxes [data-cap-offer-variant="secondary"]:hover { border-color: var(--air-blue) !important; }
+.air-mailboxes [data-checkout-reassurance] { text-align: center !important; font-size: 12px !important; }
+.mailbox-compare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--air-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.mailbox-compare:hover { color: var(--air-ink); }
+.mailbox-warning { flex-wrap: wrap; }
+.mailbox-warning > span { flex: 1 1 260px; }
+.mailbox-warning > a { white-space: normal !important; }
+
+/* Native action buttons stay in one table at every width. */
+.mailbox-list { border-radius: inherit; overflow: hidden; }
+.mailbox-list .tbl { table-layout: fixed; }
+.mailbox-list .tbl :is(th, td) { padding: 16px 12px; overflow-wrap: anywhere; }
+.mailbox-list .tbl th { background: var(--dash-tint); padding-block: 12px; }
+.mailbox-list .tbl :is(th, td):first-child { padding-inline-start: 20px; }
+.mailbox-list th:nth-child(2) { width: 15%; }
+.mailbox-list th:nth-child(3) { width: 19%; }
+.mailbox-list th:nth-child(4) { width: 13%; }
+.mailbox-list th:last-child { width: 220px; }
+.mailbox-list .tbl .right { padding-inline-end: 18px; }
+.mailbox-list .tbl td.right { cursor: default; }
+.mailbox-list .inbox-row-parked { opacity: 1; color: var(--fg-3); }
+.mailbox-list .inbox-row-parked td:first-child { color: var(--fg-3); }
+.mailbox-list .badge { white-space: normal; max-width: 100%; }
+.mailbox-list svg { flex: none; }
+.mailbox-list [stroke="#0B1020"] { stroke: var(--air-ink); }
+.mailbox-list [fill="#0B1020"] { fill: var(--air-ink); }
+.mailbox-address { display: block; margin-top: 4px; color: var(--air-body); font-size: 13px; }
+.mailbox-action-label, .mailbox-count-label { display: none; }
+.air-mailboxes .tbl .btn {
+  margin: 2px;
+  height: auto;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 6px 9px;
+  white-space: normal;
+  max-width: 100%;
+}
+.air-mailboxes .tbl .btn-ghost { border: 1px solid var(--air-line); background: var(--air-paper); }
+.air-mailboxes .tbl .btn-ghost svg { width: 15px; height: 15px; }
+.air-mailboxes .tbl .btn:enabled:hover { border-color: var(--border-2); background: var(--dash-hover); }
+.air-mailboxes .tbl .mailbox-remove:hover { color: var(--red-700); background: var(--red-100); }
+.mailbox-list tr:is(:hover, :focus-within) strong { color: var(--air-blue); text-decoration: underline; text-underline-offset: 3px; }
+.air-mailboxes .approvals-decided td { overflow-wrap: anywhere; }
+
+@container mailboxes (max-width: 830px) {
+  .mailbox-list .tbl, .mailbox-list tbody { display: block; }
+  .mailbox-list thead { display: none; }
+  .mailbox-list tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 18px;
+  }
+  .mailbox-list tr + tr { border-top: 1px solid var(--air-line); }
+  .mailbox-list .tbl tr td:nth-child(n) { padding: 0; border: 0; }
+  .mailbox-list tr:hover { background: var(--dash-tint); }
+  .mailbox-list td:first-child, .mailbox-list td.right { grid-column: 1 / -1; }
+  .mailbox-list td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+  .mailbox-list td.mono { text-align: end; font-family: var(--font-sans); }
+  .mailbox-list td.right { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mailbox-action-label, .mailbox-count-label { display: inline; }
+  .air-mailboxes .tbl .btn { min-height: 44px; }
+  .air-mailboxes .approvals-decided tr { display: flex; flex-wrap: wrap; align-items: center; padding: 12px; }
+  .air-mailboxes .approvals-decided td { padding: 4px; border: none; }
+  .air-mailboxes .approvals-decided td.right { margin-inline-start: auto; }
+}
+@container mailboxes (max-width: 660px) {
+  .air-mailboxes .mailbox-offer { grid-template-columns: minmax(0, 1fr); padding: 16px; margin-bottom: 16px; }
+  .mailbox-copy { grid-row: auto; }
+  .mailbox-copy [role="group"] { width: 100%; }
+  .mailbox-copy button[aria-pressed] { min-height: 44px; padding: 6px 8px !important; }
+  .air-mailboxes [data-cap-offer-plan], .mailbox-compare { min-height: 44px !important; }
+  .mailbox-list .tbl td.right .btn { flex: 1 1 auto; }
+  .mailbox-list .tbl td.right .mailbox-details { flex-basis: 100%; }
+}
+
+.mailbox-choose { font: 600 16px/1.5 var(--font-sans); margin: 24px 0 12px; }
+.air-mailboxes .inbox-panel-body { grid-template-columns: minmax(0, 1fr); }
+.air-mailboxes .inbox-panel-section[hidden] { display: none; }
+.mailbox-review, .mailbox-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  font: 13px/1.45 var(--font-sans);
+  color: var(--air-body);
+}
+.mailbox-review {
+  border: 1px solid var(--air-line);
+  border-radius: 10px;
+  background: var(--dash-tint);
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  text-align: start;
+  cursor: pointer;
+}
+.mailbox-review:hover { border-color: var(--border-2); background: var(--dash-hover); }
+.mailbox-review strong { display: block; font-size: 14px; color: var(--air-ink); }
+.mailbox-review-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--air-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mailbox-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--air-paper);
+  padding: 14px 0;
+  margin-top: 20px;
+  border-top: 1px solid var(--air-line);
+}
+.mailbox-save .btn { min-height: 40px; }
+.air-mailboxes .inbox-panel { scroll-padding-bottom: 96px; }
+.mailbox-choose:focus { outline: none; color: var(--air-blue); }
+@container mailboxes (min-width: 970px) {
+  .mailbox-list th:last-child { width: 34%; }
+  .mailbox-list .mailbox-action-label { display: inline; }
+  .mailbox-list .tbl td.right { white-space: normal; }
+  .mailbox-list .mailbox-remove { color: var(--red-700); }
+}

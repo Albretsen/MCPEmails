@@ -19,8 +19,8 @@
     "officialGuide": "Guide officiel {name} ↗",
     "done": "Terminé",
     "claude": {
-      "step1": "Dans claude.ai ou Claude Desktop, ouvrez Customize → Connectors, cliquez sur « + Add », puis sur « Add custom connector ».",
-      "step2": "Nommez-le MCPEmails, collez l'URL ci-dessus et cliquez sur « Continue ».",
+      "step1": "Si Claude affiche seulement la liste des connecteurs, choisissez Add → Custom → Web. Si le formulaire est vide, saisissez MCPEmails et collez l’URL du serveur MCP.",
+      "step2": "Vérifiez le nom et l’URL, puis cliquez sur Continue.",
       "step3": "Vérifiez les paramètres de connexion (les valeurs par défaut conviennent), puis cliquez sur « Add ».",
       "step4": "Connectez-vous avec MCPEmails pour autoriser. Aucune clé API nécessaire. Sur Team et Enterprise, un Owner l'ajoute dans Organization settings → Connectors, puis les membres cliquent sur « Connect » dans Customize → Connectors."
     },
@@ -280,6 +280,9 @@
     "errorBannerOne": "1 boîte a perdu l'accès et doit être reconnectée.",
     "errorBannerMany": "{count} boîtes ont perdu l'accès et doivent être reconnectées.",
     "errorBannerSupport": "La reconnexion ne marche pas ? Écrivez-nous",
+    "colInbox": "Boîte",
+    "colActions": "Actions",
+    "viewDetails": "Détails",
     "colLabel": "Étiquette",
     "colAddress": "Adresse",
     "colProvider": "Fournisseur",
@@ -521,6 +524,8 @@
       "readOnly": "Peut lire"
     },
     "settings": {
+      "chooseInbox": "Choisissez une boîte pour modifier les paramètres d’envoi",
+      "sendingSaved": "Nom de l’expéditeur et signature enregistrés",
       "tabSending": "Envoi",
       "tabReview": "Validation",
       "tabAccess": "Accès et IA",

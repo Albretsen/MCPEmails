@@ -19,8 +19,8 @@
     "officialGuide": "Guida ufficiale di {name} ↗",
     "done": "Fatto",
     "claude": {
-      "step1": "In claude.ai o Claude Desktop, apri Personalizza → Connettori, fai clic su \"+ Aggiungi\" e poi su \"Aggiungi connettore personalizzato\".",
-      "step2": "Chiamalo MCPEmails, incolla l'URL qui sopra e fai clic su \"Continua\".",
+      "step1": "Se Claude mostra solo l’elenco dei connettori, scegli Add → Custom → Web. Se il modulo è vuoto, inserisci MCPEmails e incolla l’URL del server MCP.",
+      "step2": "Controlla nome e URL e fai clic su Continue.",
       "step3": "Controlla le impostazioni di accesso (quelle predefinite vanno bene), poi fai clic su \"Aggiungi\".",
       "step4": "Accedi con MCPEmails per autorizzare. Non serve una chiave API. Nei piani Team ed Enterprise, un Owner (proprietario) lo aggiunge in Impostazioni organizzazione → Connettori, poi i membri fanno clic su \"Connetti\" in Personalizza → Connettori."
     },
@@ -280,6 +280,9 @@
     "errorBannerOne": "1 casella ha perso l'accesso e va ricollegata.",
     "errorBannerMany": "{count} caselle hanno perso l'accesso e vanno ricollegate.",
     "errorBannerSupport": "Non riesci a ricollegarla? Scrivi all'assistenza",
+    "colInbox": "Casella",
+    "colActions": "Azioni",
+    "viewDetails": "Dettagli",
     "colLabel": "Etichetta",
     "colAddress": "Indirizzo",
     "colProvider": "Provider",
@@ -521,6 +524,8 @@
       "readOnly": "Può leggere"
     },
     "settings": {
+      "chooseInbox": "Scegli una casella per modificare le impostazioni di invio",
+      "sendingSaved": "Nome del mittente e firma salvati",
       "tabSending": "Invio",
       "tabReview": "Revisione",
       "tabAccess": "Accesso e IA",

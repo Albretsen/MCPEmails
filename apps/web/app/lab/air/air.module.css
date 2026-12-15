@@ -147,3 +147,31 @@
   .setup[data-launch=true] .apps :is(button,.other) {font-size:14px;padding:10px 12px;gap:6px}
   .setup[data-launch=true] .apps svg {width:18px;height:18px}
 }
+
+/* A translucent ink layer keeps the original sky and its animation intact. */
+:global(html[data-air="air"][data-theme="dark"]) .air {
+  background: var(--air-paper);
+  color: var(--air-ink);
+  color-scheme: dark;
+  & .scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgb(17 29 51 / 74%);
+    pointer-events: none;
+  }
+  & .category { color: var(--air-ink); }
+  & .brand img, & .response img { content: url('/logo-mark-dark.svg'); }
+  & .demo { background: var(--air-wash); border-color: var(--air-line); box-shadow: var(--air-shadow); }
+  & .chat { background: var(--air-paper); }
+  & .prompt { background: var(--air-wash); }
+  & .response details { border-color: var(--air-line); }
+  & .response small, & details p, & .setup > p { color: var(--air-body); }
+  & .tabs button:is(:hover,[aria-pressed=true]) { background: var(--air-paper); color: var(--air-blue); }
+  & .apps :is(button,.other) { background: var(--air-wash); }
+  & .apps :is(button,.other):is(:hover,[aria-pressed=true]) { border-color: var(--air-blue); }
+  & .apps svg:is([fill="#14191d"],[fill="#151b2a"]) { fill: currentColor; }
+  & .setup .more { color: var(--air-blue); }
+  & :focus-visible { outline-color: var(--air-blue); }
+}
