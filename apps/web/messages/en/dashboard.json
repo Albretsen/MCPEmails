@@ -796,6 +796,7 @@
     "capCompare": "Compare all plans"
   },
   "settings": {
+    "addressBooks": "Address books",
     "title": "Settings",
     "sub": "Profile, workspace, and account.",
     "languageHeading": "Language",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "Recipient rule changed",
         "ownership_transferred": "Ownership handed over",
         "mail_settings_changed": "Company mailbox settings changed",
+        "address_book_connected": "Address book connected",
+        "address_book_disconnected": "Address book disconnected",
+        "contact_approved": "Contact change approved",
+        "contact_rejected": "Contact change rejected",
+        "contact_created": "Contact created",
+        "contact_updated": "Contact updated",
+        "contact_deleted": "Contact deleted",
         "inbox_access_changed": "Mailbox access changed",
         "inbox_made_personal": "Mailbox made personal",
         "approval_window_changed": "Approval window changed",

@@ -33,8 +33,8 @@
       },
       {
         "data": "Contatos / catálogo de endereços",
-        "accessed": "Levantados em tempo real a partir dos e-mails recentes, quando solicitado",
-        "stored": "Nunca. Não existe catálogo de endereços armazenado"
+        "accessed": "Cabeçalhos sob demanda. Os catálogos de endereços exigem permissão separada. Os diretórios ativados recebem a consulta e o cliente de IA recebe os resultados.",
+        "stored": "A pesquisa ao vivo não salva listas. Nomes e e-mails importados ficam criptografados até a desconexão. Solicitações de alteração criptografadas expiram após 10 minutos."
       },
       {
         "data": "Token OAuth ou senha de app",
@@ -96,7 +96,7 @@
     "points": [
       "<b>O acesso às caixas de entrada é configurável.</b> As chaves de API podem ser restritas a caixas de entrada selecionadas ou receber, de forma deliberada, permissão para acessar todas as caixas de entrada de um espaço de trabalho. Uma chave restrita não consegue acessar uma caixa de entrada que não lhe foi concedida.",
       "<b>Ações destrutivas são separadas e sinalizadas.</b> Enviar e excluir são ferramentas próprias, com escopos separados; a exclusão exige <code>confirm: true</code>. Se um cliente mostra ou não uma confirmação ao usuário depende da política desse cliente.",
-      "<b>Só e-mail.</b> As conexões pedem acesso aos e-mails, nunca à sua conta inteira: nada de agenda, arquivos ou contatos. Dentro dos e-mails o acesso é amplo, porque as ferramentas precisam dele: ler, organizar, excluir e enviar. Com o login do Google, o Gmail também nos deixa ler os seus endereços de “Enviar e-mail como”. O que o seu agente pode fazer com esse acesso é limitado pelas permissões que você concede a cada app de IA ou chave de API e pelas restrições da caixa de entrada.",
+      "<b>Conexões de e-mail.</b> As conexões de e-mail pedem acesso aos e-mails, nunca à sua conta inteira: nada de agenda, arquivos ou contatos. Dentro dos e-mails o acesso é amplo, porque as ferramentas precisam dele: ler, organizar, excluir e enviar. Com o login do Google, o Gmail também nos deixa ler os seus endereços de “Enviar e-mail como”. O que o seu agente pode fazer com esse acesso é limitado pelas permissões que você concede a cada app de IA ou chave de API e pelas restrições da caixa de entrada.",
       "<b>Limite de taxa.</b> Toda chave tem limite de taxa, então um agente descontrolado ou sequestrado não consegue disparar milhares de ações sem que ninguém perceba."
     ],
     "outro": "Não está resolvido. Está contido: ações irreversíveis têm uma barreira, e os escopos das chaves de API e as restrições de caixa de entrada podem reduzir o raio de impacto."

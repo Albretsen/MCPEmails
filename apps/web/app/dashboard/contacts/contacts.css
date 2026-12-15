@@ -1,0 +1,48 @@
+.contacts-settings {
+  max-width: 720px;
+  margin: 4vh auto;
+  padding: 20px;
+  line-height: 1.55;
+  color: var(--text-primary, #19232d);
+  overflow-wrap: anywhere;
+}
+.contacts-settings :is(form, .contacts-credentials) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.contacts-settings :is(form, details) {
+  margin: 16px 0;
+  padding: clamp(16px, 4vw, 26px);
+  background: var(--bg-surface, white);
+  border: 1px solid var(--border-default, #8885);
+  border-radius: 16px;
+}
+.contacts-settings summary {cursor: pointer; font-weight: 600}
+.contacts-settings blockquote {margin: 14px 0; padding-left: 14px; border-left: 3px solid var(--border-default, #8885); user-select: all}
+.contacts-settings label {display: grid; gap: 6px}
+.contacts-settings :is(input:not([type=checkbox]), select, button) {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-surface, white);
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default, #8887);
+}
+.contacts-settings input[type=checkbox] {width: 18px; height: 18px; flex: none}
+.contacts-settings button {cursor: pointer; justify-self: start}
+.contacts-settings button:is(.connect, [value=approve]) {background: var(--text-primary, #19232d); color: var(--bg-surface, white)}
+.contacts-settings button:hover:not(:disabled) {border-color: currentColor}
+.contacts-settings button:disabled {opacity: .65; cursor: wait}
+.contacts-settings :is([role=alert], .disconnect) {color: var(--red-600, #b42318)}
+.contacts-settings :is(a, button, summary, select, input):focus-visible {outline: 2px solid var(--brand, currentColor); outline-offset: 3px}
+.contacts-settings h2 {margin: 0; font-size: 20px}
+.contacts-settings dl {margin: 0}
+.contacts-settings dl div {display: grid; grid-template-columns: minmax(90px, 30%) 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-default, #8884)}
+.contacts-settings dt {font-size: 14px; color: var(--text-secondary)}
+.contacts-settings dd {margin: 0; white-space: pre-wrap}
+.contacts-settings .contacts-actions {display: flex; flex-wrap: wrap; align-items: center; gap: 12px}
+.contacts-settings label.contacts-actions {flex-wrap: nowrap; cursor: pointer}
+.contacts-settings .disconnect {margin-left: auto}
+.contacts-settings form p {margin: 0; color: var(--text-secondary); font-size: 15px}

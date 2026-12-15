@@ -796,6 +796,7 @@
     "capCompare": "모든 요금제 비교"
   },
   "settings": {
+    "addressBooks": "주소록",
     "title": "설정",
     "sub": "프로필, 워크스페이스, 계정.",
     "languageHeading": "언어",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "수신자 규칙 변경",
         "ownership_transferred": "소유권 이전",
         "mail_settings_changed": "회사 메일함 설정 변경",
+        "address_book_connected": "주소록 연결",
+        "address_book_disconnected": "주소록 연결 해제",
+        "contact_approved": "연락처 변경 승인",
+        "contact_rejected": "연락처 변경 거부",
+        "contact_created": "연락처 생성",
+        "contact_updated": "연락처 업데이트",
+        "contact_deleted": "연락처 삭제",
         "inbox_access_changed": "메일함 접근 권한 변경",
         "inbox_made_personal": "메일함을 개인용으로 전환",
         "approval_window_changed": "승인 기한 변경",

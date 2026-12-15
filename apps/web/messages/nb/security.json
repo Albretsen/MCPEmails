@@ -33,8 +33,8 @@
       },
       {
         "data": "Kontakter / adressebok",
-        "accessed": "Skannes i sanntid fra nylig e-post når det blir bedt om",
-        "stored": "Aldri. Det finnes ingen lagret adressebok"
+        "accessed": "E-posthoder på forespørsel. Adressebøker krever egen tilgang. Aktiverte kataloger mottar søket og KI-klienten får treffene.",
+        "stored": "Direktesøk lagrer ingen liste. Importerte navn og e-postadresser lagres kryptert til du kobler fra. Krypterte endringsforslag utløper etter 10 minutter."
       },
       {
         "data": "OAuth-token eller app-passord",
@@ -96,7 +96,7 @@
     "points": [
       "<b>Innbokstilgang kan konfigureres.</b> API-nøkler kan avgrenses til valgte innbokser eller bevisst få tilgang til alle innbokser i et arbeidsområde. En avgrenset nøkkel kan ikke nå en innboks den ikke har fått tilgang til.",
       "<b>Destruktive handlinger er adskilt og merket.</b> Sending og sletting er egne verktøy med separate omfang; sletting krever <code>confirm: true</code>. Om klienten viser brukeren en bekreftelse, styres av klientens policy.",
-      "<b>Bare e-post.</b> Tilkoblinger ber om tilgang til e-post, aldri til hele kontoen din: ingen kalender, filer eller kontakter. Innenfor e-post er tilgangen bred, fordi verktøyene trenger det: lese, organisere, slette og sende. Med Google-pålogging lar Gmail oss også lese «Send e-post som»-adressene dine. Hva agenten din får gjøre med tilgangen, begrenses av tillatelsene du gir hver KI-app eller API-nøkkel, og av innboksbegrensninger.",
+      "<b>E-posttilkoblinger.</b> E-posttilkoblinger ber om tilgang til e-post, aldri til hele kontoen din: ingen kalender, filer eller kontakter. Innenfor e-post er tilgangen bred, fordi verktøyene trenger det: lese, organisere, slette og sende. Med Google-pålogging lar Gmail oss også lese «Send e-post som»-adressene dine. Hva agenten din får gjøre med tilgangen, begrenses av tillatelsene du gir hver KI-app eller API-nøkkel, og av innboksbegrensninger.",
       "<b>Hastighetsbegrenset.</b> Hver nøkkel er hastighetsbegrenset, så en løpsk eller kapret agent kan ikke utløse tusenvis av handlinger ubemerket."
     ],
     "outro": "Ikke løst. Begrenset: irreversible handlinger er sikret, og API-nøkkelomfang og innboksbegrensninger kan redusere skadeomfanget."

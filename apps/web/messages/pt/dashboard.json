@@ -796,6 +796,7 @@
     "capCompare": "Comparar todos os planos"
   },
   "settings": {
+    "addressBooks": "Catálogos de endereços",
     "title": "Configurações",
     "sub": "Perfil, espaço de trabalho e conta.",
     "languageHeading": "Idioma",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "Regra de destinatários alterada",
         "ownership_transferred": "Propriedade transferida",
         "mail_settings_changed": "Configurações das caixas da empresa alteradas",
+        "address_book_connected": "Agenda de contatos conectada",
+        "address_book_disconnected": "Agenda de contatos desconectada",
+        "contact_approved": "Alteração de contato aprovada",
+        "contact_rejected": "Alteração de contato rejeitada",
+        "contact_created": "Contato criado",
+        "contact_updated": "Contato atualizado",
+        "contact_deleted": "Contato excluído",
         "inbox_access_changed": "Acesso à caixa alterado",
         "inbox_made_personal": "Caixa tornada pessoal",
         "approval_window_changed": "Prazo de aprovação alterado",

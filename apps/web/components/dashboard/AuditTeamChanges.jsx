@@ -27,6 +27,13 @@ export const AUDIT_EVENT_KINDS = [
   'approval_decided',
   'slack_approvals_changed',
   'mail_settings_changed',
+  'address_book_connected',
+  'address_book_disconnected',
+  'contact_approved',
+  'contact_rejected',
+  'contact_created',
+  'contact_updated',
+  'contact_deleted',
 ];
 
 const INBOX_KINDS = ['inbox_visibility_changed', 'inbox_access_changed', 'inbox_made_personal'];

@@ -904,6 +904,8 @@ import {
 } from "./subscription-cleanup.ts";
 import { type ContextRow, contextNote, contextSelector, rosterContext } from "./agent-context.ts";
 import { memoryParams, unpackMemory } from "./inbox-memory.ts";
+import { contactCall, contactListing, contactTools } from "./contacts/service.ts";
+import { contactHost } from "./contacts/rollout.ts";
 import { decryptStoredToken, encryptForStorage } from "./storage-crypto.ts";
 import { xoauth2Credential } from "./imap-xoauth2.ts";
 import {
@@ -1893,12 +1895,9 @@ interface ApiKeyRow {
   /**
    * The user who minted this key (`api_keys.created_by`), or null.
    *
-   * Read for exactly one decision: the owner/admin check on
-   * `draft_editor_hide{scope:"workspace"}`, which has to match the gate
-   * `PATCH /api/workspaces/[id]` already applies to the same column. Optional
-   * on the type so the many hand-built key rows in the test suites stay valid.
-   * NOT an authorisation input anywhere else — scopes and `inbox_ids` remain
-   * the only things that decide what a key may touch.
+   * Also binds independent address book grants to their creator, who must
+   * still be a member of this workspace. Missing creator means no grants.
+   * Used for the owner/admin check on `draft_editor_hide{scope:"workspace"}`.
    */
   created_by?: string | null;
   name: string;
@@ -5769,6 +5768,7 @@ interface ToolDefinition {
     | "manage:folders"
     | "manage:drafts"
     | "manage:contacts"
+    | "read:contacts" // Independent per-key address book grant, never inferred from email.
     | "schedule:email"
     // Automations. A separate scope rather than a reuse of manage:folders,
     // because holding it means "may create standing rules that touch this
@@ -37694,6 +37694,14 @@ async function handleInitialize(
   };
 }
 
+// Keep disabled deployments off the contact policy path, including tools/list.
+const CONTACTS_ENABLED = Deno.env.get("CONTACTS_ENABLED") === "true" && contactHost(APP_URL);
+
+async function listedContacts(apiKey: ApiKeyRow) {
+  if (INTROSPECTION_ONLY || !CONTACTS_ENABLED || !apiKey.created_by) return [];
+  return await contactListing(supabase, apiKey).catch(() => []);
+}
+
 /**
  * `tools/list` — returns the scope-filtered catalogue of available MCP tools.
  *
@@ -37735,16 +37743,16 @@ async function handleToolsList(
   // (apps/mcp-app/src/plain-result.ts). Introspection and a key allowed no
   // inbox still get no metadata.
   //
-  // Both reads below are independent pure reads, so they share one round trip:
-  // `perOperation` is started here and only taken further down.
-  // The Pro gate joins them only when some Pro tool or argument exists to hide;
-  // until then tools/list makes no extra read.
-  const [perOperation, subscriptions, proAccess] = await Promise.all([
+  // Start independent listing checks together. Only an eligible workspace
+  // with contacts enabled needs the membership and connection reads.
+  const [perOperation, subscriptions, proAccess, addressBooks] = await Promise.all([
     isOpenAiClientKey(apiKey),
     workspaceSubscriptionCleanupEnabled(apiKey.workspace_id),
     // Always read since cross-inbox search (a Pro VALUE, inbox_id "all") has
     // listing changes of its own; memoised, so one read per request.
     proFeatureAccess(apiKey),
+    // A missing or unavailable address book must not disrupt ordinary mail.
+    listedContacts(apiKey),
   ]);
   const baseGates = await keyReviewCardGates(apiKey, supabase, perOperation);
   // The automation card is a scope fact: any key
@@ -37799,6 +37807,7 @@ async function handleToolsList(
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
+  listed.push(...addressBooks);
   const visibleTools = withListingCardMeta(
     advertiseCrossInboxSearch(
       withProArgumentsListed(hideProFeaturesFromListing(listed, proAccess), proAccess),
@@ -38223,6 +38232,15 @@ async function runExecutor(
   rawArgs: unknown,
   apiKeyIn: ApiKeyRow,
 ): Promise<ExecutorOutcome | null> {
+  // Address books have independent grants. Enrichment uses the normal
+  // contact_search executor with this key's existing mailbox visibility.
+  if (!INTROSPECTION_ONLY && CONTACTS_ENABLED && contactTools.some(t => t.name === dispatchName)) {
+    return await contactCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL, async args => {
+      const mailbox = await mailboxAccessGate("contact_search", args, apiKeyIn);
+      if ("refusal" in mailbox) return mailbox.refusal;
+      return await executeSearchContacts(args, mailbox.apiKey);
+    });
+  }
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
   const apiKey = gate.apiKey;
@@ -38544,8 +38562,12 @@ async function handleToolsCall(
   // one of its operations (email_read, email_delete) keep resolving to the
   // consolidated entry; then the per-operation tools that exist only as
   // operations. See PER_OPERATION_LISTING.
-  let tool = TOOL_REGISTRY.find((t) => t.name === toolName) ??
-    PER_OPERATION_ONLY_TOOLS.get(toolName);
+  // A cached name cannot opt into a paused rollout or a revoked grant.
+  // Ordinary tools never fetch address book policy or membership here.
+  const contactTool = contactTools.some(t => t.name === toolName)
+    ? (await listedContacts(apiKey)).find(t => t.name === toolName) : undefined;
+  let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
+    PER_OPERATION_ONLY_TOOLS.get(toolName) ?? contactTool;
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a
@@ -38954,7 +38976,11 @@ async function handleToolsCall(
   // Run before any I/O or credential loading so unauthorised calls are rejected
   // with minimal resource consumption. All scope violations are logged. For a
   // consolidated tool the scope checked is the resolved action's scope.
-  const scopeAuthorized = apiKey.scopes.includes(effectiveScope) ||
+  // Read access is checked in contactCall against an active connection
+  // granted to this key and its current workspace member. Writes also need
+  // manage:contacts, checked here and again before applying the change.
+  const addressBookRead = contactTool?.requiredScope === "read:contacts" && effectiveScope === "read:contacts";
+  const scopeAuthorized = addressBookRead || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false);
   // An automation create/update also needs the scope of the RULE action it
   // carries (a move rule runs as this key, so the key must be able to move).

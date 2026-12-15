@@ -185,6 +185,11 @@ async function handleAdminConsent(request: NextRequest, searchParams: URLSearchP
  * returns there instead of to the dashboard. See lib/onboarding/outlook-return.ts.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  // Address book consent shares this redirect URI but has its own PKCE state and grants.
+  if (new URL(request.url).searchParams.get('state')?.startsWith('contacts.')) {
+    const { contactCallback } = await import('../../../dashboard/contacts/store');
+    return contactCallback(request, 'graph');
+  }
   // A OneDrive connect (MCPE-33) shares this redirect URI; its state carries
   // the `cs.` prefix, which a mailbox state never has. Routed away before the
   // onboarding-return handling, which is about mailboxes only.

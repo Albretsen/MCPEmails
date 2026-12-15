@@ -21,6 +21,8 @@ import { stampArabicGuideBrowserLanguage } from '@/lib/acquisition-browser-langu
 import { PENDING_INBOX_COLUMNS, selectTolerantly } from '@/lib/approvals/columns';
 import { inboxDirectory, personalMailboxCounts } from '@/lib/inboxes/visibility';
 import { AUDIT_DEFAULT_PAGE_SIZE, fetchAuditCallsPage, othersPersonalInboxIds } from '@/lib/security/audit-log';
+import { contactHost, getRollout } from '../../../../../supabase/functions/mcp-server/contacts/rollout.ts';
+import { canOperateWorkspace } from '@/lib/workspace/roles';
 import { DashboardApp } from '../../../components/dashboard/App';
 import { pathSegmentToSection } from '../../../components/dashboard/routes';
 import { resolvePlanLimits } from '../../../src/lib/stripe/plans';
@@ -1138,11 +1140,14 @@ export default async function DashboardPage({ params, searchParams }) {
     ? loadWelcomeFacts(createServiceRoleClient(), { userId: user.id, userMetadata: user.user_metadata, workspaceId: workspace.id })
       .catch(() => ({ eligible: false }))
     : Promise.resolve({ eligible: false });
-  const [elsewhereInboxIds, otherAccount, hasPassword, welcomeFacts] = await Promise.all([
+  const [elsewhereInboxIds, otherAccount, hasPassword, welcomeFacts, contactsEnabled] = await Promise.all([
     workspace ? loadInboxesConnectedElsewhere(supabase) : Promise.resolve(new Set()),
     loadOtherAccountNotice(supabase),
     loadHasPassword(supabase),
     welcomeFactsPromise,
+    workspace && process.env.CONTACTS_ENABLED === 'true' && canOperateWorkspace(userRole) && contactHost(process.env.NEXT_PUBLIC_APP_URL)
+      ? getRollout(createServiceRoleClient(), workspace.id).then(policy => policy.contactProviders.length > 0)
+      : false,
   ]);
   const inboxesForView = elsewhereInboxIds.size > 0
     ? inboxes.map((ib) => (elsewhereInboxIds.has(ib.id) ? { ...ib, connectedElsewhere: true } : ib))
@@ -1404,6 +1409,7 @@ export default async function DashboardPage({ params, searchParams }) {
         myInboxAccess,
         personalCounts,
         businessSeatPricing,
+        contactsEnabled,
         // The /onboarding flow for this workspace (components/dashboard/
         // OnboardingEntry.jsx): `flow`/`convert` are the arms; `finishSetup`
         // shows the "Finish setup" link (new flow, not completed, no first

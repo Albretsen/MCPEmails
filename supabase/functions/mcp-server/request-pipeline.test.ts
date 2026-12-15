@@ -265,6 +265,7 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     }
     return new Response(null, { status: 200, headers: { "content-range": `*/${count}` } });
   }
+  if (target === "contact_rollout" && method === "GET") return one({ enabled: false });
   if (target === "workspaces" && method === "GET") return one(w.workspaceMissing ? null : w.workspace);
   if (target === "user_usage_entitlements" && method === "GET") return one(w.entitlement);
   if (target === "rpc/credential_inbox_scope_for_key") {
@@ -428,6 +429,8 @@ globalThis.fetch = fakeFetch as typeof fetch;
 
 const ENV_FOR_IMPORT: Record<string, string | null> = {
   MCP_INTROSPECTION_ONLY: null,
+  APP_URL: "https://mcpemails.com",
+  CONTACTS_ENABLED: "true",
   MCP_SERVER_NO_LISTEN: "1",
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY: "service-role-placeholder",
@@ -1985,11 +1988,11 @@ Deno.test("tools/list reads its card gates and its client identity in the same w
   // the subscription cleanup workspace flag and the client identity. The wave after it
   // is the card-build bookkeeping write, which is not the handler's. The Pro
   // gate read (cross-inbox search changes the listing when visible) rides the
-  // same wave, so it adds no round trip.
+  // same wave as contact rollout. A disabled rollout adds no round trip.
   assertEquals(waves.length, 5, JSON.stringify(waves));
   assertEquals(
     waves[3],
-    [CAPABILITIES, "GET workspaces", "RPC workspace_pro_features"].sort(),
+    [CAPABILITIES, "GET workspaces", "RPC workspace_pro_features", "GET contact_rollout"].sort(),
   );
   // Two writes, neither awaited by the handler: the card-build bookkeeping and,
   // when it moved, api_keys.card_listed (whether this list carried the draft

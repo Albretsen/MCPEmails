@@ -637,6 +637,7 @@
     "capCompare": "比较所有方案"
   },
   "settings": {
+    "addressBooks": "通讯录",
     "title": "设置",
     "sub": "个人资料、工作区和账户。",
     "nav": {
