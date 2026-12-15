@@ -1,5 +1,5 @@
 /**
- * Use-case pages for one profession at /for/<slug> (law firms, real estate).
+ * Use-case pages for a particular audience at /for/<slug>.
  *
  * Same idea as /for/business: copy loaded by the page on the server, never a
  * next-intl namespace, so no other page pays for it. Copy lives in
@@ -13,16 +13,21 @@
  * compliance, certification or professional-rule claims (HIPAA, SOC 2,
  * privilege, bar rules); the product makes none.
  *
- * A new slug also needs: MARKETING_PATHS in proxy.ts, MARKETING_PAGES in
- * app/sitemap.ts, and nothing else (the /for/<slug> landing-path shape is
+ * Add new slugs to MARKETING_PATHS in proxy.ts. The sitemap and metadata
+ * read the locales declared below (the /for/<slug> landing-path shape is
  * already attributed, see src/lib/acquisition-context.mjs).
  */
-export const VERTICAL_LOCALES = ['en', 'nb', 'es', 'fr', 'de'];
+const translated = ['en', 'nb', 'es', 'fr', 'de'];
 
-/** @type {Readonly<Record<string, { lastModified: string }>>} */
+/** @type {Readonly<Record<string, { lastModified: string, locales: string[] }>>} */
 export const VERTICALS = Object.freeze({
-  'law-firms': { lastModified: '2026-12-07' },
-  'real-estate': { lastModified: '2026-12-07' },
+  'law-firms': { lastModified: '2026-12-07', locales: translated },
+  'real-estate': { lastModified: '2026-12-15', locales: translated },
+  teams: { lastModified: '2026-12-15', locales: ['en'] },
+  agencies: { lastModified: '2026-12-15', locales: ['en'] },
+  'customer-support': { lastModified: '2026-12-15', locales: ['en'] },
+  ecommerce: { lastModified: '2026-12-15', locales: ['en'] },
+  accountants: { lastModified: '2026-12-15', locales: ['en'] },
 });
 
 export const VERTICAL_SLUGS = Object.keys(VERTICALS);
@@ -32,8 +37,8 @@ export function verticalPath(slug) {
 }
 
 export async function getVerticalCopy(slug, locale = 'en') {
-  if (!VERTICALS[slug]) return null;
-  const safe = VERTICAL_LOCALES.includes(locale) ? locale : 'en';
+  if (!Object.hasOwn(VERTICALS, slug)) return null;
+  const safe = VERTICALS[slug].locales.includes(locale) ? locale : 'en';
   const mod = await import(`./verticals/${safe}/${slug}.json`);
   return mod.default;
 }

@@ -74,10 +74,14 @@ const MARKETING_PATHS = new Set([
   '/for/business',
   '/invoice-collection',
   ...GUIDE_ROUTES.map(({ path }) => path),
-  // Use-case pages per profession (src/lib/personas/verticals.mjs). English
-  // only; the route redirects other locales.
+  // Keep in sync with src/lib/personas/verticals.mjs (verticals.test.mjs).
   '/for/law-firms',
   '/for/real-estate',
+  '/for/teams',
+  '/for/agencies',
+  '/for/customer-support',
+  '/for/ecommerce',
+  '/for/accountants',
   // The developer landing page. Its guide lives under /docs/, which the
   // prefix rule below already covers.
   '/developers',

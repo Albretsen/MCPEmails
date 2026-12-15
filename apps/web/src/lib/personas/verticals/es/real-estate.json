@@ -116,6 +116,7 @@
     "title": "Descubre quién sigue esperando una respuesta",
     "sub": "Conecta un buzón gratis, sin tarjeta, y hazle esa pregunta a tu asistente.",
     "ctaPrimary": "Conecta tu bandeja gratis",
-    "ctaSecondary": "Lee la documentación"
+    "ctaSecondary": "Comparar planes",
+    "secondaryPath": "/pricing"
   }
 }

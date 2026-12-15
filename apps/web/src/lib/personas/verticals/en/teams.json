@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "AI Email Assistant for Teams and Shared Inboxes",
+    "description": "Use a shared inbox in Claude or ChatGPT. Give teammates separate logins, control who sends from support@ and review replies before they go out."
+  },
+  "hero": {
+    "eyebrow": "Shared inboxes in Claude and ChatGPT",
+    "titleLine1": "An AI email assistant",
+    "titleLine2": "for your team",
+    "lead": "Give the morning shift a place to draft replies and the shift lead a chance to check them. With MCPEmails Business, teammates work from the same company mailbox with their own logins and keep their personal inboxes private.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Try the prompts"
+  },
+  "pains": {
+    "eyebrow": "How it works",
+    "title": "Who can answer from support@?",
+    "sub": "Set the rules on a test mailbox before you invite the first teammate.",
+    "items": [
+      {
+        "tag": "Mailbox",
+        "h": "Find the mailbox behind the address",
+        "p": "Send a test to support@. If it arrives in your personal inbox because support@ is an alias, sharing that inbox could reveal unrelated mail. Ask your mail host for a separate mailbox with its own login."
+      },
+      {
+        "tag": "Access",
+        "h": "Choose the people who need it",
+        "p": "Start in an empty workspace. Mark the mailbox company-wide, then restrict it to chosen people before you invite anyone. Company-wide access initially allows everyone in the workspace to send."
+      },
+      {
+        "tag": "Handover",
+        "h": "Test the difference between drafting and sending",
+        "p": "Give a teammate read access and have them save a draft. Have the lead with send access open the draft, check the From address and confirm the customer has received no other reply."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Examples",
+    "title": "Try a shift handover",
+    "sub": "Replace the sample names with your own. Start with one mailbox in Claude or ChatGPT.",
+    "prompts": [
+      "Find the messages about refund 482 in support@. Summarize what the customer asked for and what we have already promised.",
+      "Save a reply asking for the missing order date. Show the sender and recipients and leave the reply as a draft.",
+      "List support threads from today where the last message came from a customer. Include the time and any next step we promised."
+    ],
+    "guide": {
+      "href": "/blog/shared-inbox-chatgpt-claude",
+      "label": "Set up a shared inbox in ChatGPT or Claude"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permissions",
+    "title": "Give each person the access they need",
+    "sub": "Choose how much access to give your AI assistant before connecting it to live mail.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begin with read access",
+        "p": "Use a read-only connection for searches and summaries. Add draft access when you want replies saved in the mailbox."
+      },
+      {
+        "icon": "shield",
+        "h": "Review outgoing replies",
+        "p": "If you enable sending, turn on approval for the mailbox. Review the recipients and message in MCPEmails before releasing a send from your AI assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Share selected mailboxes",
+        "p": "Business gives each teammate a separate login. Set who can use a shared mailbox and who can send from it. Check access with a test message before inviting the rest of the team."
+      },
+      {
+        "icon": "server",
+        "h": "Check your AI settings",
+        "p": "Messages you ask for pass to your AI client. Review its data settings and your workplace policy before using sensitive email."
+      }
+    ],
+    "link": "How MCPEmails handles email data"
+  },
+  "providers": {
+    "eyebrow": "Setup",
+    "title": "Connect the mailbox your team shares",
+    "sub": "Choose the service that hosts your mail. A Microsoft 365 administrator may need to approve access. If you only know the address, start with the custom domain guide.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Custom domain",
+        "href": "/connect/custom-domain"
+      }
+    ],
+    "matrix": "Compare provider connections"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Before you connect",
+    "items": [
+      {
+        "q": "Do we need Business for several email addresses?",
+        "a": "One person can manage multiple inboxes on Personal or Pro. Choose Business when two people need separate logins and access to the same address."
+      },
+      {
+        "q": "Does this assign tickets or stop two people replying?",
+        "a": "No. Agree who owns the reply and check the latest thread before sending. Keep ticket assignment in your existing help desk."
+      },
+      {
+        "q": "Can I use a delegated Microsoft 365 mailbox?",
+        "a": "This setup assumes a mailbox with its own supported login. Ask your administrator to check the connection first. Seeing a delegated folder in Outlook alone does not establish that you can connect it."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Test your first handover",
+    "sub": "Try one inbox free on your own. Choose Business for separate logins and shared mailbox permissions.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Compare plans",
+    "secondaryPath": "/pricing"
+  }
+}

@@ -116,6 +116,7 @@
     "title": "Découvrez qui attend encore une réponse",
     "sub": "Connectez une boîte gratuitement, sans carte bancaire, et posez cette question à votre assistant.",
     "ctaPrimary": "Connecter votre boîte gratuitement",
-    "ctaSecondary": "Lire la documentation"
+    "ctaSecondary": "Comparer les offres",
+    "secondaryPath": "/pricing"
   }
 }

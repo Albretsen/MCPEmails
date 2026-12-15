@@ -2,7 +2,7 @@ import '../../../../styles/air/commercial.css';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
-import { VERTICAL_LOCALES, VERTICAL_SLUGS, getVerticalCopy, verticalPath } from '@/lib/personas/verticals.mjs';
+import { VERTICALS, VERTICAL_SLUGS, getVerticalCopy, verticalPath } from '@/lib/personas/verticals.mjs';
 import VerticalView from '../../../../components/marketing/VerticalView';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
@@ -10,24 +10,26 @@ import { pageTitle } from '@/lib/seo/title.mjs';
 /**
  * /for/<profession>: one use-case page per profession (src/lib/personas/verticals.mjs).
  * The static siblings /for/business and /for/founders win over this segment.
- * Locales in VERTICAL_LOCALES have their own copy; any other locale redirects
+ * Locales listed for each slug have their own copy. Other locales redirect
  * to the English page, and hreflang advertises only the real ones.
  */
 export function generateStaticParams() {
-  return VERTICAL_LOCALES.flatMap((locale) => VERTICAL_SLUGS.map((vertical) => ({ locale, vertical })));
+  return VERTICAL_SLUGS.flatMap((vertical) =>
+    VERTICALS[vertical].locales.map((locale) => ({ locale, vertical })),
+  );
 }
 
 export async function generateMetadata({ params }) {
   const { locale, vertical } = await params;
   requireLocale(locale);
   const copy = await getVerticalCopy(vertical, locale);
-  if (!copy || !VERTICAL_LOCALES.includes(locale)) return {};
+  if (!copy || !VERTICALS[vertical].locales.includes(locale)) return {};
   const path = verticalPath(vertical);
   const { title, description } = copy.meta;
   return {
     title: pageTitle(title),
     description,
-    alternates: metaAlternatesFor(locale, path, VERTICAL_LOCALES),
+    alternates: metaAlternatesFor(locale, path, VERTICALS[vertical].locales),
     openGraph: {
       type: 'website',
       url: localePath(locale, path),
@@ -50,7 +52,7 @@ export default async function VerticalPage({ params }) {
   requireLocale(locale);
   const copy = await getVerticalCopy(vertical, locale);
   if (!copy) notFound();
-  if (!VERTICAL_LOCALES.includes(locale)) permanentRedirect(verticalPath(vertical));
+  if (!VERTICALS[vertical].locales.includes(locale)) permanentRedirect(verticalPath(vertical));
   setRequestLocale(locale);
 
   const path = verticalPath(vertical);

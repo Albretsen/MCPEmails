@@ -116,6 +116,7 @@
     "title": "Finn ut hvem som fortsatt venter på svar",
     "sub": "Koble til én postkasse gratis, uten betalingskort, og still assistenten det spørsmålet.",
     "ctaPrimary": "Koble til innboksen gratis",
-    "ctaSecondary": "Les dokumentasjonen"
+    "ctaSecondary": "Sammenlign abonnementer",
+    "secondaryPath": "/pricing"
   }
 }

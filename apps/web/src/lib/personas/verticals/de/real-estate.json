@@ -116,6 +116,7 @@
     "title": "Finden Sie heraus, wer noch auf eine Antwort wartet",
     "sub": "Verbinden Sie ein Postfach kostenlos, ohne Kreditkarte, und stellen Sie Ihrem Assistenten genau diese Frage.",
     "ctaPrimary": "Postfach kostenlos verbinden",
-    "ctaSecondary": "Dokumentation lesen"
+    "ctaSecondary": "Tarife vergleichen",
+    "secondaryPath": "/pricing"
   }
 }

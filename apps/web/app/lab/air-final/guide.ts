@@ -20,7 +20,7 @@ export const plans = [
 export const resources = {
   Product: [
     ['/#how','How it works'], ['/#features','Features'], ['/pricing','Pricing'],
-    ['/for/founders','For founders'], ['/for/business','For teams'], ['/invoice-collection','Invoice collection'],
+    ['/for/founders','For founders'], ['/for/business','For small businesses'], ['/for/teams','For teams'], ['/invoice-collection','Invoice collection'],
     ['/self-hosting','Self-hosting'], ['/native-connectors-vs-mcp','Native connectors vs. MCP'],
     ['/best-email-mcp-servers','Compare email MCP servers'],
   ],

@@ -3,8 +3,9 @@
 // so the cheap mistakes are caught here rather than in review.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { VERTICAL_SLUGS, VERTICAL_LOCALES } from './verticals.mjs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { safeLandingPath } from '../acquisition-context.mjs';
+import { VERTICAL_SLUGS, VERTICALS, verticalPath } from './verticals.mjs';
 
 // Read from disk: Node needs an import attribute for JSON that the Next
 // bundler path in verticals.mjs does not use.
@@ -32,6 +33,9 @@ for (const slug of VERTICAL_SLUGS) {
     for (const key of ['meta', 'hero', 'pains', 'day', 'safety', 'providers', 'faq', 'ctaBand']) {
       assert.ok(copy[key], `${slug} is missing ${key}`);
     }
+    assert.ok(copy.meta.title.length <= 60 && copy.meta.description.length <= 160);
+    assert.ok(copy.day.prompts.length >= 3);
+    if (slug !== 'law-firms') assert.equal(copy.ctaBand.secondaryPath, '/pricing');
     assert.ok(copy._rules, `${slug} needs a _rules note`);
   });
 
@@ -49,7 +53,7 @@ for (const slug of VERTICAL_SLUGS) {
     }
   });
 
-  for (const locale of VERTICAL_LOCALES.filter((l) => l !== 'en')) {
+  for (const locale of VERTICALS[slug].locales.filter((l) => l !== 'en')) {
     test(`${slug} ${locale}: same shape and links as English, no em dashes, only <b>`, async () => {
       const en = await getVerticalCopy(slug, 'en');
       const tr = await getVerticalCopy(slug, locale);
@@ -69,7 +73,25 @@ for (const slug of VERTICAL_SLUGS) {
   test(`${slug}: internal links point at pages that exist`, () => {
     const raw = readFileSync(new URL(`./verticals/en/${slug}.json`, import.meta.url), 'utf8');
     for (const [, href] of raw.matchAll(/"href": "([^"]+)"/g)) {
-      assert.match(href, /^\/(connect\/[a-z0-9-]+|privacy|dpa|self-hosting|security|docs\/providers)$/, href);
+      if (href.startsWith('/blog/')) {
+        assert.ok(existsSync(new URL(`../blog/posts/${href.slice(6)}.js`, import.meta.url)), href);
+        continue;
+      }
+      assert.match(href, /^\/(connect\/[a-z0-9-]+|invoice-collection|privacy|dpa|self-hosting|security|docs\/providers)$/, href);
     }
   });
 }
+
+test('vertical routes are public, attributable and advertise only published translations', () => {
+  const proxy = readFileSync(new URL('../../../proxy.ts', import.meta.url), 'utf8');
+  const locales = readdirSync(new URL('./verticals/', import.meta.url), { withFileTypes: true })
+    .filter((dir) => dir.isDirectory()).map((dir) => dir.name);
+  for (const slug of VERTICAL_SLUGS) {
+    const path = verticalPath(slug);
+    assert.ok(proxy.includes(`'${path}'`), path);
+    assert.equal(safeLandingPath(path), path);
+    const published = locales.filter((locale) =>
+      existsSync(new URL(`./verticals/${locale}/${slug}.json`, import.meta.url)));
+    assert.deepEqual([...VERTICALS[slug].locales].sort(), published.sort(), slug);
+  }
+});
