@@ -159,12 +159,22 @@ async function editable(ctx, id) {
   return data && !paused(ctx, data) && ctx.keys.some(k => k.id === data.api_key_id) ? data : null;
 }
 
-export async function loadCalendars(id, revision) {
+export async function loadCalendarLists(requests) {
+  if (!Array.isArray(requests) || !requests.length || requests.length > 4 ||
+      requests.some(r => typeof r?.id !== 'string' || typeof r?.revision !== 'string') ||
+      new Set(requests.map(r => r.id)).size !== requests.length) return [];
   const ctx = await context();
-  const connection = await editable(ctx, id);
-  if (!connection || connection.grant_revision !== revision) return null;
-  const probe = await inspectConnection(ctx, connection);
-  return probe.calendars ?? probe.error;
+  if (!ctx?.operator) return [];
+  const {data, error} = await ctx.db.from('calendar_connections')
+    .select('id,api_key_id,provider,account,can_write,grant_revision')
+    .match(ctx.owner).in('id', requests.map(r => r.id));
+  if (error) return [];
+  return Promise.all(requests.map(async ({id, revision}) => {
+    const connection = data.find(c => c.id === id && c.grant_revision === revision);
+    if (!connection || paused(ctx, connection) || !ctx.keys.some(k => k.id === connection.api_key_id)) return null;
+    const probe = await inspectConnection(ctx, connection);
+    return probe.calendars ?? probe.error;
+  }));
 }
 
 export async function saveSelection(form) {

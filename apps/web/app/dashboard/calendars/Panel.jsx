@@ -1,5 +1,6 @@
 'use client';
 import { managementCopy } from './management-copy.mjs';
+import { calendarBatch } from './calendar-batch.mjs';
 import { useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
@@ -8,7 +9,7 @@ import useSWR, { useSWRConfig } from 'swr';
 import Brand, { brandFor, providerName } from './Brand';
 import { delegateLocked, connectionHealth } from './health.mjs';
 import { connectionMessage, healthCopy } from './health-copy.mjs';
-import { manage, loadCalendars, saveSelection, reconnectDav } from './actions';
+import { manage, loadCalendarLists, saveSelection, reconnectDav } from './actions';
 import { useRouter } from 'next/navigation';
 import Setup from './Setup';
 import ChatPrompt from './ChatPrompt';
@@ -119,6 +120,7 @@ export default function Panel({refresh, pending = [], keys, connections, review,
     });
   }
   const [refreshing, startRefresh] = useTransition();
+  const [loadLists] = useState(() => calendarBatch(loadCalendarLists));
   const [query, setQuery] = useState('');
   const [connecting, setConnecting] = useState(!connections.length);
   const label = c => keys.find(k => k.id === c.api_key_id)?.label;
@@ -169,7 +171,7 @@ export default function Panel({refresh, pending = [], keys, connections, review,
       {connections.length >= 4 && <Search label={t.findAccount} query={query} setQuery={setQuery} empty={!connections.some(visible)} t={t}/>}
     </div>}
     {!!connections.length && !review && <details className="calendar-explanation"><summary>{t.explanation}</summary><p>{t.guidance} {t.providerLimit}</p></details>}
-    {[...connections].sort((a,b) => Number(b.id === configure) - Number(a.id === configure)).map(c => <Account key={c.id} hidden={!visible(c)} c={c} label={label(c)} t={t}
+    {[...connections].sort((a,b) => Number(b.id === configure) - Number(a.id === configure)).map(c => <Account loadLists={loadLists} key={c.id} hidden={!visible(c)} c={c} label={label(c)} t={t}
       editable={operator && !!label(c)} writes={writes} initial={selection && current.id === c.id ? calendars : undefined} refresh={reload} review={review}/>)}
     {ready && !review && !selection && <ChatPrompt copy={copy} prompt={copy.prompt}/>}
     <AccessGuide providers={providers} locale={locale} writes={writes}>
@@ -185,17 +187,19 @@ export default function Panel({refresh, pending = [], keys, connections, review,
   </div></main>;
 }
 
-function Account({hidden, c, label, t, editable, initial, writes, refresh, review}) {
+function Account({loadLists, hidden, c, label, t, editable, initial, writes, refresh, review}) {
   const enabled = editable && !c.disabled;
   const [savedRevision, setSavedRevision] = useState(null);
   const {data, error, mutate, isValidating} = useSWR(
     enabled && !initial && !review ? ['calendar-list', c.id, c.grant_revision] : null,
-    () => loadCalendars(c.id, c.grant_revision),
+    () => loadLists(c.id, c.grant_revision),
     {revalidateOnFocus:false, shouldRetryOnError:false, dedupingInterval:2000},
   );
   const result = initial ?? data;
   const calendars = !error && Array.isArray(result) ? result : null;
   const failed = error || result === null || (result && !calendars);
+  const signIn = ['google','graph'].includes(c.provider) &&
+    ['googleAuth','expired','googleConsent','permissionDenied','googleDenied'].includes(result?.status);
   async function afterSave() {
     setSavedRevision(c.grant_revision);
     await refresh();
@@ -214,7 +218,11 @@ function Account({hidden, c, label, t, editable, initial, writes, refresh, revie
       ? <AccessForm key={'access-' + c.grant_revision} connection={c} writes={writes} calendars={calendars} t={t} refresh={afterSave}/>
       : failed ? <div className="calendar-notice calendar-actions">
           <p role="alert">{connectionMessage(t, error || !result ? 'discoveryError' : result)}</p>
-          <button type="button" disabled={isValidating} onClick={() => mutate()}>{isValidating ? t.loading : t.retry}</button>
+          {signIn ? <form className="calendar-sign-in" action={manage}>
+            <input type="hidden" name="id" value={c.id}/>
+            <input type="hidden" name="revision" value={c.grant_revision}/>
+            <Submit action="reconnect">{t.reauthorize}</Submit>
+          </form> : <button type="button" disabled={isValidating} onClick={() => mutate()}>{isValidating ? t.loading : t.retry}</button>}
         </div>
         : <p role="status" className="calendar-notice">{t.loading}</p>)}
     <Recovery key={c.grant_revision} c={c} keyLabel={label} editable={editable} writes={writes} t={t}/>

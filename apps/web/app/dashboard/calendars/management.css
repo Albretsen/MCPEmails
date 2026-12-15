@@ -82,3 +82,6 @@
   .calendar-manager .calendar-identity {padding:14px}
   .calendar-manager .calendar-list {padding:0 14px}
 }
+
+.calendar-manager form.calendar-sign-in {padding:0;margin-inline-start:auto}
+.calendar-manager .calendar-notice [role=alert] {flex:1 1 250px}

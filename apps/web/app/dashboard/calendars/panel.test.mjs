@@ -11,7 +11,7 @@ mock.module(new URL('./actions.js', import.meta.url).href, { namedExports: {
   manage:noop, startSignIn:noop, addDav:noop, saveSelection:noop, reconnectDav:noop,
   prepareDavAccess:async (...args) => { davPreparations.push(args); return {challenge:'test-challenge'}; },
   confirmDavAccess:async token => { davConfirmations.push(token); return {status:'davReadOnly'}; },
-  loadCalendars:async () => [{id:'one',name:'Team'}],
+  loadCalendarLists:async requests => requests.map(r => r.id === 'expired' ? {status:'googleAuth'} : [{id:'one',name:'Team'}]),
 }});
 mock.module(new URL('../contacts/actions.js', import.meta.url).href, {namedExports:{manageContacts:noop}});
 const {default: Calendars} = await import('./Panel.jsx');
@@ -262,4 +262,25 @@ test('an account owner can open setup and reach a pending review without a chat 
   assert.match(review.textContent,/Team.*Work.*My key/);
   await view.update(h(Calendars,{...props,writes:false,pending}));
   assert.equal(root.querySelectorAll('.calendar-pending').length,0);
+});
+
+test('calendar requests share a bounded batch and keep provider failures separate', async () => {
+  const {calendarBatch} = await import('./calendar-batch.mjs');
+  const calls = [];
+  const lookup = calendarBatch(async requests => {
+    calls.push(requests.length);
+    return requests.map(r => r.id === 2 ? {status:'expired'} : [r.id]);
+  });
+  assert.deepEqual(await Promise.all([0,1,2,3,4].map(i => lookup(i,'v'))),[[0],[1],{status:'expired'},[3],[4]]);
+  assert.deepEqual(calls,[4,1]);
+});
+
+test('failed Google sign-in has an account-specific recovery action next to the error', async t => {
+  const view = await mount(h(Calendars,{...props,connections:[{...connection,id:'expired',provider:'google'}]}));
+  t.after(view.unmount);
+  await waitFor(() => view.container.querySelector('.calendar-sign-in'));
+  const form = view.container.querySelector('.calendar-sign-in');
+  assert.equal(form.querySelector('[name=id]').value,'expired');
+  assert.equal(form.querySelector('[name=revision]').value,'v1');
+  assert.equal(form.querySelector('button').value,'reconnect');
 });
