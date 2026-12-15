@@ -434,6 +434,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   }
 
+  // Check both delivery paths before recording any event or changing plans.
+  if (process.env.EU_DIRECT_STAGING === '1' && event.livemode !== false) {
+    return NextResponse.json({ error: 'Only test events are accepted.' }, { status: 400 });
+  }
+
   // ── 2. Idempotency: skip events we have already processed ──────────────────
   const supabase = createServiceRoleClient();
   const customerIdForEvent = extractCustomerId(event);

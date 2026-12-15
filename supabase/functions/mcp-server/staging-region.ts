@@ -11,7 +11,7 @@ export const STAGING_ORIGIN = "https://staging.mcpemails.com";
 // markers during a restore must not turn this project into production.
 export const STAGING_PROJECT = "https://wwsstwvvkjfqmuuasecu.supabase.co";
 
-export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string, direct = false) {
+export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string, direct = false, attachments = false) {
   const origin = appUrl?.trim().replace(/\/+$/, "");
   const stagingEnv = appEnv?.trim().toLowerCase() === "staging";
   const stagingProject = projectUrl?.trim().replace(/\/+$/, "") === STAGING_PROJECT;
@@ -23,6 +23,18 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
     appEnv === "staging" && appUrl === STAGING_ORIGIN;
   return {
     staging,
+    // A storage deployment must be separately verified before opt-in. This
+    // does not enable third-party links, cloud export, signature images or push.
+    storedAttachments: (!staging && !isolated) || (directReady && attachments),
+    signedTarget(url: string, path: string): string {
+      if (!directReady) return url;
+      const target = new URL(url);
+      if (!attachments || target.origin !== projectUrl || target.pathname !== "/storage/v1/object/" + path ||
+        target.username || target.password || target.hash || !target.searchParams.get("token")) {
+        throw new Error("Unexpected signed attachment target");
+      }
+      return STAGING_ORIGIN + target.pathname + target.search;
+    },
     // A local private deployment has no Supabase regional attestation.
     // It can opt into the same feature restrictions, never out of staging.
     restricted: staging || isolated,
@@ -30,6 +42,9 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
     allowed: directReady || !staging || (!direct && stagingEnv && stagingProject && origin === STAGING_ORIGIN && region === STAGING_REGION),
     // Links used by browsers cannot set x-region.
     downloadUrl(url: string): string {
+      if (directReady && url.startsWith(projectUrl + "/functions/v1/mcp-server/download-link/")) {
+        return STAGING_ORIGIN + url.slice(projectUrl.length);
+      }
       if (!staging || directReady) return url;
       const target = new URL(url);
       target.searchParams.set("forceFunctionRegion", STAGING_REGION);
@@ -41,6 +56,7 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
 export const policy = stagingPolicy(
   Deno.env.get("APP_ENV"), Deno.env.get("APP_URL"), Deno.env.get("SB_REGION"),
   Deno.env.get("MCP_EU_CORE") === "1", Deno.env.get("SUPABASE_URL"), Deno.env.get("MCP_EU_DIRECT") === "1",
+  Deno.env.get("MCP_EU_ATTACHMENTS") === "1",
 );
 if (policy.restricted) restrictDiagnostics(console);
 

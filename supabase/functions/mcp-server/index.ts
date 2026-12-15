@@ -1236,9 +1236,9 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey, {
 });
 
 /** Upload slots for `draft` 'upload_link' and `attachments[].upload_id` (attachment-uploads.ts). */
-const uploadStore = supabaseUploadStore(supabase, supabaseUrl, supabaseServiceKey);
+const uploadStore = supabaseUploadStore(supabase, supabaseUrl, supabaseServiceKey, policy.signedTarget);
 /** Download objects for the files extension (files-downloads.ts). */
-const downloadStore = supabaseDownloadStore(supabase, supabaseUrl);
+const downloadStore = supabaseDownloadStore(supabase, supabaseUrl, policy.signedTarget);
 
 // The relay registry (relay-registry.ts): hosts that learned to need the mail
 // relay, and a count of every connection it carried for /admin/growth. All
@@ -5429,7 +5429,7 @@ const modernRequestStore = new AsyncLocalStorage<ModernRequest>();
  * request, and only while its own flag is (files-extension.ts).
  */
 function filesExtensionActive(): boolean {
-  return !policy.restricted && filesExtensionEnabled() && modernRequestStore.getStore() !== undefined;
+  return policy.storedAttachments && filesExtensionEnabled() && modernRequestStore.getStore() !== undefined;
 }
 
 /**
@@ -5904,7 +5904,7 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
     ? PER_OPERATION_LISTING
     : TOOL_REGISTRY.filter((tool) => isAdvertisedTool(tool.name));
   const available = policy.restricted
-    ? advertised.filter((tool) => tool.name !== CLOUD_SAVE_TOOL_NAME && tool.name !== "draft_upload_link")
+    ? advertised.filter((tool) => tool.name !== CLOUD_SAVE_TOOL_NAME && (policy.storedAttachments || tool.name !== "draft_upload_link"))
     : advertised;
   if (isOAuthIssuedKey(apiKey)) return available;
   return available.filter((tool) => isToolAuthorized(tool, apiKey.scopes));
@@ -10786,7 +10786,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
         hint: "discard draft_id without sending",
       },
       upload_link: {
-        ...(policy.restricted ? { advertised: false } : {}),
+        ...(!policy.storedAttachments ? { advertised: false } : {}),
         legacy: "draft_upload_link",
         scope: "manage:drafts",
         hint: `a link the user uploads one file to, for attachments: [{ upload_id }]; for when the card is not shown or the file is over ${formatMb(CARD_ATTACH_MAX_BYTES)}`,
@@ -18104,7 +18104,7 @@ async function deliveredDownloadResult(
   const tooLargeInline = fileBytes.length > inlineLimit;
   let target = null;
   let link: DownloadLink | null = null;
-  if (delivery.filesDownload && !policy.restricted) {
+  if (delivery.filesDownload && policy.storedAttachments) {
     // Files extension (staging only, MCP_FILES_EXTENSION): the spec needs a
     // fixed object behind the URL, so this path stores the file for ~2 h.
     try {
@@ -18907,7 +18907,7 @@ async function resolveAttachmentSpecs(
     }
     if (spec.kind === "upload") {
       // Also covers a held operation created before the policy changed.
-      if (policy.restricted) throw new MessageBuildError("Stored uploads are disabled. Use inline bytes or a mailbox reference.");
+      if (!policy.storedAttachments) throw new MessageBuildError("Stored uploads are disabled. Use inline bytes or a mailbox reference.");
       // Same workspace as the inbox the file goes out from: a slot is the
       // workspace's, like the key that issued it.
       const uploaded = await preTransmission("source", () =>
@@ -35079,7 +35079,9 @@ async function executeDraftUploadLink(
     throw err;
   }
   // Housekeeping, never in the caller's way.
-  purgeExpiredUploads(uploadStore).catch(() => {});
+  // Direct staging has its own retention worker. It verifies API success
+  // before removing slot rows and also handles orphaned objects.
+  if (!policy.restricted) purgeExpiredUploads(uploadStore).catch(() => {});
   const structured = {
     upload_id: slot.upload_id,
     page_url: slot.page_url,
@@ -37850,7 +37852,7 @@ async function handleToolsList(
   // a FileInput branch in `attachments` on the tools that take one.
   const declaresUpload = filesExtensionActive() &&
     declaredFilesCapability((_req.params as Record<string, unknown> | undefined)?.["_meta"], protocolHeader)?.upload === true;
-  if (policy.restricted) {
+  if (!policy.storedAttachments) {
     for (const tool of visibleTools) {
       const schema = tool.inputSchema as { properties?: Record<string, unknown> };
       const props = schema?.properties;
@@ -38288,7 +38290,8 @@ async function runExecutor(
     // parseUploadedFiles accepts either one object or an array.
     const hasSharedFiles = FILE_PARAM_TOOLS.has(dispatchName) && files != null &&
       (!Array.isArray(files) || files.length > 0);
-    if (dispatchName === CLOUD_SAVE_TOOL_NAME || dispatchName === "draft_upload_link" || hasSlot || hasSharedFiles) {
+    if (dispatchName === CLOUD_SAVE_TOOL_NAME || hasSharedFiles ||
+      (!policy.storedAttachments && (dispatchName === "draft_upload_link" || hasSlot))) {
       const text = dispatchName === CLOUD_SAVE_TOOL_NAME
         ? "Cloud export is unavailable in this environment. Download the file directly instead."
         : "Stored uploads and shared file links are unavailable in this environment. Attach inline bytes or reference a message in this inbox.";

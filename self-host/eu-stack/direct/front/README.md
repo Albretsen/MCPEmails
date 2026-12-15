@@ -25,15 +25,20 @@ routes are forwarded to the internal gateway. Docker logging is disabled.
 
 ## Deployment and rollback
 
-Pushing staging alone does not update the German host. Rebuild the affected
-images, keep the previous tags for rollback, recreate the services and run
-the smoke tests. Changing database keys requires rebuilding both browser
+The [release service](../deploy) checks the exact staging branch revision
+and CI result before building. For a manual deployment pause the timer, keep
+the previous tags for rollback and run the same verification. Changing database keys requires rebuilding both browser
 bundles. To roll back the DNS move restore the two previous DNS-only CNAMEs
 from the inventory in ../dns and verify their targets. Sessions and changes
 in the new project are independent. Do not erase either database on rollback.
 
 The fresh database has no hosted mailboxes. The deployment requires new
-sign-in and explicit reconnection. Stripe is a placeholder, background jobs
-are paused and the backend lacks object storage. The provider networks permit
+sign-in and explicit reconnection. The web build uses a dummy Stripe key only at compile time.
+Before starting, populate the encrypted web.env with the dedicated Stripe test
+key, test webhook secret, portal configuration and active staging price IDs.
+Verify that the test endpoint is enabled at
+`https://staging.mcpemails.com/api/stripe/webhook`. Omit RESEND_API_KEY.
+The web allowlist controls who may sign in. Only the dedicated test workspace runs scheduled mail and automation jobs.
+Two private attachment buckets use the encrypted storage volume. The provider networks permit
 outbound connections. Direct ingress alone does not establish legal compliance
 or guarantee residency of data handled by external providers.

@@ -10,12 +10,30 @@ case "${1:-}" in
     set +a
     cd ../../../..
     f=self-host/eu-stack/direct/front/Dockerfile
-    docker build --target front --build-arg VITE_SUPABASE_ANON_KEY -f "$f" -t eu-direct-front:trial .
-    docker build --target web --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY -f "$f" -t eu-direct-web:trial .
+    build=(docker build)
+    if [[ -n ${EU_DIRECT_BUILDER:-} ]]; then
+      build=(docker buildx build --builder "$EU_DIRECT_BUILDER" --load)
+    fi
+    "${build[@]}" --target front --build-arg VITE_SUPABASE_ANON_KEY -f "$f" -t eu-direct-front:trial .
+    "${build[@]}" --target web --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY -f "$f" -t eu-direct-web:trial .
     ;;
   start)
     : "${BIND_IP:?Set BIND_IP to the dedicated staging IPv4 address}"
     ip -4 -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -Fxq "$BIND_IP"
+    # Prevent live billing and real transactional email on this installation.
+    # Validate before replacing any running containers. Do not print values.
+    python3 - "$STATE/web.env" <<'PYTHON'
+from pathlib import Path
+import re, sys
+lines = Path(sys.argv[1]).read_text().splitlines()
+for key, pattern in [('STRIPE_SECRET_KEY', r'sk_test_[A-Za-z0-9]{16,}'),
+                     ('STRIPE_WEBHOOK_SECRET', r'whsec_[A-Za-z0-9]{16,}')]:
+    values = [line.split('=', 1)[1] for line in lines if line.startswith(key + '=')]
+    if len(values) != 1 or not re.fullmatch(pattern, values[0]):
+        sys.exit(key + ' needs a staging test value')
+if any(re.match(r'^\s*(?:export\s+)?RESEND_API_KEY\b', line) for line in lines):
+    sys.exit('Direct staging must omit RESEND_API_KEY')
+PYTHON
     mkdir -p "$STATE/acme"
     test -s "$STATE/tls/front.key"
     test -s "$STATE/tls/front.crt"

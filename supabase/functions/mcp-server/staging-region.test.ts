@@ -89,3 +89,28 @@ Deno.test("direct staging requires the isolated runtime and exact internal gatew
   }
   assertEquals(stagingPolicy(undefined, undefined, undefined, false, "http://backend:8080").allowed, false);
 });
+
+Deno.test("storage opt-in never opens hosted staging or the private rehearsal", () => {
+  const gate = (host: string, region?: string, isolated = true, direct = true, enabled = true) =>
+    stagingPolicy("staging", STAGING_ORIGIN, region, isolated, host, direct, enabled);
+  const backend = "http://backend:8080";
+  assertEquals(gate(STAGING_PROJECT, "eu-central-1", false, false).storedAttachments, false);
+  assertEquals(gate(backend, "eu-central-1").storedAttachments, false);
+  assertEquals(gate(backend, undefined, false).storedAttachments, false);
+  assertEquals(gate(backend, undefined, true, true, false).storedAttachments, false);
+  assertEquals(stagingPolicy(undefined, undefined, undefined, true, undefined, false, true).storedAttachments, false);
+  const direct = gate(backend);
+  assertEquals(direct.storedAttachments, true);
+  assertEquals(direct.restricted, true);
+  const path = "upload/sign/attachment-uploads/fixture/id";
+  const signed = "/storage/v1/object/" + path + "?token=synthetic";
+  assertEquals(direct.signedTarget(backend + signed, path), STAGING_ORIGIN + signed);
+  for (const bad of [STAGING_PROJECT + signed, backend + signed.replace("fixture", "other"), backend + signed.split("?")[0]]) {
+    let blocked = false;
+    try { direct.signedTarget(bad, path); } catch { blocked = true; }
+    assertEquals(blocked, true);
+  }
+  const link = "/functions/v1/mcp-server/download-link/id";
+  assertEquals(direct.downloadUrl(backend + link), STAGING_ORIGIN + link);
+  assertEquals(stagingPolicy().storedAttachments, true);
+});

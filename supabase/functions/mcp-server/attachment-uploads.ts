@@ -366,7 +366,7 @@ export async function purgeExpiredUploads(store: UploadStore, now: Date = new Da
 // deno-lint-ignore no-explicit-any
 type AnyClient = any;
 
-export function supabaseUploadStore(client: AnyClient, supabaseUrl: string, serviceKey: string): UploadStore {
+export function supabaseUploadStore(client: AnyClient, supabaseUrl: string, serviceKey: string, publish: (url: string, path: string) => string = url => url): UploadStore {
   const table = () => client.from("attachment_uploads");
   const bucket = () => client.storage.from(UPLOAD_BUCKET);
   const base = supabaseUrl.replace(/\/+$/, "");
@@ -396,7 +396,7 @@ export function supabaseUploadStore(client: AnyClient, supabaseUrl: string, serv
         throw new UploadSlotError("upload_unavailable", "Uploads are unavailable right now. Try again shortly.");
       }
       const signed: string = data.signedUrl;
-      return signed.startsWith("http") ? signed : `${base}/storage/v1${signed}`;
+      return publish(signed.startsWith("http") ? signed : `${base}/storage/v1${signed}`, "upload/sign/attachment-uploads/" + path);
     },
     async download(path) {
       const { data, error } = await bucket().download(path);

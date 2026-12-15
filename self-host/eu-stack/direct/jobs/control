@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+[[ $(hostname) == eu-public-staging && $HOME == /srv/eu/deploy && $EUID == 1000 ]]
+[[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage && -z ${DOCKER_HOST:-} ]]
+state=$HOME/eu-direct/state
+project=eudirect$(cat "$state/project")
+[[ $project =~ ^eudirect[a-f0-9]{12}$ && -f $state/ready ]]
+[[ $(docker network inspect "${project}_core" --format '{{.Internal}}') == true ]]
+dir=$state/jobs
+dc() {
+  env -i HOME="$HOME" PATH="$PATH" PROJECT="$project" STATE_DIR="$dir" RUN_UID="$(id -u)" RUN_GID="$(id -g)" \
+    docker compose --project-name "$project-jobs" -f compose.yml "$@"
+}
+active_image() {
+  local image
+  image=$(docker inspect "$project-mcp-1" --format '{{.Image}}')
+  [[ $image == sha256:* && $image == "$(docker image inspect "eu-direct-worker:$project" --format '{{.Id}}')" ]] || return 1
+  printf '%s' "$image"
+}
+assert_current() {
+  local image
+  image=$(active_image)
+  [[ $image == "$(docker image inspect "eu-direct-jobs:$project" --format '{{index .Config.Labels "eu.jobs.base"}}')" ]]
+}
+case ${1:?} in
+  init)
+    mkdir -m 700 "$dir"
+    mkdir -p "$dir/certs/fixture"
+    printf 'mcpe_%s\n' "$(openssl rand -hex 32)" > "$dir/mcp.key"
+    printf 'FIXTURE_PASSWORD=%s\n' "$(openssl rand -hex 24)" > "$dir/fixture.env"
+    # Local-only CA, keys and synthetic credentials. Never reuse public TLS.
+    openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj '/CN=Private fixture' \
+      -keyout "$dir/ca.key" -out "$dir/certs/fixture/ca.crt" >/dev/null 2>&1
+    openssl req -new -newkey rsa:2048 -nodes -subj '/CN=fixture.invalid' -keyout "$dir/leaf.key" -out "$dir/request" >/dev/null 2>&1
+    openssl x509 -req -days 360 -CA "$dir/certs/fixture/ca.crt" -CAkey "$dir/ca.key" -CAcreateserial \
+      -in "$dir/request" -extfile <(printf 'subjectAltName=DNS:fixture.invalid\nextendedKeyUsage=serverAuth\n') -out "$dir/leaf.crt"
+    cut -d= -f2 "$dir/fixture.env" | openssl pkcs12 -export -inkey "$dir/leaf.key" -in "$dir/leaf.crt" \
+      -name fixture -out "$dir/certs/fixture/fixture.p12" -passout stdin
+    rm "$dir/leaf.key" "$dir/ca.key" "$dir/request"
+    ;;
+  build)
+    grep -E '^(MCP_EU_DIRECT|MCP_EU_CORE|APP_ENV|APP_URL|SUPABASE_URL|SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|JWT_SECRET|ENCRYPTION_KEY|DISPATCH_SECRET|OUTBOUND_RECIPIENT_ALLOWLIST)=' "$state/worker.env" > "$dir/jobs.env.tmp"
+    mv "$dir/jobs.env.tmp" "$dir/jobs.env"
+    image=$(active_image)
+    dc pull --policy missing fixture
+    dc build --build-arg "BASE_ID=$image" worker
+    assert_current ;;
+  up) assert_current; dc up -d --wait --wait-timeout 100 --no-build --pull never ;;
+  check|smoke)
+    assert_current
+    [[ $(docker inspect "$project-jobs-worker-1" --format '{{.Image}} {{.State.Health.Status}}') == "$(docker image inspect "eu-direct-jobs:$project" --format '{{.Id}}') healthy" ]]
+    [[ $(docker network inspect "$project-jobs_core" --format '{{.Internal}}') == true ]]
+    for svc in fixture worker; do
+      [[ $(docker inspect "$project-jobs-$svc-1" --format '{{.HostConfig.LogConfig.Type}} {{len .HostConfig.PortBindings}}') == 'none 0' ]]
+      for net in $(docker inspect "$project-jobs-$svc-1" --format '{{range .NetworkSettings.Networks}}{{.NetworkID}} {{end}}'); do
+        [[ $(docker network inspect "$net" --format '{{.Internal}}') == true ]]
+      done
+    done
+    [[ $(docker exec "$project-db-1" psql -XqAt -U postgres -d postgres -v ON_ERROR_STOP=1 -c "select current_setting('cron.launch_active_jobs')='off' and not exists(select 1 from cron.job where active)") == t ]]
+    dc run --rm --no-deps -T worker "$1" ;;
+  once) assert_current; dc run --rm --no-deps -T worker once ;;
+  stop) dc stop worker ;;
+  status) dc ps ;;
+  *) exit 2 ;;
+esac

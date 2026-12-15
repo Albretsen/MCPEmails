@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $EUID == 0 && $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
+cd "$(dirname "$0")"
+bash -n release
+bash -n builder
+install -D -m 0755 builder /usr/local/libexec/eu-direct-builder
+install -D -m 0755 release /usr/local/libexec/eu-direct-release
+install -m 0644 eu-direct-release.{service,timer} /etc/systemd/system/
+systemd-analyze verify eu-direct-release.service eu-direct-release.timer
+systemctl daemon-reload

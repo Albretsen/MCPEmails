@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $EUID == 1000 && $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
+if ! docker buildx inspect eu-stage-limited >/dev/null 2>&1; then
+  docker buildx create --name eu-stage-limited --driver docker-container \
+    --driver-opt memory=4g,memory-swap=5g,cpu-period=100000,cpu-quota=150000,default-load=true
+fi
+docker buildx inspect --bootstrap eu-stage-limited >/dev/null
+docker inspect buildx_buildkit_eu-stage-limited0 | jq -e '.[0].HostConfig |
+  .Memory == 4294967296 and .MemorySwap == 5368709120 and .CpuQuota == 150000' >/dev/null

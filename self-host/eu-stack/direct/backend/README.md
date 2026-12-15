@@ -61,3 +61,44 @@ Use `./backend stop "$state"` to stop only this Compose project and preserve
 its volume. Retire any frontend targeting it first. Revoke any test grants
 separately. Never expose a local management key, diagnostic output or database
 listener to restore service.
+
+## Direct attachments
+
+The default storage initializer prepares only schemas. For the dedicated host
+with Docker data on `/dev/mapper/eu_stage`, stage the local Storage API and
+retention worker after `up`. Configure the TLS front to accept only the two
+signed HTTP routes in the front configuration. Verify that it cannot proxy
+unsigned reads, public buckets, admin operations, or object listing.
+
+```sh
+./backend storage "$state"
+project="eudirect$(cat "$state/project")"
+docker exec -i "$project-mcp-1" deno run --no-config --cached-only \
+  --allow-env --allow-net=backend:8080,staging.mcpemails.com:443 - < storage-probe.ts
+./backend enable-attachments "$state"
+./backend check "$state"
+```
+
+Use `EU_DIRECT_BUILDER` with `build` to select the resource-limited BuildKit
+builder if configured. Build workers before enabling. The synthetic probe
+issues a slot, checks the signed TLS path, rejects overwrite, resolves bytes,
+extracts text privately, downloads a synthetic object, checks expiry and
+removes its own fixtures. It never reads a mailbox. The web runtime also
+requires `EU_DIRECT_ATTACHMENTS=1` for the browser upload page.
+
+Objects are private on the encrypted German volume. Encryption is at the
+volume layer. The Docker host can read mounted files. Signed URLs grant
+bearer access and must stay out of logs. Uploaded objects and download
+objects are checked every minute against the two-hour retention target.
+The sidecar removes stale objects through Storage, including objects with
+no matching upload slot. It keeps expired rows on API failure. A failed
+sweep stops updating the three-minute liveness probe. Investigate any
+unhealthy sweep before continuing to issue upload links. Hosted staging,
+external file fetching, signature assets and cloud export remain disabled
+for this path.
+
+For rollback, run `./backend disable-attachments "$state"`, remove the
+web runtime flag, and close the signed paths at the front. Existing signed
+URLs otherwise remain usable until expiry. Leave the local Storage API and
+retention worker running to drain expired objects. Never drop the volume
+during a rollback.

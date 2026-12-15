@@ -1,0 +1,19 @@
+[Unit]
+Description=Install a CI-approved MCPEmails staging release
+After=docker.service network-online.target
+ConditionPathIsMountPoint=/srv/eu
+ConditionPathExists=/srv/eu/deploy/eu-direct/state/ready
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/srv/eu/deploy/eu-direct
+Environment=HOME=/srv/eu/deploy GIT_TERMINAL_PROMPT=0
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+TimeoutStartSec=30min
+ExecStart=/usr/local/libexec/eu-direct-release apply
+StandardOutput=null
+StandardError=null

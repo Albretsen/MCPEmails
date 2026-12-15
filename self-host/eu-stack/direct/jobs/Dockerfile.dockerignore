@@ -1,0 +1,4 @@
+**
+!mail/import-map.json
+!mail/fixture-only.ts
+!direct/jobs/*.ts

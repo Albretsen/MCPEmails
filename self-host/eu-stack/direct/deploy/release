@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Installed by an operator outside the checkout. This host only pulls code.
+set -euo pipefail
+umask 077
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $HOME == /srv/eu/deploy && $EUID == 1000 && -z ${DOCKER_HOST:-} ]]
+[[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
+cd "$HOME/eu-direct"
+base=$PWD
+state=$base/state
+repo=Albretsen/MCPEmails
+remote="https://github.com/$repo.git"
+branch=refs/heads/staging
+src=$base/staging-source.git
+if [[ ${1:-} == apply ]]; then
+  exec >>"$state/release.log" 2>&1
+fi
+exec 9>"$state/deploy.lock"
+flock -n 9 || exit 0
+[[ ! -e $state/pause-deploy || ${1:-} == plan ]] || exit 0
+[[ -s $state/ready && -f $state/enable-providers ]]
+grep -qx 'APP_ENV=staging' "$state/web.env"
+grep -qx 'NEXT_PUBLIC_APP_URL=https://staging.mcpemails.com' "$state/web.env"
+grep -qx 'APP_URL=https://staging.mcpemails.com' "$state/worker.env"
+grep -qx 'MCP_EU_DIRECT=1' "$state/worker.env"
+export BIND_IP=49.12.44.142
+ip -4 -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -Fxq "$BIND_IP"
+head_sha() { git ls-remote --exit-code "$remote" "$branch" | cut -f1; }
+sha=$(head_sha)
+[[ $sha =~ ^[0-9a-f]{40}$ ]]
+current=$(cat "$state/live-revision" 2>/dev/null || :)
+[[ $current != "$sha" || ${1:-} == plan ]] || exit 0
+if [[ -f $state/rejected && $(cat "$state/rejected") == "$sha" ]]; then
+  echo "Deployment held for review at $sha"; exit 1
+fi
+ci() {
+  curl --fail --silent --show-error --max-time 20 \
+    "https://api.github.com/repos/$repo/actions/workflows/ci.yml/runs?branch=staging&head_sha=$sha&per_page=10" |
+    jq -e --arg sha "$sha" --arg repo "$repo" '
+      [.workflow_runs[] | select(.head_sha == $sha and .head_branch == "staging" and
+        .head_repository.full_name == $repo and .path == ".github/workflows/ci.yml" and
+        (.event == "push" or .event == "workflow_dispatch"))][0] |
+        .status == "completed" and .conclusion == "success"' >/dev/null
+}
+if ! ci; then echo "Waiting for staging CI at $sha"; exit 0; fi
+if [[ ! -d $src ]]; then
+  git -c init.defaultBranch=staging init -q --bare "$src"
+  git -C "$src" remote add origin "$remote"
+  git -C "$src" config remote.origin.promisor true
+  git -C "$src" config remote.origin.partialclonefilter blob:none
+fi
+g() { git -C "$src" "$@"; }
+[[ $(g remote get-url origin) == "$remote" ]]
+g fetch --quiet --depth=1 --filter=blob:none --no-tags origin "+$branch:refs/remotes/origin/staging"
+[[ $(g rev-parse refs/remotes/origin/staging) == "$sha" ]]
+paths=(package.json package-lock.json deno.lock server.json apps/web apps/client apps/mcp-app/package.json supabase/functions supabase/migrations self-host/eu-stack)
+[[ -z $(g ls-tree -r "$sha" -- "${paths[@]}" | awk '/^(120000|160000)/ {print $1}') ]]
+mkdir -p releases
+release=$base/releases/$sha
+if [[ ! -d $release ]]; then
+  g rev-list --objects --missing=print "$sha" -- "${paths[@]}" | sed -n 's/^?//p' > "$state/objects"
+  if [[ -s $state/objects ]]; then
+    g fetch -q --stdin --no-tags --no-write-fetch-head origin < "$state/objects"
+  fi
+  tmp=$(mktemp -d releases/.incoming.XXXXXXXX)
+  g archive "$sha" "${paths[@]}" | (umask 022; tar xf - -C "$tmp")
+  mv "$tmp" "$release"
+fi
+direct=self-host/eu-stack/direct
+cd "$release/$direct/backend"
+schema=$(cat ../../../../supabase/migrations/*.sql ../../roles.sql ../../seed.sql synthetic.sql | openssl dgst -sha256 -r | cut -d' ' -f1)
+[[ $schema == "$(cat "$state/ready")" ]] || { echo 'Schema change needs a reviewed migration'; exit 1; }
+cd "$base"
+if [[ -n $current ]]; then
+  [[ $current =~ ^[0-9a-f]{40}$ && -d releases/$current ]]
+  # Do not replace stateful services or the host installer automatically.
+  g diff --quiet "$current" "$sha" -- self-host/eu-stack/compose.yml "$direct/deploy" \
+    "$direct/backend/compose.yml" "$direct/backend/storage.yml" "$direct/backend/providers.yml" ||
+    { echo 'Infrastructure change needs an operator'; exit 1; }
+fi
+echo "Verified staging revision $sha"
+[[ ${1:-} != plan ]] || exit 0
+[[ ${1:-} == apply && -f $state/enable-storage && -d $state/jobs ]]
+project=eudirect$(cat "$state/project")
+[[ $project =~ ^eudirect[a-f0-9]{12}$ ]]
+export EU_DIRECT_BUILDER=eu-stage-limited
+/usr/local/libexec/eu-direct-builder
+images=(eu-direct-front:trial eu-direct-web:trial "eu-direct-worker:$project" "eu-direct-jobs:$project")
+previous=$base/releases/$current
+if [[ -z $current ]]; then
+  previous=$base/bootstrap
+  mkdir -p "$previous/$direct"
+  for part in backend front jobs; do
+    ln -sfn "$base/$part-release/$direct/$part" "$previous/$direct/$part"
+  done
+  cp "$release/$direct/front/mcp-smoke.py" "$base/front-release/$direct/front/"
+fi
+for image in "${images[@]}"; do docker tag "$image" "${image%:*}:last-good"; done
+workers() (
+  cd -P "$1/$direct/backend"
+  RELEASE="$project" docker compose --project-name "$project" --env-file "$state/compose.env" \
+    -f compose.yml -f providers.yml -f storage.yml up -d --no-build --no-deps --wait --wait-timeout 100 \
+    mcp client extract refresh backend retention
+)
+verify() {
+  for i in {1..12}; do
+    if curl -fsS --max-time 6 https://staging.mcpemails.com/login -o /dev/null &&
+       curl -fsS --max-time 6 https://app-staging.mcpemails.com/.well-known/eu-staging | grep -Fxq eu-staging:app-staging.mcpemails.com; then
+      python3 "$1/$direct/front/smoke.py" "$BIND_IP" &&
+        python3 "$1/$direct/front/mcp-smoke.py" && return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
+switched=0
+rollback() {
+  trap - EXIT
+  echo "$sha" > "$state/rejected"
+  for image in "${images[@]}"; do docker tag "${image%:*}:last-good" "$image"; done
+  if [[ $switched == 1 ]]; then
+    workers "$previous"
+    "$previous/$direct/jobs/control" up
+    "$previous/$direct/front/control" start
+    verify "$previous"
+  fi
+  echo "Deployment failed at $sha, previous tags restored"
+  exit 1
+}
+trap rollback EXIT
+"$release/$direct/front/control" build
+"$release/$direct/backend/backend" build "$state"
+if [[ $(head_sha) != "$sha" ]] || ! ci; then
+  echo "Staging changed while building, leaving running services intact"
+  exit 1
+fi
+switched=1
+workers "$release"
+"$release/$direct/backend/backend" check "$state"
+"$release/$direct/jobs/control" build
+"$release/$direct/jobs/control" up
+"$release/$direct/jobs/control" smoke
+"$release/$direct/front/control" start
+verify "$release"
+printf '%s\n' "$sha" > "$state/live-revision.tmp"
+mv "$state/live-revision.tmp" "$state/live-revision"
+trap - EXIT
+echo "Staging deployed $sha"

@@ -16,7 +16,6 @@ services:
     environment:
       SUPABASE_URL: http://backend:8080
       EU_DIRECT_STAGING: "1"
-      STRIPE_SECRET_KEY: sk_test_placeholder
       HOSTNAME: 0.0.0.0
       PORT: "3000"
     tmpfs:

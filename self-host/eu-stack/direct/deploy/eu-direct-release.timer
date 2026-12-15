@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the staging branch for tested revisions
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+RandomizedDelaySec=15
+Unit=eu-direct-release.service
+
+[Install]
+WantedBy=timers.target

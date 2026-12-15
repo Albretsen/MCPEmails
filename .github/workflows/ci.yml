@@ -326,6 +326,13 @@ jobs:
         env:
           HOST_GUARD_SKIP_NETWORK_TESTS: '1'
         run: deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/mcp-server/
+      - name: Check German staging retention, job isolation and release scripts
+        run: |
+          cd self-host/eu-stack/direct
+          for script in deploy/{builder,install,release} backend/backend front/control jobs/control; do
+            bash -n "$script"
+          done
+          deno test --no-config --no-lock backend/retention.test.ts jobs/scope_test.ts
       # client-api (the web mail client's function) imports the tool layer
       # above in-process, so it is checked and tested in the same job, with the
       # same flags and for the same reasons. No --allow-net here either: its

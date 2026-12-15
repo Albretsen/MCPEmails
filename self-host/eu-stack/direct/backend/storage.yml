@@ -1,0 +1,44 @@
+services:
+  storage:
+    extends: {file: ../../compose.yml, service: storage-init}
+    profiles: !override []
+    restart: unless-stopped
+    environment:
+      FILE_SIZE_LIMIT: 31457280
+      FILE_STORAGE_BACKEND_PATH: /objects
+      STORAGE_BACKEND: file
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+      TENANT_ID: eu-direct
+    volumes: ["attachments:/objects"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/status').then(r=>process.exit(+!r.ok))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  retention:
+    image: denoland/deno:2.6.10
+    user: "${RUN_UID:?}:${RUN_GID:?}"
+    entrypoint: ["deno","run","--no-config","--cached-only","--no-prompt","--allow-env=SERVICE_KEY","--allow-net=storage:5000,postgrest:3000","--allow-write=/tmp/ok","/retention.ts"]
+    environment:
+      SERVICE_KEY: ${SERVICE_ROLE_JWT:?}
+      DENO_NO_UPDATE_CHECK: "1"
+    volumes: ["./retention.ts:/retention.ts:ro"]
+    depends_on:
+      storage: {condition: service_healthy}
+      postgrest: {condition: service_started}
+    networks: [core]
+    restart: unless-stopped
+    logging: {driver: none}
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=1m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "deno", "eval", "if(Date.now()-Number(await Deno.readTextFile('/tmp/ok'))>180000) Deno.exit(1)"]
+      interval: 20s
+      start_interval: 2s
+      start_period: 10s
+      timeout: 5s
+      retries: 3
+volumes:
+  attachments: {}

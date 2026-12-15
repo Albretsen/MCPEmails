@@ -13,6 +13,10 @@ import Stripe from 'stripe';
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 
+if (process.env.EU_DIRECT_STAGING === '1' && !stripeSecretKey?.startsWith('sk_test_')) {
+  throw new Error('Direct staging requires a Stripe test key.');
+}
+
 if (!stripeSecretKey) {
   throw new Error(
     'STRIPE_SECRET_KEY is not set. Add it to .env.local (sk_test_*) or your deployment environment.',

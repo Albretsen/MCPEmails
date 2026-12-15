@@ -1,3 +1,4 @@
+import { directStagingReady } from '@/lib/deploy/direct-staging';
 import { isStaging } from '@/lib/env/app-env';
 import { headers } from 'next/headers';
 import UploadClient from './UploadClient';
@@ -22,7 +23,8 @@ export async function generateMetadata() {
 }
 
 export default async function UploadPage() {
-  if (isStaging()) return <main>File uploads are disabled on EU staging.</main>;
+  const direct = directStagingReady() && process.env.EU_DIRECT_ATTACHMENTS === '1';
+  if (isStaging() && !direct) return <main>File uploads are disabled on EU staging.</main>;
   const c = uploadCopy(uploadLocale((await headers()).get('accept-language')));
   return <UploadClient copy={c} supabaseOrigin={process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''} />;
 }

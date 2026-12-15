@@ -18,9 +18,14 @@ Verified trusted TLS, Google sign-in to the dashboard and client, an empty
 owner workspace, a synthetic authenticated API session, workspace isolation,
 CORS, refused administrative and private function routes, and simulated
 certificate renewal. The staging owner has a test plan and web client access.
-No hosted mailboxes were copied. The server requires manual unlock after a
-reboot. Object storage, scheduled jobs and billing remain unavailable on the
-new deployment. Provider egress and the operator browser remain outside the
+No hosted mailboxes were copied. Gmail and Outlook were authorized separately
+and both refresh paths were verified. The server requires manual unlock after
+a reboot. The recovery procedure was exercised following a stalled build.
+The dedicated deployment now uses [private attachment storage](../direct/backend),
+[isolated job fixtures](../direct/jobs), [test billing](../direct/front) and
+[a CI-gated release service](../direct/deploy). Only the synthetic workspace
+runs scheduled sends and mailbox automations. Database cron, real-provider
+background delivery and transactional email remain disabled. Provider egress and the operator browser remain outside the
 server boundary. Revisit vendor retention, recovery and legacy access before
 making any production decision.
 

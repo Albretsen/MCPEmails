@@ -73,6 +73,7 @@ project=eudirect$(cat "$state/project")
 revision() { cat ../../../../supabase/migrations/*.sql ../../roles.sql ../../seed.sql synthetic.sql | openssl dgst -sha256 -r | cut -d' ' -f1; }
 files=(-f compose.yml)
 if [[ -f $state/enable-providers ]]; then files+=(-f providers.yml); fi
+if [[ -f $state/enable-storage || $action == storage ]]; then files+=(-f storage.yml); fi
 dc() {
   env -i HOME="$HOME" PATH="$PATH" RELEASE="$project" docker compose --project-name "$project" --env-file "$state/compose.env" "${files[@]}" "$@"
 }
@@ -111,8 +112,61 @@ prepare() {
   db -U postgres < ../../../../supabase/migrations/20261214134313_eu_staging_storage_and_notifications.sql
   revision > "$state/ready"
 }
+storage_guard() {
+  local root
+  root=$(docker info --format '{{.DockerRootDir}}')
+  [[ $root == /srv/eu/docker && $(findmnt -n -o SOURCE -T "$root") == /dev/mapper/eu_stage ]]
+  [[ $(lsblk -dn -o TYPE /dev/mapper/eu_stage) == crypt ]]
+  [[ $(db -U postgres -c "select public._app_base_url()='https://staging.mcpemails.com'
+    and (select count(*) from storage.buckets where id in ('attachment-uploads','attachment-downloads') and not public)=2
+    and not exists(select from storage.buckets where public)
+    and not exists(select from storage.objects where bucket_id not in ('attachment-uploads','attachment-downloads'))") == t ]]
+}
 case $action in
-  build) dc build mcp ;;
+  storage)
+    [[ $(revision) == "$(cat "$state/ready")" ]]
+    storage_guard
+    dc up -d --no-deps --wait --wait-timeout 90 storage
+    dc up -d --no-deps --wait --wait-timeout 90 retention
+    dc run --rm --no-deps --entrypoint nginx -T backend -t
+    if ! dc exec -T backend cat /etc/nginx/nginx.conf | cmp -s - gateway.conf; then
+      dc up -d --no-deps --force-recreate --wait --wait-timeout 90 backend
+    else
+      dc exec -T backend nginx -s reload
+    fi
+    touch "$state/enable-storage" ;;
+  enable-attachments|disable-attachments)
+    [[ -f $state/enable-storage ]]
+    if [[ $action == enable-attachments ]]; then
+      storage_guard
+      for service in storage retention; do
+        [[ $(docker inspect "$(dc ps -q "$service")" --format '{{.State.Health.Status}}') == healthy ]]
+      done
+      if ! grep -q ^FILES_REQUEST_STATE_SECRET= "$state/worker.env"; then
+        printf 'FILES_REQUEST_STATE_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$state/worker.env"
+      fi
+      if ! grep -q '^MCP_MODERN=' "$state/worker.env"; then
+        touch "$state/attachments-modern"
+        echo MCP_MODERN=all >> "$state/worker.env"
+      fi
+      value=1
+    else
+      if [[ -f $state/attachments-modern ]]; then
+        sed -i '/^MCP_MODERN=all$/d' "$state/worker.env"
+        rm "$state/attachments-modern"
+      fi
+      value=0
+    fi
+    sed -i -e '/^MCP_EU_ATTACHMENTS=/d' -e '/^MCP_FILES_EXTENSION=/d' "$state/worker.env"
+    printf 'MCP_EU_ATTACHMENTS=%s\nMCP_FILES_EXTENSION=%s\n' "$value" "$value" >> "$state/worker.env"
+    dc up -d --no-deps --no-build --pull never --wait --wait-timeout 120 mcp client extract refresh ;;
+
+  build)
+    if [[ -n ${EU_DIRECT_BUILDER:-} ]]; then
+      docker buildx build --builder "$EU_DIRECT_BUILDER" --load -t "eu-direct-worker:$project" -f Dockerfile ../../../..
+    else
+      dc build mcp
+    fi ;;
   config) dc config --quiet ;;
   up)
     [[ $(docker network inspect eu-direct --format '{{.Internal}}') == true ]]
@@ -128,9 +182,15 @@ case $action in
     and not exists(select from cron.job where active)
     and not exists(select from storage.buckets where public)
     and exists(select from auth.users where email='eustaging@fixture.invalid')
-    and not exists(select from storage.objects)
+    and not exists(select from storage.objects where bucket_id not in ('attachment-uploads','attachment-downloads'))
     and public._app_base_url()='https://staging.mcpemails.com'
     and not has_function_privilege('service_role','public.lease_inbox_watches(integer,integer)','EXECUTE')") = t ]]
+    if [[ -f $state/enable-storage ]]; then
+      storage_guard
+      for service in storage retention; do
+        [[ $(docker inspect "$(dc ps -q "$service")" --format '{{.State.Health.Status}}') == healthy ]]
+      done
+    fi
     for id in $(dc ps -q); do
       [[ $(docker inspect "$id" --format '{{len .HostConfig.PortBindings}}') == 0 ]]
       for net in $(docker inspect "$id" --format '{{range .NetworkSettings.Networks}}{{.NetworkID}} {{end}}'); do
