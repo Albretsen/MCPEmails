@@ -25,14 +25,14 @@ describe("resolveOrigins", () => {
 describe("EU staging", () => {
   const env = {
     VITE_APP_ORIGIN: "https://app-staging.mcpemails.com",
-    VITE_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    VITE_SUPABASE_URL: "https://wwsstwvvkjfqmuuasecu.supabase.co",
     VITE_SUPABASE_ANON_KEY: "test",
     VITE_API_BASE: "https://other.example/api",
   };
-  it("derives the function from the staging project, refusing production or malformed hosts", () => {
+  it("derives the function from the staging project, refusing other projects and malformed hosts", () => {
     expect(resolveConfig(env).apiBase).toBe(env.VITE_SUPABASE_URL + "/functions/v1/client-api");
     expect(resolveOrigins(env).webAppUrl).toBe("https://staging.mcpemails.com");
-    for (const url of ["", "https://swvaxorwumispmjaaszb.supabase.co", env.VITE_SUPABASE_URL + ".example"]) {
+    for (const url of ["", "https://abcdefghijklmnopqrst.supabase.co", "https://swvaxorwumispmjaaszb.supabase.co", env.VITE_SUPABASE_URL + ".example"]) {
       expect(resolveConfig({ ...env, VITE_SUPABASE_URL: url }).misconfigured).toBe(true);
     }
   });

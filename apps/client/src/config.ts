@@ -33,6 +33,9 @@ const trim = (s: string | undefined): string => (s ?? "").trim().replace(/\/+$/,
 const STAGING_APP = "https://app-staging.mcpemails.com";
 const STAGING_WEB = "https://staging.mcpemails.com";
 
+// Match the web rewrite and Supabase function guard.
+const STAGING_PROJECT = "https://wwsstwvvkjfqmuuasecu.supabase.co";
+
 function staging(env: ConfigEnv): boolean {
   return trim(env.VITE_APP_ORIGIN) === STAGING_APP || trim(env.VITE_WEB_APP_URL) === STAGING_WEB ||
     (typeof location !== "undefined" && location.origin === STAGING_APP);
@@ -57,8 +60,7 @@ export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
   const dev = !!env.DEV;
   const urlMock = dev && new URLSearchParams(search).has("mock");
   const useMock = flag || urlMock || (dev && !hasEnv);
-  if (staging(env) && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(supabaseUrl) ||
-      supabaseUrl === "https://swvaxorwumispmjaaszb.supabase.co")) {
+  if (staging(env) && supabaseUrl !== STAGING_PROJECT) {
     return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
   }
   const apiBase = (!staging(env) && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
