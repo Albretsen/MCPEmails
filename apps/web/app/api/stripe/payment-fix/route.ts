@@ -1,3 +1,4 @@
+import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -33,7 +34,7 @@ import { recordPaymentFixClicked } from '@/lib/analytics/billing-funnel';
  * caller's (src/lib/stripe/portal-customer.ts) before it is used.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const origin = new URL(request.url).origin;
+  const origin = publicRequestUrl(request.url).origin;
   const settings = () => redirect(new URL('/dashboard/settings', origin), 302);
 
   const supabase = await createClient();

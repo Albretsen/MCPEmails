@@ -1,0 +1,16 @@
+[Unit]
+Description=Renew and check the public staging certificate
+RequiresMountsFor=/srv/eu
+ConditionPathIsMountPoint=/srv/eu
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+PrivateTmp=yes
+LimitCORE=0
+TimeoutStartSec=15min
+ExecStart=/srv/eu/acme/bin/renew
+StandardOutput=null
+StandardError=null

@@ -11,21 +11,26 @@ export const STAGING_ORIGIN = "https://staging.mcpemails.com";
 // markers during a restore must not turn this project into production.
 export const STAGING_PROJECT = "https://wwsstwvvkjfqmuuasecu.supabase.co";
 
-export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string) {
+export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string, direct = false) {
   const origin = appUrl?.trim().replace(/\/+$/, "");
   const stagingEnv = appEnv?.trim().toLowerCase() === "staging";
   const stagingProject = projectUrl?.trim().replace(/\/+$/, "") === STAGING_PROJECT;
-  const staging = stagingEnv || origin === STAGING_ORIGIN || stagingProject;
+  // A direct worker has a fixed Docker-only gateway and no Supabase region.
+  // The operator verifies German placement separately, before startup.
+  const gateway = projectUrl === "http://backend:8080";
+  const staging = direct || gateway || stagingEnv || origin === STAGING_ORIGIN || stagingProject;
+  const directReady = direct && isolated && gateway && region === undefined &&
+    appEnv === "staging" && appUrl === STAGING_ORIGIN;
   return {
     staging,
     // A local private deployment has no Supabase regional attestation.
     // It can opt into the same feature restrictions, never out of staging.
     restricted: staging || isolated,
     // Refuse conflicting configuration rather than linking to production.
-    allowed: !staging || (stagingEnv && stagingProject && origin === STAGING_ORIGIN && region === STAGING_REGION),
+    allowed: directReady || !staging || (!direct && stagingEnv && stagingProject && origin === STAGING_ORIGIN && region === STAGING_REGION),
     // Links used by browsers cannot set x-region.
     downloadUrl(url: string): string {
-      if (!staging) return url;
+      if (!staging || directReady) return url;
       const target = new URL(url);
       target.searchParams.set("forceFunctionRegion", STAGING_REGION);
       return target.href;
@@ -35,7 +40,7 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
 
 export const policy = stagingPolicy(
   Deno.env.get("APP_ENV"), Deno.env.get("APP_URL"), Deno.env.get("SB_REGION"),
-  Deno.env.get("MCP_EU_CORE") === "1", Deno.env.get("SUPABASE_URL"),
+  Deno.env.get("MCP_EU_CORE") === "1", Deno.env.get("SUPABASE_URL"), Deno.env.get("MCP_EU_DIRECT") === "1",
 );
 if (policy.restricted) restrictDiagnostics(console);
 

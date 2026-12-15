@@ -1,0 +1,7 @@
+**
+!deno.lock
+!supabase/functions/mcp-server/**
+!supabase/functions/client-api/**
+!supabase/functions/attachment-extract/**
+!supabase/functions/outlook-token-refresh/**
+!self-host/eu-stack/direct/backend/probe.ts

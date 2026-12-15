@@ -1,3 +1,4 @@
+import { accountStorageKey } from "../account-storage";
 import { type InfiniteData, QueryClient, dehydrate, hydrate } from "@tanstack/react-query";
 import { ApiError, IS_MOCK_BACKEND } from "../api";
 import { initialMockProfile } from "../api/mock";
@@ -16,10 +17,10 @@ import { getPlatform } from "../platform";
 /** Bump when a cached shape changes. Old caches are dropped, not migrated. */
 export const CACHE_VERSION = 1;
 
-const CACHE_KEY = "mc-query-cache";
+const CACHE_KEY = accountStorageKey("mc-query-cache");
 /** Every namespace ever written from this browser profile, so sign-out can
  *  delete them all (the KV store has no "list keys"). */
-const INDEX_KEY = "mc-query-cache-index";
+const INDEX_KEY = accountStorageKey("mc-query-cache-index");
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const PERSIST_THROTTLE_MS = 1000;
 /** Only the first pages of a list are persisted: a restored infinite query

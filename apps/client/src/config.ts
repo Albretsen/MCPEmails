@@ -26,6 +26,7 @@ export interface ConfigEnv {
   VITE_SUPABASE_ANON_KEY?: string;
   VITE_API_BASE?: string;
   VITE_USE_MOCK?: string;
+  VITE_EU_DIRECT?: string;
 }
 
 const trim = (s: string | undefined): string => (s ?? "").trim().replace(/\/+$/, "");
@@ -42,10 +43,11 @@ function staging(env: ConfigEnv): boolean {
 }
 
 export const EU_STAGING = staging(import.meta.env as ConfigEnv);
+export const DIRECT_STAGING = import.meta.env.VITE_EU_DIRECT === "1";
 
 // The HTTP, SSE and WebSocket transports all use the same region. WebSocket
 // handshakes cannot set arbitrary request headers in the browser.
-export function apiUrl(url: string, pin = EU_STAGING): string {
+export function apiUrl(url: string, pin = EU_STAGING && !DIRECT_STAGING): string {
   if (!pin) return url;
   const target = new URL(url);
   target.searchParams.set("forceFunctionRegion", "eu-central-1");
@@ -60,7 +62,10 @@ export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
   const dev = !!env.DEV;
   const urlMock = dev && new URLSearchParams(search).has("mock");
   const useMock = flag || urlMock || (dev && !hasEnv);
-  if (staging(env) && supabaseUrl !== STAGING_PROJECT) {
+  const direct = env.VITE_EU_DIRECT === "1";
+  if (direct ? (supabaseUrl !== STAGING_WEB || trim(env.VITE_APP_ORIGIN) !== STAGING_APP ||
+    trim(env.VITE_WEB_APP_URL) !== STAGING_WEB || !hasEnv || useMock)
+    : staging(env) && supabaseUrl !== STAGING_PROJECT) {
     return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
   }
   const apiBase = (!staging(env) && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");

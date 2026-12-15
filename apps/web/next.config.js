@@ -132,19 +132,26 @@ const staging = process.env.APP_ENV === 'staging' ||
   process.env.VERCEL_GIT_COMMIT_REF === 'staging';
 const project = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') || '';
 const selfHosted = process.env.EU_SELF_HOSTED === '1';
+const direct = process.env.EU_DIRECT_STAGING === '1';
+if (direct && (selfHosted || process.env.VERCEL || process.env.VERCEL_REGION || process.env.VERCEL_ENV ||
+    process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
+    project !== 'https://staging.mcpemails.com' || process.env.NEXT_PUBLIC_SUPABASE_URL !== project ||
+    process.env.NEXT_PUBLIC_APP_URL !== project || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
+  throw new Error('Direct staging requires the dedicated staging origin and backend');
+}
 if (selfHosted && (process.env.VERCEL || process.env.VERCEL_REGION ||
     process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
     !['https://localhost:18443', 'https://eu-staging.mcpemails.com'].includes(project) ||
     process.env.NEXT_PUBLIC_APP_URL !== project || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
   throw new Error('Isolated staging requires matching HTTPS app and Supabase origins');
 }
-if (staging && !selfHosted && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(project) ||
+if (staging && !selfHosted && !direct && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(project) ||
     project === 'https://swvaxorwumispmjaaszb.supabase.co')) {
   throw new Error('Staging requires a non-production NEXT_PUBLIC_SUPABASE_URL');
 }
 // Hosted builds must use the same project as the Edge region guard.
 // Keep isolated local test projects usable without Vercel or the hosted origin.
-const hostedStaging = staging && (process.env.VERCEL || process.env.VERCEL_GIT_COMMIT_REF === 'staging' ||
+const hostedStaging = staging && !direct && (process.env.VERCEL || process.env.VERCEL_GIT_COMMIT_REF === 'staging' ||
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') === 'https://staging.mcpemails.com');
 if (hostedStaging && project !== 'https://wwsstwvvkjfqmuuasecu.supabase.co') {
   throw new Error('Hosted staging requires the approved NEXT_PUBLIC_SUPABASE_URL');
@@ -208,7 +215,7 @@ const invoiceOcrFiles = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  ...(selfHosted ? { output: /** @type {const} */ ('standalone'), experimental: { cpus: 2 } } : {}),
+  ...(selfHosted || direct ? { output: /** @type {const} */ ('standalone'), experimental: { cpus: 2 } } : {}),
   // Worker threads resolve these files themselves, outside Next's module graph.
   // Trace only the offline runtime and model in the two collection functions.
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
@@ -257,7 +264,7 @@ const nextConfig = {
   images: {
     // Never let a staging image request leave the selected project.
     ...(staging ? { maximumRedirects: 0 } : {}),
-    remotePatterns: selfHosted ? [] : [
+    remotePatterns: selfHosted || direct ? [] : [
       {
         protocol: 'https',
         hostname: staging ? new URL(project).hostname : '**.supabase.co',
@@ -354,7 +361,7 @@ const nextConfig = {
   async rewrites() {
     // Direct TLS sends /api/mcp to the private mail service before Next.js.
     // A bypass of that front door must hit the existing unmatched API route.
-    if (selfHosted) return { beforeFiles: [], afterFiles: [], fallback: [] };
+    if (selfHosted || direct) return { beforeFiles: [], afterFiles: [], fallback: [] };
     return {
       // A caller-supplied routing control must miss the rewrite entirely.
       // The API catch-all returns 404 without forwarding the request.

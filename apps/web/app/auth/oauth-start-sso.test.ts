@@ -16,7 +16,7 @@ const nodeMock = mock as unknown as {
   module: (specifier: string, options: { namedExports?: Record<string, unknown> }) => void;
 };
 
-let oauthCalls: Array<{ provider: string }> = [];
+let oauthCalls: Array<{ provider: string; options?: { redirectTo: string } }> = [];
 let rpcCalls: Array<{ fn: string; args: unknown }> = [];
 let rpcResult: { data: unknown; error: { message: string } | null } = { data: false, error: null };
 
@@ -99,3 +99,20 @@ for (const [name, GET] of Object.entries(routes)) {
     }
   });
 }
+
+test('direct staging builds all login callbacks on the public HTTPS origin', async t => {
+  const before = process.env;
+  t.after(() => { process.env = before; });
+  const origin = 'https://staging.mcpemails.com';
+  process.env = { NODE_ENV: before.NODE_ENV, EU_DIRECT_STAGING: '1', APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging',
+    NEXT_PUBLIC_APP_URL: origin, NEXT_PUBLIC_SUPABASE_URL: origin, SUPABASE_URL: 'http://backend:8080' };
+  for (const [name, GET] of Object.entries(routes)) {
+    reset(false);
+    await GET(new Request('http://0.0.0.0:3000/auth/' + name + '?next=/dashboard', {
+      headers: { 'x-forwarded-host': 'other.invalid' },
+    }));
+    const redirect = new URL(oauthCalls[0].options!.redirectTo);
+    assert.equal(redirect.origin + redirect.pathname, origin + '/auth/callback');
+    assert.equal(redirect.searchParams.get('next'), '/dashboard');
+  }
+});

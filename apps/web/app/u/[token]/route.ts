@@ -1,3 +1,4 @@
+import { publicOrigin } from '@/lib/deploy/direct-staging';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -65,7 +66,7 @@ function redirectTo(url: string | URL): NextResponse {
 }
 
 function toExpired(request: NextRequest, reason?: 'subscribed' | 'error'): NextResponse {
-  const url = new URL('/upgrade/expired', request.nextUrl.origin);
+  const url = new URL('/upgrade/expired', publicOrigin(request.nextUrl.origin));
   if (reason) url.searchParams.set('reason', reason);
   return redirectTo(url);
 }
@@ -120,7 +121,7 @@ async function toStoredSession(request: NextRequest, sessionId: string): Promise
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     if (session.status === 'open' && session.url) return redirectTo(session.url);
     if (session.status === 'complete') {
-      const done = new URL('/upgrade/done', request.nextUrl.origin);
+      const done = new URL('/upgrade/done', publicOrigin(request.nextUrl.origin));
       done.searchParams.set('session_id', session.id);
       return redirectTo(done);
     }
@@ -205,7 +206,7 @@ export async function GET(
     const email = owner.data?.user?.email;
     if (!workspace || !email) return toExpired(request);
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? publicOrigin(request.nextUrl.origin);
     const sessionExpiresAt = Math.floor(Date.now() / 1000) + CHECKOUT_LINK_SESSION_TTL_SECONDS;
     // The buyer opens the link in their own browser, so this is their
     // country, as on the web checkout: local currency (BRL + Pix, JPY, EUR

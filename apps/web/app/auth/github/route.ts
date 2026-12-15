@@ -1,3 +1,4 @@
+import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import {
@@ -7,7 +8,7 @@ import {
 import { ssoRequiredRedirect } from '@/lib/sso/oauth-start-guard';
 
 export async function GET(request: Request) {
-  const { origin, searchParams } = new URL(request.url);
+  const { origin, searchParams } = publicRequestUrl(request.url);
   const next = searchParams.get('next');
 
   // A company that enforces SSO refuses this sign-in in the Supabase auth

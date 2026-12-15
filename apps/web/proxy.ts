@@ -1,3 +1,4 @@
+import { DIRECT_ORIGIN, directIngress } from '@/lib/deploy/direct-staging';
 import createMiddleware from 'next-intl/middleware';
 import { signedInDashboardRedirect, updateSession } from '@/lib/supabase/middleware';
 import { isSignedInHomeCandidate } from '@/lib/home-redirect';
@@ -169,6 +170,16 @@ const EU_REGIONS = new Set(['arn1', 'cdg1', 'dub1', 'fra1']);
 
 export default async function proxy(request: NextRequest) {
   const staging = process.env.NEXT_PUBLIC_APP_ENV === 'staging' || process.env.APP_ENV === 'staging';
+  if (process.env.EU_DIRECT_STAGING === '1') {
+    if (!directIngress(request.headers)) {
+      return new NextResponse('Direct staging unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, DIRECT_ORIGIN);
+    if (url.origin !== DIRECT_ORIGIN) return new NextResponse(null, { status: 400 });
+    const response = await handleRequest(new NextRequest(url, request));
+    response.headers.set('x-staging-proxy-region', 'direct-de');
+    return response;
+  }
   if (process.env.EU_SELF_HOSTED === '1') {
     const origin = process.env.NEXT_PUBLIC_APP_URL;
     if (!staging || process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||

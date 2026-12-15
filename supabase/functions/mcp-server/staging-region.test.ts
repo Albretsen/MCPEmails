@@ -75,3 +75,17 @@ Deno.test("outside Frankfurt, direct, rewritten and scheduled paths refuse befor
     assertEquals(await res.json(), { error: "eu_region_unavailable" });
   }
 });
+
+Deno.test("direct staging requires the isolated runtime and exact internal gateway", () => {
+  const direct = ["staging", STAGING_ORIGIN, undefined, true, "http://backend:8080", true] as const;
+  const policy = stagingPolicy(...direct);
+  assertEquals([policy.allowed, policy.staging, policy.restricted], [true, true, true]);
+  assertEquals(policy.downloadUrl(STAGING_ORIGIN + "/test"), STAGING_ORIGIN + "/test");
+  for (const [index, value] of [[0, "production"], [1, "https://mcpemails.com"], [2, "us-east-1"],
+    [2, "eu-central-1"], [3, false], [4, STAGING_PROJECT], [4, "http://backend:8080.evil"], [5, false]] as const) {
+    const args: Parameters<typeof stagingPolicy> = [...direct];
+    Object.assign(args, { [index]: value });
+    assertEquals(stagingPolicy(...args).allowed, false);
+  }
+  assertEquals(stagingPolicy(undefined, undefined, undefined, false, "http://backend:8080").allowed, false);
+});

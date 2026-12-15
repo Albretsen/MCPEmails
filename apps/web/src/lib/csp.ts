@@ -176,13 +176,16 @@ export async function buildContentSecurityPolicy(nonce: string, pathname?: strin
     const project = 'wwsstwvvkjfqmuuasecu.supabase.co';
     const hosted = process.env.EU_SELF_HOSTED !== '1' &&
       process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') === 'https://' + project;
+    const direct = process.env.EU_DIRECT_STAGING === '1' &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com';
     const backend = hosted ? ['https://' + project] : [];
     return [
       "default-src 'self'",
       `script-src ${scriptSrc.join(' ')}`,
       "style-src 'self' 'unsafe-inline'",
       ["img-src 'self' data: blob:", ...backend].join(' '),
-      ["connect-src 'self'", ...backend, ...(hosted ? ['wss://' + project] : [])].join(' '),
+      ["connect-src 'self'", ...backend, ...(hosted ? ['wss://' + project] : []),
+        ...(direct ? ['wss://staging.mcpemails.com'] : [])].join(' '),
       "font-src 'self'",
       "frame-src 'none'",
       "frame-ancestors 'none'",

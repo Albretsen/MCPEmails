@@ -1,3 +1,4 @@
+import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { normalizeReferralCode } from '@/lib/referrals/code';
 import { referralCookieString, referralsEnabledForOwner } from '@/lib/referrals/server';
@@ -45,7 +46,7 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ code: string }> },
 ): Promise<Response> {
-  const url = new URL(request.url);
+  const url = publicRequestUrl(request.url);
   const home = `${url.origin}${referralHomePath(referralLandingLocale(request))}`;
   const { code: raw } = await context.params;
   const code = normalizeReferralCode(raw);

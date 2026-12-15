@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+action=${1:?init, build, up, check, authorize or stop}
+state=${2:?absolute private state directory}
+[[ $EUID != 0 && $state =~ ^/[a-zA-Z0-9_./-]+$ && $state != */../* && $state != */.. && ! -L $state ]]
+[[ $(cd "$(dirname "$state")" && pwd -P) != "$(cd ../../../.. && pwd -P)"* ]]
+[[ -z ${DOCKER_HOST:-} && $(env -i HOME="$HOME" PATH="$PATH" docker context inspect --format '{{.Endpoints.docker.Host}}') = unix:* ]]
+if [[ $action == init ]]; then
+  mkdir -m 700 "$state"
+  docker run --rm --network none --log-driver none -i denoland/deno:2.6.10 run --no-config --allow-env - gen-secrets < ../../../cli/mcpe.ts |
+    grep -E '^(JWT_SECRET|AUTHENTICATOR_PASSWORD|POSTGRES_PASSWORD|ENCRYPTION_KEY|SERVICE_ROLE_JWT|ANON_JWT|DISPATCH_SECRET)=' > "$state/keys"
+  while IFS='=' read -r key value; do
+    [[ $value =~ ^[A-Za-z0-9_.-]+$ ]]
+    printf -v "$key" '%s' "$value"
+  done < "$state/keys"
+  openssl rand -hex 24 > "$state/admin.password"
+  cat > "$state/compose.env" <<ENV
+STATE_DIR=$state
+RUN_UID=$(id -u)
+RUN_GID=$(id -g)
+NEXT_PUBLIC_APP_URL=https://staging.mcpemails.com
+NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_JWT
+POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+REST_PASSWORD=$AUTHENTICATOR_PASSWORD
+AUTH_PASSWORD=$(openssl rand -hex 24)
+STORAGE_PASSWORD=$(openssl rand -hex 24)
+SERVICE_ROLE_JWT=$SERVICE_ROLE_JWT
+JWT_SECRET=$JWT_SECRET
+ENV
+  cat > "$state/public.env" <<ENV
+NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_JWT
+VITE_SUPABASE_ANON_KEY=$ANON_JWT
+ENV
+  cat > "$state/web.env" <<ENV
+EU_DIRECT_STAGING=1
+SUPABASE_URL=http://backend:8080
+APP_ENV=staging
+NEXT_PUBLIC_APP_ENV=staging
+NEXT_PUBLIC_APP_URL=https://staging.mcpemails.com
+NEXT_PUBLIC_SUPABASE_URL=https://staging.mcpemails.com
+NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_JWT
+SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_JWT
+ENCRYPTION_KEY=$ENCRYPTION_KEY
+CSRF_SECRET=$(openssl rand -hex 32)
+DISPATCH_SECRET=$DISPATCH_SECRET
+EMAIL_RECIPIENT_ALLOWLIST=staging-a@mcpemails.com,staging-b@mcpemails.com
+ENV
+  cat > "$state/worker.env" <<ENV
+MCP_EU_DIRECT=1
+MCP_EU_CORE=1
+APP_ENV=staging
+APP_URL=https://staging.mcpemails.com
+SUPABASE_URL=http://backend:8080
+SUPABASE_ANON_KEY=$ANON_JWT
+SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_JWT
+JWT_SECRET=$JWT_SECRET
+ENCRYPTION_KEY=$ENCRYPTION_KEY
+DISPATCH_SECRET=$DISPATCH_SECRET
+CLIENT_ALLOWED_ORIGINS=https://app-staging.mcpemails.com,https://staging.mcpemails.com
+OUTBOUND_RECIPIENT_ALLOWLIST=staging-a@mcpemails.com,staging-b@mcpemails.com
+DENO_NO_UPDATE_CHECK=1
+ENV
+  : > "$state/auth.env"
+  rm "$state/keys"
+  openssl rand -hex 6 > "$state/project"
+  echo 'Private direct staging keys ready'
+  exit
+fi
+project=eudirect$(cat "$state/project")
+[[ $project =~ ^eudirect[a-f0-9]{12}$ ]]
+revision() { cat ../../../../supabase/migrations/*.sql ../../roles.sql ../../seed.sql synthetic.sql | openssl dgst -sha256 -r | cut -d' ' -f1; }
+files=(-f compose.yml)
+if [[ -f $state/enable-providers ]]; then files+=(-f providers.yml); fi
+dc() {
+  env -i HOME="$HOME" PATH="$PATH" RELEASE="$project" docker compose --project-name "$project" --env-file "$state/compose.env" "${files[@]}" "$@"
+}
+db() { dc exec -T db psql -XqAt -d postgres -v ON_ERROR_STOP=1 "$@"; }
+prepare() {
+  mkdir "$state/started"
+  # Archive extraction under umask 077 can leave the init bind mount
+  # unreadable to postgres. Explicitly provision these four roles on the new
+  # empty volume before starting the Auth and Storage schema installers.
+  dc up -d --wait db
+  [[ $(db -U postgres -c "select to_regclass('public.workspaces') is null") = t ]]
+  db -U supabase_admin < ../../roles.sql
+  dc --profile migrate up -d db auth storage-init
+  local completed=no
+  for _ in {1..90}; do
+    if dc exec -T auth wget -qO /dev/null http://127.0.0.1:9999/health 2>/dev/null &&
+       dc exec -T storage-init node -e "fetch('http://127.0.0.1:5000/status').then(r=>process.exit(+!r.ok))" 2>/dev/null; then
+      completed=yes
+      break
+    fi
+    sleep 1
+  done
+  [[ $completed == yes ]]
+  [[ $(db -U postgres -c "select to_regclass('auth.identities') is not null and to_regclass('storage.objects') is not null and to_regclass('public.workspaces') is null") = t ]]
+  dc --profile migrate rm -fs storage-init
+  { for file in ../../../../supabase/migrations/*.sql; do
+      echo "\echo $file"
+      cat "$file"
+      echo
+    done
+  } | db -U postgres > "$state/migrations.log" 2>&1
+  { printf '%s\n' "\\set pass $(cat "$state/admin.password")"; cat ../../seed.sql synthetic.sql; } |
+    db -U supabase_admin > "$state/seed.log" 2>&1
+  db -U supabase_admin -c "select vault.create_secret('https://staging.mcpemails.com','app_base_url');
+    select vault.create_secret('http://backend:8080/functions/v1','functions_base_url');" > /dev/null
+  db -U postgres < ../../../../supabase/migrations/20261214134313_eu_staging_storage_and_notifications.sql
+  revision > "$state/ready"
+}
+case $action in
+  build) dc build mcp ;;
+  config) dc config --quiet ;;
+  up)
+    [[ $(docker network inspect eu-direct --format '{{.Internal}}') == true ]]
+    if [[ ! -f $state/ready ]]; then
+      dc --profile migrate pull --policy missing db auth storage-init postgrest backend
+      prepare
+    fi
+    [[ $(revision) == "$(cat "$state/ready")" ]]
+    dc up -d --no-build --pull never --wait --wait-timeout 120 ;;
+  check)
+    [[ $(revision) == "$(cat "$state/ready")" ]]
+    [[ $(db -U postgres -c "select current_setting('cron.launch_active_jobs')='off'
+    and not exists(select from cron.job where active)
+    and not exists(select from storage.buckets where public)
+    and exists(select from auth.users where email='eustaging@fixture.invalid')
+    and not exists(select from storage.objects)
+    and public._app_base_url()='https://staging.mcpemails.com'
+    and not has_function_privilege('service_role','public.lease_inbox_watches(integer,integer)','EXECUTE')") = t ]]
+    for id in $(dc ps -q); do
+      [[ $(docker inspect "$id" --format '{{len .HostConfig.PortBindings}}') == 0 ]]
+      for net in $(docker inspect "$id" --format '{{range .NetworkSettings.Networks}}{{.NetworkID}} {{end}}'); do
+        if [[ $(docker network inspect "$net" --format '{{.Internal}}') != true ]]; then
+          [[ -f $state/enable-providers && $(docker network inspect "$net" --format '{{.Name}}') == "${project}_providers" ]]
+          [[ $(docker inspect "$id" --format '{{index .Config.Labels "com.docker.compose.service"}}') =~ ^(auth|mcp|client|refresh)$ ]]
+        fi
+      done
+    done
+    dc --profile check run --rm --no-deps -T check ;;
+  authorize)
+    [[ -f $state/enable-providers && $(revision) == "$(cat "$state/ready")" ]]
+    [[ $(docker network inspect "${project}_core" --format '{{.Internal}}') == true ]]
+    docker run --rm -i --read-only --network "${project}_core" --cap-drop ALL \
+      --security-opt no-new-privileges --log-driver none --user "$(id -u):$(id -g)" \
+      --env-file "$state/worker.env" -v "$PWD/authorize.ts:/app/authorize.ts:ro" \
+      --entrypoint deno "eu-direct-worker:$project" run --no-config --cached-only --no-prompt \
+      --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,MCP_EU_DIRECT --allow-net=backend:8080 /app/authorize.ts ;;
+  stop) dc --profile migrate down ;;
+  *) exit 2 ;;
+esac

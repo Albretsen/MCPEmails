@@ -44,3 +44,16 @@ describe("EU staging", () => {
     }
   });
 });
+
+it("routes the German client only to its own gateway, with no fallback to hosted services", () => {
+  const direct = {
+    VITE_EU_DIRECT: "1", VITE_SUPABASE_ANON_KEY: "test",
+    VITE_APP_ORIGIN: "https://app-staging.mcpemails.com", VITE_WEB_APP_URL: "https://staging.mcpemails.com",
+    VITE_SUPABASE_URL: "https://staging.mcpemails.com", VITE_API_BASE: "https://other.invalid",
+  };
+  expect(resolveConfig(direct).apiBase).toBe("https://staging.mcpemails.com/functions/v1/client-api");
+  for (const change of [{ VITE_SUPABASE_URL: "https://wwsstwvvkjfqmuuasecu.supabase.co" },
+    { VITE_APP_ORIGIN: "" }, { VITE_WEB_APP_URL: "" }, { VITE_EU_DIRECT: "" }, { VITE_USE_MOCK: "1" }]) {
+    expect(resolveConfig({ ...direct, ...change }).misconfigured).toBe(true);
+  }
+});

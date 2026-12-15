@@ -1,0 +1,86 @@
+x-worker: &worker
+  image: eu-direct-worker:${RELEASE:?}
+  networks: [core]
+  env_file: ["${STATE_DIR:?}/worker.env"]
+  read_only: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: {driver: none}
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "deno", "eval", "const c=await Deno.connect({hostname:'127.0.0.1',port:8000}); c.close()"]
+    interval: 15s
+    timeout: 4s
+    retries: 6
+    start_interval: 3s
+    start_period: 20s
+services:
+  db:
+    extends: {file: ../../compose.yml, service: db}
+    restart: unless-stopped
+    volumes:
+      - ../../roles.sql:/etc/postgresql.schema.sql:ro
+  auth:
+    extends: {file: ../../compose.yml, service: auth}
+    restart: unless-stopped
+    env_file: ["${STATE_DIR:?}/auth.env"]
+    environment:
+      API_EXTERNAL_URL: https://staging.mcpemails.com/auth/v1
+      GOTRUE_URI_ALLOW_LIST: https://staging.mcpemails.com/auth/callback,https://app-staging.mcpemails.com/auth/callback
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: https://staging.mcpemails.com/auth/v1/callback
+      GOTRUE_EXTERNAL_AZURE_REDIRECT_URI: https://staging.mcpemails.com/auth/v1/callback
+      GOTRUE_EXTERNAL_GITHUB_REDIRECT_URI: https://staging.mcpemails.com/auth/v1/callback
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_DISABLE_SIGNUP: "true"
+  storage-init:
+    extends: {file: ../../compose.yml, service: storage-init}
+  postgrest:
+    extends: {file: ../../compose.yml, service: postgrest}
+    restart: unless-stopped
+  mcp:
+    <<: *worker
+    build:
+      context: ../../../..
+      dockerfile: self-host/eu-stack/direct/backend/Dockerfile
+    command: ["mcp-server/index.ts"]
+  client:
+    <<: *worker
+    command: ["client-api/index.ts"]
+  extract:
+    <<: *worker
+    command: ["attachment-extract/index.ts"]
+  refresh:
+    <<: *worker
+    command: ["outlook-token-refresh/index.ts"]
+  backend:
+    image: nginx:1.28-alpine
+    depends_on: [auth, postgrest, mcp, client, extract, refresh]
+    networks: [core, direct]
+    restart: unless-stopped
+    user: "${RUN_UID:?}:${RUN_GID:?}"
+    logging: {driver: none}
+    volumes: ["./gateway.conf:/etc/nginx/nginx.conf:ro"]
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL","wget -qO /dev/null http://127.0.0.1:8080/healthz && wget -qO /dev/null http://127.0.0.1:8080/auth/v1/health && wget -qO /dev/null http://127.0.0.1:8080/rest/v1/"]
+      interval: 5s
+      retries: 12
+  check:
+    <<: *worker
+    command: ["probe.ts"]
+    profiles: [check]
+    restart: "no"
+    user: "${RUN_UID:?}:${RUN_GID:?}"
+    healthcheck: {disable: true}
+    volumes: ["${STATE_DIR:?}/admin.password:/run/check:ro"]
+volumes:
+  pg: {}
+networks:
+  core: {internal: true}
+  direct: {external: true, name: eu-direct}

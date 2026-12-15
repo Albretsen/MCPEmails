@@ -1,3 +1,4 @@
+import { accountStorageKey } from "../account-storage";
 import { ApiError, isAbortError, setAssistantTransport, setMailApi } from "../api";
 import type { ApprovalDraft } from "../api/assistant-api";
 import { ApiClient } from "../api/http/client";
@@ -100,7 +101,7 @@ export function syncNow(): void {
 
 /* Which mailboxes need reconnecting, kept across reloads (ids only): a load
  * must not wait seconds for a mailbox that is known to refuse. */
-const REFUSED_KEY = "mc-refused";
+const REFUSED_KEY = accountStorageKey("mc-refused");
 
 export function readRefused(workspace_id: string): string[] {
   try {

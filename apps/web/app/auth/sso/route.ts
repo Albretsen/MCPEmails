@@ -1,3 +1,4 @@
+import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -26,12 +27,12 @@ import { ssoRouteForEmail, type SsoLookupRpc } from '@/lib/sso/sign-in';
  */
 
 export async function GET(request: Request) {
-  const { origin } = new URL(request.url);
+  const { origin } = publicRequestUrl(request.url);
   return NextResponse.redirect(`${origin}/login?sso=1`);
 }
 
 export async function POST(request: Request) {
-  const { origin } = new URL(request.url);
+  const { origin } = publicRequestUrl(request.url);
 
   let body: { email?: unknown; next?: unknown };
   try {

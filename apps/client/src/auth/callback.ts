@@ -1,14 +1,15 @@
+import { accountStorageKey } from "../account-storage";
 /* `/auth/callback`: where OAuth providers and emailed sign-in links return to.
  *
  * The router calls `captureAuthCallback()` before it parses the first URL:
  * the code (or the error) is taken out of the address bar, and the address
  * bar is put back to the URL the visitor originally asked for. The auth store
- * then exchanges the code. No dependencies: the router imports this.
+ * then exchanges the code. Keep imports lightweight for the router.
  */
 
 export const AUTH_CALLBACK_PATH = "/auth/callback";
 
-const RETURN_KEY = "mc-auth-return";
+const RETURN_KEY = accountStorageKey("mc-auth-return");
 const RETURN_MAX_AGE_MS = 60 * 60 * 1000;
 
 export interface AuthCallback {

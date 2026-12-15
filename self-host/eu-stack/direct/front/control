@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export RUN_UID=$(id -u) RUN_GID=$(id -g)
+export STATE="$HOME/eu-direct/state"
+case "${1:-}" in
+  build)
+    set -a
+    source "$STATE/public.env"
+    set +a
+    cd ../../../..
+    f=self-host/eu-stack/direct/front/Dockerfile
+    docker build --target front --build-arg VITE_SUPABASE_ANON_KEY -f "$f" -t eu-direct-front:trial .
+    docker build --target web --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY -f "$f" -t eu-direct-web:trial .
+    ;;
+  start)
+    : "${BIND_IP:?Set BIND_IP to the dedicated staging IPv4 address}"
+    ip -4 -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -Fxq "$BIND_IP"
+    mkdir -p "$STATE/acme"
+    test -s "$STATE/tls/front.key"
+    test -s "$STATE/tls/front.crt"
+    docker compose up -d --force-recreate
+    docker compose exec -T front nginx -t
+    ;;
+  *) exit 2 ;;
+esac

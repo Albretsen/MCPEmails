@@ -155,3 +155,41 @@ test('direct TLS uses the shared session handler only on its configured host', a
   assert.equal((await invoke('localhost:18443', 'https')).status, 503);
   assert.deepEqual(routed, ['session']);
 });
+
+
+test('direct staging needs server configuration and the canonical TLS ingress', async t => {
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  const host = 'staging.mcpemails.com';
+  const env = {
+    NODE_ENV: original.NODE_ENV, APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', EU_DIRECT_STAGING: '1',
+    NEXT_PUBLIC_APP_URL: 'https://' + host, NEXT_PUBLIC_SUPABASE_URL: 'https://' + host,
+    SUPABASE_URL: 'http://backend:8080',
+  };
+  const invoke = (headers = {}) => {
+    const req = request('/dashboard');
+    req.headers = new Headers({
+      host, 'x-forwarded-host': host, 'x-forwarded-proto': 'https',
+      'x-vercel-region': 'arn1', 'x-region': 'eu-central-1', 'x-eu-direct-staging': '1',
+      ...headers,
+    });
+    return proxy(req as unknown as Parameters<typeof proxy>[0]);
+  };
+  routed.length = 0;
+  process.env = env;
+  assert.equal((await invoke()).headers.get('x-staging-proxy-region'), 'direct-de');
+  for (const headers of [
+    { host: 'other.invalid' }, { 'x-forwarded-proto': 'http' },
+    { 'x-forwarded-host': 'other.invalid' }, { forwarded: 'host=other.invalid' },
+  ]) assert.equal((await invoke(headers)).status, 503);
+  for (const override of [
+    { EU_DIRECT_STAGING: '' }, { VERCEL_REGION: 'arn1' }, { VERCEL: '1' },
+    { APP_ENV: 'production' }, { NEXT_PUBLIC_APP_ENV: 'production' }, { EU_SELF_HOSTED: '1' },
+    { SUPABASE_URL: 'https://example.invalid' }, { NEXT_PUBLIC_APP_URL: 'https://mcpemails.com' },
+    { NEXT_PUBLIC_SUPABASE_URL: 'https://wwsstwvvkjfqmuuasecu.supabase.co' },
+  ]) {
+    process.env = { ...env, ...override };
+    assert.equal((await invoke()).status, 503);
+  }
+  assert.deepEqual(routed, ['session']);
+});

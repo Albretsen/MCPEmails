@@ -1,0 +1,13 @@
+# Opt-in. No published ports and no outbound network on DB, REST, gateway,
+# extraction, bootstrap or tests. Restrict external peers at the host firewall.
+services:
+  auth:
+    networks: [core, providers]
+  mcp:
+    networks: [core, providers]
+  client:
+    networks: [core, providers]
+  refresh:
+    networks: [core, providers]
+networks:
+  providers: {}

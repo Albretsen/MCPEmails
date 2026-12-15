@@ -1,3 +1,4 @@
+import { directBackendUrl } from '../deploy/direct-staging.ts';
 /**
  * The fetch every server-side Supabase client in apps/web uses: the platform
  * fetch with a hard deadline.
@@ -38,6 +39,11 @@ export function createTimeoutFetch(timeoutMs: number): typeof fetch {
     const deadline = AbortSignal.timeout(timeoutMs);
     const signal = init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
     try {
+      if (process.env.EU_DIRECT_STAGING === '1') {
+        const target = directBackendUrl(input instanceof Request ? input.url : input);
+        return await fetch(input instanceof Request ? new Request(target, input) : target,
+          { ...init, signal, redirect: 'error' });
+      }
       if (process.env.EU_SELF_HOSTED === '1') {
         // Keep the SDK's public origin (including its cookie namespace) the
         // same as the browser's. Only server transport uses the private gateway.

@@ -1,3 +1,4 @@
+import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -54,7 +55,7 @@ export const maxDuration = 15;
  *   rather than a blank page or raw JSON.
  */
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams, origin } = publicRequestUrl(request.url);
 
   const code = searchParams.get('code');
   // `next` lets the middleware preserve the originally-requested URL.
@@ -104,7 +105,7 @@ export async function GET(request: Request) {
     const refused = NextResponse.redirect(`${origin}/auth/error?reason=${refusal}`);
     refused.headers.append(
       'set-cookie',
-      clearConsentCookieString({ secure: new URL(request.url).protocol === 'https:' }),
+      clearConsentCookieString({ secure: publicRequestUrl(request.url).protocol === 'https:' }),
     );
     return refused;
   }
@@ -303,13 +304,13 @@ export async function GET(request: Request) {
   if (consentVersion) {
     response.headers.append(
       'set-cookie',
-      clearConsentCookieString({ secure: new URL(request.url).protocol === 'https:' }),
+      clearConsentCookieString({ secure: publicRequestUrl(request.url).protocol === 'https:' }),
     );
   }
   if (referralCode !== null) {
     response.headers.append(
       'set-cookie',
-      clearReferralCookieString({ secure: new URL(request.url).protocol === 'https:' }),
+      clearReferralCookieString({ secure: publicRequestUrl(request.url).protocol === 'https:' }),
     );
   }
   return response;

@@ -1,0 +1,11 @@
+[Unit]
+Description=Twice daily public staging certificate check
+
+[Timer]
+OnBootSec=15min
+OnCalendar=*-*-* 00,12:00:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

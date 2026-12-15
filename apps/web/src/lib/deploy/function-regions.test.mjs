@@ -377,7 +377,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
   const require = createRequire(import.meta.url);
   const configPath = path.join(WEB_ROOT, 'next.config.js');
   const load = async (edgeUrl, env = {}) => {
-    const keys = ['CI', 'VERCEL', 'VERCEL_GIT_COMMIT_REF', 'APP_ENV', 'NEXT_PUBLIC_APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EDGE_URL', 'EU_SELF_HOSTED', 'VERCEL_REGION', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'];
+    const keys = ['CI', 'VERCEL', 'VERCEL_GIT_COMMIT_REF', 'APP_ENV', 'NEXT_PUBLIC_APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EDGE_URL', 'EU_SELF_HOSTED', 'EU_DIRECT_STAGING', 'VERCEL_ENV', 'VERCEL_REGION', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'];
     const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
     for (const key of keys) delete process.env[key];
     Object.assign(process.env, env);
@@ -388,7 +388,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     try {
       delete require.cache[require.resolve(configPath)];
       const nextConfig = require(configPath);
-      return { rewrites: await nextConfig.rewrites(), headers: await nextConfig.headers(), images: nextConfig.images };
+      return { rewrites: await nextConfig.rewrites(), headers: await nextConfig.headers(), images: nextConfig.images, output: nextConfig.output };
     } finally {
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];
@@ -410,6 +410,23 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     { NEXT_PUBLIC_APP_URL: 'https://localhost:18444' }, { NEXT_PUBLIC_SUPABASE_ANON_KEY: '' },
     { NEXT_PUBLIC_APP_URL: 'https://example.com', NEXT_PUBLIC_SUPABASE_URL: 'https://example.com' },
   ]) await assert.rejects(() => load(undefined, { ...local, ...override }), /Isolated staging/);
+
+  const direct = {
+    APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', EU_DIRECT_STAGING: '1',
+    NEXT_PUBLIC_APP_URL: 'https://staging.mcpemails.com',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://staging.mcpemails.com',
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'new-project-test',
+  };
+  const regional = await load('https://mcpemails.com/api/mcp', direct);
+  assert.equal(regional.output, 'standalone');
+  assert.deepEqual(regional.rewrites.beforeFiles, []);
+  assert.deepEqual(regional.images.remotePatterns, []);
+  for (const override of [
+    { VERCEL_REGION: 'arn1' }, { VERCEL_ENV: 'preview' }, { EU_SELF_HOSTED: '1' },
+    { APP_ENV: 'production' }, { NEXT_PUBLIC_APP_ENV: 'production' },
+    { NEXT_PUBLIC_SUPABASE_URL: 'https://wwsstwvvkjfqmuuasecu.supabase.co' },
+    { NEXT_PUBLIC_APP_URL: 'https://mcpemails.com' }, { NEXT_PUBLIC_SUPABASE_ANON_KEY: '' },
+  ]) await assert.rejects(() => load(undefined, { ...direct, ...override }), /Direct staging/);
 
   const prod = await load(undefined);
   assert.equal(prod.images.remotePatterns[0].hostname, '**.supabase.co');

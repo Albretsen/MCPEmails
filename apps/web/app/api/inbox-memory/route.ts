@@ -1,3 +1,4 @@
+import { publicOrigin } from '@/lib/deploy/direct-staging';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -134,7 +135,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return fail(415);
   const origin = request.headers.get('origin');
-  if (origin && origin !== request.nextUrl.origin) return fail(403);
+  if (origin && origin !== publicOrigin(request.nextUrl.origin)) return fail(403);
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400);
   try {

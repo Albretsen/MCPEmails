@@ -1,3 +1,4 @@
+import { sessionOptions } from './session-options.ts';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -33,6 +34,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       // A hung database must not hold the proxy open: see fetch-timeout.ts.
+      ...sessionOptions(),
       global: { fetch: supabaseFetch },
       cookies: {
         getAll() {
@@ -179,6 +181,7 @@ export async function signedInDashboardRedirect(request: NextRequest): Promise<N
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       // A hung database must not hold the proxy open: see fetch-timeout.ts.
+      ...sessionOptions(),
       global: { fetch: supabaseFetch },
       cookies: {
         getAll() {

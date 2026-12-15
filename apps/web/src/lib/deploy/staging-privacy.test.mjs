@@ -102,3 +102,12 @@ test('staging never publishes the optional site feed, even with a configured key
     assert.deepEqual(await result.json(), { job, skipped: 'staging' });
   }
 });
+
+test('the German browser project uses its own HTTPS and WebSocket origin only', async t => {
+  const origin = 'https://staging.mcpemails.com';
+  environment(t, { APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', EU_DIRECT_STAGING: '1',
+    NEXT_PUBLIC_SUPABASE_URL: origin, NEXT_PUBLIC_APP_URL: origin });
+  const csp = await buildContentSecurityPolicy('proof', '/dashboard');
+  assert.match(csp, /connect-src 'self' wss:\/\/staging\.mcpemails\.com;/);
+  assert.doesNotMatch(csp, /supabase\.co|https:\/\//);
+});

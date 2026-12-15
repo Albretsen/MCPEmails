@@ -1,3 +1,4 @@
+import { publicOrigin } from '@/lib/deploy/direct-staging';
 import { NextRequest, NextResponse } from 'next/server';
 import { runCheckout, runPassCheckout, type CheckoutReason } from '@/lib/stripe/checkout-core';
 import { PERSONAL_PASS_3M } from '@/lib/stripe/plans';
@@ -83,7 +84,7 @@ function statusRedirect(
   request: NextRequest,
   params: Record<string, string>,
 ): NextResponse {
-  const url = new URL(DASHBOARD_BILLING_PATH, request.nextUrl.origin);
+  const url = new URL(DASHBOARD_BILLING_PATH, publicOrigin(request.nextUrl.origin));
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
   }
@@ -172,7 +173,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // dashboard having forgotten what they came to buy. `redirect` is the param
     // both /login and the auth middleware already use, and it points back here,
     // so authentication is followed immediately by Stripe.
-    const login = new URL('/login', request.nextUrl.origin);
+    const login = new URL('/login', publicOrigin(request.nextUrl.origin));
     login.searchParams.set(
       'redirect',
       request.nextUrl.pathname + request.nextUrl.search,

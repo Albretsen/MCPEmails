@@ -1,3 +1,4 @@
+import { accountStorageKey } from "../account-storage";
 import { create } from "zustand";
 import type { SessionInfo, WorkspaceInfo } from "../api/types";
 import { AUTH_STORAGE_KEY, type AuthUser } from "./backend";
@@ -30,7 +31,7 @@ export function activeWorkspace(s: SessionInfo | null): WorkspaceInfo | null {
  * right cache namespace before the auth client has loaded. Holds no mail and
  * no token; removed at sign-out. */
 
-const IDENTITY_KEY = "mc-identity";
+const IDENTITY_KEY = accountStorageKey("mc-identity");
 
 export interface IdentityHint {
   user: AuthUser;

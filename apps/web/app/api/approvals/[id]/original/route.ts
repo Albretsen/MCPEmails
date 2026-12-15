@@ -1,4 +1,4 @@
-import { mailEdgeHeaders } from '@/lib/deploy/mail-edge';
+import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -69,7 +69,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ status: 'unavailable', reason: 'mailbox' }, { headers: NO_STORE });
   }
   try {
-    const upstream = await fetch(`${SUPABASE_URL}/functions/v1/mcp-server/approval-original`, {
+    const upstream = await mailEdgeFetch(`${SUPABASE_URL}/functions/v1/mcp-server/approval-original`, {
       method: 'POST',
       headers: mailEdgeHeaders(serviceKey),
       redirect: 'error',

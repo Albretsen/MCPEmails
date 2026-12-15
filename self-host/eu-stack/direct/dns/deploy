@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
+[[ ${RENEWED_LINEAGE:-} == /srv/eu/acme/config/live/eu-public-staging ]]
+cd "$RENEWED_LINEAGE"
+openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt -untrusted chain.pem cert.pem
+openssl x509 -checkend 86400 -in cert.pem -noout
+names=$(openssl x509 -in cert.pem -noout -ext subjectAltName | tail -n +2 | tr -d ' ' | tr ',' '\n' | LC_ALL=C sort)
+[[ "$names" == $'DNS:app-staging.mcpemails.com\nDNS:staging.mcpemails.com' ]]
+cmp <(openssl x509 -in fullchain.pem -noout -pubkey) <(openssl pkey -in privkey.pem -pubout)
+cmp <(cat cert.pem chain.pem) fullchain.pem
+exec 3<fullchain.pem 4<privkey.pem
+cd /
+exec setpriv --reuid=deploy --regid=deploy --init-groups --reset-env /bin/bash -s -- "${1:-renew}" <<'DEPLOY'
+set -euo pipefail
+umask 077
+state=/srv/eu/deploy/eu-direct/state
+cd "$state"
+[[ $(pwd -P) == "$state" && ! -L tls && $(stat -c %a:%U tls) == 700:deploy ]]
+for f in tls/front.{key,crt}; do [[ -f $f && ! -L $f ]]; done
+front=eu-direct-frontend-front-1
+running=$(docker ps --filter "name=^/$front$" --format '{{.Names}}')
+[[ $running == "$front" || $1 == initial ]]
+backup=$(mktemp -d "$state/tls-previous.XXXXXXXX")
+cp tls/front.crt tls/front.key "$backup/"
+cat <&3 >"$backup/new.crt"
+cat <&4 >"$backup/new.key"
+exec 3<&- 4<&-
+rollback() {
+  cp "$backup"/front.{crt,key} tls/
+  if [[ -n $running ]]; then docker exec "$front" nginx -s reload; fi
+}
+trap rollback ERR
+mv "$backup/new.crt" tls/front.crt
+mv "$backup/new.key" tls/front.key
+if [[ -n $running ]]; then
+  docker exec "$front" nginx -t
+  docker exec "$front" nginx -s reload
+fi
+trap - ERR
+echo "TLS installed; previous pair retained in $backup"
+DEPLOY

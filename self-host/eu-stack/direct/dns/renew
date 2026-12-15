@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# The only supported lineage on this public staging host.
+set -euo pipefail
+umask 077
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
+cd /srv/eu/acme
+webroot=/srv/eu/deploy/eu-direct/state/acme
+[[ -d $webroot && $(realpath "$webroot") == "$webroot" ]]
+for path in "$webroot"/.well-known{,/acme-challenge}; do [[ ! -L $path ]]; done
+cert=eu-public-staging
+export RENEWED_LINEAGE=$PWD/config/live/$cert
+options=(--non-interactive --cert-name "$cert" --config-dir "$PWD/config" --work-dir "$PWD/work" --logs-dir "$PWD/logs")
+exec 9>work/renew.lock
+flock -n 9
+if [[ ${1:-} == configure ]]; then
+  certbot reconfigure "${options[@]}" --webroot --webroot-path "$webroot" --preferred-challenges http-01 --agree-tos --register-unsafely-without-email
+fi
+grep -qx 'authenticator = webroot' "config/renewal/$cert.conf"
+grep -Eq '^pref_challs = http-01,?$' "config/renewal/$cert.conf"
+case ${1:-} in
+  test) certbot renew "${options[@]}" --dry-run ;;
+  '') certbot renew "${options[@]}" --quiet ;;
+  configure) ;;
+  *) exit 2 ;;
+esac
+served() {
+  local name
+  for name in staging.mcpemails.com app-staging.mcpemails.com; do
+    timeout 10 openssl s_client -connect 49.12.44.142:443 -servername "$name" -verify_hostname "$name" -verify_return_error </dev/null 2>/dev/null |
+        openssl x509 -outform PEM | cmp -s - "$RENEWED_LINEAGE/cert.pem" || return 1
+  done
+}
+if ! served; then
+  ./bin/deploy
+  sleep 3
+  served
+fi
+openssl x509 -checkend 604800 -in "$RENEWED_LINEAGE/cert.pem" -noout
