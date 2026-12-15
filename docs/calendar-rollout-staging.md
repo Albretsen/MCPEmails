@@ -75,3 +75,10 @@ If an application rollback is necessary, pause writes first. Keep the schema and
 The review must identify everyone the provider might notify. Reject incomplete guest lists and hidden forwarding or delegation fields. CalDAV updates rewrite the resource, so also check overrides and alarms. A reminder directed only to the connected account can remain. External forwarding rules and distribution list expansion are outside the provider event response.
 
 Before enabling invitations outside the controlled pair, test a recurring series with a different guest on a single occurrence in each provider. Confirm that series edits and cancellations include that guest in the review or are blocked. A series master alone may omit exception guests. Keep this case out of a broader rollout until verified.
+
+## Calendar UI/UX review before release
+
+- [ ] Remind the product owner to finish and approve the calendar UI/UX before any release. The staging dashboard is a testing interface.
+- [ ] Walk through connecting several accounts, selecting a key, granting free/busy access, and discovering a missing Teams or Meet capability.
+- [ ] Review the invitation preview, changed guest warnings and the distinction between one occurrence and the entire series. Show a clear recovery path when a series cannot be verified.
+- [ ] Check approval, rejection, disconnect and expired consent on mobile and desktop with keyboard and screen reader navigation.

@@ -317,3 +317,187 @@ Deno.test("Google rejects invitations with hidden guests and ambiguous self iden
     assert(requests.every((r) => r.method === "GET"));
   });
 });
+
+const master = {
+  ...instance,
+  recurringEventId: undefined,
+  id: "series",
+  recurrence: ["RRULE:FREQ=WEEKLY;COUNT=2"],
+};
+const second = { ...instance, id: "series_20270403T090000Z" };
+const seriesTarget = { calendar_id: id, event_id: master.id };
+
+Deno.test("Google bounded master checks every page twice and permits moved instances with identical guests", async () => {
+  const moved = {
+    ...second,
+    start: { dateTime: "2029-01-01T00:00:00Z" },
+    attendees: [
+      { email: guest.toUpperCase(), responseStatus: "declined" },
+      instance.attendees[0],
+    ],
+  };
+  const pages = [master, { items: [instance], nextPageToken: "more" }, {
+    items: [moved],
+  }];
+  await fixture([...pages, ...pages, {}], async (requests) => {
+    const p = google("test", true);
+    const proposal = await p.get(id, master.id);
+    const confirmation = await p.get(id, master.id);
+    assertEquals(proposal, confirmation);
+    await p.write(
+      id,
+      "update",
+      { ...seriesTarget, title: "New title" },
+      confirmation,
+    );
+    assertEquals(requests.length, 7);
+    for (const i of [1, 2, 4, 5]) {
+      const url = new URL(requests[i].url);
+      assert(url.pathname.endsWith("/events/series/instances"));
+      assert(
+        !url.searchParams.has("timeMin") && !url.searchParams.has("timeMax") &&
+          !url.searchParams.has("maxAttendees"),
+      );
+      assertEquals(
+        url.searchParams.get("pageToken"),
+        i === 2 || i === 5 ? "more" : null,
+      );
+      assert(url.searchParams.get("fields")?.includes("attendeesOmitted"));
+    }
+    assertEquals(requests[6].method, "PATCH");
+    assertEquals(requests[6].headers.get("If-Match"), master.etag);
+  });
+});
+
+Deno.test("Google master blocks added, removed, replaced, hidden and ambiguous exception guests before proposal", async () => {
+  for (
+    const change of [
+      { attendees: [...instance.attendees, { email: "outside@example.org" }] },
+      { attendees: [instance.attendees[0]] },
+      { attendees: [instance.attendees[0], { email: "outside@example.org" }] },
+      { attendeesOmitted: true },
+      { attendees: [instance.attendees[0], {}] },
+      { attendees: null },
+      { organizer: { email: "outside@example.org" } },
+      { organizer: undefined },
+      { recurringEventId: "other" },
+      { id: instance.id },
+    ]
+  ) {
+    await fixture([master, { items: [instance], nextPageToken: "more" }, {
+      items: [{ ...second, ...change }],
+    }], async (requests) => {
+      await assertRejects(
+        () => google("test", true).get(id, master.id),
+        Error,
+        "guest",
+      );
+      assert(requests.every((r) => r.method === "GET"));
+    });
+  }
+});
+
+Deno.test("Google confirmation cannot reuse prior guest check after an exception changes without a master ETag change", async () => {
+  await fixture([master, { items: [instance, second] }, master, {
+    items: [instance, { ...second, attendees: [] }],
+  }], async (requests) => {
+    const p = google("test", true);
+    const prior = await p.get(id, master.id);
+    await assertRejects(() => p.get(id, master.id), Error, "series guests");
+    await assertRejects(
+      () => p.write(id, "cancel", seriesTarget, prior),
+      Error,
+      "changed",
+    );
+    assert(requests.every((r) => r.method === "GET"));
+  });
+});
+
+Deno.test("Google refuses unbounded series and incomplete or excessive instance pages", async () => {
+  for (
+    const replies of [
+      [{ ...master, recurrence: ["RRULE:FREQ=DAILY"] }],
+      [{ ...master, recurrence: [...master.recurrence, "RRULE:FREQ=YEARLY"] }],
+      [master, {}],
+      [master, { items: [] }],
+      [master, { items: [instance], nextPageToken: null }],
+      [master, { items: [instance], nextPageToken: "loop" }, {
+        items: [],
+        nextPageToken: "loop",
+      }],
+      [
+        master,
+        ...Array.from(
+          { length: 10 },
+          (_, i) => ({ items: [], nextPageToken: String(i) }),
+        ),
+      ],
+    ]
+  ) {
+    await fixture(replies, async (requests) => {
+      await assertRejects(
+        () => google("test", true).get(id, master.id),
+        Error,
+        "series guests",
+      );
+      assert(requests.every((r) => r.method === "GET"));
+    });
+  }
+});
+
+Deno.test("Google bounded UNTIL series with exclusions and no guests can be cancelled", async () => {
+  const series = {
+    ...master,
+    attendees: undefined,
+    recurrence: [
+      "RRULE:FREQ=WEEKLY;UNTIL=20270404T090000Z",
+      "EXDATE:20270403T090000Z",
+    ],
+  };
+  await fixture([series, {
+    items: [{ ...instance, attendees: undefined }, {
+      id: second.id,
+      recurringEventId: master.id,
+      status: "cancelled",
+    }],
+  }, new Response(null, { status: 204 })], async (requests) => {
+    const p = google("test", true);
+    await p.write(id, "cancel", seriesTarget, await p.get(id, master.id));
+    assertEquals(requests[2].method, "DELETE");
+    assertEquals(
+      new URL(requests[2].url).searchParams.get("sendUpdates"),
+      "none",
+    );
+  });
+});
+
+Deno.test("Google series RSVP requires visible guests on every invitation instance", async () => {
+  const invitation = {
+    organizer: { email: guest },
+    attendees: [{ email: self, self: true }, { email: guest }],
+  };
+  const series = { ...master, ...invitation };
+  const first = { ...instance, ...invitation };
+  const last = { ...second, ...invitation };
+  await fixture([
+    series,
+    { items: [first, { ...last, guestsCanSeeOtherGuests: false }] },
+    series,
+    { items: [first, last] },
+    {},
+  ], async (requests) => {
+    const p = google("test", true);
+    await assertRejects(
+      () => p.get(id, master.id),
+      Error,
+      "complete guest list",
+    );
+    const before = await p.get(id, master.id);
+    await p.write(id, "rsvp", { ...seriesTarget, response: "accept" }, before);
+    assertEquals(requests.filter((r) => r.method === "PATCH").length, 1);
+    assertEquals((await requests.at(-1)!.json()).attendees, [{
+      email: self,
+      responseStatus: "accepted",
+    }]);
+  });
+});

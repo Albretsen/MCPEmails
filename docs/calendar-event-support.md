@@ -57,3 +57,9 @@ deno test --cached-only --no-lock --node-modules-dir=none --allow-read --allow-e
 ```
 
 Provider references include [Microsoft shared calendar access](https://learn.microsoft.com/en-us/graph/outlook-get-shared-events-calendars), [Outlook recurrence patterns](https://learn.microsoft.com/en-us/graph/api/resources/recurrencepattern?view=graph-rest-1.0) and [Google event and calendar concepts](https://developers.google.com/workspace/calendar/api/concepts/events-calendars).
+
+## Guest changes on recurring meetings
+
+For a series edit or cancellation, the guest list shown on the series can differ from the guests on an individual date. Microsoft Graph checks modified occurrences, up to 16, including the organizer. Google Calendar checks active instances of bounded series, up to ten pages of 100 results. Both checks run when the change is proposed and again when it is confirmed.
+
+If the organizer or guest list differs, or the provider cannot return complete information within these limits, the series change stops. Open the affected occurrence and request the change for its own event ID, or manage the series in the provider's calendar. A single occurrence still requires its own review. Adding or removing an invitee may trigger a provider notification.

@@ -61,6 +61,77 @@ type GraphEvent = {
   responseStatus?: { response: string };
   "@odata.etag": string;
 };
+type ExpandedMaster = GraphEvent & {
+  exceptionOccurrences?: GraphEvent[];
+  "exceptionOccurrences@odata.nextLink"?: string;
+  "exceptionOccurrences@odata.count"?: number;
+  "@odata.nextLink"?: string;
+};
+
+function completeGuests(e: GraphEvent) {
+  return typeof e.isOrganizer === "boolean" &&
+    (e.isOrganizer || !e.hideAttendees) &&
+    e["attendees@odata.nextLink"] === undefined &&
+    Array.isArray(e.attendees) &&
+    (e["attendees@odata.count"] === undefined ||
+      e["attendees@odata.count"] === e.attendees.length) &&
+    e.attendees.every((a) =>
+      typeof a?.emailAddress?.address === "string" &&
+      a.emailAddress.address.trim()
+    );
+}
+
+// A series change can notify each modified instance separately. Graph's
+// exceptionOccurrences needs both $select and $expand on a master GET.
+// Do not infer completeness from instances in an arbitrary date window.
+// https://learn.microsoft.com/graph/api/event-get?view=graph-rest-1.0
+function checkSeriesGuests(master: GraphEvent, expanded: ExpandedMaster) {
+  const incomplete =
+    "Microsoft did not return a complete series guest list. Edit one occurrence or use Outlook.";
+  const rows = expanded?.exceptionOccurrences;
+  requireValid(
+    expanded?.id === master.id && expanded.type === "seriesMaster" &&
+      master["@odata.etag"] &&
+      expanded["@odata.etag"] === master["@odata.etag"] &&
+      expanded["@odata.nextLink"] === undefined &&
+      expanded["exceptionOccurrences@odata.nextLink"] === undefined &&
+      Array.isArray(rows) && rows.length <= 16 &&
+      (expanded["exceptionOccurrences@odata.count"] === undefined ||
+        expanded["exceptionOccurrences@odata.count"] === rows.length),
+    incomplete,
+  );
+  const identity = (event: GraphEvent) => {
+    const organizer = event.organizer?.emailAddress?.address;
+    requireValid(
+      completeGuests(event) && typeof organizer === "string" &&
+        organizer.trim(),
+      incomplete,
+    );
+    return JSON.stringify([
+      event.isOrganizer,
+      organizer.toLowerCase(),
+      event.attendees.map((a) => a.emailAddress.address.toLowerCase()).sort(),
+    ]);
+  };
+  const expected = identity(master);
+  requireValid(identity(expanded) === expected, incomplete);
+  const seen = new Set([master.id]);
+  for (const exception of rows) {
+    requireValid(
+      typeof exception?.id === "string" && exception.id.trim() &&
+        !seen.has(exception.id) &&
+        exception.type === "exception" &&
+        exception.seriesMasterId === master.id && !exception.isCancelled,
+      incomplete,
+    );
+    seen.add(exception.id);
+    requireValid(
+      identity(exception) === expected,
+      "An Outlook exception has different participants. Edit one occurrence or use Outlook.",
+    );
+  }
+}
+
 // Only advertise provider-hosted Teams URLs. Event bodies and arbitrary
 // conference strings are untrusted and must never be promoted to join links.
 function teamsLink(url?: string) {
@@ -293,18 +364,21 @@ export function graph(token: string, delegate?: string): Provider {
       );
       const current: GraphEvent = await call(item(id, event));
       requireValid(
-        current.id === event && typeof current.isOrganizer === "boolean" &&
-          (current.isOrganizer || !current.hideAttendees) &&
-          !current["attendees@odata.nextLink"] &&
-          Array.isArray(current.attendees) &&
-          (current["attendees@odata.count"] === undefined ||
-            current["attendees@odata.count"] === current.attendees.length) &&
-          current.attendees.every((a) =>
-            typeof a?.emailAddress?.address === "string" &&
-            a.emailAddress.address.trim()
-          ),
+        current.id === event && completeGuests(current),
         "Microsoft did not return an unambiguous guest list.",
       );
+      if (
+        current.type === "seriesMaster" ||
+        (current.recurrence && !current.seriesMasterId)
+      ) {
+        const fields =
+          "id,type,seriesMasterId,isCancelled,organizer,isOrganizer,hideAttendees,attendees,exceptionOccurrences";
+        const expanded = await call(
+          item(id, event) + "?$select=" + fields +
+            "&$expand=exceptionOccurrences",
+        );
+        checkSeriesGuests(current, expanded);
+      }
       return entry(current);
     },
     async write(id, action, a, prior) {

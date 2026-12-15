@@ -175,6 +175,41 @@ function body(a: Input, existing: Guest[]) {
   };
 }
 
+function completeGuests(event: Event) {
+  requireValid(
+    (event.attendeesOmitted === undefined ||
+      event.attendeesOmitted === false) &&
+      (event.attendees === undefined || Array.isArray(event.attendees)) &&
+      (event.organizer?.self === true ||
+        event.guestsCanSeeOtherGuests === undefined ||
+        event.guestsCanSeeOtherGuests === true) &&
+      (event.organizer?.self === undefined ||
+        typeof event.organizer.self === "boolean") &&
+      (event.attendees ?? []).every((a) =>
+        typeof a?.email === "string" && a.email.trim() &&
+        (a.self === undefined || typeof a.self === "boolean")
+      ) &&
+      (event.attendees ?? []).filter((a) => a.self).length <= 1,
+    "Google did not return the complete guest list.",
+  );
+}
+
+// An exception may have its own guests even when the master ETag is unchanged.
+// Ignore RSVP state and ordering, but preserve identity and self/organizer roles.
+function identities(event: Event) {
+  requireValid(
+    typeof event.organizer?.email === "string" && event.organizer.email.trim(),
+    "Cannot verify the organizer of the Google series and its guests.",
+  );
+  return JSON.stringify([
+    event.organizer.email.toLowerCase(),
+    event.organizer.self === true,
+    (event.attendees ?? []).map((a) =>
+      JSON.stringify([a.email!.toLowerCase(), a.self === true])
+    ).sort(),
+  ]);
+}
+
 export function google(token: string, write: boolean): Provider {
   const zones = new Map<string, string>();
   // Provider objects are request-scoped. Keep attendee metadata off the model
@@ -230,6 +265,72 @@ export function google(token: string, write: boolean): Provider {
     "calendars/" + segment(calendar) + "/events";
   const item = (calendar: string, id: string) =>
     events(calendar) + "/" + segment(id);
+  // get() runs at proposal and again at confirmation. Inspect every active
+  // instance without time bounds, including exceptions moved outside the rule.
+  // https://developers.google.com/workspace/calendar/api/v3/reference/events/instances
+  async function verifySeries(calendar: string, master: Event) {
+    const unavailable =
+      "Cannot verify all Google series guests. Edit one occurrence or use Google Calendar.";
+    const rules = master.recurrence;
+    requireValid(
+      !master.recurringEventId && Array.isArray(rules) && rules.length &&
+        rules.some((r) => /^R(?:RULE|DATE)[:;]/i.test(r)) &&
+        rules.every((r) =>
+          /^(?:EXDATE|RDATE)[:;]/i.test(r) ||
+          (/^RRULE:/i.test(r) &&
+            /[:;](?:COUNT=[1-9]\d*|UNTIL=\d{8}(?:T\d{6}Z?)?)(?:;|$)/i.test(r))
+        ),
+      unavailable,
+    );
+    const expected = identities(master);
+    const seen = new Set<string>();
+    const tokens = new Set<string>();
+    let pageToken: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const result = await call<{ items: Event[]; nextPageToken?: string }>(
+        item(calendar, master.id) + "/instances",
+        {
+          maxResults: "100",
+          showDeleted: "false",
+          fields:
+            "nextPageToken,items(id,status,recurringEventId,organizer(email,self),attendees(email,self),attendeesOmitted,guestsCanSeeOtherGuests)",
+          ...(pageToken ? { pageToken } : {}),
+        },
+      );
+      requireValid(
+        Array.isArray(result?.items) && result.items.length <= 100,
+        unavailable,
+      );
+      for (const instance of result.items) {
+        requireValid(
+          instance?.recurringEventId === master.id &&
+            typeof instance.id === "string" && instance.id &&
+            instance.id !== master.id,
+          unavailable,
+        );
+        // Cancelled tombstones have no active guest list.
+        if (instance.status === "cancelled") continue;
+        completeGuests(instance);
+        requireValid(
+          !seen.has(instance.id) && identities(instance) === expected,
+          unavailable,
+        );
+        seen.add(instance.id);
+      }
+      pageToken = result.nextPageToken;
+      if (pageToken === undefined) {
+        requireValid(seen.size, unavailable);
+        return;
+      }
+      requireValid(
+        typeof pageToken === "string" && pageToken.trim() &&
+          !tokens.has(pageToken),
+        unavailable,
+      );
+      tokens.add(pageToken);
+    }
+    throw new CalendarError(unavailable);
+  }
   return {
     async list() {
       const { rows } = await pages<Calendar>("users/me/calendarList", {
@@ -263,6 +364,7 @@ export function google(token: string, write: boolean): Provider {
       );
     },
     async get(calendar, id, occurrence) {
+      current = undefined;
       requireValid(
         !occurrence,
         "Use the Google occurrence event_id from calendar_events.",
@@ -272,19 +374,10 @@ export function google(token: string, write: boolean): Provider {
         event.id === id && event.status !== "cancelled",
         "Google event is no longer available.",
       );
-      requireValid(
-        !event.attendeesOmitted &&
-          (event.organizer?.self === true ||
-            event.guestsCanSeeOtherGuests !== false) &&
-          (event.organizer?.self === undefined ||
-            typeof event.organizer.self === "boolean") &&
-          (event.attendees ?? []).every((a) =>
-            typeof a?.email === "string" && a.email.trim() &&
-            (a.self === undefined || typeof a.self === "boolean")
-          ) &&
-          (event.attendees ?? []).filter((a) => a.self).length <= 1,
-        "Google did not return the complete guest list.",
-      );
+      completeGuests(event);
+      if (write && event.recurrence !== undefined) {
+        await verifySeries(calendar, event);
+      }
       current = { calendar, event };
       return entry(event, zones.get(calendar) ?? "UTC");
     },
