@@ -26,6 +26,9 @@ function hasSessionCookie(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const noContent = new NextResponse(null, { status: 204 });
+  // Older cached documents can still post beacons. Ignore them before
+  // reading cookies, user agents or the body on either staging deployment.
+  if (process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging') return noContent;
 
   try {
     const text = await request.text();

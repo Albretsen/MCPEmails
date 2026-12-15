@@ -110,3 +110,11 @@ export function assertOutboundRecipientsAllowed(
   const refused = disallowedRecipients(allowlist, recipients);
   if (refused.length > 0) throw new OutboundRecipientRefusedError(refused);
 }
+
+// Morning briefs read from and insert into mailbox accounts. Unlike a To
+// header, an account must be one unambiguous bare address.
+export function briefAddressAllowed(address: string, list = outboundAllowlist()): boolean {
+  if (!list || !/^[^\s<>(),;:"'@]+@[^\s<>(),;:"'@]+$/.test(address)) return false;
+  const normalized = address.toLowerCase();
+  return list.addresses.has(normalized) || list.domains.has(normalized.split("@")[1]);
+}

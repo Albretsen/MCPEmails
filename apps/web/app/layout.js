@@ -76,6 +76,7 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
+  const staging = isStaging() || process.env.NEXT_PUBLIC_APP_ENV === 'staging';
   preloadFonts();
   const locale = await getLocale();
   const { air, subject } = await journeyDecision();
@@ -111,7 +112,7 @@ export default async function RootLayout({ children }) {
         */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/dom-guard.js" />
-        <script src="/ce.js" async />
+        {staging ? null : <script src="/ce.js" async />}
       </head>
       <body>
         {/*
@@ -126,25 +127,25 @@ export default async function RootLayout({ children }) {
             <AirProvider air={air} measure={Boolean(subject)}>{children}</AirProvider>
           ) : children}
         </NextIntlClientProvider>
-        <AcquisitionCapture />
+        {staging ? null : <AcquisitionCapture />}
         {/*
           PostHog EU product analytics (src/lib/analytics/posthog.ts). Off
           unless NEXT_PUBLIC_POSTHOG_KEY is set, which only production sets.
         */}
-        {isStaging() ? null : <PostHogAnalytics />}
+        {staging ? null : <PostHogAnalytics />}
         {/*
           APP_ENV=staging only: a fixed ribbon so nobody mistakes the staging
           copy for production, and no Web Analytics so staging traffic never
           lands in production numbers. Production renders neither branch.
         */}
-        {isStaging() ? <StagingRibbon /> : <Analytics />}
+        {staging ? <StagingRibbon /> : <Analytics />}
         {/*
           Real-user page speed per route and device, production only like
           Analytics. It injects a same-origin /_vercel/speed-insights/script.js
           and posts to the same origin, so script-src/connect-src 'self' cover
           it with no nonce (see src/lib/csp.ts).
         */}
-        {isStaging() ? null : <SpeedInsights />}
+        {staging ? null : <SpeedInsights />}
       </body>
     </html>
   );

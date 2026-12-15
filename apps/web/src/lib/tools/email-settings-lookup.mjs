@@ -93,3 +93,23 @@ export async function getLookupContent(locale) {
   const mod = await import(`./email-settings-lookup/${locale}.json`);
   return mod.default;
 }
+
+
+// Server rendering omits the entire client form on hosted staging. A typed
+// domain would otherwise reach both public lookup services from the browser.
+const STAGING_NOTICE = {
+  en: 'Email settings lookup is unavailable on staging because it uses external services.',
+  nb: 'Oppslag av e-postinnstillinger er slått av i testmiljøet fordi det bruker eksterne tjenester.',
+  es: 'La búsqueda de ajustes de correo está desactivada en el entorno de pruebas porque utiliza servicios externos.',
+  fr: 'La recherche des paramètres de messagerie est désactivée en préproduction car elle utilise des services externes.',
+  de: 'Die Suche nach E-Mail-Einstellungen ist in der Testumgebung deaktiviert, weil sie externe Dienste nutzt.',
+  pt: 'A pesquisa de configurações de e-mail está desativada no ambiente de testes porque utiliza serviços externos.',
+  ja: '外部サービスを使用するため、テスト環境ではメール設定を検索できません。',
+  it: 'La ricerca delle impostazioni email è disattivata nell’ambiente di prova perché utilizza servizi esterni.',
+  ko: '이메일 설정 조회는 외부 서비스를 사용하므로 테스트 환경에서 사용할 수 없습니다.',
+};
+
+export function stagingLookupNotice(locale, env = process.env) {
+  if (env.EU_SELF_HOSTED === '1' || (env.APP_ENV !== 'staging' && env.NEXT_PUBLIC_APP_ENV !== 'staging')) return null;
+  return STAGING_NOTICE[locale] ?? STAGING_NOTICE.en;
+}

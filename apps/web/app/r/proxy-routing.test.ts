@@ -119,8 +119,14 @@ test('staging accepts session work only on EU middleware instances', async (t) =
     const req = request(path);
     req.method = path.endsWith('/health') ? 'GET' : 'POST';
     assert.equal((await invoke(req)).headers.get('x-middleware-next'), '1');
-    req.headers.set('cookie', 'sb-test=private');
-    assert.equal((await invoke(req)).status, 503);
+    const query = request(path + '?code=private');
+    query.method = req.method;
+    assert.equal((await invoke(query)).status, 503);
+    for (const key of ['cookie', 'authorization', 'proxy-authorization']) {
+      req.headers.set(key, 'private');
+      assert.equal((await invoke(req)).status, 503);
+      req.headers.delete(key);
+    }
   }
   assert.deepEqual(routed, ['intl']);
   process.env.APP_ENV = process.env.NEXT_PUBLIC_APP_ENV = 'production';

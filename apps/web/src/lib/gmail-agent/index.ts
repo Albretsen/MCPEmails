@@ -168,7 +168,7 @@ async function screen(
   mailboxToken: string,
 ): Promise<boolean> {
   const { location, template, getWorkloadToken, fetch: send = fetch } = options;
-  if (!/^[a-z]+-[a-z]+[0-9]$/.test(location) || !/^[a-z][a-z0-9-]{0,62}$/.test(template)) return false;
+  if (location !== 'europe-west4' || !/^[a-z][a-z0-9-]{0,62}$/.test(template)) return false;
   const token = await getWorkloadToken();
   if (!validToken(token) || token === mailboxToken) return false;
   const url = 'https://modelarmor.' + location +

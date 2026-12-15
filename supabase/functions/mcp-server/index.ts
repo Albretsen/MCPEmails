@@ -587,7 +587,7 @@ import {
   refusalNamesRecipient,
   TargetUnresolvedError,
 } from "./send-stages.ts";
-import { assertOutboundRecipientsAllowed, outboundAllowlist } from "./outbound-allowlist.ts";
+import { assertOutboundRecipientsAllowed, briefAddressAllowed, outboundAllowlist } from "./outbound-allowlist.ts";
 import {
   normalizeAllowedDomains,
   RECIPIENT_RULE_HOLD_REASON,
@@ -42247,6 +42247,11 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
     return new Response(null, { status: 401 });
   }
   const body = await req.json().catch(() => null);
+  // This service-only route bypasses tool discovery and can send or export
+  // files. Enforce the web worker's boundary here too, before any reads.
+  if (policy.restricted && body?.operation === "deliver") {
+    return Response.json({ error: "invoice_delivery_disabled" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const { workspaceId, inboxId, userId } = body ?? {};
   if (![workspaceId, inboxId, userId].every((id) => typeof id === "string" && UUID_SHAPE.test(id))) {
     return new Response(null, { status: 400 });
@@ -44758,6 +44763,9 @@ async function briefListInbox(inbox: InboxRow): Promise<EmailSummary[]> {
 /** New mail of one inbox since `sinceMs`, without the briefs we put there ourselves. */
 async function briefInboxData(inboxId: string, address: string, w: CollectWindow): Promise<BriefInboxData> {
   const inbox = await loadInboxRowForTriage(inboxId);
+  if (policy.staging && inbox && (!briefAddressAllowed(inbox.email_address) || inbox.email_address !== address)) {
+    throw new BriefSkip("source_inbox_unavailable");
+  }
   if (!inbox) return { address, count: 0, more: false, messages: [], error: "inbox_unavailable" };
   try {
     const listed = await briefListInbox(inbox);
@@ -44806,7 +44814,11 @@ async function briefCollect(row: MorningBriefRow, w: CollectWindow): Promise<Bri
   }[];
   const target = all.find((i) => i.id === row.inbox_id);
   if (!target) throw new BriefSkip("target_inbox_unavailable");
-  const list = inboxesVisibleToAudienceOf(target, all);
+  // Briefs use provider insert/APPEND instead of the normal send path. Filter
+  // sources before mailbox reads and before building the reminders scope.
+  if (policy.staging && !briefAddressAllowed(target.email_address)) throw new BriefSkip("target_inbox_unavailable");
+  const list = inboxesVisibleToAudienceOf(target, all)
+    .filter((i) => !policy.staging || briefAddressAllowed(i.email_address));
   const allowedInbox = new Set(list.map((i) => i.id));
   const addressOf = new Map(list.map((i) => [i.id, i.email_address]));
 
@@ -44896,6 +44908,7 @@ async function briefDeliver(row: MorningBriefRow, brief: BuiltBrief): Promise<vo
   if (!row.inbox_id) throw new BriefSkip("target_inbox_missing");
   const inbox = await loadInboxRowForTriage(row.inbox_id);
   if (!inbox || inbox.workspace_id !== row.workspace_id) throw new BriefSkip("target_inbox_unavailable");
+  if (policy.staging && !briefAddressAllowed(inbox.email_address)) throw new BriefSkip("target_inbox_unavailable");
   const html = sanitizeEmailHtml(brief.html);
   const mime = () =>
     buildMimeMessage({
@@ -45071,6 +45084,9 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
         { status: 401, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (policy.staging && !outboundAllowlist()) {
+      return Response.json({ error: "outbound_allowlist_missing" }, { status: 503 });
+    }
     // Expired upload slots: files first, then rows. Issuing a new slot also
     // does this, but only when someone uploads; this per-minute tick keeps the
     // /security promise (files gone about two hours after upload) when nobody
@@ -45105,6 +45121,9 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
         JSON.stringify({ error: "Unauthorized - invalid or missing X-Dispatch-Secret" }),
         { status: 401, headers: { "Content-Type": "application/json" } },
       );
+    }
+    if (policy.staging && !outboundAllowlist()) {
+      return Response.json({ error: "outbound_allowlist_missing" }, { status: 503 });
     }
     // Answered 202 at once, run behind the response: the run takes up to its
     // 40 s budget and pg_net waits only 5 s (dispatch-ack.ts).
@@ -45180,6 +45199,9 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
         JSON.stringify({ error: "Unauthorized - invalid or missing X-Dispatch-Secret" }),
         { status: 401, headers: { "Content-Type": "application/json" } },
       );
+    }
+    if (policy.staging && !outboundAllowlist()) {
+      return Response.json({ error: "outbound_allowlist_missing" }, { status: 503 });
     }
     return handleMorningBriefDispatch();
   }

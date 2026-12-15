@@ -53,6 +53,8 @@ export async function logAutofillLookup(
   userId: string,
   lookup: AutofillLookup,
 ): Promise<void> {
+  // Discovery still works without retaining a per-user domain and host log.
+  if (process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging') return;
   const row = autofillLookupRow(userId, lookup);
   if (!row) return;
   try {

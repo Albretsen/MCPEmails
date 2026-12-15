@@ -203,7 +203,10 @@ async function outsideEu(request: NextRequest): Promise<NextResponse> {
   // with cookies never take this path. Leave internal jobs and APIs guarded.
   if ((read && pathname === '/api/automations/preview/health') ||
       (request.method === 'POST' && (pathname === '/api/stripe/webhook' || pathname === '/api/webhooks/resend'))) {
-    if (!request.headers.has('cookie')) return NextResponse.next();
+    if (!request.nextUrl.search && !request.headers.has('cookie') &&
+        !request.headers.has('authorization') && !request.headers.has('proxy-authorization')) {
+      return NextResponse.next();
+    }
   }
 
   if (read && isLocalizedRoute(pathname)) {

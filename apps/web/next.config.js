@@ -255,10 +255,13 @@ const nextConfig = {
   // Allow Next.js to optimise images served from Supabase Storage.
   // Supabase project storage domains follow the pattern <ref>.supabase.co.
   images: {
-    remotePatterns: [
+    // Never let a staging image request leave the selected project.
+    ...(staging ? { maximumRedirects: 0 } : {}),
+    remotePatterns: selfHosted ? [] : [
       {
         protocol: 'https',
-        hostname: '**.supabase.co',
+        hostname: staging ? new URL(project).hostname : '**.supabase.co',
+        ...(staging ? { port: '' } : {}),
         pathname: '/storage/v1/object/public/**',
       },
     ],

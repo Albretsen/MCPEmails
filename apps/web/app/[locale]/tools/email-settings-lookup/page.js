@@ -7,6 +7,7 @@ import { PROVIDERS } from '@/lib/connect/providers.mjs';
 import { isViewable } from '@/lib/connect/release.mjs';
 import { localizeHref } from '@/lib/blog/links.mjs';
 import { getPost, getPostLocales } from '@/lib/blog/posts';
+import { Nav, Footer } from '../../../../components/marketing/Sections';
 import EmailSettingsLookupView from '../../../../components/marketing/EmailSettingsLookupView';
 import { requireLocale } from '@/i18n/require-locale';
 import '../../../../styles/tools.css';
@@ -83,6 +84,22 @@ export default async function EmailSettingsLookupPage({ params }) {
   const c = await L.getLookupContent(locale);
   if (!c) notFound();
   setRequestLocale(locale);
+
+  const notice = L.stagingLookupNotice(locale);
+  if (notice) {
+    return (
+      <div className="settings-lookup-page">
+        <Nav />
+        <main className="pricing-page-hero">
+          <div className="container">
+            <h1 className="pricing-page-h1">{c.hero.title}</h1>
+            <p className="pricing-page-lead">{notice}</p>
+          </div>
+        </main>
+        <Footer locales={L.LOCALES} />
+      </div>
+    );
+  }
 
   const url = localePath(locale, L.PATH);
   const base = pageJsonLd(locale, { path: L.PATH, title: c.meta.title, description: c.meta.description });

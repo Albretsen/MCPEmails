@@ -54,6 +54,9 @@ export async function POST(request: Request): Promise<Response> {
   if (job !== 'events' && job !== 'figure') {
     return Response.json({ error: 'unknown_job' }, { status: 400 });
   }
+  if (process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging') {
+    return Response.json({ job, skipped: 'staging' });
+  }
   const key = process.env.ALBRETSEN_FEED_KEY?.trim();
   if (!key) {
     return Response.json({ job, skipped: 'not_configured' }, { status: 200 });

@@ -13,6 +13,8 @@ import {
 // every visitor who slept on it as `direct`). Raw URLs, UTM values, search
 // terms, and identifiers never leave the browser.
 export function readAcquisitionContext() {
+  // Do not reuse browser attribution left behind by an earlier staging build.
+  if (process.env.NEXT_PUBLIC_APP_ENV === 'staging') return sanitizedAcquisition({});
   try {
     const stored = readStoredAcquisition(window.localStorage, Date.now());
     if (stored) return stored;
@@ -26,7 +28,7 @@ export function readAcquisitionContext() {
 
 export default function AcquisitionCapture() {
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_APP_ENV === 'staging' && /^\/lab(?:\/|$)/.test(window.location.pathname)) return;
+    if (process.env.NEXT_PUBLIC_APP_ENV === 'staging') return;
     // Reading `window.localStorage` at all throws when site data is blocked,
     // so even the lookup is guarded before anything is handed to the helper.
     let local = null;

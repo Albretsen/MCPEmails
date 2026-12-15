@@ -190,7 +190,7 @@ test('positive, missing or failed Armor filters stop each phase, including post-
 
 test('malformed Armor destinations or reused mailbox credentials never dispatch requests', async () => {
   const { options, scans, tools } = fixture();
-  for (const change of [{ template: '../other' }, { location: 'example.org/' }, { getWorkloadToken: async () => grant.accessToken }]) {
+  for (const change of [{ template: '../other' }, { location: 'example.org/' }, { location: 'us-central1' }, { getWorkloadToken: async () => grant.accessToken }]) {
     assert.deepEqual(await runGmailAgentOperation({ ...options, ...change }), { ok: false, code: 'screening_failed' });
   }
   assert.deepEqual([tools, scans], [[], []]);

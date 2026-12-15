@@ -497,8 +497,12 @@ export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps
   //    network hop, and it does not list custom domains, so it almost never
   //    answers a question the first three could not.
   let ispdbLabel: string | null = null;
-  if ((!imap || !smtp) && deps.fetchIspdb) {
-    const body = await quiet(deps.fetchIspdb(`${ISPDB_ORIGIN}${encodeURIComponent(domain)}`), null);
+  // On both staging entry points, rely on presets and DNS only. An optional
+  // directory lookup would send a typed domain or its MX base to Mozilla.
+  const ispdb = process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging'
+    ? undefined : deps.fetchIspdb;
+  if ((!imap || !smtp) && ispdb) {
+    const body = await quiet(ispdb(`${ISPDB_ORIGIN}${encodeURIComponent(domain)}`), null);
     if (body) {
       const parsed = parseIspdb(body.slice(0, ISPDB_MAX_BYTES));
       if (!imap && parsed.imap) imap = parsed.imap;
@@ -510,13 +514,13 @@ export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps
   // 5. The ISPDB again, on the MX host's base domain (Thunderbird's
   //    MX-then-ISPDB step). Same fixed origin; only the path segment differs,
   //    and it comes from a record that already passed isPublicMailDomain.
-  if ((!imap || !smtp) && deps.fetchIspdb && Array.isArray(mxRecords) && mxRecords.length > 0) {
+  if ((!imap || !smtp) && ispdb && Array.isArray(mxRecords) && mxRecords.length > 0) {
     const primary = [...mxRecords]
       .filter((record) => isPublicMailDomain(normalizeDomain(record?.exchange)))
       .sort((a, b) => Number(a.priority ?? 0) - Number(b.priority ?? 0))[0];
     const base = primary ? mxBaseDomain(primary.exchange) : null;
     if (base && base !== domain) {
-      const body = await quiet(deps.fetchIspdb(`${ISPDB_ORIGIN}${encodeURIComponent(base)}`), null);
+      const body = await quiet(ispdb(`${ISPDB_ORIGIN}${encodeURIComponent(base)}`), null);
       if (body) {
         const parsed = parseIspdb(body.slice(0, ISPDB_MAX_BYTES));
         if (!imap && parsed.imap) imap = { ...parsed.imap, source: 'ispdb_mx' };

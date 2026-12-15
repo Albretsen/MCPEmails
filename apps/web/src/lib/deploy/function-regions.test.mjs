@@ -388,7 +388,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     try {
       delete require.cache[require.resolve(configPath)];
       const nextConfig = require(configPath);
-      return { rewrites: await nextConfig.rewrites(), headers: await nextConfig.headers() };
+      return { rewrites: await nextConfig.rewrites(), headers: await nextConfig.headers(), images: nextConfig.images };
     } finally {
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];
@@ -403,6 +403,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-test',
   };
   assert.deepEqual((await load('https://mcpemails.com/api/mcp', local)).rewrites.beforeFiles, []);
+  assert.deepEqual((await load(undefined, local)).images.remotePatterns, []);
   for (const override of [
     { VERCEL_REGION: 'arn1' }, { APP_ENV: 'production' }, { NEXT_PUBLIC_APP_ENV: 'production' },
     { NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' },
@@ -411,6 +412,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
   ]) await assert.rejects(() => load(undefined, { ...local, ...override }), /Isolated staging/);
 
   const prod = await load(undefined);
+  assert.equal(prod.images.remotePatterns[0].hostname, '**.supabase.co');
   assert.deepEqual(prod.rewrites.beforeFiles, [
     {
       source: '/api/mcp',
@@ -429,6 +431,10 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     await assert.rejects(() => load(stale, { ...env, ...selector }), /approved NEXT_PUBLIC_SUPABASE_URL/);
     const approved = 'https://wwsstwvvkjfqmuuasecu.supabase.co';
     const hosted = await load(stale, { ...env, ...selector, NEXT_PUBLIC_SUPABASE_URL: approved + '/' });
+    assert.equal(hosted.images.maximumRedirects, 0);
+    assert.deepEqual(hosted.images.remotePatterns, [{
+      protocol: 'https', hostname: new URL(approved).hostname, port: '', pathname: '/storage/v1/object/public/**',
+    }]);
     assert.equal(hosted.rewrites.beforeFiles[0].destination, approved + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1');
   }
   const staging = await load(stale, env);
