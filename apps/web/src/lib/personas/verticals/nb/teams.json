@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "KI-assistent for team og felles innbokser",
+    "description": "Bruk en felles innboks i Claude eller ChatGPT. Gi hver kollega egen innlogging, styr hvem som kan sende fra support@ og godkjenn svar før de går ut."
+  },
+  "hero": {
+    "eyebrow": "Felles innboks i Claude og ChatGPT",
+    "titleLine1": "En KI-assistent for",
+    "titleLine2": "teamets e-post",
+    "lead": "La morgenvakten skrive utkast og vaktlederen sjekke svarene. Med MCPEmails Business jobber dere i samme postkasse med hver deres innlogging. Private innbokser forblir private.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Prøv spørsmålene"
+  },
+  "pains": {
+    "eyebrow": "Slik gjør du det",
+    "title": "Hvem får svare fra support@?",
+    "sub": "Prøv oppsettet i en testpostkasse før du inviterer den første kollegaen.",
+    "items": [
+      {
+        "tag": "Postkasse",
+        "h": "Finn ut hvor e-posten havner",
+        "p": "Send en test til support@. Er adressen et alias til din egen innboks, kan du komme til å dele privat e-post. Be leverandøren om en egen postkasse med separat innlogging."
+      },
+      {
+        "tag": "Tilgang",
+        "h": "Velg hvem som får tilgang",
+        "p": "Start i et tomt arbeidsområde. Del postkassen med bedriften og begrens tilgangen til utvalgte personer før du inviterer noen. I utgangspunktet kan alle i arbeidsområdet sende."
+      },
+      {
+        "tag": "Vaktskifte",
+        "h": "Test hvem som kan skrive og sende",
+        "p": "La en kollega med lesetilgang lagre et utkast. Be vaktlederen med senderettigheter sjekke avsenderen og se etter andre svar til kunden."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Eksempler",
+    "title": "Prøv et vaktskifte",
+    "sub": "Bytt ut navnene i eksemplene. Start med én postkasse i Claude eller ChatGPT.",
+    "prompts": [
+      "Finn e-post om refusjon 482 i support@. Hva ba kunden om, og hva har vi lovet?",
+      "Lag et utkast som spør om bestillingsdato. Vis avsender og mottakere. Ikke send.",
+      "Vis dagens tråder der kunden skrev sist. Ta med tidspunkt og det vi har lovet å gjøre."
+    ],
+    "guide": {
+      "href": "/blog/shared-inbox-chatgpt-claude",
+      "label": "Sett opp en felles innboks i ChatGPT eller Claude"
+    }
+  },
+  "safety": {
+    "eyebrow": "Tilganger",
+    "title": "Gi hver kollega riktig tilgang",
+    "sub": "Velg hvilke rettigheter KI-assistenten skal ha før du gir den tilgang til e-posten din.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begynn med lesetilgang",
+        "p": "Med lesetilgang kan du søke og få sammendrag. Gi tilgang til utkast når du vil lagre svar i postkassen."
+      },
+      {
+        "icon": "shield",
+        "h": "Sjekk svar før de sendes",
+        "p": "Hvis du tillater sending, kan du kreve godkjenning for postkassen. Sjekk mottakerne og innholdet i MCPEmails før du godkjenner en e-post fra KI-assistenten."
+      },
+      {
+        "icon": "inbox",
+        "h": "Del utvalgte postkasser",
+        "p": "Med Business har hver kollega sin egen innlogging. Velg hvem som får bruke og sende fra en felles postkasse. Test tilgangene før du inviterer resten av teamet."
+      },
+      {
+        "icon": "server",
+        "h": "Sjekk KI-innstillingene",
+        "p": "E-postene du ber om, går til KI-klienten din. Sjekk hvordan den behandler data, og hva arbeidsgiveren tillater, før du bruker sensitiv e-post."
+      }
+    ],
+    "link": "Slik behandler MCPEmails e-post"
+  },
+  "providers": {
+    "eyebrow": "Oppsett",
+    "title": "Koble til teamets felles postkasse",
+    "sub": "Velg leverandøren som drifter e-posten. I Microsoft 365 må kanskje en administrator godkjenne tilgangen. Vet du bare adressen, kan du starte med veiledningen for eget domene.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Eget domene",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Se hvordan du kobler til hver leverandør"
+  },
+  "faq": {
+    "eyebrow": "Vanlige spørsmål",
+    "title": "Før du kobler til",
+    "items": [
+      {
+        "q": "Trenger jeg Business for flere adresser?",
+        "a": "Én person kan bruke flere innbokser med Personal eller Pro. Velg Business når flere trenger egne innlogginger til samme postkasse."
+      },
+      {
+        "q": "Hindrer dette at to personer svarer samtidig?",
+        "a": "Nei. Avtal hvem som svarer, sjekk tråden og fordel sakene i kundesystemet deres."
+      },
+      {
+        "q": "Kan jeg koble til en delegert Microsoft 365-postkasse?",
+        "a": "Her trenger du en postkasse med egen innlogging som støttes. At du ser en delt mappe i Outlook er ingen garanti. Sjekk med administratoren."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Prøv et vaktskifte",
+    "sub": "Test én innboks gratis på egen hånd. Velg Business for separate innlogginger og felles postkasser.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Sammenlign abonnementer",
+    "secondaryPath": "/pricing"
+  }
+}

@@ -1,21 +1,21 @@
 {
   "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
   "meta": {
-    "title": "IA et e-mail pour agents immobiliers : Claude et ChatGPT",
-    "description": "Claude ou ChatGPT travaillent dans votre vraie boîte : réponses aux acquéreurs, relances de pièces, suivis programmés. Les envois peuvent attendre votre accord."
+    "title": "Assistant e-mail IA pour agents immobiliers",
+    "description": "Avec Claude ou ChatGPT, repérez les demandes en attente, préparez vos réponses pour les visites et relancez la banque depuis la boîte de l’agence."
   },
   "hero": {
     "eyebrow": "Pour les agents immobiliers et les agences",
-    "titleLine1": "Répondez à chaque demande depuis la boîte",
-    "titleLine2": "que vous utilisez déjà",
-    "lead": "Un agent immobilier vit dans ses e-mails : les contacts des portails, les demandes de visite, les nouvelles de la banque, les diagnostics, l'acquéreur qui a écrit à 23 h. MCPEmails connecte votre vraie boîte à Claude, ChatGPT ou tout client MCP, pour que votre assistant repère qui attend encore, rédige la réponse dans votre style et prépare la relance. Vous choisissez s'il peut envoyer, et chaque message peut attendre votre approbation.",
+    "titleLine1": "L’IA pour les e-mails",
+    "titleLine2": "des agents immobiliers",
+    "lead": "Avant votre prochaine visite, demandez à Claude ou ChatGPT quels acquéreurs attendent une réponse. Cherchez l’adresse du bien dans la boîte de l’agence, enregistrez un brouillon dans le fil et vérifiez les destinataires avant envoi.",
     "ctaPrimary": "Connecter votre boîte gratuitement",
-    "ctaSecondary": "Voir ce qu'il fait"
+    "ctaSecondary": "Essayer les exemples"
   },
   "pains": {
     "eyebrow": "Le quotidien",
-    "title": "Répondre vite au prospect, et une dizaine de fils par vente",
-    "sub": "Le premier agent qui répond décroche souvent le client, et chaque transaction passe par une pile d'e-mails de personnes qui ont toutes besoin de quelque chose avant vendredi.",
+    "title": "Du premier contact à la signature",
+    "sub": "Un acheteur souhaite visiter un bien tandis que la banque attend des documents pour un autre dossier. Faites une recherche par bien pour éviter les confusions.",
     "items": [
       {
         "tag": "Contacts",
@@ -78,7 +78,7 @@
   "providers": {
     "eyebrow": "Tous les hébergeurs",
     "title": "Adresse personnelle, adresse de l'agence, ou les deux",
-    "sub": "Connectez la boîte de l'agence et la vôtre côte à côte : chaque requête précise celle sur laquelle elle agit. Toute boîte compatible IMAP et SMTP se connecte avec son adresse et son mot de passe. Microsoft 365 se connecte en vous identifiant avec Microsoft, et l'administrateur informatique de l'agence devra peut-être approuver MCPEmails une fois. Gmail et Google Workspace se connectent avec un mot de passe d'application Google.",
+    "sub": "Commencez par une adresse autorisée de l’agence. Consultez le guide du fournisseur pour les restrictions Google Workspace ou la validation de l’administrateur Microsoft 365. Personal et Pro acceptent plusieurs adresses par agent.",
     "ctas": [
       { "label": "Connecter Gmail ou Google Workspace", "href": "/connect/gmail" },
       { "label": "Connecter Microsoft 365", "href": "/connect/office365" },
@@ -114,7 +114,7 @@
   },
   "ctaBand": {
     "title": "Découvrez qui attend encore une réponse",
-    "sub": "Connectez une boîte gratuitement, sans carte bancaire, et posez cette question à votre assistant.",
+    "sub": "Connectez une boîte gratuitement. Comparez les offres si vous gérez plusieurs adresses ou travaillez avec un coordinateur.",
     "ctaPrimary": "Connecter votre boîte gratuitement",
     "ctaSecondary": "Comparer les offres",
     "secondaryPath": "/pricing"

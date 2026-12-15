@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "Asistente de correo con IA para contables y asesorías",
+    "description": "Busca facturas, comprueba los adjuntos y prepara recordatorios a clientes en Claude o ChatGPT. Revisa los originales antes del cierre mensual."
+  },
+  "hero": {
+    "eyebrow": "Para contables y asesorías",
+    "titleLine1": "Encuentra las facturas",
+    "titleLine2": "antes del cierre mensual",
+    "lead": "Parte de las facturas previstas y pide a Claude o ChatGPT que busque en el buzón del cliente correspondiente. Revisa los originales y prepara una solicitud de los documentos pendientes.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Prueba estos ejemplos"
+  },
+  "pains": {
+    "eyebrow": "Cómo funciona",
+    "title": "Prepara una lista de documentos pendientes por cliente",
+    "sub": "Usa la lista de proveedores de tu contabilidad. El asistente busca en el correo y tú compruebas qué falta en los libros.",
+    "items": [
+      {
+        "tag": "Búsqueda",
+        "h": "Comprueba proveedor y periodo",
+        "p": "Busca por remitente, referencia y fecha. Incluye los primeros días del mes siguiente. Compara la fecha del documento con la del correo."
+      },
+      {
+        "tag": "Revisión",
+        "h": "Distingue adjuntos y enlaces",
+        "p": "Pide asunto, remitente y nombres de archivos. Abre los originales para identificar facturas, extractos, abonos y duplicados. Descarga los documentos de portales como de costumbre."
+      },
+      {
+        "tag": "Solicitud",
+        "h": "Pide solo lo pendiente",
+        "p": "Compara los resultados con los libros. Redacta una solicitud por cliente con las faltas confirmadas. Revisa direcciones y referencias antes del envío."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Ejemplos",
+    "title": "Prepara el cierre de noviembre",
+    "sub": "Cambia los nombres de ejemplo por los tuyos. Empieza con un buzón en Claude o ChatGPT.",
+    "prompts": [
+      "Busca en facturas@example.com los correos de Suministros Puerto del 1 de noviembre al 5 de diciembre. Lista fechas, asuntos y adjuntos.",
+      "Agrupa por referencia de factura. Marca posibles duplicados y mensajes que solo contengan un enlace al portal. Conserva los originales.",
+      "Guarda un borrador para pedir la factura HS-482 y el extracto de noviembre. No incluyas adjuntos ni otros clientes."
+    ],
+    "guide": {
+      "href": "/invoice-collection",
+      "label": "Explorar la recogida de facturas por correo"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permisos",
+    "title": "Protege el correo de tus clientes",
+    "sub": "Decide qué puede hacer tu asistente de IA antes de darle acceso al correo.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Empieza con acceso de lectura",
+        "p": "El modo de solo lectura permite buscar y resumir correos. Añade el permiso de borradores para guardar respuestas en el buzón."
+      },
+      {
+        "icon": "shield",
+        "h": "Revisa las respuestas",
+        "p": "Si permites el envío, activa la aprobación en el buzón. Revisa los destinatarios y el mensaje en MCPEmails antes de autorizar un envío del asistente."
+      },
+      {
+        "icon": "inbox",
+        "h": "Comparte solo los buzones necesarios",
+        "p": "Con Business, cada persona tiene su propia cuenta. Elige quién puede usar cada buzón compartido y quién puede enviar desde él. Prueba los permisos antes de invitar al resto del equipo."
+      },
+      {
+        "icon": "server",
+        "h": "Revisa la configuración de la IA",
+        "p": "Tu cliente de IA recibe los mensajes que solicitas. Antes de usar correos confidenciales, consulta su política de datos y las normas de tu empresa."
+      }
+    ],
+    "link": "Cómo trata MCPEmails tus datos de correo"
+  },
+  "providers": {
+    "eyebrow": "Configuración",
+    "title": "Conecta el buzón de facturación",
+    "sub": "Elige dónde se aloja tu correo. Microsoft 365 puede requerir la aprobación de un administrador. Si solo conoces la dirección, empieza por la guía de dominio propio.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Dominio propio",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Cómo conectar cada proveedor"
+  },
+  "faq": {
+    "eyebrow": "Preguntas frecuentes",
+    "title": "Antes de conectar tu correo",
+    "items": [
+      {
+        "q": "¿Se contabilizan las facturas automáticamente?",
+        "a": "Buscar correos y preparar borradores no modifica los libros. Revisa los documentos y aprueba los asientos en tu sistema contable."
+      },
+      {
+        "q": "¿Puedo separar el correo de cada cliente?",
+        "a": "Usa buzones independientes autorizados. En Business, revisa los accesos antes de compartir. Un filtro de búsqueda no limita el acceso a otros mensajes."
+      },
+      {
+        "q": "¿Qué hago si solicitan cambiar los datos bancarios?",
+        "a": "Detén el proceso y sigue tu protocolo de verificación independiente. Deja los pagos y cambios bancarios fuera de estas consultas."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Revisa un proveedor antes del cierre",
+    "sub": "Empieza con un buzón autorizado gratis. Compara planes para más buzones o cuentas individuales.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Comparar planes",
+    "secondaryPath": "/pricing"
+  }
+}

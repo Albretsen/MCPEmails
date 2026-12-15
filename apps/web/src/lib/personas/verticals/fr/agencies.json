@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "Assistant e-mail IA pour agences et comptes clients",
+    "description": "Gérez plusieurs boîtes clients dans Claude ou ChatGPT. Retrouvez les validations, préparez vos réponses et vérifiez chaque adresse d’expédition."
+  },
+  "hero": {
+    "eyebrow": "Pour les agences et les consultants",
+    "titleLine1": "Gérez les boîtes de vos clients",
+    "titleLine2": "dans Claude ou ChatGPT",
+    "lead": "Un client attend la maquette corrigée. Un autre a validé la campagne vendredi. Retrouvez la décision dans le bon fil et préparez la réponse avec la bonne adresse.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Essayer les exemples"
+  },
+  "pains": {
+    "eyebrow": "Mode d’emploi",
+    "title": "Du brief à la validation",
+    "sub": "Limitez chaque demande à une boîte autorisée. Ouvrez une nouvelle conversation quand vous changez de client.",
+    "items": [
+      {
+        "tag": "Brief",
+        "h": "Retrouvez le périmètre convenu",
+        "p": "Cherchez le projet dans la boîte du client. Demandez les livrables, les dates et les expéditeurs. Relisez l’original avant de considérer une modification comme acquise."
+      },
+      {
+        "tag": "Maquette",
+        "h": "Identifiez la version en cours",
+        "p": "Examinez les retours sur la dernière maquette. Distinguez les validations des questions et rédigez une relance pour les décisions en suspens."
+      },
+      {
+        "tag": "Envoi",
+        "h": "Vérifiez l’identité de l’expéditeur",
+        "p": "Dans la boîte d’origine, vérifiez l’adresse d’envoi, la signature, les destinataires et les pièces jointes. Exigez une validation pour les envois par IA."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Exemples",
+    "title": "Préparez votre rendez-vous client",
+    "sub": "Adaptez les noms à votre activité. Commencez par une seule boîte dans Claude ou ChatGPT.",
+    "prompts": [
+      "Dans studio@example.com uniquement, trouve les échanges de la semaine sur le lancement du quai. Liste les décisions avec expéditeur, date et objet.",
+      "Quelles corrections a-t-on demandées après la deuxième maquette ? Cite les demandes et signale les contradictions avec le brief.",
+      "Prépare une réponse dans le fil pour faire valider la troisième version. Affiche l’expéditeur et les destinataires sans rien envoyer."
+    ],
+    "guide": {
+      "href": "/blog/ai-email-for-agencies-and-client-work",
+      "label": "Configurer les boîtes de vos clients"
+    }
+  },
+  "safety": {
+    "eyebrow": "Autorisations",
+    "title": "Séparez les accès clients",
+    "sub": "Choisissez les droits de votre assistant IA avant de lui donner accès à vos e-mails.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Commencez en lecture seule",
+        "p": "La lecture seule permet de chercher et de résumer les messages. Autorisez les brouillons pour enregistrer les réponses dans votre boîte."
+      },
+      {
+        "icon": "shield",
+        "h": "Relisez les réponses",
+        "p": "Si vous autorisez les envois, activez la validation pour cette boîte. Vérifiez les destinataires et le texte dans MCPEmails avant de valider un envoi de votre assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Partagez les boîtes utiles",
+        "p": "Avec Business, chacun a son propre compte. Choisissez qui peut consulter une boîte partagée et qui peut l’utiliser pour envoyer des messages. Testez ces droits avant d’inviter le reste de l’équipe."
+      },
+      {
+        "icon": "server",
+        "h": "Vérifiez les réglages de votre IA",
+        "p": "Votre outil d’IA reçoit les messages demandés. Avant de traiter des e-mails sensibles, vérifiez ses paramètres de confidentialité et les règles de votre entreprise."
+      }
+    ],
+    "link": "Comment MCPEmails traite vos e-mails"
+  },
+  "providers": {
+    "eyebrow": "Configuration",
+    "title": "Connectez les adresses autorisées",
+    "sub": "Choisissez votre hébergeur de messagerie. Microsoft 365 peut exiger l’accord d’un administrateur. Si vous ne connaissez que l’adresse, consultez le guide des domaines personnalisés.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Domaine personnalisé",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Voir la procédure par fournisseur"
+  },
+  "faq": {
+    "eyebrow": "Questions fréquentes",
+    "title": "Avant de connecter votre boîte",
+    "items": [
+      {
+        "q": "Puis-je réunir Google Workspace et IMAP ?",
+        "a": "Oui, avec une autorisation et une connexion compatible pour chaque boîte. Un alias livré dans la même boîte ne crée pas de boîte distincte."
+      },
+      {
+        "q": "Nommer le client dans ma demande suffit-il ?",
+        "a": "Non. Limitez les accès aux boîtes et utilisez des environnements distincts lorsque votre contrat l’exige."
+      },
+      {
+        "q": "Quelle offre choisir en indépendant ?",
+        "a": "Personal permet de connecter jusqu’à trois boîtes pour une personne. Pro en accepte dix avec recherche transversale. Business donne à chacun son propre compte."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Retrouvez la dernière validation avant la réunion",
+    "sub": "Essayez une boîte gratuitement et comparez les offres à mesure que votre portefeuille ou votre équipe grandit.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Comparer les offres",
+    "secondaryPath": "/pricing"
+  }
+}

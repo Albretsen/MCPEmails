@@ -17,17 +17,18 @@
  * read the locales declared below (the /for/<slug> landing-path shape is
  * already attributed, see src/lib/acquisition-context.mjs).
  */
-const translated = ['en', 'nb', 'es', 'fr', 'de'];
+const core = ['en', 'nb', 'es', 'fr'];
+const translated = [...core, 'de'];
 
 /** @type {Readonly<Record<string, { lastModified: string, locales: string[] }>>} */
 export const VERTICALS = Object.freeze({
   'law-firms': { lastModified: '2026-12-07', locales: translated },
   'real-estate': { lastModified: '2026-12-15', locales: translated },
-  teams: { lastModified: '2026-12-15', locales: ['en'] },
-  agencies: { lastModified: '2026-12-15', locales: ['en'] },
-  'customer-support': { lastModified: '2026-12-15', locales: ['en'] },
-  ecommerce: { lastModified: '2026-12-15', locales: ['en'] },
-  accountants: { lastModified: '2026-12-15', locales: ['en'] },
+  teams: { lastModified: '2026-12-15', locales: core },
+  agencies: { lastModified: '2026-12-15', locales: core },
+  'customer-support': { lastModified: '2026-12-15', locales: core },
+  ecommerce: { lastModified: '2026-12-15', locales: core },
+  accountants: { lastModified: '2026-12-15', locales: core },
 });
 
 export const VERTICAL_SLUGS = Object.keys(VERTICALS);

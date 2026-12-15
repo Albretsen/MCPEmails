@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "Correo con IA para equipos y buzones compartidos",
+    "description": "Usa un buzón compartido en Claude o ChatGPT. Da acceso individual al equipo, decide quién envía desde soporte@ y revisa las respuestas antes de enviarlas."
+  },
+  "hero": {
+    "eyebrow": "Buzón compartido en Claude y ChatGPT",
+    "titleLine1": "Un asistente de correo con IA",
+    "titleLine2": "para tu equipo",
+    "lead": "El turno de mañana prepara borradores y el responsable los revisa. Con MCPEmails Business cada persona accede al buzón común desde su propia cuenta y mantiene su correo privado.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Prueba estos ejemplos"
+  },
+  "pains": {
+    "eyebrow": "Cómo funciona",
+    "title": "¿Quién puede responder desde soporte@?",
+    "sub": "Configura los permisos en un buzón de prueba antes de invitar a nadie.",
+    "items": [
+      {
+        "tag": "Buzón",
+        "h": "Averigua dónde llega el correo",
+        "p": "Escribe a soporte@. Si es un alias de tu cuenta personal, podrías compartir mensajes privados. Pide al proveedor un buzón con acceso propio."
+      },
+      {
+        "tag": "Acceso",
+        "h": "Elige quién puede entrar",
+        "p": "Empieza en un espacio vacío. Comparte el buzón con la empresa y limita el acceso a las personas elegidas antes de invitarlas. Al principio todos los miembros pueden enviar mensajes."
+      },
+      {
+        "tag": "Relevo",
+        "h": "Comprueba quién redacta y quién envía",
+        "p": "Pide a alguien con acceso de lectura que guarde un borrador. El responsable con permiso de envío debe comprobar el remitente y si alguien ya ha contestado."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Ejemplos",
+    "title": "Prueba un cambio de turno",
+    "sub": "Cambia los nombres de ejemplo por los tuyos. Empieza con un buzón en Claude o ChatGPT.",
+    "prompts": [
+      "Busca el reembolso 482 en soporte@. Resume la petición y los compromisos adquiridos.",
+      "Prepara un borrador para pedir la fecha del pedido. Muéstrame el remitente y los destinatarios sin enviar nada.",
+      "Lista los hilos de hoy donde el cliente escribió el último mensaje. Incluye la hora y los pasos que prometimos."
+    ],
+    "guide": {
+      "href": "/blog/shared-inbox-chatgpt-claude",
+      "label": "Configurar un buzón compartido en ChatGPT o Claude"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permisos",
+    "title": "Da a cada persona los permisos necesarios",
+    "sub": "Decide qué puede hacer tu asistente de IA antes de darle acceso al correo.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Empieza con acceso de lectura",
+        "p": "El modo de solo lectura permite buscar y resumir correos. Añade el permiso de borradores para guardar respuestas en el buzón."
+      },
+      {
+        "icon": "shield",
+        "h": "Revisa las respuestas",
+        "p": "Si permites el envío, activa la aprobación en el buzón. Revisa los destinatarios y el mensaje en MCPEmails antes de autorizar un envío del asistente."
+      },
+      {
+        "icon": "inbox",
+        "h": "Comparte solo los buzones necesarios",
+        "p": "Con Business, cada persona tiene su propia cuenta. Elige quién puede usar cada buzón compartido y quién puede enviar desde él. Prueba los permisos antes de invitar al resto del equipo."
+      },
+      {
+        "icon": "server",
+        "h": "Revisa la configuración de la IA",
+        "p": "Tu cliente de IA recibe los mensajes que solicitas. Antes de usar correos confidenciales, consulta su política de datos y las normas de tu empresa."
+      }
+    ],
+    "link": "Cómo trata MCPEmails tus datos de correo"
+  },
+  "providers": {
+    "eyebrow": "Configuración",
+    "title": "Conecta el buzón del equipo",
+    "sub": "Elige dónde se aloja tu correo. Microsoft 365 puede requerir la aprobación de un administrador. Si solo conoces la dirección, empieza por la guía de dominio propio.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Dominio propio",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Cómo conectar cada proveedor"
+  },
+  "faq": {
+    "eyebrow": "Preguntas frecuentes",
+    "title": "Antes de conectar tu correo",
+    "items": [
+      {
+        "q": "¿Necesito Business para varias direcciones?",
+        "a": "Una persona puede gestionar varios buzones con Personal o Pro. Elige Business si varias personas necesitan cuentas propias para un mismo buzón."
+      },
+      {
+        "q": "¿Evita que dos personas contesten a la vez?",
+        "a": "No. Acordad quién responde, revisad el hilo y asignad los casos en vuestro sistema de soporte."
+      },
+      {
+        "q": "¿Puedo conectar un buzón delegado de Microsoft 365?",
+        "a": "Este método requiere un buzón compatible con acceso propio. Ver la carpeta en Outlook no garantiza la conexión. Consúltalo con tu administrador."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Prueba el primer relevo",
+    "sub": "Prueba un buzón gratis por tu cuenta. Elige Business para compartir buzones con accesos individuales.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Comparar planes",
+    "secondaryPath": "/pricing"
+  }
+}

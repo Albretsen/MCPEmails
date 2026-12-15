@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { teamFooter } from './team-footer.mjs';
 import { safeLandingPath } from '../acquisition-context.mjs';
 import { VERTICAL_SLUGS, VERTICALS, verticalPath } from './verticals.mjs';
 
@@ -75,6 +76,9 @@ for (const slug of VERTICAL_SLUGS) {
     for (const [, href] of raw.matchAll(/"href": "([^"]+)"/g)) {
       if (href.startsWith('/blog/')) {
         assert.ok(existsSync(new URL(`../blog/posts/${href.slice(6)}.js`, import.meta.url)), href);
+        for (const locale of VERTICALS[slug].locales.filter((l) => l !== 'en')) {
+          assert.ok(existsSync(new URL(`../blog/translations/${href.slice(6)}/${locale}.js`, import.meta.url)), href);
+        }
         continue;
       }
       assert.match(href, /^\/(connect\/[a-z0-9-]+|invoice-collection|privacy|dpa|self-hosting|security|docs\/providers)$/, href);
@@ -94,4 +98,8 @@ test('vertical routes are public, attributable and advertise only published tran
       existsSync(new URL(`./verticals/${locale}/${slug}.json`, import.meta.url)));
     assert.deepEqual([...VERTICALS[slug].locales].sort(), published.sort(), slug);
   }
+});
+
+test('footer links point only to translated team pages', () => {
+  assert.deepEqual(Object.keys(teamFooter).sort(), [...VERTICALS.teams.locales].sort());
 });

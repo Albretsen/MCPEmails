@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "KI for nettbutikkens e-post om ordre og returer",
+    "description": "Finn ordrebekreftelser, undersøk leveringsspørsmål og lag utkast til retursvar med ChatGPT eller Claude. Sjekk svarene før sending."
+  },
+  "hero": {
+    "eyebrow": "For nettbutikker",
+    "titleLine1": "Svar på spørsmål om",
+    "titleLine2": "ordre og returer med KI",
+    "lead": "Kunden fikk bare halve bestillingen. La Claude eller ChatGPT finne ordrebekreftelsen, lete etter et ekstra fraktvarsel og skrive et svar du kan kontrollere.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Prøv spørsmålene"
+  },
+  "pains": {
+    "eyebrow": "Slik gjør du det",
+    "title": "Følg en ordre som ble sendt i to pakker",
+    "sub": "Søk på ordrenummeret. Det treffer bedre enn «Hvor er pakken min?».",
+    "items": [
+      {
+        "tag": "Ordre",
+        "h": "Finn bekreftelsen",
+        "p": "Søk i butikkens innboks. Sammenlign varene med kundens siste melding og kontroller avsenderens tilknytning til bestillingen."
+      },
+      {
+        "tag": "Levering",
+        "h": "Sammenlign fraktvarslene",
+        "p": "Be om sporingsnummer og varer per pakke. Sjekk siste registrering hos fraktselskapet. Et varsel om sending bekrefter ikke levering."
+      },
+      {
+        "tag": "Retur",
+        "h": "Forbered svaret",
+        "p": "Sjekk gjeldende returvilkår. Gi assistenten instruksjoner for de berørte varene og les gjennom svaret før det sendes."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Eksempler",
+    "title": "Spor ordre 482 i innboksen",
+    "sub": "Bytt ut navnene i eksemplene. Start med én postkasse i Claude eller ChatGPT.",
+    "prompts": [
+      "Finn bekreftelse og fraktvarsler for ordre 482 i ordre@. List varene per pakke og marker det som mangler.",
+      "Har kunden sendt bilder eller returreferanse i tråden? Utelat andre kundeopplysninger.",
+      "Lag et utkast som takker for bildet og spør hvilken vare som er skadet. Vent med å love refusjon."
+    ],
+    "guide": {
+      "href": "/blog/shared-inbox-chatgpt-claude",
+      "label": "Del butikkens innboks med kundeservice"
+    }
+  },
+  "safety": {
+    "eyebrow": "Tilganger",
+    "title": "Sjekk svarene før kunden får dem",
+    "sub": "Velg hvilke rettigheter KI-assistenten skal ha før du gir den tilgang til e-posten din.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begynn med lesetilgang",
+        "p": "Med lesetilgang kan du søke og få sammendrag. Gi tilgang til utkast når du vil lagre svar i postkassen."
+      },
+      {
+        "icon": "shield",
+        "h": "Sjekk svar før de sendes",
+        "p": "Hvis du tillater sending, kan du kreve godkjenning for postkassen. Sjekk mottakerne og innholdet i MCPEmails før du godkjenner en e-post fra KI-assistenten."
+      },
+      {
+        "icon": "inbox",
+        "h": "Del utvalgte postkasser",
+        "p": "Med Business har hver kollega sin egen innlogging. Velg hvem som får bruke og sende fra en felles postkasse. Test tilgangene før du inviterer resten av teamet."
+      },
+      {
+        "icon": "server",
+        "h": "Sjekk KI-innstillingene",
+        "p": "E-postene du ber om, går til KI-klienten din. Sjekk hvordan den behandler data, og hva arbeidsgiveren tillater, før du bruker sensitiv e-post."
+      }
+    ],
+    "link": "Slik behandler MCPEmails e-post"
+  },
+  "providers": {
+    "eyebrow": "Oppsett",
+    "title": "Koble til ordre@ eller retur@",
+    "sub": "Velg leverandøren som drifter e-posten. I Microsoft 365 må kanskje en administrator godkjenne tilgangen. Vet du bare adressen, kan du starte med veiledningen for eget domene.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Eget domene",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Se hvordan du kobler til hver leverandør"
+  },
+  "faq": {
+    "eyebrow": "Vanlige spørsmål",
+    "title": "Før du kobler til",
+    "items": [
+      {
+        "q": "Endres bestillingen i nettbutikken?",
+        "a": "Nei. MCPEmails håndterer e-post. Sjekk ordren og håndter kansellering, refusjon og lager i nettbutikken."
+      },
+      {
+        "q": "Kan ordre@ og retur@ kobles til hver for seg?",
+        "a": "Ja, med hver sin støttede innlogging. Er begge aliaser til samme innboks, kobler du den til én gang og søker etter mottaker."
+      },
+      {
+        "q": "Kan sesongansatte skrive utkast?",
+        "a": "Med Business kan du gi tilgang til riktig postkasse og la den ansvarlige stå for sendingen."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Finn din første ordre i innboksen",
+    "sub": "Prøv én innboks gratis. Legg til flere med Personal eller Pro, eller del postkasser med Business.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Sammenlign abonnementer",
+    "secondaryPath": "/pricing"
+  }
+}
