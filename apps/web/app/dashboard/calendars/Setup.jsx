@@ -108,7 +108,7 @@ export default function Setup({keys, t, providers, hasAccounts}) {
       onClick={() => { refreshOnFocus.current = true; }}>{t.empty} ↗</a></p>}
     <fieldset disabled={busy || !!opening || !keys.length}>
       <div className="calendar-pair">
-        <label>{t.key}<select name="key" value={key} onChange={e => {setKey(e.target.value); setAccess('read');}}>
+        <label>{t.key}<select name="key" value={key} onChange={e => {setKey(e.target.value); setAccess('read'); setRows([]); setDelegate(''); setShared(false); setMessage('');}}>
           {!key && <option value="" disabled>{t.keyUnavailable}</option>}
           {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select></label>
@@ -141,7 +141,7 @@ export default function Setup({keys, t, providers, hasAccounts}) {
             setRows([...rows, {id:next.current++, provider, label, host}])}>+ {label}</button>)}
         </div>
         {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => setRows(rows.filter(r => r.id !== row.id))}/>)}
-        {!!rows.length && <button type="submit" disabled={!key} value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
+        {!!rows.length && <button type="submit" disabled={!key} className="btn btn-primary" value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
       </>}
     </fieldset>
     {message && <p role="status">{typeof message === 'number'

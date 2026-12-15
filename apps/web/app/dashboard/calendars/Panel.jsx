@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { managementCopy } from './management-copy.mjs';
+import { useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { calendarCopy } from './copy.mjs';
@@ -14,14 +15,32 @@ import { connectionCopy } from './connection-copy.mjs';
 import Review from './Review';
 import DavAccess from './DavAccess';
 
+function Search({label, query, setQuery, empty, t}) {
+  return <div className="calendar-actions">
+    <input type="search" aria-label={label} placeholder={label} value={query} onChange={e => setQuery(e.target.value)}/>
+    {query && <button type="button" className="btn btn-ghost" onClick={() => setQuery('')}>{t.clear}</button>}
+    {empty && <span role="status">{t.noMatches}</span>}
+  </div>;
+}
+
+function providerName(c) {
+  return {graph:'Microsoft Outlook', google:'Google Calendar', caldav:'CalDAV'}[c.provider] ?? c.provider;
+}
+
+function matches(query, ...values) {
+  return values.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+}
+
 function Submit({action, children}) {
   const {pending} = useFormStatus();
-  return <button type="submit" name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
+  return <button type="submit" className={action === 'permissions' ? 'btn btn-primary' : 'btn btn-secondary'} name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
 }
 
 function AccessForm({connection, calendars, t, close, keyLabel, writes}) {
   const router = useRouter();
   const [error, setError] = useState(false);
+  const [filter, setFilter] = useState('');
+  const visible = calendar => matches(filter, calendar.name, calendar.owner);
   const [dirty, setDirty] = useState(false);
   const upgrade = writes && !connection.can_write && ['graph','google'].includes(connection.provider);
   function trackChanges(event) {
@@ -48,10 +67,12 @@ function AccessForm({connection, calendars, t, close, keyLabel, writes}) {
     <p>{t.guidance} {t.providerLimit}</p>
     {connection.delegate && !calendars.some(c => c.id === 'delegated:' + connection.delegate) &&
       <p role="alert">{t.delegateDenied}</p>}
+    {calendars.length > 5 && <Search label={t.findCalendar} query={filter} setQuery={setFilter} empty={!calendars.some(visible)} t={t}/>}
+    {/* Hidden rows still submit, so filtering cannot revoke unrelated permissions. */}
     {[...calendars].sort((a,b) => Number(!!b.primary) - Number(!!a.primary)).map(calendar => {
       const writable = writes && connection.can_write && calendar.writable !== false;
       const grant = Object.hasOwn(connection.calendar_grants, calendar.id) ? connection.calendar_grants[calendar.id] : 'off';
-      return <label key={calendar.id} className="calendar-grant">
+      return <label key={calendar.id} hidden={!visible(calendar)} className="calendar-grant">
         <span><bdi>{calendar.name}</bdi>
           {calendar.primary && <small> · {t.primary}</small>}
           {calendar.delegated && <small> · {t.delegated}</small>}
@@ -78,30 +99,65 @@ function AccessForm({connection, calendars, t, close, keyLabel, writes}) {
   </form>;
 }
 
-export default function Panel({keys, connections, review, status, diagnostic, operator, configure, calendars, providers, writes}) {
+export default function Panel({pending = [], keys, connections, review, status, diagnostic, operator, configure, calendars, providers, writes}) {
   const locale = useAppLocale()?.locale ?? 'en';
   const copy = connectionCopy(locale);
-  const t = { ...calendarCopy(locale), ...healthCopy(locale), ...copy };
+  const t = { ...calendarCopy(locale), ...healthCopy(locale), ...copy, ...managementCopy(locale) };
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const [query, setQuery] = useState('');
+  const [connecting, setConnecting] = useState(!connections.length);
   const label = c => keys.find(k => k.id === c.api_key_id)?.label;
   const target = connections.find(c => c.id === review?.connection);
   const current = connections.find(c => c.id === configure && !c.disabled && operator && label(c));
-  const ready = operator && connections.some(c => label(c) && !c.providerDisabled && Object.keys(c.calendar_grants).length);
+  const ready = operator && connections.some(c => label(c) && !c.disabled && Object.keys(c.calendar_grants).length);
   const setup = operator && providers.length > 0;
   const selection = current && calendars;
-  return <main className="calendar-settings">
-    <nav className="calendar-actions"><a href="/dashboard/settings">← {t.back}</a><a href="/dashboard/contacts">{t.contacts} →</a></nav>
+  const visible = c => connections.length < 4 || matches(query, c.account, label(c), providerName(c));
+  return <main className="page calendar-manager"><div className="calendar-main">
+    <header className="page-header">
+      <div className="grow">
+        <h1 className="page-title">{t.title}</h1>
+        <div className="page-sub">{t.intro}</div>
+      </div>
+      <div className="calendar-actions">
+        {!!connections.length && <button className="btn btn-secondary" type="button" disabled={refreshing}
+          onClick={() => startRefresh(() => router.refresh())}>{refreshing ? '…' : t.reload}</button>}
+        {!!connections.length && setup && <button type="button" className="btn btn-primary"
+          aria-expanded={connecting} aria-controls="connect" onClick={() => setConnecting(!connecting)}>
+          {connecting ? t.hide : '+ ' + t.batch}
+        </button>}
+      </div>
+    </header>
     {['permissionDenied','expired','rateLimited','wrongAccount','reconnected','revoked','saved','approved','rejected','connected','error','discoveryError',
       'googleDisabled','googleDenied','googleConsent','googleList','googleSave','googleAuth'].includes(status) && <section role="status">{connectionMessage(t, diagnostic ?? status)}</section>}
 
-    <div className="calendar-actions">
-      <h1>{t.title}</h1>
-      {!!connections.length && setup && <a href="#connect">+ {t.batch}</a>}
-    </div>
-    {target && writes && !target.disabled && <Review target={target} review={review} t={t} locale={locale} keyLabel={label(target)}/>}
-    <p>{t.intro}</p>
+    {target && writes && !target.disabled && <>
+      <a href="/dashboard/calendars">← {t.title}</a>
+      <Review target={target} review={review} t={t} locale={locale} keyLabel={label(target)}/>
+    </>}
+    {writes && !!pending.length && <section className="calendar-pending">
+      <h2>{t.pending} ({pending.length})</h2>
+      {pending.map(item => <a key={item.id} href={'/dashboard/calendars?review=' + encodeURIComponent(item.id)}>
+        <span><strong>{t[item.action]} · <bdi>{item.calendar}</bdi></strong>
+          <small><bdi>{item.account}</bdi> · <bdi>{item.keyLabel}</bdi></small></span>
+        <time dateTime={item.expires}>{t.expires} {new Date(item.expires).toLocaleTimeString(locale, {hour:'2-digit', minute:'2-digit', timeZone:'UTC'})} UTC</time>
+        <span>{t.review} →</span>
+      </a>)}
+    </section>}
     {!providers.length ? <p role="status">{t.noSetup}</p> : !writes && <p role="status">{t.writesPaused}</p>}
-    {selection && <AccessForm key={current.grant_revision} connection={current} calendars={calendars}
+    {!operator && <p>{t.roleRequired}</p>}
+    {selection && <AccessForm key={current.id + current.grant_revision} connection={current} calendars={calendars}
       keyLabel={label(current)} writes={writes} t={t}/>}
+    {setup && <div hidden={!!connections.length && !connecting}>
+      <Setup key={providers.join(',') + writes} keys={keys} providers={providers} t={t} hasAccounts={!!connections.length}/>
+    </div>}
+    {!!connections.length && <div className="calendar-heading">
+      <h2 id="accounts">{t.accounts} ({connections.length})</h2>
+      {connections.length >= 4 && <Search label={t.findAccount} query={query} setQuery={setQuery} empty={!connections.some(visible)} t={t}/>}
+    </div>}
+    {connections.map(c => <Account key={c.id} hidden={!visible(c)} c={c} label={label(c)} t={t}
+      editable={operator && !!label(c)} writes={writes} current={!!selection && current.id === c.id}/>)}
     {ready && !review && !selection && <ChatPrompt copy={copy} prompt={copy.prompt}/>}
     <AccessGuide providers={providers} locale={locale} writes={writes}>
       <p>{t.flow}</p>
@@ -113,15 +169,10 @@ export default function Panel({keys, connections, review, status, diagnostic, op
       </ul>
     </AccessGuide>
 
-    {!operator && <p>{t.roleRequired}</p>}
-    {!!connections.length && <h2 id="accounts">{t.accounts} ({connections.length})</h2>}
-    {connections.map(c => <Account key={c.id} c={c} label={label(c)} t={t}
-      editable={operator && !!label(c)} writes={writes} current={!!selection && current.id === c.id}/>)}
-    {setup && <Setup key={providers.join(',') + writes} keys={keys} providers={providers} t={t} hasAccounts={!!connections.length}/>}
-  </main>;
+  </div></main>;
 }
 
-function Account({c, label, t, editable, current, writes}) {
+function Account({hidden, c, label, t, editable, current, writes}) {
   const enabled = editable && !c.disabled;
   const [probe, setProbe] = useState(null);
   const health = probe && probe.revision === c.grant_revision && probe.result;
@@ -152,12 +203,18 @@ function Account({c, label, t, editable, current, writes}) {
     setSelection(null);
     setMessage(saved ? t.saved : '');
   }
-  return <article aria-label={c.account + (label ? " · " + label : "")}>
+  return <article hidden={hidden} aria-label={c.account + (label ? " · " + label : "")}>
     <form action={manage}>
       <input type="hidden" name="id" value={c.id}/>
       <input type="hidden" name="revision" value={c.grant_revision}/>
-      <strong><bdi>{c.account}</bdi></strong>
-      <span>{t.key} · <bdi>{label ?? t.keyUnavailable}</bdi></span>
+      <div className="calendar-identity">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 15h4"/>
+        </svg>
+        <div><strong><bdi>{c.account}</bdi></strong>
+          <small>{providerName(c)} · {t.key} · <bdi>{label ?? t.keyUnavailable}</bdi></small>
+        </div>
+      </div>
       {c.providerDisabled && <span role="status">{t.paused}</span>}
       {count ? <div>
         <small className="calendar-status">{t.levels}</small>
@@ -181,8 +238,8 @@ function Account({c, label, t, editable, current, writes}) {
           {health?.meet && <> · {t.fields.google_meet}</>}
         </span>
       </div>}
-      {enabled && !current && !calendars && <div className="calendar-actions">
-        <button type="button" value="configure" disabled={loading || testing} onClick={open}>
+      {enabled && !current && !calendars && <div className="calendar-actions calendar-edit">
+        <button type="button" className="btn btn-secondary" value="configure" disabled={loading || testing} onClick={open}>
           {loading ? '…' : count ? t.permissions : t.choose}
         </button>
         {writes && ['graph', 'google'].includes(c.provider) && !c.can_write && <Submit action="upgrade">{t.upgrade}</Submit>}

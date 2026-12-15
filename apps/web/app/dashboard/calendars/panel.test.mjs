@@ -219,3 +219,36 @@ test('contact deletion review shows full impact and only submits a decision and 
   assert.match(form.textContent,/10 minutes/);
   assert.deepEqual(Array.from(form.elements,e=>e.value),['review','reject','approve']);
 });
+
+test('filtering permissions keeps every calendar in the submitted selection', async t => {
+  const calendars = Array.from({length:6}, (_,i) => ({id:String(i),name:'Team '+i}));
+  const view = await mount(h(Calendars,{...props,configure:'c',calendars,
+    connections:[{...connection,calendar_grants:{0:'read',1:'availability'}}]}));
+  t.after(view.unmount);
+  const root = view.container;
+  const input = root.querySelector('input[type=search]');
+  await flush(() => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'team 5');
+    input.dispatchEvent(new window.Event('input',{bubbles:true}));
+  });
+  assert.equal(root.querySelectorAll('.calendar-grant:not([hidden])').length,1);
+  const data = new window.FormData(input.form);
+  assert.deepEqual(data.getAll('calendar_id'),calendars.map(c => c.id));
+  assert.deepEqual(data.getAll('grant'),['read','availability','off','off','off','off']);
+});
+
+test('an account owner can open setup and reach a pending review without a chat link', async t => {
+  const pending = [{id:'test-review',account:'Work',calendar:'Team',action:'update',keyLabel:'My key',expires:'2030-01-01T12:00:00Z'}];
+  const view = await mount(h(Calendars,{...props,pending}));
+  t.after(view.unmount);
+  const root = view.container;
+  const setup = root.querySelector('[aria-controls="connect"]');
+  assert.equal(setup.getAttribute('aria-expanded'),'false');
+  await flush(() => setup.click());
+  assert.equal(root.querySelector('#connect').parentElement.hidden,false);
+  const review = root.querySelector('.calendar-pending a');
+  assert.equal(review.getAttribute('href'),'/dashboard/calendars?review=test-review');
+  assert.match(review.textContent,/Team.*Work.*My key/);
+  await view.update(h(Calendars,{...props,writes:false,pending}));
+  assert.equal(root.querySelectorAll('.calendar-pending').length,0);
+});

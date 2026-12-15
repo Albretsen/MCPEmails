@@ -5,7 +5,7 @@ import { reviewCopy, formatReviewTime } from './review-copy.mjs';
 
 function Submit({action, children}) {
   const {pending} = useFormStatus();
-  return <button type="submit" name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
+  return <button className={action === 'approve' ? 'btn btn-primary' : 'btn btn-secondary'} type="submit"  name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
 }
 
 function Details({data, locale, fields}) {
