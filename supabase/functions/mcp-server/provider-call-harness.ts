@@ -239,6 +239,7 @@ applyEnv(envBeforeImport);
 
 export const executeListDrafts = server.executeListDrafts;
 export const executeListInbox = server.executeListInbox;
+export const executeSearchEmails = server.executeSearchEmails;
 export const executeReadEmails = server.executeReadEmails;
 export const executeReadEmail = server.executeReadEmail;
 export const executeCreateDraft = server.executeCreateDraft;

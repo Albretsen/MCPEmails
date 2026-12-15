@@ -316,6 +316,10 @@ function searchPredicate(
       const value = word().toLowerCase();
       return (m) => headerText(header(m, "subject")).toLowerCase().includes(value);
     }
+    if (name === "BEFORE") {
+      const at = Date.parse(`${word().replace(/-/g, " ")} 00:00:00 +0000`);
+      return (m) => Date.parse(header(m, "date")) < at;
+    }
     if (name === "SINCE") {
       const at = Date.parse(`${word().replace(/-/g, " ")} 00:00:00 +0000`);
       return (m) => Date.parse(header(m, "date")) >= at;
@@ -565,13 +569,21 @@ export class FakeImapServer {
         continue;
       }
       const parts: string[] = [];
-      // The one item with a space in it is given a spaceless stand-in first.
-      for (const item of items.replace("BODY.PEEK[HEADER.FIELDS (REFERENCES)]", "REFERENCES-HEADER").split(/\s+/)) {
-        if (item === "REFERENCES-HEADER") {
-          // The field as the message has it, folding and odd whitespace included.
-          const field = rawHeaderField(splitRaw(message.raw).head, "references");
-          const block = field === null ? CRLF : `${field}${CRLF}${CRLF}`;
-          parts.push(`BODY[HEADER.FIELDS (REFERENCES)] {${block.length}}${CRLF}${block}`);
+      for (const item of items.match(/BODY\.PEEK\[HEADER\.FIELDS \([^)]+\)\]|\S+/g) ?? []) {
+        if (item.startsWith("BODY.PEEK[HEADER.FIELDS (")) {
+          const names = item.slice(item.indexOf("(")+1, -2).split(" ");
+          const head = splitRaw(message.raw).head;
+          const block = names.map(name => rawHeaderField(head, name.toLowerCase()))
+            .filter(field => field !== null).map(field => field + CRLF).join("") + CRLF;
+          parts.push(`BODY[HEADER.FIELDS (${names.join(" ")})] {${block.length}}${CRLF}${block}`);
+        } else if (item === "RFC822.SIZE") parts.push(`RFC822.SIZE ${message.raw.length}`);
+        else if (item === "BODY.PEEK[1.MIME]" || item === "BODY.PEEK[1]") {
+          const { head, body } = splitRaw(message.raw);
+          const type = parseContentType(parseHeaders(head).get("content-type")?.[0] ?? null);
+          const first = type.params["boundary"] ? childParts(body, type.params["boundary"])[0] : message.raw;
+          const part = splitRaw(first);
+          const data = item.includes("MIME") ? part.head + CRLF + CRLF : part.body;
+          parts.push(`${item.replace(".PEEK","")} {${data.length}}${CRLF}${data}`);
         } else if (item === "X-GM-THRID") parts.push(`X-GM-THRID ${message.gmThreadId ?? "0"}`);
         else if (item === "X-GM-MSGID") parts.push(`X-GM-MSGID ${message.gmMessageId ?? "0"}`);
         else if (item === "X-GM-LABELS") {

@@ -1,107 +1,285 @@
-import type { ImapClient } from "./imap-client.ts";
+import { raceSearchWithTimeout } from "./bulk-budget.ts";
+import type { ImapClient, ImapMessageSummary } from "./imap-client.ts";
 import { imapClockMs } from "./imap-timing.ts";
 import { decodeEncodedWords, parseEmailJoined, parseHeaders } from "./mime.ts";
 import { type NormalizedSearch, toImapSearch } from "./search-translate.ts";
 import { stripHtmlToText } from "./text-extract.ts";
 
-type Reader = Pick<
-  ImapClient,
-  "uidSearch" | "fetchHeaderFields" | "fetchMessageRaw"
->;
+type Reader =
+  & Pick<ImapClient, "uidSearch" | "fetchHeaderFields" | "fetchMessageRaw">
+  & Partial<Pick<ImapClient, "fetchSearchText">>;
 const recoveryHosts = new Set(["imap.qiye.163.com", "imap.163.com"]);
 const fields = ["from", "to", "cc", "subject"] as const;
+const normalize = (v: string) =>
+  v.normalize().toLowerCase().replace(/[\u00ad\u200b\ufeff]/gu, "").replace(
+    /\s+/gu,
+    " ",
+  );
 const contains = (value: string, term: string) =>
-  value.normalize().toLowerCase().includes(term.normalize().toLowerCase());
+  normalize(value).includes(normalize(term));
 
-// Only email_search supplies a deadline. Never substitute a local match set
-// for native criteria used by a rule, move, delete or raw IMAP expression.
+function eligible(
+  host: string | null,
+  search: NormalizedSearch,
+  deadline?: number,
+) {
+  return deadline !== undefined && !!host &&
+    recoveryHosts.has(host.toLowerCase()) &&
+    !search.raw &&
+    !!(search.body || search.text || fields.some((k) => search[k]));
+}
+
+// Only single-folder Enterprise email_search. A native keyword SEARCH can
+// consume the entire deadline before the empty-result fallback even starts.
+export function directEnterpriseSearch(
+  host: string | null,
+  search: NormalizedSearch,
+  deadline?: number,
+) {
+  return host?.toLowerCase() === "imap.qiye.163.com" &&
+    eligible(host, search, deadline);
+}
+
+export function enterprisePage(
+  client: ImapClient,
+  offset: number,
+  limit: number,
+  abort: () => void,
+): ScanPage {
+  return {
+    offset,
+    limit,
+    abort,
+    envelopes: (uids) =>
+      client.fetchSummaries(uids, {
+        includePreview: false,
+        envelopeOnly: true,
+        includeCc: true,
+      }),
+    summaries: (uids) => client.fetchSummaries(uids, { includePreview: true }),
+  };
+}
+
+type ScanPage = {
+  offset: number;
+  limit: number;
+  envelopes: (uids: number[]) => Promise<ImapMessageSummary[]>;
+  summaries: (uids: number[]) => Promise<ImapMessageSummary[]>;
+  abort: () => void;
+};
+
+// HEADER.FIELDS can require the server to read every message from disk.
+// Use indexed envelope metadata for address/subject scans. Only matches
+// need a BODYSTRUCTURE and preview.
+function envelopeMatches(
+  { envelope }: ImapMessageSummary,
+  search: NormalizedSearch,
+) {
+  return fields.every((k) => {
+    const term = search[k];
+    if (!term) return true;
+    if (k === "subject") {
+      return envelope.subject !== "(no subject)" &&
+        contains(decodeEncodedWords(envelope.subject), term);
+    }
+    return envelope[k]?.some((a) =>
+      contains(
+        a.name ? `${decodeEncodedWords(a.name)} <${a.email}>` : a.email,
+        term,
+      )
+    );
+  });
+}
+
+const htmlText = (html: string) => stripHtmlToText(html, { keepLinks: true });
+function bodyMatches(parts: string[], body?: string, text?: string) {
+  let foundBody = !body, foundText = !text;
+  for (const raw of parts) {
+    const parsed = parseEmailJoined(raw, htmlText);
+    const visible = [parsed.text ?? "", htmlText(parsed.html ?? "")];
+    if (body && visible.some((v) => contains(v, body))) foundBody = true;
+    if (
+      text && (visible.some((v) => contains(v, text)) ||
+        [...parsed.headers.values()].flat().some((v) =>
+          contains(decodeEncodedWords(v), text)
+        ))
+    ) foundText = true;
+  }
+  return foundBody && foundText;
+}
+
 export async function recoverEmptySearch(
   client: Reader,
   host: string | null,
   search: NormalizedSearch,
   deadline?: number,
+  scan?: ScanPage,
 ) {
-  if (
-    deadline === undefined || !host || !recoveryHosts.has(host.toLowerCase()) ||
-    search.raw || !(search.body || search.text || fields.some((k) => search[k]))
-  ) return null;
-
-  // Preserve the provider's INTERNALDATE and flag semantics.
+  if (deadline === undefined || !eligible(host, search, deadline)) return null;
   const { since, before, unread, flagged } = search;
-  const ids =
-    (await client.uidSearch(toImapSearch({ since, before, unread, flagged })))
-      .sort((a, b) => b - a);
   const matches: number[] = [];
-  let checked = 0;
-  let bodies = 0;
-  let bytes = 0;
+  const summaries: ImapMessageSummary[] = [];
+  const offset = scan?.offset ?? 0;
+  let cursor = offset, checked = 0, bodies = 0, bytes = 0;
+  let ids: number[] = [];
   const timeLeft = () => deadline - imapClockMs() > 6000;
-  // Reserve time for the final page FETCH. No previews as a proxy for bodies.
-  for (
-    let start = 0;
-    start < Math.min(ids.length, 500) && timeLeft();
-    start += 100
-  ) {
-    const page = ids.slice(start, start + 100);
-    const rows = await client.fetchHeaderFields(page, fields, {
-      includeSize: !!(search.body || search.text),
-    });
-    for (const row of rows) {
-      if (!row.headers || !page.includes(row.uid)) continue;
-      const headers = parseHeaders(row.headers);
-      const values = (key: string) =>
-        (headers.get(key) ?? []).map(decodeEncodedWords);
-      if (
-        fields.some((k) =>
-          search[k] && !values(k).some((v) => contains(v, search[k]!))
-        )
-      ) {
-        checked++;
-        continue;
-      }
-      const text = search.text;
-      const needText = text &&
-        !fields.some((k) => values(k).some((v) => contains(v, text)));
-      if (search.body || needText) {
-        if (
-          !timeLeft() || bodies >= 20 || !row.sizeBytes ||
-          row.sizeBytes > 512 * 1024 ||
-          bytes + row.sizeBytes > 2 * 1024 * 1024
-        ) continue;
-        bodies++;
-        bytes += row.sizeBytes;
-        const message = await client.fetchMessageRaw(row.uid, {
-          maxLiteralBytes: 512 * 1024,
-        });
-        if (!message) continue;
-        const parsed = parseEmailJoined(
-          message.raw,
-          (html) => stripHtmlToText(html, { keepLinks: true }),
-        );
-        const body = parsed.text ??
-          stripHtmlToText(parsed.html ?? "", { keepLinks: true });
-        if (
-          (search.body && !contains(body, search.body)) ||
-          (needText && !contains(body, text) &&
-            ![...parsed.headers.values()].flat()
-              .some((v) => contains(decodeEncodedWords(v), text)))
-        ) {
-          checked++;
+  const maxBody = 512 * 1024;
+  const requested = search.text ? fields : fields.filter((k) => search[k]);
+  const wantsBody = !!(search.body || search.text);
+  // Each committed batch already has its summaries. If a later command
+  // stalls, discard only its uncommitted work and destroy the busy socket.
+  let stopped = false;
+  async function run() {
+    ids =
+      (await client.uidSearch(toImapSearch({ since, before, unread, flagged })))
+        .sort((a, b) => b - a);
+    const envelopes = !wantsBody && scan?.envelopes;
+    const end = Math.min(ids.length, offset + (envelopes ? 4000 : 500));
+    while (
+      cursor < end && !stopped && timeLeft() && bodies < 20 &&
+      bytes < 2 * 1024 * 1024
+    ) {
+      const page = ids.slice(
+        cursor,
+        Math.min(
+          end,
+          cursor + (scan && wantsBody ? 4 : 100),
+        ),
+      );
+      const metadata = envelopes
+        ? new Map((await envelopes(page)).map((row) => [row.uid, row]))
+        : null;
+      const rows = metadata ? [] : await client.fetchHeaderFields(
+        page,
+        requested.length ? requested : ["subject"],
+        { includeSize: wantsBody },
+      );
+      const byId = new Map(rows.map((r) => [r.uid, r]));
+      const batch: number[] = [];
+      let consumed = 0, verified = 0;
+      for (const uid of page) {
+        if (stopped || !timeLeft()) break;
+        if (metadata) {
+          consumed++;
+          const summary = metadata.get(uid);
+          if (!summary) continue;
+          verified++;
+          if (envelopeMatches(summary, search)) batch.push(uid);
+          if (scan && matches.length + batch.length >= scan.limit) break;
           continue;
         }
+        const row = byId.get(uid);
+        if (!row || (!row.headers && !row.sizeBytes)) {
+          consumed++;
+          continue;
+        }
+        const headers = parseHeaders(row.headers);
+        const values = (k: string) =>
+          (headers.get(k) ?? []).map(decodeEncodedWords);
+        if (
+          fields.some((k) =>
+            search[k] && !values(k).some((v) => contains(v, search[k]!))
+          )
+        ) {
+          consumed++;
+          verified++;
+          continue;
+        }
+        const text = search.text;
+        const needText = text &&
+          !fields.some((k) => values(k).some((v) => contains(v, text)));
+        if (search.body || needText) {
+          const large = !row.sizeBytes || row.sizeBytes > maxBody;
+          const cost = large ? maxBody : row.sizeBytes!;
+          if (bodies >= 20 || bytes + cost > 2 * 1024 * 1024) break;
+          bodies++;
+          bytes += cost;
+          const content = large
+            ? await client.fetchSearchText?.(uid, maxBody)
+            : await client.fetchMessageRaw(uid, { maxLiteralBytes: maxBody })
+              .then((m) => m?.raw ? { parts: [m.raw], complete: true } : null);
+          if (
+            !content ||
+            !bodyMatches(
+              content.parts,
+              search.body,
+              needText ? text : undefined,
+            )
+          ) {
+            consumed++;
+            if (content?.complete && !(large && needText)) verified++;
+            continue;
+          }
+        }
+        consumed++;
+        verified++;
+        batch.push(uid);
+        if (scan && matches.length + batch.length >= scan.limit) break;
       }
-      checked++;
-      matches.push(row.uid);
+      if (stopped || !consumed) break;
+      if (scan && batch.length) {
+        const result = await scan.summaries(batch);
+        if (stopped) return;
+        const byUid = new Map(result.map((s) => [s.uid, s]));
+        for (const uid of batch) {
+          const summary = byUid.get(uid);
+          if (summary) summaries.push(summary);
+          else verified--;
+        }
+      }
+      cursor += consumed;
+      checked += verified;
+      matches.push(...batch);
+      if (consumed < page.length || (scan && matches.length >= scan.limit)) {
+        break;
+      }
     }
   }
-  const partial = checked !== ids.length;
+  if (scan && Number.isFinite(deadline)) {
+    try {
+      await raceSearchWithTimeout(
+        run,
+        Math.max(0, deadline - imapClockMs() - 2000),
+        () => {
+          stopped = true;
+          scan.abort();
+        },
+      );
+    } catch (error) {
+      if (!stopped) {
+        if (
+          !(error instanceof Error) || error.message !== "IMAP read timeout"
+        ) throw error;
+        stopped = true;
+        scan.abort();
+      }
+    }
+  } else await run();
+  // Never present failure before the first checkpoint as an empty result.
+  if (scan && cursor === offset && (stopped || cursor < ids.length)) {
+    throw new Error("search_timeout");
+  }
+  const more = cursor < ids.length && cursor > offset;
+  const partial = stopped || checked !== Math.max(0, ids.length - offset);
+  const skipped = cursor - offset - checked;
   return {
     matches,
+    summaries,
     partial,
+    next: more ? cursor : null,
     note:
-      `NetEase returned no keyword matches. Local search checked ${checked} of ${ids.length} candidates in this folder.` +
-      (partial
-        ? " Results are incomplete. Narrow the dates with since and before. Large messages may need email_read."
+      (scan
+        ? "NetEase local search. "
+        : "NetEase returned no keyword matches. ") +
+      `Checked ${checked} of ${ids.length} candidates in this folder starting at offset ${offset}.` +
+      (scan && more
+        ? " Results are incomplete. Continue with next_offset even if no matches were returned."
+        : "") +
+      (skipped
+        ? ` Could not fully check ${skipped} messages. Use email_read to verify them.`
+        : "") +
+      (partial && (!scan || !more)
+        ? " Results are incomplete. Narrow the dates with since and before."
         : ""),
   };
 }
