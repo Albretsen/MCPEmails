@@ -1,4 +1,5 @@
 import '../styles/theme.css';
+import '../styles/syntax.css';
 import '../styles/colors_and_type.css';
 import '../styles/marketing.css';
 import '../styles/air/foundation.css';

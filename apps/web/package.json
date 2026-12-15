@@ -302,6 +302,7 @@
     "@xmldom/xmldom": "0.9.12",
     "dompurify": "^3.5.1",
     "fflate": "^0.8.4",
+    "highlight.js": "^11.13.0",
     "next": "^16.4.5",
     "next-intl": "^4.14.9",
     "posthog-js": "1.458.9",

@@ -1,0 +1,144 @@
+/* The legacy settings page and Air share the same checkout controls. */
+.billing-section { max-width: 640px; margin-top: 14px; }
+.billing-plans { display: flex; flex-wrap: wrap; gap: 12px; }
+.billing-plan {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-1);
+  border-radius: 10px;
+  background: var(--bg-sunken);
+  font-family: var(--font-sans);
+}
+.billing-plan[data-highlighted="true"] {
+  border: 2px solid var(--brand);
+  background: var(--brand-soft);
+}
+.billing-plan-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.billing-plan-heading h3 {
+  margin: 0;
+  color: var(--fg-1);
+  font: 700 14px/1.4 var(--font-sans);
+}
+.billing-plan-heading .badge {
+  white-space: normal;
+  height: auto;
+  min-height: 22px;
+  padding-block: 3px;
+  line-height: 1.4;
+}
+.billing-plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.billing-plan ul {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--fg-2);
+  font: 12.5px/1.4 var(--font-sans);
+}
+
+/* The preference pane changes width when the navigation collapses. */
+.air-preferences .billing-section.card {
+  max-width: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.air-preferences .billing-section > .card-h {
+  padding: 0 0 16px;
+  border: 0;
+}
+.air-preferences .billing-section > .card-h .sub { margin-top: 4px; line-height: 1.5; }
+.air-preferences .billing-section > .card-body { padding: 0; }
+.air-preferences .billing-includes svg { flex: none; stroke: var(--air-body); }
+.air-preferences .billing-section > .card-body > [role="group"] {
+  max-width: 100%;
+  padding: 4px;
+  background: var(--dash-tint);
+}
+.air-preferences .billing-section > .card-body > [role="group"] button {
+  min-width: 0;
+  min-height: 38px;
+  align-items: center !important;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--air-body) !important;
+  background: transparent !important;
+  text-align: center !important;
+}
+.air-preferences .billing-section > .card-body > [role="group"] button:hover {
+  background: var(--dash-hover) !important;
+}
+.air-preferences .billing-section > .card-body > [role="group"] button[aria-pressed="true"] {
+  background: var(--air-paper) !important;
+  color: var(--air-ink) !important;
+  box-shadow: 0 1px 4px #14233b24;
+}
+.air-preferences .billing-section button[aria-pressed]:focus-visible { outline-offset: -2px; }
+
+.air-preferences .billing-plans {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container: billing / inline-size;
+}
+.air-preferences .billing-plan {
+  gap: 18px;
+  padding: clamp(16px, 3.5cqi, 24px);
+  border: 1px solid var(--air-line);
+  border-radius: var(--dash-radius);
+  background: var(--air-paper);
+  box-shadow: var(--dash-shadow);
+}
+.air-preferences .billing-plan[data-highlighted="true"] { border-color: var(--air-blue); }
+.air-preferences .billing-plan-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+.air-preferences .billing-plan-heading h3 { font-size: 18px; font-weight: 600; letter-spacing: -.025em; }
+.air-preferences .billing-plan-heading .badge {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--air-blue);
+  font-size: 12px;
+  text-wrap: balance;
+}
+.air-preferences .billing-plan-price { font-variant-numeric: tabular-nums; }
+.air-preferences .billing-plan-price > span:first-child { letter-spacing: -.035em; }
+.air-preferences .billing-plan ul { gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.air-preferences .billing-plan li svg { stroke: var(--air-body); flex: none; margin-top: 4px; }
+.air-preferences .billing-plan > .btn {
+  min-height: 40px;
+  height: auto;
+  white-space: normal;
+  justify-content: center;
+}
+@container billing (min-width: 500px) {
+  .air-preferences .billing-plan {
+    display: grid;
+    grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(20px, 5cqi, 40px);
+  }
+  .air-preferences .billing-plan ul {
+    grid-area: 1 / 2 / 3;
+    padding-left: clamp(20px, 4cqi, 32px);
+    border-left: 1px solid var(--air-line);
+    justify-content: center;
+  }
+  .air-preferences .billing-plan > .btn { grid-area: 2 / 1; align-self: end; }
+}

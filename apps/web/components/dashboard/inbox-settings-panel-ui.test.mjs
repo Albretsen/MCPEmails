@@ -256,9 +256,13 @@ test('Air opens review for the selected mailbox and skips pending mailboxes', as
     inboxes: [baseInbox, { ...baseInbox, id: 'ib-0002', address: 'other@example.com' },
       { ...baseInbox, id: 'ib-0003', status: 'pending' }],
   });
-  const actions = view.container.querySelectorAll('.mailbox-open-review');
-  assert.equal(actions.length, 2);
-  await flush(() => actions[1].click());
+  const triggers = view.container.querySelectorAll('.mailbox-more');
+  const menu = () => view.container.querySelector('.mailbox-menu');
+  await flush(() => triggers[2].click());
+  assert.ok(!menu().textContent.includes(en.approvals.mode.label));
+  await flush(() => triggers[1].click());
+  assert.equal(document.activeElement.textContent.trim(), en.approvals.mode.label);
+  await flush(() => document.activeElement.click());
   const panel = view.container.querySelector('.inbox-panel');
   assert.ok(panel.textContent.includes('other@example.com'));
   assert.equal(tab(view, en.approvals.mode.label).getAttribute('aria-selected'), 'true');
@@ -277,4 +281,35 @@ test('Air Settings keeps the theme switch in Appearance and omits the sending sh
   await flush(() => toggle.click());
   assert.notEqual(toggle.getAttribute('aria-checked'), before);
   await flush(() => toggle.click());
+});
+
+test('Air mailbox menu supports keyboard navigation, dismissal and disconnect confirmation', async t => {
+  const { view } = await renderDashboard(t, { airDashboard: true });
+  const trigger = view.container.querySelector('.mailbox-more');
+  const press = key => flush(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true })));
+  trigger.focus();
+  await press('ArrowUp');
+  assert.equal(document.activeElement.textContent.trim(), en.inboxes.detail.disconnect);
+  await press('ArrowUp');
+  assert.equal(document.activeElement.textContent.trim(), en.inboxes.checkConnection);
+  await press('Escape');
+  assert.equal(document.activeElement, trigger);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  await press('ArrowDown');
+  await press('End');
+  await flush(() => document.activeElement.click());
+  assert.ok(view.container.querySelector('#disconnect-dialog-title'));
+  assert.equal(view.container.querySelector('.mailbox-menu'), null);
+});
+
+test('Air viewers cannot check or disconnect mailboxes', async t => {
+  const { view, requests } = await renderDashboard(t, { airDashboard: true, userRole: 'viewer' });
+  await flush(() => view.container.querySelector('.mailbox-more').click());
+  const menu = view.container.querySelector('.mailbox-menu');
+  assert.ok(!menu.querySelector('.mailbox-remove'));
+  const check = button(menu, en.inboxes.checkConnection);
+  assert.equal(check.getAttribute('aria-disabled'), 'true');
+  assert.equal(check.title, en.inboxes.viewerActionsNote);
+  await flush(() => check.click());
+  assert.ok(!requests.some(r => r.url.endsWith('/check')));
 });

@@ -1,3 +1,4 @@
+import Syntax from '../../../components/Syntax';
 import '../../../styles/air/docs.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
@@ -82,7 +83,7 @@ export default async function SelfHostingPage({ params }) {
             {/* 1 - Proof: one command */}
             <div className="sh-section">
               <h2>{t('proof.title')}</h2>
-              <pre className="sh-code"><code>{INSTALL_CMD}</code></pre>
+              <pre className="sh-code"><code><Syntax language="bash" code={INSTALL_CMD} /></code></pre>
               <p>{t.rich('proof.caption', richTags)}</p>
               <div className="sh-btns">
                 <a className="btn btn-primary" href={GUIDE_URL} target="_blank" rel="noopener noreferrer">

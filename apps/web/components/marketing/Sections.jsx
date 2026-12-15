@@ -192,6 +192,7 @@ export function HeroTextBlock({ onGetStarted }) {
 }
 
 /* Variant A: Endpoint + client-tabbed code snippet (developer mockup, untranslated) */
+const EndpointSyntax = React.lazy(() => import('../Syntax'));
 export function HeroEndpointCard() {
   const [client, setClient] = useState("oauth");
   const [copied, setCopied] = useState(false);
@@ -267,7 +268,13 @@ Token:  mcpe_••••`,
         <span className="path">{paths[client]}</span>
         <span className="pill"><span className="d"/>Live</span>
       </div>
-      <pre className="code">{snippets[client]}</pre>
+      <pre className="code">
+        {client === 'claude' || client === 'cursor' ? (
+          <React.Suspense fallback={snippets[client]}>
+            <EndpointSyntax code={snippets[client]} language="json" />
+          </React.Suspense>
+        ) : snippets[client]}
+      </pre>
     </div>
   );
 }

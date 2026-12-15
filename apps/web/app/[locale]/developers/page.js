@@ -99,7 +99,7 @@ export default async function DevelopersPage({ params }) {
             <ol className="read-only-list">
               {copy.how.steps.map((step, i) => <li key={i}><Inline text={step} /></li>)}
             </ol>
-            <CodeBlock label={copy.how.codeLabel} code={CODE.toolsCall} />
+            <CodeBlock language="bash" label={copy.how.codeLabel} code={CODE.toolsCall} />
           </div>
         </section>
 

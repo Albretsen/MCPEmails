@@ -1,3 +1,6 @@
+import Syntax from '../Syntax';
+import yaml from 'highlight.js/lib/languages/yaml';
+import { createHighlighter } from '@/lib/syntax.mjs';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
@@ -65,14 +68,15 @@ function ClientLogo({ color, logo, size = 44 }) {
   );
 }
 
-function CodeBlock({ label, code, copyLabels, wrap = false }) {
+const highlight = createHighlighter({ yaml });
+function CodeBlock({ label, code, language, copyLabels, wrap = false }) {
   return (
     <div className="docs-code-wrap">
       <div className="docs-code-bar">
         <span className="docs-code-lang">{label}</span>
         {copyLabels && <DocsCopyButton text={code} labels={copyLabels} />}
       </div>
-      <pre className="docs-pre" style={wrap ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } : undefined}><code>{code}</code></pre>
+      <pre className="docs-pre" style={wrap ? { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } : undefined}><code><Syntax code={code} language={language} highlight={highlight} /></code></pre>
     </div>
   );
 }
@@ -146,7 +150,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
 
           {config && (
             <div style={{ maxWidth: 820, marginTop: 28 }}>
-              <CodeBlock label={configLabel} code={config} copyLabels={air ? ui.install : null} />
+              <CodeBlock language={isTerminal ? 'bash' : client.configFile?.endsWith('.yaml') ? 'yaml' : 'json'} label={configLabel} code={config} copyLabels={air ? ui.install : null} />
             </div>
           )}
 
@@ -192,6 +196,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
           {install ? (
             <DocsInstallCta
               action={install}
+              command={install.command && <Syntax language="bash" code={install.command} />}
               clientName={install.client === 'claude' ? 'Claude' : name}
               signupHref={signupHref}
               labels={{ ctaPrimary: ui.ctaPrimary, ctaSecondary: ui.ctaSecondary, ...ui.install }}
@@ -346,7 +351,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
               ))}
             </div>
             {client.fallbackCommand && (
-              <CodeBlock label={ui.config.terminal} code={client.fallbackCommand(MCP_URL)} copyLabels={ui.install} />
+              <CodeBlock language="bash" label={ui.config.terminal} code={client.fallbackCommand(MCP_URL)} copyLabels={ui.install} />
             )}
             {client.fallbackGuide && (
               <p className="how-guide-link">

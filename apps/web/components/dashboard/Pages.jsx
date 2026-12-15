@@ -1,5 +1,6 @@
 'use client';
 
+import Syntax from '../Syntax';
 import AirSettings, { DarkModeSwitch } from './AirSettings';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import RecentActivity from './RecentActivity';
@@ -227,7 +228,7 @@ function PageHeader({ title, sub, action }) {
  * (and config snippets) trivial to copy. `multiline` allows code blocks to wrap
  * and preserve whitespace.
  */
-function CopyField({ value, label, multiline = false, onCopy }) {
+function CopyField({ value, label, language, multiline = false, onCopy }) {
   const t = useTranslations('dashboard');
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -249,12 +250,12 @@ function CopyField({ value, label, multiline = false, onCopy }) {
       ) : null}
       <div style={{
         position: 'relative',
-        background: 'var(--bg-inverse)', borderRadius: 10,
+        background: '#14233b', borderRadius: 10,
         padding: multiline ? '14px 50px 14px 16px' : '0 50px 0 16px',
         display: 'flex', alignItems: 'center',
         minHeight: multiline ? undefined : 46,
       }}>
-        <code style={{
+        <code className="copy-code" style={{
           fontFamily: 'var(--font-mono)', fontSize: 13,
           color: '#E6EAFB', lineHeight: 1.6,
           wordBreak: 'break-all',
@@ -263,7 +264,7 @@ function CopyField({ value, label, multiline = false, onCopy }) {
           textOverflow: multiline ? 'clip' : 'ellipsis',
           display: 'block', flex: 1,
         }}>
-          {value}
+          <Syntax code={value} language={language} />
         </code>
         <button
           onClick={copy}
@@ -509,7 +510,7 @@ function InstallAction({ client, action }) {
   if (action.kind === 'command') {
     return (
       <div data-install-action={action.client}>
-        <CopyField value={action.command} label={action.label} onCopy={record} />
+        <CopyField language="bash" value={action.command} label={action.label} onCopy={record} />
         {action.note && <div style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' }}>{action.note}</div>}
       </div>
     );
@@ -614,7 +615,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
             </div>
           ) : null}
 
-          {config ? <CopyField value={config} label={t('clients.configuration')} multiline onCopy={() => trackProductEvent('mcp_connection_started', { client: client.k === 'api' ? 'curl' : client.k })} /> : null}
+          {config ? <CopyField language={client.k === 'api' ? 'bash' : 'json'} value={config} label={t('clients.configuration')} multiline onCopy={() => trackProductEvent('mcp_connection_started', { client: client.k === 'api' ? 'curl' : client.k })} /> : null}
 
           {client.needsKey ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--brand-soft)', border: '1px solid rgba(37,71,229,0.15)', borderRadius: 8 }}>
@@ -1815,6 +1816,102 @@ export function reconnectSupportHref(erroredInboxes) {
   return supportContactHref(providers.length === 1 ? providers[0] : null, null);
 }
 
+function MailboxActions({ label, checking, actions }) {
+  const trigger = useRef(null);
+  const menu = useRef(null);
+  const [start, setStart] = useState(null);
+  const close = () => {
+    setStart(null);
+    trigger.current.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    if (!start) return;
+    const popup = menu.current;
+    const button = trigger.current;
+    // The table clips its corners. Use the browser top layer where available.
+    if (popup.showPopover) {
+      popup.popover = "manual";
+      popup.showPopover();
+    }
+    const place = () => {
+      const anchor = button.getBoundingClientRect();
+      const below = anchor.bottom + 6;
+      const above = anchor.top - popup.offsetHeight - 6;
+      const top = below + popup.offsetHeight <= window.innerHeight - 8 ? below : above;
+      popup.style.top = Math.max(8, top) + 'px';
+      popup.style.left = Math.max(8, anchor.right - popup.offsetWidth) + 'px';
+    };
+    const dismiss = event => {
+      if (!popup.contains(event.target) && !button.contains(event.target)) setStart(null);
+    };
+    place();
+    const items = popup.querySelectorAll('button');
+    items[start === 'last' ? items.length - 1 : 0].focus({ preventScroll: true });
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      popup.hidePopover?.();
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [start]);
+
+  const navigate = event => {
+    if (event.key === 'Tab') return close();
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      return close();
+    }
+    const items = [...menu.current.querySelectorAll('button')];
+    const current = items.indexOf(event.target);
+    const next = { ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: items.length - 1 }[event.key];
+    if (next == null) return;
+    event.preventDefault();
+    items[(next + items.length) % items.length].focus();
+  };
+
+  return (
+    <>
+      <button type="button" ref={trigger} className="btn btn-ghost btn-sm mailbox-more"
+        aria-haspopup="menu" aria-expanded={Boolean(start)} aria-label={label} title={label}
+        aria-busy={checking}
+        onClick={() => setStart(start ? null : 'first')}
+        onKeyDown={event => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+          event.preventDefault();
+          setStart(event.key === 'ArrowUp' ? 'last' : 'first');
+        }}>
+        {checking ? <span className="btn-spinner" /> : (
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor">
+            <circle cx="3" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="17" cy="10" r="2"/>
+          </svg>
+        )}
+      </button>
+      {start && (
+        <div ref={menu} className="mailbox-menu" role="menu" aria-label={label} onKeyDown={navigate}>
+          {actions.filter(Boolean).map(action => (
+            <button key={action.label} type="button" role="menuitem" tabIndex={-1}
+              className={action.destructive ? 'mailbox-remove' : undefined}
+              aria-disabled={action.disabled} title={action.title}
+              onClick={() => {
+                if (action.disabled) return;
+                close();
+                action.run();
+              }}>
+              <Icon name={action.icon} /> {action.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   const airDashboard = useAirDashboard();
   // The analytics window this plan buys. Every per-inbox call count on this
@@ -2324,20 +2421,6 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                     <strong style={{ fontWeight: 600 }}>{ib.label}</strong>
                     {visibilityBadge(ib)}
                     {airDashboard && <span className="mailbox-address">{ib.address}</span>}
-                    {airDashboard && detailLayout === 'panel' && hasSendingSettings(ib, onSaveSignature) && (
-                      <button
-                        type="button"
-                        className="mailbox-open-review"
-                        aria-label={t('approvals.mode.label') + ' — ' + ib.address}
-                        onClick={event => {
-                          event.stopPropagation();
-                          setInitialTab('review');
-                          openDetail(ib);
-                        }}
-                      >
-                        {t('approvals.mode.label')} <Icon name="chevron" size={13} />
-                      </button>
-                    )}
                   </td>
                   {!airDashboard && <td className="mono">{ib.address}</td>}
                   <td>
@@ -2381,56 +2464,75 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                     {ib.calls.toLocaleString()}
                   </td>
                   <td className="right" onClick={e => e.stopPropagation()}>
-                    {airDashboard && (
-                      <Btn variant="secondary" size="sm" className="mailbox-details" onClick={() => openDetail(ib)}
-                        aria-label={t('inboxes.detail.openAria', { label: ib.label })}>
-                        {t('inboxes.viewDetails')} <Icon name="chevron" size={14} />
-                      </Btn>
-                    )}
-                    {ib.parked && canSwap ? (
-                      <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>
-                        {t('inboxes.makeActive')}
-                      </Btn>
-                    ) : null}
-                    {needsReconnect(ib) ? (
-                      <Btn
-                        variant="secondary"
-                        size="sm"
-                        icon="refresh"
-                        disabled={!canManageIb(ib)}
-                        title={manageNoteFor(ib)}
-                        onClick={() => onReconnect(ib)}
-                      >
-                        {t('inboxes.reconnect')}
-                      </Btn>
-                    ) : (
-                      <Btn
-                        variant="ghost"
-                        size="sm"
-                        icon="refresh"
-                        className={!airDashboard && checkingId === ib.id ? "is-checking" : ""}
-                        busy={airDashboard && checkingId === ib.id}
-                        disabled={!canManage || (airDashboard ? Boolean(checkingId) : checkingId === ib.id)}
-                        aria-label={t('inboxes.checkConnection')}
-                        title={checkTitle}
-                        onClick={() => handleCheck(ib)}
-                      >
-                        {airDashboard ? <span className="mailbox-action-label">{t('inboxes.checkConnection')}</span> : ""}
-                      </Btn>
-                    )}
-                    {canManageIb(ib) ? (
-                      <Btn
-                        variant="ghost"
-                        size="sm"
-                        icon="trash"
-                        className={airDashboard ? "mailbox-remove" : ""}
-                        title={airDashboard ? t('inboxes.disconnectInbox') : undefined}
-                        aria-label={t('inboxes.disconnectInbox')}
-                        onClick={() => handleDisconnectRequest(ib)}
-                      >
-                        {airDashboard ? <span className="mailbox-action-label">{t('inboxes.detail.disconnect')}</span> : ""}
-                      </Btn>
-                    ) : null}
+                    {airDashboard ? (
+                      <div className="mailbox-actions">
+                        <Btn variant="secondary" size="sm" className="mailbox-details" onClick={() => openDetail(ib)}
+                          aria-label={t('inboxes.detail.openAria', { label: ib.label })}>
+                          {t('inboxes.viewDetails')} <Icon name="chevron" size={14} />
+                        </Btn>
+                        <MailboxActions label={t('inboxes.colActions') + ' — ' + ib.address}
+                          checking={checkingId === ib.id}
+                          actions={[
+                            detailLayout === 'panel' && hasSendingSettings(ib, onSaveSignature) && {
+                              label: t('approvals.mode.label'), icon: 'shield',
+                              run: () => { setInitialTab('review'); openDetail(ib); },
+                            },
+                            ib.parked && canSwap && {
+                              label: t('inboxes.makeActive'), icon: 'check', run: () => setSwapInbox(ib),
+                            },
+                            needsReconnect(ib) ? {
+                              label: t('inboxes.reconnect'), icon: 'refresh', disabled: !canManageIb(ib),
+                              title: manageNoteFor(ib), run: () => onReconnect(ib),
+                            } : {
+                              label: t('inboxes.checkConnection'), icon: 'refresh', disabled: !canManage || Boolean(checkingId),
+                              title: checkTitle, run: () => handleCheck(ib),
+                            },
+                            canManageIb(ib) && {
+                              label: t('inboxes.detail.disconnect'), icon: 'trash', destructive: true,
+                              title: t('inboxes.disconnectInbox'), run: () => handleDisconnectRequest(ib),
+                            },
+                          ]}
+                        />
+                      </div>
+                    ) : <>
+                      {ib.parked && canSwap ? (
+                        <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>
+                          {t('inboxes.makeActive')}
+                        </Btn>
+                      ) : null}
+                      {needsReconnect(ib) ? (
+                        <Btn
+                          variant="secondary"
+                          size="sm"
+                          icon="refresh"
+                          disabled={!canManageIb(ib)}
+                          title={manageNoteFor(ib)}
+                          onClick={() => onReconnect(ib)}
+                        >
+                          {t('inboxes.reconnect')}
+                        </Btn>
+                      ) : (
+                        <Btn
+                          variant="ghost"
+                          size="sm"
+                          icon="refresh"
+                          className={checkingId === ib.id ? "is-checking" : ""}
+                          disabled={!canManage || checkingId === ib.id}
+                          aria-label={t('inboxes.checkConnection')}
+                          title={checkTitle}
+                          onClick={() => handleCheck(ib)}
+                        />
+                      )}
+                      {canManageIb(ib) ? (
+                        <Btn
+                          variant="ghost"
+                          size="sm"
+                          icon="trash"
+                          aria-label={t('inboxes.disconnectInbox')}
+                          onClick={() => handleDisconnectRequest(ib)}
+                        />
+                      ) : null}
+                    </>}
                   </td>
                 </tr>
               ))}
@@ -5135,6 +5237,7 @@ function KeyRevealModal({ rawKey, keyName, mcpUrl, scopes, onDone }) {
                 url: mcpUrl,
                 headers: { Authorization: `Bearer ${rawKey}` },
               }, null, 2)}
+              language="json"
               label={t('apiKeys.revealModal.urlLabel')}
               multiline
               onCopy={() => setAcknowledged(true)}
@@ -5367,22 +5470,23 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
           <table className="tbl tbl-api-keys">
             <thead>
               <tr>
-                <th>{t('apiKeys.colName')}</th>
-                <th>{t('apiKeys.colKey')}</th>
-                <th>{t('apiKeys.colScopes')}</th>
+                <th>{t(airDashboard ? 'apiKeys.colKey' : 'apiKeys.colName')}</th>
+                {!airDashboard && <th>{t('apiKeys.colKey')}</th>}
+                {!airDashboard && <th>{t('apiKeys.colScopes')}</th>}
                 <th>{t('apiKeys.colAccess')}</th>
                 <th>{t('apiKeys.colCreated')}</th>
                 <th>{t('apiKeys.colLastUsed')}</th>
-                <th className="right">{""}</th>
+                <th className="right">{airDashboard ? t('inboxes.colActions') : ""}</th>
               </tr>
             </thead>
             <tbody>
               {keys.map(k => (
                 <tr key={k.id}>
-                  <td><strong style={{ fontWeight: 600 }}>{k.name}</strong></td>
+                  {!airDashboard && <td><strong style={{ fontWeight: 600 }}>{k.name}</strong></td>}
                   <td>
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                      <code className="mono" style={{ background: "var(--bg-sunken)", padding: "3px 8px", borderRadius: 6, letterSpacing: "0.01em" }}>
+                    {airDashboard && <strong>{k.name}</strong>}
+                    <div className={airDashboard ? "key-prefix" : undefined} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <code className="mono" style={airDashboard ? undefined : { background: "var(--bg-sunken)", padding: "3px 8px", borderRadius: 6, letterSpacing: "0.01em" }}>
                         {airDashboard ? `mcpe_${k.keyPrefix}••••` : maskedKey(k.keyPrefix)}
                       </code>
                       <Btn
@@ -5395,8 +5499,11 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                       >{""}</Btn>
                     </div>
                   </td>
-                  <td data-label={t('apiKeys.colScopes')}>
-                    {airDashboard && k.scopes.length > 1 ? (
+                  <td data-label={t(airDashboard ? 'apiKeys.colAccess' : 'apiKeys.colScopes')}>
+                    {airDashboard && <span className="key-access">{k.inboxIds == null
+                      ? t('apiKeys.accessAll')
+                      : t('apiKeys.accessCount', { count: k.inboxIds.length })}</span>}
+                    {airDashboard && k.scopes.length > 0 ? (
                       <details className="key-scopes">
                         <summary>{t('apiKeys.createModal.permissions')} ({k.scopes.length})</summary>
                         <ul>{k.scopes.map(scope => <li key={scope}><code>{scope}</code></li>)}</ul>
@@ -5408,12 +5515,12 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                       }
                     </div>}
                   </td>
-                  <td data-label={t('apiKeys.colAccess')}>
+                  {!airDashboard && <td>
                     {k.inboxIds == null
                       ? <Badge tone="live">{t('apiKeys.accessAll')}</Badge>
                       : <Badge tone="neutral">{t('apiKeys.accessCount', { count: k.inboxIds.length })}</Badge>
                     }
-                  </td>
+                  </td>}
                   <td data-label={t('apiKeys.colCreated')} style={{ whiteSpace: "nowrap", color: "var(--fg-2)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
                     {formatDate(k.createdAt)}
                   </td>
@@ -5481,6 +5588,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
               url: mcpUrl,
               headers: { Authorization: 'Bearer YOUR_API_KEY' },
             }, null, 2)}
+            language="json"
             label={airDashboard ? 'JSON' : t('apiKeys.mcpServerUrl')}
             multiline
           />
@@ -5489,6 +5597,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
           </div>
           <CopyField
             value={`curl -X POST ${mcpUrl} \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`}
+            language="bash"
             label={airDashboard ? 'cURL' : t('apiKeys.authHeaderLabel')}
             multiline
           />
@@ -7423,7 +7532,7 @@ function BillingSection({
             : null;
 
   return (
-    <div className="card" style={{ maxWidth: 640, marginTop: 14 }}>
+    <div className="card billing-section">
       <div className="card-h">
         <div>
           <div className="title">{t('billing.title')}</div>
@@ -7443,7 +7552,7 @@ function BillingSection({
             One line, no bar. A progress bar here would be scarcity theatre for
             a paid or grandfathered account, and the free account already meets
             the real limit at the point it matters: the second inbox. */}
-        <div style={{
+        <div className="billing-includes" style={{
           padding: '14px 16px',
           background: 'var(--bg-sunken)',
           borderRadius: 10,
@@ -7693,7 +7802,7 @@ function BillingSection({
             />
 
             {/* Plan upgrade cards */}
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <div className="billing-plans">
               {upgradablePlans.map(plan => {
                 // Custom-priced plans (Enterprise) never show a numeric price.
                 const liveMonthlyCents = stripePrices?.[plan.id]?.monthlyCents;
@@ -7723,35 +7832,11 @@ function BillingSection({
                 const isLoading = upgrading === plan.id;
                 const perPerson = plan.id === 'pro' && businessMinPeople != null;
                 return (
-                  <div
-                    key={plan.id}
-                    style={{
-                      // 180px, not 220: with a third tier in the ladder three
-                      // cards have to share the 640px card, and a 220 basis
-                      // wrapped Team onto an orphan row of its own.
-                      flex: '1 1 180px',
-                      padding: '16px',
-                      borderRadius: 10,
-                      border: plan.highlighted
-                        ? '2px solid var(--brand)'
-                        : '1px solid var(--border-1)',
-                      background: plan.highlighted ? 'var(--brand-soft)' : 'var(--bg-sunken)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 12,
-                    }}
-                  >
+                  <div key={plan.id} className="billing-plan" data-highlighted={plan.highlighted}>
                     {/* Plan name + price */}
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                        <span style={{
-                          fontFamily: 'var(--font-sans)',
-                          fontSize: 14,
-                          fontWeight: 700,
-                          color: 'var(--fg-1)',
-                        }}>
-                          {plan.name}
-                        </span>
+                    <div className="billing-plan-details">
+                      <div className="billing-plan-heading">
+                        <h3>{plan.name}</h3>
                         {/* Same card for everyone; for a workspace on a
                             company domain the badge says why it is the one
                             to pick (see lib/segment/consumer-domains). */}
@@ -7761,7 +7846,7 @@ function BillingSection({
                           </Badge>
                         )}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                      <div className="billing-plan-price">
                         <span style={{
                           fontFamily: 'var(--font-sans)',
                           fontSize: 26,
@@ -7815,13 +7900,11 @@ function BillingSection({
                     </div>
 
                     {/* Feature list */}
-                    <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    <ul>
                       {(perPerson && plan.seatFeatureKeys ? plan.seatFeatureKeys : plan.featureKeys).map(featKey => (
                         <li key={featKey} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                           <Icon name="check" size={12} color="var(--mint-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-                          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.4 }}>
-                            {t(featKey)}
-                          </span>
+                          <span>{t(featKey)}</span>
                         </li>
                       ))}
                     </ul>

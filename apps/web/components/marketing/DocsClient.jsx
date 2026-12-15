@@ -1,5 +1,6 @@
 'use client';
 
+import Syntax from '../Syntax';
 import { useAir } from '@/components/AirProvider';
 import { DocsCopyButton } from './DocsInstallCta';
 import { useEffect, useState } from 'react';
@@ -1312,7 +1313,7 @@ const ERROR_CODES = [
 
 /* ─── Sub-components ─────────────────────────────────────────── */
 
-function CodeBlock({ code, lang = '' }) {
+function CodeBlock({ code, lang = '', language = lang }) {
   const air = useAir();
   const t = useTranslations('docs');
   const [copied, setCopied] = useState(false);
@@ -1334,7 +1335,7 @@ function CodeBlock({ code, lang = '' }) {
           </button>
         )}
       </div>
-      <pre className="docs-pre" tabIndex={air ? 0 : undefined}><code>{code}</code></pre>
+      <pre className="docs-pre" tabIndex={air ? 0 : undefined}><code><Syntax code={code} language={language} /></code></pre>
     </div>
   );
 }
@@ -1356,7 +1357,11 @@ function ClientTabs({ tab, setTab, air }) {
           </button>
         ))}
       </div>
-      <CodeBlock code={CLIENT_SNIPPETS[tab]} lang={air && tab === 'oauth' ? 'OAuth' : tab === 'raw' ? 'bash' : 'json'} />
+      <CodeBlock
+        code={CLIENT_SNIPPETS[tab]}
+        language={tab === 'oauth' ? 'bash' : undefined}
+        lang={air && tab === 'oauth' ? 'OAuth' : tab === 'raw' ? 'bash' : 'json'}
+      />
     </div>
   );
 }
@@ -1376,7 +1381,7 @@ function QuickstartStep({ step, tabs }) {
         <h3>{t(`${base}.heading`)}</h3>
         <p>{t(`${base}.body`)}</p>
         {step.tabs && <ClientTabs {...tabs} />}
-        {step.code && <CodeBlock code={step.code} />}
+        {step.code && <CodeBlock code={step.code} language="bash" />}
         {step.cta && (
           <a className="btn btn-primary" href={step.cta.href === '/signup' ? signupHref : withReadingLang(step.cta.href, locale)} style={{ marginTop: 16 }}>
             {t(`${base}.cta`)}

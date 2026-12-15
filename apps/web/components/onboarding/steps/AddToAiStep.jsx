@@ -116,7 +116,7 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
         <details className="onb-details" open={client === 'claude'}>
           <summary>{t('steps.add_to_ai.manual')}</summary>
           {urlField}
-          {action.config && <CopyField label="~/.cursor/mcp.json" value={action.config} multiline testId="onb-config" />}
+          {action.config && <CopyField label="~/.cursor/mcp.json" language="json" value={action.config} multiline testId="onb-config" />}
         </details>
       </>
     );
@@ -124,7 +124,7 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
   if (action?.kind === 'command') {
     return (
       <>
-        <CopyField label={action.label} value={action.command} testId="onb-command" onCopy={clicked} />
+        <CopyField label={action.label} language="bash" value={action.command} testId="onb-command" onCopy={clicked} />
         <p className="onb-hint onb-after">{action.note ?? t('steps.add_to_ai.commandAfter', vars)}</p>
       </>
     );
@@ -170,7 +170,7 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
     return (
       <>
         <p className="onb-muted">{t('steps.add_to_ai.configLead', { client: clientLabel, file: config.file })}</p>
-        <CopyField value={config.text} multiline testId="onb-config" />
+        <CopyField language="json" value={config.text} multiline testId="onb-config" />
       </>
     );
   }
