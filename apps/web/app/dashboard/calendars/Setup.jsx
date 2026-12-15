@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Brand from './Brand';
 import { addDav, startSignIn } from './actions';
 import { connectionMessage } from './health-copy.mjs';
 import { sharing } from './health.mjs';
@@ -35,8 +35,8 @@ function Credentials({row, remove, t}) {
   </fieldset>;
 }
 
-export default function Setup({keys, t, providers, hasAccounts}) {
-  const router = useRouter();
+export default function Setup({keys, t, providers, hasAccounts, refresh}) {
+  const [selected, setSelected] = useState('');
   const [chosen, setKey] = useState(keys[0]?.id ?? '');
   const key = chosen && !keys.some(k => k.id === chosen) ? '' : chosen || keys[0]?.id || '';
   const [access, setAccess] = useState('read');
@@ -57,11 +57,11 @@ export default function Setup({keys, t, providers, hasAccounts}) {
 
   useEffect(() => {
     function refresh() {
-      if (refreshOnFocus.current) router.refresh();
+      if (refreshOnFocus.current) { refreshOnFocus.current = false; refresh(); }
     }
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
-  }, [router]);
+  }, [refresh]);
 
   async function signIn(provider) {
     const options = sharing(provider, shared, delegate);
@@ -96,19 +96,46 @@ export default function Setup({keys, t, providers, hasAccounts}) {
         : current.map(r => r.id === id ? {...r, failed:failure || {status:'error'}} : r));
     });
     if (connected) {
+      if (connected === fields.length) setSelected('');
       setMessage(connected);
-      router.refresh();
+      refresh();
     }
     setBusy(false);
   }
 
+  const oauthChoice = oauth.find(([id]) => id === selected);
+  function choose(id, row) {
+    setSelected(id);
+    setShared(false);
+    setDelegate('');
+    setAccess('read');
+    setMessage('');
+    setRows(row ? [{...row, id:next.current++}] : []);
+  }
   return <form className="calendar-setup" id="connect" onSubmit={submit} method="post">
-    <div className="calendar-actions"><h2>{t.batch}</h2>{hasAccounts && <a href="#accounts">{t.accounts} ↑</a>}</div>
-    {!keys.length && <p><a href="/dashboard/keys" target="_blank" rel="noreferrer"
-      onClick={() => { refreshOnFocus.current = true; }}>{t.empty} ↗</a></p>}
-    <fieldset disabled={busy || !!opening || !keys.length}>
+    <div className="calendar-actions">
+      <h2>{t.connectAccount}</h2>
+      {selected && <button className="btn btn-ghost" type="button" disabled={busy || !!opening} onClick={() => choose('')}>← {t.pick}</button>}
+    </div>
+    {!keys.length ? <p><a href="/dashboard/keys" target="_blank" rel="noreferrer"
+      onClick={() => { refreshOnFocus.current = true; }}>{t.empty} ↗</a></p>
+      : !selected ? <div className="calendar-providers">
+        {oauth.map(([id, label]) => <button type="button" value={id} key={id} onClick={() => choose(id)}>
+          <Brand kind={id}/>{label}
+        </button>)}
+        {dav.map(([provider,label,host,gate]) => {
+          const id = provider === 'caldav' ? gate : provider;
+          return <button key={id} type="button" value={id} onClick={() => choose(id,{provider,label,host})}>
+            <Brand kind={id}/>{label}
+          </button>;
+        })}
+      </div> : <fieldset disabled={busy || !!opening}>
+      <div className="calendar-actions"><Brand kind={selected}/><strong>{oauthChoice?.[1] ?? rows[0]?.label}</strong></div>
       <div className="calendar-pair">
-        <label>{t.key}<select name="key" value={key} onChange={e => {setKey(e.target.value); setAccess('read'); setRows([]); setDelegate(''); setShared(false); setMessage('');}}>
+        <label>{t.key}<select name="key" value={key} onChange={e => {
+          setKey(e.target.value);setAccess('read');setDelegate('');setShared(false);setMessage('');
+          if (rows.length) setRows([{...rows[0], failed:null, id:next.current++}]);
+        }}>
           {!key && <option value="" disabled>{t.keyUnavailable}</option>}
           {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select></label>
@@ -117,10 +144,9 @@ export default function Setup({keys, t, providers, hasAccounts}) {
           {keys.find(k => k.id === key)?.write && <option value="write">{t.write}</option>}
         </select></label>
       </div>
-      <p>{t.setup} {t.sameKey}</p>
-      {!!oauth.length && <>
-        <h3>{t.signIn}</h3>
-        {providers.includes('graph') && <label className="calendar-check">
+      <p>{t.setup}</p>
+      {oauthChoice ? <>
+        {selected === 'graph' && <label className="calendar-check">
           <input type="checkbox" name="shared" checked={shared} onChange={e => setShared(e.target.checked)}/>{t.sharedHint}
         </label>}
         {shared && <>
@@ -128,24 +154,20 @@ export default function Setup({keys, t, providers, hasAccounts}) {
           <label>{t.delegate}<input name="delegate" type="text" inputMode="email" autoComplete="off" value={delegate} onChange={e => setDelegate(e.target.value)}/></label>
           <p>{t.delegateHelp}</p>
         </>}
-        <div className="calendar-pair">
-          {oauth.map(([id, label]) =>
-            <button key={id} type="button" disabled={!key} value={id} onClick={() => signIn(id)}>{label} {opening === id ? '…' : '↗'}</button>)}
-        </div>
+        <button className="btn btn-primary" type="button" disabled={!key} onClick={() => signIn(selected)}>{opening ? '…' : t.signIn + ' ↗'}</button>
+      </> : <>
+        {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => {
+          if (rows.length === 1) choose('');
+          else setRows(rows.filter(r => r.id !== row.id));
+        }}/>)}
+        {!!rows.length && <div className="calendar-actions">
+          <button type="submit" disabled={!key} className="btn btn-primary" value="caldav">{busy ? '…' : t.connect}</button>
+          <button type="button" onClick={() => setRows([...rows, {...rows[0], failed:null, id:next.current++}])}>+ {rows[0].label}</button>
+        </div>}
       </>}
-      {!!dav.length && <>
-        <h3>{t.queue}</h3>
-        <p>{t.davHint}</p>
-        <div className="calendar-providers">
-          {dav.map(([provider,label,host]) => <button key={label} type="button" onClick={() =>
-            setRows([...rows, {id:next.current++, provider, label, host}])}>+ {label}</button>)}
-        </div>
-        {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => setRows(rows.filter(r => r.id !== row.id))}/>)}
-        {!!rows.length && <button type="submit" disabled={!key} className="btn btn-primary" value="caldav">{busy ? '…' : t.connect + ' (' + rows.length + ')'}</button>}
-      </>}
-    </fieldset>
+    </fieldset>}
     {message && <p role="status">{typeof message === 'number'
-      ? <>{t.connected} ({message}) {hasAccounts && <a href="#accounts">{t.choose} ↑</a>}</>
+      ? <>{t.connected} ({message}) {hasAccounts && <a href="#accounts">{t.accounts} ↓</a>}</>
       : message}</p>}
   </form>;
 }

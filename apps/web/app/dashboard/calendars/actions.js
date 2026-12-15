@@ -5,11 +5,18 @@ import { randomBytes, createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { recordCalendarAudit, paused, context, connect, discover, credentialsFor, inspectConnection, path, callback, googleCallback, scope, cookie } from './store';
-import { connectionHealth, delegateLocked, failureDetails, renewDav, sharing } from './health.mjs';
+import { delegateLocked, failureDetails, renewDav, sharing } from './health.mjs';
 import { mayReview, requestedGrants, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { davCalendars } from './discovery.mjs';
 import { davAccount, googleScopes } from './providers.mjs';
+import { calendarData } from './calendar-data';
 import { customDav } from './custom-dav';
+
+export async function loadCalendarAccounts() {
+  const data = await calendarData();
+  if (!data) redirect('/login?next=' + encodeURIComponent(path));
+  return data;
+}
 
 export async function manage(form) {
   const ctx = await context();
@@ -23,7 +30,7 @@ export async function manage(form) {
       .eq('grant_revision', form.get('revision')).select('id').single();
     if (error) return fail();
     await recordCalendarAudit(ctx, 'calendar_disconnected');
-    redirect(path);
+    redirect(path + '?status=disconnected');
   }
   if (!ctx.operator) return fail();
 
@@ -166,15 +173,6 @@ export async function saveSelection(form) {
   return !!connection && await saveGrants(ctx, connection, form);
 }
 
-
-export async function checkConnection(id, revision) {
-  const ctx = await context();
-  const connection = await editable(ctx, id);
-  if (!connection || connection.grant_revision !== revision) return {status:'stale'};
-  const probe = await inspectConnection(ctx, connection);
-  if (probe.error) return probe.error;
-  return connectionHealth(connection, probe.calendars, probe.delegate);
-}
 
 export async function reconnectDav(form) {
   const ctx = await context();

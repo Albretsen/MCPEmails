@@ -8,7 +8,7 @@ installDom();
 const noop = () => {};
 const davPreparations = [], davConfirmations = [];
 mock.module(new URL('./actions.js', import.meta.url).href, { namedExports: {
-  manage:noop, startSignIn:noop, addDav:noop, checkConnection:noop, saveSelection:noop, reconnectDav:noop,
+  manage:noop, startSignIn:noop, addDav:noop, saveSelection:noop, reconnectDav:noop,
   prepareDavAccess:async (...args) => { davPreparations.push(args); return {challenge:'test-challenge'}; },
   confirmDavAccess:async token => { davConfirmations.push(token); return {status:'davReadOnly'}; },
   loadCalendars:async () => [{id:'one',name:'Team'}],
@@ -26,20 +26,22 @@ test('setup respects provider gates and private calendars do not suggest a test 
   const root = view.container;
   assert.equal(root.querySelectorAll('button[value="google"], blockquote').length,0);
   assert.equal(root.querySelectorAll('button[value="graph"]').length,1);
-  assert.equal(root.querySelector('.calendar-providers').textContent,'+ Fastmail');
-  assert.match(root.querySelector('article').textContent,/No calendars shared/);
-  const add = root.querySelector('.calendar-providers button');
-  await flush(() => {add.click();});
-  await flush(() => {add.click();});
+  assert.equal(root.querySelectorAll('.calendar-providers .calendar-brand').length,2);
+  assert.doesNotMatch(root.textContent,/Check connection|Unchecked|Edit permissions|Select calendars/i);
+  await flush(() => root.querySelector('[aria-controls="connect"]').click());
+  await flush(() => root.querySelector('button[value="fastmail"]').click());
+  await flush(() => root.querySelector('.calendar-setup .calendar-actions button[type="submit"] + button').click());
   assert.equal(root.querySelectorAll('[data-account]').length,2);
-  await flush(() => root.querySelector('[value="configure"]').click());
+  await waitFor(() => root.querySelector('[name="grant"]'));
+  assert.match(root.querySelector('article').textContent,/Team/);
   assert.equal(root.querySelector('[name="grant"]').value,'off');
   assert.equal(root.querySelectorAll('[name="grant"] option[value="write"]').length,1);
   const granted = {...connection,grant_revision:'v2',calendar_grants:{one:'availability',two:'read',three:'availability'}};
   await view.update(h(Calendars,{...props,connections:[granted]}));
   assert.equal(root.querySelectorAll('[data-account]').length,2);
-  assert.equal(root.querySelectorAll('[name="grant"]').length,0);
-  assert.deepEqual(Array.from(root.querySelectorAll('.calendar-levels li'),li => li.textContent),['Availability only · 2','Read only · 1']);
+  await waitFor(() => root.querySelector('[name="grant"]')?.value === 'availability');
+  assert.equal(root.querySelector('[name="grant"]').selectedOptions[0].textContent,'See when I’m busy');
+  assert.match(root.querySelector('article').textContent,/Some calendar permissions have changed/);
   const prompt = root.querySelector('blockquote');
   assert.equal(prompt.textContent,connectionCopy('en').prompt);
   await flush(() => prompt.parentElement.querySelector('button').click());
@@ -152,8 +154,17 @@ test('calendar privacy and invitation risks are visible at the decision point', 
   const view = await mount(h(Calendars,{...props,configure:'c',calendars:[{id:'one',name:'Home'}]}));
   t.after(view.unmount);
   const selection = view.container.querySelector('[name="grant"]').closest('form');
+  const field = selection.querySelector('select');
+  assert.equal(selection.querySelectorAll('[type=submit]').length,0);
+  await flush(() => {
+    field.value = 'write';
+    field.dispatchEvent(new window.Event('change',{bubbles:true}));
+  });
   assert.match(selection.textContent,/account, calendar name and free or busy times/);
   assert.match(selection.textContent,/Event titles and attendees stay hidden/);
+  await flush(() => selection.querySelector('.calendar-save button[type=button]').click());
+  assert.equal(field.value,'off');
+  assert.equal(selection.querySelectorAll('[type=submit]').length,0);
   const review = {connection:'c',id:'r',plan:{action:'update',calendar:'Home',args:{title:'Test'}}};
   await view.update(h(Calendars,{...props,review}));
   const form = view.container.querySelector('[value="approve"]').closest('form');

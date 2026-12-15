@@ -312,7 +312,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
           {staging && <>
             <div className="section-label">{tools.tools}</div>
             {[invoice, { id: 'contacts', label: tools.contacts, external: true },
-              { id: 'calendars', label: tools.calendar, external: true }].map(navItem)}
+              { id: 'calendars', label: tools.calendar }].map(navItem)}
           </>}
           <div className="section-label">{tr('sidebar.sectionAccount')}</div>
           {settings.map(it => (

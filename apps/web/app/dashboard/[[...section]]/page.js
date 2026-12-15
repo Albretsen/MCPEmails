@@ -1385,7 +1385,7 @@ export default async function DashboardPage({ params, searchParams }) {
     <DashboardApp
       invoiceSetup={await Promise.race([invoiceHint, false])}
       airDashboard={design.air}
-      calendarPanel={initialRoute === 'calendars' ? <Calendars searchParams={searchParams} /> : null}
+      calendarPanel={initialRoute === 'calendars' && ['review', 'configure', 'status'].some(key => Object.hasOwn(chatQuery, key)) ? <Calendars searchParams={searchParams} /> : null}
       initialRoute={initialRoute}
       contactsPanel={initialRoute === 'contacts' ? <Contacts searchParams={searchParams} /> : null}
       user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
