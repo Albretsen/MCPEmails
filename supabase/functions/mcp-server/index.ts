@@ -34192,7 +34192,7 @@ async function readReplySource(
     const { folder, uid } = decodeImapId(messageId);
     if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
     if (!imapConfigured(inbox)) throw new Error("imap_auth_failed");
-    const client = await ImapClient.connect({ host: inbox.imap_host, port: inbox.imap_port, email: imapAuthUser(inbox), password: await imapLoginSecret(inbox), relayMode: await inboxRelayMode(inbox.id) });
+    const client = await connectInboxImap(inbox, await imapLoginSecret(inbox));
     try {
       await client.selectMailbox(imapMailboxForServerFolder(folder));
       const source = await client.fetchMessageRaw(uid);
