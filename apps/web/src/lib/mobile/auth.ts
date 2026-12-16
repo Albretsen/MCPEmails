@@ -1,0 +1,94 @@
+import { createBearerClient } from '@/lib/supabase/bearer';
+import { isStaging, mayUseThisDeployment } from '@/lib/env/app-env';
+import { createServiceRoleClient } from '@/lib/supabase/service';
+import { loadActiveWorkspaceId } from '@/lib/workspace/active';
+import { isWorkspaceRole } from '@/lib/workspace/roles';
+
+export type MobileContext = {
+  db: ReturnType<typeof createServiceRoleClient>;
+  userId: string;
+  workspaceId: string;
+  role: string;
+  fixture: boolean;
+  email: string;
+  inboxIds: string[];
+};
+
+export class MobileError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super('Mobile request unavailable');
+    this.status = status;
+  }
+}
+
+const fixtureEmail = 'mobile@fixture.invalid';
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export function admit(email: string, marker: unknown) {
+  if (!isStaging()) throw new MobileError(404);
+  if (email.toLowerCase() === fixtureEmail || marker === 'mobile-v1') {
+    if (email !== fixtureEmail || marker !== 'mobile-v1') throw new MobileError(403);
+    return true;
+  }
+  if (!mayUseThisDeployment(email)) throw new MobileError(403);
+  return false;
+}
+
+// Require a dedicated, isolated owner. Never transport provider secrets.
+async function verifyFixture(db: MobileContext['db'], userId: string, workspaceId: string, ids: string[]) {
+  const [members, boxes, inert] = await Promise.all([
+    db.from('workspace_members').select('user_id, workspace_id, role')
+      .or(`workspace_id.eq.${workspaceId},user_id.eq.${userId}`).single(),
+    db.from('inboxes').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId),
+    db.from('inboxes').select('id,email_address', { count: 'exact' }).eq('workspace_id', workspaceId)
+      .eq('owner_user_id', userId).eq('visibility', 'private').is('imap_password', null)
+      .is('oauth_access_token', null).is('oauth_refresh_token', null).is('smtp_host', null).is('imap_host', null),
+  ]);
+  if (members.error || members.data.role !== 'owner' || members.data.user_id !== userId ||
+      members.data.workspace_id !== workspaceId || boxes.error || inert.error || !boxes.count ||
+      inert.count !== boxes.count || inert.data.length !== boxes.count ||
+      !inert.data.every(box => /^mobile-\d+@fixture\.invalid$/.test(box.email_address)) ||
+      !ids.every(id => inert.data.some(box => box.id === id))) throw new MobileError(403);
+}
+
+// A bearer must belong to a current Auth session. Never accept browser cookies,
+// caller-supplied user IDs or editable user_metadata as an admission signal.
+export async function mobileContext(request: Request): Promise<MobileContext> {
+  if (!isStaging()) throw new MobileError(404);
+  const token = /^Bearer ([a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
+  if (!token) throw new MobileError(401);
+  const auth = createBearerClient(token);
+  const { data: { user }, error } = await auth.auth.getUser(token);
+  if (error || !user?.email || !user.email_confirmed_at || user.is_anonymous || !uuid.test(user.id))
+    throw new MobileError(401);
+  const fixture = admit(user.email, user.app_metadata?.fixture);
+  // Read claims only after Auth verified this exact token.
+  const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+  if (claims.sub !== user.id || claims.role !== 'authenticated' || !uuid.test(claims.session_id))
+    throw new MobileError(401);
+  const sessions = await auth.rpc('get_current_user_sessions');
+  if (sessions.error) throw new MobileError(503);
+  if (!sessions.data?.some(row => row.id === claims.session_id && (!row.not_after || Date.parse(row.not_after) > Date.now())))
+    throw new MobileError(401);
+
+  const db = createServiceRoleClient();
+  const userId = user.id;
+  const workspaceId = await loadActiveWorkspaceId(db, userId, null);
+  if (!workspaceId || !uuid.test(workspaceId)) throw new MobileError(403);
+  const [membership, workspace, profile, visible] = await Promise.all([
+    db.from('workspace_members').select('role').eq('workspace_id', workspaceId).eq('user_id', userId).maybeSingle(),
+    db.from('workspaces').select('owner_id').eq('id', workspaceId).is('deleted_at', null).maybeSingle(),
+    db.from('users').select('email').eq('id', userId).is('deleted_at', null).maybeSingle(),
+    db.rpc('visible_inbox_ids', { p_workspace_id: workspaceId, p_user_id: userId }),
+  ]);
+  if (membership.error || workspace.error || profile.error || visible.error) throw new MobileError(503);
+  const role = membership.data?.role;
+  if (!workspace.data || !profile.data || !isWorkspaceRole(role) || !Array.isArray(visible.data) ||
+      !visible.data.every(id => uuid.test(id))) throw new MobileError(403);
+  if (fixture) {
+    if (workspace.data.owner_id !== userId || profile.data.email !== fixtureEmail || role !== 'owner') throw new MobileError(403);
+    await verifyFixture(db, userId, workspaceId, visible.data);
+  }
+  return { db, userId, workspaceId, role, email: user.email, fixture, inboxIds: visible.data };
+}
