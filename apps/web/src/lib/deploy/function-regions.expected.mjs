@@ -150,6 +150,8 @@ export const ROUTES = [
   ['app/admin/growth/kiosk/page.tsx', 'arn1', 'many (growth RPCs, cached)', 'Stripe API (operator revenue, cached)'],
   ['app/admin/growth/page.tsx', 'arn1', 'many (growth RPCs, cached)', 'Stripe API (operator revenue, cached)'],
   ['app/admin/growth/refresh/route.ts', 'arn1', '2+', '-'],
+  ['app/admin/growth/test-account/action/route.ts', 'arn1', '4+', 'EU staging only, isolated test account'],
+  ['app/admin/growth/test-account/page.tsx', 'arn1', '3+', 'EU staging only, operator session'],
   ['app/admin/growth/usage-cap/exempt/route.ts', 'arn1', '2+', '-'],
   ['app/admin/growth/usage-cap/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/users/[id]/page.tsx', 'arn1', '2+', '-'],
