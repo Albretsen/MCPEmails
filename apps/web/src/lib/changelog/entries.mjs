@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-16',
     kind: 'fixed',
+    title: 'NetEase follow-ups and large inbox previews',
+    body: 'Follow-ups now check older replies that could be missed in busy NetEase inboxes. Automation previews scan large inboxes faster and tell you when a search is incomplete.',
+  },
+  {
+    date: '2026-12-16',
+    kind: 'fixed',
     title: 'NetEase automation searches',
     body: 'Automation previews and scheduled rules can now find messages that appeared in a regular NetEase search but were missing from the automation results.',
   },
