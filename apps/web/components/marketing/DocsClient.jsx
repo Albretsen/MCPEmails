@@ -1,6 +1,7 @@
 'use client';
 
 import Syntax from '../Syntax';
+import { MCP_URL } from '@/lib/clients/mcp-url.mjs';
 import { useAir } from '@/components/AirProvider';
 import { DocsCopyButton } from './DocsInstallCta';
 import { useEffect, useState } from 'react';
@@ -1357,11 +1358,25 @@ function ClientTabs({ tab, setTab, air }) {
           </button>
         ))}
       </div>
-      <CodeBlock
-        code={CLIENT_SNIPPETS[tab]}
-        language={tab === 'oauth' ? 'bash' : undefined}
-        lang={air && tab === 'oauth' ? 'OAuth' : tab === 'raw' ? 'bash' : 'json'}
-      />
+      {air && tab === 'oauth' ? (
+        <>
+          <div className="docs-code-wrap">
+            <div className="docs-code-bar">
+              <span className="docs-code-lang">OAuth</span>
+              <DocsCopyButton text={MCP_URL} labels={{ copy: t('copy.url'), copied: t('copy.copied') }} />
+            </div>
+            <code className="docs-oauth-url">{MCP_URL}</code>
+          </div>
+          <p className="docs-oauth-help">{t('oauth.sub')}</p>
+          <a className="docs-oauth-guide" href="#oauth" onClick={repeatFragment}>{t('hero.ctaOAuth')} →</a>
+        </>
+      ) : (
+        <CodeBlock
+          code={CLIENT_SNIPPETS[tab]}
+          language={tab === 'oauth' ? 'bash' : undefined}
+          lang={tab === 'raw' ? 'bash' : 'json'}
+        />
+      )}
     </div>
   );
 }

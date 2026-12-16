@@ -44,6 +44,7 @@
     }
   },
   "copy": {
+    "url": "Copy URL",
     "copy": "Copy",
     "copied": "Copied!"
   },

@@ -20,9 +20,9 @@ html[data-air="air"] :is(.docs-reference,.docs-setup,.docs-clients,.dev-home,.de
   }
   & .docs-code-bar { background: #1b3456; border: 0; flex-wrap: wrap; padding: 10px 16px; }
   & .docs-code-lang { color: #ccdeff; text-transform: none; font-size: 13px; }
-  & .docs-code-bar .copy-btn { background: #304e75; color: white; min-height: 34px; font-size: 13px; }
+  & .docs-code-bar .copy-btn { background: #304e75; color: white; min-height: 44px; font-size: 13px; }
   & .docs-code-bar .copy-btn:hover { background: #406490; }
-  & .copy-btn svg { color: white; }
+  & .copy-btn svg { color: white; stroke: currentColor; }
   & .docs-pre:focus-visible { outline: 2px solid #add6ff; outline-offset: -4px; }
   & .providers-h2 { color: var(--air-ink); font-weight: 600; letter-spacing: -.035em; }
 }
@@ -103,7 +103,7 @@ html[data-air="air"] .docs-reference {
   & .pricing-page-hero .pricing-page-lead { font-size: 16px; margin: 18px 0; }
   & .docs-overview em { font-family: var(--font-display); font-weight: 400; color: var(--air-blue); }
   & .docs-overview ol { margin: 0; padding: 0; list-style: none; }
-  & .docs-overview a {
+  & .docs-overview ol a {
     display: flex;
     gap: 16px;
     align-items: center;
@@ -113,8 +113,17 @@ html[data-air="air"] .docs-reference {
     font-size: 15px;
     font-weight: 500;
   }
-  & .docs-overview a:hover, & .docs-overview span:not(.docs-code-lang) { color: var(--air-blue); }
-  & .docs-overview a span { font: 13px var(--font-mono); }
+  & .docs-overview a:hover, & .docs-overview ol a span { color: var(--air-blue); }
+  & .docs-overview ol a span { font: 13px var(--font-mono); }
+  & .docs-oauth-url {
+    display: block;
+    padding: 16px;
+    font: 14px/1.6 var(--font-mono);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  & .docs-oauth-help { margin: 16px 0 0; color: var(--air-body); font-size: 16px; line-height: 1.55; }
+  & .docs-oauth-guide { display: inline-flex; align-items: center; min-height: 44px; color: var(--air-blue); font-weight: 500; }
   & .docs-overview + div {
     margin-top: 36px;
     justify-content: center;

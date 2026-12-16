@@ -53,19 +53,31 @@
   .sky {height:85%;left:-7%;width:107%}
 }
 @media(max-width:780px){
-  .bar nav {display:none}
-  .bar {height:72px;font-size:14px}
+  .bar {height:auto;flex-wrap:wrap;padding-top:12px;font-size:14px}
+  .bar nav {order:1;flex-basis:100%;justify-content:center;gap:clamp(8px,4vw,32px)}
+  .bar a {display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box}
+  .bar nav a {padding-inline:4px}
   .bar div {gap:14px}
   .brand {font-size:19px;gap:3px}
   .brand img {width:30px;height:30px}
   .bar .start {padding:9px 14px}
-  .hero {padding:90px 0 32px}
+  .hero {padding:52px 0 20px}
+  .air .hero .category {margin-bottom:12px}
   .hero h1 {font-size:min(13.4vw,75px)}
-  .hero p {max-width:460px;margin:20px auto 24px}
+  .hero p {max-width:460px;margin:14px auto 18px}
+  .hero .cta {padding-block:12px}
+  .hero small {margin-top:10px}
   .scene {overflow-x:clip;padding:0 14px;background:linear-gradient(#a3ddff 32%,white 78%)}
-  .sky {width:max(100% + 30px,600px);height:300px;left:-28px;mask-image:linear-gradient(black 43%,transparent 85%)}
-  .chat {padding:18px 14px;font-size:15px}
-  .tabs button {padding:10px 2vw;font-size:13px}
+  /* Frame the plane between the navigation and heading, including its climb. */
+  .sky {width:max(100% + 30px,430px);height:215px;left:-28px;top:41px;mask-image:linear-gradient(transparent,black 26%,black 48%,transparent 70%)}
+  .chat {padding:14px;min-height:0;font-size:15px}
+  .chat .prompt {padding:10px 14px}
+  .response {margin-top:14px;gap:8px}
+  .response details {margin-top:10px;padding:0}
+  .response summary {padding:9px 12px}
+  .response details p {margin:0 12px 12px}
+  .tabs {padding:0 0 6px}
+  .tabs button {min-height:44px;padding:10px 2vw;font-size:13px}
   .setup {padding:60px 20px}
   .apps {max-width:350px}
   .questions summary {font-size:18px}
