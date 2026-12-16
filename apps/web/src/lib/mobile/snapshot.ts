@@ -1,3 +1,4 @@
+import { readActivity } from './activity.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { readApprovals } from './approvals.ts';
 import { canEditPolicy } from './settings.ts';
@@ -32,7 +33,7 @@ export async function snapshot(ctx: MobileContext) {
     };
   });
   const visible = new Set(mailboxes.map(box => box.id));
-  const approvals = visible.size ? await readApprovals({ ...ctx, inboxIds: [...visible] }) : [];
+  const [approvals, activity] = await Promise.all([readApprovals({ ...ctx, inboxIds: [...visible] }), readActivity(ctx, rows?.data ?? [])]);
   const attention = [
     ...approvals,
     ...(rows?.data ?? []).filter(box => box.status !== 'active').map(box => ({
@@ -50,6 +51,6 @@ export async function snapshot(ctx: MobileContext) {
     workspaceId, workspaceName: workspace.data.display_name || undefined,
     chatEnabled: workspace.data.chat_send_confirm_enabled, canWrite: true,
     noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
-    mailboxes, attention,
+    mailboxes, attention, activity,
   };
 }

@@ -1,0 +1,173 @@
+import { approvalAccess } from '@/lib/approvals/access';
+import { canManageMailbox } from '@/lib/workspace/roles';
+import { deliveryReasonFromDetail, provablyNotSent } from '@/lib/approvals/delivery';
+import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
+import { neutralizeText } from '@/lib/textSafety';
+import type { Database } from '@/types/database.types';
+import { MobileError, type MobileContext } from './auth.ts';
+
+type Tables = Database['public']['Tables'];
+type Box = Pick<Tables['inboxes']['Row'], 'id' | 'status' | 'visibility' | 'owner_user_id'>;
+type Send = Tables['scheduled_sends']['Row'];
+type Decision = Pick<Tables['send_approvals']['Row'], 'id' | 'inbox_id' | 'created_at' | 'status' | 'decided_at' |
+  'decided_by' | 'expires_at' | 'send_at' | 'revision' | 'summary' | 'payload' | 'payload_encrypted' | 'operation'>;
+const simulated = 'mobile-fixture:scheduled';
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const line = (v: unknown) => typeof v === 'string' ? neutralizeText(v).replace(/[\r\n\t]/g, ' ').trim().slice(0, 500) : '';
+const list = (v: unknown) => Array.isArray(v) ? v.slice(0, 100).map(line).filter(Boolean) : [];
+const decisions = 'id,inbox_id,created_at,status,decided_at,decided_by,expires_at,send_at,revision,summary,payload,payload_encrypted,operation';
+
+function details(ctx: MobileContext, approval?: Decision, send?: Send) {
+  const summary = readSummary(approval?.summary);
+  const payload = ctx.fixture ? summary : readPayload(approval ?? send);
+  const draft = (approval?.operation === 'draft_send' ? draftSnapshotFrom(payload) : payload) ?? summary;
+  const files = ctx.fixture && draft.mobile_files
+    ? readPayload({ payload: draft.mobile_files, payload_encrypted: true })?.attachments : draft.attachments;
+  return {
+    subject: line(draft.subject) || line(summary.subject) || 'Scheduled email',
+    recipients: list(draft.to ?? summary.to), cc: list(draft.cc ?? summary.cc), bcc: list(draft.bcc),
+    body: typeof draft.body === 'string' && draft.body.length <= 20000 && !draft.body.includes('\0') ? draft.body : undefined,
+    attachmentNames: Array.isArray(files) ? files.slice(0, 50).map(f => line(f?.filename ?? f?.name)).filter(Boolean) : [],
+  };
+}
+
+function linked(ctx: MobileContext, row: Send) {
+  if (ctx.fixture) return row.id;
+  const p = row.payload;
+  return !row.payload_encrypted && record(p) && Object.keys(p).length === 1 &&
+    typeof p.approval_id === 'string' && uuid.test(p.approval_id) ? p.approval_id : undefined;
+}
+
+export function sendState(ctx: MobileContext, box: Box, row: Send) {
+  const fixture = ctx.fixture;
+  const inert = row.created_by === ctx.userId && row.payload_encrypted && record(row.payload) &&
+    !Object.keys(row.payload).length && row.retry_after === null;
+  const queued = fixture ? row.status === 'cancelled' && row.error_detail === simulated : row.status === 'pending';
+  const status = row.sent_at || row.status === 'sent' ? 'sent' : queued ? 'scheduled' :
+    row.status === 'error' ? 'failed' : row.status === 'sending' ? 'sending' : 'cancelled';
+  const allowed = ctx.inboxIds.includes(row.inbox_id) && box.id === row.inbox_id &&
+    row.workspace_id === ctx.workspaceId && canManageMailbox(ctx.role, box, ctx.userId) &&
+    (!fixture || inert) && !row.sent_at;
+  const safeFailure = status === 'failed' && (fixture || provablyNotSent(row));
+  // A due row may already have been read by a dispatcher. Never retime it.
+  const canManage = allowed && (safeFailure || (queued && (fixture || Date.parse(row.send_at) > Date.now())));
+  const canRetry = canManage && safeFailure && box.status === 'active';
+  const reason = status !== 'failed' ? undefined : fixture ? 'Simulated failure. No email was sent.' :
+    !safeFailure ? 'Delivery could not be confirmed. Check Sent before trying again.' :
+      deliveryReasonFromDetail(row.error_detail) === 'mailbox' ? 'Check the mailbox connection.' :
+        'The message could not be sent.';
+  return { status, canManage, canRetry, reason };
+}
+
+export async function readActivity(ctx: MobileContext, boxes: Box[]) {
+  boxes = boxes.filter(box => {
+    const access = approvalAccess(ctx.role, ctx.userId, box, null, ctx.inboxIds.includes(box.id));
+    return ctx.inboxIds.includes(box.id) && !access.hidden && !access.redacted;
+  });
+  if (!boxes.length) return [];
+  const ids = boxes.map(b => b.id);
+  const approvals = () => ctx.db.from('send_approvals').select(decisions)
+    .eq('workspace_id', ctx.workspaceId).in('inbox_id', ids);
+  const sends = () => ctx.db.from('scheduled_sends').select('workspace_id,id,inbox_id,created_at,updated_at,status,payload,payload_encrypted,created_by,send_at,sent_at,retry_after,error_detail')
+    .eq('workspace_id', ctx.workspaceId).in('inbox_id', ids);
+  const [recent, history, active] = await Promise.all([
+    approvals().or('status.in.(approved,rejected,expired,cancelled),and(status.eq.pending,expires_at.lte.now)')
+      .order('decided_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(40),
+    sends().in('status', ['sent', 'cancelled']).order('updated_at', { ascending: false }).limit(40),
+    sends().in('status', ['pending', 'sending', 'error']).order('updated_at', { ascending: false }).limit(100),
+  ]);
+  if (recent.error || history.error || active.error) throw new MobileError(503);
+  const rows = new Map([...history.data, ...active.data].map(s => [s.id, s]));
+  const decisionsById = new Map(recent.data.map(a => [a.id, a]));
+  const missing = [...rows.values()].map(s => linked(ctx, s)).filter((id): id is string => !!id && !decisionsById.has(id));
+  if (missing.length) {
+    const extra = await approvals().in('id', missing).eq('status', 'approved');
+    if (extra.error) throw new MobileError(503);
+    extra.data.forEach(a => decisionsById.set(a.id, a));
+  }
+  const actorIds = [...new Set([...decisionsById.values()].map(a => a.decided_by)
+    .concat([...rows.values()].map(r => r.created_by)).filter((id): id is string => !!id && id !== ctx.userId))];
+  const actors = new Map([[ctx.userId, 'You']]);
+  if (actorIds.length) {
+    const members = await ctx.db.from('workspace_members').select('user_id')
+      .eq('workspace_id', ctx.workspaceId).in('user_id', actorIds);
+    if (members.error) throw new MobileError(503);
+    if (members.data.length) {
+      const profiles = await ctx.db.from('users').select('id,display_name')
+        .in('id', members.data.map(m => m.user_id)).is('deleted_at', null);
+      if (profiles.error) throw new MobileError(503);
+      for (const user of profiles.data) actors.set(user.id, line(user.display_name) || 'Workspace member');
+    }
+  }
+  const decisionsList = recent.data.flatMap(a => {
+    const expired = a.status === 'expired' || (a.status === 'pending' && a.expires_at && Date.parse(a.expires_at) <= Date.now());
+    if (!a.inbox_id || !ids.includes(a.inbox_id) || (!expired && !['approved','rejected','cancelled'].includes(a.status))) return [];
+    return [{ id: a.id, mailboxId: a.inbox_id, kind: 'approval', status: expired ? 'expired' : a.status,
+      createdAt: a.created_at, updatedAt: (expired ? a.expires_at : a.decided_at) ?? a.created_at,
+      version: String(a.revision), actor: !expired && a.decided_by ? actors.get(a.decided_by) : undefined,
+      sendAt: a.send_at ?? undefined, ...details(ctx, a) }];
+  });
+  const deliveries = [...rows.values()].flatMap(row => {
+    const box = boxes.find(b => b.id === row.inbox_id);
+    if (!box || row.workspace_id !== ctx.workspaceId) return [];
+    const a = decisionsById.get(linked(ctx, row) ?? '');
+    const approval = a?.inbox_id === row.inbox_id && a.status === 'approved' ? a : undefined;
+    return [{ id: row.id, mailboxId: row.inbox_id, kind: 'send', createdAt: row.created_at,
+      updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: row.send_at,
+      actor: actors.get(approval?.decided_by ?? row.created_by ?? ''), ...sendState(ctx, box, row),
+      ...details(ctx, approval, row) }];
+  });
+  return [...decisionsList, ...deliveries].sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+}
+
+export async function changeActivity(ctx: MobileContext, input: unknown) {
+  if (!record(input)) throw new MobileError(400);
+  const { action, mailboxId, id, createdAt, version, sendAt } = input;
+  if (typeof mailboxId !== 'string' || !uuid.test(mailboxId) || typeof version !== 'string' ||
+      !Number.isFinite(Date.parse(version))) throw new MobileError(400);
+  if (!ctx.inboxIds.includes(mailboxId)) throw new MobileError(403);
+  const box = await ctx.db.from('inboxes').select('id,status,visibility,owner_user_id')
+    .eq('workspace_id', ctx.workspaceId).eq('id', mailboxId).is('parked_at', null).is('deleted_at', null).maybeSingle();
+  if (box.error) throw new MobileError(503);
+  if (!box.data || !canManageMailbox(ctx.role, box.data, ctx.userId)) throw new MobileError(403);
+  if (action === 'reconnect') {
+    if (!ctx.fixture || Object.keys(input).length !== 3) throw new MobileError(403);
+    const result = await ctx.db.from('inboxes').update({ status: 'active', last_error: null, updated_at: new Date().toISOString() })
+      .eq('workspace_id', ctx.workspaceId).eq('id', mailboxId).eq('owner_user_id', ctx.userId)
+      .eq('visibility', 'private').eq('status','error').eq('updated_at', version)
+      .is('parked_at', null).is('deleted_at', null).select('id').maybeSingle();
+    if (result.error || !result.data) throw new MobileError(result.error ? 503 : 409);
+    return;
+  }
+  if (typeof id !== 'string' || !uuid.test(id) || typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
+      !['cancel','retry','reschedule'].some(k => k === action) || Object.keys(input).length !== (action === 'reschedule' ? 6 : 5))
+    throw new MobileError(400);
+  const current = await ctx.db.from('scheduled_sends').select('workspace_id,id,inbox_id,created_at,updated_at,status,payload,payload_encrypted,created_by,send_at,sent_at,retry_after,error_detail').eq('workspace_id', ctx.workspaceId)
+    .eq('inbox_id', mailboxId).eq('id', id).maybeSingle();
+  if (current.error) throw new MobileError(503);
+  const row = current.data;
+  if (!row || row.created_at !== createdAt || row.updated_at !== version) throw new MobileError(409);
+  const state = sendState(ctx, box.data, row);
+  if (!state.canManage || (action === 'retry' && !state.canRetry) ||
+      (action === 'reschedule' && state.status !== 'scheduled')) throw new MobileError(409);
+  const now = new Date();
+  let at = row.send_at;
+  if (action === 'reschedule') {
+    if (typeof sendAt !== 'string' || !Number.isFinite(Date.parse(sendAt)) ||
+        new Date(sendAt).toISOString() !== sendAt || Date.parse(sendAt) < now.getTime() + 60000 ||
+        Date.parse(sendAt) > now.getTime() + 365 * 86400000) throw new MobileError(400);
+    at = sendAt;
+  } else if (action === 'retry') at = now.toISOString();
+  const patch = { updated_at: now.toISOString(), send_at: at,
+    status: ctx.fixture || action === 'cancel' ? 'cancelled' : 'pending',
+    error_detail: action === 'cancel' ? null : ctx.fixture ? simulated : action === 'retry' ? null : row.error_detail,
+    retry_after: action === 'reschedule' ? row.retry_after : null };
+  let q = ctx.db.from('scheduled_sends').update(patch).eq('id', id).eq('workspace_id', ctx.workspaceId)
+    .eq('inbox_id', mailboxId).eq('created_at', createdAt).eq('updated_at', version)
+    .eq('status', row.status).eq('send_at', row.send_at).is('sent_at', null);
+  if (ctx.fixture) q = q.eq('created_by', ctx.userId).eq('payload_encrypted', true).eq('payload', '{}').is('retry_after', null);
+  if (!ctx.fixture && action === 'reschedule') q = q.gt('send_at','now');
+  const result = await q.select('id').maybeSingle();
+  if (result.error || !result.data) throw new MobileError(result.error ? 503 : 409);
+}

@@ -12,13 +12,24 @@ export function notifyMobile(workspaceId: string, mailboxId: string) {
 
 export async function approvalVersion(ctx: MobileContext) {
   if (!ctx.inboxIds.length) return '';
-  const { data, error, count } = await ctx.db.from('send_approvals')
-    .select('id,revision,created_at', { count: 'exact' })
-    .eq('workspace_id', ctx.workspaceId).in('inbox_id', ctx.inboxIds).eq('status', 'pending')
-    .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString())
-    .order('created_at', { ascending: false }).order('id');
-  if (error || !data || count !== data.length) throw new Error('Cannot refresh');
-  return JSON.stringify([count, data]);
+  const [pending, history, sends, boxes] = await Promise.all([
+    ctx.db.from('send_approvals')
+      .select('id,revision,created_at', { count: 'exact' })
+      .eq('workspace_id', ctx.workspaceId).in('inbox_id', ctx.inboxIds).eq('status', 'pending')
+      .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString())
+      .order('created_at', { ascending: false }).order('id'),
+    ctx.db.from('send_approvals').select('id,status,revision,decided_at')
+      .eq('workspace_id', ctx.workspaceId).in('inbox_id', ctx.inboxIds).neq('status', 'pending')
+      .order('decided_at', { ascending: false, nullsFirst: false }).order('id').limit(40),
+    ctx.db.from('scheduled_sends').select('id,status,updated_at,send_at')
+      .eq('workspace_id', ctx.workspaceId).in('inbox_id', ctx.inboxIds)
+      .order('updated_at', { ascending: false }).order('id').limit(140),
+    ctx.db.from('inboxes').select('id,status,updated_at')
+      .eq('workspace_id', ctx.workspaceId).in('id', ctx.inboxIds).order('id'),
+  ]);
+  if (pending.error || history.error || sends.error || boxes.error ||
+      pending.count !== pending.data.length) throw new Error('Cannot refresh');
+  return JSON.stringify([pending.data, history.data, sends.data, boxes.data]);
 }
 
 const encoder = new TextEncoder();

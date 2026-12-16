@@ -5,7 +5,9 @@ import { generateKeyPairSync } from 'node:crypto';
 import { drain } from '@/lib/mobile/push';
 import { encryptToken, decryptToken } from '@/lib/crypto';
 import { payloads } from '@/lib/mobile/providers';
-import { GET } from './route.ts';
+import { approvalVersion } from '@/lib/mobile/events';
+import { mobileContext } from '@/lib/mobile/auth';
+import { GET, PATCH } from './route.ts';
 import { PATCH as policy } from './policy/route.ts';
 import { PATCH as notifications } from './notifications/route.ts';
 import { readBody } from './handler.ts';
@@ -35,6 +37,7 @@ function request(body?: unknown) {
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
+  company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
   worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -43,7 +46,7 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     platform: 'android', workspaceId: workspace, mailbox: mailboxId };
   let claimed = false;
   const box = { id: mailboxId, owner_user_id: opts.otherOwner ? session : userId, email_address: 'mobile-1@fixture.invalid',
-    status: 'active', visibility: 'private', provider: 'gmail', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z' };
+    status: opts.offline ? 'error' : 'active', visibility: opts.company ? 'company' : 'private', provider: 'gmail', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z' };
   const who = opts.fixture ? 'mobile@fixture.invalid' : email;
   const fixture = opts.fixture ? 'mobile-v1' : undefined;
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -81,17 +84,26 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         }
         return Response.json(true);
       }
+      if (name === 'scheduled_sends' && opts.scheduled) {
+        for (const k of ['workspace_id','inbox_id','id','created_at','updated_at','send_at','status'])
+          assert.equal(u.searchParams.get(k), 'eq.' + opts.scheduled[k]);
+        assert.equal(u.searchParams.get('sent_at'), 'is.null');
+        Object.assign(opts.scheduled, value);
+        return Response.json([{ id: opts.scheduled.id }]);
+      }
       if (name === 'inboxes') {
         assert.equal(u.searchParams.get('workspace_id'), 'eq.' + workspace);
         assert.equal(u.searchParams.get('id'), 'eq.' + mailboxId);
         Object.assign(box, value);
+        if (opts.offline) return Response.json([{ id: box.id }]);
       }
     }
     const tables: Record<string, unknown[]> = {
       workspace_members: [{ workspace_id: workspace, user_id: userId, role: opts.role ?? 'owner' }],
       users: [{ email: who }], workspaces: [{ id: workspace, owner_id: userId, chat_send_confirm_enabled: false }],
       inboxes: opts.isolated === false && u.searchParams.has('imap_password') ? [] : [box],
-      push_preferences: [], scheduled_sends: [], send_approvals: opts.worker ? [{
+      push_preferences: [], scheduled_sends: opts.scheduled &&
+        (!u.searchParams.get('status') || u.searchParams.get('status')!.includes(String(opts.scheduled.status))) ? [opts.scheduled] : [], send_approvals: opts.worker ? [{
         id: session, workspace_id: workspace, inbox_id: mailboxId, created_at: createdAt,
         revision: opts.worker === 'edited' ? 2 : 1, requested_by: userId, operation: 'email_send',
         status: 'pending', expires_at: '2099-01-01', payload: {}, payload_encrypted: true,
@@ -241,3 +253,90 @@ for (const worker of ['ready', 'edited'] as const) {
     assert.ok(!JSON.stringify(writes).includes('Private message'));
   });
 }
+
+const createdAt = '2026-12-16T00:00:00Z';
+const activityKey = { id: session, mailboxId, createdAt, version: createdAt };
+const failure = {
+  id: session, workspace_id: workspace, inbox_id: mailboxId, created_by: userId,
+  status: 'error', payload: {}, payload_encrypted: true, created_at: createdAt, updated_at: createdAt,
+  send_at: createdAt, retry_after: null, sent_at: null, error_detail: 'sensitive provider failure',
+};
+
+test('fixture retry, reschedule and cancel stay outside the dispatch queue and reject stale state', async t => {
+  const scheduled = { ...failure };
+  const writes = backend(t, { fixture: true, scheduled });
+  const read = await GET(request());
+  const text = await read.text();
+  assert.equal(text.includes(failure.error_detail), false);
+  assert.equal(JSON.parse(text).activity[0].canRetry, true);
+  const retry = { ...activityKey, action: 'retry' };
+  assert.equal((await PATCH(request({ ...retry, workspaceId: workspace }))).status, 400);
+  const response = await PATCH(request(retry));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).activity[0].status, 'scheduled');
+  assert.equal((await PATCH(request(retry))).status, 409);
+  const key = () => ({ ...activityKey, version: scheduled.updated_at });
+  assert.equal((await PATCH(request({ ...key(), action: 'reschedule', sendAt: '2000-01-01T00:00:00.000Z' }))).status, 400);
+  const sendAt = new Date(Date.now() + 3600000).toISOString();
+  assert.equal((await PATCH(request({ ...key(), action: 'reschedule', sendAt }))).status, 200);
+  assert.equal(scheduled.send_at, sendAt);
+  const cancel = await PATCH(request({ ...key(), action: 'cancel' }));
+  assert.equal((await cancel.json()).activity[0].status, 'cancelled');
+  assert.equal(writes.length, 3);
+  assert.ok(writes.every(w => w.status === 'cancelled' && !('payload' in w)));
+});
+
+test('unknown provider outcomes and stale incarnations cannot be requeued', async t => {
+  const scheduled = { ...failure };
+  const writes = backend(t, { scheduled });
+  assert.equal((await PATCH(request({ ...activityKey, action: 'retry' }))).status, 409);
+  scheduled.error_detail = 'refused before transmission';
+  assert.equal((await PATCH(request({ ...activityKey, createdAt: '2025-01-01', action: 'retry' }))).status, 409);
+  assert.equal(writes.length, 0);
+  assert.equal((await PATCH(request({ ...activityKey, action: 'retry' }))).status, 200);
+  assert.equal(scheduled.status, 'pending');
+});
+
+test('viewers cannot change a schedule or reconnect', async t => {
+  const writes = backend(t, { role: 'viewer', scheduled: { ...failure } });
+  assert.equal((await PATCH(request({ ...activityKey, action: 'cancel' }))).status, 403);
+  assert.equal((await PATCH(request({ action: 'reconnect', mailboxId, version: createdAt }))).status, 403);
+  assert.equal(writes.length, 0);
+});
+
+test('fixture reconnect only updates connection status and clears error', async t => {
+  const writes = backend(t, { fixture: true, offline: true });
+  assert.equal((await PATCH(request({ action: 'reconnect', mailboxId, version: createdAt }))).status, 200);
+  assert.deepEqual(Object.keys(writes[0]).sort(), ['last_error', 'status', 'updated_at']);
+  assert.equal(writes[0].status, 'active');
+});
+
+test('a desktop schedule change invalidates the stream without exposing content', async t => {
+  const scheduled = { ...failure };
+  backend(t, { scheduled });
+  const context = await mobileContext(request());
+  const before = await approvalVersion(context);
+  scheduled.status = 'cancelled';
+  assert.notEqual(await approvalVersion(context), before);
+});
+
+test('ordinary reconnect cannot mark an inbox active without provider authorization', async t => {
+  const writes = backend(t, { offline: true });
+  assert.equal((await PATCH(request({ action: 'reconnect', mailboxId, version: createdAt }))).status, 403);
+  assert.deepEqual(writes, []);
+});
+
+test('private delivery details are hidden even if stale visibility still includes the inbox', async t => {
+  backend(t, { scheduled: { ...failure }, otherOwner: true });
+  assert.deepEqual((await (await GET(request())).json()).activity, []);
+});
+
+test('a member with company mailbox visibility can read but cannot retry or cancel', async t => {
+  const writes = backend(t, { company: true, role: 'member', scheduled: { ...failure, error_detail: 'refused before transmission' } });
+  const item = (await (await GET(request())).json()).activity[0];
+  assert.equal(item.canManage, false);
+  assert.equal(item.canRetry, false);
+  assert.equal((await PATCH(request({ ...activityKey, action: 'retry' }))).status, 403);
+  assert.equal((await PATCH(request({ ...activityKey, action: 'cancel' }))).status, 403);
+  assert.deepEqual(writes, []);
+});
