@@ -333,6 +333,12 @@ jobs:
             bash -n "$script"
           done
           (cd front && python3 -B rollout_test.py)
+          for script in monitor/{install,restart-drill} recovery/{recovery,services} offsite/offsite; do
+            bash -n "$script"
+          done
+          python3 -m py_compile audit/check.py migration/rehearse.py monitor/{check,exercise}.py
+          (cd monitor && python3 -B -m unittest exercise.MonitorTests.{test_failed_service_or_stopped_timer,test_prune_missed,test_expiry})
+          node --check recovery/validate.cjs
           deno test --no-config --no-lock backend/retention.test.ts jobs/scope_test.ts
       # client-api (the web mail client's function) imports the tool layer
       # above in-process, so it is checked and tested in the same job, with the

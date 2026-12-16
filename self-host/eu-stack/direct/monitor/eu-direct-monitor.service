@@ -1,0 +1,18 @@
+[Unit]
+Description=Redacted German staging availability checks
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /usr/local/libexec/eu-direct-monitor
+TimeoutStartSec=50
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=-/srv/eu/monitor
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+LimitCORE=0
+StandardOutput=journal
+StandardError=null
+SyslogLevelPrefix=yes

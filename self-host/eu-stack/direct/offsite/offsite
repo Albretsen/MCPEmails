@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Only the encrypted, signed public staging archive crosses the network.
+set -euo pipefail
+umask 077
+export LC_ALL=C
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $HOME == /srv/eu/deploy && $EUID == 1000 && $(findmnt -no SOURCE /srv/eu) == /dev/mapper/eu_stage ]]
+cd "$HOME/eu-direct/backup"
+exec 7>transfer.lock
+flock -w 600 7
+user=$(cat user)
+[[ $user =~ ^u[0-9]+-sub[0-9]+$ ]]
+[[ $(ssh-keygen -lf known_hosts |cut -d' ' -f2) == SHA256:XqONwb1S0zuj5A1CDxpOSuD2hnAArV1A3wKY7Z3sdgM ]]
+tmp=$(mktemp -d "$PWD/transfer.XXXXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
+files=(db.age state.age manifest signature)
+transfer() {
+  # Resolve via the established box name, authenticate only as the jailed subaccount.
+  sftp -q -4 -b - -F /dev/null -P 23 -o IdentitiesOnly=yes -o BatchMode=yes \
+    -o HostKeyAlgorithms=ssh-ed25519 -o StrictHostKeyChecking=yes \
+    -o "HostKeyAlias=[$user.your-storagebox.de]:23" -o "UserKnownHostsFile=$PWD/known_hosts" \
+    -o ConnectTimeout=20 -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+    -i "$PWD/hel1" "$user@${user%-sub*}.your-storagebox.de" 2>"$tmp/sftp-error"
+}
+valid() { [[ $1 =~ ^[0-9]{8}T[0-9]{6}Z$ ]]; }
+download() {
+  valid "$1"
+  mkdir "$tmp/data"
+  for f in "${files[@]}"; do echo "get direct-$1/$f $tmp/data/$f"; done | transfer >/dev/null
+  openssl pkeyutl -verify -rawin -pubin -inkey signing.pub -in "$tmp/data/manifest" -sigfile "$tmp/data/signature" >/dev/null
+  (cd "$tmp/data"; sha256sum db.age state.age | cmp - manifest)
+}
+upload() {
+  valid "$1"
+  ./recovery verify "$1"
+  {
+    echo "mkdir pending-$1"
+    for f in "${files[@]}"; do echo "put archives/$1/$f pending-$1/$f"; done
+    echo "rename pending-$1 direct-$1"
+  } | transfer >/dev/null
+  download "$1"
+  cmp "archives/$1/manifest" "$tmp/data/manifest"
+  printf '%s\n' "$1" >last-verified.tmp
+  mv last-verified.tmp last-verified
+  echo "Verified HEL1 signature, manifest and ciphertext for $1"
+}
+prune() {
+  local name stamp epoch latest
+  latest=$(cat last-verified)
+  valid "$latest"
+  printf 'ls -1\n' | transfer >"$tmp/list"
+  grep -Fxq "direct-$latest" "$tmp/list"
+  while read -r name; do
+    [[ $name =~ ^(pending|direct)-([0-9]{8}T[0-9]{6}Z)$ ]] || continue
+    stamp=${BASH_REMATCH[2]}
+    [[ $stamp != "$latest" ]] || continue
+    epoch=$(date -u -d "${stamp:0:8} ${stamp:9:2}:${stamp:11:2}:${stamp:13:2}" +%s)
+    (( $(date +%s) - epoch >= 167 * 3600 )) || continue
+    {
+      for f in "${files[@]}"; do echo "-rm $name/$f"; done
+      echo "rmdir $name"
+    } | transfer >/dev/null
+  done <"$tmp/list"
+  for dir in archives/* readback/*; do
+    [[ -d $dir && ! -L $dir ]] || continue
+    valid "${dir##*/}" || continue
+    [[ $dir != "archives/$latest" ]] || continue
+    if [[ -n $(find "$dir" -maxdepth 0 -mmin +1440 -print) ]]; then
+      for f in "${files[@]}"; do rm -f "$dir/$f"; done
+      rmdir "$dir"
+    fi
+  done
+}
+case ${1:-} in
+  backup) stamp=$(./recovery backup); upload "$stamp" ;;
+  upload) upload "$2" ;;
+  readback)
+    stamp=${2:-$(cat last-verified)}
+    download "$stamp"
+    mkdir -p readback
+    if [[ -d readback/$stamp ]]; then
+      cmp "$tmp/data/manifest" "readback/$stamp/manifest"
+      ./recovery verify "$stamp" readback
+    else
+      mv -T "$tmp/data" "readback/$stamp"
+    fi
+    echo "Remote archive ready for isolated restore: $stamp" ;;
+  prune) prune ;;
+  *) exit 2 ;;
+esac

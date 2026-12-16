@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Invoked by recovery after isolated DB checks. No public ports, jobs or provider network.
+set -euo pipefail
+umask 077
+name=$1
+dir=$2
+image=$3
+[[ $(hostname) == eu-public-staging && $name =~ ^eu-restore-[a-zA-Z0-9]+$ ]]
+[[ $dir == "$HOME/eu-direct/backup/tmp.${name#eu-restore-}/restored" ]]
+[[ $image =~ ^sha256:[0-9a-f]{64}$ ]]
+[[ $(docker volume inspect "$name" -f '{{.Name}}') == "$name" ]]
+rev=$(cat "$dir/live-revision")
+[[ $rev =~ ^[0-9a-f]{40}$ ]]
+if [[ -e $dir/service-images ]]; then
+  mapfile -t ids < "$dir/service-images"
+  [[ ${#ids[@]} == 4 && -s $dir/gateway.conf ]]
+  for id in "${ids[@]}"; do
+    [[ $id =~ ^sha256:[0-9a-f]{64}$ ]]
+    docker image inspect "$id" >/dev/null
+  done
+  gateway=$dir/gateway.conf
+  chmod 644 "$gateway"
+else
+  # Compatibility for the commissioning backups, prior to image capture.
+  [[ $rev == 625444522d315550f066b729e75740153da68f83 && $rev == "$(cat "$HOME/eu-direct/state/live-revision")" ]]
+  gateway=$HOME/eu-direct/releases/$rev/self-host/eu-stack/direct/backend/gateway.conf
+  ids=(eu-direct-web:trial public.ecr.aws/supabase/gotrue:v2.199.0 public.ecr.aws/supabase/postgrest:v14.5 nginx:1.28-alpine)
+fi
+cd "$(dirname "$0")"
+python3 - "$dir" <<'PY'
+import pathlib, sys
+d = pathlib.Path(sys.argv[1])
+settings=dict(l.split("=",1) for l in (d/"compose.env").read_text().splitlines() if "=" in l)
+assert settings["NEXT_PUBLIC_APP_URL"] == "https://staging.mcpemails.com"
+(d/"drill-auth.env").write_text(f"""GOTRUE_API_HOST=0.0.0.0
+GOTRUE_API_PORT=9999
+API_EXTERNAL_URL=https://staging.mcpemails.com/auth/v1
+GOTRUE_SITE_URL=https://staging.mcpemails.com
+GOTRUE_DB_DRIVER=postgres
+GOTRUE_DB_DATABASE_URL=postgres://supabase_auth_admin:{settings['AUTH_PASSWORD']}@db:5432/postgres?sslmode=disable
+GOTRUE_JWT_SECRET={settings['JWT_SECRET']}
+GOTRUE_JWT_AUD=authenticated
+GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated
+GOTRUE_JWT_ADMIN_ROLES=service_role
+GOTRUE_DISABLE_SIGNUP=true
+GOTRUE_EXTERNAL_EMAIL_ENABLED=true
+GOTRUE_MAILER_AUTOCONFIRM=false
+""")
+(d/"drill-rest.env").write_text(f"""PGRST_DB_URI=postgres://authenticator:{settings['REST_PASSWORD']}@db:5432/postgres
+PGRST_DB_SCHEMAS=public
+PGRST_DB_EXTRA_SEARCH_PATH=public,extensions
+PGRST_DB_ANON_ROLE=anon
+PGRST_JWT_SECRET={settings['JWT_SECRET']}
+""")
+PY
+clean() {
+  for svc in web backend auth postgrest db; do
+    docker rm -fv "$name-$svc" >/dev/null 2>&1 || :
+  done
+  docker network rm "$name" >/dev/null
+}
+docker network create --internal "$name" >/dev/null
+trap clean EXIT
+[[ $(docker network inspect -f '{{.Internal}}' "$name") == true ]]
+start() {
+  local svc=$1
+  shift
+  docker run -d --name "$name-$svc" --network "$name" --network-alias "$svc" --dns 127.0.0.1 \
+    --pull never --security-opt no-new-privileges --cap-drop ALL --log-driver none \
+    --memory=1g --cpus=1 "$@" >/dev/null
+  [[ $(docker inspect "$name-$svc" -f '{{len .HostConfig.PortBindings}} {{len .NetworkSettings.Networks}}') == '0 1' ]]
+}
+start db -v "$name:/var/lib/postgresql/data" --entrypoint sh --user postgres "$image" -ec '
+  cp /var/lib/postgresql/data/restored.key /etc/postgresql-custom/pgsodium_root.key
+  exec postgres -D /etc/postgresql -c cron.launch_active_jobs=off -c log_statement=none
+'
+for _ in {1..30}; do
+  docker exec "$name-db" pg_isready -U supabase_admin -d postgres -q && break
+  sleep 1
+done
+docker exec "$name-db" psql -XqAt -U supabase_admin -d postgres -c 'show cron.launch_active_jobs' | grep -qx off
+start auth --env-file "$dir/drill-auth.env" "${ids[1]}"
+start postgrest --env-file "$dir/drill-rest.env" "${ids[2]}"
+start backend -v "$gateway:/etc/nginx/nginx.conf:ro" --entrypoint nginx --user 1000:1000 "${ids[3]}" -g 'daemon off;'
+start web --env-file "$dir/web.env" -e SUPABASE_URL=http://backend:8080 -e HOSTNAME=0.0.0.0 -e PORT=3000 \
+  --read-only --tmpfs /tmp:size=64m --tmpfs /app/apps/web/.next/cache:size=64m,uid=1000,gid=1000 "${ids[0]}"
+docker exec -i "$name-web" node -e "$(cat validate.cjs)" < "$dir/admin.password"

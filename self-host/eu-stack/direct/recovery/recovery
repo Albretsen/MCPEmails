@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# German staging only. Keep secrets and plaintext on its encrypted volume.
+set -euo pipefail
+umask 077
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $EUID == 1000 && $HOME == /srv/eu/deploy && -z ${DOCKER_HOST:-} ]]
+[[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
+[[ $(docker info -f '{{.DockerRootDir}}') == /srv/eu/docker ]]
+tools=$(cd "$(dirname "$0")" && pwd)
+cd "$HOME/eu-direct/backup"
+export TMPDIR=$PWD
+state=$HOME/eu-direct/state
+dbimage=public.ecr.aws/supabase/postgres:17.11.0.004
+exec 9>lock
+flock -w 120 9
+mkdir -p archives
+tmp=$(mktemp -d)
+name="eu-restore-${tmp##*.}"
+volume=
+clean() {
+  if [[ -n $volume ]]; then
+    docker rm -fv "$name" >/dev/null 2>&1 || :
+    docker volume rm "$volume" >/dev/null
+  fi
+  rm -rf -- "$tmp"
+}
+trap clean EXIT
+check() {
+  openssl pkeyutl -verify -pubin -inkey "$PWD/signing.pub" -rawin -in "$1/manifest" -sigfile "$1/signature" >/dev/null
+  (cd "$1"; sha256sum db.age state.age | cmp - manifest)
+}
+snapshot() {
+  docker exec -i "$1" psql -XqAt -U supabase_admin -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+begin isolation level repeatable read read only;
+select count(*) from pg_tables where schemaname in ('auth','storage','public');
+select md5(string_agg(id::text,',' order by id)) from auth.users;
+select md5(string_agg(id::text,',' order by id)) from public.workspaces;
+select md5(string_agg(id::text,',' order by id)) from public.inboxes;
+select md5(string_agg(id::text,',' order by id)) from public.api_keys;
+select count(*) from public.inboxes where oauth_refresh_token is not null;
+select count(*) from public.scheduled_sends;
+select count(*) from public.triage_rules;
+select count(*) from storage.buckets;
+commit;
+SQL
+}
+verify_images() {
+  # Validate the OCI index without loading images into the serving daemon.
+  zstd -qd -c "$1/images.tar.zst" | tar -xOf - index.json | python3 -c '
+import json, pathlib, sys
+p = pathlib.Path(sys.argv[1])
+expected = set((p / "image").read_text().split() + (p / "service-images").read_text().split())
+actual = {v["digest"] for v in json.load(sys.stdin)["manifests"]}
+if actual != expected or len(expected) != 5:
+    sys.exit("Unexpected recovery image set")
+' "$1"
+}
+backup() {
+  exec 8>"$state/deploy.lock"
+  flock -w 600 8
+  project=eudirect$(cat "$state/project")
+  [[ $project =~ ^eudirect[a-f0-9]{12}$ ]]
+  db=$project-db-1
+  [[ $(docker inspect -f '{{.Config.Image}}' "$db") == "$dbimage" ]]
+  grep -Fxq APP_ENV=staging "$state/web.env"
+  grep -Fxq NEXT_PUBLIC_APP_URL=https://staging.mcpemails.com "$state/web.env"
+  openssl pkey -in signing.key -pubout | cmp - signing.pub
+  recipient=$(cat recipient)
+  [[ $recipient =~ ^age1[a-z0-9]{58}$ ]]
+  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+  rev=$(cat "$state/live-revision")
+  [[ $rev =~ ^[0-9a-f]{40}$ ]]
+  src=$HOME/eu-direct/releases/$rev/self-host/eu-stack
+  mkdir "$tmp/files" "$tmp/archive"
+  snapshot "$db" >"$tmp/files/inventory"
+  docker exec -i "$db" sh -s < "$src/recovery/postgres.sh" | age -r "$recipient" -o "$tmp/archive/db.age"
+  docker exec "$db" sh -c '! grep -Fq eu-hot-backup /etc/postgresql/pg_hba.conf'
+  snapshot "$db" | cmp - "$tmp/files/inventory"
+  docker exec "$db" cat /etc/postgresql-custom/pgsodium_root.key > "$tmp/files/pgsodium_root.key"
+  [[ $(wc -c <"$tmp/files/pgsodium_root.key") == 64 ]]
+  docker inspect "$db" -f '{{.Image}}' > "$tmp/files/image"
+  # Save exactly the deployed web slot, not the mutable trial image tag.
+  slot=$(sed -nE 's/^    set [$]web http:\/\/(web(-green)?):3000;$/\1/p' "$state/acme/.rollout/live.conf")
+  [[ $slot == web || $slot == web-green ]]
+  docker inspect -f '{{.Image}}' "eu-direct-frontend-$slot-1" "$project-auth-1" \
+    "$project-postgrest-1" "$project-backend-1" > "$tmp/files/service-images"
+  [[ $(grep -Ec '^sha256:[a-f0-9]{64}$' "$tmp/files/service-images") == 4 ]]
+  docker exec "$project-backend-1" cat /etc/nginx/nginx.conf > "$tmp/files/gateway.conf"
+  [[ -s "$tmp/files/gateway.conf" ]]
+  # Keep the exact drill images independent of local Docker garbage collection.
+  mapfile -t images < <(cat "$tmp/files/image" "$tmp/files/service-images")
+  docker image save "${images[@]}" | zstd -q -T1 -1 > "$tmp/files/images.tar.zst"
+  verify_images "$tmp/files"
+  files=(admin.password auth.env compose.env public.env web.env worker.env jobs tls live-revision project ready enable-providers enable-storage attachments-modern started)
+  (cd "$state"; find "${files[@]}" -type f -print0 | sort -z | xargs -0 sha256sum) > "$tmp/files/checksums"
+  tar -cf - -C "$tmp/files" . -C "$state" "${files[@]}" | age -r "$recipient" -o "$tmp/archive/state.age"
+  (cd "$state"; sha256sum --status -c "$tmp/files/checksums")
+  (cd "$tmp/archive"; sha256sum db.age state.age > manifest)
+  openssl pkeyutl -sign -rawin -inkey signing.key -in "$tmp/archive/manifest" -out "$tmp/archive/signature"
+  check "$tmp/archive"
+  mv -T "$tmp/archive" "archives/$stamp"
+  echo "$stamp"
+}
+restore() {
+  local dir=$1
+  check "$dir"
+  init=(docker run --rm --network none --log-driver none --pull never --security-opt no-new-privileges)
+  local identity
+  identity=$(cat)
+  [[ $identity == *AGE-SECRET-KEY-* ]]
+  mkdir "$tmp/restored"
+  age -d -i <(printf '%s\n' "$identity") "$dir/state.age" | tar -xf - -C "$tmp/restored"
+  (cd "$tmp/restored"; sha256sum --status -c checksums; grep -Fxq APP_ENV=staging web.env)
+  if [[ -s $tmp/restored/images.tar.zst ]]; then
+    verify_images "$tmp/restored"
+  fi
+  image=$(cat "$tmp/restored/image")
+  [[ $image =~ ^sha256:[0-9a-f]{64}$ ]]
+  docker image inspect "$image" >/dev/null
+  [[ $(docker volume ls --format '{{.Name}}' | grep -Fxc "$name" || :) == 0 ]]
+  volume=$(docker volume create "$name")
+  data=/var/lib/postgresql/data
+  age -d -i <(printf '%s\n' "$identity") "$dir/db.age" | "${init[@]}" -i -v "$volume:$data" --entrypoint sh "$image" -ec '
+    cd /var/lib/postgresql/data
+    tar xf -
+    chown -R postgres:postgres .
+    chmod 700 .
+  '
+  unset identity
+  # Keep the key in the disposable volume, never in Docker metadata.
+  "${init[@]}" -i -v "$volume:$data" --entrypoint sh "$image" -ec '
+    cd /var/lib/postgresql/data
+    cat > restored.key
+    chmod 600 restored.key
+    chown postgres:postgres restored.key
+  ' < "$tmp/restored/pgsodium_root.key"
+  docker run -d --name "$name" --network none --pull never --log-driver none --user postgres \
+    --memory=1g --cpus=1 --security-opt no-new-privileges --cap-drop ALL -v "$volume:$data" \
+    --entrypoint sh "$image" -ec '
+      cp /var/lib/postgresql/data/restored.key /etc/postgresql-custom/pgsodium_root.key
+      exec postgres -D /etc/postgresql -c cron.launch_active_jobs=off -c listen_addresses= -c log_statement=none
+    ' >/dev/null
+  [[ $(docker inspect "$name" -f '{{.HostConfig.NetworkMode}}') == none ]]
+  for _ in {1..60}; do
+    docker exec "$name" pg_isready -U supabase_admin -d postgres -q && break
+    sleep 1
+  done
+  snapshot "$name" | cmp - "$tmp/restored/inventory"
+  docker exec "$name" cat /etc/postgresql-custom/pgsodium_root.key | cmp - "$tmp/restored/pgsodium_root.key"
+  docker exec -i "$name" psql -XqAt -U supabase_admin -d postgres -v ON_ERROR_STOP=1 <<'SQL' | grep -qx t
+select not pg_is_in_recovery() and current_setting('cron.launch_active_jobs')='off'
+  and current_setting('listen_addresses')='' and not exists(select from cron.job where active)
+  and not exists(select from storage.buckets where public)
+  and 8 = (select count(*) from pg_roles where rolname in ('postgres','supabase_admin','authenticator',
+    'supabase_auth_admin','supabase_storage_admin','service_role','anon','authenticated'));
+SQL
+  docker exec -i "$name" psql -XqAt -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < "$tools/cleanup.sql"
+  docker exec "$name" pg_dump -U supabase_admin -d postgres -Fc --no-sync -f /dev/null
+  if [[ $mode == rehearse ]]; then
+    docker stop --timeout 40 "$name" >/dev/null
+    docker rm "$name" >/dev/null
+    "$tools/services" "$name" "$tmp/restored" "$image"
+  fi
+  echo "Verified isolated DB restore, state digests, roles, provider grants inventory, queues, storage isolation and logical dump"
+}
+mode=${1:-}
+case $mode in
+  backup) backup ;;
+  verify|restore|rehearse)
+    stamp=${2:-$(find archives -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | tail -1)}
+    base=${3:-archives}
+    [[ $stamp =~ ^[0-9]{8}T[0-9]{6}Z$ && ($base == archives || $base == readback) ]]
+    if [[ $1 != verify ]]; then restore "$base/$stamp"; else check "$base/$stamp"; fi ;;
+  *) exit 2 ;;
+esac

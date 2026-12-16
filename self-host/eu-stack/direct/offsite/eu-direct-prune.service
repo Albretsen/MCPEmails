@@ -1,0 +1,19 @@
+[Unit]
+Description=German staging encrypted offsite prune
+RequiresMountsFor=/srv/eu
+After=network-online.target docker.service
+Wants=network-online.target
+ConditionPathExists=/srv/eu/deploy/eu-direct/backup/recipient
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/eu/deploy/eu-direct/backup
+ExecStart=/srv/eu/deploy/eu-direct/backup/offsite prune
+UMask=0077
+TimeoutStartSec=45min
+Nice=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/eu/deploy/eu-direct/backup /srv/eu/deploy/eu-direct/state/deploy.lock
