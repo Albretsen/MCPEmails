@@ -12,32 +12,32 @@ import {
 } from "./provider-call-harness.ts";
 
 for (
-  const [provider, port, security, oauthHost] of [
+  const [provider, port, security, host, oauth] of [
     ["imap", 143, "starttls"],
     ["imap", 993, "tls"],
     ["imap", 993, null],
     ["fastmail", 993, "tls"],
-    ["imap", 993, "tls", "imap.fastmail.com"],
-    ["imap", 993, "tls", "imap.zoho.com"],
+    ["imap", 993, "tls", "imap.fastmail.com", true],
+    ["imap", 993, "tls", "imap.zoho.com", true],
     ["imap", 993, "tls", "imap.mail.yahoo.com"],
     ["imap", 993, "tls", "imap.aol.com"],
   ] as const
 ) {
-  Deno.test(`draft_reply: ${oauthHost ?? provider} ${port} ${security} uses mailbox security for both read and save`, async () => {
+  Deno.test(`draft_reply: ${host ?? provider} ${port} ${security} uses mailbox security for both read and save`, async () => {
     const inbox = await inboxRow("gmail", {
       provider,
       email_address: "owner@example.com",
-      imap_host: oauthHost ?? "imap.example.com",
+      imap_host: host ?? "imap.example.com",
       imap_port: port,
       imap_security: security,
-      imap_password: oauthHost ? null : await encryptToken("fake"),
+      imap_password: oauth ? null : await encryptToken("fake"),
     });
     const connections: [number, string][] = [];
     const saved: string[] = [];
     const connect = ImapClient.connect;
     try {
       ImapClient.connect = (cfg) => {
-        if (oauthHost) assertEquals(xoauth2AccessToken(cfg.password), ACCESS_TOKEN);
+        assertEquals(oauth ? xoauth2AccessToken(cfg.password) : cfg.password, oauth ? ACCESS_TOKEN : "fake");
         connections.push([cfg.port, cfg.security ?? "tls"]);
         const client = new FakeImapServer({
           mailboxes: [
