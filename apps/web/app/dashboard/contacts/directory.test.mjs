@@ -135,3 +135,16 @@ test('shows ready sources immediately and reports a failed source without losing
   assert.equal(root.querySelectorAll('.book-row').length,1);
   assert.equal(root.querySelector('.book-toolbar input').disabled,false);
 });
+
+test('switching from edit to delete keeps keyboard focus on a safe action',async t=>{
+  const view=await mount(h(Directory,props));
+  t.after(view.unmount);
+  const get=s=>view.container.querySelector(s);
+  await waitFor(()=>!!get('.book-row'));
+  await flush(()=>get('.book-person').click());
+  const remove=get('dialog .book-danger');
+  await flush(()=>{remove.focus();remove.click();});
+  assert.equal(document.activeElement,get('dialog header button'));
+  assert.equal(document.activeElement.getAttribute('aria-label'),'Cancel');
+  assert.match(get('dialog h2').textContent,/Delete contact/);
+});

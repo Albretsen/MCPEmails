@@ -27,6 +27,12 @@ function Dialog({title,close,busy,children,cancel}) {
     el.showModal();
     return () => el.close();
   },[]);
+  useEffect(() => {
+    // Switching from edit to delete removes the focused button. Keep the
+    // keyboard in the dialog, away from the destructive submit action.
+    const el = ref.current;
+    if (!el.contains(document.activeElement)) el.querySelector('header button')?.focus();
+  },[title]);
   return <dialog className="book-dialog" ref={ref} aria-labelledby="book-title"
     onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
     <header><h2 id="book-title">{title}</h2><button type="button" aria-label={cancel} disabled={busy} onClick={close}><Icon name="x" size={18}/></button></header>
