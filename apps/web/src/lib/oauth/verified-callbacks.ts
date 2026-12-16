@@ -36,7 +36,6 @@ const platforms = new Map<string, string>([
   ['https://backend.composio.dev/api/v3/toolkits/auth/callback', 'Composio'],
   ['https://backend.composio.dev/api/v1/auth-apps/add', 'Composio'],
   ['https://auth.smithery.ai/connect', 'Smithery'],
-  ['https://smithery.run/oauth/callback', 'Smithery'],
   ['https://connect.smithery.ai/oauth/callback', 'Smithery'],
   ['https://glama.ai/mcp/inspector/oauth/callback', 'Glama'],
   ['https://glama.ai/api/app/mcp/oauth/callback', 'Glama'],

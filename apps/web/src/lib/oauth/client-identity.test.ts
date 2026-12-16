@@ -848,7 +848,6 @@ test('production callbacks verify only the exact HTTPS destination', () => {
     'backend.composio.dev/api/v3/toolkits/auth/callback',
     'backend.composio.dev/api/v1/auth-apps/add',
     'auth.smithery.ai/connect',
-    'smithery.run/oauth/callback',
     'connect.smithery.ai/oauth/callback',
     'glama.ai/mcp/inspector/oauth/callback',
     'glama.ai/api/app/mcp/oauth/callback',
@@ -891,6 +890,7 @@ test('platform verification preserves brand warnings and excludes other integrat
     'https://app.langdock.com/api/integrations/00000000-0000-4000-8000-000000000000/callback',
     'https://staging-backend.composio.dev/api/v3/toolkits/auth/callback',
     'https://glama.ai/callback',
+    'https://smithery.run/oauth/callback',
   ]) {
     assert.equal(describeClientIdentity({ ...input, redirectUri }).verification, 'unverified', redirectUri);
   }
