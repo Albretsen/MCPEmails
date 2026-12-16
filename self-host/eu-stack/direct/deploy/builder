@@ -4,8 +4,14 @@ set -euo pipefail
 [[ $EUID == 1000 && $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
 if ! docker buildx inspect eu-stage-limited >/dev/null 2>&1; then
   docker buildx create --name eu-stage-limited --driver docker-container \
-    --driver-opt memory=4g,memory-swap=5g,cpu-period=100000,cpu-quota=150000,default-load=true
+    --driver-opt memory=5g,memory-swap=6g,cpu-period=100000,cpu-quota=150000,default-load=true
 fi
 docker buildx inspect --bootstrap eu-stage-limited >/dev/null
+# Existing Buildx instances remember the original driver options on recreation.
+# Migrate just the known previous limits. Reject any other drift below.
+if docker inspect buildx_buildkit_eu-stage-limited0 | jq -e '.[0].HostConfig |
+  .Memory == 4294967296 and .MemorySwap == 5368709120 and .CpuQuota == 150000' >/dev/null; then
+  docker update --memory 5g --memory-swap 6g buildx_buildkit_eu-stage-limited0 >/dev/null
+fi
 docker inspect buildx_buildkit_eu-stage-limited0 | jq -e '.[0].HostConfig |
-  .Memory == 4294967296 and .MemorySwap == 5368709120 and .CpuQuota == 150000' >/dev/null
+  .Memory == 5368709120 and .MemorySwap == 6442450944 and .CpuQuota == 150000' >/dev/null

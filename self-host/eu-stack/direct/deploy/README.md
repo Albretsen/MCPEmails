@@ -9,7 +9,7 @@ Only trusted maintainers should be able to update staging or its CI workflow.
 
 Run the reviewed install script from a root-owned directory to install both
 the builder helper and release service. The dedicated BuildKit container caps
-builds at 4 GiB of memory, 5 GiB including swap and 1.5 CPU cores. Build the web,
+builds at 5 GiB of memory, 6 GiB including swap and 1.5 CPU cores. Build the web,
 client and Deno worker sequentially. Keep manual runs out of the timer window.
 
 First provision the encrypted host, TLS, database, object storage and job
