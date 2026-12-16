@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-16',
+    kind: 'fixed',
+    title: 'NetEase automation searches',
+    body: 'Automation previews and scheduled rules can now find messages that appeared in a regular NetEase search but were missing from the automation results.',
+  },
+  {
     date: '2026-12-14',
     kind: 'fixed',
     title: 'A reconnect link for Outlook inboxes',
