@@ -201,6 +201,9 @@ export default async function PrivacyPage({ params }) {
                 <li>{t.rich('howWeUseData.googleScopeModify', richTags)}</li>
                 <li>{t.rich('howWeUseData.googleScopeSettings', richTags)}</li>
               </ul>
+              {t.raw('howWeUseData.googleConnections').map((item, i) => (
+                <p key={i}>{item}</p>
+              ))}
               <p>{t('howWeUseData.googleLimitedIntro')}</p>
               <ul>
                 {t.raw('howWeUseData.googleLimitedList').map((item, i) => (

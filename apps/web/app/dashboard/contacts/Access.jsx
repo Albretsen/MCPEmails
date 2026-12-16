@@ -67,7 +67,8 @@ export default function Access({book,t,keyLabel,compact=false}) {
       {canChange ? <Modes t={t} label={book.label+' · '+t.mode} value={pending||current} disabled={!!pending} onChange={choose}/> :
         <span className="ct-muted" title={explanation}><Icon name="eye" size={15}/>{t.read}</span>}
     </div>
-    {canChange && <small className="access-hint">{book.writes?t.disableHint:t.enableHint}</small>}
+    {canChange && <small className="access-hint">{book.writes?t.disableHint:
+      <>{t.enableHint} {t.directEdits} {t.review} {book.provider!=='carddav' && t.extraRead}</>}</small>}
     {!canChange && !compact && !book.disabled && <small>{explanation}</small>}
     {error && <p role="alert">{t.accessError}</p>}
   </div>;

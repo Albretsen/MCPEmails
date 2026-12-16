@@ -36,6 +36,14 @@ function Credentials({row, remove, t}) {
   </fieldset>;
 }
 
+export function CalendarConsent({t, write}) {
+  return <div className="calendar-notice">
+    <p>{t.guide.calendarConsent} {t.guide.calendar}</p>
+    {write && <p>{t.guide.eventChanges}</p>}
+    <p>{t.guide.continued}</p>
+  </div>;
+}
+
 export default function Setup({keys, t, providers, hasAccounts, refresh}) {
   const [selected, setSelected] = useState('');
   const [chosen, setKey] = useState(keys[0]?.id ?? '');
@@ -57,11 +65,11 @@ export default function Setup({keys, t, providers, hasAccounts, refresh}) {
   ].filter(([provider,,,gate = provider]) => providers.includes(gate));
 
   useEffect(() => {
-    function refresh() {
+    function refreshAfterReturn() {
       if (refreshOnFocus.current) { refreshOnFocus.current = false; refresh(); }
     }
-    window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
+    window.addEventListener('focus', refreshAfterReturn);
+    return () => window.removeEventListener('focus', refreshAfterReturn);
   }, [refresh]);
 
   async function signIn(provider) {
@@ -147,6 +155,7 @@ export default function Setup({keys, t, providers, hasAccounts, refresh}) {
         </select></label>
       </div>
       <p>{t.setup}</p>
+      <CalendarConsent t={t} write={access==='write'}/>
       {oauthChoice ? <>
         {selected === 'graph' && <label className="calendar-check">
           <input type="checkbox" name="shared" checked={shared} onChange={e => setShared(e.target.checked)}/>{t.sharedHint}

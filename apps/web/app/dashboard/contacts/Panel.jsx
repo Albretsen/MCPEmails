@@ -35,17 +35,24 @@ function Account({book,t,keyLabel,open,paused}) {
 
 function Permissions({t,provider,canWrite}) {
   const [mode,setMode]=useState('read');
+  const [extras,setExtras]=useState({});
+  const editing=canWrite && mode==='edit';
   return <>
-    {!canWrite && <p className="ct-muted">{t.needKey}</p>}
+    {!canWrite && <p className="ct-muted"><strong>{t.read}</strong> · {t.needKey}</p>}
     {canWrite && <div className="ct-stack">
       <div className="ct-between"><strong>{t.mode}</strong><Modes t={t} name="mode" value={mode} onChange={setMode}/></div>
-      {mode==='edit' && <><input type="hidden" name="write" value="on"/><p>{t.review}</p></>}
+      {editing && <input type="hidden" name="write" value="on"/>}
     </div>}
     {['google','graph'].includes(provider) && <fieldset className="ct-stack">
       <legend>{t.options}</legend>
       {(provider==='google'?['directory','other']:['directory','orgContacts','folders']).map(name=>
-        <label className="ct-check" key={name}><input type="checkbox" name={name}/>{t[name]}</label>)}
+        <label className="ct-check" key={name}><input type="checkbox" name={name} checked={!!extras[name]}
+          onChange={e=>setExtras({...extras,[name]:e.target.checked})}/>{t[name]}</label>)}
     </fieldset>}
+    <p>{t.info}</p>
+    {editing && <p>{t.directEdits}</p>}
+    {editing && <p>{t.review} {t.warning}</p>}
+    {Object.values(extras).some(Boolean) && <p>{t.extraRead}</p>}
   </>;
 }
 
@@ -75,6 +82,7 @@ function Setup({t,keys,options,labels,locale}) {
     {provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
       <Permissions key={provider+active.id} t={t} provider={provider} canWrite={active.contactWrite}/>}
     {provider==='carddav' && <CardDavFields key={active.id} t={t} locale={locale}/>}
+    {provider!=='vcf' && <p>{guideCopy(locale).continued}</p>}
     <div className="book-actions"><Submit>{t.connect} · {providers[provider]}</Submit></div>
   </form>;
 }

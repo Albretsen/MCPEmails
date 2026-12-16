@@ -10,7 +10,7 @@ const selections=[];
 const noop = () => {};
 const davPreparations = [], davConfirmations = [];
 mock.module(new URL('./actions.js', import.meta.url).href, { namedExports: {
-  manage:noop, startSignIn:noop, addDav:noop, saveSelection:async form=>{selections.push(form);return false;}, reconnectDav:noop,
+  manage:noop, startSignIn:async ()=>"https://consent.example.invalid", addDav:noop, saveSelection:async form=>{selections.push(form);return false;}, reconnectDav:noop,
   prepareDavAccess:async (...args) => { davPreparations.push(args); return {challenge:'test-challenge'}; },
   confirmDavAccess:async token => { davConfirmations.push(token); return {status:'davReadOnly'}; },
   loadCalendarLists:async requests => requests.map(r => r.id === 'expired' ? {status:'googleAuth'} : [{id:'one',name:'Team'}]),
@@ -132,7 +132,7 @@ test('privacy guide follows available providers, workspace write status and the 
     const labels = guideCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(guideCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
-    for (const key of ['summary','calendar','retention','writes']) assert.notEqual(labels[key],guideCopy('en')[key]);
+    for (const key of ['summary','calendar','retention','writes','continued','calendarConsent','eventChanges']) assert.notEqual(labels[key],guideCopy('en')[key]);
     assert.match(labels.retention,/10 .*5/);
   }
 });
@@ -417,4 +417,66 @@ test('hold disconnect cancels on release or leaving and submits exactly once aft
   await flush(()=>target.click());
   assert.equal(submissions,1);
   assert.ok(view.container.querySelector('.ct-decision'));
+});
+
+test('calendar consent describes event access and only discloses changes when enabled',async t=>{
+  const view=await mount(h(Calendars,{...props,providers:['google'],connections:[]}));
+  t.after(view.unmount);
+  const root=view.container;
+  await flush(()=>root.querySelector('button[value="google"]').click());
+  const setup=root.querySelector('.calendar-setup');
+  assert.match(setup.textContent,/calendar list and events/);
+  assert.match(setup.textContent,/read events to calculate availability/);
+  assert.match(setup.textContent,/encrypted credentials for continued access/);
+  assert.doesNotMatch(setup.textContent,/Guests may be notified/);
+  const access=setup.querySelector('[name="access"]');
+  for(const mode of ['write','read']){
+    await flush(()=>{
+      access.value=mode;
+      access.dispatchEvent(new window.Event('change',{bubbles:true}));
+    });
+    assert.equal(setup.textContent.includes('Approve chat proposals here, then confirm in chat. Guests may be notified.'),mode==='write');
+  }
+});
+
+test('contacts consent tracks selected extra sources and separates dashboard edits from chat review',async t=>{
+  const view=await mount(h(Contacts,{view:'setup',keys:[{...keys[0],contactWrite:true}],providers:['google','graph'],connections:[]}));
+  t.after(view.unmount);
+  const root=view.container;
+  const click=selector=>flush(()=>root.querySelector(selector).click());
+  assert.match(root.textContent,/share matching names and email addresses/);
+  assert.match(root.textContent,/encrypted credentials for continued access/);
+  assert.match(root.textContent,/provider receives your query/);
+  assert.match(root.textContent,/Google Other Contacts/);
+  assert.doesNotMatch(root.textContent,/Dashboard edits|additional sources you select/);
+  await click('[name="mode"][value="edit"]');
+  assert.match(root.textContent,/Dashboard edits directly create, change or delete/);
+  assert.match(root.textContent,/requires approval here and confirmation in chat/);
+  assert.match(root.textContent,/Deletion removes the entire contact/);
+  await click('[name="directory"]');
+  await click('[name="other"]');
+  assert.match(root.textContent,/additional sources you select are read-only/);
+  const form=new window.FormData(root.querySelector('form'));
+  for(const name of ['directory','other','write'])assert.equal(form.get(name),'on');
+  await click('[name="provider"][value="graph"]');
+  assert.doesNotMatch(root.textContent,/Google Other Contacts|Dashboard edits|additional sources you select/);
+  assert.equal(root.querySelector('[name="directory"]').checked,false);
+});
+
+test('returning from Google sign-in refreshes calendar connections once per open tab',async t=>{
+  const refresh=t.mock.fn();
+  const replace=t.mock.fn();
+  t.mock.method(window,'open',()=>({document:{body:{}},location:{replace},close:noop}));
+  const view=await mount(h(Calendars,{...props,providers:['google'],connections:[],refresh}));
+  t.after(view.unmount);
+  const focus=()=>flush(()=>window.dispatchEvent(new window.Event('focus')));
+  await focus();
+  assert.equal(refresh.mock.callCount(),0);
+  await flush(()=>view.container.querySelector('button[value="google"]').click());
+  await flush(()=>view.container.querySelector('.calendar-setup fieldset .btn-primary').click());
+  assert.equal(replace.mock.callCount(),1);
+  assert.equal(refresh.mock.callCount(),0);
+  await focus();
+  await focus();
+  assert.equal(refresh.mock.callCount(),1);
 });

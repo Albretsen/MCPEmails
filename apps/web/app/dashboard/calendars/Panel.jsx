@@ -12,7 +12,8 @@ import { delegateLocked, connectionHealth } from './health.mjs';
 import { connectionMessage, healthCopy } from './health-copy.mjs';
 import { manage, loadCalendarLists, saveSelection, reconnectDav } from './actions';
 import { useRouter } from 'next/navigation';
-import Setup from './Setup';
+import Setup, {CalendarConsent} from './Setup';
+import {guideCopy} from './access-guide.mjs';
 import CalendarHelp from './CalendarHelp';
 import { CalendarRows } from './CalendarSkeleton';
 import { connectionCopy } from './connection-copy.mjs';
@@ -101,7 +102,7 @@ function AccessForm({connection, calendars, t, writes, refresh, saved}) {
 export default function Panel({refresh, pending = [], keys, connections, review, status, diagnostic, operator, configure, calendars, providers, writes}) {
   const locale = useAppLocale()?.locale ?? 'en';
   const copy = connectionCopy(locale);
-  const t = { ...calendarCopy(locale), ...healthCopy(locale), ...copy, ...managementCopy(locale) };
+  const t = { ...calendarCopy(locale), ...healthCopy(locale), ...copy, ...managementCopy(locale), guide:guideCopy(locale) };
   const router = useRouter();
   const reload = refresh ?? (() => router.refresh());
   const {mutate} = useSWRConfig();
@@ -202,6 +203,7 @@ function Account({loadLists, hidden, c:source, label, t, editable, initial, writ
           {signIn ? <form className="calendar-sign-in" action={manage}>
             <input type="hidden" name="id" value={c.id}/>
             <input type="hidden" name="revision" value={c.grant_revision}/>
+            <CalendarConsent t={t} write={c.can_write}/>
             <Submit action="reconnect">{t.reauthorize}</Submit>
           </form> : <button type="button" disabled={isValidating} onClick={() => mutate()}>{isValidating ? t.loading : t.retry}</button>}
         </div>
@@ -233,7 +235,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
     {open && <>
       {editable && !c.disabled && <>
         {writes && !c.can_write && ['google','graph'].includes(c.provider) && <form action={manage}>
-          {binding}<p>{t.upgradeHelp}</p><Submit action="upgrade">{t.upgrade}</Submit>
+          {binding}<p>{t.upgradeHelp}</p><CalendarConsent t={t} write/><Submit action="upgrade">{t.upgrade}</Submit>
         </form>}
         {writes && c.provider === 'caldav' && <DavAccess c={c} keyLabel={keyLabel} t={t}/>}
         <p>{t.recover}</p>
@@ -246,6 +248,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
           {status && <span role="status">{connectionMessage(t, status)}</span>}
         </form> : <form action={manage}>
           {binding}
+          <CalendarConsent t={t} write={c.can_write}/>
           <Submit action="reconnect">{t.reauthorize}</Submit>
         </form>}
         {c.provider === 'graph' && <details>
@@ -255,6 +258,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
             <p>{t.sharingHelp}</p>
             <label>{t.delegate}<input type="email" name="delegate" defaultValue={c.delegate ?? ''} readOnly={delegateLocked(c)} autoComplete="off"/></label>
             <p>{delegateLocked(c) ? t.locked : t.delegateHelp}</p>
+            <CalendarConsent t={t} write={c.can_write}/>
             <Submit action="shared">{t.shareConsent}</Submit>
           </form>
         </details>}
