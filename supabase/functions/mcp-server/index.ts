@@ -453,6 +453,7 @@ import {
   joinShownParts,
   parseEmail,
   parseEmailJoined,
+  parseHeaders,
   parseBatchSections,
   type ShownBody,
 } from "./mime.ts";
@@ -961,7 +962,7 @@ import {
   withByteTicket,
   withRequestByteScope,
 } from "./byte-budget.ts";
-import { directEnterpriseSearch, enterprisePage, recoverEmptySearch } from "./netease-search.ts";
+import { directEnterpriseSearch, enterprisePage, isNetEaseSearchHost, recoverEmptySearch } from "./netease-search.ts";
 import { hasTimeForNextFolder, imapSearchStoppedEarlyNote } from "./imap-search-budget.ts";
 import {
   groupImapIdsByFolder,
@@ -15745,12 +15746,13 @@ async function searchImapMessages(
    * The caller's deadline, on the {@link imapClockMs} clock. When given, a
    * multi-folder search stops between folders once the next one would not fit,
    * and returns the folders it covered with a note naming the rest, instead of
-   * running into the caller's timer and returning nothing. Only email_search
-   * passes it: search_and_move and search_and_delete act on the result set, and
+   * running into the caller's timer and returning nothing. Interactive and automation
+   * searches pass it. Bulk operations act on the result set, and
    * a partial set is not one they may act on.
    */
   deadlineAtMs?: number,
   envelopeOnly = false,
+  scanMode: "interactive" | "rule" = "interactive",
 ): Promise<SearchEmailsResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -15836,7 +15838,7 @@ async function searchImapMessages(
       await session.select(folder);
       if (singlePass && directEnterpriseSearch(inbox.imap_host, search, deadlineAtMs)) {
         scan = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs,
-          enterprisePage(client, offset, limit, () => session.abort()));
+          enterprisePage(client, offset, limit, () => session.abort(), scanMode));
         if (scan) {
           notes.push(scan.note);
           incomplete = scan.partial || offset > 0;
@@ -15852,6 +15854,7 @@ async function searchImapMessages(
       if (!allUids.length && deadlineAtMs !== undefined) {
         const recovery = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs);
         if (recovery) {
+          if (scanMode === "rule" && recovery.partial) throw new Error("search_timeout");
           allUids = recovery.matches;
           incomplete ||= recovery.partial;
           notes.push(recovery.note);
@@ -42596,16 +42599,20 @@ async function searchForRule(
   limit: number,
   options: TriageSearchOptions = {},
 ): Promise<RuleSearchResult> {
-  if (!isImapProvider(inboxRow) || (!options.arrival && !options.ownForwardHeader)) {
+  const needsHeaders = options.arrival || options.ownForwardHeader;
+  const netEase = isNetEaseSearchHost(inboxRow.imap_host);
+  if (!isImapProvider(inboxRow) || (!needsHeaders && !netEase)) {
     return await searchMessagesForProvider(inboxRow, filter, limit, 0, []);
   }
   const session = new ImapSession(imapSessionOpener(inboxRow));
   try {
     const result = await discloseUnappliedCriteria(
-      await searchImapMessages(inboxRow, filter, limit, 0, [], false, session),
+      await searchImapMessages(inboxRow, filter, limit, 0, [], false, session,
+        netEase ? imapClockMs() + SEARCH_TIMEOUT_MS : undefined, false, "rule"),
       filter,
       inboxRow.provider,
     );
+    if (!needsHeaders) return result;
     const uids = result.messages.map((m) => decodeImapId(m.id).uid);
     const rows = uids.length > 0
       ? await (await session.client()).fetchHeaderFields(uids, [RULE_FORWARD_HEADER])
@@ -43893,7 +43900,7 @@ async function reminderReturnSnoozed(
 }
 
 /** Has a reply to the tracked message arrived? Per provider; see reminders-engine.ts for the rule. */
-async function reminderCheckReply(run: ReminderRunSession, ref: MessageRef): Promise<boolean> {
+export async function reminderCheckReply(run: ReminderRunSession, ref: MessageRef): Promise<boolean> {
   const inbox = run.inboxRow;
   const own = new Set([...inboxOwnAddresses(inbox)].map((a) => a.toLowerCase()));
   const sinceMs = Date.parse(ref.since);
@@ -43929,11 +43936,25 @@ async function reminderCheckReply(run: ReminderRunSession, ref: MessageRef): Pro
   // candidates, then their In-Reply-To/References headers matched here: a
   // HEADER search key made Gmail scan the whole folder past the timeout.
   const client = await run.imap.select("INBOX");
-  const uids = await client.uidSearch(imapReplyCandidateCriteria(sinceMs, own));
+  // NetEase can silently miss FROM matches, so NOT FROM is unsafe too.
+  // Use the date index only and exclude our own addresses from fetched headers.
+  const localFrom = isNetEaseSearchHost(inbox.imap_host);
+  const uids = await client.uidSearch(imapReplyCandidateCriteria(sinceMs, localFrom ? [] : own));
   if (uids.length === 0) return false;
   const newest = [...uids].sort((a, b) => b - a).slice(0, IMAP_REPLY_CANDIDATE_LIMIT);
-  const rows = await client.fetchHeaderFields(newest, ["In-Reply-To", "References"]);
-  return rows.some((row) => headersReferenceMessageId(row.headers, ref.rfc_message_id));
+  const fields = ["In-Reply-To", "References"];
+  if (localFrom) fields.push("From");
+  const rows = await client.fetchHeaderFields(newest, fields);
+  return rows.some((row) => {
+    if (!localFrom) return headersReferenceMessageId(row.headers, ref.rfc_message_id);
+    const headers = parseHeaders(row.headers);
+    const from = reminderAddressOf(getHeader(headers, "From"));
+    if (!from || own.has(from)) return false;
+    // Only reference fields may match. A From address also uses angle brackets.
+    return ["in-reply-to", "references"].some((name) =>
+      headers.get(name)?.some((value) => headersReferenceMessageId(value, ref.rfc_message_id))
+    );
+  });
 }
 
 async function executeReminderSnooze(rawArgs: unknown, apiKey: ApiKeyRow): Promise<ReminderOutcome> {

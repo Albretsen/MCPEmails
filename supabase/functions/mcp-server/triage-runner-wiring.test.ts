@@ -187,3 +187,13 @@ Deno.test("a queued forward records its rule, and the rule never reaches the gat
     "queueSendApproval must not set the gate flag itself",
   );
 });
+
+Deno.test("NetEase previews and runs use bounded rule search even without arrival or forward headers", () => {
+  const body = functionSource("searchForRule");
+  assertStringIncludes(body, "isNetEaseSearchHost(inboxRow.imap_host)");
+  assertStringIncludes(body, "!needsHeaders && !netEase");
+  assertStringIncludes(body, 'netEase ? imapClockMs() + SEARCH_TIMEOUT_MS : undefined, false, "rule"');
+  assertStringIncludes(functionSource("searchImapMessages"), "enterprisePage(client, offset, limit, () => session.abort(), scanMode)");
+  assertStringIncludes(triageDepsSource(), "searchForRule(inboxRow, filter, limit, options)");
+  assertStringIncludes(INDEX_SOURCE, "searchForRule(inboxRow, filterCheck.value, limit + 1, { arrival: true })");
+});

@@ -3,7 +3,7 @@ import {
   fakeMessageWithAttachment,
   fakeTextMessage,
 } from "./imap-fake-server.ts";
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
   directEnterpriseSearch,
   enterprisePage,
@@ -284,4 +284,63 @@ Deno.test("a stalled second batch closes the socket and resumes at the last comp
   assertEquals(result?.partial, true);
   assertEquals(result?.next, 100);
   assertEquals(result?.summaries.map((m) => m.uid), [207]);
+});
+
+Deno.test("NetEase rule finds a dated sender without keyword search or preview FETCH", async () => {
+  const server = new FakeImapServer({
+    mailboxes: [{
+      name: "INBOX",
+      messages: [1, 2, 3].map((uid) =>
+        fakeTextMessage(uid, { date: "15 Dec 2026 10:00:00 +0000" })
+      ),
+    }],
+  });
+  const client = server.client();
+  try {
+    await client.selectMailbox("INBOX");
+    const scan = (from: string, limit: number) =>
+      recoverEmptySearch(
+        client,
+        host,
+        { from, since: "2026-12-15", before: "2026-12-16" },
+        Infinity,
+        enterprisePage(client, 0, limit, () => client.destroy(), "rule"),
+      );
+    assertEquals((await scan("sender1@example.com", 10))?.matches, [1]);
+    assertEquals((await scan("example.com", 1))?.matches, [3]);
+    assertEquals(
+      server.commands.filter((c) => c.startsWith("UID SEARCH")),
+      Array(2).fill(
+        "UID SEARCH SINCE 15-Dec-2026 BEFORE 16-Dec-2026",
+      ),
+    );
+    assertEquals(
+      server.commands.some((c) => c.includes("BODYSTRUCTURE")),
+      false,
+    );
+  } finally {
+    client.destroy();
+  }
+});
+
+Deno.test("NetEase rules reject skipped candidates and incomplete body searches", async () => {
+  const { client } = fixture(21);
+  const page = {
+    mode: "rule" as const,
+    offset: 0,
+    limit: 10,
+    abort() {},
+    envelopes: async () => [],
+    summaries: async () => [],
+  };
+  await assertRejects(
+    () => recoverEmptySearch(client, host, { from: "sales" }, Infinity, page),
+    Error,
+    "search_timeout",
+  );
+  await assertRejects(
+    () => recoverEmptySearch(client, host, { body: "missing" }, Infinity, page),
+    Error,
+    "search_timeout",
+  );
 });
