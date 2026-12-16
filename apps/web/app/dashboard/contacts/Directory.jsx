@@ -67,6 +67,7 @@ export default function Directory(initial) {
     close();
     reload();
   }
+  const [requested,setRequested]=useState(null);
   const {connections,review,status} = props;
   const locale = useAppLocale()?.locale;
   const t = {...copy(locale),...directoryCopy(locale)};
@@ -225,7 +226,9 @@ export default function Directory(initial) {
     </div>
     {notice && <div className="ct-toast" role="status"><Icon name="check"/>{notice}</div>}
     {shown && <p role={shown==='error'||shown==='accessError'?'alert':'status'}>{t[shown]}</p>}
-    {review || !directory ? <Panel {...props} view={view} open={id=>navigate('directory',id)}/> : <>
+    {review || !directory ? <Panel {...props} view={view}
+      googleComingSoon={requested===initial.connections && props.googleComingSoon ? 'pending' : props.googleComingSoon}
+      onRequested={()=>setRequested(initial.connections)} open={id=>navigate('directory',id)}/> : <>
     {!!props.pending?.length && <section className="book-actions">
       <strong>{managementCopy(locale).pending}</strong>
       {props.pending.map(item=><a key={item.id} href={'/dashboard/contacts?review='+item.id}>

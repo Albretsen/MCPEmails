@@ -1,4 +1,5 @@
 'use client';
+import EarlyAccess from '../EarlyAccess';
 import {HoldDisconnect,GooglePreview} from '../AccessFeedback';
 import {useState} from 'react';
 import {useAppLocale} from '../../../components/i18n/AppLocaleProvider';
@@ -62,15 +63,17 @@ function Permissions({t,provider,canWrite}) {
   </>;
 }
 
-function Setup({t,keys,options,labels,locale,googleComingSoon}) {
+function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
   const [selected,setProvider]=useState('');
   const [keyId,setKey]=useState('');
   const active=keys.find(k=>k.id===keyId) ?? keys[0];
   const provider=options.includes(selected)?selected:options[0];
-  const preview=googleComingSoon && <label className="google-preview">
-    <input type="radio" disabled checked={false} readOnly/>
-    <Mark provider="google"/><GooglePreview>{providers.google}</GooglePreview>
-  </label>;
+  const preview=googleComingSoon && <EarlyAccess product="contacts" status={googleComingSoon} onRequested={onRequested}>
+    <label className="google-preview">
+      <input type="radio" disabled checked={false} readOnly/>
+      <Mark provider="google"/><GooglePreview>{providers.google}</GooglePreview>
+    </label>
+  </EarlyAccess>;
   if (!options.length && preview) return <div className="ct-providers">{preview}</div>;
   if (!options.length) return <p role="status">{labels.noSetup}</p>;
   if (!active) return <p>{t.noKeys} <a href="/dashboard/keys">{labels.refreshKey} →</a></p>;
@@ -117,7 +120,7 @@ function Guide({labels,locale,options,ready}) {
   </div>;
 }
 
-export default function Panel({review,keys,connections,providers:enabled,googleComingSoon,view='books',open}) {
+export default function Panel({review,keys,connections,providers:enabled,googleComingSoon,onRequested,view='books',open}) {
   const locale=useAppLocale()?.locale;
   const t={...copy(locale),...directoryCopy(locale)};
   const labels=connectionCopy(locale);
@@ -138,7 +141,7 @@ export default function Panel({review,keys,connections,providers:enabled,googleC
     </div>
   </form>;
   if(view==='guide')return <Guide {...{labels,locale,options,ready}}/>;
-  if(view==='setup')return <Setup {...{t,keys,options,labels,locale,googleComingSoon}}/>;
+  if(view==='setup')return <Setup {...{t,keys,options,labels,locale,googleComingSoon,onRequested}}/>;
   return <div className="ct-books">{connections.map(c=>
     <Account key={c.revision || c.id} t={t} book={c} keyLabel={keys.find(k=>k.id===c.api_key_id)?.label ?? t.inactive} open={open} paused={labels.paused}/>
   )}</div>;

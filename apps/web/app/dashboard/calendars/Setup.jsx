@@ -1,4 +1,5 @@
 'use client';
+import EarlyAccess from '../EarlyAccess';
 import {BusyLabel,GooglePreview} from '../AccessFeedback';
 import { useEffect, useRef, useState } from 'react';
 import Brand from './Brand';
@@ -132,9 +133,11 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
         {oauth.map(([id, label]) => <button type="button" value={id} key={id} onClick={() => choose(id)}>
           <Brand kind={id}/>{label}
         </button>)}
-        {googleComingSoon && <button className="google-preview" type="button" disabled>
-          <Brand kind="google"/><GooglePreview>Google Calendar</GooglePreview>
-        </button>}
+        {googleComingSoon && <EarlyAccess product="calendar" status={googleComingSoon}>
+          <button className="google-preview" type="button" disabled>
+            <Brand kind="google"/><GooglePreview>Google Calendar</GooglePreview>
+          </button>
+        </EarlyAccess>}
         {dav.map(([provider,label,host,gate]) => {
           const id = provider === 'caldav' ? gate : provider;
           return <button key={id} type="button" value={id} onClick={() => choose(id,{provider,label,host})}>

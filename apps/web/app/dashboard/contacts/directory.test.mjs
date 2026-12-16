@@ -5,6 +5,7 @@ import {installDom,mount,flush,waitFor} from '../../../scripts/test-dom.mjs';
 import {cards,filterRows} from './directory.mjs';
 
 const win=installDom();
+mock.module(new URL('../early-access.js',import.meta.url).href,{namedExports:{requestEarlyAccess:async()=>false}});
 globalThis.FormData=win.FormData;
 win.HTMLDialogElement.prototype.showModal ??= function(){this.open=true;};
 win.HTMLDialogElement.prototype.close ??= function(){this.open=false;};

@@ -1,5 +1,5 @@
 'use server';
-import {canAddProvider} from '../provider-setup.mjs';
+import {canConnect} from '../provider-setup.mjs';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { randomBytes, createHash } from 'node:crypto';
@@ -113,7 +113,7 @@ async function consent(owner, provider, key, write, connection, options) {
 export async function startSignIn(provider, key, access, shared = false, delegate = '') {
   const ctx = await context();
   const write = access === 'write';
-  if (!canAddProvider(provider) || !ctx?.operator || !['graph', 'google'].includes(provider) || !ctx.rollout.calendar(provider, '') ||
+  if (!await canConnect(ctx,'calendar',provider) || !ctx?.operator || !['graph', 'google'].includes(provider) || !ctx.rollout.calendar(provider, '') ||
       !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
   const options = sharing(provider, shared, delegate);
   return options ? consent(ctx.owner, provider, key, write, null, options) : null;

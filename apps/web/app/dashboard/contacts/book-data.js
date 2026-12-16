@@ -1,6 +1,6 @@
 import 'server-only';
 import {mayReauthorize} from './access.mjs';
-import {setupProviders} from '../provider-setup.mjs';
+import {accessStatus,setupProviders} from '../provider-setup.mjs';
 import {redirect} from 'next/navigation';
 import {context} from '../calendars/store';
 import {decryptToken} from '@/lib/crypto';
@@ -40,6 +40,6 @@ export async function bookData(params={}) {
       } catch { reviewError = true; }
     }
   }
-  return {review,pending,keys:ctx.operator ? ctx.keys : [],...setupProviders(ctx.rollout.contactProviders),connections,
+  return {review,pending,keys:ctx.operator ? ctx.keys : [],...setupProviders(ctx.rollout.contactProviders,await accessStatus(ctx,'contacts')),connections,
     status:error || reviewError || (params.review && !review) ? 'error' : params.status};
 }

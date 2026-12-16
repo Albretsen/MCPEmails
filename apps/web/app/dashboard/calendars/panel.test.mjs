@@ -2,11 +2,17 @@ import test, {mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as h} from 'react';
 import {installDom, mount, flush, waitFor} from '../../../scripts/test-dom.mjs';
-import {setupProviders,canAddProvider} from '../provider-setup.mjs';
+import {setupProviders,canAddProvider,applyForAccess,canConnect} from '../provider-setup.mjs';
 import {rolloutPolicy} from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import {connectionCopy} from './connection-copy.mjs';
 
-installDom();
+const win=installDom();
+win.HTMLDialogElement.prototype.showModal ??= function(){this.open=true;};
+win.HTMLDialogElement.prototype.close ??= function(){this.open=false;};
+const applications=[];
+mock.module(new URL('../early-access.js',import.meta.url).href,{namedExports:{
+  requestEarlyAccess:async product=>{applications.push(product);return applications.length>1;},
+}});
 const selections=[];
 const noop = () => {};
 const davPreparations = [], davConfirmations = [];
@@ -41,6 +47,61 @@ test('staging shows disabled Google options and submits only an available provid
   assert.ok(contact.querySelector('input:disabled'));
   await flush(()=>contact.click());
   assert.deepEqual(new window.FormData(root.querySelector('form')).getAll('provider'),['graph']);
+});
+
+test('early access confirms the right service, supports cancellation and retries without submitting setup',async t=>{
+  const setup=setupProviders(['google','graph']);
+  const view=await mount(h(Calendars,{...props,...setup,connections:[]}));
+  t.after(view.unmount);
+  const root=view.container;
+  const click=selector=>flush(()=>root.querySelector(selector).click());
+  for(const product of ['Calendar','Contacts']){
+    if(product==='Contacts')await view.update(h(Contacts,{keys,...setup,connections:[],view:'setup'}));
+    const count=applications.length;
+    await click('.early-apply');
+    assert.equal(root.querySelector('dialog[open] h2').textContent,'Request early access to Google '+product+'?');
+    await click('.early-dialog .btn-ghost');
+    assert.equal(applications.length,count);
+    assert.equal(root.querySelector('dialog[open]'),null);
+    await click('.early-apply');
+    await click('.early-dialog .btn-primary');
+    if(product==='Calendar'){
+      assert.ok(root.querySelector('dialog[open] [role=alert]'));
+      await click('.early-dialog .btn-primary');
+    }
+    assert.equal(applications.at(-1),product.toLowerCase());
+    assert.equal(root.querySelector('.early-apply,dialog[open]'),null);
+    assert.match(root.querySelector('.google-offer').textContent,/Access requested/);
+  }
+});
+
+test('early access checks the active member, product and rollout on every use', async ()=>{
+  const owner={user_id:'u',workspace_id:'w'};
+  const rows=new Map();
+  const db={from:()=>({
+    insert:async data=>{
+      const id=JSON.stringify(data);
+      if(rows.has(id))return {error:{code:'23505'}};
+      rows.set(id,{approved_at:null});
+      return {};
+    },
+    select:()=>({match:data=>({maybeSingle:async()=>({data:rows.get(JSON.stringify(data))})})}),
+  })};
+  const ctx={owner,keys,db,operator:true,rollout:{calendar:()=>true,contact:()=>true}};
+  assert.equal(await applyForAccess(ctx,'gmail'),false);
+  assert.equal(await applyForAccess({...ctx,operator:false},'calendar'),false);
+  assert.equal(await applyForAccess(ctx,'calendar'),true);
+  assert.equal(await canConnect(ctx,'calendar','google'),false);
+  rows.values().next().value.approved_at='today';
+  assert.equal(await applyForAccess(ctx,'calendar'),true);
+  assert.equal(await canConnect(ctx,'calendar','google'),true);
+  assert.equal(await canConnect(ctx,'contacts','google'),false);
+  assert.equal(await canConnect({...ctx,owner:{...owner,user_id:'b'}},'calendar','google'),false);
+  assert.equal(await canConnect({...ctx,owner:{...owner,workspace_id:'b'}},'calendar','google'),false);
+  assert.equal(await canConnect({...ctx,rollout:{calendar:()=>false}},'calendar','google'),false);
+  assert.equal(await canConnect(null,'calendar','google'),false);
+  assert.equal(await canConnect(ctx,'calendar','graph'),true);
+  assert.equal(rows.size,1);
 });
 
 test('production pilot offers Microsoft without Google on both setup screens', async t => {

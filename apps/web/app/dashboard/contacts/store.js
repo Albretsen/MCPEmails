@@ -1,5 +1,5 @@
 import 'server-only';
-import {canAddProvider} from '../provider-setup.mjs';
+import {canConnect} from '../provider-setup.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -27,7 +27,7 @@ export async function save(ctx, key, label, provider, credentials) {
 }
 
 export async function consent(ctx, key, label, provider, options = {}, replacement = null) {
-  if (!replacement && !canAddProvider(provider)) return null;
+  if (!replacement && !await canConnect(ctx,'contacts',provider)) return null;
   if (!scope(provider,options) || (options.write && !mayWrite(ctx,key,provider))) return null;
   const google = provider === 'google';
   const client_id = google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID;
@@ -99,7 +99,7 @@ export async function contactCallback(request, provider) {
     const code = params.get('code');
     const pending = JSON.parse(decryptToken(jar.get(cookie(provider))?.value));
     if (!ctx?.rollout.contact(provider) || !pendingMatches(ctx, pending, params.get('state'), provider)) throw new Error();
-    if (!pending.replacement && !canAddProvider(provider)) throw new Error();
+    if (!pending.replacement && !await canConnect(ctx,'contacts',provider)) throw new Error();
     const reauthorize = pending.replacement?.reauthorize === true;
     if (reauthorize && (!pending.options?.write || !mayReauthorize(ctx,provider,pending.key))) throw new Error();
     if (pending.replacement) target.searchParams.set('status',params.get('error') === 'access_denied' ? 'unchanged' : 'accessError');
