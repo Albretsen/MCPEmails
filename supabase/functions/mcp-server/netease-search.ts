@@ -9,6 +9,9 @@ type Reader =
   & Pick<ImapClient, "uidSearch" | "fetchHeaderFields" | "fetchMessageRaw">
   & Partial<Pick<ImapClient, "fetchSearchText">>;
 const recoveryHosts = new Set(["imap.qiye.163.com", "imap.163.com"]);
+export function isNetEaseSearchHost(host: string | null): boolean {
+  return !!host && recoveryHosts.has(host.toLowerCase());
+}
 const fields = ["from", "to", "cc", "subject"] as const;
 const normalize = (v: string) =>
   v.normalize().toLowerCase().replace(/[\u00ad\u200b\ufeff]/gu, "").replace(
@@ -23,8 +26,7 @@ function eligible(
   search: NormalizedSearch,
   deadline?: number,
 ) {
-  return deadline !== undefined && !!host &&
-    recoveryHosts.has(host.toLowerCase()) &&
+  return deadline !== undefined && isNetEaseSearchHost(host) &&
     !search.raw &&
     !!(search.body || search.text || fields.some((k) => search[k]));
 }
@@ -45,8 +47,10 @@ export function enterprisePage(
   offset: number,
   limit: number,
   abort: () => void,
+  mode: "interactive" | "rule" = "interactive",
 ): ScanPage {
   return {
+    mode,
     offset,
     limit,
     abort,
@@ -56,11 +60,13 @@ export function enterprisePage(
         envelopeOnly: true,
         includeCc: true,
       }),
-    summaries: (uids) => client.fetchSummaries(uids, { includePreview: true }),
+    summaries: (uids) =>
+      client.fetchSummaries(uids, { includePreview: mode === "interactive" }),
   };
 }
 
 type ScanPage = {
+  mode?: "interactive" | "rule";
   offset: number;
   limit: number;
   envelopes: (uids: number[]) => Promise<ImapMessageSummary[]>;
@@ -266,9 +272,19 @@ export async function recoverEmptySearch(
   if (scan && cursor === offset && (stopped || cursor < ids.length)) {
     throw new Error("search_timeout");
   }
+  // Rules have no continuation token. Only a fully verified prefix that
+  // filled the requested window is equivalent to a capped native search.
+  if (
+    scan?.mode === "rule" && (stopped || checked !== cursor - offset ||
+      (cursor < ids.length && summaries.length < scan.limit))
+  ) {
+    throw new Error("search_timeout");
+  }
   // One optional FETCH for the whole page. Its timeout closes the socket
   // without changing scan completeness, total or the continuation offset.
-  if (scan && !stopped && envelopeOnly.size && timeLeft()) {
+  if (
+    scan && scan.mode !== "rule" && !stopped && envelopeOnly.size && timeLeft()
+  ) {
     try {
       const detailed = await raceSearchWithTimeout(
         () => scan.summaries(matches),
