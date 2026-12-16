@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-16',
+    kind: 'fixed',
+    title: 'Reply drafts on IMAP mailboxes using STARTTLS',
+    body:
+      'You can now save a reply as an unsent draft linked to the original message. Previously, these mailboxes could save standalone drafts but ran into an InvalidContentType error when creating a reply.',
+  },
+  {
     date: '2026-12-14',
     kind: 'added',
     title: 'Collect invoices and receipts across inboxes',
