@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { Btn } from '../Primitives';
 import {
   accessDraft,
@@ -500,5 +501,49 @@ export function OwnershipCard({ members, currentUserId, onTransfer }) {
         </Dialog>
       )}
     </div>
+  );
+}
+
+export function MemberMailboxApproval({ workspaceId, member }) {
+  const t = useTranslations('dashboard.members');
+  const [quote, setQuote] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  async function submit(token) {
+    if (busy) return;
+    setBusy(true);
+    setQuote(null);
+    setMessage('');
+    try {
+      const res = await fetch('/api/stripe/member-mailbox', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspaceId, memberId: member.userId, token }),
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (data.quote) {
+        setQuote({ ...data.quote, copy: { ...data.quote.copy,
+          title: t('mailboxTitle', { email: member.email }),
+          notice: t('mailboxNotice'), pay: t('mailboxConfirm'),
+        } });
+      } else if (data.included) setMessage(t('mailboxIncluded'));
+      else if (data.expires > Date.now()) {
+        setMessage(t('mailboxApproved', { time: new Date(data.expires).toLocaleTimeString() }));
+      } else throw new Error();
+    } catch {
+      setMessage(t('mailboxFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={() => submit()}
+        style={{ padding: 0, border: 0, background: 'none', color: 'var(--fg-2)', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>
+        {t('mailboxAction')}
+      </button>
+      {message && <div role="status">{message}</div>}
+      {quote && <MailboxChargeDialog quote={quote} onCancel={() => setQuote(null)} onApprove={() => submit(quote.token)} />}
+    </>
   );
 }

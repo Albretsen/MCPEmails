@@ -17,6 +17,8 @@ type Input = {
   workspaceId: string;
   userId: string;
   target: string;
+  /** Set only by the owner approval endpoint after checking membership. */
+  forMember?: string;
   language?: string | null;
   token?: string | null;
   stripe?: Pick<Stripe, 'subscriptions' | 'prices' | 'invoices'>;
@@ -64,7 +66,11 @@ export async function mailboxConsent(input: Input): Promise<Result> {
     if (state.seatPriced) return {};
     const from = state.addonItem?.quantity ?? 0;
     if (quantity <= from) return {};
-    if (owner !== userId) return { error: copy.owner };
+    // Only the owner can issue a quote. A teammate may redeem the signed
+    // quote stored by the owner, never a token supplied by their browser.
+    const redeem = owner !== userId;
+    const consent = redeem ? sub.metadata?.mailbox_member_approval : token;
+    if (redeem && !consent) return { error: copy.owner };
     if (quantity !== from + 1 || sub.pending_update || sub.pause_collection || sub.status !== 'active') return unavailable;
 
     const items = mailboxAddonItemChanges({
@@ -75,7 +81,7 @@ export async function mailboxConsent(input: Input): Promise<Result> {
     const renewal = basePlanItem(sub.items.data)?.current_period_end;
     if (!price || !renewal) return unavailable;
     const now = Math.floor(Date.now() / 1000);
-    const issued = Number(token?.split('.')[0]);
+    const issued = Number(consent?.split('.')[0]);
     const date = Number.isSafeInteger(issued) && issued <= now && issued > now - ttl ? issued : now;
     const [preview, rate] = await Promise.all([
       stripe.invoices.createPreview({
@@ -86,9 +92,12 @@ export async function mailboxConsent(input: Input): Promise<Result> {
     ]);
     if (rate.unit_amount == null || rate.currency !== preview.currency || !rate.recurring) return unavailable;
     const approval = { subscription: sub.id, from, quantity, price, date };
-    const signature = sign([approval, userId, workspaceId, target, renewal, preview.amount_due, preview.currency, rate.unit_amount]);
+    const member = redeem ? userId : input.forMember;
+    const scope = member ? ['member', member] : target;
+    const signature = sign([approval, owner, workspaceId, scope, renewal, preview.amount_due, preview.currency, rate.unit_amount]);
     const expected = date + '.' + signature;
-    if (token === expected) return { approval };
+    if (consent === expected) return { approval };
+    if (redeem) return { error: copy.owner };
 
     const money = new Intl.NumberFormat(copy.locale, { style: 'currency', currency: preview.currency });
     return { quote: {

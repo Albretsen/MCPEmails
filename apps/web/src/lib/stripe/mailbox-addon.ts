@@ -275,6 +275,9 @@ export async function syncMailboxAddon(
       return { status: 'skipped', reason: 'approval_required' };
     }
     const params: Stripe.SubscriptionUpdateParams = {
+      // Consume a delegated quote with the quantity change. A later deletion
+      // must never restore a previously authorised purchase.
+      ...(subscription.metadata?.mailbox_member_approval ? { metadata: { mailbox_member_approval: '' } } : {}),
       ...(paid && approval ? { proration_date: approval.date } : {}),
       items,
       proration_behavior: extra > from ? 'always_invoice' : 'none',

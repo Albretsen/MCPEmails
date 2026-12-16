@@ -48,6 +48,7 @@ import { OverviewPrompt } from './OverviewPrompt';
 import { InvitePanel, OverviewReferral, BillingReferralCredit, BillingReferralCode, referralTileEligible } from './InvitePanel';
 import { InvoiceEmailSection } from './InvoiceEmailSection';
 import {
+  MemberMailboxApproval,
   CompanyMailboxesCard,
   MailboxAccessDialog,
   MemberReachDialog,
@@ -9867,6 +9868,7 @@ function emailReachedInvitee(status) {
 }
 
 export function MembersPage({
+  billingWorkspaceId = null,
   members,
   pendingInvites,
   planLimits,
@@ -10186,6 +10188,9 @@ export function MembersPage({
                           </div>
                           {m.displayName && (
                             <div style={{ fontSize: 12, color: 'var(--fg-3)' }}>{m.email}</div>
+                          )}
+                          {billingWorkspaceId && userRole === 'owner' && showActions && m.role !== 'viewer' && (
+                            <MemberMailboxApproval workspaceId={billingWorkspaceId} member={m} />
                           )}
                         </div>
                       </div>
