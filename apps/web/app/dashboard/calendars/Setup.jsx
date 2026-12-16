@@ -1,5 +1,5 @@
 'use client';
-import {BusyLabel} from '../AccessFeedback';
+import {BusyLabel,GooglePreview} from '../AccessFeedback';
 import { useEffect, useRef, useState } from 'react';
 import Brand from './Brand';
 import { addDav, startSignIn } from './actions';
@@ -44,7 +44,7 @@ export function CalendarConsent({t, write}) {
   </div>;
 }
 
-export default function Setup({keys, t, providers, hasAccounts, refresh}) {
+export default function Setup({keys, t, providers, googleComingSoon, hasAccounts, refresh}) {
   const [selected, setSelected] = useState('');
   const [chosen, setKey] = useState(keys[0]?.id ?? '');
   const key = chosen && !keys.some(k => k.id === chosen) ? '' : chosen || keys[0]?.id || '';
@@ -132,6 +132,9 @@ export default function Setup({keys, t, providers, hasAccounts, refresh}) {
         {oauth.map(([id, label]) => <button type="button" value={id} key={id} onClick={() => choose(id)}>
           <Brand kind={id}/>{label}
         </button>)}
+        {googleComingSoon && <button className="google-preview" type="button" disabled>
+          <Brand kind="google"/><GooglePreview>Google Calendar</GooglePreview>
+        </button>}
         {dav.map(([provider,label,host,gate]) => {
           const id = provider === 'caldav' ? gate : provider;
           return <button key={id} type="button" value={id} onClick={() => choose(id,{provider,label,host})}>

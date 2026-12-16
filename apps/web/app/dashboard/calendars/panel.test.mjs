@@ -2,6 +2,7 @@ import test, {mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as h} from 'react';
 import {installDom, mount, flush, waitFor} from '../../../scripts/test-dom.mjs';
+import {setupProviders,canAddProvider} from '../provider-setup.mjs';
 import {rolloutPolicy} from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import {connectionCopy} from './connection-copy.mjs';
 
@@ -21,6 +22,26 @@ const {default: Contacts} = await import('../contacts/Panel.jsx');
 const keys = [{id:'k',label:'My key',write:true}];
 const connection = {account:'Work',provider:'graph',id:'c',api_key_id:'k',can_write:true,grant_revision:'v1',calendar_grants:{}};
 const props = {keys, connections:[connection], providers:['graph','fastmail'], operator:true, writes:true};
+
+test('staging shows disabled Google options and submits only an available provider', async t => {
+  const setup=setupProviders(['google','graph']);
+  assert.equal(canAddProvider('google'),false);
+  assert.deepEqual(setup.providers,['graph']);
+  const view=await mount(h(Calendars,{...props,...setup,connections:[]}));
+  t.after(view.unmount);
+  const root=view.container;
+  const calendar=root.querySelector('button.google-preview:disabled');
+  assert.match(calendar.textContent,/Google Calendar Coming early 2027/);
+  await flush(()=>calendar.click());
+  assert.ok(root.querySelector('button[value="graph"]:enabled'));
+  assert.equal(root.querySelector('[name="access"]'),null);
+  await view.update(h(Contacts,{keys,...setup,connections:[],view:'setup'}));
+  const contact=root.querySelector('label.google-preview');
+  assert.match(contact.textContent,/Google Contacts Coming early 2027/);
+  assert.ok(contact.querySelector('input:disabled'));
+  await flush(()=>contact.click());
+  assert.deepEqual(new window.FormData(root.querySelector('form')).getAll('provider'),['graph']);
+});
 
 test('production pilot offers Microsoft without Google on both setup screens', async t => {
   const policy = rolloutPolicy({

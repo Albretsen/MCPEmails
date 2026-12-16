@@ -1,4 +1,5 @@
 import 'server-only';
+import {setupProviders} from '../provider-setup.mjs';
 import { decryptToken } from '@/lib/crypto';
 import { paused, context, connectionSummary, inspectConnection } from './store';
 import { mayReview } from './permissions.mjs';
@@ -45,7 +46,7 @@ export async function calendarData(params = {}) {
   const status = error || reviewError || (params.review && !review) || (params.configure && !selected)
     ? 'error' : probe?.error?.status ?? params.status;
   return {
-    pending, keys, providers:rollout.calendarProviders, writes:rollout.writes, connections,
+    pending, keys, ...setupProviders(rollout.calendarProviders), writes:rollout.writes, connections,
     review, status, diagnostic:probe?.error, operator, configure:selected?.id, calendars:probe?.calendars ?? null,
   };
 }

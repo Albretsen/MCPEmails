@@ -99,7 +99,7 @@ function AccessForm({connection, calendars, t, writes, refresh, saved}) {
   </form>;
 }
 
-export default function Panel({refresh, pending = [], keys, connections, review, status, diagnostic, operator, configure, calendars, providers, writes}) {
+export default function Panel({refresh, pending = [], keys, connections, review, status, diagnostic, operator, configure, calendars, providers, googleComingSoon, writes}) {
   const locale = useAppLocale()?.locale ?? 'en';
   const copy = connectionCopy(locale);
   const t = { ...calendarCopy(locale), ...healthCopy(locale), ...copy, ...managementCopy(locale), guide:guideCopy(locale) };
@@ -119,7 +119,7 @@ export default function Panel({refresh, pending = [], keys, connections, review,
   const target = connections.find(c => c.id === review?.connection);
   const current = connections.find(c => c.id === configure && !c.disabled && operator && label(c));
   const ready = operator && connections.some(c => label(c) && !c.disabled && Object.keys(c.calendar_grants).length);
-  const setup = operator && providers.length > 0;
+  const setup = operator && (providers.length > 0 || googleComingSoon);
   const selection = current && calendars;
   const visible = c => connections.length < 4 || matches(query, c.account, label(c), providerName(c));
   return <main className="page calendar-manager"><div className="calendar-main">
@@ -153,10 +153,10 @@ export default function Panel({refresh, pending = [], keys, connections, review,
         <span>{t.review} →</span>
       </a>)}
     </section>}
-    {!providers.length ? <p role="status">{t.noSetup}</p> : !writes && <p role="status">{t.writesPaused}</p>}
+    {!providers.length && !googleComingSoon ? <p role="status">{t.noSetup}</p> : !writes && <p role="status">{t.writesPaused}</p>}
     {!operator && <p>{t.roleRequired}</p>}
     {setup && <div hidden={!!connections.length && !connecting}>
-      <Setup refresh={reload} key={providers.join(',') + writes} keys={keys} providers={providers} t={t} hasAccounts={!!connections.length}/>
+      <Setup googleComingSoon={googleComingSoon} refresh={reload} key={providers.join(',') + writes} keys={keys} providers={providers} t={t} hasAccounts={!!connections.length}/>
     </div>}
     {!!connections.length && <div className="calendar-heading">
       <h2 id="accounts">{t.accounts} ({connections.length})</h2>

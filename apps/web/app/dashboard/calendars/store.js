@@ -1,4 +1,5 @@
 import 'server-only';
+import {canAddProvider} from '../provider-setup.mjs';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import { calendarEnabled, calendarStaging, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import { randomUUID } from 'node:crypto';
@@ -185,6 +186,7 @@ async function finishConsent(request, provider) {
     if (provider === 'google' && params.get('error') === 'access_denied') return finish(false, 'googleConsent');
     if (!ctx?.operator || !ctx.rollout.calendar(provider, '') || (pending.write && !ctx.rollout.writes) || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false, failure);
+    if (!pending.replacement && !canAddProvider(provider)) return finish(false, failure);
     if (pending.upgradeId) return finish(false); // Old consent without a bound revision
     reconnecting = !!pending.replacement;
     if (provider === 'google') {

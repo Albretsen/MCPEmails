@@ -33,3 +33,14 @@
 .book-access .ct-between {gap:8px}
 .ct-modes label:has(:focus-visible) {outline:2px solid var(--link);outline-offset:1px}
 .ct-modes:disabled label {cursor:wait}
+
+.calendar-manager .calendar-providers button.google-preview:disabled,
+.ct-providers label.google-preview {
+  background:var(--bg-sunken);
+  color:var(--fg-2);
+  cursor:not-allowed;
+  opacity:1;
+  filter:grayscale(1);
+}
+.google-preview :is(.calendar-brand,.ct-mark) {opacity:.65}
+.google-preview small {display:block;color:var(--fg-3);font-size:12px;font-weight:400;line-height:1.4}

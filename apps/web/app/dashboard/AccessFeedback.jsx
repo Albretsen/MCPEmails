@@ -18,6 +18,17 @@ const copy = {
 };
 function useLabels(){return copy[useAppLocale()?.locale] ?? copy.en;}
 
+const googleAvailability = {
+  en:'Coming early 2027', nb:'Kommer tidlig i 2027', es:'Disponible a principios de 2027',
+  fr:'Disponible début 2027', de:'Ab Anfang 2027', it:'In arrivo a inizio 2027',
+  pt:'Disponível no início de 2027', ja:'2027年初めに公開予定', ko:'2027년 초 출시 예정', zh:'预计 2027 年初推出',
+};
+
+export function GooglePreview({children}) {
+  const note=googleAvailability[useAppLocale()?.locale] ?? googleAvailability.en;
+  return <span>{children} <small>{note}</small></span>;
+}
+
 export function BusyLabel({busy,children}) {
   return <span className="access-label"><span style={{opacity:busy?0:1}}>{children}</span>
     {busy && <span className="access-spinner" aria-hidden="true"/>}</span>;
