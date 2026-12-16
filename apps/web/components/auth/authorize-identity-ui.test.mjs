@@ -62,6 +62,7 @@ function propsFor({ clientId, clientName, clientByline = '', isCimd = false, red
     },
     identity: {
       verification: identity.verification,
+      sharedPlatform: identity.sharedPlatform,
       selfReportedName: identity.selfReportedName,
       destinationKind: identity.destinationKind,
       destinationLabel: identity.destinationLabel,
@@ -356,4 +357,28 @@ test('Allow refuses a redirect_to on another host than the registered redirect',
   const { container } = await render(t, propsFor({ clientId: 'dyn_0123456789abcdef01234567', clientName: 'Cursor', redirectUri: 'cursor://anysphere.cursor-mcp/oauth/callback' }));
   await flush(() => button(container, 'Allow access').click());
   await waitFor(() => container.textContent.includes('Authorization failed'), { message: 'error step' });
+});
+
+test('the Verified badge distinguishes a platform from its third-party integration', async (t) => {
+  const { container } = await render(t, propsFor({
+    clientId: 'dyn_platform',
+    clientName: 'My integration',
+    redirectUri: 'https://backend.composio.dev/api/v3/toolkits/auth/callback',
+  }));
+  assert.equal(container.querySelector('h1').textContent, 'Authorize Composio?');
+  assert.equal(q(container, 'az-destination-host').textContent, 'backend.composio.dev');
+  assert.equal(q(container, 'az-destination-badge').textContent, 'Verified');
+  assert.match(q(container, 'az-platform-note').textContent, /third-party integration/);
+  assert.match(q(container, 'az-self-reported').textContent, /My integration/);
+});
+
+test('Perplexity shows Verified at its published callback', async (t) => {
+  const { container } = await render(t, propsFor({
+    clientId: 'https://www.perplexity.ai/.well-known/mcp-client.json',
+    clientName: 'www.perplexity.ai',
+    isCimd: true,
+    redirectUri: 'https://www.perplexity.ai/rest/connections/oauth_callback',
+  }));
+  assert.equal(q(container, 'az-destination-badge').textContent, 'Verified');
+  assert.equal(q(container, 'az-platform-note'), null);
 });
