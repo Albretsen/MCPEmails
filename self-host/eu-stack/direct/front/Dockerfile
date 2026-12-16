@@ -24,7 +24,9 @@ COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 USER node
-CMD ["node", "apps/web/server.js"]
+# Outlook callbacks combine a long authorization code with chunked session cookies.
+# Keep the web server bounded at the ingress single-header limit (32 KiB).
+CMD ["node", "--max-http-header-size=32768", "apps/web/server.js"]
 
 FROM node:24-bookworm-slim AS client-deps
 WORKDIR /app
