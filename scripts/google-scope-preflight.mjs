@@ -108,8 +108,12 @@ for (const writes of flags) for (const contact_writes of flags) {
     const row = { enabled: true, calendar_providers: ['google'], contact_providers: ['google'],
       writes, contact_writes, workspace_ids };
     const db = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: row }) }) }) }) };
-    const policy = await getRollout(db, 'owner', true);
-    const allowed = workspace_ids?.includes('owner') ?? false;
+    // Production pilot explicitly excludes Google even for named workspaces.
+    const pilot = await getRollout(db, 'owner', true);
+    assert(!pilot.calendar('google', '') && !pilot.contact('google'));
+    assert(!pilot.writes && !pilot.contactWrites);
+    const policy = await getRollout(db, 'owner', false);
+    const allowed = workspace_ids === null || workspace_ids.includes('owner');
     assert.equal(policy.calendar('google', ''), allowed);
     assert.equal(policy.contact('google'), allowed);
     assert.equal(policy.writes, allowed && writes);
