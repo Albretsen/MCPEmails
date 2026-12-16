@@ -14,7 +14,8 @@ ENV NEXT_PUBLIC_APP_URL=https://staging.mcpemails.com
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 # Only public browser settings enter the build. Runtime secrets come from web.env.
 ENV NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_APP_URL} APP_ENV=staging NEXT_PUBLIC_APP_ENV=staging EU_DIRECT_STAGING=1
-RUN --network=none CI=1 STRIPE_SECRET_KEY=sk_test_placeholder npm run build -w apps/web
+# Keep the compiler and TypeScript within the staging builder memory limit.
+RUN --network=none RAYON_NUM_THREADS=1 MALLOC_ARENA_MAX=2 NODE_OPTIONS=--max-old-space-size=1792 CI=1 STRIPE_SECRET_KEY=sk_test_placeholder npm run build -w apps/web
 
 FROM node:24-bookworm-slim AS web
 WORKDIR /app
