@@ -1,6 +1,6 @@
 import 'server-only';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
-import { calendarStaging, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
+import { calendarEnabled, calendarStaging, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import { randomUUID } from 'node:crypto';
 import { CalendarConnectionError, failureDetails, healthFailure, msScope, sharing } from './health.mjs';
 import { cookies } from 'next/headers';
@@ -16,7 +16,8 @@ import { googleScopes } from './providers.mjs';
 import { customDav } from './custom-dav';
 import { usableKeys } from './permissions.mjs';
 
-export const isStaging = calendarStaging(process.env.NEXT_PUBLIC_APP_URL);
+const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+export const calendarAvailable = calendarEnabled(appUrl, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE);
 export const path = '/dashboard/calendars';
 export const callback = process.env.NEXT_PUBLIC_APP_URL + '/auth/outlook/callback';
 export const googleCallback = process.env.NEXT_PUBLIC_APP_URL + '/auth/gmail/callback';
@@ -31,7 +32,7 @@ export async function recordCalendarAudit(ctx, kind) {
 }
 
 export async function context() {
-  if (!isStaging) return null;
+  if (!calendarAvailable) return null;
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) return null;
@@ -45,7 +46,7 @@ export async function context() {
     .eq('workspace_id', workspace).eq('created_by', user.id).is('deleted_at', null);
   if (error) throw new Error('Calendar keys unavailable');
   const operator = canOperateWorkspace(role);
-  const rollout = await getRollout(db, workspace);
+  const rollout = await getRollout(db, workspace, !calendarStaging(appUrl));
   const writable = new Set(data.filter(k => k.scopes?.includes('manage:contacts')).map(k => k.id));
   const keys = usableKeys(data, operator && rollout.writes).map(key => ({
     ...key, contactWrite: operator && rollout.contactWrites && writable.has(key.id),

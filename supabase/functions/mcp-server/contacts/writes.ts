@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getRollout, type Rollout } from "../calendar-rollout.ts";
+import { getRollout, type Rollout } from "../calendar-edge.ts";
 import { requireValid } from "../calendar/model.ts";
 import { decryptStoredToken, encryptForStorage } from "../storage-crypto.ts";
 import { neutralizeText } from "../text-safety.ts";
@@ -217,6 +217,7 @@ export async function runContactWrite(
   key: Key,
   name: string,
   args: unknown,
+  app = "https://staging.mcpemails.com",
 ) {
   const schema = contactWriteTools.find((t) => t.name === name)?.inputSchema;
   requireValid(
@@ -364,8 +365,7 @@ export async function runContactWrite(
     action,
     before,
     after,
-    review_url: "https://staging.mcpemails.com/dashboard/contacts?review=" +
-      row.id,
+    review_url: app + "/dashboard/contacts?review=" + row.id,
     untrusted_content: true,
   };
 }

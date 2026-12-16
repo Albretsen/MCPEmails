@@ -1,5 +1,5 @@
 import { contactWriteTools, runContactWrite } from "./writes.ts";
-import { getRollout, type Rollout } from "../calendar-rollout.ts";
+import { getRollout, type Rollout } from "../calendar-edge.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { decryptStoredToken, encryptForStorage } from "../storage-crypto.ts";
 import { CalendarError, requireValid } from "../calendar/model.ts";
@@ -305,9 +305,10 @@ export async function contactCall(
   key: Key,
   name: string,
   args: unknown,
+  app: string,
 ) {
   try {
-    const response = await runContactWrite(db, key, name, args);
+    const response = await runContactWrite(db, key, name, args, app);
     return {
       result: { content: [{ type: "text", text: JSON.stringify(response) }] },
       logStatus: "success" as const,

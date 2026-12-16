@@ -1,0 +1,10 @@
+[Unit]
+Description=Expire pending and approved reviews every five minutes
+
+[Timer]
+OnActiveSec=30s
+OnUnitActiveSec=5min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

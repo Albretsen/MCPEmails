@@ -12,3 +12,16 @@ test('every review locale labels conflict coverage, affected count, rule and exc
     for(const name of ['all_day','weekdays','until','future','exclude_dates','exclude_norwegian_holidays'])assert.ok(c.fields[name]);
   }
 });
+
+import {changeScope} from '../../../../../supabase/functions/mcp-server/calendar/change-scope.ts';
+test('review distinguishes Google and Graph instances, masters and CalDAV suffixes',()=>{
+  assert.equal(changeScope({}), 'event');
+  assert.equal(changeScope({frequency:'daily'}), 'series');
+  for(const recurrence of [{series_id:'master',type:'exception'},{series_id:'google'}])
+    assert.equal(changeScope({}, {recurrence}), 'occurrence');
+  for(const recurrence of [{pattern:{type:'weekly'}},['RRULE:FREQ=DAILY'],true])
+    assert.equal(changeScope({}, {recurrence}), 'series');
+  assert.equal(changeScope({occurrence_id:'date'}),'occurrence');
+  assert.equal(changeScope({occurrence_id:'date',future:true}),'following');
+  for(const c of Object.values(reviewCopy))assert.equal(new Set(Object.values(c.scope)).size,4);
+});

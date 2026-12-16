@@ -4,7 +4,7 @@ import {useAppLocale} from '../../../components/i18n/AppLocaleProvider';
 import {loadAddressBooks} from './actions';
 import {directoryCopy} from './directory-copy.mjs';
 import ContactSkeleton from './ContactSkeleton';
-import Directory from './Directory';
+import Directory from './Directory.jsx';
 
 export default function ContactsWorkspace() {
   const t=directoryCopy(useAppLocale()?.locale);

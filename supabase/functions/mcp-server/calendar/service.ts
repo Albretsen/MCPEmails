@@ -1,4 +1,5 @@
-import { getRollout, type Rollout } from "../calendar-rollout.ts";
+import { changeScope } from "./change-scope.ts";
+import { getRollout, type Rollout } from "../calendar-edge.ts";
 import { neutralizeText } from "../text-safety.ts";
 import {
   CalendarLimitError,
@@ -505,6 +506,7 @@ async function run(
   requireValid(review, "Could not create review.");
   return {
     pending_approval: true,
+    change_scope: changeScope(args, preview),
     affected,
     conflicts: check?.summary,
     review_id: review.id,

@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint, outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
-import { recordCalendarAudit, isStaging, context, googleCallback, callback } from '../calendars/store';
+import { recordCalendarAudit, calendarAvailable, context, googleCallback, callback } from '../calendars/store';
 import { parseVcf, MAX_VCF_BYTES } from '../../../../../supabase/functions/mcp-server/contacts/vcf.ts';
 import { reviewSummary, mayWrite, mayConnect, pendingMatches, scope, validGrant } from './policy.mjs';
 
@@ -85,7 +85,7 @@ export async function switchAccess(ctx,id,revision,mode) {
 }
 
 export async function contactCallback(request, provider) {
-  if (!isStaging) return new NextResponse(null,{status:404});
+  if (!calendarAvailable) return new NextResponse(null,{status:404});
   const target = new URL(path, process.env.NEXT_PUBLIC_APP_URL);
   target.searchParams.set('status','error');
   const jar = await cookies();

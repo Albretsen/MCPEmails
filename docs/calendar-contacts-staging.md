@@ -6,18 +6,24 @@ Use controlled test accounts, synthetic contacts and private test messages only.
 
 Open [Address books](https://staging.mcpemails.com/dashboard/contacts) and select an active MCP key you created. Enter a unique local label, choose a provider and connect. The label identifies the connection in search results and does not select the signed-in account. Verify the provider account during consent.
 
-The independent `read:contacts` grant lets the selected key search names and email addresses. It requires current workspace membership as an owner, admin or member. A calendar or mail grant alone gives no address book access. An address book grant alone gives no access to mail or calendars.
+The independent address book grant lets the selected key search names and email addresses. It requires current workspace membership as an owner, admin or member. A calendar or mail grant alone gives no address book access. An address book grant alone gives no access to mail or calendars.
 
 | Provider | What is searched | Staging prerequisites |
 | --- | --- | --- |
 | Google Contacts | Saved contacts returned by [People connections](https://developers.google.com/people/api/rest/v1/people.connections/list). Optional Workspace directory and Other Contacts require separate consent. | Enable People API in the staging OAuth project. Authorize `https://www.googleapis.com/auth/contacts.readonly` using an approved test account. |
 | Microsoft Outlook | The [default contacts folder](https://learn.microsoft.com/en-us/graph/api/user-list-contacts?view=graph-rest-1.0). Nested folders, organization users and organizational contacts can be enabled independently. | Allow delegated `Contacts.Read` and `offline_access` in the staging Microsoft application. Tenant approval may be required. |
-| CardDAV | Accessible address books discovered under the authenticated principal’s [address book home](https://www.rfc-editor.org/rfc/rfc6352.html). | Choose a provider preset, Nextcloud or a public HTTPS CardDAV endpoint. Provide the account email and a dedicated app password. The provider may give that credential broader permissions. MCP uses it only for discovery and contact reads. Discovery redirects are restricted to the same host and approved iCloud shards. |
+| CardDAV | Accessible address books discovered under the authenticated principal’s [address book home](https://www.rfc-editor.org/rfc/rfc6352.html). | Choose a provider preset, Nextcloud or a public HTTPS CardDAV endpoint. Provide the account email and a dedicated app password. The provider may give that credential broader permissions. Read-only grants allow discovery and contact reads. Read and write grants also allow changes to eligible records. Discovery redirects are restricted to the same host and approved iCloud shards. |
 | vCard | Encrypted read-only snapshot of imported names and addresses. | Export a UTF-8 .vcf file up to 512 KiB with up to 1,000 addresses. |
 
 The Google and Microsoft integrations use the existing staging Gmail and Outlook callback URLs with separate authorization requests, PKCE and short-lived state tied to the user, workspace, key and provider. Staging needs the corresponding client ID and secret on both the web and MCP services. Apply the address book migration and configure the same storage encryption key on both services. Refresh tokens and CardDAV credentials are encrypted. Live searches store no contact list. Imported snapshots and temporary change reviews are encrypted.
 
 Disconnecting deletes the selected grant and stored credential. Revoke the app password at the provider if no longer needed. Provider-wide OAuth revocation may also affect other connections using that client.
+
+## Access and edits
+
+Use **Address books** to select read-only or read and write access. Editing requires an active key with `manage:contacts` and workspace permission. Google and Microsoft upgrades may require fresh consent for the same account. Reducing local access cancels pending reviews without revoking provider consent. Imported vCards remain read-only.
+
+Dashboard edits go directly to the provider after the user submits the form. Deleting removes the whole record. MCP changes require a separate dashboard decision followed by `contact_confirm`. Only single-address, unambiguous personal contacts are editable. Refresh the MCP tool list after changing access. Use the EU health check in [rollout instructions](calendar-rollout-staging.md) before reporting a provider result.
 
 ## Verify search and name resolution
 

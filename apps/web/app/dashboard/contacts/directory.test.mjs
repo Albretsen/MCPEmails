@@ -9,12 +9,12 @@ globalThis.FormData=win.FormData;
 win.HTMLDialogElement.prototype.showModal ??= function(){this.open=true;};
 win.HTMLDialogElement.prototype.close ??= function(){this.open=false;};
 const calls=[],reads=[];
-let failAt=-1;
+let failAt=-1, delayed;
 mock.module(new URL('./actions.js',import.meta.url).href,{namedExports:{manageContacts:()=>{}}});
 mock.module(new URL('./directory-actions.js',import.meta.url).href,{namedExports:{
-  loadBook:async id=>{reads.push(id);return {rows:Array.from({length:id==='a'?52:1},(_,i)=>({
+  loadBooks:async ids=>ids.map(async id=>{reads.push(id);if(id==='slow')return delayed;return {rows:Array.from({length:id==='a'?52:1},(_,i)=>({
     name:'Example '+i,email:id+i+'@example.invalid',editable:id==='a',
-  }))};},
+  }))};}),
   changeContact:async (...args)=>{calls.push(args);return calls.length!==failAt;},
 }});
 const {default:Directory}=await import('./Directory.jsx');
@@ -118,4 +118,20 @@ test('a partial bulk failure removes only confirmed rows and preserves the rest'
   assert.equal(!!get('dialog [role=alert]'),true);
   assert.equal(view.container.querySelectorAll('dialog li').length,51);
   assert.match(get('.book-toolbar').textContent,/51 selected/);
+});
+
+test('shows ready sources immediately and reports a failed source without losing rows',async t=>{
+  let release;
+  delayed=new Promise(resolve=>{release=resolve;});
+  const view=await mount(h(Directory,{...props,connections:[{id:'slow',label:'Slow',provider:'graph'},props.connections[1]]}));
+  t.after(view.unmount);
+  const root=view.container;
+  await waitFor(()=>!!root.querySelector('.book-row'));
+  assert.equal(root.querySelector('.book-list').getAttribute('aria-busy'),'true');
+  assert.equal(root.querySelector('.book-toolbar input').disabled,true);
+  await flush(()=>release({rows:[],error:true}));
+  await waitFor(()=>!!root.querySelector('[role=alert]'));
+  assert.match(root.querySelector('[role=alert]').textContent,/Slow/);
+  assert.equal(root.querySelectorAll('.book-row').length,1);
+  assert.equal(root.querySelector('.book-toolbar input').disabled,false);
 });

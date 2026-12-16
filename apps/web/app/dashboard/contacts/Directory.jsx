@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { Icon } from '../../../components/Primitives';
-import { loadBook, changeContact } from './directory-actions';
+import { loadBooks, changeContact } from './directory-actions';
 import { cards, filterRows } from './directory.mjs';
 import { directoryCopy } from './directory-copy.mjs';
-import Access, {BookName,Mark} from './Access';
+import Access, {BookName,Mark} from './Access.jsx';
 import {guideCopy} from '../calendars/access-guide.mjs';
 import {providers} from './policy.mjs';
 import { copy } from './copy.mjs';
@@ -98,15 +98,22 @@ export default function Directory(props) {
   useEffect(() => {
     let ignore=false;
     async function read() {
+      const ids=JSON.parse(sourceIds);
       const results=[];
-      for(const id of JSON.parse(sourceIds)) {
-        if(ignore)return;
-        const result=await loadBook(id,remote && (!remote.book || remote.book===id)?remote.query:'').catch(()=>({error:true,rows:[]}));
-        results.push({...result,id,rows:result.rows.map((row,i)=>({...row,book:id,id:id+'-'+i}))});
+      setSelected(new Set());
+      setData(null);
+      for(let start=0;start<ids.length && !ignore;start+=3) {
+        const group=ids.slice(start,start+3);
+        const batch=await loadBooks(group,remote).catch(()=>[]);
+        await Promise.all(group.map(async (id,index)=>{
+          const result=await Promise.resolve(batch[index]).catch(()=>null) ?? {error:true,rows:[]};
+          if(ignore)return;
+          results[start+index]={...result,id,rows:result.rows.map((row,i)=>({...row,book:id,id:id+'-'+i}))};
+          setData(results.filter(Boolean));
+        }));
       }
       if(!ignore) {
-        setData(results);
-        setSelected(new Set());
+        if(!ids.length)setData([]);
         setLoading(false);
       }
     }
@@ -246,7 +253,7 @@ export default function Directory(props) {
           </div>}
         </div>
         {loading && !data && <div className="ct-wait" role="status">{t.loading}</div>}
-        {data && !matches.length && <div className="book-empty">{t.none}
+        {!loading && data && !matches.length && <div className="book-empty">{t.none}
           {(query || book || access) && <button onClick={()=>{clear();if(remote)setLoading(true);setQuery('');setBook('');setAccess('');setRemote(null);}}>{t.clear}</button>}
         </div>}
         {matches.slice(0,count).map(row=><div key={row.id} className="book-row" data-picked={selected.has(row.id)}>

@@ -53,6 +53,7 @@ export async function check(env, request = fetch) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
+    console.error('Hosted Supabase only. For public EU staging run /usr/local/libexec/eu-direct-reviews health on the staging host.');
     const result = await check(readEnvFile(DEFAULT_STAGING_ENV));
     console.log(JSON.stringify(result,null,2));
     if (result.overdue || result.contactOverdue) process.exitCode=1;

@@ -38,7 +38,7 @@ Google and CalDAV accept `exclude_dates` such as `["2027-04-05"]` for matching l
 
 ## Edit meetings and invitations
 
-Use `calendar_events` to find an occurrence. Use `calendar_update` for title, description, location or a full replacement guest list. Use `calendar_reschedule` to move it and `calendar_cancel` to remove it. Invitees can use `calendar_rsvp`. For CalDAV, omitting `occurrence_id` selects the series. Moving a whole CalDAV series requires the provider app.
+Use `calendar_events` to find an occurrence. On Microsoft and Google use the returned occurrence’s `event_id` for just that date. To target the entire series, pass `recurrence.series_id` as `event_id`. Check the proposed `change_scope` and the dashboard scope label before approving. Use `calendar_update` for title, description, location or a full replacement guest list. Use `calendar_reschedule` to move it and `calendar_cancel` to remove it. Invitees can use `calendar_rsvp`. For CalDAV, omitting `occurrence_id` selects the series. Moving a whole CalDAV series requires the provider app.
 
 To edit, move or cancel a suffix of a simple CalDAV series, include its exact `occurrence_id` and `future: true`. The selected occurrence counts toward the limit of 32 remaining dates. A move preserves the gaps in calendar days between the original instances. The adapter writes individual exceptions or exclusions in one version-checked PUT. Existing overrides, floating times, duration-based events, complex rules and unbounded series require the provider app. Later bulk edits after creating overrides may require the provider app too. Google and Graph do not support this workflow in a single atomic write.
 

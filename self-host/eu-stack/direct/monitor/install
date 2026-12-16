@@ -10,6 +10,15 @@ install -d -m700 /srv/eu/monitor
 install -D -m755 check.py /usr/local/libexec/eu-direct-monitor
 install -D -m644 README.md /usr/local/share/eu-direct-monitor/README.md
 install -m644 eu-direct-monitor.{timer,service} /etc/systemd/system/
+if [[ $(hostname) == eu-public-staging ]]; then
+  install -D -m755 reviews /usr/local/libexec/eu-direct-reviews
+  install -m644 eu-direct-reviews.{timer,service} /etc/systemd/system/
+fi
 systemctl daemon-reload
+if [[ $(hostname) == eu-public-staging ]]; then
+  systemd-analyze verify eu-direct-reviews.timer eu-direct-reviews.service
+  systemctl enable --now eu-direct-reviews.timer
+  systemctl start eu-direct-reviews.service
+fi
 systemd-analyze verify eu-direct-monitor.timer eu-direct-monitor.service
 systemctl enable --now eu-direct-monitor.timer

@@ -320,3 +320,17 @@ test('help and chat are confined to the header dialog, separate from connected a
   await view.update(h(Calendars,props));
   assert.equal(root.querySelectorAll('dialog blockquote').length,0);
 });
+
+test('review shows the scope of a Microsoft cancellation before approval', async t=>{
+  const {default:Review}=await import('./Review.jsx');
+  const {calendarCopy}=await import('./copy.mjs');
+  const form=recurrence=>h(Review,{target:connection,locale:'en',keyLabel:'QA',t:calendarCopy('en'),
+    review:{id:'request',plan:{calendar:'Team',action:'cancel',args:{},before:{title:'Meeting',recurrence}}}});
+  const view=await mount(form({series_id:'master'}));
+  t.after(view.unmount);
+  const scope=()=>view.container.querySelector('[data-change-scope]').textContent;
+  assert.equal(scope(),'Only this occurrence');
+  assert.equal(view.container.querySelector('details').open,false);
+  await view.update(form({pattern:{type:'daily'}}));
+  assert.equal(scope(),'Entire series');
+});

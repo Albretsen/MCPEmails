@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Operate only on the public EU staging cluster. Never log credentials or review contents.
+set -euo pipefail
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage && -z ${DOCKER_HOST:-} ]]
+cd /srv/eu/deploy/eu-direct/state
+grep -qx 'APP_ENV=staging' web.env
+grep -qx 'APP_URL=https://staging.mcpemails.com' worker.env
+grep -qx 'MCP_EU_DIRECT=1' worker.env
+project=$(cat project)
+[[ $project =~ ^[0-9a-f]{12}$ ]]
+sql() {
+  docker exec -i "eudirect$project-db-1" psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d postgres
+}
+case ${1:-health} in
+  expire)
+    sql <<'SQL'
+begin;
+set local lock_timeout = '3s';
+set local statement_timeout = '15s';
+set local role service_role;
+delete from public.calendar_reviews where expires_at <= now();
+delete from public.contact_reviews where expires_at <= now();
+commit;
+SQL
+    ;;
+  health)
+    rev=$(cat live-revision)
+    [[ $rev =~ ^[0-9a-f]{40}$ ]]
+    echo "EU public staging $rev"
+    sql <<'SQL'
+begin read only;
+set local statement_timeout = '5s';
+select json_build_object(
+ 'enabled',enabled,'calendar_writes',writes,'contact_writes',contact_writes,'imports',contact_imports,
+ 'calendar_connections',(select count(*) from public.calendar_connections),
+ 'address_books',(select count(*) from public.address_book_connections),
+ 'calendar_overdue',(select count(*) from public.calendar_reviews where expires_at <= now()-interval '10 minutes'),
+ 'contacts_overdue',(select count(*) from public.contact_reviews where expires_at <= now()-interval '10 minutes'))
+from public.calendar_rollout where id;
+select tool_name, count(*), count(*) filter(where status='success'), max(created_at) filter(where status='success'),
+ percentile_disc(0.95) within group(order by duration_ms)
+from public.activity_log where created_at >= now()-interval '24 hours'
+and tool_name in ('calendar_list','calendar_events','calendar_availability','calendar_find_times',
+ 'calendar_from_email','calendar_prepare','calendar_create','calendar_update','calendar_reschedule',
+ 'calendar_cancel','calendar_rsvp','calendar_confirm','contact_search','address_book_list',
+ 'contact_create','contact_update','contact_delete','contact_confirm')
+group by tool_name order by tool_name;
+commit;
+SQL
+    systemctl show eu-direct-reviews.service -p Result -p ExecMainExitTimestamp
+    systemctl is-active eu-direct-reviews.timer
+    ;;
+  *) exit 2 ;;
+esac

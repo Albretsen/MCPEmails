@@ -1,5 +1,6 @@
 'use client';
 
+import { calendarEnabled } from '../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import { useState, useEffect, useRef } from 'react';
 import { directoryCopy } from '../../app/dashboard/contacts/directory-copy.mjs';
 import { useLocale, useTranslations } from 'next-intl';
@@ -156,7 +157,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
   }
 
   const tools = directoryCopy(useLocale());
-  const staging = process.env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com';
+  const showCalendarTools = calendarEnabled(process.env.NEXT_PUBLIC_APP_URL, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE);
   const invoice = { id: 'invoices', label: tr('sidebar.navInvoices'), icon: 'invoice' };
   const items = [
     { id: "overview", label: tr('sidebar.navOverview'), icon: "activity" },
@@ -166,7 +167,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
     { id: "usage",    label: tr('sidebar.navUsage'),    icon: "zap" },
     { id: "workflows", label: tr('sidebar.navWorkflows'), icon: "activity" },
     { id: "approvals", label: tr('sidebar.navApprovals'), icon: "shield", count: counts.approvals },
-    ...(staging ? [] : [invoice]),
+    ...(showCalendarTools ? [] : [invoice]),
     { id: "automations", label: tr('sidebar.navAutomations'), icon: "zap" },
   ];
   const navItem = it => (
@@ -317,7 +318,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
         <nav className="nav">
           <div className="section-label">{tr('sidebar.sectionWorkspace')}</div>
           {items.map(navItem)}
-          {staging && <>
+          {showCalendarTools && <>
             <div className="section-label">{tools.tools}</div>
             {[invoice, { id: 'contacts', label: tools.contacts },
               { id: 'calendars', label: tools.calendar }].map(navItem)}

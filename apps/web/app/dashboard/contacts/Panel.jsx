@@ -9,7 +9,7 @@ import {directoryCopy} from './directory-copy.mjs';
 import {copy} from './copy.mjs';
 import {connectionCopy} from '../calendars/connection-copy.mjs';
 import {guideCopy} from '../calendars/access-guide.mjs';
-import Access,{BookName,Mark,Modes,Submit} from './Access';
+import Access,{BookName,Mark,Modes,Submit} from './Access.jsx';
 
 function Account({book,t,keyLabel,open,paused}) {
   const [confirm,setConfirm]=useState(false);

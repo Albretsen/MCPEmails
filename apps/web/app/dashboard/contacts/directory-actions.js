@@ -55,7 +55,15 @@ async function readDav(credentials) {
   return {rows,partial};
 }
 
-export async function loadBook(id, query = '') {
+// Next queues client actions. Start a bounded group on the server and let
+// React stream each result separately. Each book still checks its own grant.
+export async function loadBooks(ids, remote) {
+  if (!Array.isArray(ids) || ids.length > 3 || new Set(ids).size !== ids.length ||
+      !ids.every(id => typeof id === 'string')) throw new Error('Invalid address books');
+  return ids.map(id => loadBook(id, remote && (!remote.book || remote.book === id) ? remote.query : ''));
+}
+
+async function loadBook(id, query = '') {
   try {
     if (typeof query !== 'string' || query.length > 100) throw new Error();
     const {book,credentials,editable,save} = await openBook(id);

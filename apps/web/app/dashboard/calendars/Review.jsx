@@ -1,5 +1,6 @@
 'use client';
 import { useFormStatus } from 'react-dom';
+import { changeScope } from '../../../../../supabase/functions/mcp-server/calendar/change-scope.ts';
 import { manage } from './actions';
 import { reviewCopy, formatReviewTime } from './review-copy.mjs';
 
@@ -8,7 +9,7 @@ function Submit({action, children}) {
   return <button className={action === 'approve' ? 'btn btn-primary' : 'btn btn-secondary'} type="submit"  name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
 }
 
-function Details({data, locale, fields}) {
+function Details({data, locale, fields, scope}) {
   const zone = data.time_zone ?? 'UTC';
   function display(key, value) {
     if (typeof value === 'boolean') return value ? '✓' : '–';
@@ -19,22 +20,26 @@ function Details({data, locale, fields}) {
     return value || fields.empty;
   }
   return <dl>{Object.keys(fields).filter(key => Object.hasOwn(data, key) && data[key] != null).map(key =>
-    <div key={key}><dt>{fields[key]}</dt><dd><bdi>{display(key, data[key])}</bdi></dd></div>
+    <div key={key}><dt>{fields[key]}</dt><dd>{key === 'recurrence'
+      ? <details><summary>{scope.details}</summary>
+        <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{typeof data[key]==='string'?data[key]:JSON.stringify(data[key],null,2)}</pre></details>
+      : <bdi>{display(key, data[key])}</bdi>}</dd></div>
   )}</dl>;
 }
 
 export default function Review({target, review, t, locale, keyLabel}) {
   const copy = reviewCopy[locale] ?? reviewCopy.en;
   const fields = {...t.fields, ...copy.fields};
+  const scope = changeScope(review.plan.args, review.plan.before);
   const conflicts = review.plan.conflicts;
   return <form action={manage}>
       <input type="hidden" name="id" value={target.id}/><input type="hidden" name="review" value={review.id}/>
       <h2>{t.review} · {t[review.plan.action]}</h2>
       <bdi>{target.account} / {review.plan.calendar} · {keyLabel}</bdi>
-      {target.provider === 'caldav' && review.plan.before?.recurrence && !review.plan.args.occurrence_id && <strong>{t.series}</strong>}
-      {review.plan.before && <><strong>{t.current}</strong><Details data={review.plan.before} fields={fields} locale={locale}/></>}
+      {scope !== 'event' && <strong data-change-scope={scope}>{copy.scope[scope]}</strong>}
+      {review.plan.before && <><strong>{t.current}</strong><Details data={review.plan.before} fields={fields} scope={copy.scope} locale={locale}/></>}
       {(review.plan.action !== 'cancel' || review.plan.args.occurrence_id) &&
-        <><strong>{t.changes}</strong><Details data={review.plan.args} fields={fields} locale={locale}/></>}
+        <><strong>{t.changes}</strong><Details data={review.plan.args} fields={fields} scope={copy.scope} locale={locale}/></>}
       {review.plan.affected && <strong>{copy.affected} · {review.plan.affected}</strong>}
       {conflicts && <div role="status">
         <strong>{conflicts.count ? copy.overlap + ' · ' + conflicts.count : copy.clear}</strong>

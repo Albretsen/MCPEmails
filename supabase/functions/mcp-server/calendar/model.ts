@@ -107,7 +107,7 @@ const occurrence_id = {
 const event_id = {
   ...id,
   description:
-    "From calendar_events. Use occurrence_id for individual CalDAV instances.",
+    "For Google and Microsoft use the occurrence event_id for one date or recurrence.series_id as event_id for the entire series. For CalDAV add occurrence_id for one date. Omitting it targets the series. Confirm scope before proposing.",
 };
 const range = {
   start: {

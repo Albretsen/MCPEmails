@@ -1,10 +1,12 @@
 # Staging calendar and address book controls
 
-The dashboard and MCP server require the exact staging app URL. A single database row narrows that access. It cannot enable production. Existing calendar permissions, address book grants, membership checks, dashboard reviews, rate limits and the two controlled notification recipients still apply.
+The public staging host is the EU stack. Run `/usr/local/libexec/eu-direct-reviews health` as deploy there before testing. Confirm the revision, active timer, recent successful run, zero overdue reviews and actual test connections. See [EU monitoring](../self-host/eu-stack/direct/monitor/README.md). The older hosted Supabase project is a separate environment. Its keys, grants and health results cannot establish EU readiness.
+
+The staging dashboard and MCP server require the exact staging app URL. A single database row narrows that access. It cannot enable production. Existing calendar permissions, address book grants, membership checks, dashboard reviews, rate limits and the two controlled notification recipients still apply.
 
 ## Before testing
 
-1. Confirm the target is the staging project identified by the repository variable `SUPABASE_REF_STAGING`. Use a database operator session for policy changes. Browser roles have no access and the service role only has SELECT.
+1. Check the EU deployment identity and live revision. Only for legacy hosted tests, confirm the target matches `SUPABASE_REF_STAGING`. Use a database operator session for policy changes. Browser roles have no access and the service role only has SELECT.
 2. Verify the staging migration and then the staging web and edge deployments. Earlier versions ignore the switches. Keep the values below in a private operator session for rollback. Workspace IDs must stay out of tickets and shared logs.
 
 ```sql
@@ -29,7 +31,7 @@ These commands are separate options. Apply only the intended change in the confi
 | Pause all address books | `update public.calendar_rollout set contact_providers='{}' where id;` |
 | Restrict to a single test workspace | `update public.calendar_rollout set workspace_ids=array['<workspace UUID>'::uuid] where id;` |
 
-Calendar values are `graph`, `google`, `icloud`, `fastmail`, `migadu`, `mailbox`, `zoho` and `custom`. Nextcloud and other custom servers share the custom control. Recognized built-in DAV hosts retain their own controls even when entered manually. Address book values are `graph`, `google` and `carddav`. All CardDAV hosts share the CardDAV control. See [contact setup and provider checks](contact-provider-readiness.md). Changes to the global, workspace, contact provider or contact write controls invalidate pending contact reviews. The contact-expire-reviews job deletes expired reviews every five minutes.
+Calendar values are `graph`, `google`, `icloud`, `fastmail`, `migadu`, `mailbox`, `zoho` and `custom`. Nextcloud and other custom servers share the custom control. Recognized built-in DAV hosts retain their own controls even when entered manually. Address book values are `graph`, `google` and `carddav`. All CardDAV hosts share the CardDAV control. See [contact setup and provider checks](contact-provider-readiness.md). Changes to the global, workspace, contact provider or contact write controls invalidate pending contact reviews. The EU reviews timer handles both tables every five minutes. Hosted staging uses separate database jobs.
 
 Refresh the dashboard and MCP tools. Confirm paused sources cannot be used through cached tool names. Check that a paused write cannot be confirmed, unrelated email tools still work, and the connection owner can disconnect. Before resuming, verify provider state for any outstanding requests. Restore the prior policy fields from the private snapshot and repeat permission checks. Create fresh proposals.
 
@@ -39,7 +41,7 @@ For an application rollback, keep operations paused. Restore a compatible stagin
 
 Run the [tool outcome and latency query](calendar-staging.md#staging-release-checks) and compare with the prior controlled batch. Check `calendar_limit` and provider errors separately. Investigate unexpected failures, a missing approval, duplicate mutations, notification recipients outside the controlled pair or any access after revocation. Pause affected operations before reproducing an unsafe result.
 
-Reviews expire after ten minutes. Both decision and confirmation reject expired reviews independently of cleanup. A [Supabase Cron](https://supabase.com/docs/guides/cron/quickstart) job removes expired rows every five minutes, including on inactive accounts. Check for missed runs and overdue rows using these aggregate queries.
+Reviews expire after ten minutes. Both decision and confirmation reject expired reviews independently of cleanup. On hosted staging a [Supabase Cron](https://supabase.com/docs/guides/cron/quickstart) job removes expired rows every five minutes, including on inactive accounts. Check for missed runs and overdue rows using these aggregate queries.
 
 ```sql
 select count(*) filter (where expires_at <= now() - interval '10 minutes') as overdue,
@@ -54,9 +56,15 @@ where j.jobname='calendar-expire-reviews'
 group by j.jobid, j.active, j.schedule;
 ```
 
-Investigate any overdue rows, a missing or inactive job, or no success in ten minutes after the first run. These checks are manual and do not send alerts.
+Investigate any overdue rows, a missing or inactive job, or no success in ten minutes after the first run. These SQL checks apply only to hosted staging. EU staging deliberately keeps database cron disabled and alerts through the host monitor.
 
-For a single read-only check, run `node scripts/check-calendar-staging.mjs` from the repository root with the local staging environment file configured. It verifies both project and app before making requests. It returns aggregate counts and latency for up to the latest 1,000 calendar and contact calls in the last hour. It exits nonzero if staging is inaccessible or an expired approval is more than ten minutes overdue. Inspect deliberate negative tests separately from unexpected errors. No content or credentials are printed. Validate locally with `node --test scripts/check-calendar-staging.test.mjs`.
+For a hosted Supabase read-only check only, run `node scripts/check-calendar-staging.mjs` from the repository root with the local staging environment file configured. It verifies both project and app before making requests. It returns aggregate counts and latency for up to the latest 1,000 calendar and contact calls in the last hour. It exits nonzero if staging is inaccessible or an expired approval is more than ten minutes overdue. Inspect deliberate negative tests separately from unexpected errors. No content or credentials are printed. Validate locally with `node --test scripts/check-calendar-staging.test.mjs`.
+
+## Disabled production pilot
+
+Production stays off unless the web build has `NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE=pilot` and the MCP deployment has `CALENDAR_CONTACTS_RELEASE=pilot` for their respective surfaces. Both require an explicit exact app URL of `https://mcpemails.com`. Each server also requires an explicit workspace allowlist in calendar_rollout. A null list never admits production workspaces. Navigation can appear before any workspace is admitted. Leave both switches unset until approval.
+
+Before a pilot, verify both provider callbacks for the intended origin, scope consent and revocation, encryption compatibility, data retention, access disclosures, and key isolation. Confirm the production policy starts paused with an empty workspace list and only verified providers. Test each new grant with another key, a denied user, a stale review and an expired review. The two-recipient safety check still applies. Do not enable a broader invitation policy without review. To stop, pause the database row first and verify discovery and cached calls before removing both switches.
 
 ## Beta release boundary
 

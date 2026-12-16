@@ -3,6 +3,7 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  calendarEnabled,
   calendarStaging,
   getRollout,
   rolloutPolicy,
@@ -174,5 +175,33 @@ Deno.test("contact editing and snapshot imports need distinct grants and respect
   ) {
     const policy = rolloutPolicy(row, key.workspace_id);
     assert(!policy.contactWrites && !policy.contact("vcf"));
+  }
+});
+
+Deno.test("production requires an explicit pilot, exact origin and workspace cohort", async () => {
+  assert(calendarEnabled("https://staging.mcpemails.com"));
+  assert(!calendarEnabled("https://mcpemails.com"));
+  assert(!calendarEnabled(undefined, "pilot"));
+  assert(!calendarEnabled("https://mcpemails.com.example.com", "pilot"));
+  assert(calendarEnabled("https://mcpemails.com", "pilot"));
+  for (const ids of [null, [], ["other"], [key.workspace_id]]) {
+    const db = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { ...active, workspace_ids: ids, contact_writes: true },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    };
+    const policy = await getRollout(db, key.workspace_id, true);
+    const admitted = !!ids?.includes(key.workspace_id);
+    assertEquals(policy.writes, admitted);
+    assertEquals(policy.contactWrites, admitted);
+    assertEquals(policy.contact("graph"), admitted);
+    assertEquals(policy.calendar("google", ""), admitted);
   }
 });

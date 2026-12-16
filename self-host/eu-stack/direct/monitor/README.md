@@ -41,3 +41,17 @@ endpoint is changed. A full host outage still needs operator escalation.
 Run `./restart-drill` as deploy on German public staging to verify the
 restart policy with a disposable, offline container that exits with code 42.
 This tests recovery from an exited process, not a wedged application.
+
+## Calendar and Contacts on public staging
+
+Run `/usr/local/libexec/eu-direct-reviews health` as deploy. It prints the live
+revision, rollout flags, connection and overdue counts, then one row per tool
+with calls, successes, last successful UTC timestamp and p95 milliseconds
+over 24 hours. Mail-only contact searches do not prove address book access.
+Zero connections means provider testing is still needed.
+
+The reviews timer runs every five minutes independently of disabled pg_cron.
+A failed service, missed run or reviews ten minutes past expiry trigger the
+monitor. Inspect systemctl status for eu-direct-reviews.timer and its service.
+After recovery run the service once and verify the overdue counts are zero.
+Do not enable database cron. Stopping this timer does not extend approval validity.

@@ -1,7 +1,10 @@
-// This module is used by both the dashboard and MCP. The database switches
-// can only restrict access within staging. No policy can enable another host.
+// Shared by the dashboard and MCP. A database row alone cannot enable a host.
 export const calendarStaging = (url?: string) =>
   url === "https://staging.mcpemails.com";
+
+export const calendarEnabled = (url?: string, release?: string) =>
+  calendarStaging(url) ||
+  (url === "https://mcpemails.com" && release === "pilot");
 
 const calendars = [
   "graph",
@@ -87,7 +90,11 @@ type PolicyTable = {
   };
 };
 
-export async function getRollout(db: Database, workspace: string) {
+export async function getRollout(
+  db: Database,
+  workspace: string,
+  pilot = false,
+) {
   try {
     // Keep Supabase's generic query builder local to this table. The dashboard
     // and Deno use different versions of the client and a missing table fails closed.
@@ -98,7 +105,13 @@ export async function getRollout(db: Database, workspace: string) {
       )
       .eq("id", true).maybeSingle();
     if (!error && data && typeof data === "object") {
-      return rolloutPolicy(data as Record<string, unknown>, workspace);
+      const row = data as Record<string, unknown>;
+      // The original staging migration admits all workspaces. Never inherit
+      // that default on production, including after restoring a snapshot.
+      if (pilot && !Array.isArray(row.workspace_ids)) {
+        return rolloutPolicy(null, workspace);
+      }
+      return rolloutPolicy(row, workspace);
     }
   } catch {
     // A transport failure is equivalent to a missing policy.

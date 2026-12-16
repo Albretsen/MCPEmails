@@ -911,7 +911,8 @@ import { memoryParams, unpackMemory } from "./inbox-memory.ts";
 import { contactWriteListing } from "./contacts/writes.ts";
 import { contactHistory } from "./contacts/imap-history.ts";
 import { contactCall, contactResolution, contactSources, contactTools, hasAddressBook, mergeContacts, searchConnectedBooks } from "./contacts/service.ts";
-import { calendarStaging, getRollout } from "./calendar-rollout.ts";
+import { calendarEnabled } from "./calendar-rollout.ts";
+import { getRollout } from "./calendar-edge.ts";
 import { calendarCall, calendarListing } from "./calendar/service.ts";
 import { calendarTools } from "./calendar/model.ts";
 import { decryptStoredToken, encryptForStorage } from "./storage-crypto.ts";
@@ -1443,6 +1444,8 @@ function noteForResult(note: string): void {
  * Canonical app origin (apex domain). APP_URL overrides it, and is required
  * when APP_ENV is not production: a missing one throws here, at boot (app-env.ts).
  */
+// Require an explicit origin for this feature even if mail defaults to production.
+const calendarAvailable = calendarEnabled(Deno.env.get("APP_URL"), Deno.env.get("CALENDAR_CONTACTS_RELEASE"));
 const APP_URL = resolveAppUrl({ APP_ENV: Deno.env.get("APP_ENV"), APP_URL: Deno.env.get("APP_URL") });
 
 /**
@@ -37832,7 +37835,7 @@ async function handleToolsList(
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
-  if (!INTROSPECTION_ONLY && calendarStaging(APP_URL)) {
+  if (!INTROSPECTION_ONLY && calendarAvailable) {
     const policy = await getRollout(supabase, apiKey.workspace_id);
     const [calendar, hasBook] = await Promise.all([
       calendarListing(supabase, apiKey, policy),
@@ -38304,10 +38307,10 @@ async function runExecutor(
       return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: "eu_core_unavailable" };
     }
   }
-  if (calendarStaging(APP_URL) && contactTools.some(t => t.name === dispatchName)) {
-    return await contactCall(supabase, apiKeyIn, dispatchName, rawArgs);
+  if (calendarAvailable && contactTools.some(t => t.name === dispatchName)) {
+    return await contactCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL);
   }
-  if (calendarStaging(APP_URL) && calendarTools.some(t => t.name === dispatchName)) {
+  if (calendarAvailable && calendarTools.some(t => t.name === dispatchName)) {
     return await calendarCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL, async (op, args) => {
       if (!apiKeyIn.scopes.includes("read:email")) return { result: { isError: true } };
       if (op === "email_search") return await executeSearchEmails(args, apiKeyIn);
@@ -38417,7 +38420,7 @@ async function runExecutor(
   if (dispatchName === "draft_send") return rfcIdOutcome(await executeSendDraft(rawArgs, apiKey));
   if (dispatchName === "draft_delete") return await executeDeleteDraft(rawArgs, apiKey);
   if (dispatchName === "draft_upload_link") return await executeDraftUploadLink(rawArgs, apiKey);
-  if (dispatchName === "contact_search") return await executeSearchContacts(rawArgs, apiKey, calendarStaging(APP_URL));
+  if (dispatchName === "contact_search") return await executeSearchContacts(rawArgs, apiKey, calendarAvailable);
   if (dispatchName === "schedule_create") return await executeScheduleSend(rawArgs, apiKey);
   if (dispatchName === "schedule_list") return await executeListScheduled(rawArgs, apiKey);
   if (dispatchName === "schedule_cancel") return await executeCancelScheduled(rawArgs, apiKey);
@@ -38661,7 +38664,7 @@ async function handleToolsCall(
   // operations. See PER_OPERATION_LISTING.
   let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
     PER_OPERATION_ONLY_TOOLS.get(toolName) ??
-    (calendarStaging(APP_URL) ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
+    (calendarAvailable ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a
@@ -39075,7 +39078,7 @@ async function handleToolsCall(
   const calendarGrant = calendarTools.some(t => t.name === toolName && t.requiredScope === effectiveScope);
   const scopeAuthorized = calendarGrant || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false) ||
-    (toolName === "contact_search" && calendarStaging(APP_URL) && await hasAddressBook(supabase, apiKey));
+    (toolName === "contact_search" && calendarAvailable && await hasAddressBook(supabase, apiKey));
   // An automation create/update also needs the scope of the RULE action it
   // carries (a move rule runs as this key, so the key must be able to move).
   // Checked here, not only in runAutomationTool, so that refusal can be

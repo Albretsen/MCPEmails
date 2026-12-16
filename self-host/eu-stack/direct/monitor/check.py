@@ -83,6 +83,20 @@ def prune_recent():
     return 0 <= time.monotonic() - max(last_exit, started) / 1e6 < 110 * 60
 
 
+def reviews_current():
+    last = int(cmd('systemctl', 'show', '-p', 'ExecMainExitTimestampMonotonic',
+                   '--value', 'eu-direct-reviews.service'))
+    if last <= 0 or not 0 <= time.monotonic() - last / 1e6 < 600:
+        return False
+    project = (BASE / 'state/project').read_text().strip()
+    if not re.fullmatch('[0-9a-f]{12}', project):
+        return False
+    sql = ("select not exists(select from public.calendar_reviews where expires_at <= now()-interval '10 minutes') "
+           "and not exists(select from public.contact_reviews where expires_at <= now()-interval '10 minutes')")
+    return cmd('docker', 'exec', 'eudirect' + project + '-db-1', 'psql',
+               '-XqAt', '-U', 'postgres', '-d', 'postgres', '-c', sql) == 't'
+
+
 def recent(stamp):
     value = dt.datetime.strptime(stamp, '%Y%m%dT%H%M%SZ').replace(tzinfo=dt.timezone.utc)
     return -300 < time.time() - value.timestamp() < 27 * 3600
@@ -124,8 +138,9 @@ def main():
     check('disk', lambda: shutil.disk_usage('/srv/eu').free > 8 * 1024**3)
     if host == 'eu-public-staging':
         check('containers', lambda: containers(errors))
-        for name in ('release', 'renew', 'backup', 'prune'):
+        for name in ('release', 'renew', 'backup', 'prune', 'reviews'):
             check('timer-' + name, lambda: timer('eu-direct-' + name))
+        check('reviews-overdue', reviews_current)
         check('prune-age', prune_recent)
         check('backup-age', lambda: recent((BASE / 'backup/last-verified').read_text().strip()))
     return publish(REPORT, errors)

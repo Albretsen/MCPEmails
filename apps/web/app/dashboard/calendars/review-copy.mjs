@@ -1,5 +1,6 @@
 export const reviewCopy = {
   "en": {
+    "scope": {"occurrence": "Only this occurrence", "series": "Entire series", "following": "This and all following occurrences", "details": "Recurrence details"},
     "fields": {
       "all_day": "All day (end date excluded)",
       "weekdays": "Weekdays",
@@ -16,6 +17,7 @@ export const reviewCopy = {
     "affected": "Affected occurrences"
   },
   "nb": {
+    "scope": {"occurrence": "Bare denne forekomsten", "series": "Hele serien", "following": "Denne og alle påfølgende forekomster", "details": "Gjentakelsesdetaljer"},
     "fields": {
       "all_day": "Hele dagen (sluttdato ikke inkludert)",
       "weekdays": "Ukedager",
@@ -32,6 +34,7 @@ export const reviewCopy = {
     "affected": "Berørte forekomster"
   },
   "es": {
+    "scope": {"occurrence": "Solo esta fecha", "series": "Toda la serie", "following": "Esta fecha y todas las siguientes", "details": "Detalles de repetición"},
     "fields": {
       "all_day": "Todo el día (fecha final excluida)",
       "weekdays": "Días de la semana",
@@ -48,6 +51,7 @@ export const reviewCopy = {
     "affected": "Repeticiones afectadas"
   },
   "fr": {
+    "scope": {"occurrence": "Cette occurrence uniquement", "series": "Toute la série", "following": "Cette occurrence et toutes les suivantes", "details": "Détails de la répétition"},
     "fields": {
       "all_day": "Journée entière (date de fin exclue)",
       "weekdays": "Jours",
@@ -64,6 +68,7 @@ export const reviewCopy = {
     "affected": "Occurrences concernées"
   },
   "de": {
+    "scope": {"occurrence": "Nur dieser Termin", "series": "Gesamte Serie", "following": "Dieser und alle folgenden Termine", "details": "Seriendetails"},
     "fields": {
       "all_day": "Ganztägig (Enddatum ausgeschlossen)",
       "weekdays": "Wochentage",
