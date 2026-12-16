@@ -250,6 +250,13 @@ export const ROUTES = [
   ['app/api/kiosk/health/route.ts', 'arn1', '1+', '-'],
   ['app/api/kiosk/version/route.ts', 'arn1', '1+', '-'],
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
+  // Keep authenticated mobile reads, revision checks and mutations next to the database.
+  ['app/api/mobile/events/route.ts', 'arn1', '~', 'approval version checks during the stream'],
+  ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
+  ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/policy/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/route.ts', 'arn1', '~', '-'],
   ['app/api/oauth/authorize/route.ts', 'arn1', '10-11', 'CIMD fetch (client-hosted, memoised)'],
   ['app/api/oauth/register/route.ts', 'arn1', '2', '-'],
   ['app/api/referrals/route.ts', 'arn1', '~8 (POST attach ~10)', 'Stripe API x0-3 (balance; paid-history check on POST)'],
