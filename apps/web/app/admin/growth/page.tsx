@@ -192,7 +192,7 @@ function Skeleton({ span, tall }: { span: 4 | 6 | 8 | 12; tall?: 2 | 3 }) {
 export default async function GrowthBoardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ window?: string }>;
+  searchParams: Promise<{ window?: string; air?: string }>;
 }) {
   await requireAdmin();
   const params = await searchParams;
@@ -212,7 +212,7 @@ export default async function GrowthBoardPage({
           <div className="gb-tools">
             <nav className="gb-windows" aria-label="Reporting window">
               {(Object.keys(WINDOWS) as WindowKey[]).map((key) => (
-                <a key={key} href={`/admin/growth?window=${key}`} aria-current={key === windowKey ? 'true' : undefined}>
+                <a key={key} href={`/admin/growth?window=${key}${params.air === 'window' ? '&air=window' : ''}`} aria-current={key === windowKey ? 'true' : undefined}>
                   {WINDOWS[key]}d
                 </a>
               ))}
@@ -264,7 +264,7 @@ export default async function GrowthBoardPage({
 
           <Band id="air" title="Air" question="how do visitors and workspaces respond" />
           <Suspense fallback={<Skeleton span={12} />}>
-            <AirGrowth days={days} />
+            <AirGrowth days={days} boardWindow={params.air === 'window'} />
           </Suspense>
 
           <Band id="inbox-health" title="Inbox health" question="are saved routines affecting MCP quality" />

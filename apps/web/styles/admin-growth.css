@@ -538,3 +538,6 @@
 .gb-air-segment { border-top: 1px solid var(--border-1); margin-top: 12px; }
 .gb-air-segment summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
 .gb-air-segment .gb-air-scroll { max-height: 360px; margin-top: 0; }
+
+.gb-air-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; font-size: 12px; color: var(--fg-3); }
+.gb-air-summary { margin: 14px 0 6px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }

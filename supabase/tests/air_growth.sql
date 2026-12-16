@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(23);
 
 insert into public.experiments (key, name, variants, status, started_at)
 select k, k, '[{"id":"control","label":"Original","weight":50},{"id":"air","label":"Air","weight":50}]'::jsonb,
@@ -68,5 +68,14 @@ select is(public.air_growth(28) #>> '{homepage_air_night_v1,rows,0,signups}', '0
 select ok(public.air_growth(28) #> '{homepage_air_night_v1,breakdown}' @>
   '[{"dimension":"device","bucket":"mobile","visitors":1},{"dimension":"landing","bucket":"/signup","visitors":1},{"dimension":"source","bucket":"connector_claude","visitors":1}]', 'first exposure dimensions never overwritten');
 select is(public.air_growth(28)->'air_dashboard_v1', (select r->'air_dashboard_v1' from report),'dashboard unchanged');
+select is(public.air_growth_since(28,null) #> '{homepage_air_night_v1,breakdown}',
+  public.air_growth(28) #> '{homepage_air_night_v1,breakdown}', 'board window preserves first exposure groups');
+select is(public.air_growth_since(28,now()-interval '1 hour') #> '{homepage_air_night_v1,rows}',
+  '[]'::jsonb, 'release window excludes returning visitors assigned before release');
+select is(public.air_growth_since(28,now()-interval '4 hours') #> '{air_dashboard_v1,rows}',
+  '[{"arm":"air","assigned":1,"active_so_far":0,"eligible_day":0,"active_day":0,"eligible_week":0,"active_week":0}]'::jsonb,
+  'release boundary is inclusive and pending workspaces stay out of mature rates');
+select ok(not has_function_privilege('anon','public.air_growth_since(integer,timestamptz)','execute'), 'no anonymous release access');
+select ok(not has_function_privilege('authenticated','public.air_growth_since(integer,timestamptz)','execute'), 'no browser release access');
 select * from finish();
 rollback;

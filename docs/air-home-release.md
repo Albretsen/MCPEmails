@@ -25,3 +25,7 @@ Norwegian connections receive Air on both surfaces while running. They do not en
 Site signup attribution lasts 30 days from first exposure. Check activation within seven days of signup and current monthly revenue per 1,000 participating browsers. Dashboard activity measures successful inbox actions in the first 24 hours and days 2–7. Only completed dashboard intervals enter those rates. Compare mature cohorts and review both tests separately.
 
 Pause either experiment independently in Growth and allow 30 seconds for caches. Verify Original on that surface. Keep the site flag enabled while paused to allow withdrawal. For emergency rollback disable the affected release flag, keep the legacy pilot off on every revision and retain assignments. Never repeat the reset to resume a test.
+
+## Updating the Growth comparison
+
+After deploying a design change, set AIR_RELEASE in apps/web/src/lib/analytics/home-growth.ts to the production deployment ready timestamp in UTC. Update the release description in components/admin/growth/board/air.tsx and verify /admin/growth#air. Unrelated deployments keep the existing cutoff. The default view filters both experiments by first assignment, bounded by the experiment start and the 90-day reporting limit. The board window toggle preserves the original exposure rules. Never reset assignments to change the reporting cutoff.

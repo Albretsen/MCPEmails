@@ -8745,6 +8745,7 @@ export type Database = {
         }
         Returns: string
       }
+      air_growth_since: { Args: { p_days: number; p_since: string | null }; Returns: Json }
       air_growth: { Args: { p_days: number }; Returns: Json }
       homepage_air_growth: { Args: { p_days: number }; Returns: Json }
       experiment_assign: {
