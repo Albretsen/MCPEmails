@@ -28,7 +28,7 @@ release uses the same web, client and worker builds as a manual deployment.
 No SQL migrations run automatically. The gateway, attachment cleanup and
 synthetic job worker are updated while the database stays in place.
 The previous tags and source remain available for failed health checks.
-A short reconnect is possible while the containers restart.
+Web releases use a ready second instance and graceful TLS reload. See the [front end guide](../front) for migration and API restart limits.
 
 Inspect state/live-revision, state/rejected and state/release.log privately.
 Create state/pause-deploy to pause new runs. A rejected revision requires

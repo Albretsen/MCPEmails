@@ -103,12 +103,17 @@ fi
 for image in "${images[@]}"; do docker tag "$image" "${image%:*}:last-good"; done
 workers() (
   cd -P "$1/$direct/backend"
+  # A new checkout path alone must not recreate the live API gateway.
+  gateway=()
+  if ! docker exec "$project-backend-1" cat /etc/nginx/nginx.conf | cmp -s - gateway.conf; then
+    gateway=(backend)
+  fi
   RELEASE="$project" docker compose --project-name "$project" --env-file "$state/compose.env" \
     -f compose.yml -f providers.yml -f storage.yml up -d --no-build --no-deps --wait --wait-timeout 100 \
-    mcp client extract refresh backend retention
+    mcp client extract refresh retention "${gateway[@]}"
 )
 verify() {
-  for i in {1..12}; do
+  for _ in {1..12}; do
     if curl -fsS --max-time 6 https://staging.mcpemails.com/login -o /dev/null &&
        curl -fsS --max-time 6 https://app-staging.mcpemails.com/.well-known/eu-staging | grep -Fxq eu-staging:app-staging.mcpemails.com; then
       python3 "$1/$direct/front/smoke.py" "$BIND_IP" &&
@@ -119,14 +124,17 @@ verify() {
   return 1
 }
 switched=0
+front_switched=0
 rollback() {
   trap - EXIT
   echo "$sha" > "$state/rejected"
   for image in "${images[@]}"; do docker tag "${image%:*}:last-good" "$image"; done
   if [[ $switched == 1 ]]; then
+    if [[ $front_switched == 1 ]]; then
+      "$release/$direct/front/control" rollback
+    fi
     workers "$previous"
     "$previous/$direct/jobs/control" up
-    "$previous/$direct/front/control" start
     verify "$previous"
   fi
   echo "Deployment failed at $sha, previous tags restored"
@@ -146,6 +154,7 @@ workers "$release"
 "$release/$direct/jobs/control" up
 "$release/$direct/jobs/control" smoke
 "$release/$direct/front/control" start
+front_switched=1
 verify "$release"
 printf '%s\n' "$sha" > "$state/live-revision.tmp"
 mv "$state/live-revision.tmp" "$state/live-revision"

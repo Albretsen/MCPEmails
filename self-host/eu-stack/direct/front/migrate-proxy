@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# One-time conversion of the original single-file nginx bind, without a restart.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+[[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
+[[ $HOME == /srv/eu/deploy && $EUID == 1000 && -z ${DOCKER_HOST:-} ]]
+state=$HOME/eu-direct/state
+exec 9>"$state/deploy.lock"
+flock -n 9
+front=eu-direct-frontend-front-1
+source_file=$(docker inspect "$front" --format '{{range .Mounts}}{{if eq .Destination "/etc/nginx/nginx.conf"}}{{.Source}}{{end}}{{end}}')
+[[ $source_file =~ ^/srv/eu/deploy/eu-direct/releases/[0-9a-f]{40}/self-host/eu-stack/direct/front/nginx.conf$ ]]
+cmp "$source_file" nginx.conf
+docker exec "$front" cat /etc/nginx/nginx.conf | cmp - nginx.conf
+root="$state/acme/.rollout"
+mkdir -m 700 "$root"
+cp nginx.conf "$root/live.conf"
+cp bootstrap.conf "$root/bootstrap.conf"
+docker exec "$front" nginx -t -c /acme/.rollout/bootstrap.conf
+# The running bind is pinned to this inode. Keep its path across host restarts.
+trap 'cat nginx.conf >"$source_file"; docker exec "$front" nginx -s reload' ERR
+cat bootstrap.conf >"$source_file"
+docker exec "$front" nginx -t
+docker exec "$front" nginx -s reload
+trap - ERR

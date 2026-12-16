@@ -42,3 +42,26 @@ The web allowlist controls who may sign in. Only the dedicated test workspace ru
 Two private attachment buckets use the encrypted storage volume. The provider networks permit
 outbound connections. Direct ingress alone does not establish legal compliance
 or guarantee residency of data handled by external providers.
+
+## Live web releases
+
+Keep the TLS container running. On the original single-file deployment,
+run `./migrate-proxy` once as deploy before installing the new release
+helper. It checks the old configuration and changes the original bind
+in place to include the active configuration. Preserve that original
+release directory while it backs the container. Fresh installs use
+`bootstrap.conf`. Never run an unqualified Compose up for this project.
+
+The shared read-only /acme directory contains a private .rollout directory.
+Only the strict HTTP challenge route serves challenge files. Keep both
+web containers and the two client bundles available for rollback.
+The release helper starts only the inactive service, checks both HTML
+routes with the public host headers, tests nginx and reloads it gracefully.
+A loopback-only probe confirms the switch. A failed release switches
+back using `./control rollback` with BIND_IP set. Do not run simultaneous
+manual and automatic deployments. A proxy image upgrade still requires a
+separate operator rollout, as do changes to the gateway and API workers.
+
+For an observed release, run `python3 continuity.py /usr/local/libexec/eu-direct-release apply`
+as deploy with the timer idle and check the live revision separately.
+The probe checks both sites and the anonymous API session response.
