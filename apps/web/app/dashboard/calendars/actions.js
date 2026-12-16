@@ -142,13 +142,13 @@ async function saveGrants(ctx, connection, form) {
   if (connection.grant_revision !== form.get('revision')) return false;
   const calendars = await discover(ctx, connection);
   if (!calendars) return false;
-  const grants = requestedGrants(form, calendars, connection.can_write);
+  const grants = requestedGrants(form, calendars, connection.can_write, connection.calendar_grants);
   if (!grants) return false;
-  const { error } = await db.from('calendar_connections').update({ calendar_grants: grants })
-    .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('id').single();
+  const { data, error } = await db.from('calendar_connections').update({ calendar_grants: grants })
+    .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('grant_revision,calendar_grants').single();
   if (error) return false;
   await recordCalendarAudit(ctx, 'calendar_permissions_changed');
-  return true;
+  return data;
 }
 
 async function editable(ctx, id) {

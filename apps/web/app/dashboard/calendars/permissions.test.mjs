@@ -361,3 +361,14 @@ test('only an unrevoked refresh grant for this owner and workspace bridges acces
   assert.equal((await renewableKeys(db,owner,rows,now)).size,0);
   assert.equal((await renewableKeys(null,owner,[{id:'permanent'}],now)).size,0);
 });
+
+test('autosave preserves other permissions including accounts missing from discovery',()=>{
+  const form=choose([['personal','write'],['new','off'],['shared','off']]);
+  const before={hidden:'read',shared:'availability'};
+  form.set('changed','personal');
+  assert.deepEqual(requestedGrants(form,accounts,true,before),{...before,personal:'write'});
+  form.set('changed','shared');
+  assert.deepEqual(requestedGrants(form,accounts,true,before),{hidden:'read'});
+  form.set('changed','hidden');
+  assert.equal(requestedGrants(form,accounts,true,before),null);
+});

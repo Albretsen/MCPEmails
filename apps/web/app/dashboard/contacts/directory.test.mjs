@@ -8,9 +8,9 @@ const win=installDom();
 globalThis.FormData=win.FormData;
 win.HTMLDialogElement.prototype.showModal ??= function(){this.open=true;};
 win.HTMLDialogElement.prototype.close ??= function(){this.open=false;};
-const calls=[],reads=[];
+const calls=[],reads=[],permissions=[];
 let failAt=-1, delayed;
-mock.module(new URL('./actions.js',import.meta.url).href,{namedExports:{manageContacts:()=>{}}});
+mock.module(new URL('./actions.js',import.meta.url).href,{namedExports:{manageContacts:()=>{},saveBookAccess:async (...args)=>{permissions.push(args);return null;}}});
 mock.module(new URL('./directory-actions.js',import.meta.url).href,{namedExports:{
   loadBooks:async ids=>ids.map(async id=>{reads.push(id);if(id==='slow')return delayed;return {rows:Array.from({length:id==='a'?52:1},(_,i)=>({
     name:'Example '+i,email:id+i+'@example.invalid',editable:id==='a',
@@ -60,7 +60,7 @@ test('selection covers all filtered rows, clears on filter change and protects r
   assert.deepEqual(calls[0],['a','update',{name:'Example 0',email:'a0@example.invalid'},{name:'Updated',email:'a0@example.invalid'}]);
 });
 
-test('access shows both modes and only submits a confirmed change to the current book',async t=>{
+test('access autosaves only the current book and restores its mode on failure',async t=>{
   const book={...props.connections[1],canEnable:true,revision:'revision',api_key_id:'key'};
   const view=await mount(h(Directory,{...props,connections:[book]}));
   t.after(view.unmount);
@@ -70,9 +70,8 @@ test('access shows both modes and only submits a confirmed change to the current
   assert.equal(form.querySelector(':checked').value,'read');
   assert.equal(!!form.querySelector('button'),false);
   await flush(()=>form.querySelector('[value=edit]').click());
-  assert.equal(form.querySelector('[type=submit]').textContent,'Enable editing');
-  assert.deepEqual(Object.fromEntries(new win.FormData(form)),{access:'edit',book:'b',revision:'revision'});
-  await flush(()=>form.querySelector('[type=button]').click());
+  assert.deepEqual(permissions.at(-1),['b','revision','edit']);
+  assert.ok(form.querySelector('[role=alert]'));
   assert.equal(form.querySelector(':checked').value,'read');
   await flush(()=>get('.book-person').click());
   assert.equal(!!get('dialog .book-access'),true);
@@ -83,7 +82,8 @@ test('access shows both modes and only submits a confirmed change to the current
   await view.update(h(Directory,{...props,connections:[{...book,revision:'v2',canEnable:false,canDisable:true,editable:true,writes:true}]}));
   assert.equal(get('.book-access :checked').value,'edit');
   await flush(()=>get('.book-access [value=read]').click());
-  assert.equal(get('.book-access [type=submit]').textContent,'Switch to read only');
+  assert.deepEqual(permissions.at(-1),['b','v2','read']);
+  assert.equal(get('.book-access :checked').value,'edit');
 });
 
 test('single deletion keeps other DOM nodes, page size, scroll and unrelated selections without a book reload',async t=>{

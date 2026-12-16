@@ -1,0 +1,35 @@
+.access-label,.access-mark,.access-rotate,.access-tick,.access-spinner {display:inline-grid;place-items:center;vertical-align:middle}
+.access-label > * {grid-area:1/1}
+.access-spinner {width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+.access-spinner,.access-refresh[aria-busy=true] .access-rotate {animation:access-spin .85s linear infinite}
+:is(.calendar-manager,.contact-page) button.access-refresh {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.access-mark {width:22px;height:22px;flex:none;color:var(--air-blue,var(--brand));margin-inline-start:auto}
+.access-mark > * {grid-area:1/1}
+.access-tick {width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,currentColor 11%,transparent);animation:access-check 1.8s both}
+.access-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+:is(.calendar-manager,.contact-page) button.access-hold {
+  position:relative;isolation:isolate;overflow:hidden;touch-action:manipulation;user-select:none;
+  -webkit-touch-callout:none;-webkit-user-select:none;color:var(--fg-2);font-weight:500;
+  border-radius:10px;border:1px solid var(--border-2);padding:8px 13px;background:transparent;
+}
+:is(.calendar-manager,.contact-page) button.access-hold:is(:hover,:focus-visible,[data-holding=true]) {
+  color:var(--danger,#c54242);background:color-mix(in srgb,currentColor 4%,transparent);
+  border-color:color-mix(in srgb,currentColor 35%,transparent);
+}
+.access-hold::before {content:'';position:absolute;inset:0;z-index:-1;background:currentColor;opacity:.18;
+  transform-origin:left;transform:scaleX(0);transition:transform .14s ease-out}
+.access-hold[data-holding=true]::before {transform:scaleX(1);transition:transform var(--hold-time) linear}
+.access-key {font-size:13px;color:var(--fg-2);overflow-wrap:anywhere;align-self:center}
+@keyframes access-spin {to{transform:rotate(360deg)}}
+@keyframes access-check {0%{opacity:0;transform:scale(.7)} 12%,80%{opacity:1;transform:scale(1)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .access-spinner,.access-refresh[aria-busy=true] .access-rotate {animation:none;opacity:.6}
+  .access-tick {animation:access-fade 1.8s both}
+  .access-hold::before,.access-hold[data-holding=true]::before {transition:none}
+}
+@keyframes access-fade {0%,80%{opacity:1}100%{opacity:0}}
+.book-access .access-hint {display:none;color:var(--fg-3);font-size:12px}
+.book-access:focus-within .access-hint {display:block}
+.book-access .ct-between {gap:8px}
+.ct-modes label:has(:focus-visible) {outline:2px solid var(--link);outline-offset:1px}
+.ct-modes:disabled label {cursor:wait}

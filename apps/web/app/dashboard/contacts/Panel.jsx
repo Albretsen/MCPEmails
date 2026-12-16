@@ -1,4 +1,5 @@
 'use client';
+import {HoldDisconnect} from '../AccessFeedback';
 import {useState} from 'react';
 import {useAppLocale} from '../../../components/i18n/AppLocaleProvider';
 import {Icon} from '../../../components/Primitives';
@@ -17,14 +18,17 @@ function Account({book,t,keyLabel,open,paused}) {
     <Access book={book} t={t} keyLabel={keyLabel}/>
     {book.disabled && <p role="status">{paused}</p>}
     {confirm ? <form action={manageContacts} className="ct-decision">
-      <strong>{t.confirmDisconnect}</strong>
+      <input type="hidden" name="revision" value={book.revision}/><strong>{t.confirmDisconnect}</strong>
       <div className="book-actions">
         <button type="button" onClick={()=>setConfirm(false)}>{t.cancel}</button>
         <Submit className="ct-destructive" name="disconnect" value={book.id}>{t.disconnect}</Submit>
       </div>
     </form> : <div className="ct-between ct-account-foot">
       {!book.disabled && <button type="button" className="ct-link" onClick={()=>open(book.id)}>{t.list}<Icon name="chevron" size={14}/></button>}
-      <button type="button" name="disconnect" className="ct-link" onClick={()=>setConfirm(true)}>{t.disconnect}</button>
+      <form action={manageContacts}>
+        <input type="hidden" name="revision" value={book.revision}/>
+        <HoldDisconnect name="disconnect" value={book.id} help={t.confirmDisconnect} onConfirm={()=>setConfirm(true)}/>
+      </form>
     </div>}
   </section>;
 }
@@ -65,7 +69,8 @@ function Setup({t,keys,options,labels,locale}) {
     <p>{t[provider]}</p>
     <div className="ct-pair">
       <label>{t.label}<input name="label" required maxLength={80}/></label>
-      <label>{t.key}<select name="key" value={active.id} onChange={e=>setKey(e.target.value)}>{keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>
+      {keys.length===1 ? <small className="access-key"><input type="hidden" name="key" value={active.id}/>{t.key} · <bdi>{active.label}</bdi></small> :
+      <label>{t.key}<select name="key" value={active.id} onChange={e=>setKey(e.target.value)}>{keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>}
     </div>
     {provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
       <Permissions key={provider+active.id} t={t} provider={provider} canWrite={active.contactWrite}/>}

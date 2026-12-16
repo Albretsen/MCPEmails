@@ -57,7 +57,6 @@
 
 .calendar-manager .calendar-identity {display:flex;align-items:center;gap:13px;padding:16px 20px;background:var(--dash-tint,var(--bg-sunken));border-radius:var(--dash-radius,12px) var(--dash-radius,12px) 0 0}
 .calendar-manager .calendar-identity strong {font-size:15px}
-.calendar-manager .calendar-identity [role=status] {margin-inline-start:auto;color:var(--mint-700)}
 .calendar-manager .calendar-brand {display:inline-grid;place-items:center;flex:none;width:32px;height:32px}
 .calendar-manager .calendar-brand span {background:center/contain no-repeat;width:28px;height:28px;border-radius:5px}
 .calendar-manager .calendar-providers button {display:flex;align-items:center;gap:10px;min-height:62px}
@@ -67,8 +66,6 @@
 .calendar-manager .calendar-name small {font-weight:400;margin-top:2px}
 .calendar-manager .calendar-dot {width:10px;height:10px;border-radius:50%;border:1px solid var(--border-2);flex:none}
 .calendar-manager .calendar-dot:not([data-level=off]) {background:var(--air-cta,var(--brand));border:none}
-.calendar-manager .calendar-save {padding:14px 0;border-top:1px solid var(--border-1)}
-.calendar-manager .calendar-save p {margin-bottom:10px}
 .calendar-manager .calendar-notice {padding:15px 20px}
 .calendar-manager .calendar-repair {padding:10px 20px}
 .calendar-manager .calendar-repair summary {font-size:13px;font-weight:500;color:var(--fg-2)}
@@ -120,3 +117,5 @@
 #calendar-help ul {padding-inline-start:18px;margin-bottom:0}
 #calendar-help li + li {margin-top:8px}
 #calendar-help blockquote {border-left:3px solid var(--air-blue,var(--brand));border-radius:0 8px 8px 0}
+.calendar-manager .calendar-list .access-hint {display:none}
+.calendar-manager .calendar-list:focus-within .access-hint {display:block}

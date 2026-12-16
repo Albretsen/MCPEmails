@@ -5,15 +5,16 @@ import {installDom, mount, flush, waitFor} from '../../../scripts/test-dom.mjs';
 import {connectionCopy} from './connection-copy.mjs';
 
 installDom();
+const selections=[];
 const noop = () => {};
 const davPreparations = [], davConfirmations = [];
 mock.module(new URL('./actions.js', import.meta.url).href, { namedExports: {
-  manage:noop, startSignIn:noop, addDav:noop, saveSelection:noop, reconnectDav:noop,
+  manage:noop, startSignIn:noop, addDav:noop, saveSelection:async form=>{selections.push(form);return false;}, reconnectDav:noop,
   prepareDavAccess:async (...args) => { davPreparations.push(args); return {challenge:'test-challenge'}; },
   confirmDavAccess:async token => { davConfirmations.push(token); return {status:'davReadOnly'}; },
   loadCalendarLists:async requests => requests.map(r => r.id === 'expired' ? {status:'googleAuth'} : [{id:'one',name:'Team'}]),
 }});
-mock.module(new URL('../contacts/actions.js', import.meta.url).href, {namedExports:{manageContacts:noop}});
+mock.module(new URL('../contacts/actions.js', import.meta.url).href, {namedExports:{manageContacts:noop,saveBookAccess:noop}});
 const {default: Calendars} = await import('./Panel.jsx');
 const {default: Contacts} = await import('../contacts/Panel.jsx');
 const keys = [{id:'k',label:'My key',write:true}];
@@ -164,7 +165,10 @@ test('calendar privacy and invitation risks are visible at the decision point', 
   });
   assert.match(selection.textContent,/account, calendar name and free or busy times/);
   assert.match(selection.textContent,/Event titles and attendees stay hidden/);
-  await flush(() => selection.querySelector('.calendar-save button[type=button]').click());
+  assert.equal(selections.at(-1).get('changed'),'one');
+  assert.equal(selections.at(-1).get('grant'),'write');
+  assert.equal(selections.at(-1).get('revision'),'v1');
+  assert.ok(selection.querySelector('[role=alert]'));
   assert.equal(field.value,'off');
   assert.equal(selection.querySelectorAll('[type=submit]').length,0);
   const review = {connection:'c',id:'r',plan:{action:'update',calendar:'Home',args:{title:'Test'}}};
@@ -346,4 +350,55 @@ test('a Graph move compares old and new times in the same requested zone',async 
   const [before,after]=view.container.querySelectorAll('dl');
   assert.match(before.textContent,/10:00:00 AM GMT\+1/);
   assert.match(after.textContent,/11:00:00 AM GMT\+1/);
+});
+
+test('one key needs no picker and refresh keeps its name while busy',async t=>{
+  let finish;
+  const refresh=()=>new Promise(resolve=>{finish=resolve;});
+  const view=await mount(h(Calendars,{...props,refresh,connections:[]}));
+  t.after(view.unmount);
+  const root=view.container;
+  await flush(()=>root.querySelector('[value=graph]').click());
+  assert.equal(root.querySelector('select[name=key]'),null);
+  assert.match(root.querySelector('.access-key').textContent,/My key/);
+  await view.update(h(Calendars,{...props,refresh}));
+  const button=root.querySelector('.access-refresh');
+  await flush(()=>button.click());
+  assert.equal(button.textContent,'Refresh');
+  assert.equal(button.disabled,true);
+  await flush(()=>finish());
+  await waitFor(()=>!button.disabled);
+  await view.update(h(Contacts,{keys,providers:['google'],connections:[],view:'setup'}));
+  assert.equal(root.querySelector('select[name=key]'),null);
+  assert.equal(root.querySelector('input[name=key]').value,'k');
+});
+
+test('hold disconnect cancels on release or leaving and submits exactly once after a full press',async t=>{
+  const view=await mount(h(Contacts,{keys,providers:['graph'],connections:[
+    {id:'book',label:'QA',provider:'graph',revision:'rev',api_key_id:'k'}]}));
+  t.after(view.unmount);
+  const target=view.container.querySelector('.access-hold');
+  let submissions=0;
+  target.form.addEventListener('submit',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    assert.equal(event.submitter.value,'book');
+    assert.equal(target.form.elements.revision.value,'rev');
+    submissions++;
+  });
+  const fire=type=>target.dispatchEvent(new window.PointerEvent(type,{bubbles:true,isPrimary:true,button:0}));
+  await flush(()=>fire('pointerdown'));
+  assert.equal(target.dataset.holding,'true');
+  await flush(()=>fire('pointerup'));
+  assert.equal(target.dataset.holding,'false');
+  await flush(()=>fire('pointerdown'));
+  await flush(()=>fire('pointerout'));
+  assert.equal(target.dataset.holding,'false');
+  assert.equal(submissions,0);
+  await flush(()=>fire('pointerdown'));
+  await flush(()=>new Promise(resolve=>setTimeout(resolve,1050)));
+  assert.equal(submissions,1);
+  await flush(()=>target.click());
+  assert.equal(submissions,1);
+  assert.ok(view.container.querySelector('.ct-decision'));
 });

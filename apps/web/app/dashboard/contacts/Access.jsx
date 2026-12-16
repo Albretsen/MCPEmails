@@ -1,9 +1,10 @@
 'use client';
-import {useState} from 'react';
+import {BusyLabel,SaveMark} from '../AccessFeedback';
+import {createContext,useContext,useState} from 'react';
 import {useFormStatus} from 'react-dom';
 import {MIcon} from '../../../components/MarketingPrimitives';
 import {Icon} from '../../../components/Primitives';
-import {manageContacts} from './actions';
+import {saveBookAccess} from './actions';
 import {providers} from './policy.mjs';
 
 export function Mark({provider}) {
@@ -22,11 +23,11 @@ export function BookName({book,subtitle}) {
 
 export function Submit({children,className='book-primary',...props}) {
   const {pending}=useFormStatus();
-  return <button className={className} type="submit" {...props} disabled={pending} aria-busy={pending}>{children}{pending && ' …'}</button>;
+  return <button className={className} type="submit" {...props} disabled={pending} aria-busy={pending}><BusyLabel busy={pending}>{children}</BusyLabel></button>;
 }
 
-export function Modes({t,value,onChange,name='access',label}) {
-  return <fieldset className="ct-modes" aria-label={label || t.mode}>
+export function Modes({t,value,onChange,name='access',label,disabled}) {
+  return <fieldset className="ct-modes" disabled={disabled} aria-label={label || t.mode}>
     {['read','edit'].map(mode=><label key={mode}>
       <input type="radio" name={name} value={mode} checked={value===mode} onChange={()=>onChange(mode)}/>
       {mode==='read' ? <Icon name="eye" size={15}/> :
@@ -36,26 +37,38 @@ export function Modes({t,value,onChange,name='access',label}) {
   </fieldset>;
 }
 
+export const AccessUpdates=createContext(null);
+
 export default function Access({book,t,keyLabel,compact=false}) {
+  const update=useContext(AccessUpdates);
   const current=book.writes?'edit':'read';
-  const [choice,choose]=useState(current);
+  const [pending,setPending]=useState('');
+  const [error,setError]=useState(false);
   const canChange=book.canEnable || book.canDisable;
   const explanation=book.provider==='vcf'?t.snapshot:t.needKey;
-  return <form className="book-access" action={manageContacts}>
+  async function choose(mode) {
+    if(pending || current===mode)return;
+    setPending(mode);
+    setError(false);
+    try {
+      const next=await saveBookAccess(book.id,book.revision,mode);
+      if(!next || next.status==='error')throw new Error();
+      update(next,book.id);
+    } catch {
+      setError(true);
+    } finally {
+      setPending('');
+    }
+  }
+  return <div className="book-access" aria-busy={!!pending}>
     <div className="ct-between">
       <BookName book={book} subtitle={compact ? null : keyLabel}/>
-      {canChange ? <Modes t={t} label={book.label+' · '+t.mode} value={choice} onChange={choose}/> :
+      <SaveMark busy={!!pending} saved={book.saved && book.revision}/>
+      {canChange ? <Modes t={t} label={book.label+' · '+t.mode} value={pending||current} disabled={!!pending} onChange={choose}/> :
         <span className="ct-muted" title={explanation}><Icon name="eye" size={15}/>{t.read}</span>}
     </div>
+    {canChange && <small className="access-hint">{book.writes?t.disableHint:t.enableHint}</small>}
     {!canChange && !compact && !book.disabled && <small>{explanation}</small>}
-    {choice!==current && <div className="ct-decision">
-      <input type="hidden" name="book" value={book.id}/>
-      <input type="hidden" name="revision" value={book.revision}/>
-      <p>{choice==='edit'?t.enableHint:t.disableHint}</p>
-      <div className="book-actions">
-        <button type="button" onClick={()=>choose(current)}>{t.cancel}</button>
-        <Submit>{choice==='edit'?t.enable:t.disable}</Submit>
-      </div>
-    </div>}
-  </form>;
+    {error && <p role="alert">{t.accessError}</p>}
+  </div>;
 }

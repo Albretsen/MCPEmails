@@ -5,7 +5,8 @@ import { Icon } from '../../../components/Primitives';
 import { loadBooks, changeContact } from './directory-actions';
 import { cards, filterRows } from './directory.mjs';
 import { directoryCopy } from './directory-copy.mjs';
-import Access, {BookName,Mark} from './Access.jsx';
+import {RefreshButton} from '../AccessFeedback';
+import Access, {AccessUpdates,BookName,Mark} from './Access.jsx';
 import {guideCopy} from '../calendars/access-guide.mjs';
 import {providers} from './policy.mjs';
 import { copy } from './copy.mjs';
@@ -56,7 +57,16 @@ function Portrait({row}) {
   return <span className="book-initial" data-tone={row.email.codePointAt(0)%5} aria-hidden="true">{initials(row)}</span>;
 }
 
-export default function Directory(props) {
+export default function Directory(initial) {
+  const [changes,setChanges]=useState(null);
+  const props=changes?.base===initial.connections ? changes.data : initial;
+  function accessChanged(data,id) {
+    const connections=data.connections.map(c=>c.id===id?{...c,saved:true}:c);
+    setChanges({base:initial.connections,data:{...data,connections}});
+    clear();
+    close();
+    reload();
+  }
   const {connections,review,status} = props;
   const locale = useAppLocale()?.locale;
   const t = {...copy(locale),...directoryCopy(locale)};
@@ -197,7 +207,7 @@ export default function Directory(props) {
   const directory=view==='directory';
   const heading=review || directory?t.contacts:view==='setup'?t.addBook:view==='guide'?guide.summary:t.title;
   const keyLabel=c=>props.keys.find(k=>k.id===c.api_key_id)?.label ?? t.inactive;
-  return <main className="page contact-page" ref={page}>
+  return <AccessUpdates.Provider value={accessChanged}><main className="page contact-page" ref={page}>
     <div className="ct-wrap" data-view={view}>
     {!directory && <button type="button" className="ct-link ct-back" onClick={()=>navigate(view==='books'?'directory':'books')}>
       ← {view==='books'?t.contacts:t.title}
@@ -237,7 +247,7 @@ export default function Directory(props) {
         <FilterSelect aria-label={t.access} value={access} onChange={e=>{clear();setAccess(e.target.value);}}>
           <option value="">{t.access}</option><option value="edit">{t.edit}</option><option value="read">{t.read}</option>
         </FilterSelect>
-        <button disabled={loading} onClick={reload} title={t.refresh} aria-label={t.refresh}><Icon name="refresh"/></button>
+        <RefreshButton busy={loading} onClick={reload} label={t.refresh} compact/>
       </div>
       {query.trim().length>=2 && !remote && data?.some(r=>r.directory && (!book || book===r.id)) &&
         <button onClick={()=>{clear();setLoading(true);setRemote({book,query:query.trim()});}}>{t.remote}</button>}
@@ -255,7 +265,7 @@ export default function Directory(props) {
           </div> : <div className="ct-columns">
             <button className="ct-link book-sort" onClick={()=>setReverse(!reverse)}>{t.name} {reverse?'↓':'↑'}</button>
             <span>{t.user}</span><span>{current?'':t.book}</span>
-            <span role="status">{loading?<Icon name="refresh"/>:matches.length===rows.length?null:matches.length}</span>
+            <span role="status">{loading||matches.length===rows.length?null:matches.length}</span>
           </div>}
         </div>
         {loading && !data && <div className="ct-wait" role="status">{t.loading}</div>}
@@ -305,5 +315,5 @@ export default function Directory(props) {
         </div>
       </form>}
     </Dialog>}
-  </main>;
+  </main></AccessUpdates.Provider>;
 }

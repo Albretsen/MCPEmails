@@ -1,4 +1,5 @@
 'use client';
+import {BusyLabel} from '../AccessFeedback';
 import { useFormStatus } from 'react-dom';
 import { changeScope } from '../../../../../supabase/functions/mcp-server/calendar/change-scope.ts';
 import { manage } from './actions';
@@ -6,7 +7,7 @@ import { reviewCopy, formatReviewTime } from './review-copy.mjs';
 
 function Submit({action, children}) {
   const {pending} = useFormStatus();
-  return <button className={action === 'approve' ? 'btn btn-primary' : 'btn btn-secondary'} type="submit"  name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
+  return <button className={action === 'approve' ? 'btn btn-primary' : 'btn btn-secondary'} type="submit"  name="action" value={action} disabled={pending} aria-busy={pending}><BusyLabel busy={pending}>{children}</BusyLabel></button>;
 }
 
 function Details({data, locale, fields, scope, zone}) {

@@ -1,4 +1,5 @@
 'use client';
+import {BusyLabel,HoldDisconnect,RefreshButton,SaveMark} from '../AccessFeedback';
 import { managementCopy } from './management-copy.mjs';
 import { calendarBatch } from './calendar-batch.mjs';
 import { useState, useTransition } from 'react';
@@ -32,39 +33,34 @@ function matches(query, ...values) {
 
 function Submit({action, children}) {
   const {pending} = useFormStatus();
-  return <button type="submit" className={action === 'permissions' ? 'btn btn-primary' : 'btn btn-secondary'} name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
+  return <button type="submit" className={action === 'permissions' ? 'btn btn-primary' : 'btn btn-secondary'} name="action" value={action} disabled={pending} aria-busy={pending}><BusyLabel busy={pending}>{children}</BusyLabel></button>;
 }
 
-function AccessForm({connection, calendars, t, writes, refresh}) {
+function AccessForm({connection, calendars, t, writes, refresh, saved}) {
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState('');
-  const [changes, setChanges] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [pending,setPending] = useState(null);
   const visible = calendar => matches(filter, calendar.name, calendar.owner);
-  const dirty = Object.keys(changes).length > 0;
   const grants = connection.calendar_grants;
   const unavailable = connectionHealth(connection, calendars, connection.delegate).unavailable;
-  function change(id, initial, value) {
-    const next = {...changes, [id]:value};
-    if (value === initial) delete next[id];
-    setChanges(next);
+  async function change(event,id) {
+    const field = event.currentTarget;
+    const form = new window.FormData(field.form);
+    form.set('changed',id);
+    setPending({id,value:field.value});
     setError(false);
-  }
-  async function save(event) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setSaving(true);
     try {
-      if (!await saveSelection(form)) return setError(true);
-      await refresh();
+      const result=await saveSelection(form);
+      if (!result) throw new Error();
+      refresh(id,result);
     } catch {
       setError(true);
     } finally {
-      setSaving(false);
+      setPending(null);
     }
   }
   if (!calendars.length) return <p className="calendar-notice">{t.noCalendars}</p>;
-  return <form className="calendar-list" onSubmit={save}>
+  return <form className="calendar-list" onSubmit={event=>event.preventDefault()}>
     <input type="hidden" name="id" value={connection.id}/>
     <input type="hidden" name="revision" value={connection.grant_revision}/>
     {connection.delegate && !calendars.some(c => c.id === 'delegated:' + connection.delegate) &&
@@ -76,7 +72,7 @@ function AccessForm({connection, calendars, t, writes, refresh}) {
       const writable = writes && connection.can_write && calendar.writable !== false;
       const grant = Object.hasOwn(grants, calendar.id) ? grants[calendar.id] : 'off';
       const initial = grant === 'write' && !writable ? 'off' : grant;
-      const value = Object.hasOwn(changes,calendar.id) ? changes[calendar.id] : initial;
+      const value = pending?.id === calendar.id ? pending.value : initial;
       const meta = [calendar.primary && t.primary, calendar.delegated && t.delegated,
         calendar.teams && t.fields.teams, calendar.meet && t.fields.google_meet,
         calendar.writable === false && t.providerReadOnly].filter(Boolean);
@@ -86,9 +82,10 @@ function AccessForm({connection, calendars, t, writes, refresh}) {
           <span><bdi>{calendar.name}</bdi>{!!meta.length && <small>{meta.join(' · ')}</small>}
             {calendar.owner && calendar.owner !== connection.account && <small>{t.owner} · <bdi>{calendar.owner}</bdi></small>}
           </span>
+          <SaveMark busy={pending?.id===calendar.id} saved={!pending && saved?.id===calendar.id && saved.revision}/>
         </span>
         <input type="hidden" name="calendar_id" value={calendar.id}/>
-        <select name="grant" value={value} disabled={saving} onChange={e => change(calendar.id,initial,e.target.value)}>
+        <select name="grant" value={value} disabled={!!pending} onChange={e => change(e,calendar.id)}>
           <option value="off">{t.off}</option>
           <option value="availability">{t.availability}</option>
           <option value="read">{t.read}</option>
@@ -96,14 +93,8 @@ function AccessForm({connection, calendars, t, writes, refresh}) {
         </select>
       </label>;
     })}
-    {dirty && <div className="calendar-save">
-      <p>{t.guidance} {t.providerLimit}</p>
-      <div className="calendar-actions">
-        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? '…' : t.save}</button>
-        <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => {setChanges({});setError(false);}}>{t.discard}</button>
-        {error && <span role="alert">{t.saveError}</span>}
-      </div>
-    </div>}
+    <p className="access-hint">{t.guidance} {t.providerLimit}</p>
+    {error && <p role="alert">{t.saveError}</p>}
   </form>;
 }
 
@@ -138,8 +129,7 @@ export default function Panel({refresh, pending = [], keys, connections, review,
       </div>
       <div className="calendar-actions">
         <CalendarHelp locale={locale} t={t} providers={providers} writes={writes} ready={ready && !review && !selection}/>
-        {!!connections.length && <button className="btn btn-secondary" type="button" disabled={refreshing}
-          onClick={refreshAll}>{refreshing ? '…' : t.reload}</button>}
+        {!!connections.length && <RefreshButton busy={refreshing} label={t.reload} onClick={refreshAll}/>}
         {!!connections.length && setup && <button type="button" className="btn btn-primary"
           aria-expanded={connecting} aria-controls="connect" onClick={() => setConnecting(!connecting)}>
           {connecting ? t.hide : '+ ' + t.batch}
@@ -176,22 +166,25 @@ export default function Panel({refresh, pending = [], keys, connections, review,
   </div></main>;
 }
 
-function Account({loadLists, hidden, c, label, t, editable, initial, writes, refresh, review}) {
+function Account({loadLists, hidden, c:source, label, t, editable, initial, writes, refresh, review}) {
+  const [saved, setSaved] = useState(null);
+  // A route refresh can finish after the action. Keep the acknowledged
+  // revision usable immediately, and defer to fresh server props on drift.
+  const c = saved?.base === source.grant_revision ? {...source,...saved.result} : source;
   const enabled = editable && !c.disabled;
-  const [savedRevision, setSavedRevision] = useState(null);
   const {data, error, mutate, isValidating} = useSWR(
     enabled && !initial && !review ? ['calendar-list', c.id, c.grant_revision] : null,
     () => loadLists(c.id, c.grant_revision),
-    {revalidateOnFocus:false, shouldRetryOnError:false, dedupingInterval:2000},
+    {keepPreviousData:true, revalidateOnFocus:false, shouldRetryOnError:false, dedupingInterval:2000},
   );
   const result = initial ?? data;
   const calendars = !error && Array.isArray(result) ? result : null;
   const failed = error || result === null || (result && !calendars);
   const signIn = ['google','graph'].includes(c.provider) &&
     ['googleAuth','expired','googleConsent','permissionDenied','googleDenied'].includes(result?.status);
-  async function afterSave() {
-    setSavedRevision(c.grant_revision);
-    await refresh();
+  function afterSave(id,result) {
+    setSaved({id,base:source.grant_revision,result,revision:result.grant_revision});
+    refresh();
   }
   return <article hidden={hidden} aria-label={c.account + (label ? " · " + label : "")}>
     <div className="calendar-identity">
@@ -200,11 +193,10 @@ function Account({loadLists, hidden, c, label, t, editable, initial, writes, ref
         <small>{providerName(c)}{c.provider === 'caldav' && <> · <bdi>{c.account.split(' · ').at(-1)}</bdi></>} · {t.key} · <bdi>{label ?? t.keyUnavailable}</bdi></small>
         {c.shared && <small>{t.sharedAccess}{c.delegate && <> · <bdi>{c.delegate}</bdi></>}</small>}
       </div>
-      {savedRevision && savedRevision !== c.grant_revision && <small role="status">{t.success}</small>}
     </div>
     {c.disabled && <p className="calendar-notice" role="status">{c.providerDisabled ? t.paused : t.writesPaused}</p>}
     {enabled && !review && (calendars
-      ? <AccessForm key={'access-' + c.grant_revision} connection={c} writes={writes} calendars={calendars} t={t} refresh={afterSave}/>
+      ? <AccessForm saved={saved?.revision === c.grant_revision ? saved : null} connection={c} writes={writes} calendars={calendars} t={t} refresh={afterSave}/>
       : failed ? <div className="calendar-notice calendar-actions">
           <p role="alert">{connectionMessage(t, error || !result ? 'discoveryError' : result)}</p>
           {signIn ? <form className="calendar-sign-in" action={manage}>
@@ -278,7 +270,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
         </> : <div className="calendar-actions">
           {editable && Object.keys(c.calendar_grants).length > 0 &&
             <button type="button" value="ask-revoke" onClick={() => setConfirm('revoke')}>{t.revoke}</button>}
-          <button type="button" value="ask-disconnect" onClick={() => setConfirm('disconnect')}>{t.disconnect}</button>
+          <HoldDisconnect name="action" value="disconnect" help={t.disconnectHelp} onConfirm={() => setConfirm('disconnect')}/>
         </div>}
       </form>
     </>}

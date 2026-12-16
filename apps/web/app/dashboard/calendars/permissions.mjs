@@ -30,7 +30,7 @@ export function mayReview(connection, keys, plan, reviewId) {
 // Validate every posted provider ID against a fresh, account-bound list.
 // Grant forms replace the complete selection. Missing rows or repeated IDs
 // indicate a stale or malformed form and must not cause an accidental change.
-export function requestedGrants(form, calendars, canWrite) {
+export function requestedGrants(form, calendars, canWrite, existing = {}) {
   const ids = form.getAll('calendar_id');
   const grants = form.getAll('grant');
   const allowed = new Map(calendars.map(c => [c.id, c.writable !== false]));
@@ -45,7 +45,15 @@ export function requestedGrants(form, calendars, canWrite) {
         !(grant === 'write' && canWrite && allowed.get(id))) return null;
     entries.push([id, grant]);
   }
-  return Object.fromEntries(entries);
+  const proposed = Object.fromEntries(entries);
+  // Autosave changes exactly one row, even with a partial discovery response.
+  if (!form.has('changed')) return proposed;
+  const id = form.get('changed');
+  if (!allowed.has(id)) return null;
+  const next = {...existing};
+  if (Object.hasOwn(proposed,id)) return {...next,[id]:proposed[id]};
+  delete next[id];
+  return next;
 }
 
 // Bind the two-step confirmation to one revision of the owner's connection.

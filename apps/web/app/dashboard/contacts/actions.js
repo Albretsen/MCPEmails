@@ -12,6 +12,15 @@ export async function loadAddressBooks() {
   return bookData();
 }
 
+export async function saveBookAccess(id,revision,mode) {
+  const ctx=await context();
+  const dest=await switchAccess(ctx,id,revision,mode).catch(()=>null);
+  if (!dest) return null;
+  // Provider upgrades must still go through OAuth consent.
+  if (dest.startsWith('https://')) redirect(dest);
+  return bookData();
+}
+
 export async function manageContacts(form) {
   const ctx = await context();
   const get = name => String(form.get(name) ?? '');
@@ -36,7 +45,7 @@ export async function manageContacts(form) {
     }
   } else if (ctx && get('disconnect')) {
     const {data} = await ctx.db.from('address_book_connections').delete()
-      .match(ctx.owner).eq('id',get('disconnect')).select('id').single();
+      .match(ctx.owner).eq('id',get('disconnect')).eq('grant_revision',get('revision')).select('id').single();
     if (data) {
       await recordCalendarAudit(ctx, 'address_book_disconnected');
       destination = path + '?status=disconnected';

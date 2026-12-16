@@ -1,4 +1,5 @@
 'use client';
+import {BusyLabel} from '../AccessFeedback';
 import { useEffect, useRef, useState } from 'react';
 import Brand from './Brand';
 import { addDav, startSignIn } from './actions';
@@ -132,13 +133,14 @@ export default function Setup({keys, t, providers, hasAccounts, refresh}) {
       </div> : <fieldset disabled={busy || !!opening}>
       <div className="calendar-actions"><Brand kind={selected}/><strong>{oauthChoice?.[1] ?? rows[0]?.label}</strong></div>
       <div className="calendar-pair">
+        {keys.length===1 && key ? <small className="access-key">{t.key} · <bdi>{keys[0].label}</bdi></small> :
         <label>{t.key}<select name="key" value={key} onChange={e => {
           setKey(e.target.value);setAccess('read');setDelegate('');setShared(false);setMessage('');
           if (rows.length) setRows([{...rows[0], failed:null, id:next.current++}]);
         }}>
           {!key && <option value="" disabled>{t.keyUnavailable}</option>}
           {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
-        </select></label>
+        </select></label>}
         <label>{t.providerAccess}<select name="access" value={access} onChange={e => setAccess(e.target.value)}>
           <option value="read">{t.read}</option>
           {keys.find(k => k.id === key)?.write && <option value="write">{t.write}</option>}
@@ -154,14 +156,14 @@ export default function Setup({keys, t, providers, hasAccounts, refresh}) {
           <label>{t.delegate}<input name="delegate" type="text" inputMode="email" autoComplete="off" value={delegate} onChange={e => setDelegate(e.target.value)}/></label>
           <p>{t.delegateHelp}</p>
         </>}
-        <button className="btn btn-primary" type="button" disabled={!key} onClick={() => signIn(selected)}>{opening ? '…' : t.signIn + ' ↗'}</button>
+        <button className="btn btn-primary" type="button" disabled={!key} onClick={() => signIn(selected)}><BusyLabel busy={!!opening}>{t.signIn} ↗</BusyLabel></button>
       </> : <>
         {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => {
           if (rows.length === 1) choose('');
           else setRows(rows.filter(r => r.id !== row.id));
         }}/>)}
         {!!rows.length && <div className="calendar-actions">
-          <button type="submit" disabled={!key} className="btn btn-primary" value="caldav">{busy ? '…' : t.connect}</button>
+          <button type="submit" disabled={!key} className="btn btn-primary" value="caldav"><BusyLabel busy={busy}>{t.connect}</BusyLabel></button>
           <button type="button" onClick={() => setRows([...rows, {...rows[0], failed:null, id:next.current++}])}>+ {rows[0].label}</button>
         </div>}
       </>}

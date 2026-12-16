@@ -1,4 +1,5 @@
 'use client';
+import {BusyLabel} from '../AccessFeedback';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
@@ -44,7 +45,7 @@ export default function DavAccess({c, t, keyLabel}) {
     </div>}
     <div className="calendar-actions">
       <button type="button" value={challenge ? 'confirm-dav-access' : 'ask-dav-access'} disabled={busy} onClick={proceed}>
-        {busy ? '…' : challenge ? copy.confirm : action}
+        <BusyLabel busy={busy}>{challenge ? copy.confirm : action}</BusyLabel>
       </button>
       {challenge && <button type="button" disabled={busy} onClick={() => setChallenge('')}>{t.cancelEdit}</button>}
     </div>
