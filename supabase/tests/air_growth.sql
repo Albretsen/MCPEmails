@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(18);
 
 insert into public.experiments (key, name, variants, status, started_at)
 select k, k, '[{"id":"control","label":"Original","weight":50},{"id":"air","label":"Air","weight":50}]'::jsonb,
@@ -54,5 +54,19 @@ select ok((select (r #>> '{air_dashboard_v1,fixed_split}')::boolean from report)
 reset role;
 select ok(not has_function_privilege('anon','public.air_growth(integer)','execute'), 'no anonymous access');
 select ok(not has_function_privilege('authenticated','public.air_growth(integer)','execute'), 'no browser access');
+select ok(not has_function_privilege('authenticated','public.air_record_visit(text,text,text,text,text)','execute'), 'only the server can record visits');
+update public.experiments set started_at=now()-interval '1 hour' where key='homepage_air_night_v1';
+select is(public.air_growth(28) #> '{homepage_air_night_v1,rows}', '[]'::jsonb, 'old visitors do not enter the new window');
+set local role service_role;
+select is(public.air_record_visit(repeat('a',32),'air','mobile','/signup','connector_claude'),'air','same browser enters new window with original assignment');
+select is(public.air_record_visit(repeat('a',32),'air','desktop','/','direct'),'air','refresh is idempotent');
+reset role;
+-- pgTAP uses a single transaction. Put the wall-clock visit before transaction now().
+update public.air_site_exposures set seen_at=now()-interval '1 minute' where subject_id=repeat('a',32);
+select is(public.air_growth(28) #>> '{homepage_air_night_v1,rows,0,visitors}', '1', 'count returning visitor once');
+select is(public.air_growth(28) #>> '{homepage_air_night_v1,rows,0,signups}', '0', 'prior signup excluded');
+select ok(public.air_growth(28) #> '{homepage_air_night_v1,breakdown}' @>
+  '[{"dimension":"device","bucket":"mobile","visitors":1},{"dimension":"landing","bucket":"/signup","visitors":1},{"dimension":"source","bucket":"connector_claude","visitors":1}]', 'first exposure dimensions never overwritten');
+select is(public.air_growth(28)->'air_dashboard_v1', (select r->'air_dashboard_v1' from report),'dashboard unchanged');
 select * from finish();
 rollback;

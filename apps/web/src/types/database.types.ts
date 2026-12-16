@@ -3020,6 +3020,34 @@ export type Database = {
           },
         ]
       }
+      air_site_exposures: {
+        Row: {
+          device: string
+          landing: string
+          seen_at: string
+          source: string
+          subject_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          device: string
+          landing: string
+          seen_at?: string
+          source: string
+          subject_id: string
+          window_start: string
+        }
+        Update: {
+          device?: string
+          landing?: string
+          seen_at?: string
+          source?: string
+          subject_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       experiment_assignments: {
         Row: {
           experiment_key: string
@@ -8707,6 +8735,16 @@ export type Database = {
         Returns: undefined
       }
       erase_account_now: { Args: { p_user_id: string }; Returns: Json }
+      air_record_visit: {
+        Args: {
+          p_arm: string
+          p_device: string
+          p_landing: string
+          p_source: string
+          p_subject: string
+        }
+        Returns: string
+      }
       air_growth: { Args: { p_days: number }; Returns: Json }
       homepage_air_growth: { Args: { p_days: number }; Returns: Json }
       experiment_assign: {

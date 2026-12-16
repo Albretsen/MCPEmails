@@ -1,6 +1,8 @@
-import { JOURNEY_KEY, journeyDecision, consentChoice, siteEnabled } from '@/lib/experiments/air-journey';
+import { journeyDecision, consentChoice, siteEnabled } from '@/lib/experiments/air-journey';
 import { preferenceCookie } from '@/lib/experiments/air-preference';
-import { createExperimentStore } from '@/lib/experiments/store';
+import { recordAirVisit } from '@/lib/experiments/store';
+import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
+import { safeLandingPath, SOURCES } from '@/lib/acquisition-context.mjs';
 
 export async function POST(request: Request) {
   if (!siteEnabled()) return new Response(null, { status: 404 });
@@ -22,7 +24,13 @@ export async function POST(request: Request) {
   const arm = air ? 'air' : 'control';
   if (subject && url.searchParams.get('arm') === arm) {
     try {
-      await createExperimentStore().assign(JOURNEY_KEY, subject, arm);
+      const fields = new URLSearchParams(await request.text());
+      const path = fields.get('landing') ?? '';
+      const source = fields.get('source') ?? '';
+      const landing = ['/signup', '/login', '/invoice-collection', '/trust', '/status'].includes(path)
+        ? path : path.startsWith('/') ? safeLandingPath(path) : '/other';
+      await recordAirVisit(subject, arm, deviceClassFromHeaders(request.headers) ?? 'unknown',
+        landing.length <= 181 ? landing : '/other', SOURCES.has(source) ? source : 'unknown');
     } catch {
       console.error('[air-journey] exposure unavailable');
     }

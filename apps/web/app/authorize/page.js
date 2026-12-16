@@ -17,6 +17,7 @@ import { getOnboardingVariant, ENROLL_WINDOW_MS } from '@/lib/onboarding/variant
 import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { isYoungWorkspace, recordAuthorizeFunnelOnce, SIGNUP_ENTRY_PARAM, SIGNUP_ENTRY_VALUE } from '@/lib/onboarding/authorize-funnel';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { airJourney } from '@/lib/experiments/air-journey';
 import { canManageMailbox, canManageWorkspace } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
@@ -405,6 +406,11 @@ export default async function AuthorizePage({ searchParams }) {
     const db = () => createServiceRoleClient();
     // A new account made through the /signup redirect, back on consent.
     if (params[SIGNUP_ENTRY_PARAM] === SIGNUP_ENTRY_VALUE && youngWorkspace && workspace.owner_id === user.id) {
+      // A connector-first email signup can skip the dashboard altogether.
+      // If the keepalive was interrupted, repeat the idempotent join here.
+      if (process.env.AIR_JOURNEY_RELEASE === 'enabled') {
+        await linkExperimentSubjectForRequest({ workspaceId, userId: user.id, userCreatedAt: user.created_at });
+      }
       after(() => recordAuthorizeFunnelOnce(db(), { workspaceId, stage: 'authorize_signup_redirect', client: chipClient }));
     }
     // Back from a Microsoft mailbox sign-in started on the inbox step.

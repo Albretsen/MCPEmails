@@ -68,3 +68,10 @@ export function createExperimentStore(client?: SupabaseClient<Database>): Experi
     },
   };
 }
+
+export async function recordAirVisit(subject: string, arm: string, device: string, landing: string, source: string) {
+  const { error } = await createServiceRoleClient().rpc('air_record_visit', {
+    p_subject: subject, p_arm: arm, p_device: device, p_landing: landing, p_source: source,
+  });
+  if (error) throw new Error(error.message);
+}

@@ -11,8 +11,17 @@ import {
 import { formatCount, formatPercent, NO_DATA } from '../../charts';
 import { Tile, TileError } from '../../kiosk/primitives';
 
+type Segment = {
+  dimension: 'device' | 'landing' | 'source';
+  bucket: string;
+  arm: 'control' | 'air';
+  visitors: number;
+  signups: number;
+  activated: number;
+};
+
 type Report = {
-  homepage_air_night_v1?: AirTest<Cohort>;
+  homepage_air_night_v1?: AirTest<Cohort> & { breakdown?: Segment[] };
   air_dashboard_v1?: AirTest<DashboardCohort>;
 };
 
@@ -38,6 +47,53 @@ function rate(n: number, total: number) {
   if (!total) return NO_DATA;
   const counts = formatCount(n) + ' / ' + formatCount(total);
   return total < 10 ? counts : counts + ' · ' + formatPercent(n / total, 2);
+}
+
+function Segments({ rows }: { rows: Segment[] }) {
+  return (
+    <div className="gb-cell gb-w12">
+      <Tile label="Site journey by first exposure" aside="Original vs Air">
+        <p className="gb-big-note">Each browser counts once per breakdown. Rates use all visitors in that group. Small samples and recent signups can shift quickly.</p>
+        {(['device', 'landing', 'source'] as const).map((dimension) => {
+          const groups = new Map<string, Partial<Record<Segment['arm'], Segment>>>();
+          for (const row of rows) {
+            if (row.dimension !== dimension) continue;
+            const group = groups.get(row.bucket) ?? {};
+            group[row.arm] = row;
+            groups.set(row.bucket, group);
+          }
+          const size = (group: Partial<Record<Segment['arm'], Segment>>) =>
+            (group.air?.visitors ?? 0) + (group.control?.visitors ?? 0);
+          const title = { device: 'Device', landing: 'Landing page', source: 'Acquisition source' }[dimension];
+          return (
+            <details className="gb-air-segment" key={dimension} open={dimension === 'device'}>
+              <summary>{title} ({groups.size})</summary>
+              <div className="gb-air-scroll">
+                <table aria-label={title}>
+                  <thead>
+                    <tr><th scope="col">{title}</th><th scope="col">Original signups / visitors</th>
+                      <th scope="col">Air signups / visitors</th><th scope="col">Original activated / visitors</th>
+                      <th scope="col">Air activated / visitors</th></tr>
+                  </thead>
+                  <tbody>
+                    {[...groups].sort((a, b) => size(b[1]) - size(a[1])).map(([bucket, group]) => (
+                      <tr key={bucket}>
+                        <th scope="row">{bucket}</th>
+                        {(['signups', 'activated'] as const).map((metric) => arms.map((arm) => {
+                          const row = group[arm];
+                          return <td key={metric + arm}>{row ? rate(row[metric], row.visitors) : NO_DATA}</td>;
+                        }))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          );
+        })}
+      </Tile>
+    </div>
+  );
 }
 
 function Panel({
@@ -152,6 +208,7 @@ export async function AirGrowth({ days }: { days: number }) {
           );
         })}
       </Panel>
+      {site?.breakdown?.length ? <Segments rows={site.breakdown} /> : null}
       <Panel
         label="Dashboard"
         days={days}

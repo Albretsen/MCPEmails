@@ -25,6 +25,7 @@ modules.module('./request.ts', { namedExports: {
   getOwnerOverrides: async () => ({}),
 } });
 modules.module('./store.ts', { namedExports: {
+  recordAirVisit: assign,
   createExperimentStore: () => ({
     getExperiment: async () => running ? {
       name: pilot ? 'Homepage · Air' : 'Air · Site journey', status: 'running', variants: [{ id: 'control', weight: 50 }, { id: 'air', weight: 50 }],
@@ -117,7 +118,7 @@ test('only matching same-origin exposures with a configured experiment reach Gro
   assert.equal((await expose(arm, 'https://outside.example')).status, 403);
   assert.equal(assign.mock.callCount(), 0);
   await expose(arm);
-  assert.deepEqual(assign.mock.calls[0].arguments, [JOURNEY_KEY, id, arm]);
+  assert.deepEqual(assign.mock.calls[0].arguments, [id, arm, 'unknown', '/other', 'unknown']);
 });
 
 test('paused experiments return Original for both surfaces without exposure', async () => {
@@ -225,4 +226,52 @@ test('Norwegian connections see Air on both surfaces without enrolling or changi
   running = false;
   assert.equal(await airJourney(), false);
   assert.equal(await airDashboard('test-workspace'), false);
+});
+
+test('exposure groups retain safe categories without arbitrary URLs or query values', async () => {
+  running = true;
+  const id = airSubject(accept());
+  const arm = await airJourney() ? 'air' : 'control';
+  for (const [landing, source, path, category] of [
+    ['/signup', 'connector_claude', '/signup', 'connector_claude'],
+    ['/nb/pricing', 'organic_google', '/pricing', 'organic_google'],
+    ['/authorize?token=private', 'anything@example.invalid', '/other', 'unknown'],
+  ]) {
+    await POST(new Request(origin + '/api/air-exposure?arm=' + arm, {
+      method: 'POST', headers: { origin, 'user-agent': 'Mozilla/5.0 (iPhone) Mobile', 'sec-ch-ua-mobile': '?1' },
+      body: new URLSearchParams({ landing, source }),
+    }));
+    assert.deepEqual(assign.mock.calls.at(-1)?.arguments, [id, arm, 'mobile', path, category]);
+  }
+});
+
+test('email signup before connector redirect links the verified new owner without the legacy pilot', async () => {
+  process.env.APP_ENV = 'production';
+  process.env.AIR_JOURNEY_RELEASE = 'enabled';
+  const signed = airSubject(accept());
+  const owner = { id: 'new-account', created_at: new Date().toISOString() };
+  const rpc = mock.fn(async () => ({ error: null }));
+  const lookup = {
+    select: () => lookup, eq: () => lookup, is: () => lookup, order: () => lookup, limit: () => lookup,
+    maybeSingle: async () => ({ data: { id: 'owned-workspace' } }),
+  };
+  modules.module('../supabase/service.ts', { namedExports: {
+    createServiceRoleClient: () => ({ rpc, from: () => lookup }),
+  } });
+  modules.module('../supabase/server.ts', { namedExports: {
+    createClient: async () => ({ auth: { getUser: async () => ({ data: { user: owner } }) } }),
+  } });
+  modules.module('./home-pilot.ts', { namedExports: { HOME_KEY: JOURNEY_KEY, homePilot: async () => null } });
+  const { POST: link } = await import('../../../app/api/home-pilot/[action]/route.ts');
+  const signup = (from = origin) => link(new Request(origin + '/api/home-pilot/signup', {
+    method: 'POST', headers: { origin: from },
+  }), { params: Promise.resolve({ action: 'signup' }) });
+  assert.equal((await signup('https://elsewhere.example')).status, 403);
+  assert.equal((await signup()).status, 204);
+  assert.deepEqual(rpc.mock.calls.map(c => c.arguments), [['experiment_link_subject', {
+    p_subject_id: signed, p_workspace_id: 'owned-workspace', p_user_id: 'new-account',
+  }]]);
+  owner.created_at = new Date(Date.now() - 600000).toISOString();
+  await signup();
+  assert.equal(rpc.mock.callCount(), 1);
 });

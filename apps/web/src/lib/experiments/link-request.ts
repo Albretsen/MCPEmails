@@ -17,7 +17,7 @@ export interface LinkForRequestInput {
 }
 
 /**
- * Called from the dashboard's first authenticated render.
+ * Called after signup and on authenticated redirects, including connector consent.
  *
  * The isNewAccountSignup gate is what keeps this from being wrong: every
  * returning customer also loads the dashboard, carrying a subject id, and linking those would

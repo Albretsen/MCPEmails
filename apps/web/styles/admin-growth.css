@@ -534,3 +534,7 @@
 .gb-air-scroll thead { font-size: 11px; color: var(--fg-3); }
 .gb-air-scroll tbody { font-size: 14px; color: var(--fg-1); }
 .gb-air-scroll tbody tr { border-top: 1px solid var(--border-1); }
+
+.gb-air-segment { border-top: 1px solid var(--border-1); margin-top: 12px; }
+.gb-air-segment summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.gb-air-segment .gb-air-scroll { max-height: 360px; margin-top: 0; }

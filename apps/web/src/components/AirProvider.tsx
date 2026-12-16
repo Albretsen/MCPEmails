@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { acquisitionFromLocation } from '@/lib/acquisition-context.mjs';
 import { usePathname } from 'next/navigation';
 
 const AirContext = createContext(false);
@@ -34,8 +35,17 @@ export function AirProvider({ air, measure, children }: {
       if (document.visibilityState !== 'visible' || sent.current) return;
       sent.current = true;
       document.removeEventListener('visibilitychange', record);
+      const fields = new URLSearchParams();
+      try {
+        const url = new URL(window.location.href);
+        const referrer = document.referrer ? new URL(document.referrer) : null;
+        const { source, landingPath } = acquisitionFromLocation(url, referrer);
+        fields.set('source', source);
+        fields.set('landing', ['/signup', '/login', '/invoice-collection', '/trust', '/status'].includes(url.pathname)
+          ? url.pathname : landingPath);
+      } catch { /* Keep the exposure even without acquisition data. */ }
       void fetch('/api/air-exposure?arm=' + (air ? 'air' : 'control'), {
-        method: 'POST', keepalive: true,
+        method: 'POST', keepalive: true, body: fields,
       }).catch(() => {});
     }
     document.addEventListener('visibilitychange', record);
