@@ -30,7 +30,9 @@ type Report = {
 async function read(days: number, boardWindow: boolean) {
   try {
     const { data, error } = await createServiceRoleClient().rpc('air_growth_since', {
-      p_since: boardWindow ? null : AIR_RELEASE,
+      // Supabase generates non-null RPC parameters even though this function
+      // explicitly accepts SQL NULL to preserve the board exposure rules.
+      p_since: boardWindow ? (null as unknown as string) : AIR_RELEASE,
       p_days: days,
     });
     return error ? null : (data as Report | null);
