@@ -8,7 +8,9 @@ import { MobileError, type MobileContext } from './auth.ts';
 
 type Tables = Database['public']['Tables'];
 type Box = Pick<Tables['inboxes']['Row'], 'id' | 'status' | 'visibility' | 'owner_user_id'>;
-type Send = Tables['scheduled_sends']['Row'];
+type Send = Pick<Tables['scheduled_sends']['Row'],
+  'workspace_id' | 'id' | 'inbox_id' | 'created_at' | 'updated_at' | 'status' | 'payload' | 'payload_encrypted' |
+  'created_by' | 'send_at' | 'sent_at' | 'retry_after' | 'error_detail'>;
 type Decision = Pick<Tables['send_approvals']['Row'], 'id' | 'inbox_id' | 'created_at' | 'status' | 'decided_at' |
   'decided_by' | 'expires_at' | 'send_at' | 'revision' | 'summary' | 'payload' | 'payload_encrypted' | 'operation'>;
 const simulated = 'mobile-fixture:scheduled';
