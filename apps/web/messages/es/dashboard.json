@@ -615,7 +615,7 @@
       "foldersDesc": "Crear, renombrar y eliminar carpetas, mover y copiar mensajes y guardar archivos en una cuenta conectada de Google Drive o OneDrive",
       "deleteDesc": "Eliminar mensajes de correo, incluso en lote",
       "draftsDesc": "Crear, actualizar y eliminar borradores",
-      "contactsDesc": "Buscar contactos en correos recientes. También se incluye en read:email.",
+      "contactsDesc": "Buscar personas en correos recientes (también en read:email). Solicitar cambios con tu aprobación en libretas de direcciones habilitadas por separado.",
       "scheduleDesc": "Programar envíos y gestionar correos programados",
       "automationsDesc": "Crear y ejecutar automatizaciones programadas que ordenan el correo sin supervisión"
     },

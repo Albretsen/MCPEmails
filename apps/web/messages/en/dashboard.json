@@ -615,7 +615,7 @@
       "foldersDesc": "Create, rename and delete folders, move and copy messages, and save to a connected Google Drive or OneDrive",
       "deleteDesc": "Delete and bulk-delete email messages",
       "draftsDesc": "Create, update and delete drafts",
-      "contactsDesc": "Look up contacts in recent mail. Also included in read:email.",
+      "contactsDesc": "Find people in recent mail (also in read:email). Request changes to separately enabled address books with your approval.",
       "scheduleDesc": "Schedule sends and manage scheduled emails",
       "automationsDesc": "Create and run scheduled automations that sort mail unattended"
     },

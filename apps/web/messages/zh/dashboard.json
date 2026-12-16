@@ -457,7 +457,7 @@
       "foldersDesc": "创建、重命名和删除文件夹；移动和复制邮件",
       "deleteDesc": "删除邮件，包括批量删除",
       "draftsDesc": "创建、更新和删除草稿",
-      "contactsDesc": "从近期邮件中查找联系人。read:email 也包含此权限。",
+      "contactsDesc": "在最近的邮件中查找联系人（read:email 也包含此权限）。对单独启用的通讯录请求更改，须经你批准。",
       "scheduleDesc": "安排发送并管理已计划的邮件",
       "automationsDesc": "创建并运行按计划自动整理邮件的自动化规则"
     },

@@ -615,7 +615,7 @@
       "foldersDesc": "폴더 만들기, 이름 변경, 삭제 및 메일 이동, 복사",
       "deleteDesc": "메일 삭제 및 일괄 삭제",
       "draftsDesc": "초안 만들기, 수정, 삭제",
-      "contactsDesc": "최근 메일에서 연락처를 조회합니다. read:email에도 포함됩니다.",
+      "contactsDesc": "최근 이메일에서 연락처를 검색합니다(read:email에도 포함). 별도로 활성화한 주소록의 변경을 요청하며 사용자 승인이 필요합니다.",
       "scheduleDesc": "예약 발송 및 예약 메일 관리",
       "automationsDesc": "메일을 알아서 정리하는 예약 자동화 만들기 및 실행"
     },

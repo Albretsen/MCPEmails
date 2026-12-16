@@ -14,7 +14,7 @@ import { outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { davCalendars, graphCalendars, googleCalendars, GoogleCalendarError } from './discovery.mjs';
 import { googleScopes } from './providers.mjs';
 import { customDav } from './custom-dav';
-import { usableKeys } from './permissions.mjs';
+import { renewableKeys, usableKeys } from './permissions.mjs';
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL;
 export const calendarAvailable = calendarEnabled(appUrl, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE);
@@ -46,9 +46,13 @@ export async function context() {
     .eq('workspace_id', workspace).eq('created_by', user.id).is('deleted_at', null);
   if (error) throw new Error('Calendar keys unavailable');
   const operator = canOperateWorkspace(role);
-  const rollout = await getRollout(db, workspace, !calendarStaging(appUrl));
+  const now = Date.now();
+  const [rollout, renewable] = await Promise.all([
+    getRollout(db, workspace, !calendarStaging(appUrl)),
+    renewableKeys(db, owner, data, now),
+  ]);
   const writable = new Set(data.filter(k => k.scopes?.includes('manage:contacts')).map(k => k.id));
-  const keys = usableKeys(data, operator && rollout.writes).map(key => ({
+  const keys = usableKeys(data, operator && rollout.writes, now, renewable).map(key => ({
     ...key, contactWrite: operator && rollout.contactWrites && writable.has(key.id),
   }));
   return { owner, keys, operator, db, rollout };

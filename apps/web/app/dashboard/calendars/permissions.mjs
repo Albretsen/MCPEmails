@@ -1,8 +1,19 @@
 // Only the key's creator can make a calendar grant. The workspace role controls
 // whether the creator may grant access, independently of the key's mail scopes.
-export function usableKeys(rows, operator, now = Date.now()) {
+// Access tokens rotate in place. The connection can still be configured by
+// its owner between rotations. MCP authentication still requires a live token.
+export async function renewableKeys(db, owner, rows, now) {
+  const expired = rows.filter(k => !k.deleted_at && Date.parse(k.expires_at) <= now).map(k => k.id);
+  if (!expired.length) return new Set();
+  const {data,error} = await db.from('oauth_refresh_tokens').select('api_key_id')
+    .match(owner).in('api_key_id',expired).is('revoked_at',null)
+    .gt('expires_at',new Date(now).toISOString());
+  return new Set(error ? [] : (data ?? []).map(row => row.api_key_id));
+}
+
+export function usableKeys(rows, operator, now = Date.now(), renewable = new Set()) {
   return rows
-    .filter(key => !key.deleted_at && (!key.expires_at || Date.parse(key.expires_at) > now))
+    .filter(key => !key.deleted_at && (!key.expires_at || Date.parse(key.expires_at) > now || renewable.has(key.id)))
     .map(key => ({ id: key.id, label: key.name + ' · ' + key.key_prefix, write: operator }));
 }
 

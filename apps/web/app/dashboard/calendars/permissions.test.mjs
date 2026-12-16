@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { davAccessCopy } from './dav-access-copy.mjs';
-import { usableKeys, requestedGrants, mayReview, davAccessChange, validDavConfirmation } from './permissions.mjs';
+import { renewableKeys, usableKeys, requestedGrants, mayReview, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { googleScopes, davAccount } from './providers.mjs';
 import { calendarCopy } from './copy.mjs';
 import { davCalendars, googleCalendars, graphCalendars } from './discovery.mjs';
@@ -341,4 +341,23 @@ test('calendar audit kinds have localized labels, match SQL and never carry a ta
     const labels = JSON.parse(read(`../../../messages/${locale}/dashboard.json`)).security.events.kinds;
     for (const kind of kinds) assert.ok(labels[kind], locale + ' ' + kind);
   }
+});
+
+test('only an unrevoked refresh grant for this owner and workspace bridges access token expiry',async()=>{
+  const now=Date.parse('2026-12-16T00:00:00Z');
+  const owner={user_id:'person',workspace_id:'team'};
+  const rows=['oauth','expired','revoked'].map(id=>({id,expires_at:'2026-12-15',deleted_at:id==='revoked'?'2026-12-14':null}));
+  const db={
+    from(table){assert.equal(table,'oauth_refresh_tokens');return this;},
+    select(fields){assert.equal(fields,'api_key_id');return this;},
+    match(filter){assert.deepEqual(filter,owner);return this;},
+    in(field,ids){assert.equal(field,'api_key_id');assert.deepEqual(ids,['oauth','expired']);return this;},
+    is(key,value){assert.equal(key,'revoked_at');assert.equal(value,null);return this;},
+    gt(key,value){assert.equal(key,'expires_at');assert.equal(Date.parse(value),now);return {data:[{api_key_id:'oauth'}]};},
+  };
+  const renewable=await renewableKeys(db,owner,rows,now);
+  assert.deepEqual(usableKeys(rows,true,now,renewable).map(k=>k.id),['oauth']);
+  db.gt=()=>({error:true});
+  assert.equal((await renewableKeys(db,owner,rows,now)).size,0);
+  assert.equal((await renewableKeys(null,owner,[{id:'permanent'}],now)).size,0);
 });

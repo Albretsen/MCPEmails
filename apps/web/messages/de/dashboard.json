@@ -615,7 +615,7 @@
       "foldersDesc": "Ordner erstellen, umbenennen und löschen, Nachrichten verschieben und kopieren und Dateien in einem verbundenen Google Drive oder OneDrive speichern",
       "deleteDesc": "E-Mails einzeln und in großen Mengen löschen",
       "draftsDesc": "Entwürfe erstellen, bearbeiten und löschen",
-      "contactsDesc": "Kontakte in aktuellen E-Mails suchen. Auch in read:email enthalten.",
+      "contactsDesc": "Personen in aktuellen E-Mails finden (auch in read:email). Änderungen in separat freigeschalteten Adressbüchern erfordern deine Zustimmung.",
       "scheduleDesc": "Sendungen planen und geplante E-Mails verwalten",
       "automationsDesc": "Geplante Automatisierungen erstellen und ausführen, die E-Mails selbstständig sortieren"
     },

@@ -615,7 +615,7 @@
       "foldersDesc": "Criar, renomear e excluir pastas; mover e copiar mensagens",
       "deleteDesc": "Excluir mensagens de e-mail, uma a uma ou em massa",
       "draftsDesc": "Criar, atualizar e excluir rascunhos",
-      "contactsDesc": "Buscar contatos em e-mails recentes. Também incluído em read:email.",
+      "contactsDesc": "Buscar pessoas em e-mails recentes (também em read:email). Solicitar alterações com sua aprovação em catálogos de endereços ativados separadamente.",
       "scheduleDesc": "Agendar envios e gerenciar e-mails agendados",
       "automationsDesc": "Criar e executar automações agendadas que organizam e-mails sem supervisão"
     },

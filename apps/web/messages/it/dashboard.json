@@ -615,7 +615,7 @@
       "foldersDesc": "Creare, rinominare ed eliminare cartelle; spostare e copiare messaggi",
       "deleteDesc": "Eliminare email, anche in blocco",
       "draftsDesc": "Creare, modificare ed eliminare bozze",
-      "contactsDesc": "Cercare contatti nella posta recente. Incluso anche in read:email.",
+      "contactsDesc": "Cerca persone nelle email recenti (anche in read:email). Richiedi modifiche con la tua approvazione nelle rubriche abilitate separatamente.",
       "scheduleDesc": "Programmare invii e gestire le email programmate",
       "automationsDesc": "Creare ed eseguire automazioni programmate che smistano la posta in autonomia"
     },

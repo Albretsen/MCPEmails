@@ -615,7 +615,7 @@
       "foldersDesc": "Opprett, endre navn på og slett mapper, flytt og kopier meldinger og lagre i tilkoblet Google Drive eller OneDrive",
       "deleteDesc": "Slett e-postmeldinger, også i bulk",
       "draftsDesc": "Opprett, oppdater og slett utkast",
-      "contactsDesc": "Slå opp kontakter i nylige e-poster. Også inkludert i read:email.",
+      "contactsDesc": "Finn personer i nylig e-post (også i read:email). Be om endringer som du må godkjenne i adressebøker du har aktivert separat.",
       "scheduleDesc": "Planlegg sending og administrer planlagte e-poster",
       "automationsDesc": "Opprett og kjør planlagte automatiseringer som rydder e-post uten tilsyn"
     },
