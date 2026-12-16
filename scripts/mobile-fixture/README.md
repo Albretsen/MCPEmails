@@ -2,6 +2,16 @@
 
 The route at `/admin/growth/test-account` is for the direct EU staging host only. It uses ordinary website sign-in. Access is independent of Growth admin privileges. The operator can change only the isolated mobile fixture. Use **Trigger approval** to insert or replace a synthetic request, **Clear Attention** to exercise the empty state, and **Reset** to restore the starting scenario. Changes affect every test device sharing the fixture.
 
+## Activity and recovery
+
+Leave Activity open on the test device and use the operator panel from a computer. **Add scheduled send** creates a workshop reminder two hours ahead. Reschedule it, cancel it, and trigger it again to replace that example. **Add activity history** replaces five fixed examples covering approved, rejected, expired, sent and cancelled outcomes. The panel shows a scheduled count after refresh.
+
+Use **Disconnect Archive** and **Simulate failed send** to exercise recovery. Reconnect in the app or use **Reconnect Archive** to restore the fourth mailbox. Retry on the device to move the failure to a simulated schedule. The panel targets fixed mailbox positions even when their display names change.
+
+Scheduled examples and approvals with a future send time use a terminal cancelled record marked `mobile-fixture:scheduled`. Simulated failures have a terminal error and no retry time. All examples use an empty encrypted payload with no provider credentials. Only a fresh **Trigger approval** can enqueue a real mobile alert. Repeating it replaces its previous approval and any associated simulated schedule. **Clear Attention** leaves scheduled items and history intact. **Reset account** removes the additional scenarios.
+
+Run `test-panel.sql` with the same `operator_id` on a disposable local fixture database after installing the panel. It tests repeated scenarios, owner and input restrictions, simulated scheduling, clear and reset inside a rolled-back transaction.
+
 ## Installation and revocation
 
 This operator script is intentionally outside migrations. Never apply it to a shared release or production database. Provision the synthetic account first. Confirm the destination and the approved operator's verified Google identity in the staging control plane. Supply the approved Auth UUID to psql as the variable `operator_id` when running `install-panel.sql` as the staging database owner. Do not store personal identifiers or credentials here. The transaction verifies the operator and fixture before it commits and refreshes the PostgREST schema cache.

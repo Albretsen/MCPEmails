@@ -32,3 +32,18 @@ test('only verified operators can run panel actions, only through POST', async (
   assert.deepEqual(await result.json(), {pending: []});
   assert.deepEqual(calls, [['verified','arrival',{}]]);
 });
+
+test('activity controls stay on the staging operator route and cover every locale', async () => {
+  const { panelCopy } = await import('../copy.ts');
+  for (const operation of ['schedule', 'history', 'failure', 'disconnect', 'restore']) {
+    allowed = false;
+    await assert.rejects(route.POST(request({ operation })), /not found/);
+    allowed = true;
+    assert.equal((await route.POST(request({ operation }))).status, 200);
+    assert.deepEqual(calls.at(-1), ['verified', operation, {}]);
+    for (const locale of ['en', 'nb', 'es', 'fr']) {
+      assert.ok(panelCopy(locale)[operation]);
+      assert.ok(panelCopy(locale)[operation + 'Hint']);
+    }
+  }
+});

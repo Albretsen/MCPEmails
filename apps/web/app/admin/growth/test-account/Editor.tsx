@@ -6,7 +6,7 @@ import styles from './editor.module.css';
 
 import type { Copy } from './copy';
 
-const scenarios = ['arrival', 'failure', 'clear', 'reset'] as const;
+const scenarios = ['arrival', 'failure', 'schedule', 'history', 'disconnect', 'restore', 'clear', 'reset'] as const;
 
 function values(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -57,6 +57,7 @@ export default function Editor({ copy: t }: { copy: Copy }) {
         <h2>{t.attention}</h2>
         <div className={styles.stats}>
           <strong>{state.pending.length} {t.pending}</strong><strong>{state.failed} {t.failed}</strong>
+          <strong>{state.scheduled} {t.scheduled}</strong>
           <strong>{state.inboxes.filter(box => box.status !== 'active').length} {t.disconnected}</strong>
         </div>
         {state.pending.length > 0 && <ul>{state.pending.map((subject, i) => <li key={i}>{subject}</li>)}</ul>}

@@ -39,6 +39,35 @@ end $fn$;
 revoke all on function mobile_fixture_private.fixture_user(uuid) from public, anon, authenticated;
 grant execute on function mobile_fixture_private.fixture_user(uuid) to service_role;
 
+-- Only a scheduled decision on one of the four known synthetic approvals
+-- can create this record. Never give the dispatcher a pending row.
+create or replace function mobile_fixture_private.simulate_schedule()
+returns trigger language plpgsql security invoker set search_path=pg_catalog as $fn$
+begin
+  if current_user='service_role' and new.payload_encrypted and new.payload='{}'::jsonb
+    and new.api_key_id is null and new.dispatch_scheduled_send_id is null
+    and new.operation='email_send' and new.requested_by=new.decided_by
+    and new.decision_note='Staging simulation. No delivery.'
+    and exists(select from public.inboxes i join public.users u on u.id=i.owner_user_id
+      join public.workspaces w on w.owner_id=u.id and w.id=i.workspace_id
+      where u.id=new.requested_by and u.email='mobile@fixture.invalid' and u.deleted_at is null
+        and w.id=new.workspace_id and w.deleted_at is null and i.id=new.inbox_id
+        and i.email_address ~ '^mobile-[1-4]@fixture[.]invalid$' and i.visibility='private'
+        and i.smtp_host is null and i.imap_host is null and i.oauth_access_token is null
+        and i.oauth_refresh_token is null and i.imap_password is null) then
+    insert into public.scheduled_sends(id,workspace_id,inbox_id,payload,payload_encrypted,send_at,status,error_detail,created_by)
+      values(new.id,new.workspace_id,new.inbox_id,'{}',true,new.send_at,'cancelled','mobile-fixture:scheduled',new.requested_by);
+  end if;
+  return new;
+end $fn$;
+revoke all on function mobile_fixture_private.simulate_schedule() from public,anon,authenticated;
+drop trigger if exists mobile_fixture_schedule on public.send_approvals;
+create trigger mobile_fixture_schedule after update of status on public.send_approvals
+for each row when (old.status='pending' and new.status='approved' and new.send_at is not null
+  and new.id in ('4d428c7b-d616-41b9-8480-778fb53d2791','4d428c7b-d616-41b9-8480-778fb53d2792',
+                 '4d428c7b-d616-41b9-8480-778fb53d2793','4d428c7b-d616-41b9-8480-778fb53d2794'))
+execute function mobile_fixture_private.simulate_schedule();
+
 create or replace function public.mobile_fixture_panel(p_operator uuid,p_operation text,p_data jsonb)
 returns jsonb language plpgsql security invoker set search_path=pg_catalog, public set lock_timeout='3s' as $fn$
 declare
@@ -48,6 +77,13 @@ declare
     'e0bfa97b-59e1-4dfa-9b8a-3a2923a17001','e0bfa97b-59e1-4dfa-9b8a-3a2923a17002',
     'e0bfa97b-59e1-4dfa-9b8a-3a2923a17003','e0bfa97b-59e1-4dfa-9b8a-3a2923a17004'
   ]::uuid[];
+  activity constant uuid[] := array[
+    '7ed2d976-b821-4ff5-90e8-5c6b88ad08a5','7ed2d976-b821-4ff5-90e8-5c6b88ad08a6',
+    '7ed2d976-b821-4ff5-90e8-5c6b88ad08a7','7ed2d976-b821-4ff5-90e8-5c6b88ad08a8',
+    '7ed2d976-b821-4ff5-90e8-5c6b88ad08a9','7ed2d976-b821-4ff5-90e8-5c6b88ad08aa',
+    '7ed2d976-b821-4ff5-90e8-5c6b88ad08ab'
+  ]::uuid[];
+  selected uuid[];
   box_id uuid;
   prop text;
   zone_name text;
@@ -89,6 +125,22 @@ begin
       and id=any(boxes) and id::text=p_data->>'inboxId' and deleted_at is null and parked_at is null;
   elsif p_operation is distinct from 'profile' and p_data<>'{}'::jsonb then raise exception 'Unexpected input';
   end if;
+  selected:=case p_operation
+    when 'failure' then activity[1:1]
+    when 'schedule' then activity[2:2]
+    when 'history' then activity[3:7]
+    when 'arrival' then array['4d428c7b-d616-41b9-8480-778fb53d2794']::uuid[]
+    when 'reset' then activity || array['4d428c7b-d616-41b9-8480-778fb53d2791','4d428c7b-d616-41b9-8480-778fb53d2792',
+      '4d428c7b-d616-41b9-8480-778fb53d2793','4d428c7b-d616-41b9-8480-778fb53d2794']::uuid[] end;
+  if selected is not null then
+    delete from public.scheduled_sends where id=any(selected) and workspace_id=w and inbox_id=any(boxes)
+      and payload_encrypted and payload='{}'::jsonb and created_by=u and handed_off_at is null and retry_after is null
+      and ((status in ('error','cancelled') and sent_at is null) or (status='sent' and id=activity[3]));
+    if exists(select from public.scheduled_sends where id=any(selected))
+      then raise exception 'Unexpected scheduled send'; end if;
+    delete from public.send_approvals where workspace_id=w and inbox_id=any(boxes)
+      and id=any(selected) and dispatch_scheduled_send_id is null;
+  end if;
   case p_operation
   when 'profile' then
     if not (p_data ?& array['name','workspace']) or p_data-array['name','workspace']<>'{}'::jsonb
@@ -128,7 +180,7 @@ begin
   when 'clear' then
     -- Never cancel, retry or modify queued work.
     delete from public.scheduled_sends where workspace_id=w and inbox_id=boxes[4]
-     and id='7ed2d976-b821-4ff5-90e8-5c6b88ad08a5' and status='error' and retry_after is null
+     and id=activity[1] and status='error' and retry_after is null and created_by=u and payload_encrypted and payload='{}'
      and handed_off_at is null and sent_at is null;
     delete from public.send_approvals where workspace_id=w and inbox_id=any(boxes)
      and id in ('4d428c7b-d616-41b9-8480-778fb53d2791','4d428c7b-d616-41b9-8480-778fb53d2792',
@@ -141,21 +193,45 @@ begin
     if not exists(select from public.inboxes where workspace_id=w and id=boxes[1]
       and owner_user_id=u and status='active' and parked_at is null and deleted_at is null)
     then raise exception 'Studio inbox unavailable'; end if;
-    delete from public.send_approvals where workspace_id=w and inbox_id=boxes[1]
-     and id='4d428c7b-d616-41b9-8480-778fb53d2794' and dispatch_scheduled_send_id is null;
     insert into public.send_approvals(id,workspace_id,inbox_id,operation,payload,payload_encrypted,summary,
      status,created_at,expires_at,request_notice_at,reminder_notice_at,queued_notice_at,failed_notice_at,requested_by)
     values('4d428c7b-d616-41b9-8480-778fb53d2794',w,boxes[1],'email_send','{}',true,
      '{"subject":"New artwork ready for review","to":["jo@fixture.invalid"],"body":"The blue and green proofs are ready. Which version should we print?","cc":[],"bcc":[],"sendAt":null}',
      'pending',now(),now()+interval '24 hours',now(),now(),now(),now(),u);
-  when 'failure' then
-    -- Summary only. No usable ciphertext, addresses, provider tokens or queued dispatch.
-    delete from public.scheduled_sends where workspace_id=w and inbox_id=boxes[4]
-     and id='7ed2d976-b821-4ff5-90e8-5c6b88ad08a5' and status='error' and retry_after is null
-     and handed_off_at is null and sent_at is null;
-    insert into public.scheduled_sends(id,workspace_id,inbox_id,payload,payload_encrypted,send_at,status,error_detail,created_by)
-    values('7ed2d976-b821-4ff5-90e8-5c6b88ad08a5',w,boxes[4],'{}',true,now()-interval '2 hours',
-     'error','Mailbox disconnected before delivery',u);
+  when 'disconnect','restore' then
+    update public.inboxes set status=case when p_operation='restore' then 'active' else 'error' end,
+      last_error=case when p_operation='disconnect' then 'Connection expired. Reconnect to resume.' end
+      where id=boxes[4] and workspace_id=w and owner_user_id=u and deleted_at is null and parked_at is null;
+    if not found then raise exception 'Mailbox unavailable'; end if;
+  when 'failure','schedule','history' then
+    -- Pair the synthetic summary and delivery by ID. Terminal inserts never
+    -- enqueue a request notice. Only the operator's selected examples change.
+    insert into public.send_approvals(id,workspace_id,inbox_id,operation,payload,payload_encrypted,summary,
+      status,created_at,expires_at,request_notice_at,reminder_notice_at,queued_notice_at,failed_notice_at,
+      requested_by,decided_by,decided_at,decision_note,send_at)
+    select activity[n],w,boxes[b],'email_send','{}',true,
+      jsonb_build_object('subject',subject,'to',array[recipient||'@fixture.invalid'],'body',message,
+        'cc','[]'::jsonb,'bcc','[]'::jsonb,'sendAt',now()+delivery),
+      outcome,now()-age,now()-age+interval '24 hours',now(),now(),now(),now(),u,
+      case when outcome<>'expired' then u end,case when outcome<>'expired' then now()-age+interval '3 minutes' end,
+      'Staging simulation. No delivery.',now()+delivery
+    from (values
+      (1,4,'Framing estimate','jo','Can you confirm the quote for six frames?', 'approved',interval '3 hours',interval '-2 hours'),
+      (2,2,'Workshop reminder','aya','Doors open at ten. Please bring your portfolio.', 'approved',interval '10 minutes',interval '2 hours'),
+      (3,1,'Exhibition catalogue','sam','The final catalogue is ready for printing.', 'approved',interval '6 hours',interval '-5 hours'),
+      (4,2,'Studio tour','luca','We can meet in the studio tomorrow.', 'approved',interval '9 hours',interval '-8 hours'),
+      (5,1,'New gallery dates','aya','The gallery opens on Friday.', 'approved',interval '1 day',null),
+      (6,2,'Budget revision','jo','Can we increase the framing budget?', 'rejected',interval '2 days',null),
+      (7,1,'Print collection','sam','Will the prints be available today?', 'expired',interval '3 days',null)
+    ) sample(n,b,subject,recipient,message,outcome,age,delivery)
+    where activity[n]=any(selected);
+    insert into public.scheduled_sends(id,workspace_id,inbox_id,payload,payload_encrypted,send_at,status,
+      error_detail,created_by,created_at,updated_at,sent_at)
+    select id,w,inbox_id,'{}',true,send_at,
+      case id when activity[1] then 'error' when activity[3] then 'sent' else 'cancelled' end,
+      case id when activity[1] then 'Temporary delivery failure' when activity[2] then 'mobile-fixture:scheduled' end,
+      u,decided_at,case when id=activity[3] then send_at else decided_at end,case when id=activity[3] then send_at end
+    from public.send_approvals where workspace_id=w and id=any(selected) and send_at is not null;
   when 'reset' then
     update public.workspaces set display_name='Northlight Studio', chat_send_confirm_enabled=true,
       onboarding_completed_at=now(), onboarding_welcome_shown_at=now(), approval_window_hours=24
@@ -191,15 +267,9 @@ begin
     on conflict(user_id,inbox_id) do update set enabled=excluded.enabled,payload_mode=excluded.payload_mode,
      quiet_start=excluded.quiet_start,quiet_end=excluded.quiet_end,quiet_timezone=excluded.quiet_timezone,updated_at=now();
     -- Summary only. No usable ciphertext, addresses, provider tokens or queued dispatch.
-    delete from public.scheduled_sends where workspace_id=w and inbox_id=boxes[4]
-     and id='7ed2d976-b821-4ff5-90e8-5c6b88ad08a5' and status='error' and retry_after is null
-     and handed_off_at is null and sent_at is null;
     insert into public.scheduled_sends(id,workspace_id,inbox_id,payload,payload_encrypted,send_at,status,error_detail,created_by)
     values('7ed2d976-b821-4ff5-90e8-5c6b88ad08a5',w,boxes[4],'{}',true,now()-interval '2 hours',
      'error','Mailbox disconnected before delivery',u);
-    delete from public.send_approvals where workspace_id=w and inbox_id=any(boxes)
-     and id in ('4d428c7b-d616-41b9-8480-778fb53d2791','4d428c7b-d616-41b9-8480-778fb53d2792',
-     '4d428c7b-d616-41b9-8480-778fb53d2793','4d428c7b-d616-41b9-8480-778fb53d2794') and dispatch_scheduled_send_id is null;
     insert into public.send_approvals(id,workspace_id,inbox_id,operation,payload,payload_encrypted,summary,
      status,created_at,expires_at,request_notice_at,reminder_notice_at,queued_notice_at,failed_notice_at,requested_by)
     select ('4d428c7b-d616-41b9-8480-778fb53d279'||n)::uuid,w,boxes[b],'email_send','{}',true,
@@ -236,6 +306,8 @@ begin
     'pending', coalesce((select json_agg(a.summary->>'subject' order by a.created_at desc)
       from public.send_approvals a where a.workspace_id=w and a.inbox_id=any(boxes)
       and a.status='pending' and a.expires_at>now()), '[]'::json),
+    'scheduled', (select count(*) from public.scheduled_sends s where s.workspace_id=w
+      and s.inbox_id=any(boxes) and s.status='cancelled' and s.error_detail='mobile-fixture:scheduled'),
     'failed', (select count(*) from public.scheduled_sends s where s.workspace_id=w
       and s.inbox_id=any(boxes) and s.status='error' and s.sent_at is null)
   )::jsonb from public.users p join public.workspaces t on t.owner_id=p.id

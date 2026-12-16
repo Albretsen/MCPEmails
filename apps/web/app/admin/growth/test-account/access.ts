@@ -1,4 +1,4 @@
-export const operations = ['snapshot', 'profile', 'mailbox', 'notifications', 'arrival', 'failure', 'clear', 'reset'] as const;
+export const operations = ['snapshot', 'profile', 'mailbox', 'notifications', 'arrival', 'failure', 'schedule', 'history', 'disconnect', 'restore', 'clear', 'reset'] as const;
 export type Operation = typeof operations[number];
 
 export type Snapshot = {
@@ -6,6 +6,7 @@ export type Snapshot = {
   workspace: string;
   pending: string[];
   failed: number;
+  scheduled: number;
   inboxes: {
     inboxId: string; label: string; provider: string; address: string;
     status: string; policy: string; enabled: boolean; payloadMode: string;
