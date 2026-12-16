@@ -32,6 +32,7 @@ function Account({book,t,keyLabel,open,paused}) {
 function Permissions({t,provider,canWrite}) {
   const [mode,setMode]=useState('read');
   return <>
+    {!canWrite && <p className="ct-muted">{t.needKey}</p>}
     {canWrite && <div className="ct-stack">
       <div className="ct-between"><strong>{t.mode}</strong><Modes t={t} name="mode" value={mode} onChange={setMode}/></div>
       {mode==='edit' && <><input type="hidden" name="write" value="on"/><p>{t.review}</p></>}

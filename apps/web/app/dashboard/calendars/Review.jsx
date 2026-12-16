@@ -9,8 +9,7 @@ function Submit({action, children}) {
   return <button className={action === 'approve' ? 'btn btn-primary' : 'btn btn-secondary'} type="submit"  name="action" value={action} disabled={pending}>{pending ? '…' : children}</button>;
 }
 
-function Details({data, locale, fields, scope}) {
-  const zone = data.time_zone ?? 'UTC';
+function Details({data, locale, fields, scope, zone}) {
   function display(key, value) {
     if (typeof value === 'boolean') return value ? '✓' : '–';
     if (key === 'start' || key === 'end') return formatReviewTime(value, zone, locale);
@@ -31,15 +30,18 @@ export default function Review({target, review, t, locale, keyLabel}) {
   const copy = reviewCopy[locale] ?? reviewCopy.en;
   const fields = {...t.fields, ...copy.fields};
   const scope = changeScope(review.plan.args, review.plan.before);
+  // Graph returns the original in UTC. Compare both instants in the requested
+  // zone, keeping each instant's own offset across daylight saving changes.
+  const zone = review.plan.args.time_zone ?? review.plan.before?.time_zone ?? 'UTC';
   const conflicts = review.plan.conflicts;
   return <form action={manage}>
       <input type="hidden" name="id" value={target.id}/><input type="hidden" name="review" value={review.id}/>
       <h2>{t.review} · {t[review.plan.action]}</h2>
       <bdi>{target.account} / {review.plan.calendar} · {keyLabel}</bdi>
       {scope !== 'event' && <strong data-change-scope={scope}>{copy.scope[scope]}</strong>}
-      {review.plan.before && <><strong>{t.current}</strong><Details data={review.plan.before} fields={fields} scope={copy.scope} locale={locale}/></>}
+      {review.plan.before && <><strong>{t.current}</strong><Details zone={zone} data={review.plan.before} fields={fields} scope={copy.scope} locale={locale}/></>}
       {(review.plan.action !== 'cancel' || review.plan.args.occurrence_id) &&
-        <><strong>{t.changes}</strong><Details data={review.plan.args} fields={fields} scope={copy.scope} locale={locale}/></>}
+        <><strong>{t.changes}</strong><Details zone={zone} data={review.plan.args} fields={fields} scope={copy.scope} locale={locale}/></>}
       {review.plan.affected && <strong>{copy.affected} · {review.plan.affected}</strong>}
       {conflicts && <div role="status">
         <strong>{conflicts.count ? copy.overlap + ' · ' + conflicts.count : copy.clear}</strong>

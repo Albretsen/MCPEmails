@@ -334,3 +334,16 @@ test('review shows the scope of a Microsoft cancellation before approval', async
   await view.update(form({pattern:{type:'daily'}}));
   assert.equal(scope(),'Entire series');
 });
+
+test('a Graph move compares old and new times in the same requested zone',async t=>{
+  const {default:Review}=await import('./Review.jsx');
+  const {calendarCopy}=await import('./copy.mjs');
+  const plan={calendar:'Team',action:'reschedule',
+    before:{start:'2027-02-16T09:00:00Z',end:'2027-02-16T09:30:00Z'},
+    args:{start:'2027-02-16T11:00:00+01:00',end:'2027-02-16T11:30:00+01:00',time_zone:'Europe/Oslo'}};
+  const view=await mount(h(Review,{target:connection,locale:'en',keyLabel:'QA',t:calendarCopy('en'),review:{id:'move',plan}}));
+  t.after(view.unmount);
+  const [before,after]=view.container.querySelectorAll('dl');
+  assert.match(before.textContent,/10:00:00 AM GMT\+1/);
+  assert.match(after.textContent,/11:00:00 AM GMT\+1/);
+});
