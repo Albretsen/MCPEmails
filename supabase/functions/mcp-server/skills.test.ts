@@ -10,9 +10,9 @@ import {
   skillResourceReadResult,
   skillsEnabled,
   skillsGetResult,
-  skillsInstructionsParagraph,
+  connectionSkills,
   skillsListResult,
-  SKILL_POINTER_HINTS,
+
 } from "./skills.ts";
 
 const FIXTURE: Record<string, string> = {
@@ -122,11 +122,11 @@ Deno.test("bundle: every skill is valid and within Claude Code's limits", async 
   const catalog = await buildSkillCatalog(SKILL_FILES);
   assertEquals(catalog.map((s) => s.frontmatter.name), [
     "attachments",
+    "automations",
+    "calendars",
+    "contacts",
     "finding-mail",
-    "held-sends",
     "organizing-mail",
-    "rules",
-    "scheduling-mail",
     "sending-mail",
   ]);
   for (const skill of catalog) {
@@ -147,14 +147,21 @@ Deno.test("bundle: every skill is valid and within Claude Code's limits", async 
   for (const path of Object.keys(SKILL_FILES).filter((p) => p.endsWith("/SKILL.md"))) parseFrontmatter(SKILL_FILES[path]);
 });
 
-Deno.test("instructions pointer: every bundled skill by name, hints only for real skills", async () => {
-  assertEquals(
-    skillsInstructionsParagraph(FIXTURE),
-    "SKILLS: read skill://<name>/SKILL.md before a task: alpha, beta, gamma.",
-  );
-  const names = (await buildSkillCatalog(SKILL_FILES)).map((s) => s.frontmatter.name);
-  for (const hinted of Object.keys(SKILL_POINTER_HINTS)) assert(names.includes(hinted), hinted);
-  const paragraph = skillsInstructionsParagraph();
-  for (const name of names) assert(paragraph.includes(name), name);
-  assert(!paragraph.includes("\u2014"), "no em dash");
+Deno.test("calendar and contact skills follow the granted operations", () => {
+  const render = (...names: string[]) => connectionSkills(names.map(name => ({ name })), {});
+  assertEquals(render("inbox_list"), {});
+  const basic = render("calendar_list", "calendar_availability", "contact_search");
+  const calendar = basic["calendars/SKILL.md"];
+  assert(calendar.includes("calendar_availability"));
+  assert(!/calendar_events|calendar_confirm|calendar_prepare|calendar_create/.test(calendar));
+  assert(!/contact_confirm|address_book|resolved_email/.test(basic["contacts/SKILL.md"]));
+  const full = connectionSkills([
+    { name: "contact_search", inputSchema: { properties: { source: {} } } },
+    { name: "address_book_list" }, { name: "contact_confirm" },
+    { name: "calendar_events" }, { name: "calendar_confirm" },
+  ], {});
+  assert(full["contacts/SKILL.md"].includes("resolved_email"));
+  assert(full["contacts/SKILL.md"].includes("contact_confirm"));
+  assert(full["calendars/SKILL.md"].includes("calendar_confirm"));
+  assert(!full["calendars/SKILL.md"].includes("calendar_prepare"));
 });

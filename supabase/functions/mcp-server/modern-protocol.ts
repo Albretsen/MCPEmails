@@ -360,21 +360,19 @@ export interface CacheHint {
 
 /**
  * Caching hints per method (server/utilities/caching). tools/list and
- * prompts/list vary by key, so private; the resource catalogue is our own
- * static HTML with the build id in the URI, so public; discover carries the
- * per-client instructions, so private.
+ * prompts/list vary by key, as do skill files and resource listings. Only
+ * static UI files and the templates list are shared across connections.
  */
 export const CACHE_HINTS: Readonly<Record<string, CacheHint>> = {
   "server/discover": { ttlMs: 3_600_000, cacheScope: "private" },
   "tools/list": { ttlMs: 300_000, cacheScope: "private" },
   "prompts/list": { ttlMs: 300_000, cacheScope: "private" },
-  "resources/list": { ttlMs: 3_600_000, cacheScope: "public" },
+  "resources/list": { ttlMs: 300_000, cacheScope: "private" },
   "resources/templates/list": { ttlMs: 3_600_000, cacheScope: "public" },
   "resources/read": { ttlMs: 3_600_000, cacheScope: "public" },
-  // Skills are the same for every key (skills.ts); 5 minutes so an edit
-  // reaches clients soon after a deploy.
-  "skills/list": { ttlMs: 300_000, cacheScope: "public" },
-  "skills/get": { ttlMs: 300_000, cacheScope: "public" },
+  // Skills and resource listings vary with the advertised operations.
+  "skills/list": { ttlMs: 300_000, cacheScope: "private" },
+  "skills/get": { ttlMs: 300_000, cacheScope: "private" },
 };
 
 export interface ServerInfo {
@@ -408,7 +406,9 @@ export function shapeModernResponse<T extends { jsonrpc: "2.0"; id: Id }>(
   const result = isRecord(body.result) ? body.result : {};
   const resultType = typeof result.resultType === "string" ? result.resultType : "complete";
   const meta = isRecord(result._meta) ? result._meta : {};
-  const hint = resultType === "complete" ? CACHE_HINTS[method] : undefined;
+  const skillRead = method === "resources/read" && Array.isArray(result.contents) &&
+    result.contents.some((item) => isRecord(item) && typeof item.uri === "string" && item.uri.startsWith("skill://"));
+  const hint = resultType === "complete" ? CACHE_HINTS[skillRead ? "skills/get" : method] : undefined;
   return {
     body: {
       ...body,
