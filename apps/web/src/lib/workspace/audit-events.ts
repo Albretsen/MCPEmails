@@ -33,6 +33,13 @@ export const WORKSPACE_AUDIT_KINDS = [
   'slack_approvals_changed',
   // Workspace AI instructions and the company signature (20261201210000, MCPE-13/15).
   'mail_settings_changed',
+  'address_book_connected',
+  'address_book_disconnected',
+  'contact_approved',
+  'contact_rejected',
+  'contact_created',
+  'contact_updated',
+  'contact_deleted',
 ] as const;
 
 export type WorkspaceAuditKind = (typeof WORKSPACE_AUDIT_KINDS)[number];

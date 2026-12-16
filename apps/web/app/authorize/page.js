@@ -80,7 +80,7 @@ const SCOPE_META = {
   'manage:folders':  { icon: 'menu',   title: 'Manage folders & labels',    desc: 'folder (create/rename/delete), email_organize (move, copy, flag, archive), email_search_and_move, save to a connected Google Drive or OneDrive.', required: false, destructive: false },
   'delete:email':    { icon: 'trash',  title: 'Delete emails',              desc: 'email_delete (delete and bulk-delete messages).', required: false, destructive: true },
   'manage:drafts':   { icon: 'copy',   title: 'Manage drafts',              desc: 'draft_list, draft (create/reply/update/delete). Sending a draft also needs send:email.', required: false, destructive: false },
-  'manage:contacts': { icon: 'users',  title: 'Manage contacts',            desc: 'contact_search (find people via a live scan of your mail; nothing stored).', required: false, destructive: false },
+  'manage:contacts': { icon: 'users',  title: 'Manage contacts',            desc: 'Find recent correspondents. Changing a contact also requires a separate address book grant and approval for each change.', required: false, destructive: false },
   'schedule:email':  { icon: 'bell',   title: 'Schedule emails',            desc: 'schedule_list, schedule (create/cancel).', required: false, destructive: false },
   // Not marked destructive: an automation can never delete mail, and the two
   // actions that leave the mailbox (forward, draft_reply) are approval-gated or

@@ -8889,7 +8889,7 @@ const SETTINGS_SECTIONS = [
   { id: 'internal', label: 'settings.nav.internal', internalOnly: true },
 ];
 
-export function SettingsPage({ user, workspace, workspaces = [], userRole, inboxes = [], proFeatures = null, stripePrices, passState = null, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onboarding = null, onWorkspaceUpdate, onGoToInvite }) {
+export function SettingsPage({ user, workspace, contactsEnabled = false, workspaces = [], userRole, inboxes = [], proFeatures = null, stripePrices, passState = null, upgradeIntent, planLimits, actionAllowance = null, inboxCount = 0, grandfathered = false, businessShaped = false, onboarding = null, onWorkspaceUpdate, onGoToInvite }) {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
   const pageRef = useRef(null);
@@ -8985,6 +8985,9 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
       {/* Google Drive / OneDrive for email_save_to_cloud (MCPE-33): the
           signed-in person's own drives in this workspace. */}
       <CloudStorageSection />
+      {contactsEnabled && <a className="btn btn-secondary" href="/dashboard/contacts">
+        {t('settings.addressBooks')} →
+      </a>}
     </>,
     'danger': <>
       <DeleteWorkspaceSection

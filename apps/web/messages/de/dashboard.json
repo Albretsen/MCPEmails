@@ -796,6 +796,7 @@
     "capCompare": "Alle Tarife vergleichen"
   },
   "settings": {
+    "addressBooks": "Adressbücher",
     "title": "Einstellungen",
     "sub": "Profil, Workspace und Konto.",
     "languageHeading": "Sprache",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "Empfängerregel geändert",
         "ownership_transferred": "Inhaberschaft übergeben",
         "mail_settings_changed": "Einstellungen der Firmenpostfächer geändert",
+        "address_book_connected": "Adressbuch verbunden",
+        "address_book_disconnected": "Adressbuchverbindung getrennt",
+        "contact_approved": "Kontaktänderung genehmigt",
+        "contact_rejected": "Kontaktänderung abgelehnt",
+        "contact_created": "Kontakt erstellt",
+        "contact_updated": "Kontakt aktualisiert",
+        "contact_deleted": "Kontakt gelöscht",
         "inbox_access_changed": "Postfachzugriff geändert",
         "inbox_made_personal": "Postfach persönlich gemacht",
         "approval_window_changed": "Freigabefrist geändert",

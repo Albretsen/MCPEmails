@@ -796,6 +796,7 @@
     "capCompare": "Sammenlign alle planer"
   },
   "settings": {
+    "addressBooks": "Adressebøker",
     "title": "Innstillinger",
     "sub": "Profil, arbeidsområde og konto.",
     "languageHeading": "Språk",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "Mottakerregel endret",
         "ownership_transferred": "Eierskap overført",
         "mail_settings_changed": "Innstillinger for felles postbokser endret",
+        "address_book_connected": "Adressebok koblet til",
+        "address_book_disconnected": "Adressebok koblet fra",
+        "contact_approved": "Kontaktendring godkjent",
+        "contact_rejected": "Kontaktendring avvist",
+        "contact_created": "Kontakt opprettet",
+        "contact_updated": "Kontakt oppdatert",
+        "contact_deleted": "Kontakt slettet",
         "inbox_access_changed": "Tilgang til postkasse endret",
         "inbox_made_personal": "Postkasse gjort personlig",
         "approval_window_changed": "Godkjenningsvindu endret",

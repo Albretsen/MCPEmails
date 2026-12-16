@@ -33,8 +33,8 @@
       },
       {
         "data": "Contacts / carnet d'adresses",
-        "accessed": "Analysés en direct à partir des messages récents, sur demande",
-        "stored": "Jamais. Il n'existe aucun carnet d'adresses stocké"
+        "accessed": "En-têtes des messages sur demande. Les carnets exigent une autorisation distincte. Les annuaires activés reçoivent la requête et le client IA reçoit les résultats.",
+        "stored": "La recherche en direct ne conserve aucune liste. Les noms et adresses importés restent chiffrés jusqu’à la déconnexion. Les demandes de modification chiffrées expirent après 10 minutes."
       },
       {
         "data": "Jeton OAuth ou mot de passe d'application",
@@ -96,7 +96,7 @@
     "points": [
       "<b>L'accès aux boîtes est configurable.</b> Les clés API peuvent être restreintes à certaines boîtes ou délibérément autorisées à atteindre toutes les boîtes d'un espace de travail. Une clé restreinte ne peut pas atteindre une boîte qui ne lui a pas été accordée.",
       "<b>Les actions destructrices sont séparées et signalées.</b> L'envoi et la suppression sont des outils distincts avec des portées séparées ; la suppression exige <code>confirm: true</code>. La présentation d'une confirmation à l'utilisateur dépend de la politique du client.",
-      "<b>Le courrier, rien d'autre.</b> Les connexions demandent un accès au courrier, jamais à l'ensemble de votre compte : ni agenda, ni fichiers, ni contacts. Au sein du courrier, l'accès est large, car les outils en ont besoin : lire, organiser, supprimer et envoyer. Avec la connexion Google, Gmail nous permet aussi de lire vos adresses « Envoyer des e-mails en tant que ». Ce que votre agent peut faire de cet accès est restreint par les autorisations que vous accordez à chaque application d'IA ou clé d'API, et par les restrictions de boîtes.",
+      "<b>Connexions de messagerie.</b> Les connexions de messagerie demandent un accès au courrier, jamais à l'ensemble de votre compte : ni agenda, ni fichiers, ni contacts. Au sein du courrier, l'accès est large, car les outils en ont besoin : lire, organiser, supprimer et envoyer. Avec la connexion Google, Gmail nous permet aussi de lire vos adresses « Envoyer des e-mails en tant que ». Ce que votre agent peut faire de cet accès est restreint par les autorisations que vous accordez à chaque application d'IA ou clé d'API, et par les restrictions de boîtes.",
       "<b>Débit limité.</b> Chaque clé a un débit limité, de sorte qu'un agent emballé ou détourné ne peut pas déclencher des milliers d'actions sans que cela se remarque."
     ],
     "outro": "Pas résolu. Contenu : les actions irréversibles sont protégées, et les portées des clés API ainsi que les restrictions de boîtes peuvent réduire le rayon d'impact."

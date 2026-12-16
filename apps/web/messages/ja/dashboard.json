@@ -796,6 +796,7 @@
     "capCompare": "すべてのプランを比較"
   },
   "settings": {
+    "addressBooks": "アドレス帳",
     "title": "設定",
     "sub": "プロフィール、ワークスペース、アカウント。",
     "languageHeading": "言語",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "宛先ルールを変更",
         "ownership_transferred": "オーナー権限の譲渡",
         "mail_settings_changed": "会社のメールボックス設定を変更",
+        "address_book_connected": "アドレス帳を接続",
+        "address_book_disconnected": "アドレス帳の接続を解除",
+        "contact_approved": "連絡先の変更を承認",
+        "contact_rejected": "連絡先の変更を却下",
+        "contact_created": "連絡先を作成",
+        "contact_updated": "連絡先を更新",
+        "contact_deleted": "連絡先を削除",
         "inbox_access_changed": "メールボックスのアクセスを変更",
         "inbox_made_personal": "メールボックスを個人用に変更",
         "approval_window_changed": "承認期間を変更",

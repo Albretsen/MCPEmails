@@ -33,8 +33,8 @@
       },
       {
         "data": "Kontakte / Adressbuch",
-        "accessed": "Bei Bedarf live aus aktuellen E-Mails ermittelt",
-        "stored": "Nie. Es gibt kein gespeichertes Adressbuch"
+        "accessed": "E-Mail-Kopfzeilen auf Anfrage. Adressbücher erfordern eine eigene Freigabe. Aktivierte Verzeichnisse erhalten die Anfrage und Ihr KI-Client die Treffer.",
+        "stored": "Live-Suchen speichern keine Liste. Importierte Namen und E-Mail-Adressen bleiben bis zur Trennung verschlüsselt gespeichert. Verschlüsselte Änderungsanfragen verfallen nach 10 Minuten."
       },
       {
         "data": "OAuth-Token oder App-Passwort",
@@ -96,7 +96,7 @@
     "points": [
       "<b>Der Postfachzugriff ist konfigurierbar.</b> API-Schlüssel lassen sich auf ausgewählte Postfächer beschränken oder bewusst für alle Postfächer eines Workspace freigeben. Ein beschränkter Schlüssel erreicht kein Postfach, für das er nicht freigegeben wurde.",
       "<b>Destruktive Aktionen sind getrennt und gekennzeichnet.</b> Senden und Löschen sind eigene Tools mit eigenen Berechtigungen; Löschen erfordert <code>confirm: true</code>. Ob ein Client eine Bestätigung beim Nutzer einholt, bestimmt die Richtlinie dieses Clients.",
-      "<b>Nur E-Mail.</b> Verbindungen fordern Zugriff auf E-Mails an, nie auf Ihr ganzes Konto: keinen Kalender, keine Dateien, keine Kontakte. Innerhalb der E-Mails ist der Zugriff weit, weil die Tools ihn brauchen: lesen, organisieren, löschen und senden. Mit der Google-Anmeldung dürfen wir bei Gmail außerdem Ihre Adressen unter „Senden als“ lesen. Was Ihr Agent mit diesem Zugriff tun darf, begrenzen die Berechtigungen, die Sie jeder KI-App oder jedem API-Schlüssel geben, und Einschränkungen auf bestimmte Postfächer.",
+      "<b>E-Mail-Verbindungen.</b> E-Mail-Verbindungen fordern Zugriff auf E-Mails an, nie auf Ihr ganzes Konto: keinen Kalender, keine Dateien, keine Kontakte. Innerhalb der E-Mails ist der Zugriff weit, weil die Tools ihn brauchen: lesen, organisieren, löschen und senden. Mit der Google-Anmeldung dürfen wir bei Gmail außerdem Ihre Adressen unter „Senden als“ lesen. Was Ihr Agent mit diesem Zugriff tun darf, begrenzen die Berechtigungen, die Sie jeder KI-App oder jedem API-Schlüssel geben, und Einschränkungen auf bestimmte Postfächer.",
       "<b>Ratenlimits.</b> Jeder Schlüssel hat ein Ratenlimit. Ein außer Kontrolle geratener oder gekaperter Agent kann also nicht unbemerkt Tausende Aktionen auslösen."
     ],
     "outro": "Nicht gelöst, aber eingedämmt: Unumkehrbare Aktionen sind abgesichert, und die Berechtigungen von API-Schlüsseln sowie Postfachbeschränkungen können den möglichen Schaden begrenzen."

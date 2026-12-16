@@ -33,8 +33,8 @@
       },
       {
         "data": "Contatti / rubrica",
-        "accessed": "Ricavati in tempo reale dalla posta recente, su richiesta",
-        "stored": "Mai. Non esiste una rubrica salvata"
+        "accessed": "Intestazioni su richiesta. Le rubriche richiedono un consenso separato. Gli elenchi abilitati ricevono la ricerca e il client IA riceve i risultati.",
+        "stored": "La ricerca in tempo reale non salva elenchi. Nomi e indirizzi importati rimangono cifrati fino alla disconnessione. Le richieste di modifica cifrate scadono dopo 10 minuti."
       },
       {
         "data": "Token OAuth o password per le app",
@@ -96,7 +96,7 @@
     "points": [
       "<b>L'accesso alle caselle è configurabile.</b> Le chiavi API possono essere limitate a caselle selezionate, oppure autorizzate di proposito a raggiungere tutte le caselle di un workspace. Una chiave limitata non può raggiungere una casella per cui non ha l'autorizzazione.",
       "<b>Le azioni distruttive sono separate e segnalate.</b> Invio ed eliminazione sono strumenti distinti con ambiti separati; l'eliminazione richiede <code>confirm: true</code>. Che un client mostri o meno una richiesta di conferma all'utente dipende dalle regole di quel client.",
-      "<b>Solo posta.</b> I collegamenti chiedono l'accesso alla posta, mai a tutto il tuo account: niente calendario, file o contatti. All'interno della posta l'accesso è ampio, perché gli strumenti ne hanno bisogno: leggere, organizzare, eliminare e inviare. Con l'accesso tramite Google, Gmail ci permette anche di leggere i tuoi indirizzi \"Invia messaggio come\". Ciò che il tuo agente può fare con questo accesso è ristretto dai permessi che concedi a ogni app AI o chiave API, e dalle restrizioni sulle caselle.",
+      "<b>Collegamenti di posta.</b> I collegamenti di posta chiedono l'accesso alla posta, mai a tutto il tuo account: niente calendario, file o contatti. All'interno della posta l'accesso è ampio, perché gli strumenti ne hanno bisogno: leggere, organizzare, eliminare e inviare. Con l'accesso tramite Google, Gmail ci permette anche di leggere i tuoi indirizzi \"Invia messaggio come\". Ciò che il tuo agente può fare con questo accesso è ristretto dai permessi che concedi a ogni app AI o chiave API, e dalle restrizioni sulle caselle.",
       "<b>Limite di frequenza.</b> Ogni chiave ha un limite di frequenza, quindi un agente fuori controllo o dirottato non può lanciare migliaia di azioni senza che nessuno se ne accorga."
     ],
     "outro": "Non risolto. Contenuto: le azioni irreversibili passano da un controllo, e gli ambiti delle chiavi API e le restrizioni sulle caselle possono ridurre la portata dei danni."

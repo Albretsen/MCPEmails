@@ -796,6 +796,7 @@
     "capCompare": "Confronta tutti i piani"
   },
   "settings": {
+    "addressBooks": "Rubriche",
     "title": "Impostazioni",
     "sub": "Profilo, workspace e account.",
     "languageHeading": "Lingua",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "Regola sui destinatari modificata",
         "ownership_transferred": "Proprietà ceduta",
         "mail_settings_changed": "Impostazioni delle caselle dell'azienda modificate",
+        "address_book_connected": "Rubrica collegata",
+        "address_book_disconnected": "Rubrica scollegata",
+        "contact_approved": "Modifica del contatto approvata",
+        "contact_rejected": "Modifica del contatto rifiutata",
+        "contact_created": "Contatto creato",
+        "contact_updated": "Contatto aggiornato",
+        "contact_deleted": "Contatto eliminato",
         "inbox_access_changed": "Accesso alla casella modificato",
         "inbox_made_personal": "Casella resa personale",
         "approval_window_changed": "Finestra di approvazione modificata",

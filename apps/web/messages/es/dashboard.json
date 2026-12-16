@@ -796,6 +796,7 @@
     "capCompare": "Comparar todos los planes"
   },
   "settings": {
+    "addressBooks": "Libretas de direcciones",
     "title": "Configuración",
     "sub": "Perfil, espacio de trabajo y cuenta.",
     "languageHeading": "Idioma",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "Regla de destinatarios cambiada",
         "ownership_transferred": "Propiedad transferida",
         "mail_settings_changed": "Configuración de buzones de la empresa cambiada",
+        "address_book_connected": "Libreta de direcciones conectada",
+        "address_book_disconnected": "Libreta de direcciones desconectada",
+        "contact_approved": "Cambio de contacto aprobado",
+        "contact_rejected": "Cambio de contacto rechazado",
+        "contact_created": "Contacto creado",
+        "contact_updated": "Contacto actualizado",
+        "contact_deleted": "Contacto eliminado",
         "inbox_access_changed": "Acceso al buzón cambiado",
         "inbox_made_personal": "Buzón hecho personal",
         "approval_window_changed": "Plazo de aprobación cambiado",

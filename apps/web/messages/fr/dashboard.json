@@ -796,6 +796,7 @@
     "capCompare": "Comparer toutes les formules"
   },
   "settings": {
+    "addressBooks": "Carnets d’adresses",
     "title": "Paramètres",
     "sub": "Profil, espace de travail et compte.",
     "languageHeading": "Langue",
@@ -1290,6 +1291,13 @@
         "recipient_rule_changed": "Règle des destinataires modifiée",
         "ownership_transferred": "Propriété transférée",
         "mail_settings_changed": "Réglages des boîtes de l'entreprise modifiés",
+        "address_book_connected": "Carnet d’adresses connecté",
+        "address_book_disconnected": "Carnet d’adresses déconnecté",
+        "contact_approved": "Modification de contact approuvée",
+        "contact_rejected": "Modification de contact refusée",
+        "contact_created": "Contact créé",
+        "contact_updated": "Contact mis à jour",
+        "contact_deleted": "Contact supprimé",
         "inbox_access_changed": "Accès à une boîte modifié",
         "inbox_made_personal": "Boîte rendue personnelle",
         "approval_window_changed": "Délai d'approbation modifié",
