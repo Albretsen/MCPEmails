@@ -46,6 +46,7 @@ import {
 // public.
 import { rollUpCash, stripeMode, type CashMonth } from '@/lib/analytics/cash-math';
 import { chargesInUsd, type ChargeAmounts } from '@/lib/analytics/fx';
+import { albrTicker, type AlbrTicker } from '@/lib/analytics/albr-ticker';
 
 // Stripe's async iterator follows every cursor. A page failure must reject the
 // read so that a partial result can never replace the last good snapshot.
@@ -82,6 +83,16 @@ export async function fetchRecurringRevenue(windowDays: number): Promise<GrowthR
       nowSeconds: Math.floor(Date.parse(result.fetchedAt) / 1000), windowDays,
     }),
   };
+}
+
+/**
+ * The ALBR toy share price, rebuilt from the same cached subscription facts as
+ * MRR so it costs no extra Stripe read. See albr-ticker.ts for the formula.
+ */
+export async function fetchAlbrTicker(): Promise<GrowthResult<AlbrTicker | null>> {
+  const result = await fetchFacts();
+  if (!result.ok) return result;
+  return { ...result, data: albrTicker(result.data, Math.floor(Date.now() / 1000)) };
 }
 
 export async function loadRecurringRevenue(windowDays: number): Promise<RevenueSummary> {
