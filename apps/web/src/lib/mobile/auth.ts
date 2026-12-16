@@ -54,7 +54,7 @@ async function verifyFixture(db: MobileContext['db'], userId: string, workspaceI
 
 // A bearer must belong to a current Auth session. Never accept browser cookies,
 // caller-supplied user IDs or editable user_metadata as an admission signal.
-export async function mobileContext(request: Request): Promise<MobileContext> {
+export async function mobileContext(request: Request): Promise<MobileContext & { sessionId: string }> {
   if (!isStaging()) throw new MobileError(404);
   const token = /^Bearer ([a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!token) throw new MobileError(401);
@@ -62,7 +62,7 @@ export async function mobileContext(request: Request): Promise<MobileContext> {
   const { data: { user }, error } = await auth.auth.getUser(token);
   if (error || !user?.email || !user.email_confirmed_at || user.is_anonymous || !uuid.test(user.id))
     throw new MobileError(401);
-  const fixture = admit(user.email, user.app_metadata?.fixture);
+  admit(user.email, user.app_metadata?.fixture);
   // Read claims only after Auth verified this exact token.
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
   if (claims.sub !== user.id || claims.role !== 'authenticated' || !uuid.test(claims.session_id))
@@ -72,6 +72,17 @@ export async function mobileContext(request: Request): Promise<MobileContext> {
   if (!sessions.data?.some(row => row.id === claims.session_id && (!row.not_after || Date.parse(row.not_after) > Date.now())))
     throw new MobileError(401);
 
+  const context = await reviewerContext(user);
+  return { ...context, sessionId: claims.session_id };
+}
+
+// A worker has no interactive bearer. It reloads the verified Auth user and
+// repeats the same current membership and mailbox checks as the mobile API.
+export async function reviewerContext(user: {
+  id: string; email?: string; app_metadata: Record<string, unknown>;
+}): Promise<MobileContext> {
+  if (!user.email || !uuid.test(user.id)) throw new MobileError(401);
+  const fixture = admit(user.email, user.app_metadata.fixture);
   const db = createServiceRoleClient();
   const userId = user.id;
   const workspaceId = await loadActiveWorkspaceId(db, userId, null);

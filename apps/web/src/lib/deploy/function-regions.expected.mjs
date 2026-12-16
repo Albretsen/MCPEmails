@@ -253,6 +253,7 @@ export const ROUTES = [
   ['app/api/kiosk/version/route.ts', 'arn1', '1+', '-'],
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
   // Keep authenticated mobile reads, revision checks and mutations next to the database.
+  ['app/api/mobile/devices/route.ts', 'arn1', '~', 'EU staging only, mobile device registration'],
   ['app/api/mobile/events/route.ts', 'arn1', '~', 'approval version checks during the stream'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],

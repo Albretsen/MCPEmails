@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { POST as register, DELETE as unregister } from '../devices/route.ts';
+import { generateKeyPairSync } from 'node:crypto';
+import { drain } from '@/lib/mobile/push';
+import { encryptToken, decryptToken } from '@/lib/crypto';
+import { payloads } from '@/lib/mobile/providers';
 import { GET } from './route.ts';
 import { PATCH as policy } from './policy/route.ts';
 import { PATCH as notifications } from './notifications/route.ts';
@@ -30,15 +35,24 @@ function request(body?: unknown) {
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
-  role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
+  worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
+  const createdAt = '2026-12-16T16:20:07.975521+00:00';
+  const job = { job: 'job', lease: 'lease', revision: 1, id: session, userId, createdAt,
+    platform: 'android', workspaceId: workspace, mailbox: mailboxId };
+  let claimed = false;
   const box = { id: mailboxId, owner_user_id: opts.otherOwner ? session : userId, email_address: 'mobile-1@fixture.invalid',
     status: 'active', visibility: 'private', provider: 'gmail', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z' };
   const who = opts.fixture ? 'mobile@fixture.invalid' : email;
   const fixture = opts.fixture ? 'mobile-v1' : undefined;
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const u = new URL(String(input));
+    if (opts.worker && u.origin === 'https://oauth2.googleapis.com') return Response.json({ access_token: 'mock', expires_in: 3600 });
+    if (opts.worker && u.origin === 'https://fcm.googleapis.com') {
+      writes.push({ fcm: JSON.parse(String(init?.body)).message });
+      return Response.json({});
+    }
     assert.equal(u.origin, 'http://backend:8080');
     const h = new Headers(init?.headers);
     const name = u.pathname.split('/').pop();
@@ -48,6 +62,8 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         : opts.revoked ? [] : [{ id: session }]);
     }
     assert.equal(h.get('authorization'), 'Bearer service-test');
+    if (opts.worker && name === userId)
+      return Response.json({ id:userId, email:who, email_confirmed_at:'2026-01-01', app_metadata:{fixture} });
     if (name === 'visible_inbox_ids') {
       assert.deepEqual(JSON.parse(String(init?.body)), { p_user_id: userId, p_workspace_id: workspace });
       return Response.json([mailboxId]);
@@ -56,6 +72,15 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     if (init?.method === 'PATCH' || init?.method === 'POST') {
       const value = JSON.parse(String(init.body));
       writes.push(value);
+      if (name === 'mobile_push') {
+        if (value.p_operation === 'verify') return Response.json(encryptToken('device'));
+        if (value.p_operation === 'claim') {
+          if (claimed) return Response.json(null);
+          claimed = true;
+          return Response.json(job);
+        }
+        return Response.json(true);
+      }
       if (name === 'inboxes') {
         assert.equal(u.searchParams.get('workspace_id'), 'eq.' + workspace);
         assert.equal(u.searchParams.get('id'), 'eq.' + mailboxId);
@@ -66,7 +91,14 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
       workspace_members: [{ workspace_id: workspace, user_id: userId, role: opts.role ?? 'owner' }],
       users: [{ email: who }], workspaces: [{ id: workspace, owner_id: userId, chat_send_confirm_enabled: false }],
       inboxes: opts.isolated === false && u.searchParams.has('imap_password') ? [] : [box],
-      push_preferences: [], scheduled_sends: [], send_approvals: [],
+      push_preferences: [], scheduled_sends: [], send_approvals: opts.worker ? [{
+        id: session, workspace_id: workspace, inbox_id: mailboxId, created_at: createdAt,
+        revision: opts.worker === 'edited' ? 2 : 1, requested_by: userId, operation: 'email_send',
+        status: 'pending', expires_at: '2099-01-01', payload: {}, payload_encrypted: true,
+        dispatch_scheduled_send_id: null, api_key_id: null, request_notice_at: createdAt,
+        reminder_notice_at: createdAt, queued_notice_at: createdAt, failed_notice_at: createdAt,
+        inboxes: box, summary: { subject:'Secret', to:['a@fixture.invalid'], body:'Private message' },
+      }] : [],
     };
     const rows = tables[name ?? ''];
     assert.ok(rows, 'unexpected table');
@@ -141,3 +173,70 @@ test('viewer cannot change review gate but can update own notifications', async 
 test('body bound applies without Content-Length', async () => {
   await assert.rejects(readBody(request({ long: '12345' }), 4), { status: 413 });
 });
+
+const device = { installationId: session, token: 'ab'.repeat(32), platform: 'ios' };
+
+test('device registration rotates by installation ID, encrypts the token and never accepts client identity', async t => {
+  const writes = backend(t, { fixture: true });
+  Object.assign(process.env, {
+    MOBILE_APNS_KEY: 'test', MOBILE_APNS_KEY_ID: 'test', MOBILE_APNS_TEAM_ID: 'test',
+    ENCRYPTION_KEY: 'cd'.repeat(32),
+  });
+  assert.equal((await register(request({ ...device, userId }))).status, 400);
+  assert.equal((await register(request({ ...device, token: 'x'.repeat(64) }))).status, 400);
+  assert.equal((await register(request({ ...device, platform: 'web' }))).status, 400);
+  const response = await register(request(device));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1');
+  assert.deepEqual(await response.json(), { user: { id: userId }, ready: true });
+  assert.equal((await unregister(request(device))).status, 200);
+  assert.deepEqual(writes.map(w => w.p_operation), ['register', 'remove']);
+  const saved = writes[0].p_data as Record<string, string>;
+  assert.equal(decryptToken(saved.ciphertext), device.token);
+  assert.ok(!JSON.stringify(writes).includes(device.token));
+  assert.equal(saved.workspace, workspace);
+  assert.deepEqual(writes[1].p_data, { user: userId, session, installation: device.installationId });
+});
+
+test('missing provider does not persist tokens or misreport readiness', async t => {
+  const writes = backend(t);
+  delete process.env.MOBILE_FCM_KEY;
+  const response = await register(request({ ...device, platform: 'android' }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { user: { id: userId }, ready: false });
+  assert.deepEqual(writes, []);
+});
+
+test('revoked sessions cannot register or remove devices', async t => {
+  const writes = backend(t, { revoked: true });
+  assert.equal((await register(request(device))).status, 401);
+  assert.equal((await unregister(request(device))).status, 401);
+  assert.deepEqual(writes, []);
+});
+
+test('push payload allowlists opaque revision identity and no mail fields', () => {
+  const ref = { userId, workspaceId: workspace, id: session, revision: '2', createdAt: new Date().toISOString() };
+  const row = { ...ref, subject: 'private', token: 'secret' };
+  const data = payloads(row);
+  assert.deepEqual(data.ios.review, ref);
+  assert.deepEqual(JSON.parse(data.android.data.review), ref);
+  assert.equal(data.ios.aps.category, 'MCP_APPROVAL_REVIEW_V1');
+  assert.ok(!JSON.stringify(data).includes('private'));
+  assert.equal(data.collapse, payloads(ref).collapse);
+  assert.notEqual(data.collapse, payloads({ ...ref, revision: '3' }).collapse);
+});
+
+for (const worker of ['ready', 'edited'] as const) {
+  test('durable worker verifies the current revision before FCM dispatch: ' + worker, async t => {
+    const writes = backend(t, { fixture: true, worker });
+    Object.assign(process.env, {
+      MOBILE_FCM_EMAIL: 'test@example.invalid', MOBILE_FCM_PROJECT_ID: 'test',
+      ENCRYPTION_KEY: 'cd'.repeat(32),
+      MOBILE_FCM_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    });
+    await drain();
+    assert.deepEqual(writes.map(w => w.p_operation ?? 'provider'), worker === 'ready'
+      ? ['claim', 'verify', 'provider', 'finish', 'claim'] : ['claim', 'finish', 'claim']);
+    assert.ok(!JSON.stringify(writes).includes('Private message'));
+  });
+}
