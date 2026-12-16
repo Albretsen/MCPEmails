@@ -480,3 +480,23 @@ test('inboxes page: the owner can disconnect the company mailbox', async (t) => 
   const rows = [...view.container.querySelectorAll(`[aria-label="${dashboard.inboxes.disconnectInbox}"]`)].map((b) => b.closest('tr, article')?.textContent ?? '');
   assert.ok(rows.some((txt) => txt.includes('support@example.com')));
 });
+
+test('owner approves a quote for the selected member before they connect', async (t) => {
+  const calls = [];
+  const view = await render(t, { fetchImpl: async (url, options) => {
+    if (url !== '/api/stripe/member-mailbox') return { ok: true, json: async () => ({}) };
+    calls.push(JSON.parse(options.body));
+    return { ok: true, json: async () => calls.length === 1
+      ? { quote: { token: 'signed', due: '$2.95', rate: '$3', copy: {} } }
+      : { expires: Date.now() + 600000 } };
+  } });
+  const proto = window.HTMLDialogElement.prototype;
+  if (!proto.showModal) proto.showModal = function () { this.open = true; };
+  if (!proto.close) proto.close = function () { this.open = false; };
+  await flush(() => buttonIn(view.container, dashboard.members.mailboxAction).click());
+  assert.equal(view.container.querySelector('dialog h2')?.textContent, 'Approve one mailbox for kari@example.com?');
+  assert.deepEqual(calls, [{ workspaceId: WS, memberId: KARI }]);
+  await flush(() => buttonIn(view.container, 'Approve $2.95').click());
+  assert.deepEqual(calls[1], { workspaceId: WS, memberId: KARI, token: 'signed' });
+  assert.ok(text(view).includes('Approved. Connect before'));
+});

@@ -338,6 +338,7 @@ export const ROUTES = [
   ['app/api/sso/route.ts', 'arn1', '~8', '-'],
   ['app/api/stripe/checkout/route.ts', 'arn1', '~7', 'Stripe API x1-3'],
   ['app/api/stripe/checkout/start/route.ts', 'arn1', '~7', 'Stripe API x1-3'],
+  ['app/api/stripe/member-mailbox/route.ts', 'arn1', '7', 'Stripe quote and approval'],
   ['app/api/stripe/portal/route.ts', 'arn1', '6', 'Stripe API x1-2'],
   ['app/api/stripe/payment-fix/route.ts', 'arn1', '3', 'Stripe API x2-3'],
   ['app/api/billing/pause/route.ts', 'arn1', '~8', 'Stripe API x1-2'],

@@ -416,3 +416,52 @@ test('only the owner can approve the current quote for this connection, at the p
     else process.env.ENCRYPTION_KEY = old;
   }
 });
+
+test('a delegated approval covers only one quoted increase for its member and workspace', async () => {
+  const { mailboxConsent } = await import('./mailbox-consent.ts');
+  const { stripe, updates } = fakeStripe({ addon: { price: 'price_addon_month', quantity: 14 } });
+  const retrieve = stripe.subscriptions.retrieve;
+  let stored = '';
+  let due = 290;
+  const old = process.env.ENCRYPTION_KEY;
+  const now = Date.now;
+  process.env.ENCRYPTION_KEY = 'ab'.repeat(32);
+  stripe.subscriptions.retrieve = async (id: string) => {
+    const sub = await retrieve(id);
+    sub.items.data[1].current_period_end = 1825919351;
+    sub.metadata = { mailbox_member_approval: stored };
+    return sub;
+  };
+  stripe.invoices = { createPreview: async () => ({ amount_due: due, currency: 'usd' }) };
+  stripe.prices = { retrieve: async () => ({ unit_amount: 300, currency: 'usd', recurring: { interval: 'month' } }) };
+  const args = { db: fakeDb({ billing: BUSINESS, inboxes: 24 }), workspaceId: 'ws1', userId: OWNER, target: 'member', stripe };
+  const member = { ...args, userId: 'member', target: 'private@example.com' };
+  try {
+    const { quote } = await mailboxConsent({ ...args, forMember: 'member' });
+    assert.ok(quote);
+    const token = quote.token;
+    assert.ok((await mailboxConsent({ ...member, token })).error);
+    assert.ok((await mailboxConsent({ ...args, token })).quote);
+    assert.ok((await mailboxConsent({ ...args, forMember: 'member', token })).approval);
+    stored = token;
+    assert.ok((await mailboxConsent({ ...member, userId: 'other' })).error);
+    assert.ok((await mailboxConsent({ ...member, workspaceId: 'ws2' })).error);
+    due++;
+    assert.ok((await mailboxConsent(member)).error);
+    due--;
+    Date.now = () => now() + 601000;
+    assert.ok((await mailboxConsent(member)).error);
+    Date.now = now;
+    const { approval } = await mailboxConsent(member);
+    assert.equal(approval?.quantity, 15);
+    assert.equal(updates.length, 0);
+    await syncMailboxAddon(OWNER, { db: fakeDb({ billing: BUSINESS, inboxes: 25 }), stripe }, approval);
+    assert.equal(updates.length, 1);
+    assert.deepEqual(updates[0].params.metadata, { mailbox_member_approval: '' });
+    assert.deepEqual(updates[0].params.items, [{ id: 'si_addon', price: 'price_addon_month', quantity: 15 }]);
+  } finally {
+    Date.now = now;
+    if (old === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = old;
+  }
+});
