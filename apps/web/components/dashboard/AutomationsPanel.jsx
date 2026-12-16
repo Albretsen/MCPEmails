@@ -1145,7 +1145,7 @@ function RuleFormModal({ mode, rule, duplicate, inboxes, keys, noApprovalOvervie
 
               {preview ? (
                 preview.messages.length === 0 ? (
-                  <div className="sub" style={{ fontSize: 13 }}>{t('automations.modal.previewEmpty')}</div>
+                  preview.incomplete ? null : <div className="sub" style={{ fontSize: 13 }}>{t('automations.modal.previewEmpty')}</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13 }}>

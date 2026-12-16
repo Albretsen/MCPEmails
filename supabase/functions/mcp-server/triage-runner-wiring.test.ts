@@ -192,8 +192,8 @@ Deno.test("NetEase previews and runs use bounded rule search even without arriva
   const body = functionSource("searchForRule");
   assertStringIncludes(body, "isNetEaseSearchHost(inboxRow.imap_host)");
   assertStringIncludes(body, "!needsHeaders && !netEase");
-  assertStringIncludes(body, 'netEase ? imapClockMs() + SEARCH_TIMEOUT_MS : undefined, false, "rule"');
+  assertStringIncludes(body, 'netEase ? imapClockMs() + SEARCH_TIMEOUT_MS : undefined, false, options.onIncompletePreview ? "preview" : "rule"');
   assertStringIncludes(functionSource("searchImapMessages"), "enterprisePage(client, offset, limit, () => session.abort(), scanMode)");
   assertStringIncludes(triageDepsSource(), "searchForRule(inboxRow, filter, limit, options)");
-  assertStringIncludes(INDEX_SOURCE, "searchForRule(inboxRow, filterCheck.value, limit + 1, { arrival: true })");
+  assertStringIncludes(INDEX_SOURCE, "searchForRule(inboxRow, filterCheck.value, limit + 1, { arrival: true, onIncompletePreview:");
 });

@@ -120,7 +120,7 @@ function filteringDb(tables: Record<string, any[]>, writes: Write[]): any {
 function depsFor(
   tables: Record<string, any[]>,
   writes: Write[],
-  opts: { caller?: Partial<AutomationCaller>; matches?: number; failSearch?: boolean } = {},
+  opts: { caller?: Partial<AutomationCaller>; matches?: number; failSearch?: boolean; incomplete?: boolean } = {},
 ): AutomationDeps & { searches: number } {
   const caller: AutomationCaller = {
     id: KEY,
@@ -143,7 +143,8 @@ function depsFor(
         inbox: { id, workspace_id: WS, email_address: "me@example.com", provider: "imap" },
       });
     },
-    preview(_inbox: unknown, _filter: unknown, limit: number) {
+    preview(_inbox: unknown, _filter: unknown, limit: number, onIncomplete: (note: string) => void) {
+      if (opts.incomplete) onIncomplete("Incomplete preview.");
       deps.searches++;
       if (opts.failSearch) return Promise.reject(new Error("timeout"));
       const n = Math.min(opts.matches ?? 0, limit);
@@ -323,4 +324,14 @@ Deno.test("an auto-disabled rule says why", async () => {
   tables.triage_rules[0].disabled_reason = "5 consecutive failures.";
   const r = await runAutomationCard({ automation_id: RULE, preview: false }, depsFor(tables, []));
   assertEquals(sc(r).automation.note, "Turned off: 5 consecutive failures.", "note");
+});
+
+Deno.test("partial previews show a warning and never claim no matches", async () => {
+  for (const matches of [0, 2]) {
+    const deps = depsFor(seed(), [], { matches, incomplete: true });
+    const card = sc(await runAutomationCard({ automation_id: RULE }, deps)).automation;
+    assertEquals(card.note, "Incomplete preview.", "warning");
+    assertEquals(card.matched, matches || undefined, "omit uncertain zero");
+    if (matches) assertEquals(card.capped, true, "lower bound");
+  }
 });

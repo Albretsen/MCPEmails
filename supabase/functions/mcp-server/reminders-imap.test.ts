@@ -93,3 +93,58 @@ Deno.test("IMAP outside NetEase keeps server-side sender exclusions and propagat
     "timeout",
   );
 });
+
+Deno.test("NetEase finds historical replies beyond 300 newer messages and between batches", async () => {
+  for (const index of [0, 220, 699]) {
+    const messages = Array(700).fill("From: Other <other@example.org>\r\n");
+    messages[index] =
+      "From: Buyer <buyer@example.org>\r\nIn-Reply-To: <quote@example.org>\r\n";
+    const box = mailbox("imap.qiye.163.com", messages);
+    assertEquals(await reminderCheckReply(box.session, sent), true);
+  }
+});
+
+Deno.test("NetEase missing FETCH rows do not mark a reminder due", async () => {
+  const box = mailbox("imap.qiye.163.com", ["From: buyer@example.org"]);
+  box.client.fetchHeaderFields = () => Promise.resolve([]);
+  await assertRejects(
+    () => reminderCheckReply(box.session, sent),
+    Error,
+    "incomplete_reply_check",
+  );
+});
+
+Deno.test("NetEase reads In-Reply-To from ENVELOPE if the header subset omits it", async () => {
+  const { FakeImapServer, fakeTextMessage } = await import(
+    "./imap-fake-server.ts"
+  );
+  for (const own of [true, false]) {
+    const message = fakeTextMessage(1, { date: "10 Dec 2026 15:40:00 +0000" });
+    message.raw = "In-Reply-To: <quote@example.org>\r\n" + message.raw;
+    const server = new FakeImapServer({
+      mailboxes: [{ name: "INBOX", messages: [message] }],
+    });
+    const client = server.client();
+    try {
+      await client.selectMailbox("INBOX");
+      const box = mailbox("imap.qiye.163.com", [""]);
+      const fetch = client.fetchHeaderFields.bind(client);
+      Object.assign(box.client, {
+        async fetchHeaderFields(...args: Parameters<typeof fetch>) {
+          const rows = await fetch(...args);
+          return rows.map((r) => ({ ...r, headers: "" }));
+        },
+      });
+      if (own) box.session.inboxRow.email_address = "sender1@example.com";
+      assertEquals(await reminderCheckReply(box.session, sent), !own);
+      assertEquals(
+        server.commands.some((c) =>
+          c.includes("ENVELOPE") && c.includes("BODY.PEEK")
+        ),
+        true,
+      );
+    } finally {
+      client.destroy();
+    }
+  }
+});

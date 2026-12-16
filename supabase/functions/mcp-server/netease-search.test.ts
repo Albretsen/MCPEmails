@@ -344,3 +344,70 @@ Deno.test("NetEase rules reject skipped candidates and incomplete body searches"
     "search_timeout",
   );
 });
+
+Deno.test("Enterprise rule and preview reach sparse sender matches in nine envelope requests", async () => {
+  const server = new FakeImapServer({
+    mailboxes: [{
+      name: "INBOX",
+      messages: Array.from({ length: 3563 }, (_, i) => fakeTextMessage(i + 1)),
+    }],
+  });
+  const client = server.client();
+  try {
+    await client.selectMailbox("INBOX");
+    for (const mode of ["preview", "rule"] as const) {
+      const start = server.commands.length;
+      const result = await recoverEmptySearch(
+        client,
+        host,
+        { from: "sender1@example.com" },
+        Infinity,
+        enterprisePage(client, 0, 25, () => client.destroy(), mode),
+      );
+      assertEquals(result?.matches, [1]);
+      assertEquals(result?.partial, false);
+      assertEquals(result?.previewNote, undefined);
+      assertEquals(
+        server.commands.slice(start).filter((c) => c.startsWith("UID FETCH"))
+          .length,
+        9,
+      );
+    }
+  } finally {
+    client.destroy();
+  }
+});
+
+Deno.test("Enterprise preview discloses timeouts even with no matches, rules refuse partial scans", async () => {
+  const { client } = fixture(401);
+  for (const mode of ["preview", "rule"] as const) {
+    let aborted = false;
+    const scan = () =>
+      recoverEmptySearch(
+        client,
+        host,
+        { from: "sender@example.org" },
+        performance.now() + 30000,
+        {
+          mode,
+          offset: 0,
+          limit: 25,
+          abort() {
+            aborted = true;
+          },
+          envelopes: async () => {
+            throw new Error("IMAP read timeout");
+          },
+          summaries: async () => [],
+        },
+      );
+    if (mode === "rule") await assertRejects(scan, Error, "search_timeout");
+    else {
+      const result = await scan();
+      assertEquals(result?.matches, []);
+      assertEquals(result?.previewNote?.includes("Checked 0 of 401"), true);
+      assertEquals(result?.note.includes("next_offset"), false);
+    }
+    assertEquals(aborted, true);
+  }
+});

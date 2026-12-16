@@ -796,6 +796,8 @@ export interface TriageMatch {
 
 /** What a search needs to fetch beyond the summary. Both cost one more IMAP FETCH. */
 export interface TriageSearchOptions {
+  /** Only dry runs may surface an incomplete scan. Scheduled runs must fail. */
+  onIncompletePreview?: (note: string) => void;
   /** Set `received_at`. */
   arrival?: boolean;
   /** Set `own_rule_forward` where the provider can answer in the same pass. */
@@ -2608,7 +2610,7 @@ export interface AutomationDeps {
     args: Record<string, unknown>,
   ): Promise<{ ok: true; inbox: TriageInbox } | { ok: false; message: string }>;
   /** Read-only dry run of a filter. Applies nothing. Sets `received_at` where it differs from `date`. */
-  preview(inbox: TriageInbox, filter: NormalizedSearch, limit: number): Promise<TriageMatch[]>;
+  preview(inbox: TriageInbox, filter: NormalizedSearch, limit: number, onIncomplete: (note: string) => void): Promise<TriageMatch[]>;
   /** Where a person approves a held forward. Defaults to production's page. */
   approvalsUrl?: string;
   /**
@@ -3482,8 +3484,12 @@ export async function runAutomationTool(
       const startMs = ruleStartMs(startRule, deps.now ? deps.now() : Date.now());
 
       let matches: TriageMatch[];
+      let incompleteNote = "";
       try {
-        matches = await deps.preview(resolved.inbox, filter, cap);
+        matches = await deps.preview(resolved.inbox, filter, cap, (note) => {
+          incompleteNote = note;
+          previewNotes.push(note);
+        });
       } catch (error) {
         return toolErr(`automation preview: the search failed (${redactErrorDetail(error)}).`, "search_failed");
       }
@@ -3504,7 +3510,9 @@ export async function runAutomationTool(
         })),
         ...(pastCount > 0 ? { past_mail_count: pastCount } : {}),
         untrusted_content: true,
-        message: "Dry run. Nothing was changed and no message was claimed in the deduplication ledger." +
+        ...(incompleteNote ? { incomplete: true } : {}),
+        message: (incompleteNote ? incompleteNote + " " : "") +
+          "Dry run. Nothing was changed and no message was claimed in the deduplication ledger." +
           (pastCount > 0
             ? ` ${pastCount} of these arrived before this rule's start and will not run ` +
               "unless include_past_mail is true."

@@ -401,6 +401,8 @@ export interface ImapMessageSummary {
 
 /** One row of {@link ImapClient.fetchHeaderFields}. */
 export interface ImapHeaderFieldsRow {
+  /** Opt-in backup for providers that omit selected headers. */
+  replyEnvelope?: { from: string[]; inReplyTo: string };
   sizeBytes?: number;
   uid: number;
   flags: string[];
@@ -2358,7 +2360,7 @@ export class ImapClient {
   fetchHeaderFields(
     uids: number[],
     fields: readonly string[],
-    options: { maxLiteralBytes?: number; includeSize?: boolean } = {},
+    options: { maxLiteralBytes?: number; includeSize?: boolean; replyEnvelope?: boolean } = {},
   ): Promise<ImapHeaderFieldsRow[]> {
     if (uids.length === 0) return Promise.resolve([]);
     if (fields.length === 0 || fields.some((f) => !/^[A-Za-z0-9-]+$/.test(f))) {
@@ -2367,7 +2369,7 @@ export class ImapClient {
     return this.runExclusive(async () => {
       const tag = this.nextTag();
       await this.write(
-        `${tag} UID FETCH ${toUidSet(uids)} (UID FLAGS INTERNALDATE${options.includeSize ? " RFC822.SIZE" : ""} BODY.PEEK[HEADER.FIELDS (${
+        `${tag} UID FETCH ${toUidSet(uids)} (UID FLAGS INTERNALDATE${options.replyEnvelope ? " ENVELOPE" : ""}${options.includeSize ? " RFC822.SIZE" : ""} BODY.PEEK[HEADER.FIELDS (${
           fields.map((f) => f.toUpperCase()).join(" ")
         })])${CRLF}`,
       );
@@ -4102,6 +4104,7 @@ export function parseHeaderFieldsFetchLine(line: string): ImapHeaderFieldsRow | 
   if (open === -1) return null;
   const tokens = tokenize(line.slice(open));
   const attrs = Array.isArray(tokens[0]) ? tokens[0] : tokens;
+  let replyEnvelope: ImapHeaderFieldsRow["replyEnvelope"];
   let uid = 0;
   let flags: string[] = [];
   let internalDate: string | null = null;
@@ -4111,6 +4114,9 @@ export function parseHeaderFieldsFetchLine(line: string): ImapHeaderFieldsRow | 
     const key = attrs[i];
     if (key === "UID" && typeof attrs[i + 1] === "string") {
       uid = Number(attrs[++i]);
+    } else if (key === "ENVELOPE" && Array.isArray(attrs[i + 1])) {
+      const env = attrs[++i] as Token[];
+      replyEnvelope = { from: parseAddressList(env[2]).map((a) => a.email), inReplyTo: asStr(env[8]) };
     } else if (key === "RFC822.SIZE" && typeof attrs[i + 1] === "string") {
       const size = Number(attrs[++i]);
       if (Number.isSafeInteger(size) && size >= 0) sizeBytes = size;
@@ -4121,7 +4127,7 @@ export function parseHeaderFieldsFetchLine(line: string): ImapHeaderFieldsRow | 
     } else if (
       // Tokenizes as the atom "BODY[HEADER.FIELDS", the field list, the atom
       // "]", then the value (see the same branch in parseFetchLine).
-      key === "BODY[HEADER.FIELDS" && Array.isArray(attrs[i + 1]) && attrs[i + 2] === "]" &&
+      typeof key === "string" && key.toUpperCase() === "BODY[HEADER.FIELDS" && Array.isArray(attrs[i + 1]) && attrs[i + 2] === "]" &&
       typeof attrs[i + 3] === "string"
     ) {
       const value = attrs[i + 3] as string;
@@ -4129,7 +4135,7 @@ export function parseHeaderFieldsFetchLine(line: string): ImapHeaderFieldsRow | 
       i += 3;
     }
   }
-  return Number.isInteger(uid) && uid > 0 ? { uid, flags, internalDate, headers, ...(sizeBytes === undefined ? {} : { sizeBytes }) } : null;
+  return Number.isInteger(uid) && uid > 0 ? { uid, flags, internalDate, headers, ...(replyEnvelope ? { replyEnvelope } : {}), ...(sizeBytes === undefined ? {} : { sizeBytes }) } : null;
 }
 
 /**

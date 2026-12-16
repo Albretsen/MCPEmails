@@ -390,3 +390,19 @@ test('row 24 and 16: a run with nothing new says so, and one that only queued fo
   assert.ok(rowText('Decided').includes(copy.status.completed));
   assert.ok(!rowText('Decided').includes(copy.status.queued));
 });
+
+test('an incomplete preview with zero results displays the warning without claiming no matches', async (t) => {
+  const warning = 'Incomplete preview. Narrow the date range.';
+  const { view } = await render(t, {
+    respond: () => ({
+      ok: true, status: 200,
+      json: async () => ({ incomplete: true, matched: 0, messages: [], notes: [warning] }),
+    }),
+  });
+  await click(buttonNamed(view.container, copy.rowEdit));
+  const dialog = dialogOf(view);
+  await click(buttonNamed(dialog, copy.modal.preview));
+  await flush();
+  assert.ok(dialog.textContent.includes(warning));
+  assert.equal(dialog.textContent.includes(copy.modal.previewEmpty), false);
+});
