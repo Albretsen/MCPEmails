@@ -501,3 +501,17 @@ test('returning from Google sign-in refreshes calendar connections once per open
   await focus();
   assert.equal(refresh.mock.callCount(),1);
 });
+
+test('address book reauthorization appears only with server permission and submits no editable options',async t=>{
+  const book={id:'b',label:'Work',provider:'google',api_key_id:'k',writes:true,revision:'v'};
+  const panel=canReauthorize=>h(Contacts,{keys,connections:[{...book,canReauthorize}],providers:[]});
+  const view=await mount(panel(false));
+  t.after(view.unmount);
+  const button=()=>view.container.querySelector('button[value="reauthorize"]');
+  assert.equal(button(),null);
+  await view.update(panel(true));
+  assert.match(button().textContent,/Reauthorize Google Contacts/);
+  assert.match(button().form.textContent,/cancels pending reviews/);
+  assert.deepEqual([...button().form.elements].map(e=>[e.name,e.value]),
+    [['book','b'],['revision','v'],['access','reauthorize']]);
+});

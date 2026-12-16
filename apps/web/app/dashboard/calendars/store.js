@@ -1,4 +1,6 @@
 import 'server-only';
+import { stagingReauthorizationKeys } from '../contacts/access.mjs';
+import { isAdminEmail } from '@/lib/admin/require-admin';
 import {canAddProvider} from '../provider-setup.mjs';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import { calendarEnabled, calendarStaging, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
@@ -56,7 +58,9 @@ export async function context() {
   const keys = usableKeys(data, operator && rollout.writes, now, renewable).map(key => ({
     ...key, contactWrite: operator && rollout.contactWrites && writable.has(key.id),
   }));
-  return { owner, keys, operator, db, rollout };
+  const reauthorizeKeys = stagingReauthorizationKeys(process.env,role,
+    !!user.email_confirmed_at && isAdminEmail(user.email),data,now);
+  return { owner, keys, operator, db, rollout, reauthorizeKeys };
 }
 
 export async function connect(ctx, key, write, provider, account, credentials, replacement = null) {

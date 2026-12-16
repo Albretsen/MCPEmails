@@ -10,7 +10,7 @@ import { parseVcf, MAX_VCF_BYTES } from '../../../../../supabase/functions/mcp-s
 import { reviewSummary, mayWrite, mayConnect, pendingMatches, scope, validGrant } from './policy.mjs';
 
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
-import { accessChange, accountProof, upgradeOptions } from './access.mjs';
+import { accessChange, accountProof, mayReauthorize, upgradeOptions } from './access.mjs';
 import { oauthToken } from '../../../../../supabase/functions/mcp-server/contacts/oauth-core.ts';
 
 export const path = '/dashboard/contacts';
@@ -50,15 +50,15 @@ export async function consent(ctx, key, label, provider, options = {}, replaceme
 // The database trigger rotates grant_revision and cancels outstanding reviews.
 // writes is the local permission. Preserve the existing provider scope when
 // switching it off so reads and token refresh keep working.
-async function updateAccess(ctx, book, write, credentials) {
+async function updateAccess(ctx, book, write, credentials, reauthorize = false) {
   const patch = {writes:write};
   if (credentials) patch.secret = encryptToken(JSON.stringify(credentials));
   const {data} = await ctx.db.from('address_book_connections').update(patch)
     .match({...ctx.owner,id:book.id,provider:book.provider,api_key_id:book.api_key_id,
-      grant_revision:book.grant_revision,writes:!write}).select('id').maybeSingle();
+      grant_revision:book.grant_revision,writes:reauthorize || !write}).select('id').maybeSingle();
   if (!data) return false;
   await recordWorkspaceAuditEvent(ctx.db,{workspaceId:ctx.owner.workspace_id,actorUserId:ctx.owner.user_id,
-    kind:'address_book_connected',details:{operation:'change_access',writes:write}});
+    kind:'address_book_connected',details:{operation:reauthorize ? 'reauthorize' : 'change_access',writes:write}});
   return true;
 }
 
@@ -69,7 +69,9 @@ export async function switchAccess(ctx,id,revision,mode) {
   if (!accessChange(ctx,book,revision,mode)) return null;
   if (mode === 'read') return await updateAccess(ctx,book,false) ? path+'?status=readOnly' : null;
   const credentials = JSON.parse(decryptToken(book.secret));
-  if (book.provider === 'carddav' || credentials.write === true) {
+  const reauthorize = mode === 'reauthorize';
+  if (reauthorize && credentials.write !== true) return null;
+  if (!reauthorize && (book.provider === 'carddav' || credentials.write === true)) {
     const patch = book.provider === 'carddav' ? {...credentials,write:true} : null;
     return await updateAccess(ctx,book,true,patch) ? path+'?status=editing' : null;
   }
@@ -83,7 +85,7 @@ export async function switchAccess(ctx,id,revision,mode) {
     {env:key=>process.env[key],endpoint:outlookTokenEndpoint()});
   const proof = await accountProof(book.provider,token);
   if (!proof) return null;
-  return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),{id,revision,proof});
+  return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),{id,revision,proof,reauthorize});
 }
 
 export async function contactCallback(request, provider) {
@@ -98,6 +100,8 @@ export async function contactCallback(request, provider) {
     const pending = JSON.parse(decryptToken(jar.get(cookie(provider))?.value));
     if (!ctx?.rollout.contact(provider) || !pendingMatches(ctx, pending, params.get('state'), provider)) throw new Error();
     if (!pending.replacement && !canAddProvider(provider)) throw new Error();
+    const reauthorize = pending.replacement?.reauthorize === true;
+    if (reauthorize && (!pending.options?.write || !mayReauthorize(ctx,provider,pending.key))) throw new Error();
     if (pending.replacement) target.searchParams.set('status',params.get('error') === 'access_denied' ? 'unchanged' : 'accessError');
     if (!code) throw new Error();
     const google = provider === 'google';
@@ -120,8 +124,8 @@ export async function contactCallback(request, provider) {
       const current = await accountProof(provider,token.access_token,proof.kind);
       if (!current || current.kind !== proof.kind || current.id !== proof.id) throw new Error();
       const book = {id,provider,api_key_id:pending.key,grant_revision:revision};
-      if (!await updateAccess(ctx,book,true,credentials)) throw new Error();
-      target.searchParams.set('status','editing');
+      if (!await updateAccess(ctx,book,true,credentials,reauthorize)) throw new Error();
+      target.searchParams.set('status',reauthorize ? 'reauthorized' : 'editing');
     } else if (await save(ctx, pending.key, pending.label, provider, credentials)) {
       target.searchParams.set('status','connected');
     }

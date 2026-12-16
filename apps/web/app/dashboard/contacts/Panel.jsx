@@ -25,6 +25,12 @@ function Account({book,t,keyLabel,open,paused}) {
       </div>
     </form> : <div className="ct-between ct-account-foot">
       {!book.disabled && <button type="button" className="ct-link" onClick={()=>open(book.id)}>{t.list}<Icon name="chevron" size={14}/></button>}
+      {book.canReauthorize && <form action={manageContacts}>
+        <input type="hidden" name="book" value={book.id}/>
+        <input type="hidden" name="revision" value={book.revision}/>
+        <Submit name="access" value="reauthorize">{t.reauthorize}</Submit>
+        <small className="access-hint">{t.reauthorizeHint}</small>
+      </form>}
       <form action={manageContacts}>
         <input type="hidden" name="revision" value={book.revision}/>
         <HoldDisconnect name="disconnect" value={book.id} help={t.confirmDisconnect} onConfirm={()=>setConfirm(true)}/>

@@ -1,4 +1,7 @@
 const labels = {
+  reauthorized: ['Google Contacts reauthorized. Access is unchanged.','Google Kontakter er godkjent på nytt. Tilgangen er uendret.','Contactos de Google se ha vuelto a autorizar sin cambios de acceso.','Google Contacts réautorisé. Les accès restent inchangés.','Google Kontakte erneut autorisiert. Der Zugriff bleibt unverändert.'],
+  reauthorize: ['Reauthorize Google Contacts','Godkjenn Google Kontakter på nytt','Volver a autorizar Contactos de Google','Réautoriser Google Contacts','Google Kontakte erneut autorisieren'],
+  reauthorizeHint: ['Use the same account. Reauthorizing cancels pending reviews.','Bruk samme konto. Ny godkjenning avbryter ventende forespørsler.','Usa la misma cuenta. Al volver a autorizar, se cancelan las revisiones pendientes.','Utilisez le même compte. La nouvelle autorisation annule les demandes en attente.','Nutze dasselbe Konto. Eine erneute Autorisierung bricht ausstehende Prüfungen ab.'],
   mode: ['Access','Tilgang','Acceso','Accès','Zugriff'],
   both: ['Read & write','Lese og skrive','Lectura y escritura','Lecture et écriture','Lesen und Schreiben'],
   addBook: ['Add address book','Legg til adressebok','Añadir libreta','Ajouter un carnet','Adressbuch hinzufügen'],

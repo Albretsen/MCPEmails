@@ -102,3 +102,26 @@ test('reconsent uses a provider identifier and fails closed on missing identity'
     assert.equal(await accountProof(provider,'fixture',expected.kind,send({})),null);
   }
 });
+
+test('same-access consent requires the staging owner, live owned key and writable Google book',async()=>{
+  const {accessChange,stagingReauthorizationKeys,upgradeOptions}=await import('./access.mjs');
+  const env={APP_ENV:'staging',NEXT_PUBLIC_APP_ENV:'staging',NEXT_PUBLIC_APP_URL:'https://staging.mcpemails.com'};
+  const keys=[{id:'key',contactWrite:true},{id:'expired',contactWrite:true,expires_at:new Date(1000).toISOString()}];
+  const allowed=(patch={},role='owner',admin=true)=>stagingReauthorizationKeys({...env,...patch},role,admin,keys,1000);
+  const owner={...ctx,keys,reauthorizeKeys:allowed(),rollout:{contactWrites:true,contact:()=>true}};
+  const book={api_key_id:'key',grant_revision:'v',provider:'google',writes:true};
+  const can=(c,b=book)=>accessChange(c,b,'v','reauthorize');
+  assert.equal(can(owner),true);
+  for(const reauthorizeKeys of [undefined,allowed({},'admin'),allowed({},'owner',false),
+    allowed({APP_ENV:'production'}),allowed({NEXT_PUBLIC_APP_ENV:undefined}),
+    allowed({NEXT_PUBLIC_APP_URL:'https://mcpemails.com'})])
+    assert.equal(can({...owner,reauthorizeKeys}),false);
+  for(const patch of [{operator:false},{keys:[{id:'key'}]},{rollout:{contactWrites:false}},
+    {rollout:{contactWrites:true,contact:()=>false}}]) assert.equal(can({...owner,...patch}),false);
+  for(const patch of [{provider:'graph'},{writes:false},{grant_revision:'old'},{api_key_id:'expired'},{api_key_id:'other'}])
+    assert.equal(can(owner,{...book,...patch}),false);
+  for(const directory of [true,false]) for(const other of [true,false]){
+    const previous={write:true,directory,other,refresh:'fixture'};
+    assert.equal(scope('google',upgradeOptions(previous)),scope('google',previous));
+  }
+});

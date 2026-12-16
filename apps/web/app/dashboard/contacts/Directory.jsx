@@ -157,7 +157,7 @@ export default function Directory(initial) {
   const byId=new Map(connections.map(c=>[c.id,c]));
   const partial=data?.filter(r=>r.partial || r.error).map(r=>byId.get(r.id)?.label);
   const all=!!matches.length && picked.length===matches.length;
-  const shown=['editing','readOnly','accessError','unchanged','connected','disconnected','error','approved','rejected'].includes(status)?status:'';
+  const shown=['reauthorized','editing','readOnly','accessError','unchanged','connected','disconnected','error','approved','rejected'].includes(status)?status:'';
   const editing=modal?.row;
   const current=byId.get(book) ?? (connections.length===1?connections[0]:null);
   const deleting=modal?.action==='delete';

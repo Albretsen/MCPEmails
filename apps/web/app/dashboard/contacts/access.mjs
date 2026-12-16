@@ -1,8 +1,21 @@
 import { mayWrite } from './policy.mjs';
+import { calendarStaging } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
+
+// Unlike normal access settings, this rehearsal requires a currently active key.
+export function stagingReauthorizationKeys(env,role,verifiedAdmin,ownedKeys,now) {
+  if (!calendarStaging(env.NEXT_PUBLIC_APP_URL) || env.APP_ENV !== 'staging' ||
+      env.NEXT_PUBLIC_APP_ENV !== 'staging' || role !== 'owner' || !verifiedAdmin) return new Set();
+  return new Set(ownedKeys.filter(k => !k.expires_at || Date.parse(k.expires_at) > now).map(k => k.id));
+}
+
+export function mayReauthorize(ctx,provider,key) {
+  return provider === 'google' && ctx?.reauthorizeKeys?.has(key) === true && mayWrite(ctx,key,provider);
+}
 
 export function accessChange(ctx,book,revision,mode) {
   if (!ctx?.operator || !book || !revision || book.grant_revision !== revision ||
       !['google','graph','carddav'].includes(book.provider)) return false;
+  if (mode === 'reauthorize') return book.writes === true && mayReauthorize(ctx,book.provider,book.api_key_id);
   if (mode === 'read') return book.writes === true;
   return mode === 'edit' && book.writes === false && mayWrite(ctx,book.api_key_id,book.provider);
 }
