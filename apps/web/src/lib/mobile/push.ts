@@ -20,17 +20,19 @@ async function push<T>(operation: Operation, params: object): Promise<T> {
 }
 
 export function device(input: unknown) {
-  if (!input || typeof input !== 'object' || Object.keys(input).length !== 3) throw new MobileError(400);
-  const { platform, token, installationId } = input as Record<string, unknown>;
-  if (typeof installationId !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(installationId)
+  if (!input || typeof input !== 'object' || Object.keys(input).length !== 4) throw new MobileError(400);
+  const { platform, token, installationId, workspaceId } = input as Record<string, unknown>;
+  if (typeof workspaceId !== 'string' || typeof installationId !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(installationId)
     || (platform !== 'ios' && platform !== 'android') || typeof token !== 'string'
     || !(platform === 'ios' ? /^(?:[0-9a-f]{2}){32,128}$/i : /^[a-zA-Z0-9_:\-]{32,2048}$/).test(token))
     throw new MobileError(400);
-  return { installation: installationId, platform: platform as Platform, token: platform === 'ios' ? token.toLowerCase() : token };
+  return { workspaceId, installation: installationId, platform: platform as Platform, token: platform === 'ios' ? token.toLowerCase() : token };
 }
 
 export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContext>>, body: unknown, remove: boolean) {
-  const { installation, platform, token } = device(body);
+  const { installation, platform, token, workspaceId } = device(body);
+  // A stale snapshot must never enable push in a different workspace.
+  if (!remove && workspaceId !== ctx.workspaceId) throw new MobileError(409);
   const params = { installation, user: ctx.userId, session: ctx.sessionId };
   const ready = configured(platform);
   if (remove) await push('remove', params);
@@ -39,7 +41,7 @@ export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContex
     fingerprint: createHash('sha256').update(platform + '/' + token).digest('hex'),
     ciphertext: encryptToken(token),
   });
-  return { user: { id: ctx.userId }, ready };
+  return { user: { id: ctx.userId }, workspaceId: ctx.workspaceId, ready };
 }
 
 type Job = Omit<Review, 'revision'> & { revision: number; job: string; lease: string; platform: Platform; mailbox: string };

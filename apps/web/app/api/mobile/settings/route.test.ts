@@ -174,7 +174,7 @@ test('body bound applies without Content-Length', async () => {
   await assert.rejects(readBody(request({ long: '12345' }), 4), { status: 413 });
 });
 
-const device = { installationId: session, token: 'ab'.repeat(32), platform: 'ios' };
+const device = { workspaceId: workspace, installationId: session, token: 'ab'.repeat(32), platform: 'ios' };
 
 test('device registration rotates by installation ID, encrypts the token and never accepts client identity', async t => {
   const writes = backend(t, { fixture: true });
@@ -185,10 +185,11 @@ test('device registration rotates by installation ID, encrypts the token and nev
   assert.equal((await register(request({ ...device, userId }))).status, 400);
   assert.equal((await register(request({ ...device, token: 'x'.repeat(64) }))).status, 400);
   assert.equal((await register(request({ ...device, platform: 'web' }))).status, 400);
+  assert.equal((await register(request({ ...device, workspaceId: session }))).status, 409);
   const response = await register(request(device));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1');
-  assert.deepEqual(await response.json(), { user: { id: userId }, ready: true });
+  assert.deepEqual(await response.json(), { user: { id: userId }, workspaceId: workspace, ready: true });
   assert.equal((await unregister(request(device))).status, 200);
   assert.deepEqual(writes.map(w => w.p_operation), ['register', 'remove']);
   const saved = writes[0].p_data as Record<string, string>;
@@ -203,7 +204,7 @@ test('missing provider does not persist tokens or misreport readiness', async t 
   delete process.env.MOBILE_FCM_KEY;
   const response = await register(request({ ...device, platform: 'android' }));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { user: { id: userId }, ready: false });
+  assert.deepEqual(await response.json(), { user: { id: userId }, workspaceId: workspace, ready: false });
   assert.deepEqual(writes, []);
 });
 
