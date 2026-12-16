@@ -26,7 +26,13 @@ def rpc(method, params):
 
 
 names = {item["name"] for item in rpc("tools/list", {})["tools"]}
-if not {"inbox_list", "email_read", "draft"}.issubset(names):
+# The same key may expose consolidated tools or per-operation tools
+# depending on the client that last initialized it (isOpenAiClientKey).
+draft_operations = {"draft_list", "draft_read", "draft_create", "draft_update",
+                    "draft_delete", "draft_reply", "draft_send"}
+if not {"inbox_list", "email_read"}.issubset(names) or not (
+    "draft" in names or draft_operations.issubset(names)
+):
     raise RuntimeError("missing tools")
 result = rpc("tools/call", {"name": "inbox_list", "arguments": {}})
 data = result.get("structuredContent") or json.loads(result["content"][0]["text"])
