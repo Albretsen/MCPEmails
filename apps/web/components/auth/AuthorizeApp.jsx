@@ -407,6 +407,12 @@ function DestinationPanel({ identity }) {
         )}
       </div>
 
+      {identity.sharedPlatform && (
+        <div data-testid="az-platform-note" style={{ fontSize: 13, color: 'var(--fg-2)', marginTop: 6, lineHeight: 1.5 }}>
+          {t('authorize.platformNote')}
+        </div>
+      )}
+
       {identity.selfReportedName && identity.verification === 'unverified' && (
         <div data-testid="az-self-reported" style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 6, lineHeight: 1.5 }}>
           {t.rich('authorize.selfReportedName', {

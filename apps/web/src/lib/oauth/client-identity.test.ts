@@ -814,3 +814,84 @@ test('a raw redirect URI with whitespace or control characters is never a vendor
   assert.equal(vendorForWebRedirect('https://grok.com/cb'), 'xai');
   assert.equal(vendorForWebRedirect('https://claude.ai/api/mcp/auth_callback'), 'anthropic');
 });
+
+test('production callbacks verify only the exact HTTPS destination', () => {
+  const callbacks = [
+    'www.perplexity.ai/rest/connections/oauth_callback',
+    'www.perplexity.com/rest/connections/oauth_callback',
+    'enterprise.perplexity.ai/rest/connections/oauth_callback',
+    'enterprise.perplexity.com/rest/connections/oauth_callback',
+    'production.gateway.api.brainlogic.ai/api/v1/oauth/mcp/user/callback',
+    'api.mira.top/api/v1/mcp/oauth/callback',
+    'app.notion.com/workflows/mcp/oauth/callback',
+    'antigravity.google/oauth-callback',
+    'platform.muse.ai/oauth/credential-test/callback',
+    'poke.com/api/v1/mcp/callback',
+    'api.lindy.ai/api/oauth2/remoteMcpAuth/callback',
+    'mammouth.ai/api/mcp/oauth/callback',
+    'abacus.ai/oauth/callback',
+    'tasklet.ai/oauth2callback',
+    'app.magai.co/api/custom-mcp/oauth/callback',
+    'api.today.ai/v1/mcp-oauth/callback',
+    'app.kiro.dev/agent/mcp/callback',
+    'linear.app/connect/mcp/callback',
+    'www.genspark.ai/api/mcp/oauth/callback',
+    'www.typingmind.com',
+    'www.typingmind.com/',
+    'app.lilbird.co/mcp/oauth/callback',
+    'api.viktor.com/api/mcp/callback',
+  ];
+  const platforms = [
+    'teams.microsoft.com/api/platform/v1.0/oAuthRedirect',
+    'app.langdock.com/api/integrations/7ed06028-82eb-4605-9131-718de9d8baa2/callback',
+    'app.base44.com/api/user/mcp-connections/oauth/callback',
+    'backend.composio.dev/api/v3/toolkits/auth/callback',
+    'backend.composio.dev/api/v1/auth-apps/add',
+    'auth.smithery.ai/connect',
+    'smithery.run/oauth/callback',
+    'connect.smithery.ai/oauth/callback',
+    'glama.ai/mcp/inspector/oauth/callback',
+    'glama.ai/api/app/mcp/oauth/callback',
+    'docs.superhuman.com/packsAuth/oauth2',
+    'docs.superhuman.com/packsAuth/oauth2/76079',
+    'zapier.com/dashboard/auth/oauth/return/App222157CLIAPI/',
+  ];
+  for (const path of [...callbacks, ...platforms]) {
+    const redirectUri = 'https://' + path;
+    const host = new URL(redirectUri).host;
+    const input = { clientId: DYN, clientName: 'My connector', isCimd: false, redirectUri };
+    const id = describeClientIdentity(input);
+    assert.equal(id.verification, 'verified', path);
+    assert.equal(id.destinationLabel, host);
+    assert.equal(id.sharedPlatform, platforms.includes(path));
+    assert.notEqual(id.displayName, input.clientName);
+    assert.equal(id.selfReportedName, input.clientName);
+    const cimd = describeClientIdentity({ ...input, isCimd: true, clientId: 'https://' + host + '/client.json', clientName: host });
+    assert.equal(cimd.verification, 'verified');
+    assert.equal(cimd.selfReportedName, null);
+    for (const other of [
+      'http://' + path, redirectUri + '?next=other', redirectUri + '#fragment',
+      redirectUri.replace(host, host + '.example'), redirectUri.replace(host, host + ':8443'),
+      redirectUri.replace(host, 'user@' + host), redirectUri.replace(host, host + '/other/..'),
+      'https://' + host + '/unrelated',
+    ]) {
+      assert.equal(describeClientIdentity({ ...input, redirectUri: other }).verification, 'unverified', other);
+    }
+  }
+});
+
+test('platform verification preserves brand warnings and excludes other integrations', () => {
+  const input = { clientId: DYN, clientName: 'ChatGPT', isCimd: false };
+  const id = describeClientIdentity({ ...input, redirectUri: 'https://auth.smithery.ai/connect' });
+  assert.equal(id.displayName, 'Smithery');
+  assert.equal(id.impersonates, 'ChatGPT (OpenAI)');
+  for (const redirectUri of [
+    'https://zapier.com/dashboard/auth/oauth/return/App123CLIAPI/',
+    'https://docs.superhuman.com/packsAuth/oauth2/99999999',
+    'https://app.langdock.com/api/integrations/00000000-0000-4000-8000-000000000000/callback',
+    'https://staging-backend.composio.dev/api/v3/toolkits/auth/callback',
+    'https://glama.ai/callback',
+  ]) {
+    assert.equal(describeClientIdentity({ ...input, redirectUri }).verification, 'unverified', redirectUri);
+  }
+});

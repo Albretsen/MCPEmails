@@ -68,6 +68,7 @@
 // object can be handed to the client component.
 // ---------------------------------------------------------------------------
 
+import { verifiedCallback } from '@/lib/oauth/verified-callbacks';
 import { isBrowserHandoffScheme, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 
 export type VendorId =
@@ -204,9 +205,8 @@ const VENDORS: readonly Vendor[] = [
   // Hosts only: large assistants whose own servers receive the code on these
   // exact hosts (seen on production DCR registrations, 2026-08..12). They
   // were shown as Unverified with the host as heading. No name matching, so
-  // they never raise the impersonation alert. Never add a host that third
-  // parties share (Coda's docs.superhuman.com packs, Composio, Zapier,
-  // val.run, lovable.app): there the code goes to someone else's code.
+  // they never raise the impersonation alert. Keep shared hosts out of this host-wide list.
+  // Their exact platform callbacks live in verified-callbacks.ts.
   {
     id: 'meta',
     label: 'Meta AI',
@@ -434,6 +434,7 @@ export type ClientVerification = 'registered' | 'verified' | 'local' | 'unverifi
 
 export interface ClientIdentity {
   verification: ClientVerification;
+  sharedPlatform?: boolean;
   /** The consent heading and the default connection label. */
   displayName: string;
   /**
@@ -512,6 +513,20 @@ export function describeClientIdentity({
   const nameVendor = isCimd ? null : vendorForName(name);
   // A CIMD name is already the client_id host (cimd.ts); nothing self-reported.
   const reported = isCimd ? null : name;
+
+  // A pinned callback identifies the destination, never the caller's chosen
+  // name. Preserve existing brand warnings on shared platform callbacks.
+  const callback = destination.kind === 'web' && verifiedCallback(redirectUri);
+  if (callback) {
+    return {
+      ...base,
+      verification: 'verified',
+      sharedPlatform: callback.shared,
+      displayName: isCimd ? name : callback.label,
+      selfReportedName: name === callback.label ? null : reported,
+      impersonates: callback.shared ? vendorLabel(nameVendor) : null,
+    };
+  }
 
   // A known vendor's own https host, or one of the known native-app schemes.
   // On a vendor HOST the code goes to that vendor whatever the name says:

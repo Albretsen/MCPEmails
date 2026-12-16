@@ -487,6 +487,7 @@ export default async function AuthorizePage({ searchParams }) {
       }}
       identity={{
         verification:       identity.verification,
+        sharedPlatform:     identity.sharedPlatform,
         selfReportedName:   identity.selfReportedName,
         destinationKind:    identity.destinationKind,
         destinationLabel:   identity.destinationLabel,
