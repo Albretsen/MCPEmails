@@ -8,7 +8,7 @@
 --   - a table created after the migration by postgres (the migration role)
 --     does not regain them, while it still gets the ordinary default grants;
 --   - service_role still holds TRUNCATE (and REFERENCES, TRIGGER) on every
---     public table except the operator-only calendar_rollout table, where
+--     public table except calendar_rollout and google_early_access, where
 --     these permissions must be absent;
 --   - on PG17+, the same holds for MAINTAIN (skipped on older servers, where
 --     the privilege does not exist);
@@ -19,7 +19,7 @@
 
 BEGIN;
 
-SELECT plan(17);
+SELECT plan(19);
 
 -- ------------------------------------------------------------
 -- 1. Catalog sweep over every existing public relation
@@ -70,35 +70,45 @@ SELECT CASE WHEN current_setting('server_version_num')::int >= 170000 THEN
         WHERE c.relnamespace = 'public'::regnamespace
           AND c.relkind IN ('r', 'p')
           AND has_table_privilege('service_role', c.oid, 'MAINTAIN')
-              IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass) $q$,
-    'service_role still holds MAINTAIN on every public table except calendar_rollout')
+              IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass)) $q$,
+    'service_role still holds MAINTAIN on every public table except calendar_rollout and google_early_access')
 ELSE skip('MAINTAIN does not exist before PG17', 1) END;
 
 -- ------------------------------------------------------------
--- 2. service_role keeps its privileges except on operator-only policy
+-- 2. service_role keeps its privileges except on restricted rollout and early access tables
 -- ------------------------------------------------------------
 SELECT is_empty(
   $$ SELECT c.oid::regclass::text FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace
         AND c.relkind IN ('r', 'p')
         AND has_table_privilege('service_role', c.oid, 'TRUNCATE')
-            IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass) $$,
-  'service_role still holds TRUNCATE on every public table except calendar_rollout'
+            IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass)) $$,
+  'service_role still holds TRUNCATE on every public table except calendar_rollout and google_early_access'
 );
 SELECT is_empty(
   $$ SELECT c.oid::regclass::text FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace
         AND c.relkind IN ('r', 'p')
         AND (has_table_privilege('service_role', c.oid, 'REFERENCES')
-               IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass)
+               IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass))
              OR has_table_privilege('service_role', c.oid, 'TRIGGER')
-               IS DISTINCT FROM (c.oid <> 'public.calendar_rollout'::regclass)) $$,
-  'service_role still holds REFERENCES and TRIGGER on every public table except calendar_rollout'
+               IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass))) $$,
+  'service_role still holds REFERENCES and TRIGGER on every public table except calendar_rollout and google_early_access'
 );
 
 -- ------------------------------------------------------------
 -- 3. Data privileges managed elsewhere are untouched (spot checks)
 -- ------------------------------------------------------------
+SELECT ok(NOT EXISTS (
+  SELECT 1 FROM (VALUES ('authenticated'),('anon')) AS r(role)
+  WHERE has_any_column_privilege(r.role,'public.google_early_access','SELECT,INSERT,UPDATE')
+     OR has_table_privilege(r.role,'public.google_early_access','DELETE')
+), 'early access requests and approvals are private');
+SELECT ok(has_column_privilege('service_role','public.google_early_access','product','INSERT')
+      AND NOT has_column_privilege('service_role','public.google_early_access','approved_at','INSERT')
+      AND has_column_privilege('service_role','public.google_early_access','approved_at','UPDATE')
+      AND NOT has_column_privilege('service_role','public.google_early_access','user_id','UPDATE'),
+  'early access decisions are separate from request creation and ownership');
 SELECT ok(has_table_privilege('authenticated', 'public.workspaces', 'SELECT'),
   'authenticated still SELECTs workspaces');
 SELECT ok(has_table_privilege('authenticated', 'public.api_keys', 'SELECT'),

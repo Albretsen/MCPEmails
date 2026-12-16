@@ -140,6 +140,7 @@ export const ROUTES = [
   ['app/[locale]/dpa/page.js', 'arn1', '0', '-'],
   ['app/[locale]/trust/page.js', 'arn1', '0', '-'],
   ['app/[locale]/billing/feedback/page.js', 'arn1', '0', '-'],
+  ['app/admin/early-access/page.js', 'arn1', '2+', 'EU staging only, Google access requests'],
   ['app/admin/growth/dunning/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/first-30-days/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/inbox-alerts/page.tsx', 'arn1', '1', '-'],
