@@ -2,16 +2,24 @@
 set -euo pipefail
 [[ $(hostname) == eu-public-staging && $(cat /var/lib/cloud/data/instance-id) == 180989073 ]]
 [[ $EUID == 1000 && $(findmnt -n -o SOURCE -T /srv/eu) == /dev/mapper/eu_stage ]]
+# The encrypted staging filesystem uses a loop device. Avoid reclaiming
+# build memory through a swap file on the same filesystem.
+if swapon --show=NAME --noheadings | grep -q '^/srv/eu/'; then
+  echo 'Unsafe file-backed staging swap active' >&2
+  exit 1
+fi
 if ! docker buildx inspect eu-stage-limited >/dev/null 2>&1; then
   docker buildx create --name eu-stage-limited --driver docker-container \
-    --driver-opt memory=5g,memory-swap=6g,cpu-period=100000,cpu-quota=150000,default-load=true
+    --driver-opt memory=5g,memory-swap=5g,cpu-period=100000,cpu-quota=150000,default-load=true
 fi
 docker buildx inspect --bootstrap eu-stage-limited >/dev/null
 # Existing Buildx instances remember the original driver options on recreation.
 # Migrate just the known previous limits. Reject any other drift below.
 if docker inspect buildx_buildkit_eu-stage-limited0 | jq -e '.[0].HostConfig |
-  .Memory == 4294967296 and .MemorySwap == 5368709120 and .CpuQuota == 150000' >/dev/null; then
-  docker update --memory 5g --memory-swap 6g buildx_buildkit_eu-stage-limited0 >/dev/null
+  ((.Memory == 4294967296 and .MemorySwap == 5368709120) or
+   (.Memory == 5368709120 and .MemorySwap == 6442450944)) and .CpuQuota == 150000' >/dev/null; then
+  docker update --memory 5g --memory-swap 5g buildx_buildkit_eu-stage-limited0 >/dev/null
 fi
 docker inspect buildx_buildkit_eu-stage-limited0 | jq -e '.[0].HostConfig |
-  .Memory == 5368709120 and .MemorySwap == 6442450944 and .CpuQuota == 150000' >/dev/null
+  .Memory == 5368709120 and .MemorySwap == 5368709120 and .CpuQuota == 150000' >/dev/null
+[[ $(docker exec buildx_buildkit_eu-stage-limited0 cat /sys/fs/cgroup/memory.swap.max) == 0 ]]

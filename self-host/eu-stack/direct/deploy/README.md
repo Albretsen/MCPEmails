@@ -9,8 +9,15 @@ Only trusted maintainers should be able to update staging or its CI workflow.
 
 Run the reviewed install script from a root-owned directory to install both
 the builder helper and release service. The dedicated BuildKit container caps
-builds at 5 GiB of memory, 6 GiB including swap and 1.5 CPU cores. Build the web,
+builds at 5 GiB of memory, zero swap and 1.5 CPU cores. Build the web,
 client and Deno worker sequentially. Keep manual runs out of the timer window.
+
+Keep swap files off the loop-backed encrypted volume, including after recovery.
+During a December 16 build, encrypted writes blocked for over two minutes
+while both memory and I/O pressure approached 100%. The exact cause remains
+unconfirmed. Check the builder cgroup memory.events and memory.swap.max,
+host pressure and public login latency before retrying a stalled build.
+Prefer moving compilation to an isolated builder as demand grows.
 
 First provision the encrypted host, TLS, database, object storage and job
 fixtures separately. Keep secrets outside the checkout in ~/eu-direct/state.
