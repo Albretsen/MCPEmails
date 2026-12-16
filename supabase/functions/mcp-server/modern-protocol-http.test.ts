@@ -112,8 +112,8 @@ Deno.test("server/discover advertises the files extension only when its own flag
 
 Deno.test("server/discover instructions: OpenAI from this request's clientInfo or the key name, never the key's past", async () => {
   const rows: Array<[string, World, string | null, string]> = [
-    ["openai-mcp in _meta", world(), "openai-mcp", PER_OPERATION_SERVER_INSTRUCTIONS],
-    ["OAuth: ChatGPT key", world({ key: dashboardKey({ name: "OAuth: ChatGPT", expires_at: "2099-01-01T00:00:00Z" }) }), null, PER_OPERATION_SERVER_INSTRUCTIONS],
+    ["openai-mcp in _meta", world(), "openai-mcp", withSkillsPointer(PER_OPERATION_SERVER_INSTRUCTIONS)],
+    ["OAuth: ChatGPT key", world({ key: dashboardKey({ name: "OAuth: ChatGPT", expires_at: "2099-01-01T00:00:00Z" }) }), null, withSkillsPointer(PER_OPERATION_SERVER_INSTRUCTIONS)],
     ["claude-code", world(), "claude-code", withSkillsPointer(SERVER_INSTRUCTIONS)],
     ["key last initialized by openai, this request is claude", world({ storedClientName: "openai-mcp" }), "claude-code", withSkillsPointer(SERVER_INSTRUCTIONS)],
     ["no clientInfo", world({ storedClientName: "openai-mcp" }), null, withSkillsPointer(SERVER_INSTRUCTIONS)],
@@ -212,7 +212,7 @@ Deno.test("tools/call: same content as legacy, resultType and serverInfo, no cac
 
 Deno.test("resources and prompts in the 2026-07-28 shape", async () => {
   const rows: Array<[string, Record<string, unknown>, unknown]> = [
-    ["resources/list", {}, { ttlMs: 3_600_000, cacheScope: "public" }],
+    ["resources/list", {}, { ttlMs: 300_000, cacheScope: "private" }],
     ["resources/templates/list", {}, { ttlMs: 3_600_000, cacheScope: "public" }],
     ["resources/read", { uri: REVIEW_CARD_RESOURCE_URI }, { ttlMs: 3_600_000, cacheScope: "public" }],
     ["prompts/list", {}, { ttlMs: 300_000, cacheScope: "private" }],

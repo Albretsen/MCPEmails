@@ -1,32 +1,22 @@
 ---
 name: organizing-mail
-description: Load before moving, copying, archiving, flagging or labelling email with MCPEmails (email_organize, email_search_and_move, folder), and whenever the user asks to tidy, file or label messages that match a search.
+description: Move, copy, label, archive or delete mail. Use for cleanup across folders, partial bulk results and changed message IDs.
 ---
 
-# Organizing mail with MCPEmails
+# Organize the intended messages
 
-## Messages you have ids for: email_organize
+Preview the exact filter and representative matches before a sweep. Confirm the inbox, destination, scope and whether the user wants copies or moves. Prefer explicit IDs for a selected set. Never broaden the filter after approval.
+{{folder_list}} identifies the destination in this inbox. Use its actual ID or name.
+{{folder_create}} creates a missing folder when requested.
+{{email_move}} moves a selected message. IMAP may return a new ID.
+{{email_move_batch}} moves selected IDs to `destination_folder_id` in batches of up to 500.
+{{email_copy}} keeps the original in place.
+{{email_copy_batch}} copies a selected set. Repeating it may create duplicates.
+{{email_archive}} removes mail from the inbox. Gmail uses labels rather than a separate Archive folder.
+{{email_flag}} changes message flags. IMAP keywords differ from folders.
+{{email_search_and_move}} acts on matching messages immediately unless held for review. If `has_more` is true, check remaining matches against the approved scope before continuing.
+{{email_delete}} can remove mail. Check trash versus permanent behavior before acting. Never escalate from trash to permanent deletion on a retry.
+{{email_delete_batch}} applies to the selected IDs. Check every outcome.
+{{email_search_and_delete}} affects matches beyond a single preview page. Only use it for an explicitly authorized sweep.
 
-`email_organize` acts only on the `message_id` values you pass: `move` or `move_batch` (up to 500) into `destination_folder_id`, `copy` or `copy_batch`, `flag`, and `archive`. Each is undone by another call, such as a move back.
-
-On IMAP a move gives the message a new id. Use the `new_message_id` from each result row for any further action, including moving it back.
-
-## Everything matching a search: email_search_and_move
-
-It moves every match at once, up to `limit` (default and maximum 500). It does not ask first, except on an inbox set to review bulk plans, where a card asks the user. So:
-
-1. Run the same criteria through `email_read` `action: "search"` and show the user what matched.
-2. Call `email_search_and_move` with those criteria only after they agree.
-3. `has_more: true` means matches were left behind; run it again or move the rest with `move_batch`.
-
-A result may carry an `undo` object. It backs the Undo button on the result card; no tool takes it. To undo yourself, move the messages back with `move_batch` and the new ids.
-
-## Labels
-
-- Gmail: folders are labels. A move adds the destination label and removes INBOX.
-- IMAP: `inbox_list` reports `labels: false` because there are no label folders; the `labels` on an IMAP read are keywords. To file a message under a name, move it to a folder (create one with `folder`). To keep it in INBOX as well, use `copy_batch` instead.
-- Only an automation applies a label without moving (a Gmail label, an Outlook category or an IMAP keyword); see the rules skill. To check an IMAP keyword, search with `query: "KEYWORD <name>"`.
-
-## Check the result
-
-Batch calls and `email_search_and_move` return `succeeded` and `failed` with a row per message; a single move returns `success`. To confirm, list the destination folder with `email_read` `action: "list"`.
+A review card is a pending plan. After execution inspect `succeeded`, `failed` and any cancelled or unprocessed rows. Verify the destination and keep `new_message_id` for later work. Reconcile partial or uncertain results before retrying only the outstanding items. Report counts and any unresolved failures.

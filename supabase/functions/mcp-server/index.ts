@@ -95,6 +95,9 @@ import {
   subscriptionsListenMessages,
 } from "./modern-protocol.ts";
 import {
+  buildSkillCatalog,
+  connectionSkills,
+  type ListedTool,
   isSkillUri,
   serverSkillsSettings,
   SKILLS_EXTENSION_ID,
@@ -5629,23 +5632,35 @@ async function routeMethod(
   }
 }
 
+// Share tools/list policy, including OAuth step-up and optional providers.
+// A skill lookup must not record a card listing or emit tools/list analytics.
+async function skillFilesFor(req: JsonRpcRequest, apiKey: ApiKeyRow) {
+  const listing = await handleToolsList(req, null, apiKey, null, true);
+  return connectionSkills(
+    (listing.result as { tools: ListedTool[] }).tools,
+    CONSOLIDATED_SPECS,
+    isOAuthIssuedKey(apiKey) ? undefined : apiKey.scopes,
+  );
+}
+
 /**
  * The MCP Skills extension's methods (skills.ts), modern requests only:
  * skills/list, skills/get, and resources/read on a skill:// URI. Null for
  * anything else, and for all of them while MCP_SKILLS is off (skills/* is then
  * -32601, as for any method this server does not declare).
  */
-async function routeSkillsMethod(req: JsonRpcRequest, id: string | number | null): Promise<JsonRpcResponse | null> {
+async function routeSkillsMethod(req: JsonRpcRequest, apiKey: ApiKeyRow, id: string | number | null): Promise<JsonRpcResponse | null> {
   const isSkillRead = req.method === "resources/read" && isSkillUri((req.params as Record<string, unknown> | undefined)?.["uri"]);
   if (req.method !== "skills/list" && req.method !== "skills/get" && !isSkillRead) return null;
   if (!skillsEnabled()) {
     return isSkillRead ? null : jsonRpcErrorBody(id, RPC_METHOD_NOT_FOUND, `Method not found: ${req.method}`);
   }
+  const files = await skillFilesFor(req, apiKey);
   const answer = req.method === "skills/list"
-    ? await skillsListResult(req.params)
+    ? await skillsListResult(req.params, await buildSkillCatalog(files))
     : req.method === "skills/get"
-    ? await skillsGetResult(req.params)
-    : skillResourceReadResult((req.params as Record<string, unknown>)["uri"] as string);
+    ? await skillsGetResult(req.params, await buildSkillCatalog(files))
+    : skillResourceReadResult((req.params as Record<string, unknown>)["uri"] as string, files);
   // Counts skill use per method and file for the read-out. URIs are our own
   // skill:// names, never customer content.
   console.log("[mcp-server] skills", {
@@ -5682,34 +5697,28 @@ async function routeModernMethod(
 ): Promise<JsonRpcResponse> {
   return await modernRequestStore.run(modern, async () => {
     const id = req.id ?? null;
+    const instructions = isOpenAiClientName(modern.clientName) || isOpenAiOAuthKeyName(apiKey.name)
+      ? PER_OPERATION_SERVER_INSTRUCTIONS
+      : SERVER_INSTRUCTIONS;
     const routed: JsonRpcResponse = req.method === "server/discover"
       ? {
         jsonrpc: "2.0",
         id,
         result: modernDiscoverResult({
           serverInfo: MCP_SERVER_INFO,
-          // The SKILLS pointer goes to the consolidated listing only: the
-          // skills name its tools (email_read, draft), which the one-tool-per-
-          // operation listing does not have.
-          instructions: isOpenAiClientName(modern.clientName) || isOpenAiOAuthKeyName(apiKey.name)
-            ? PER_OPERATION_SERVER_INSTRUCTIONS
-            : skillsEnabled()
-            ? withSkillsPointer(SERVER_INSTRUCTIONS)
-            : SERVER_INSTRUCTIONS,
+          instructions: skillsEnabled() ? withSkillsPointer(instructions) : instructions,
           resources: RESOURCES_CAPABILITY,
           filesExtension: filesExtensionActive() ? { id: FILES_EXTENSION_ID, settings: serverFilesSettings() } : null,
           skillsExtension: skillsEnabled() ? { id: SKILLS_EXTENSION_ID, settings: serverSkillsSettings() } : null,
         }),
       }
-      : (await routeSkillsMethod(req, id)) ?? await routeMethod(req, apiKey, ctx);
-    // The SKILL.md files join the card in resources/list, for the same clients
-    // whose instructions point at them (not the per-operation OpenAI listing).
-    if (
-      req.method === "resources/list" && skillsEnabled() && "result" in routed &&
-      !(isOpenAiClientName(modern.clientName) || isOpenAiOAuthKeyName(apiKey.name))
-    ) {
+      : (await routeSkillsMethod(req, apiKey, id)) ?? await routeMethod(req, apiKey, ctx);
+    if (req.method === "resources/list" && skillsEnabled() && "result" in routed) {
       const listed = routed.result as { resources?: unknown[] };
-      if (Array.isArray(listed.resources)) listed.resources = [...listed.resources, ...await skillResourceListEntries()];
+      if (Array.isArray(listed.resources)) {
+        const catalog = await buildSkillCatalog(await skillFilesFor(req, apiKey));
+        listed.resources = [...listed.resources, ...await skillResourceListEntries(catalog)];
+      }
     }
     if ((req.method === "server/discover" || req.method === "tools/list") && !INTROSPECTION_ONLY) {
       await settleAfterResponse(
@@ -37722,6 +37731,7 @@ async function handleToolsList(
   id: string | number | null,
   apiKey: ApiKeyRow,
   protocolHeader: string | null = null,
+  forSkills = false,
 ): Promise<JsonRpcSuccessResponse> {
   // ── MCP Apps: conditional card metadata on every card-bearing tool ───────
   //
@@ -37765,7 +37775,7 @@ async function handleToolsList(
   // Record whether this listing carries the draft card, so a draft result can
   // tell a chat that cached a card-less list (keyListedDraftCard). Fire and
   // forget like last_used_at, and only when it changed.
-  if (!INTROSPECTION_ONLY && (apiKey.card_listed ?? null) !== baseGates.drafts) {
+  if (!forSkills && !INTROSPECTION_ONLY && (apiKey.card_listed ?? null) !== baseGates.drafts) {
     void supabase.from("api_keys").update({ card_listed: baseGates.drafts }).eq("id", apiKey.id)
       .then(({ error }) => {
         if (error) console.warn("[mcp-server] card_listed_write_failed", { key_id: apiKey.id, error: error.message });
@@ -37828,7 +37838,7 @@ async function handleToolsList(
     }
   }
 
-  console.log("[mcp-server] tools/list", {
+  if (!forSkills) console.log("[mcp-server] tools/list", {
     key_id: apiKey.id,
     scopes: apiKey.scopes,
     // Recorded so a support question ("why can this connection see send?")
