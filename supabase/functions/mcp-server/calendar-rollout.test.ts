@@ -202,6 +202,39 @@ Deno.test("production requires an explicit pilot, exact origin and workspace coh
     assertEquals(policy.writes, admitted);
     assertEquals(policy.contactWrites, admitted);
     assertEquals(policy.contact("graph"), admitted);
-    assertEquals(policy.calendar("google", ""), admitted);
+    assertEquals(policy.calendar("caldav", "a · cdav.migadu.com"), admitted);
+    assert(!policy.calendar("google", ""));
   }
+});
+
+Deno.test("pilot excludes Google from both provider lists and existing grants while staging keeps it", async () => {
+  const row = {
+    ...active,
+    workspace_ids: [key.workspace_id],
+    calendar_providers: ["graph", "google", "migadu"],
+    contact_providers: ["google", "graph", "carddav"],
+    contact_imports: true,
+    contact_writes: true,
+  };
+  const db = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: row, error: null }),
+        }),
+      }),
+    }),
+  };
+  const staging = await getRollout(db, key.workspace_id);
+  assert(staging.calendar("google", "") && staging.contact("google"));
+  const pilot = await getRollout(db, key.workspace_id, true);
+  assertEquals(pilot.calendarProviders, ["graph", "migadu"]);
+  assertEquals(pilot.contactProviders, ["graph", "carddav", "vcf"]);
+  assert(pilot.writes && pilot.contactWrites);
+  assert(!pilot.calendar("google", "") && !pilot.contact("google"));
+  row.calendar_providers = row.contact_providers = ["google"];
+  const empty = await getRollout(db, key.workspace_id, true);
+  assertEquals(empty.calendarProviders, []);
+  assertEquals(empty.contactProviders, []);
+  assert(!empty.writes && !empty.contactWrites);
 });

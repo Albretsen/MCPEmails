@@ -46,15 +46,19 @@ function allowed(raw: unknown, names: string[]) {
 export function rolloutPolicy(
   data: Record<string, unknown> | null,
   workspace: string,
+  pilot = false,
 ) {
   const ids = data?.workspace_ids;
   const active = data?.enabled === true && !!workspace &&
-    (ids === null || (Array.isArray(ids) && ids.includes(workspace)));
+    ((!pilot && ids === null) ||
+      (Array.isArray(ids) && ids.includes(workspace)));
+  // Keep Google out of the production pilot even if a staging row is copied.
+  const released = (provider: string) => !pilot || provider !== "google";
   const calendarProviders = active
-    ? allowed(data.calendar_providers, calendars)
+    ? allowed(data.calendar_providers, calendars).filter(released)
     : [];
   const contactProviders = active
-    ? allowed(data.contact_providers, contacts)
+    ? allowed(data.contact_providers, contacts).filter(released)
     : [];
   if (contactProviders.length && data?.contact_imports === true) {
     contactProviders.push("vcf");
@@ -105,13 +109,7 @@ export async function getRollout(
       )
       .eq("id", true).maybeSingle();
     if (!error && data && typeof data === "object") {
-      const row = data as Record<string, unknown>;
-      // The original staging migration admits all workspaces. Never inherit
-      // that default on production, including after restoring a snapshot.
-      if (pilot && !Array.isArray(row.workspace_ids)) {
-        return rolloutPolicy(null, workspace);
-      }
-      return rolloutPolicy(row, workspace);
+      return rolloutPolicy(data as Record<string, unknown>, workspace, pilot);
     }
   } catch {
     // A transport failure is equivalent to a missing policy.

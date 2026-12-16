@@ -64,7 +64,27 @@ For a hosted Supabase read-only check only, run `node scripts/check-calendar-sta
 
 Production stays off unless the web build has `NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE=pilot` and the MCP deployment has `CALENDAR_CONTACTS_RELEASE=pilot` for their respective surfaces. Both require an explicit exact app URL of `https://mcpemails.com`. Each server also requires an explicit workspace allowlist in calendar_rollout. A null list never admits production workspaces. Navigation can appear before any workspace is admitted. Leave both switches unset until approval.
 
-Before a pilot, verify both provider callbacks for the intended origin, scope consent and revocation, encryption compatibility, data retention, access disclosures, and key isolation. Confirm the production policy starts paused with an empty workspace list and only verified providers. Test each new grant with another key, a denied user, a stale review and an expired review. The two-recipient safety check still applies. Do not enable a broader invitation policy without review. To stop, pause the database row first and verify discovery and cached calls before removing both switches.
+Before a pilot, verify the enabled providers’ callbacks for the intended origin, scope consent and revocation, encryption compatibility, data retention, access disclosures, and key isolation. Confirm the production policy starts paused with an empty workspace list and only verified providers. Test each new grant with another key, a denied user, a stale review and an expired review. The two-recipient safety check still applies. Do not enable a broader invitation policy without review. To stop, pause the database row first and verify discovery and cached calls before removing both switches.
+
+### First pilot without Google Calendar or Google Contacts
+
+The production pilot excludes both Google providers in the shared dashboard and MCP policy, even when a database allowlist includes them. Staging can continue Google verification. This leaves Gmail and Google login unchanged. A pause preserves stored grants and permits disconnection.
+
+For a future approved production deployment, verify the EU target, migrations, web and MCP origins, credentials and callback routing together. Keep both release switches unset. The original migration seeds staging defaults. After migrations, prepare a paused Microsoft-only baseline on the intended production database and verify exactly one row is returned. This example is for initial setup only.
+
+```sql
+update public.calendar_rollout
+set enabled = false, workspace_ids = '{}'::uuid[],
+    calendar_providers = array['graph'], contact_providers = array['graph'],
+    writes = false, contact_writes = false, contact_imports = false
+where id
+returning enabled, workspace_ids, calendar_providers, contact_providers,
+          writes, contact_writes, contact_imports;
+```
+
+Require Calendar and Contacts UX sign-off before admitting a pilot workspace. Enable reads for the approved cohort first. Verify Microsoft discovery and reads, absence of both Google setup options, denial of stale Google callbacks and cached tool calls, and unchanged Gmail behavior. Test reviewed writes separately before widening access. Add each verified DAV provider independently. If any check fails, pause the row and follow the rollback steps above.
+
+After Google approval, review the exact granted scopes and staging evidence, then remove the production exclusion in a reviewed change. Add Google to the two provider lists independently after deploying both surfaces. Removing Google from either list pauses that integration again.
 
 ## Beta release boundary
 

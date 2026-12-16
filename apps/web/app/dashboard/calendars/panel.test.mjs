@@ -2,6 +2,7 @@ import test, {mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement as h} from 'react';
 import {installDom, mount, flush, waitFor} from '../../../scripts/test-dom.mjs';
+import {rolloutPolicy} from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import {connectionCopy} from './connection-copy.mjs';
 
 installDom();
@@ -20,6 +21,21 @@ const {default: Contacts} = await import('../contacts/Panel.jsx');
 const keys = [{id:'k',label:'My key',write:true}];
 const connection = {account:'Work',provider:'graph',id:'c',api_key_id:'k',can_write:true,grant_revision:'v1',calendar_grants:{}};
 const props = {keys, connections:[connection], providers:['graph','fastmail'], operator:true, writes:true};
+
+test('production pilot offers Microsoft without Google on both setup screens', async t => {
+  const policy = rolloutPolicy({
+    enabled:true, workspace_ids:['w'], calendar_providers:['google','graph'], contact_providers:['google','graph'],
+  }, 'w', true);
+  const view = await mount(h(Calendars,{...props,connections:[],providers:policy.calendarProviders}));
+  t.after(view.unmount);
+  const root = view.container;
+  assert.ok(root.querySelector('button[value="graph"]'));
+  assert.doesNotMatch(root.textContent,/Google Calendar/i);
+  await view.update(h(Contacts,{keys,connections:[],providers:policy.contactProviders,view:'setup'}));
+  assert.equal(root.querySelector('[name="provider"]').value,'graph');
+  assert.equal(root.querySelectorAll('[name="provider"]').length,1);
+  assert.doesNotMatch(root.textContent,/Google Contacts/i);
+});
 
 test('setup respects provider gates and private calendars do not suggest a test until shared', async t => {
   const view = await mount(h(Calendars,props));
