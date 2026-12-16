@@ -257,6 +257,8 @@ export async function runAutomationCard(
     if (resolved.ok) inbox = str(resolved.inbox.email_address) || null;
   }
 
+  const incomplete = preview?.incomplete === true;
+  const warning = incomplete && Array.isArray(preview?.notes) ? preview.notes.join(" ") : null;
   const payload = {
     schema_version: CARD_SCHEMA_VERSION,
     card: AUTOMATION_CARD,
@@ -267,12 +269,12 @@ export async function runAutomationCard(
       enabled: rule.enabled === true,
       sentence: automationSentence(rule),
       inbox,
-      note: noteFor(rule, deps.approvalsUrl),
+      note: [noteFor(rule, deps.approvalsUrl), warning].filter(Boolean).join(" ") || null,
       // Absent when no dry run was asked for, so the card keeps the one it has.
-      ...(preview
+      ...(preview && !(incomplete && preview.matched === 0)
         ? {
           matched: typeof preview.matched === "number" ? preview.matched : 0,
-          capped: typeof preview.matched === "number" &&
+          capped: incomplete || typeof preview.matched === "number" &&
             typeof preview.capped_at === "number" && preview.matched >= preview.capped_at,
           matches: cardMatches(preview.matches),
         }

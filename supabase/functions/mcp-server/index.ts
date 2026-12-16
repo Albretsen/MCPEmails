@@ -9517,6 +9517,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       applied: { type: "boolean" },
       inbox_id: { type: "string" },
       matched: { type: "integer" },
+      incomplete: { type: "boolean" },
       capped_at: { type: "integer" },
       matches: { type: "array", items: { type: "object", additionalProperties: true } },
       past_mail_count: { type: "integer" },
@@ -15752,7 +15753,7 @@ async function searchImapMessages(
    */
   deadlineAtMs?: number,
   envelopeOnly = false,
-  scanMode: "interactive" | "rule" = "interactive",
+  scanMode: "interactive" | "rule" | "preview" = "interactive",
 ): Promise<SearchEmailsResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -15840,7 +15841,7 @@ async function searchImapMessages(
         scan = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs,
           enterprisePage(client, offset, limit, () => session.abort(), scanMode));
         if (scan) {
-          notes.push(scan.note);
+          if (scanMode !== "preview" || scan.previewNote) notes.push(scan.note);
           incomplete = scan.partial || offset > 0;
           total = scan.summaries.length;
           for (const summary of scan.summaries) {
@@ -15854,7 +15855,7 @@ async function searchImapMessages(
       if (!allUids.length && deadlineAtMs !== undefined) {
         const recovery = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs);
         if (recovery) {
-          if (scanMode === "rule" && recovery.partial) throw new Error("search_timeout");
+          if (scanMode !== "interactive" && recovery.partial) throw new Error("search_timeout");
           allUids = recovery.matches;
           incomplete ||= recovery.partial;
           notes.push(recovery.note);
@@ -15939,6 +15940,7 @@ async function searchImapMessages(
     if (skippedFolders.length > 0) notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
     return {
       messages,
+      ...(scan?.previewNote ? { incompletePreview: scan.previewNote } : {}),
       total: incomplete ? null : total,
       // IMAP UID SEARCH returns the full matching set for every folder scanned,
       // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool).
@@ -24129,6 +24131,7 @@ async function executeSendEmail(
 type SearchEmailSummary = EmailSummary;
 
 interface SearchEmailsResult {
+  incompletePreview?: string;
   messages: SearchEmailSummary[];
   /**
    * Total number of messages matching the query. Exact for IMAP and Fastmail;
@@ -42224,7 +42227,8 @@ function automationDepsFor(apiKey: ApiKeyRow): AutomationDeps {
     // Preview reuses the runner's own search seam, so a dry run and a real run
     // resolve the same messages. A preview that searched differently from the
     // thing it previews would be worse than no preview at all.
-    preview: (inbox, filter, limit) => triageDeps().search(inbox, filter, limit, { arrival: true }),
+    preview: (inbox, filter, limit, onIncompletePreview) =>
+      triageDeps().search(inbox, filter, limit, { arrival: true, onIncompletePreview }),
     approvalsUrl: `${APP_URL}/dashboard/approvals`,
     // Read-only, and only ever a yes or no per rule. Nothing in this bundle, and
     // no other path a key reaches, can write a no-approval rule: the tables grant
@@ -42536,9 +42540,10 @@ async function handleTriagePreview(req: Request): Promise<Response> {
   // Ask for one more than the cap so `truncated` reports a real fact rather than
   // the tautology "we returned exactly what we asked for".
   let result: Awaited<ReturnType<typeof searchForRule>>;
+  let incomplete = false;
   try {
     result = await Promise.race([
-      searchForRule(inboxRow, filterCheck.value, limit + 1, { arrival: true }),
+      searchForRule(inboxRow, filterCheck.value, limit + 1, { arrival: true, onIncompletePreview: () => { incomplete = true; } }),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("search_timeout")), SEARCH_TIMEOUT_MS)
       ),
@@ -42565,6 +42570,7 @@ async function handleTriagePreview(req: Request): Promise<Response> {
 
   return json({
     matched: messages.length,
+    ...(incomplete ? { incomplete: true } : {}),
     truncated,
     messages,
     // Carried through for the same reason the MCP search carries it: this is a
@@ -42608,10 +42614,16 @@ async function searchForRule(
   try {
     const result = await discloseUnappliedCriteria(
       await searchImapMessages(inboxRow, filter, limit, 0, [], false, session,
-        netEase ? imapClockMs() + SEARCH_TIMEOUT_MS : undefined, false, "rule"),
+        netEase ? imapClockMs() + SEARCH_TIMEOUT_MS : undefined, false, options.onIncompletePreview ? "preview" : "rule"),
       filter,
       inboxRow.provider,
     );
+    if (result.incompletePreview && options.onIncompletePreview) {
+      // A timed-out scan destroys its socket. Do not reconnect and issue a
+      // FETCH without a selected mailbox. Arrival falls back to message date.
+      options.onIncompletePreview(result.incompletePreview);
+      return result;
+    }
     if (!needsHeaders) return result;
     const uids = result.messages.map((m) => decodeImapId(m.id).uid);
     const rows = uids.length > 0
@@ -43940,21 +43952,61 @@ export async function reminderCheckReply(run: ReminderRunSession, ref: MessageRe
   // Use the date index only and exclude our own addresses from fetched headers.
   const localFrom = isNetEaseSearchHost(inbox.imap_host);
   const uids = await client.uidSearch(imapReplyCandidateCriteria(sinceMs, localFrom ? [] : own));
-  if (uids.length === 0) return false;
-  const newest = [...uids].sort((a, b) => b - a).slice(0, IMAP_REPLY_CANDIDATE_LIMIT);
-  const fields = ["In-Reply-To", "References"];
-  if (localFrom) fields.push("From");
-  const rows = await client.fetchHeaderFields(newest, fields);
-  return rows.some((row) => {
-    if (!localFrom) return headersReferenceMessageId(row.headers, ref.rfc_message_id);
-    const headers = parseHeaders(row.headers);
-    const from = reminderAddressOf(getHeader(headers, "From"));
-    if (!from || own.has(from)) return false;
-    // Only reference fields may match. A From address also uses angle brackets.
-    return ["in-reply-to", "references"].some((name) =>
-      headers.get(name)?.some((value) => headersReferenceMessageId(value, ref.rfc_message_id))
-    );
+  if (uids.length === 0) {
+    if (localFrom) console.log("[reminders] netease empty date search", { ageDays: Math.floor((Date.now() - sinceMs) / 86400000) });
+    return false;
+  }
+  const ordered = [...uids].sort((a, b) => b - a);
+  if (!localFrom) {
+    const newest = ordered.slice(0, IMAP_REPLY_CANDIDATE_LIMIT);
+    const rows = await client.fetchHeaderFields(newest, ["In-Reply-To", "References"]);
+    return rows.some((row) => headersReferenceMessageId(row.headers, ref.rfc_message_id));
+  }
+
+  // A newly created reminder can track a send from weeks ago. Check both
+  // ends first (recent arrivals and replies near the send), then the middle.
+  // Never treat a truncated scan as evidence that no one replied.
+  const target = cleanRfcMessageId(ref.rfc_message_id)!;
+  const referencesTarget = (value: string) =>
+    headersReferenceMessageId(value, target) || value.trim() === target;
+  const deadline = imapClockMs() + 25_000;
+  let left = 0, right = ordered.length;
+  let incomplete = false;
+  let withSender = 0, withReference = 0;
+  while (left < right) {
+    if (imapClockMs() >= deadline) throw new Error("search_timeout");
+    const batch = ordered.slice(left, Math.min(right, left + 100));
+    left += batch.length;
+    const end = Math.max(left, right - 100);
+    batch.push(...ordered.slice(end, right));
+    right = end;
+    const rows = await client.fetchHeaderFields(batch, ["In-Reply-To", "References", "From"], { replyEnvelope: true });
+    const missing = new Set(batch);
+    for (const row of rows) {
+      if (!missing.has(row.uid)) continue;
+      const env = row.replyEnvelope;
+      if (!row.headers && !env) continue;
+      missing.delete(row.uid);
+      const headers = parseHeaders(row.headers);
+      const from = reminderAddressOf(getHeader(headers, "From"));
+      const senders = [...(env?.from ?? []), ...(from ? [from] : [])];
+      if (!senders.length || senders.some((address) => own.has(address.toLowerCase()))) continue;
+      withSender++;
+      if (env?.inReplyTo || headers.has("in-reply-to") || headers.has("references")) withReference++;
+      if (env?.inReplyTo && referencesTarget(env.inReplyTo)) return true;
+      if (["in-reply-to", "references"].some((name) =>
+        headers.get(name)?.some(referencesTarget)
+      )) return true;
+    }
+    incomplete ||= missing.size > 0;
+  }
+  // Counts only. No sender, UID, Message-ID or header content in diagnostics.
+  console.log("[reminders] netease no match", {
+    candidates: ordered.length, withSender, withReference, incomplete,
+    ageDays: Math.floor((Date.now() - sinceMs) / 86400000),
   });
+  if (incomplete) throw new Error("incomplete_reply_check");
+  return false;
 }
 
 async function executeReminderSnooze(rawArgs: unknown, apiKey: ApiKeyRow): Promise<ReminderOutcome> {

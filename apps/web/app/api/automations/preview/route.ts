@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: failure.error, code: failure.code }, { status: failure.status });
   }
 
-  const source = payload as { matched?: unknown; truncated?: unknown; messages?: unknown; notes?: unknown };
+  const source = payload as { matched?: unknown; incomplete?: unknown; truncated?: unknown; messages?: unknown; notes?: unknown };
   const messages = Array.isArray(source.messages) ? source.messages : [];
 
   // The Edge Function attaches a `notes` entry naming every criterion this
@@ -153,6 +153,7 @@ export async function POST(request: NextRequest) {
   // what reaches the browser without someone editing this line.
   return NextResponse.json({
     matched: typeof source.matched === 'number' ? source.matched : messages.length,
+    ...(source.incomplete === true && notes.length ? { incomplete: true } : {}),
     truncated: source.truncated === true,
     limit: PREVIEW_LIMIT,
     notes,

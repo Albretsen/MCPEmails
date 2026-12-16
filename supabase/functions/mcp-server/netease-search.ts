@@ -47,7 +47,7 @@ export function enterprisePage(
   offset: number,
   limit: number,
   abort: () => void,
-  mode: "interactive" | "rule" = "interactive",
+  mode: "interactive" | "rule" | "preview" = "interactive",
 ): ScanPage {
   return {
     mode,
@@ -66,7 +66,7 @@ export function enterprisePage(
 }
 
 type ScanPage = {
-  mode?: "interactive" | "rule";
+  mode?: "interactive" | "rule" | "preview";
   offset: number;
   limit: number;
   envelopes: (uids: number[]) => Promise<ImapMessageSummary[]>;
@@ -143,6 +143,11 @@ export async function recoverEmptySearch(
         .sort((a, b) => b - a);
     const envelopes = !wantsBody && scan?.envelopes;
     const end = Math.min(ids.length, offset + (envelopes ? 4000 : 500));
+    // Rules cannot page through sparse matches. Amortize cross-region latency
+    // over larger envelope batches but bound the UID command to about 4 KB.
+    const batchSize = envelopes && (scan?.mode === "rule" || scan?.mode === "preview")
+      ? (ids[0] > 999999999 ? 350 : 400)
+      : scan && wantsBody ? 4 : 100;
     while (
       cursor < end && !stopped && timeLeft() && bodies < 20 &&
       bytes < 2 * 1024 * 1024
@@ -151,7 +156,7 @@ export async function recoverEmptySearch(
         cursor,
         Math.min(
           end,
-          cursor + (scan && wantsBody ? 4 : 100),
+          cursor + batchSize,
         ),
       );
       const metadata = envelopes
@@ -269,7 +274,7 @@ export async function recoverEmptySearch(
     }
   } else await run();
   // Never present failure before the first checkpoint as an empty result.
-  if (scan && cursor === offset && (stopped || cursor < ids.length)) {
+  if (scan && scan.mode !== "preview" && cursor === offset && (stopped || cursor < ids.length)) {
     throw new Error("search_timeout");
   }
   // Rules have no continuation token. Only a fully verified prefix that
@@ -283,7 +288,7 @@ export async function recoverEmptySearch(
   // One optional FETCH for the whole page. Its timeout closes the socket
   // without changing scan completeness, total or the continuation offset.
   if (
-    scan && scan.mode !== "rule" && !stopped && envelopeOnly.size && timeLeft()
+    scan && scan.mode !== "rule" && scan.mode !== "preview" && !stopped && envelopeOnly.size && timeLeft()
   ) {
     try {
       const detailed = await raceSearchWithTimeout(
@@ -307,14 +312,23 @@ export async function recoverEmptySearch(
   const more = cursor < ids.length && cursor > offset;
   const partial = stopped || checked !== Math.max(0, ids.length - offset);
   const skipped = cursor - offset - checked;
+  const incompletePreview = scan?.mode === "preview" &&
+    (stopped || skipped > 0 || (more && summaries.length < scan.limit));
+  const previewNote = incompletePreview
+    ? "Incomplete NetEase preview. " +
+      (stopped && !ids.length ? "The mailbox did not return the candidate list in time." :
+        `Checked ${checked} of ${ids.length} messages.`) +
+      " More messages may match. Narrow the date range and preview again."
+    : undefined;
   return {
     matches,
     summaries,
     envelopeOnly,
     partial,
     next: more ? cursor : null,
-    note:
-      (scan
+    previewNote,
+    note: previewNote ??
+      ((scan
         ? "NetEase local search. "
         : "NetEase returned no keyword matches. ") +
       `Checked ${checked} of ${ids.length} candidates in this folder starting at offset ${offset}.` +
@@ -329,6 +343,6 @@ export async function recoverEmptySearch(
         : "") +
       (partial && (!scan || !more)
         ? " Results are incomplete. Narrow the dates with since and before."
-        : ""),
+        : "")),
   };
 }
