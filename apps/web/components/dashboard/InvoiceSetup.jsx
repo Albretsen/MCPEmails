@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Btn, Icon } from '../Primitives';
+import { LanguageSummary, scanDay, scanPeriod } from './InvoiceScanDefaults';
 import { APP_LOCALES } from '@/i18n/reading-lang.mjs';
 import { invoiceCountries, invoiceCountry, invoiceProviders } from '@/lib/invoices/regions';
 import { destinationLimit } from '@/lib/invoices/limits';
@@ -50,12 +51,7 @@ function OcrLanguages({ c, locale, value, onChange }) {
   const names = new Intl.DisplayNames([locale], { type: 'language' });
   const selected = value.includes('en') ? value : [...value, 'en'];
   return <details className="inv-languages">
-    <summary>
-      {c.ocrLanguages}
-      <span className="inv-sub"> · {selected.slice(0, 2).map(code => names.of(code)).join(', ')}
-        {selected.length > 2 && ' +' + (selected.length - 2)}
-      </span>
-    </summary>
+    <LanguageSummary c={c} names={names} selected={selected} />
     <div className="inv-sub">{c.ocrEnglish}</div>
     <div className="inv-language-grid" role="group" aria-label={c.ocrLanguages}>
       {APP_LOCALES.map(code => <label key={code} className="inv-check">
@@ -72,9 +68,10 @@ export function ScanForm({ c, locale, data, run, pending, close, error }) {
   const [ids, setIds] = useState(() => initialSelection(data));
   const [company, setCompany] = useState(data.settings.company);
   const [now] = useState(() => Date.now());
-  const day = offset => new Date(now - 86400000 * offset).toISOString().slice(0, 10);
-  const [from, setFrom] = useState(() => day(29));
-  const [to, setTo] = useState(() => day(0));
+  const day = offset => scanDay(now, offset);
+  const [period] = useState(() => scanPeriod(now));
+  const [from, setFrom] = useState(period.from);
+  const [to, setTo] = useState(period.to);
 
   return <form onSubmit={event => {
     event.preventDefault();

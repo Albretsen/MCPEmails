@@ -323,7 +323,7 @@ function Documents({ locale, selected, select, tab, changeTab, loadMore, filtere
   </div>;
 }
 
-export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, currentUserId, plan: workspacePlan, userRole, inboxCount, onConnect, dashboardLocale }) {
+export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, currentUserId, plan: workspacePlan, userRole, dashboardInboxes = [], onConnect, dashboardLocale }) {
   // During catalog loading next-intl can still show the previous language.
   const shownLocale = useLocale();
   const locale = dashboardLocale ?? shownLocale;
@@ -342,6 +342,7 @@ export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, 
   const generation = useRef(0);
   const moreLoaded = useRef(false);
   const polling = !!data?.busy || !!data?.items?.some(i => i.status === 'sending');
+  const inboxCount = dashboardInboxes.length;
   const canManage = ['owner', 'admin'].includes(userRole);
 
   const refresh = useCallback(async (cursor = null) => {
@@ -435,8 +436,8 @@ export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, 
     } finally { setPending(null); }
   };
 
-  const layoutKey = air && canManage ? invoiceLayoutKey(currentUserId, workspaceId) : null;
-  const setupHint = useInvoiceSetupHint(layoutKey, inboxCount, invoiceSetup);
+  const layoutKey = canManage ? invoiceLayoutKey(currentUserId, workspaceId) : null;
+  const setupHint = useInvoiceSetupHint(layoutKey, inboxCount, air && invoiceSetup);
   const unconfigured = data?.canManage && data.canConfigure !== false && !data.lastScan &&
     !data.items.length && !data.settings.enabled && !data.busy && !data.settings.inboxIds.length;
   useEffect(() => {
@@ -450,14 +451,14 @@ export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, 
   if (!canManage || data?.canManage === false) return <div className="page invoices">{c.admin}</div>;
   const retry = <div className="inv-inline" role="alert">{c.loadError}
     <Btn variant="secondary" onClick={() => refresh()}>{c.retry}</Btn></div>;
-  if (!data && (!air || loadFailed)) return loadFailed ? <div className="page invoices"><div className="inv-main">{retry}</div></div>
-    : <InvoiceSkeleton c={c} />;
+  if (!data && loadFailed) return <div className="page invoices"><div className="inv-main">{retry}</div></div>;
+  if (!data && !air && !setupHint) return <InvoiceSkeleton c={c} />;
   // Paint the real filters and view controls while the initial read is in
   // flight. Keep the form mounted so that a slow response cannot eat a draft.
   const loading = !data;
   const filters = <InvoiceFilters key={JSON.stringify(active)} {...{ c, pending, active, search }}
     onEdit={air && loading ? () => setStartedBrowsing(true) : undefined} />;
-  if (loading && setupHint && !startedBrowsing) return <InvoiceSkeleton c={c} setup inboxCount={inboxCount} />;
+  if (loading && setupHint && !startedBrowsing) return <InvoiceSkeleton c={c} setup dashboardInboxes={dashboardInboxes} locale={locale} />;
   if (loading) return <div className="page invoices" aria-busy="true">
     <div className="inv-main">
       <InvoiceLoadingHeader c={c} />
