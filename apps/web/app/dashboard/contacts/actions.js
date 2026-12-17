@@ -59,7 +59,7 @@ export async function manageContacts(form) {
       folders: provider === 'graph' && get('folders') === 'on',
     };
     if (provider === 'vcf') {
-      if (await importCards(ctx,key,label,form.get('vcf'))) destination = path + '?status=connected';
+      destination = path + '?status=' + await importCards(ctx,key,label,form.get('vcf'));
     } else if (provider === 'carddav') {
       const credentials = cardDavAccount(form);
       if (credentials && await authenticate(credentials, customDav).catch(() => false) &&

@@ -2,6 +2,7 @@ import 'server-only';
 import {accessStatus,setupProviders} from '../provider-setup.mjs';
 import { decryptToken } from '@/lib/crypto';
 import { paused, context, connectionSummary, inspectConnection } from './store';
+import { probeAfterConsent } from './health.mjs';
 import { mayReview } from './permissions.mjs';
 
 export async function calendarData(params = {}) {
@@ -42,9 +43,9 @@ export async function calendarData(params = {}) {
     }
   }
   const selected = !params.review && connections?.find(c => !c.disabled && c.id === params.configure);
-  const probe = selected ? await inspectConnection(ctx, selected) : null;
-  const status = error || reviewError || (params.review && !review) || (params.configure && !selected)
-    ? 'error' : probe?.error?.status ?? params.status;
+  const probe = selected ? await probeAfterConsent(selected.provider,params.status,()=>inspectConnection(ctx,selected)) : null;
+  const status = error || reviewError || (params.configure && !selected)
+    ? 'error' : params.review && !review ? 'reviewUnavailable' : probe?.error?.status ?? params.status;
   return {
     pending, keys, ...setupProviders(rollout.calendarProviders,await accessStatus(ctx,'calendar')), writes:rollout.writes, connections,
     review, status, diagnostic:probe?.error, operator, configure:selected?.id, calendars:probe?.calendars ?? null,

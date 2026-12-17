@@ -137,7 +137,7 @@ export default function Panel({refresh, pending = [], keys, connections, review,
         </button>}
       </div>
     </header>
-    {['permissionDenied','expired','rateLimited','wrongAccount','reconnected','revoked','saved','approved','rejected','connected','error','discoveryError',
+    {['permissionDenied','expired','rateLimited','wrongAccount','reconnected','revoked','saved','approved','rejected','connected','reviewUnavailable','error','discoveryError',
       'googleDisabled','googleDenied','googleConsent','googleList','googleSave','googleAuth'].includes(status) && <section role="status">{connectionMessage(t, diagnostic ?? status)}</section>}
 
     {target && writes && !target.disabled && <>

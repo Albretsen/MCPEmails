@@ -8,7 +8,7 @@ export function scope(provider, options = {}) {
       ...(options.other ? ['contacts.other.readonly'] : [])]
       .map(s => 'https://www.googleapis.com/auth/' + s).join(' ');
   }
-  if (provider === 'graph') return ['offline_access',options.write ? 'Contacts.ReadWrite' : 'Contacts.Read',
+  if (provider === 'graph') return ['offline_access','openid',options.write ? 'Contacts.ReadWrite' : 'Contacts.Read',
     ...(options.directory ? ['User.ReadBasic.All'] : []),
     ...(options.orgContacts ? ['OrgContact.Read.All'] : [])].join(' ');
   return '';
@@ -34,7 +34,7 @@ export function pendingMatches(ctx, pending, state, provider, now = Date.now()) 
 export function validGrant(provider, token, options) {
   return !!token?.access_token && !!token.refresh_token &&
     !!scope(provider,options) && scope(provider,options).split(' ').every(s =>
-      s === 'offline_access' || token.scope?.split(' ').includes(s));
+      s === 'offline_access' || s === 'openid' || token.scope?.split(' ').includes(s));
 }
 
 export function reviewSummary(ctx, book, plan, id) {

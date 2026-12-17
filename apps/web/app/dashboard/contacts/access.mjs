@@ -42,6 +42,13 @@ export async function accountProof(provider,token,kind,send = fetch) {
     return proof('contact',list?.connections?.[0]?.resourceName);
   }
   if (provider !== 'graph') return null;
+  // Empty Outlook accounts have neither a contact nor a child folder.
+  // Bind consent to the Microsoft-issued subject, never a display name.
+  if (!kind || kind === 'subject') {
+    const identity = await get('https://graph.microsoft.com/oidc/userinfo');
+    const subject = proof('subject',identity?.sub);
+    if (subject || kind) return subject;
+  }
   const root = 'https://graph.microsoft.com/v1.0/me/';
   if (!kind || kind === 'parent') {
     const list = await get(root+'contacts?$select=parentFolderId&$top=1');

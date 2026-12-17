@@ -51,6 +51,7 @@ test('selection covers all filtered rows, clears on filter change and protects r
   assert.equal(calls.length,0);
   await flush(()=>get('dialog header button').click());
   await change('b');
+  assert.equal(get('.page-header .book-primary'),null,'do not default to a different writable account');
   await flush(()=>get('.book-person').click());
   assert.equal(!!get('dialog .ct-read'),true);
   assert.equal(!!get('dialog [type=submit]'),false);
@@ -160,4 +161,13 @@ test('each connected address book keeps its own access selection',async t=>{
   assert.deepEqual(selected(),['edit','read']);
   await flush(()=>root.querySelector('.book-account input[value=read]').click());
   assert.deepEqual(selected(),['edit','read']);
+});
+
+test('stale review and malformed import alerts give different recovery steps',async t=>{
+  const view=await mount(h(Directory,{...props,status:'reviewUnavailable'}));
+  t.after(view.unmount);
+  const message=()=>view.container.querySelector('[role=alert]').textContent;
+  assert.match(message(),/new proposal/);
+  await view.update(h(Directory,{...props,status:'invalidVcf'}));
+  assert.match(message(),/UTF-8 vCard/);
 });

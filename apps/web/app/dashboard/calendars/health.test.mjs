@@ -96,3 +96,16 @@ test('calendar recovery copy is populated in each dashboard language', () => {
     if (locale !== 'en') assert.notEqual(copy.check,healthCopy('en').check);
   }
 });
+
+test('fresh Microsoft discovery retries a transient rejection once and leaves other failures alone',async()=>{
+  const {probeAfterConsent}=await import('./health.mjs');
+  for (const [provider,status,error,count] of [
+    ['graph','connected','expired',2],['graph','reconnected','expired',2],
+    ['graph','connected','rateLimited',1],['google','connected','expired',1],['graph','saved','expired',1],
+  ]) {
+    let calls=0;
+    const result=await probeAfterConsent(provider,status,async()=>++calls===1?{error:{status:error}}:{calendars:[]});
+    assert.equal(calls,count);
+    assert.equal(!!result.calendars,count===2);
+  }
+});

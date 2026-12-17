@@ -167,7 +167,7 @@ export default function Directory(initial) {
   const byId=new Map(connections.map(c=>[c.id,c]));
   const partial=data?.filter(r=>r.partial || r.error).map(r=>byId.get(r.id)?.label);
   const all=!!matches.length && picked.length===matches.length;
-  const shown=['reauthorized','editing','readOnly','accessError','unchanged','connected','disconnected','error','approved','rejected'].includes(status)?status:'';
+  const shown=['reauthorized','editing','readOnly','accessError','unchanged','connected','disconnected','invalidVcf','reviewUnavailable','error','approved','rejected'].includes(status)?status:'';
   const editing=modal?.row;
   const current=byId.get(book) ?? (connections.length===1?connections[0]:null);
   const deleting=modal?.action==='delete';
@@ -226,7 +226,7 @@ export default function Directory(initial) {
       <h1 className="page-title" tabIndex={-1}>{heading}{directory && !review && data && <span className="ct-total">{rows.length}</span>}</h1>
       {!review && <div className="book-actions">
         {directory && <button onClick={()=>navigate('books')}><Icon name="users"/>{t.title}<span className="ct-count">{connections.length}</span></button>}
-        {directory && !!writable.length && <button className="book-primary" disabled={loading} onClick={()=>setModal({action:'create'})}><Icon name="plus"/>{t.create}</button>}
+        {directory && !!writable.length && (!book || writable.some(c=>c.id===book)) && <button className="book-primary" disabled={loading} onClick={()=>setModal({action:'create'})}><Icon name="plus"/>{t.create}</button>}
         {view==='books' && <>
           <button className="ct-link" onClick={()=>navigate('guide')}>{guide.summary}</button>
           <button className="book-primary" onClick={()=>navigate('setup')}><Icon name="plus"/>{t.addBook}</button>
@@ -234,7 +234,7 @@ export default function Directory(initial) {
       </div>}
     </div>
     {notice && <div className="ct-toast" role="status"><Icon name="check"/>{notice}</div>}
-    {shown && <p role={shown==='error'||shown==='accessError'?'alert':'status'}>{t[shown]}</p>}
+    {shown && <p role={['error','accessError','invalidVcf','reviewUnavailable'].includes(shown)?'alert':'status'}>{t[shown]}</p>}
     {review || !directory ? <Panel {...props} view={view}
       googleComingSoon={requested===initial.connections && props.googleComingSoon ? 'pending' : props.googleComingSoon}
       onRequested={()=>setRequested(initial.connections)} open={id=>navigate('directory',id)}/> : <>

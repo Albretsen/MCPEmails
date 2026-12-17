@@ -41,5 +41,5 @@ export async function bookData(params={}) {
     }
   }
   return {review,pending,keys:ctx.operator ? ctx.keys : [],...setupProviders(ctx.rollout.contactProviders,await accessStatus(ctx,'contacts')),connections,
-    status:error || reviewError || (params.review && !review) ? 'error' : params.status};
+    status:error || reviewError ? 'error' : params.review && !review ? 'reviewUnavailable' : params.status};
 }

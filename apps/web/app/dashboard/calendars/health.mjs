@@ -69,3 +69,12 @@ export function failureDetails(error) {
   }
   return result;
 }
+
+// A newly consented Microsoft account can reject the first discovery read.
+// Re-read the bound connection once. Never retry a change or a consent exchange.
+export async function probeAfterConsent(provider,status,probe) {
+  const result=await probe();
+  if (provider!=='graph' || !['connected','reconnected'].includes(status) || result.error?.status!=='expired') return result;
+  await new Promise(resolve=>setTimeout(resolve,500));
+  return probe();
+}

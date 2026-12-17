@@ -40,12 +40,12 @@ test('contacts screen provides the same labels for all supported locales', () =>
 test('OAuth additions require explicit consent and each requested permission', () => {
   const token = {access_token:'test',refresh_token:'test'};
   const options = {write:true,directory:true,other:true,orgContacts:true,folders:true};
-  assert.equal(scope('graph',options),'offline_access Contacts.ReadWrite User.ReadBasic.All OrgContact.Read.All');
+  assert.equal(scope('graph',options),'offline_access openid Contacts.ReadWrite User.ReadBasic.All OrgContact.Read.All');
   assert.equal(scope('google',options),['contacts','directory.readonly','contacts.other.readonly']
     .map(s=>'https://www.googleapis.com/auth/'+s).join(' '));
   for (const provider of ['google','graph']) {
     assert.equal(validGrant(provider,{...token,scope:scope(provider)},options),false);
-    const granted = scope(provider,options).replace('offline_access ','');
+    const granted = scope(provider,options).replace('offline_access openid ','');
     assert.equal(validGrant(provider,{...token,scope:granted},options),true);
     for (const permission of granted.split(' ')) {
       assert.equal(validGrant(provider,{...token,scope:granted.replace(permission,'')},options),false);
@@ -145,4 +145,17 @@ test('all personal keys uses the consent-time set and preserves each grant bound
   const rows=grantRows(owner,selection,'graph','QA',true,()=>String(++count));
   assert.deepEqual(rows.map(r=>[r.api_key_id,r.user_id,r.workspace_id,r.secret]),[['b','u','w','1'],['a','u','w','2']]);
   assert.deepEqual(grantRows({...owner,keys:[keys[0]]},selection,'graph','QA',true,()=>''),[]);
+});
+
+test('empty Outlook books can bind an upgrade to the same Microsoft subject without reading contacts',async()=>{
+  const {accountProof}=await import('./access.mjs');
+  const send=sub=>async url=>{
+    assert.equal(url,'https://graph.microsoft.com/oidc/userinfo');
+    return Response.json({sub});
+  };
+  const before=await accountProof('graph','access',null,send('account-a'));
+  assert.deepEqual(before,{kind:'subject',id:'account-a'});
+  assert.deepEqual(await accountProof('graph','next',before.kind,send('account-a')),before);
+  assert.notDeepEqual(await accountProof('graph','next',before.kind,send('account-b')),before);
+  assert.equal(await accountProof('graph','next',before.kind,send(null)),null);
 });

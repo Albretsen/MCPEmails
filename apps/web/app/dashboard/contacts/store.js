@@ -80,6 +80,10 @@ export async function switchAccess(ctx,id,revision,mode) {
     const patch = book.provider === 'carddav' ? {...credentials,write:true} : null;
     return await updateAccess(ctx,book,true,patch) ? path+'?status=editing' : null;
   }
+  if (book.provider === 'graph' && credentials.subject) {
+    return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),
+      {id,revision,proof:{kind:'subject',id:credentials.subject},reauthorize});
+  }
   const saveRotation = async refresh => {
     const secret = encryptToken(JSON.stringify({...credentials,refresh}));
     const {error} = await ctx.db.from('address_book_connections').update({secret})
@@ -136,8 +140,14 @@ export async function contactCallback(request, provider) {
       const book = {id,provider,api_key_id:pending.key,grant_revision:revision};
       if (!await updateAccess(ctx,book,true,credentials,reauthorize)) throw new Error();
       target.searchParams.set('status',reauthorize ? 'reauthorized' : 'editing');
-    } else if (await save(ctx, pending.key, pending.label, provider, credentials)) {
-      target.searchParams.set('status','connected');
+    } else {
+      if (!google && !credentials.write) {
+        const identity = await accountProof(provider,token.access_token,'subject').catch(()=>null);
+        if (identity) credentials.subject = identity.id;
+      }
+      if (await save(ctx, pending.key, pending.label, provider, credentials)) {
+        target.searchParams.set('status','connected');
+      }
     }
   } catch {
     // Do not expose provider tokens or third-party response text.
@@ -148,13 +158,15 @@ export async function contactCallback(request, provider) {
 }
 
 export async function importCards(ctx,key,label,file) {
-  if (!file?.size || file.size > MAX_VCF_BYTES) return false;
+  if (!file?.size || file.size > MAX_VCF_BYTES) return 'invalidVcf';
+  let cards;
   try {
     const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-    return await save(ctx,key,label,'vcf',{cards:parseVcf(text)});
+    cards = parseVcf(text);
   } catch {
-    return false;
+    return 'invalidVcf';
   }
+  return await save(ctx,key,label,'vcf',{cards}).catch(()=>false) ? 'connected' : 'error';
 }
 
 export async function loadReview(ctx,id) {
