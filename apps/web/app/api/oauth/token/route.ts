@@ -1,3 +1,4 @@
+import { managedStagingReady } from '@/lib/env/app-env';
 import { NextRequest } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { generateApiKey } from '@/lib/api-keys/generate';
@@ -419,7 +420,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     const refreshHash  = sha256hex(refreshToken);
     const refreshExpiresAt = new Date(Date.now() + 180 * 24 * 3600 * 1000).toISOString();
 
-    await service.from('oauth_refresh_tokens').insert({
+    const receipt = await service.from('oauth_refresh_tokens').insert({
       refresh_hash: refreshHash,
       client_id:    lookupClientId,
       workspace_id: authCode.workspace_id,
@@ -431,6 +432,13 @@ export async function POST(req: NextRequest): Promise<Response> {
       api_key_id:   keyRow.id,
       resource:     boundResource,
     });
+
+    if (managedStagingReady() && receipt && !receipt.error) {
+      try {
+        const { redeemedAttempt } = await import('@/lib/mobile/assistant-attempt');
+        await redeemedAttempt(authCode.user_id, authCode.workspace_id, codeHash, keyRow.id);
+      } catch { /* Optional browser dismissal must never affect OAuth. */ }
+    }
 
     await recordProductFunnelEvent(service, { workspaceId: authCode.workspace_id, stage: 'credential_created', outcome: 'success', category: 'oauth' });
 

@@ -305,3 +305,19 @@ test('the paired assistant page leaves both new and existing Claude setup under 
   assert.match(text(view), /codex mcp add .*https:\/\/staging\.mcpemails\.com\/api\/mcp/);
   assert.deepEqual(calls, []);
 });
+
+test('paired Safari keeps Claude in this tab and explains dismissal and external sign-in', async t => {
+  const scroll = window.scrollTo;
+  window.scrollTo = () => {};
+  t.after(() => { window.scrollTo = scroll; });
+  const view = await mobileSetup(t, { task: 'assistant', safari: true });
+  assert.match(text(view), /closes when MCPEmails confirms the connection/);
+  assert.match(text(view), /Open in external browser in Settings/);
+  await flush(() => q(view, '[data-testid="choose-claude"]').click());
+  assert.equal(q(view, 'a[href^="mcpemails-dev:"]'), null);
+  for (const id of ['add-claude', 'existing-claude']) {
+    const link = q(view, '[data-testid="' + id + '"]');
+    assert.equal(link.target, '');
+    assert.equal(link.hash, '#no_universal_links');
+  }
+});

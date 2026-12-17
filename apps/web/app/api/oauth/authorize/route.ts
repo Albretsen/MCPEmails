@@ -385,6 +385,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to create authorization code.' }, { status: 500 });
   }
 
+  if (managedStagingReady() && request.cookies?.has('__Host-mcpe-assistant')) {
+    try {
+      const { approvedAttempt, markerCookie } = await import('@/lib/mobile/assistant-attempt');
+      await approvedAttempt(request.cookies.get(markerCookie)?.value, user.id, workspaceId, codeHash,
+        redirect_uri, mobileRequest, async () => mobileRequest
+          ? crypto.createHash('sha256').update(request.cookies.get('__Host-mcpe-browser')?.value ?? '').digest('base64url')
+          : (await supabase.auth.getClaims()).data?.claims.session_id);
+    } catch { /* Optional browser dismissal must never affect OAuth. */ }
+  }
+
   // ── Upsert consent record ─────────────────────────────────────────────────
   await service.from('oauth_consents').upsert(
     {

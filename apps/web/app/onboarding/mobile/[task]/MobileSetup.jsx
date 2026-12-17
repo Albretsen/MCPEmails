@@ -22,7 +22,7 @@ function Logo({ client, size }) {
   return <span aria-hidden="true" className="setup-icon" style={{ width: size, height: size }}>{client === 'codex' ? '>_' : '•••'}</span>;
 }
 
-function Guide({ client, back }) {
+function Guide({ client, back, safari }) {
   const name = clients[client];
   const action = getInstallAction(client, { mcpUrl: server });
   const chat = customChatGPTSetup(client, server, 'en');
@@ -46,7 +46,7 @@ function Guide({ client, back }) {
       <div className="setup-existing">
         <strong>Already added MCPEmails?</strong>
         <p>Find MCPEmails in your connectors and choose <strong>Connect</strong>.</p>
-        <a href={connectors} data-testid="existing-claude">Open Claude connectors ↗</a>
+        <a href={safari ? connectors + '#no_universal_links' : connectors} data-testid="existing-claude">Open Claude connectors ↗</a>
       </div>
     </> : chat ? <>
       <ol>{chat.steps.map(step => <li key={step}>{step}</li>)}</ol>
@@ -71,13 +71,13 @@ function Guide({ client, back }) {
     {!link && <button className="btn btn-secondary" type="button" onClick={async () => {
       try { await navigator.share({ title: 'MCPEmails for ' + name, text: command }); } catch { /* Copy stays available. */ }
     }} hidden={typeof navigator !== 'undefined' && !navigator.share}>Share setup details</button>}
-    {link && <p className="setup-hint">Use the same browser for sign-in. Once connected, return to MCPEmails to check the connection.</p>}
+    {link && !safari && <p className="setup-hint">Stay in this browser for sign-in. After connecting, close this tab to return to MCPEmails.</p>}
   </>;
 }
 
-function Assistant() {
+function Assistant({ safari }) {
   const [client, choose] = useState(null);
-  if (client) return <Guide client={client} back={() => choose(null)} />;
+  if (client) return <Guide safari={safari} client={client} back={() => choose(null)} />;
   const item = id => <button key={id} type="button" data-testid={'choose-' + id}
     onClick={() => { choose(id); window.scrollTo(0, 0); }}>
     <Logo client={id} size={36} />{clients[id]}<span aria-hidden="true">›</span>
@@ -102,11 +102,13 @@ export function MobileSetup({ task, returned, safari }) {
         <img src="/logo-mark.svg" width="36" height="36" alt="" /> MCPEmails
         <span className="setup-stage" role="note" aria-label="Staging environment">STAGING</span>
       </div>
-      {task === 'assistant' ? <Assistant /> : done || returned ? <>
+      {task === 'assistant' ? <Assistant safari={safari} /> : done || returned ? <>
         <h1>{done ? 'Inbox connected' : 'Back from Microsoft'}</h1>
         <p>Return to MCPEmails to check the connection and continue setup.</p>
       </> : <InboxStep step="inbox" returnTo="/onboarding/mobile/inbox" onProof={() => setDone(true)} />}
-      {safari ? <p className="setup-hint">Close this window to return to MCPEmails.</p>
+      {safari ? <p className="setup-hint">{task === 'assistant'
+        ? 'This window closes when MCPEmails confirms the connection. If sign-in needs another app, close this window and choose Open in external browser in Settings.'
+        : 'Close this window to return to MCPEmails.'}</p>
         : <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>}
     </div>
   </main>;

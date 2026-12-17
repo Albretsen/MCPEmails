@@ -4,7 +4,9 @@ import { test, mock } from 'node:test';
 const origin = 'https://staging.mcpemails.com/api/mobile/assistant';
 const userId = 'owner';
 const workspaceId = 'workspace';
-const data = { user: { id: userId }, workspaceId };
+const resetAt = '2026-03-01T00:00:00.000Z';
+const data = { user: { id: userId }, workspaceId, milestone: { completed: true, resetAt } };
+const empty = { ...data, milestone: { completed: false, resetAt } };
 const connectedAt = '2026-03-04T09:10:00.000Z';
 const filters = [];
 let fixture, keys, call, name, failure, grants, seen;
@@ -21,7 +23,7 @@ mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: token
 } } });
 function database(service) {
   return { from(table) {
-    assert.equal(service, table === 'oauth_refresh_tokens');
+    assert.equal(service, ['oauth_refresh_tokens','api_keys'].includes(table));
     const query = {
       then(resolve) { resolve({ data: {
         workspaces: { onboarding_reset_at: '2026-03-01' }, api_keys: keys, activity_log: call,
@@ -54,7 +56,7 @@ test('only a recent successful tool call scoped to actor, active key, workspace 
   assert.deepEqual(await response.json(), { ...data, initialized:['claude_code'], assistant: { client: 'claude_code', connectedAt } });
   for (const filter of [
     ['workspaces','eq','id',workspaceId], ['api_keys','eq','created_by',userId],
-    ['api_keys','is','kind',null], ['api_keys','is','deleted_at',null],
+    ['api_keys','is','kind',null], ['api_keys','eq','oauth_refresh_tokens.user_id',userId],['api_keys','eq','oauth_refresh_tokens.workspace_id',workspaceId],
     ['activity_log','in','api_key_id',['private-key']], ['activity_log','eq','user_id',userId],
     ['activity_log','eq','status','success'], ['activity_log','gte','created_at','2026-03-01'],
     ['activity_log','not','tool_name','like','triage_%'], ['activity_log','order','created_at',{ascending:false}],
@@ -65,10 +67,10 @@ test('only a recent successful tool call scoped to actor, active key, workspace 
 test('a key without initialization or a successful call cannot imply connection', async () => {
   call = null;
   name = null;
-  assert.deepEqual(await (await read()).json(), data);
+  assert.deepEqual(await (await read()).json(), empty);
   filters.length = 0;
   keys = [];
-  assert.deepEqual(await (await read()).json(), data);
+  assert.deepEqual(await (await read()).json(), empty);
   assert.ok(!filters.some(([table]) => table === 'mcp_client_capabilities'));
 });
 test('map only known client names and never echo handshake text', async () => {
@@ -110,4 +112,33 @@ test('expired keys require a current refresh grant with the same owner, workspac
   assert.ok(filters.some(([table,method,column]) => table==='oauth_refresh_tokens' && method==='gt' && column==='expires_at'));
   failure = 'oauth_refresh_tokens';
   assert.equal((await read()).status, 503);
+});
+
+test('successful redemption alone completes setup once, revocation preserves that milestone and reset excludes old keys', async () => {
+  name = call = null;
+  const row = { id: 'opaque-private-id', created_at: connectedAt,
+    oauth_refresh_tokens: [{ created_at: connectedAt, client_id: 'https://claude.ai/oauth/mcp-oauth-client-metadata' }] };
+  keys = [row];
+  const first = await (await read()).json();
+  assert.deepEqual(first.milestone, data.milestone);
+  assert.equal(first.connection.client, 'claude');
+  assert.equal(first.connection.connectedAt, connectedAt);
+  assert.match(first.connection.id, /^[\w-]{43}$/);
+  assert.ok(!JSON.stringify(first).includes(row.id));
+  assert.ok(!first.connection.attempt);
+  keys = [{ ...row, expires_at: '2050-01-01' }];
+  assert.deepEqual(await (await read()).json(), first);
+  keys = [{ ...row, deleted_at: connectedAt }];
+  assert.deepEqual(await (await read()).json(), data);
+  keys = [{ ...row, created_at: '2026-01-01' }];
+  assert.deepEqual(await (await read()).json(), empty);
+  keys = [{ ...row, oauth_refresh_tokens: [] }];
+  assert.deepEqual(await (await read()).json(), empty);
+});
+
+test('revoked manual keys count only for verified activity since reset', async () => {
+  keys = [{ id: 'private-key', deleted_at: connectedAt }];
+  assert.deepEqual(await (await read()).json(), data);
+  name = call = null;
+  assert.deepEqual(await (await read()).json(), empty);
 });

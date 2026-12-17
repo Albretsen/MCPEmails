@@ -7,6 +7,7 @@ import { computeS256Challenge } from '@/lib/oauth/crypto';
 
 const origin = 'https://staging.mcpemails.com';
 const user = 'tester', workspace = 'space', session = 'test-session';
+const token = 'test.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now()/1000)+1200 })).toString('base64url') + '.fake';
 const verifier = 'synthetic-proof-of-key-for-an-isolated-in-memory-test';
 const fields = { client_id: 'dyn_test', redirect_uri: 'https://claude.ai/api/mcp/auth_callback',
   code_challenge: computeS256Challenge(verifier), code_challenge_method: 'S256',
@@ -17,7 +18,7 @@ Object.assign(process.env, { APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging',
 let db, actor;
 class MobileError extends Error { constructor(status) { super(); this.status = status; } }
 mock.module('@/lib/mobile/auth', { namedExports: { MobileError, admit: () => false, mobileContext: async request => {
-  assert.equal(request.headers.get('authorization'), 'Bearer fake');
+  assert.equal(request.headers.get('authorization'), 'Bearer ' + token);
   if (!actor) throw new MobileError(401);
   return actor;
 } } });
@@ -46,6 +47,8 @@ mock.module('@/lib/oauth/cimd', { namedExports: {
 } });
 const { seal, browserCookie } = await import('@/lib/mobile/browser');
 const { reviewConsent, offerConsent } = await import('@/lib/mobile/consent');
+const { GET: launch, POST: issue } = await import('../handoff/route.ts');
+const { markerCookie, connectionAttempt } = await import('@/lib/mobile/assistant-attempt');
 const { POST: cancel } = await import('./route.ts');
 const { POST: authorize } = await import('../../oauth/authorize/route.ts');
 const { POST: exchange } = await import('../../oauth/token/route.ts');
@@ -68,7 +71,7 @@ test.beforeEach(() => {
   };
 });
 const grant = (options = {}, purpose = 'browser') => browserCookie + '=' + seal({
-  user, workspace, session, token: 'fake', expires: Date.now() + 120000, target: 'assistant', ...options,
+  user, workspace, session, token, expires: Date.now() + 120000, target: 'assistant', ...options,
 }, purpose);
 const open = (cookie, client_id = fields.client_id) => reviewConsent(new NextRequest(origin + '/authorize', {
   headers: { Cookie: cookie },
@@ -110,9 +113,26 @@ test('review cannot be moved, retargeted, used after denial, or submitted with a
   assert.equal(db.table('oauth_auth_codes').length, 0);
 });
 
+async function safari() {
+  const path = origin + '/api/mobile/handoff';
+  const post = async body => (await issue(new NextRequest(path, { method:'POST', headers: {
+    'Content-Type':'application/json', Authorization: 'Bearer ' + token,
+  }, body: JSON.stringify({ target: 'assistant', workspaceId: workspace, ...body }) }))).json();
+  const ticket = await post({ safari:true });
+  const start = await launch(new NextRequest(path + '?launch=' + ticket.launch));
+  const proof = start.headers.get('location').split('.').pop();
+  const approved = await post({ launch: ticket.launch, proof });
+  assert.match(approved.attempt, /^[\w-]{43}$/);
+  const response = await launch(new NextRequest(path + '?wait=' + ticket.launch, {
+    headers: { Cookie: '__Host-mcpe-pair=' + start.cookies.get('__Host-mcpe-pair').value },
+  }));
+  const cookie = [browserCookie, markerCookie].map(name => name + '=' + response.cookies.get(name).value).join('; ');
+  return { cookie, attempt: approved.attempt };
+}
+
 for (const [kind, client_id] of [['registered', fields.client_id], ['CIMD', cimdId]]) {
   test(kind + ' client exchanges a scoped approval once with S256, in memory only', async () => {
-    const cookie = grant();
+    const { cookie, attempt } = await safari();
     const body = await form(cookie, client_id);
     assert.equal(db.table('oauth_auth_codes').length, 0);
     const response = await submit(cookie, body);
@@ -129,10 +149,17 @@ for (const [kind, client_id] of [['registered', fields.client_id], ['CIMD', cimd
         redirect_uri: fields.redirect_uri, code: url.searchParams.get('code'), code_verifier: proof, resource: fields.resource }),
     }));
     assert.equal((await redeem('incorrect')).status, 400);
+    assert.equal(db.table('api_keys').length, 0);
     const result = await redeem(verifier);
     assert.equal(result.status, 200);
     const data = await result.json();
     assert.ok(data.access_token && data.refresh_token);
+    const id = db.table('api_keys')[0].id;
+    assert.equal((await connectionAttempt(user, workspace, id, session)).attempt, attempt);
+    assert.equal(await connectionAttempt(user, workspace, id, 'other'), undefined);
+    assert.equal(await connectionAttempt(user, 'other', id, session), undefined);
+    assert.equal(await connectionAttempt('other', workspace, id, session), undefined);
+    assert.equal(await connectionAttempt(user, workspace, 'prior-key', session), undefined);
     assert.equal((await redeem(verifier)).status, 400);
   });
 }

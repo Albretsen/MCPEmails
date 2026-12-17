@@ -1,3 +1,4 @@
+import { markerCookie, sealMarker } from '@/lib/mobile/assistant-attempt';
 import { openingPage, stylePolicy } from './opening.ts';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -114,7 +115,8 @@ export async function POST(request: Request) {
       }
     }
     if ((body.launch || setup || body.target === 'microsoft') && !paired) throw new MobileError(409);
-    return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired }, { headers });
+    const attempt = body.target === 'assistant' && paired ? fingerprint('attempt:' + context, ctx.userId, ctx.workspaceId) : undefined;
+    return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired, attempt }, { headers });
   } catch (error) {
     return Response.json({}, { headers, status: error instanceof MobileError ? error.status : 503 });
   }
@@ -130,7 +132,7 @@ export async function GET(request: NextRequest) {
   const refused = () => setup ? new Response(
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCPEmails</title>' +
     '<main><h1>Open setup again</h1><p>This browser couldn’t confirm your account. Return to MCPEmails and try again.' +
-    ' For an assistant, open Settings and choose Retry in secure browser. Use the same account on your phone and in your browser.</p>' +
+    ' For an assistant, open Settings and choose Connect an AI assistant. Use the same account on your phone and in your browser.</p>' +
     '<a href="mcpemails-dev://browser/complete">Return to MCPEmails</a></main>',
     { status: 403, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } },
   ) : redirect('/auth/error?reason=mobile_context');
@@ -192,6 +194,13 @@ export async function GET(request: NextRequest) {
         Number(expires) <= Date.now() || Number(expires) > Date.now() + lifetime) return refused();
     setup = target === 'assistant' || target === 'inbox';
     if (setup && !managedStagingReady()) return refused();
+    function mark(reply: NextResponse, bridge: Bridge, source: string, web: boolean) {
+      if (bridge.target !== 'assistant') return;
+      const attempt = fingerprint('attempt:' + context, bridge.user, bridge.workspace);
+      reply.cookies.set(markerCookie, sealMarker({ attempt, user: bridge.user, workspace: bridge.workspace,
+        session: bridge.session, source, web, safari: params.has('wait'), expires: bridge.expires }),
+        { ...cookie, maxAge: Math.floor((bridge.expires - Date.now()) / 1000) });
+    }
     const client = await createClient();
     const { data: { user } } = await client.auth.getUser();
     const secret = request.cookies.get(pairCookie)?.value;
@@ -222,6 +231,7 @@ export async function GET(request: NextRequest) {
           const sealed = seal(bridge, 'browser');
           if (maxAge <= 90 || sealed.length > 3800) return refused();
           reply.cookies.set(browserCookie, sealed, { ...cookie, maxAge });
+          mark(reply, bridge, hash(sealed), false);
           if (target === 'assistant') reply.cookies.set('__Host-mcpe-consent', '', { ...cookie, maxAge: 0 });
           reply.cookies.set(pairCookie, '', { ...cookie, maxAge: 0 });
           return reply;
@@ -246,7 +256,10 @@ export async function GET(request: NextRequest) {
     const expected = fingerprint([target, expires, salt].join('.'), user.id, workspace);
     if (!timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
     const reply = redirect(targets[target]);
-    if (approved) reply.cookies.set(pairCookie, '', { ...cookie, maxAge: 0 });
+    if (approved) {
+      mark(reply, unseal(approved, 'exchange'), claims.session_id, true);
+      reply.cookies.set(pairCookie, '', { ...cookie, maxAge: 0 });
+    }
     return reply;
   } catch {
     return refused();

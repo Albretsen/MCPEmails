@@ -11,6 +11,7 @@ const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now(
 const user = { id: 'test-owner', email: 'owner@example.invalid', email_confirmed_at: '2026-01-01', app_metadata: {} };
 const workspace = 'test-workspace';
 const session = 'test-session';
+let browserSession;
 const grants = new Map();
 Object.assign(process.env, {
   APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', NEXT_PUBLIC_APP_URL: origin,
@@ -21,9 +22,9 @@ let browser, revoked, active, fixture, role, bearerUser;
 const server = {
   auth: {
     async getUser() { return { data: { user: browser } }; },
-    async getClaims() { return { data: { claims: { sub: browser.id, session_id: session, role: 'authenticated' } } }; },
+    async getClaims() { return { data: { claims: { sub: browser.id, session_id: browserSession, role: 'authenticated' } } }; },
   },
-  async rpc() { return { data: revoked ? [] : [{ id: session }] }; },
+  async rpc() { return { data: revoked ? [] : [{ id: session }, { id: browserSession }] }; },
 };
 mock.module('@/lib/mobile/auth', { namedExports: {
   MobileError: class extends Error { constructor(status) { super(); this.status = status; } },
@@ -67,6 +68,7 @@ const { applyBrowserGrant, browserCookie, pairCookie } = await import('@/lib/mob
 
 test.beforeEach(() => {
   browser = null;
+  browserSession = session;
   role = 'owner';
   bearerUser = user;
   active = workspace;
@@ -304,7 +306,7 @@ test('assistant setup is bound to the initiating browser and never logs it into 
   const { redeem, url } = await pair('assistant');
   const missing = await GET(new NextRequest(url));
   assert.equal(missing.status, 403);
-  assert.match(await missing.text(), /Retry in secure browser/);
+  assert.match(await missing.text(), /Connect an AI assistant/);
   const grant = await redeem();
   assert.equal(grant.headers.get('location'), origin + '/onboarding/mobile/assistant');
   assert.equal(grant.cookies.get('__Host-mcpe-consent').maxAge, 0);
@@ -402,4 +404,38 @@ test('ticketless same-tab Claude prefill replaces the browser document and clear
   assert.equal(next.origin + next.pathname, 'https://claude.ai/customize/connectors');
   assert.equal(next.searchParams.get('connectorUrl'), origin + '/api/mcp');
   assert.equal(next.searchParams.get('modal'), 'add-custom-connector');
+});
+
+test('assistant Safari receipt and sealed marker match only the initiating user and paired browser', async () => {
+  const { markerCookie, readMarker } = await import('@/lib/mobile/assistant-attempt');
+  for (const signedIn of [false, true]) {
+    browser = signedIn ? user : null;
+    browserSession = 'independent-session';
+    const { approve, redeem } = await safari('assistant');
+    const approved = await (await approve()).json();
+    assert.match(approved.attempt, /^[\w-]{43}$/);
+    const result = await redeem();
+    assert.equal(result.headers.get('location'), origin + '/onboarding/mobile/assistant');
+    assert.ok(!result.headers.get('location').includes(approved.attempt));
+    const cookie = result.cookies.get(markerCookie);
+    assert.ok(cookie.httpOnly && cookie.secure);
+    const marker = readMarker(cookie.value);
+    assert.equal(marker.safari, true);
+    assert.equal(marker.web, signedIn);
+    if (signedIn) {
+      assert.equal(marker.source, browserSession);
+      const { approvedAttempt, redeemedAttempt, connectionAttempt } = await import('@/lib/mobile/assistant-attempt');
+      const redirect = 'https://claude.ai/api/mcp/auth_callback';
+      await approvedAttempt(cookie.value, user.id, workspace, 'a', redirect, false, async () => session);
+      await redeemedAttempt(user.id, workspace, 'a', 'wrong');
+      assert.equal(await connectionAttempt(user.id, workspace, 'wrong', session), undefined);
+      await approvedAttempt(cookie.value, user.id, workspace, 'b', redirect, false, async () => browserSession);
+      await redeemedAttempt(user.id, workspace, 'b', 'verified');
+      assert.equal(await connectionAttempt(user.id, workspace, 'verified', browserSession), undefined);
+      assert.equal((await connectionAttempt(user.id, workspace, 'verified', session)).attempt, approved.attempt);
+    }
+    assert.equal(marker.session, session);
+    assert.equal(marker.attempt, approved.attempt);
+    assert.equal(result.cookies.has(browserCookie), !signedIn);
+  }
 });
