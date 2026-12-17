@@ -1,3 +1,4 @@
+import { SheetBanner } from '../notifications/BannerLayer';
 import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
 import { SymbolView } from 'expo-symbols';
@@ -43,6 +44,7 @@ function Sheet({ title, children, close, save, status }: SheetProps) {
             </ScrollView>
           </KeyboardAvoidingView>
         </SafeAreaView>
+        <SheetBanner />
       </SafeAreaProvider>
     </Modal>
   );

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bannerFrame, finishBanner } from '../src/notifications/bannerTransition.ts';
-import { foregroundArrivals } from '../src/notifications/foreground.ts';
+import { bannerFrame, finishBanner, remainingBannerTime, topBannerLayer } from '../src/notifications/bannerTransition.ts';
+import { foregroundArrivals, reviewRef, bannerScope, bannerTarget } from '../src/notifications/foreground.ts';
 import { resolveReview } from '../src/notifications/review.ts';
 import type { AttentionItem } from '../src/settings/contract.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
@@ -90,4 +90,55 @@ test('reduced motion dismisses or replaces immediately and privacy changes updat
   assert.deepEqual(bannerFrame(rich, generic, false), { shown: generic, leaving: false });
   assert.deepEqual(bannerFrame(rich, next, true), { shown: next, leaving: false });
   assert.deepEqual(bannerFrame(rich, undefined, true), { shown: undefined, leaving: false });
+});
+
+test('banner scope requires the current authenticated foreground owner, including test accounts', () => {
+  const data = sampleSettings();
+  const owner = { status: 'signedIn', userId: data.user.id, automatic: true };
+  assert.equal(bannerScope(owner, data, false, true), data);
+  for (const status of ['restoring', 'locked', 'signedOut', 'signingOut', 'offline', 'preview'])
+    assert.equal(bannerScope({ ...owner, status }, data, false, true), undefined);
+  assert.equal(bannerScope({ ...owner, userId: 'different' }, data, false, true), undefined);
+  assert.equal(bannerScope({ ...owner, userId: null }, data, false, true), undefined);
+  assert.equal(bannerScope(owner, data, true, true), undefined);
+  assert.equal(bannerScope(owner, data, false, false), undefined);
+  assert.equal(bannerScope(owner, undefined, false, true), undefined);
+  assert.equal(bannerScope(owner, { ...data, canWrite: false }, false, true), undefined);
+});
+
+test('a review deferred behind an editor or consent modal is bound to scope, permission, expiry and exact draft', () => {
+  const row = approval(-2);
+  const data = { ...sampleSettings(), attention: [row] };
+  const intent = { ref: reviewRef(data, row), mailboxId: row.mailboxId, sheet: true, expires: now + 60000 };
+  const { id, revision, mailboxId, createdAt } = row;
+  assert.deepEqual(bannerTarget(data, intent, now), { id, revision, mailboxId, createdAt, sheet: true });
+  assert.equal(bannerTarget(data, intent, intent.expires), undefined);
+  assert.equal(bannerTarget(undefined, intent, now), undefined);
+  for (const change of [{ workspaceId: 'other' }, { user: { ...data.user, id: 'other' } }, { attention: [] }, { canWrite: false }])
+    assert.equal(bannerTarget({ ...data, ...change }, intent, now), undefined);
+  for (const change of [{ canDecide: false }, { revision: 2 }, { mailboxId: 'other' }, { createdAt: 'other' }, { draft: undefined }])
+    assert.equal(bannerTarget({ ...data, attention: [{ ...row, ...change }] }, intent, now), undefined);
+});
+
+test('scope keys do not collide and future or invalid requests are silent', () => {
+  const snapshot = { ...sampleSettings(), workspaceId: 'b/c' };
+  snapshot.user.id = 'a';
+  const next = foregroundArrivals();
+  next(snapshot);
+  assert.equal(next({ ...snapshot, workspaceId: 'c', user: { ...snapshot.user, id: 'a/b' }, attention: [approval(0)] }, false, now), undefined);
+  next(snapshot);
+  assert.equal(next({ ...snapshot, attention: [approval(600), { ...approval(-3), createdAt: 'invalid' }] }, false, now), undefined);
+});
+
+test('only the top native host displays a banner and navigation never restarts its lifetime', () => {
+  const review = { id: Symbol(), modal: false };
+  const editor = { id: Symbol(), modal: true };
+  const attachment = { id: Symbol(), modal: true };
+  assert.equal(topBannerLayer([]), undefined);
+  assert.equal(topBannerLayer([review]), review);
+  assert.equal(topBannerLayer([review, editor, attachment]), attachment);
+  assert.equal(topBannerLayer([editor, review]), editor);
+  assert.equal(remainingBannerTime(now, 6500, now + 5000), 1500);
+  assert.equal(remainingBannerTime(now, 15000, now + 15001), 0);
+  assert.equal(remainingBannerTime(now, 999999, now + 60001), 0);
 });

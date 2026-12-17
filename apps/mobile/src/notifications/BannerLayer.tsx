@@ -1,0 +1,30 @@
+import { useIsFocused } from '@react-navigation/native';
+import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import { topBannerLayer, type Layer } from './bannerTransition';
+
+type Register = (layer: Layer) => () => void;
+
+export const BannerLayer = createContext<{ register: Register; top?: Layer; banner: ReactNode } | null>(null);
+
+// UIKit sheets and RN Modal windows cover siblings of the navigator. Only
+// their foremost host should render or announce a new request.
+export function useBannerLayers() {
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const register = useCallback<Register>(layer => {
+    setLayers(old => [...old, layer]);
+    return () => setLayers(old => old.filter(item => item.id !== layer.id));
+  }, []);
+  return { register, top: topBannerLayer(layers) };
+}
+
+export function SheetBanner({ modal = true }: { modal?: boolean }) {
+  const context = useContext(BannerLayer);
+  const register = context?.register;
+  const [id] = useState(() => Symbol());
+  useLayoutEffect(() => register?.({ id, modal }), [register, id, modal]);
+  return context?.top?.id === id ? context.banner : null;
+}
+
+export function RequestBanner() {
+  return useIsFocused() ? <SheetBanner modal={false} /> : null;
+}

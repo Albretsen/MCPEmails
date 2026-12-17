@@ -3,27 +3,31 @@ import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-nativ
 import { SymbolView } from 'expo-symbols';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { bannerFrame, finishBanner, type Banner } from './bannerTransition';
+import { bannerFrame, finishBanner, remainingBannerTime, type Banner } from './bannerTransition';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch } from '../ui/Touch';
 import { useReducedMotion } from '../ui/Motion';
 
-type Actions = { dismiss: () => void; review: (sheet: boolean) => void };
+type Actions = {
+  lease: { current: { key: string; started: number } | null };
+  deferred?: boolean;
+  dismiss: () => void; review: (sheet: boolean) => void;
+};
 
 // Keep the outgoing card mounted through its last frame. A newer arrival can
 // replace the pending one without restarting the exit or leaving stacked cards.
-export function ForegroundBanner({ current, dismiss, review }: Actions & { current?: Banner }) {
+export function ForegroundBanner({ current, ...actions }: Actions & { current?: Banner }) {
   const reduced = useReducedMotion();
   const [previous, setPrevious] = useState(current);
   const { shown, leaving } = bannerFrame(previous, current, reduced);
   useLayoutEffect(() => { setPrevious(shown); }, [shown]);
   const finished = useCallback((key: string) => setPrevious(old => finishBanner(old, key)), []);
   return shown ? <Card key={shown.key} banner={shown} leaving={leaving} finished={finished}
-    dismiss={dismiss} review={review} /> : null;
+    {...actions} /> : null;
 }
 
-function Card({ banner, leaving, finished, dismiss, review }: Actions & {
+function Card({ banner, leaving, finished, dismiss, review, lease, deferred }: Actions & {
   banner: Banner; leaving: boolean; finished: (key: string) => void;
 }) {
   const { key, subject } = banner;
@@ -49,23 +53,29 @@ function Card({ banner, leaving, finished, dismiss, review }: Actions & {
 
   const title = 'New approval request';
   useEffect(() => {
+    if (leaving || lease.current?.key === key) return;
+    lease.current = { key, started: Date.now() };
     feedback();
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(title);
-  }, []);
+  }, [lease, key, leaving]);
   useEffect(() => {
     if (leaving) return;
+    const started = lease.current?.started ?? Date.now();
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = (ms: number) => {
-      if (live) timer = setTimeout(dismiss, Math.max(6500, ms));
+      if (!live) return;
+      clearTimeout(timer);
+      timer = setTimeout(dismiss, remainingBannerTime(started, ms));
     };
+    schedule(15000);
     if (Platform.OS === 'android') {
       void AccessibilityInfo.getRecommendedTimeoutMillis(6500).then(schedule, () => schedule(6500));
     } else {
       void AccessibilityInfo.isScreenReaderEnabled().then(on => schedule(on ? 15000 : 6500), () => schedule(6500));
     }
     return () => { live = false; clearTimeout(timer); };
-  }, [dismiss, leaving]);
+  }, [dismiss, leaving, lease]);
   return (
     <Animated.View pointerEvents={leaving ? 'none' : 'auto'} accessibilityElementsHidden={leaving}
       importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
@@ -73,14 +83,14 @@ function Card({ banner, leaving, finished, dismiss, review }: Actions & {
       <View style={[s.shadow, { backgroundColor: air.paper, borderCurve: panel.borderCurve }]}>
         <View style={[panel, s.card, { backgroundColor: air.paper, borderColor: air.line }]}>
           <Touch disabled={leaving} accessibilityRole="button" testID="approval-notification" accessibilityLiveRegion="polite"
-            accessibilityHint="Opens the request for review" onPress={() => review(false)}
+            accessibilityHint={deferred ? 'Opens the request after closing this sheet' : 'Opens the request for review'} onPress={() => review(false)}
             onLongPress={() => { feedback(); review(true); }} onAccessibilityEscape={dismiss} style={s.open}>
             <View style={[s.icon, { backgroundColor: air.wash }]}>
               <SymbolView name={{ ios: 'paperplane.fill', android: 'send' }} size={21} tintColor={air.blue} />
             </View>
             <View style={s.copy}>
               <Text style={[s.title, { color: air.ink }]}>{title}</Text>
-              <Text numberOfLines={1} style={[s.subject, { color: air.body }]}>{subject || 'Tap to review'}</Text>
+              <Text numberOfLines={1} style={[s.subject, { color: air.body }]}>{deferred ? 'Review after closing this sheet' : subject || 'Tap to review'}</Text>
             </View>
           </Touch>
           <Touch disabled={leaving} accessibilityRole="button" testID="dismiss-notification" accessibilityLabel="Dismiss notification"

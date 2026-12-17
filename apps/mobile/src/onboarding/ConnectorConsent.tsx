@@ -1,3 +1,4 @@
+import { SheetBanner } from '../notifications/BannerLayer';
 import * as Local from 'expo-local-authentication';
 import * as Browser from 'expo-web-browser';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -134,6 +135,7 @@ export function ConsentSheet({ state, vendor, email, workspace, close, confirm, 
         </Touch>
       </View>
     </ScrollView>
+    <SheetBanner />
   </Modal>;
 }
 

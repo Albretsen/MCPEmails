@@ -11,7 +11,7 @@ export function foregroundArrivals() {
   let scope = '';
   const seen = new Set<string>();
   return (snapshot: AppData, baseline = false, now = Date.now()) => {
-    const next = snapshot.user.id + '/' + snapshot.workspaceId;
+    const next = JSON.stringify([snapshot.user.id, snapshot.workspaceId]);
     if (scope !== next || baseline) {
       scope = next;
       baseline = true;
@@ -21,14 +21,14 @@ export function foregroundArrivals() {
     const present = new Set<string>();
     for (const row of snapshot.attention) {
       if (row.kind !== 'approval') continue;
-      const key = row.id + '/' + row.createdAt;
+      const key = JSON.stringify([row.id, row.createdAt]);
       present.add(key);
       if (seen.has(key)) continue;
       seen.add(key);
       // Backfilled history (including resetting sample data) goes in the
       // queue silently. Coalesce bursts to the newest actionable draft.
       const time = Date.parse(row.createdAt);
-      if (baseline || now - time > 5 * 60_000 || !row.draft || !snapshot.canWrite ||
+      if (baseline || !Number.isFinite(time) || time > now + 60_000 || now - time > 5 * 60_000 || !row.draft || !snapshot.canWrite ||
           !(row.canDecide ?? snapshot.noDelivery)) continue;
       if (!newest || time > Date.parse(newest.createdAt)) newest = row;
     }
@@ -41,4 +41,29 @@ export function foregroundArrivals() {
     }
     return newest && reviewRef(snapshot, newest);
   };
+}
+
+type Owner = { status: string; userId: string | null };
+export function bannerScope(owner: Owner, data: AppData | undefined, stale: boolean, foreground: boolean) {
+  if (owner.status === 'signedIn' && owner.userId && owner.userId === data?.user.id &&
+      data.workspaceId && data.canWrite && !stale && foreground) return data;
+}
+
+export type ReviewIntent = {
+  ref: ReturnType<typeof reviewRef>;
+  mailboxId: string;
+  sheet: boolean;
+  expires: number;
+};
+
+// Keep only identifiers while an editor or consent sheet finishes. A tap
+// never grants permission to act on a newer revision or a different inbox.
+export function bannerTarget(data: AppData | undefined, intent: ReviewIntent, now = Date.now()) {
+  const { ref } = intent;
+  if (!data || now >= intent.expires || ref.userId !== data.user.id || ref.workspaceId !== data.workspaceId) return;
+  const row = data.attention.find(item => item.kind === 'approval' && item.id === ref.id &&
+    item.createdAt === ref.createdAt && String(item.revision) === ref.revision);
+  if (!row?.draft || row.mailboxId !== intent.mailboxId || !data.canWrite || !(row.canDecide ?? data.noDelivery)) return;
+  const { id, createdAt, revision, mailboxId } = row;
+  return { id, createdAt, revision, mailboxId, sheet: intent.sheet };
 }
