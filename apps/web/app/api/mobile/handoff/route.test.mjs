@@ -61,6 +61,7 @@ mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: () =>
   },
 }) } });
 const { GET, POST } = await import('./route.ts');
+const challengeRoute = await import('./challenge/[challenge]/route.ts');
 const { applyBrowserGrant, browserCookie, pairCookie } = await import('@/lib/mobile/browser');
 
 test.beforeEach(() => {
@@ -167,11 +168,13 @@ async function safari() {
   const secret = start.cookies.get(pairCookie).value;
   const headers = { Cookie: pairCookie + '=' + secret };
   const challenge = start.headers.get('location');
-  const prefix = endpoint + '?challenge=' + launch + '.';
+  const prefix = endpoint + '/challenge/' + launch + '.';
   assert.ok(challenge.startsWith(prefix));
   const proof = challenge.slice(prefix.length);
   assert.match(proof, /^[\w-]{43}$/);
-  const page = await GET(new NextRequest(challenge, { headers }));
+  assert.equal(new URL(challenge).search, '');
+  assert.equal(challengeRoute.POST, undefined);
+  const page = await challengeRoute.GET(new NextRequest(challenge, { headers }));
   assert.equal(page.status, 200);
   const html = await page.text();
   const wait = endpoint + '?wait=' + launch;
@@ -190,6 +193,13 @@ async function safari() {
 
 test('Safari waits for app approval and consumes the scoped grant exactly once in that same browser', async () => {
   const { redeem, approve, challenge, wait, headers, context } = await safari();
+  for (const invalid of [
+    challenge + '?wait=other', challenge + '/more', challenge.replace('/challenge/', '?challenge='),
+    challenge.replace('/challenge/', '/other/'), challenge.slice(0, -1),
+  ]) {
+    const denied = await challengeRoute.GET(new NextRequest(invalid, { headers }));
+    assert.match(denied.headers.get('location'), /auth\/error/);
+  }
   const pending = redeem();
   const response = await (await approve()).json();
   assert.equal(response.paired, true);

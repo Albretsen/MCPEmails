@@ -15,6 +15,8 @@ const headers = {
   'X-MCPEmails-Mobile': 'settings-v1', 'X-Robots-Tag': 'noindex',
 };
 const lifetime = 5 * 60_000;
+const handoffPath = '/api/mobile/handoff';
+const challengePath = handoffPath + '/challenge/';
 
 function destination(key: unknown): key is keyof typeof targets {
   return typeof key === 'string' && Object.hasOwn(targets, key);
@@ -119,7 +121,13 @@ export async function GET(request: NextRequest) {
   const refused = () => redirect('/auth/error?reason=mobile_context');
   try {
     if (['iframe', 'frame', 'object', 'embed'].includes(request.headers.get('sec-fetch-dest') ?? '')) return refused();
-    const params = new URL(request.url).searchParams;
+    const { pathname, searchParams: params } = new URL(request.url);
+    // Safari omits the query in its delegate callback. The path contains
+    // only public comparisons. Neither the cookie nor the grant leaves HTTPS.
+    if (pathname.startsWith(challengePath)) {
+      if (params.size) return refused();
+      params.set('challenge', pathname.slice(challengePath.length));
+    } else if (pathname !== handoffPath || params.has('challenge')) return refused();
     if (params.size !== 1) return refused();
     const state = params.get('pair');
     if (state && /^[\w-]{43}$/.test(state)) {
@@ -140,7 +148,7 @@ export async function GET(request: NextRequest) {
       if (!secret || !/^[\w-]{43}$/.test(secret)) return refused();
       const proof = hash('safari.' + secret + ':' + context);
       if (params.has('launch')) {
-        const reply = redirect('/api/mobile/handoff?challenge=' + launch + '.' + proof);
+        const reply = redirect(challengePath + launch + '.' + proof);
         reply.cookies.set(pairCookie, secret, { ...cookie, maxAge: 60 });
         return reply;
       }

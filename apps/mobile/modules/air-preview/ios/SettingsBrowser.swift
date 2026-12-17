@@ -61,7 +61,7 @@ final class SettingsBrowser: NSObject, SFSafariViewControllerDelegate, UIAdaptiv
 
   func safariViewController(_ controller: SFSafariViewController, initialLoadDidRedirectTo url: URL) {
     guard self.controller === controller, let ticket, let challenge else { return }
-    let prefix = Self.endpoint + "?challenge=" + ticket + "."
+    let prefix = Self.endpoint + "/challenge/" + ticket + "."
     guard UIApplication.shared.applicationState == .active, url.absoluteString.hasPrefix(prefix) else {
       finish(dismiss: true)
       return
