@@ -1457,12 +1457,13 @@ export function App(props: { bridge: HostBridge }) {
           error={error}
           actions={{
             confirm: (keys, backlog) =>
-              runSub("cleanup", { plan_id: sub.plan_id, sender_keys: keys, backlog }),
+              runSub("cleanup", { plan_id: sub.plan_id, approved: true, sender_keys: keys, backlog }),
             // §9: `continue` only moves the backlog; the unsubscribe part never
             // re-runs, so no sender keys are sent.
             continueBacklog: () =>
               runSub("continue", {
                 plan_id: sub.plan_id,
+                approved: true,
                 sender_keys: [],
                 backlog: "archive",
                 continue: true,

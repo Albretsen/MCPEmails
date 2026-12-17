@@ -75,6 +75,8 @@ interface World {
   /** null answers the key lookup with no row: unknown, revoked or expired. */
   key: Row | null;
   workspace: Row;
+  billing?: Row;
+  internalOwner?: boolean;
   /** The workspace row is gone: both plan-quota paths fail open on it. */
   workspaceMissing: boolean;
   /** The owner's user_usage_entitlements row, if any. */
@@ -266,6 +268,14 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     return new Response(null, { status: 200, headers: { "content-range": `*/${count}` } });
   }
   if (target === "workspaces" && method === "GET") return one(w.workspaceMissing ? null : w.workspace);
+  if (target === "rpc/cleanup_internal_owner") {
+    assertEquals(body, { p_workspace_id: WORKSPACE, p_owner_id: OWNER });
+    return json(w.internalOwner === true);
+  }
+  if (target === "user_billing" && method === "GET") {
+    assertEquals(eqValue(query, "user_id"), OWNER);
+    return one(w.billing ?? null);
+  }
   if (target === "user_usage_entitlements" && method === "GET") return one(w.entitlement);
   if (target === "rpc/credential_inbox_scope_for_key") {
     // Migration 20261111190000 (inbox visibility): nothing in this world is a
@@ -2089,4 +2099,57 @@ Deno.test("cloud save checks permission first, releases setup refusals and never
       if (status === "succeeded") assertEquals(replay.body.result.structuredContent.result.file_id, "file-1");
     }
   });
+});
+
+Deno.test("subscription cleanup: paid owner and rollout gate the listing, review card and direct calls", async () => {
+  const active = {
+    plan: "personal",
+    stripe_subscription_id: "sub_test",
+    subscription_status: "active",
+    current_period_end: "2099-01-01T00:00:00Z",
+  };
+  const workspace = activatedWorkspace({ subscription_cleanup_enabled: true });
+  for (const [label, overrides, allowed] of [
+    ["rollout off", { workspace: activatedWorkspace(), billing: active }, false],
+    ["free", { workspace: { ...workspace, plan: "free" }, billing: active }, false],
+    ["external paid owner", { internalOwner: false, billing: active }, false],
+    ["member", { key: { ...world().key, created_by: INBOX }, billing: active }, false],
+    ["unknown issuer", { key: { ...world().key, created_by: null }, billing: active }, false],
+    ["no billing", {}, false],
+    ["free billing", { billing: { ...active, plan: "free" } }, false],
+    ["unknown plan", { billing: { ...active, plan: "unknown" } }, false],
+    ["invalid period", { billing: { ...active, current_period_end: null } }, false],
+    ["expired", { billing: { ...active, current_period_end: "2020-01-01T00:00:00Z" } }, false],
+    ["paused", { billing: { ...active, paused_from: "2020-01-01T00:00:00Z" } }, false],
+    ["canceled", { billing: { ...active, subscription_status: "canceled" } }, false],
+    ["no subscription", { billing: { ...active, stripe_subscription_id: null } }, false],
+    ["paid", { billing: active }, true],
+    ...["solo", "pro", "enterprise"].map((plan) =>
+      [plan, { workspace: { ...workspace, plan }, billing: { ...active, plan } }, true] as const
+    ),
+  ] as const) {
+    const fixture = () => world(Object.assign({ workspace, internalOwner: true }, overrides));
+    const { body } = await run(fixture(), rpcRequest("tools/list"));
+    for (const name of ["subscriptions_scan", "subscriptions_cleanup"]) {
+      const tool = body.result.tools.find((t: Row) => t.name === name);
+      assertEquals(!!tool, allowed, label);
+      assertEquals(!!tool?._meta?.ui, allowed, label);
+      if (allowed) {
+        if (name === "subscriptions_cleanup") {
+          const unapproved = await run(fixture(), rpcRequest("tools/call", {
+            name, arguments: { plan_id: WORKSPACE, approved: false, sender_keys: ["list:news.example.com"] },
+          }));
+          assertEquals(unapproved.body.result._meta.error_code, "approval_required", label);
+          assert(!unapproved.labels.includes("GET subscription_plans"));
+        }
+        continue;
+      }
+      const args = name === "subscriptions_scan" ? {} : {
+        plan_id: WORKSPACE, approved: true, sender_keys: ["list:news.example.com"], backlog: "archive",
+      };
+      const direct = await run(fixture(), rpcRequest("tools/call", { name, arguments: args }));
+      assertEquals(direct.body.result._meta.error_code, "feature_not_enabled", label);
+      assert(!direct.labels.includes("GET subscription_plans"));
+    }
+  }
 });

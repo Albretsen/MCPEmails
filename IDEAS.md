@@ -71,18 +71,18 @@ already drive MCPEmails from their own LLM twice, and what counts as a
 
 ## Done-for-you unsubscribe and cleanup (2026-10-24)
 
-A one-off job that unsubscribes the user from newsletters and mailing lists
-they no longer read, then sorts and archives the backlog.
+Internal pilot only. Requires an internal owner's credential, the workspace
+flag `subscription_cleanup_enabled` and an active paid subscription.
+Included at no extra charge. The review card shows suggested senders
+and keeps existing mail unless the user chooses Archive.
 
-- Reads List-Unsubscribe headers and acts on them, then moves or archives what
-  is left with the existing organize tools.
-- The user approves the list of senders before anything is unsubscribed.
-- Cheap way to test whether people pay for an outcome before building
-  "Inbox handled for you".
+After approval, MCPEmails requests verified one-click unsubscribes, prepares
+drafts for email requests and leaves links for the user to open. It skips
+unsafe unsubscribe requests. Only messages from selected senders in the
+scan are eligible for archiving.
 
-Open questions: how to handle senders with no List-Unsubscribe header, whether
-one-click unsubscribe (RFC 8058) covers enough senders, and whether this is a
-paid one-off or part of a plan.
+OWED: 2026-12-19 Check scan successes, approval refusals, one-click failures,
+archive counts and any successful calls outside the internal pilot.
 
 ## Auto-triaging customer support that fixes its own bugs (2026-10-21)
 

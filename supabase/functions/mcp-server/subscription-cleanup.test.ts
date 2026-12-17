@@ -368,6 +368,7 @@ Deno.test("cleanup: runs the ladder per method and never sends mail", async () =
   const { planId } = await scanPlan(h);
   const out = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: [
       "list:news.example.com",
       "from:deals@shop.example.com",
@@ -412,7 +413,7 @@ Deno.test("cleanup: runs the ladder per method and never sends mail", async () =
 Deno.test("cleanup: a failing POST is failed, a redirect is not followed", async () => {
   const h = harness({ post: () => ({ ok: false, status: 302, error: "redirect", durationMs: 3 }) });
   const { planId } = await scanPlan(h);
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: ["list:news.example.com"] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] });
   const r = (out.result.structuredContent!.subscriptions as any).results[0];
   assertEquals(r.status, "failed");
   assertEquals(r.link, null);
@@ -427,7 +428,7 @@ Deno.test("cleanup: a key without manage:drafts gets the address to email, never
   const out = await runSubscriptionsCleanup(
     h.deps,
     { ...CALLER, scopes: ["read:email", "manage:folders"] },
-    { plan_id: planId, sender_keys: ["from:deals@shop.example.com"] },
+    { plan_id: planId, approved: true, sender_keys: ["from:deals@shop.example.com"] },
   );
   const r = (out.result.structuredContent!.subscriptions as any).results[0];
   assertEquals(r.status, "needs_user");
@@ -446,6 +447,7 @@ Deno.test("cleanup: rejects a sender key that is not in the plan, before anythin
   const { planId } = await scanPlan(h);
   const out = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: ["list:news.example.com", "from:attacker@example.com"],
   });
   assertEquals(out.result.isError, true);
@@ -460,7 +462,7 @@ Deno.test("cleanup: an expired plan is refused with state expired", async () => 
   const h = harness();
   const { planId } = await scanPlan(h);
   h.setNow(T0 + 61 * 60_000);
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: ["list:news.example.com"] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] });
   assertEquals(out.result.isError, true);
   assertEquals(out.result.structuredContent!.state, "expired");
   assertEquals(h.posts.length, 0);
@@ -472,13 +474,13 @@ Deno.test("cleanup: another workspace, or an inbox outside the key's allowlist, 
   const foreign = await runSubscriptionsCleanup(
     h.deps,
     { ...CALLER, workspace_id: "99999999-9999-4999-8999-999999999999" },
-    { plan_id: planId, sender_keys: ["list:news.example.com"] },
+    { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] },
   );
   assertEquals(foreign.logErrorCode, "plan_not_found");
   const narrowed = await runSubscriptionsCleanup(
     h.deps,
     { ...CALLER, inbox_ids: ["44444444-4444-4444-8444-444444444444"] },
-    { plan_id: planId, sender_keys: ["list:news.example.com"] },
+    { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] },
   );
   assertEquals(narrowed.logErrorCode, "plan_not_found");
   assertEquals(h.posts.length, 0);
@@ -488,7 +490,7 @@ Deno.test("cleanup: refused when the workspace flag is off", async () => {
   const h = harness();
   const { planId } = await scanPlan(h);
   h.enabled.value = false;
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: ["list:news.example.com"] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] });
   assertEquals(out.result.isError, true);
   assertEquals(out.logErrorCode, "feature_not_enabled");
   assertEquals(h.posts.length, 0);
@@ -496,10 +498,11 @@ Deno.test("cleanup: refused when the workspace flag is off", async () => {
 
 Deno.test("cleanup: invalid arguments are refused", async () => {
   const h = harness();
-  for (const args of [{}, { plan_id: "nope", sender_keys: [] }, { plan_id: WS, sender_keys: "x" }, {
+  for (const args of [{}, { plan_id: "nope", approved: true, sender_keys: [] }, { plan_id: WS, approved: true, sender_keys: "x" }, {
     plan_id: WS,
+    approved: true,
     sender_keys: [],
-  }, { plan_id: WS, sender_keys: ["a"], backlog: "folder" }]) {
+  }, { plan_id: WS, approved: true, sender_keys: ["a"], backlog: "folder" }]) {
     const out = await runSubscriptionsCleanup(h.deps, CALLER, args);
     assertEquals(out.result.isError, true, JSON.stringify(args));
   }
@@ -510,7 +513,7 @@ Deno.test("cleanup: invalid arguments are refused", async () => {
 Deno.test("cleanup: a replayed call and a second plan never POST twice", async () => {
   const h = harness();
   const first = await scanPlan(h);
-  const args = { plan_id: first.planId, sender_keys: ["list:news.example.com"], backlog: "keep" };
+  const args = { plan_id: first.planId, approved: true, sender_keys: ["list:news.example.com"], backlog: "keep" };
   await runSubscriptionsCleanup(h.deps, CALLER, args);
   assertEquals(h.posts.length, 1);
 
@@ -524,6 +527,7 @@ Deno.test("cleanup: a replayed call and a second plan never POST twice", async (
   const second = await scanPlan(h);
   const again = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: second.planId,
+    approved: true,
     sender_keys: ["list:news.example.com"],
   });
   const r = (again.result.structuredContent!.subscriptions as any).results[0];
@@ -538,11 +542,12 @@ Deno.test("cleanup: a failed attempt may be retried from a new plan", async () =
     post: () => fail ? { ok: false, status: 500, error: "http_error", durationMs: 1 } : { ok: true, status: 202, durationMs: 1 },
   });
   const first = await scanPlan(h);
-  await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: first.planId, sender_keys: ["list:news.example.com"] });
+  await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: first.planId, approved: true, sender_keys: ["list:news.example.com"] });
   fail = false;
   const second = await scanPlan(h);
   const out = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: second.planId,
+    approved: true,
     sender_keys: ["list:news.example.com"],
   });
   assertEquals((out.result.structuredContent!.subscriptions as any).results[0].status, "requested");
@@ -558,12 +563,13 @@ Deno.test("cleanup: a second scan with a new per-message token returns already_d
       ),
   });
   const first = await scanPlan(h);
-  await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: first.planId, sender_keys: ["list:news.example.com"] });
+  await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: first.planId, approved: true, sender_keys: ["list:news.example.com"] });
   assertEquals(h.posts, ["https://unsub.example.com/u?t=secret1"]);
   token = "fresh-token-2";
   const second = await scanPlan(h);
   const out = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: second.planId,
+    approved: true,
     sender_keys: ["list:news.example.com", "from:deals@shop.example.com"],
   });
   const results = (out.result.structuredContent!.subscriptions as any).results;
@@ -573,6 +579,7 @@ Deno.test("cleanup: a second scan with a new per-message token returns already_d
   const third = await scanPlan(h);
   const again = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: third.planId,
+    approved: true,
     sender_keys: ["from:deals@shop.example.com"],
   });
   assertEquals((again.result.structuredContent!.subscriptions as any).results[0].status, "already_done");
@@ -593,7 +600,7 @@ Deno.test("cleanup: an unverifiable sender is never POSTed to; its link comes ba
   assertEquals(news.safe, false);
   assertEquals(news.unsafe_reason, "auth_unverified");
   assertEquals(news.method, "link");
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: ["list:news.example.com"] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] });
   const r = (out.result.structuredContent!.subscriptions as any).results[0];
   assertEquals(r.status, "needs_user");
   assertEquals(r.link, "https://unsub.example.com/u?t=secret1");
@@ -613,6 +620,7 @@ Deno.test("cleanup: progress is saved before the one-click POSTs start", async (
   };
   await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: ["list:news.example.com", "from:deals@shop.example.com"],
   });
   assertEquals(seenAtPost.complete, false);
@@ -625,7 +633,7 @@ Deno.test("cleanup: a run killed mid-POST is in progress, then recoverable after
   const h = harness();
   const { planId } = await scanPlan(h);
   h.deps.postOneClick = () => Promise.reject(new Error("isolate killed"));
-  const args = { plan_id: planId, sender_keys: ["list:news.example.com", "from:deals@shop.example.com"], backlog: "keep" };
+  const args = { plan_id: planId, approved: true, sender_keys: ["list:news.example.com", "from:deals@shop.example.com"], backlog: "keep" };
   // A throw is caught (a tool error, not an unhandled -32603); the ledger row stays pending.
   const killed = await runSubscriptionsCleanup(h.deps, CALLER, args);
   assertEquals(killed.result.isError, true);
@@ -644,13 +652,13 @@ Deno.test("cleanup: a run killed mid-POST is in progress, then recoverable after
     return Promise.resolve({ ok: true, status: 200, durationMs: 1 });
   };
   const other = await scanPlan(h);
-  const blocked = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: other.planId, sender_keys: ["list:news.example.com"] });
+  const blocked = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: other.planId, approved: true, sender_keys: ["list:news.example.com"] });
   assertEquals((blocked.result.structuredContent!.subscriptions as any).results[0].status, "already_done");
   assertEquals(h.posts.length, 0);
 
   // After the lease the replay (here, the card's continue call) recovers.
   h.setNow(T0 + 12 * 60_000);
-  const late = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: [], backlog: "keep", continue: true });
+  const late = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: [], backlog: "keep", continue: true });
   assertEquals(late.result.isError, false);
   const results = (late.result.structuredContent!.subscriptions as any).results;
   assertEquals(results.map((r: any) => [r.sender_key, r.status]), [
@@ -671,13 +679,13 @@ Deno.test("cleanup: a lost ledger write leaves the row retryable after the lease
   const h = harness();
   const first = await scanPlan(h);
   h.store.failFinishes = true;
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: first.planId, sender_keys: ["list:news.example.com"] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: first.planId, approved: true, sender_keys: ["list:news.example.com"] });
   assertEquals((out.result.structuredContent!.subscriptions as any).results[0].status, "requested");
   assertEquals([...h.store.requests.values()][0].status, "pending");
   h.store.failFinishes = false;
   h.setNow(T0 + 11 * 60_000);
   const second = await scanPlan(h);
-  const retry = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: second.planId, sender_keys: ["list:news.example.com"] });
+  const retry = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: second.planId, approved: true, sender_keys: ["list:news.example.com"] });
   assertEquals((retry.result.structuredContent!.subscriptions as any).results[0].status, "requested");
   assertEquals(h.posts.length, 2);
   assertEquals([...h.store.requests.values()][0].status, "requested");
@@ -703,7 +711,7 @@ Deno.test("cleanup: over-long header values are cut to the ledger's limits, and 
   assertEquals(subs.senders.length, 1);
   const key = subs.senders[0].sender_key as string;
   assert(key.length <= 600, "the key fits the ledger and the tool's argument limit");
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: [key] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: [key] });
   assertEquals((out.result.structuredContent!.subscriptions as any).results[0].status, "requested");
   const row = [...h.store.requests.values()][0];
   assert((row.sender_key as string).length <= 600);
@@ -716,7 +724,7 @@ Deno.test("cleanup: a ledger insert that fails is reported as failed and sends n
   const h = harness();
   const { planId } = await scanPlan(h);
   h.store.failClaims = true;
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: ["list:news.example.com"] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] });
   const r = (out.result.structuredContent!.subscriptions as any).results[0];
   assertEquals(r.status, "failed");
   assert(r.detail.includes("could not record the request"));
@@ -730,6 +738,7 @@ Deno.test("cleanup: backlog archive moves the senders' mail outside Junk and res
   const { planId } = await scanPlan(h);
   const out = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: ["list:news.example.com", "from:spam@junk.example.com"],
     backlog: "archive",
   });
@@ -742,6 +751,7 @@ Deno.test("cleanup: backlog archive moves the senders' mail outside Junk and res
   // The card's continue call: empty sender_keys.
   const next = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: [],
     backlog: "archive",
     continue: true,
@@ -758,7 +768,7 @@ Deno.test("cleanup: backlog archive moves the senders' mail outside Junk and res
 Deno.test("cleanup: continue on a plan that has not run is refused", async () => {
   const h = harness();
   const { planId } = await scanPlan(h);
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: [], continue: true });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: [], continue: true });
   assertEquals(out.result.isError, true);
   assertEquals(out.logErrorCode, "nothing_to_continue");
 });
@@ -770,6 +780,7 @@ Deno.test("follow-up: due rows become stopped or still_sending, searched after t
   const { planId } = await scanPlan(h);
   await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: ["list:news.example.com", "from:deals@shop.example.com"],
   });
   const searches: { from: string; since: string }[] = [];
@@ -805,6 +816,7 @@ Deno.test("follow-up: a search failure pushes the row back a day, and the rest o
   const { planId } = await scanPlan(h);
   await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: ["list:news.example.com", "from:deals@shop.example.com"],
   });
   let searches = 0;
@@ -835,7 +847,7 @@ Deno.test("follow-up: a search failure pushes the row back a day, and the rest o
 Deno.test("follow-up: after three failed searches the row is closed without a verdict", async () => {
   const h = harness();
   const { planId } = await scanPlan(h);
-  await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: ["list:news.example.com"] });
+  await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] });
   let at = T0 + 73 * 3600_000;
   const fail = () => Promise.reject(new Error("inbox_unavailable"));
   const s1 = await runSubscriptionFollowUp({ store: h.store, now: () => at, search: fail });
@@ -919,7 +931,7 @@ Deno.test("scan and cleanup: any other throw is subscription_internal_error", as
   const scan = await runSubscriptionsScan(h.deps, CALLER, {});
   assertEquals(scan.result.isError, true);
   assertEquals(scan.logErrorCode, "subscription_internal_error");
-  const cleanup = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: WS, sender_keys: ["list:x"] });
+  const cleanup = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: WS, approved: true, sender_keys: ["list:x"] });
   assertEquals(cleanup.logErrorCode, "subscription_internal_error");
 });
 
@@ -931,7 +943,7 @@ Deno.test("plan TTL: 60 minutes, and the text says so", async () => {
   assert(SUBSCRIPTION_TOOL_DEFINITIONS[0].description.includes("expires after 60 minutes"));
   // Still runnable at 59 minutes.
   h.setNow(T0 + 59 * 60_000);
-  const run = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: ["list:news.example.com"] });
+  const run = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: ["list:news.example.com"] });
   assertEquals(run.result.isError, false);
 });
 
@@ -966,6 +978,7 @@ Deno.test("cleanup: an unknown key is refused with the keys it most likely meant
   const { planId } = await scanPlan(h);
   const out = await runSubscriptionsCleanup(h.deps, CALLER, {
     plan_id: planId,
+    approved: true,
     sender_keys: ["news.example.com", "Shop Deals", "digest@blog.example.com", "LIST:NEWS.EXAMPLE.COM", "nobody"],
   });
   assertEquals(out.result.isError, true);
@@ -986,7 +999,7 @@ Deno.test("cleanup: an unknown key is refused with the keys it most likely meant
 Deno.test("cleanup: an empty sender_keys without continue names the pre-selected keys and runs nothing", async () => {
   const h = harness();
   const { planId } = await scanPlan(h);
-  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, sender_keys: [] });
+  const out = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: planId, approved: true, sender_keys: [] });
   assertEquals(out.result.isError, true);
   assertEquals(out.logErrorCode, "invalid_arguments");
   const text = out.result.content[0].text;
@@ -999,11 +1012,11 @@ Deno.test("cleanup: an empty sender_keys without continue names the pre-selected
 
 Deno.test("cleanup: a malformed sender_keys says what was wrong and what shape is expected", async () => {
   const h = harness();
-  const notList = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: WS, sender_keys: { a: 1 } });
+  const notList = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: WS, approved: true, sender_keys: { a: 1 } });
   assertEquals(notList.logErrorCode, "invalid_arguments");
   assert(notList.result.content[0].text.includes("not an object"));
   assert(notList.result.content[0].text.includes(`["list:news.example.com", "from:deals@example.com"]`));
-  const badItem = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: WS, sender_keys: ["list:a", { sender_key: "x" }] });
+  const badItem = await runSubscriptionsCleanup(h.deps, CALLER, { plan_id: WS, approved: true, sender_keys: ["list:a", { sender_key: "x" }] });
   assert(badItem.result.content[0].text.includes("sender_keys[1] is an object"), badItem.result.content[0].text);
 });
 
@@ -1014,4 +1027,28 @@ Deno.test("definitions: sender_keys says where keys come from, without loosening
   assertEquals(keys.items, { type: "string" });
   assert(keys.description.includes("copied exactly"));
   assert(cleanup.description.includes("on the card"));
+});
+
+Deno.test("cleanup: approval is explicit and only the selected sender is acted on", async () => {
+  const messages = records();
+  const h = harness({ records: messages });
+  const { planId } = await scanPlan(h);
+  const args = { plan_id: planId, sender_keys: ["list:news.example.com"], backlog: "archive" };
+  for (const approved of [undefined, false, "true"]) {
+    const refused = await runSubscriptionsCleanup(h.deps, CALLER, { ...args, approved });
+    assertEquals(refused.logErrorCode, "approval_required");
+  }
+  assertEquals([h.posts, h.drafts, h.archived], [[], [], []]);
+  const ok = await runSubscriptionsCleanup(h.deps, CALLER, { ...args, approved: true });
+  assertEquals(ok.result.isError, false);
+  assertEquals(h.posts.length, 1);
+  assertEquals(h.drafts.length, 0);
+  const selectedIds = messages.filter((m) => m.listId === "<news.example.com>").map((m) => m.messageId);
+  assertEquals(h.archived.flat().sort(), selectedIds.sort());
+});
+
+Deno.test("scan: a read-only connection gets a view-only review card", async () => {
+  const h = harness();
+  const scan = await runSubscriptionsScan(h.deps, { ...CALLER, scopes: ["read:email"] }, {});
+  assertEquals(scan.result.structuredContent!.actor, { can_decide: false, reason: "viewer_role" });
 });

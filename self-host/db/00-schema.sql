@@ -3986,3 +3986,7 @@ DROP TRIGGER IF EXISTS retire_reviewed_schedule ON public.send_approvals;
 CREATE TRIGGER retire_reviewed_schedule AFTER INSERT ON public.send_approvals
   FOR EACH ROW WHEN (NEW.hold_reason='schedule_review')
   EXECUTE FUNCTION public.retire_reviewed_schedule();
+
+-- Hosted internal rollout only. Self-hosted installations have no staff directory.
+CREATE OR REPLACE FUNCTION public.cleanup_internal_owner(p_workspace_id uuid, p_owner_id uuid)
+RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT false $$;
