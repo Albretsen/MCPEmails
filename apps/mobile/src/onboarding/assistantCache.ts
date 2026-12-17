@@ -80,6 +80,9 @@ export function assistantHints(storage: Storage) {
     baseline(auth: Auth, workspace: string) {
       if (returning?.owner === owner(auth, workspace) && returning.expires > Date.now()) return returning.baseline;
     },
+    finished(auth: Auth, workspace: string) {
+      if (returning?.owner === owner(auth, workspace)) returning = undefined;
+    },
     clear: () => { returning = undefined; return enqueue(storage.remove); },
     read: (auth: Auth) => enqueue(async (): Promise<Hint | undefined> => {
       const raw = await storage.get();
@@ -188,7 +191,8 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
       const live = connectedAssistant(result.status);
       if (previous?.completed === false && !prior?.completed && milestone?.completed &&
           previous.resetAt === milestone.resetAt && live) success = live;
-      if (!milestone?.completed || !live) success = undefined;
+      if (milestone?.completed) hints?.finished(auth, result.workspaceId);
+      if (!milestone?.completed || !live || (success && success !== live)) success = undefined;
       active = undefined;
       checked = Date.now();
       generation++;
@@ -223,6 +227,7 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
         cancel();
         generation++;
         const { milestone, status } = verified;
+        hints?.finished(auth, workspaceId);
         if (first) success = connectedAssistant(status);
         receipt = { workspaceId, promise: Promise.resolve(milestone) };
         void hints?.remember(auth, workspaceId, milestone);

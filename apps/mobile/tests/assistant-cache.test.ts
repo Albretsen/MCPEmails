@@ -236,7 +236,21 @@ test('a lock during browser setup keeps only the incomplete baseline and needs f
   const unlocked = createAssistantCache(auth, hints);
   await unlocked.refresh(workspaceId);
   assert.equal(unlocked.takeSuccess(), 'Claude');
+  assert.equal(hints.baseline(auth, workspaceId), undefined);
   unlocked.reset();
   await unlocked.refresh(workspaceId);
   assert.equal(unlocked.takeSuccess(), false);
+});
+
+test('reset and workspace change drop even an unconsumed success before presentation', async () => {
+  let response: unknown = initial;
+  const cache = createAssistantCache(account(async () => response));
+  await cache.refresh(workspaceId);
+  response = verified;
+  await cache.refresh(workspaceId, true);
+  response = { ...verified, workspaceId: 'second' };
+  await cache.refresh('second', true);
+  assert.equal(cache.takeSuccess(), false);
+  cache.reset();
+  assert.equal(cache.snapshot().status, undefined);
 });

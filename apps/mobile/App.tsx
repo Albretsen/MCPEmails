@@ -20,7 +20,7 @@ import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
-import { connectionLabel } from './src/onboarding/assistantStatus';
+import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { Dashboard } from './src/settings/Dashboard';
@@ -170,6 +170,15 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
     let current = true;
     let timer: ReturnType<typeof setTimeout>;
     function present() {
+      const snapshot = cache.snapshot();
+      const live = connectedAssistant(snapshot.status);
+      // Drop even a visible label when the workspace or active proof clears.
+      if (!snapshot.workspaceId || !live || !snapshot.milestone?.completed) {
+        clearTimeout(timer);
+        show(undefined);
+        return;
+      }
+      show(previous => previous === connectionLabel(live) ? previous : undefined);
       // The native sheet begins dismissing before its promise resolves.
       // Wait until it clears and verify the app is actually foregrounded.
       clearTimeout(timer);
