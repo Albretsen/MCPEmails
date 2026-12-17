@@ -1053,7 +1053,8 @@ body {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.sub-meta { display: block; color: var(--fg-3); }
+.sub-meta { display: block; color: var(--fg-3); overflow-wrap: anywhere; }
+.subs button { max-width: 48%; overflow-wrap: anywhere; white-space: normal; }
 .sel { user-select: all; color: var(--fg); }
 .pill {
   flex: none;

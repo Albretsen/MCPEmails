@@ -109,7 +109,7 @@ const RESULTS = [
 function executedResult(backlog = { action: "archive", destination: "Archive", moved: 306, remaining: 0, has_more: false }) {
   return {
     content: [{ type: "text", text: "Cleanup done." }],
-    structuredContent: planEnvelope({ state: "executed" }, { results: RESULTS, backlog }),
+    structuredContent: planEnvelope({ state: "executed" }, { results: RESULTS, backlog, outcome: "1 failed · 3 need your attention. In 3 days we check for new mail from senders with a request or draft." }),
   };
 }
 
@@ -230,15 +230,15 @@ async function main() {
     const pills = [...c.root.querySelectorAll(".pill")].map((p) => p.textContent);
     expectJson("method pills", pills, ["One-click", "Draft for you to send", "Link to open", "Archive only"]);
     expect("counts and read share", /212 messages, 2% read/.test(c.text()), true);
-    expect("unsafe sender says why and what ticking does", /Not safe to unsubscribe \(in Junk\): archive only\./.test(c.text()), true);
+    expect("unsafe sender says why and what ticking does", /No safe unsubscribe \(in Junk\). Choose Archive/.test(c.text()), true);
     expect("says nothing is sent", /Nothing is sent from your address/.test(c.text()), true);
     expect("backlog defaults to keep", c.root.querySelector("select")?.value, "keep");
-    expect("no truncation line", /Only the newest/.test(c.text()), false);
+    expect("no truncation line", /Only part of the inbox/.test(c.text()), false);
     c.done();
   }
   {
     const c = await card(planEnvelope({}, { truncated: true }));
-    expect("truncated scan is said", /Only the newest messages were scanned\./.test(c.text()), true);
+    expect("truncated scan is said", /Only part of the inbox was scanned\./.test(c.text()), true);
     c.done();
   }
 
@@ -249,8 +249,8 @@ async function main() {
     expect("button counts the ticked", c.btn(/^Clean up/)?.textContent, "Clean up 2 senders");
     c.btn(/^Select all$/).click();
     await settle();
-    expect("select all ticks every sender", c.ticked(), 4);
-    expect("button follows", c.btn(/^Clean up/)?.textContent, "Clean up 4 senders");
+    expect("select all excludes archive-only senders while keeping mail", c.ticked(), 3);
+    expect("button follows", c.btn(/^Clean up/)?.textContent, "Clean up 3 senders");
     c.btn(/^Select none$/).click();
     await settle();
     expect("select none clears", c.ticked(), 0);
@@ -294,6 +294,9 @@ async function main() {
     b.click();
     expect("a double click sends once", c.calls.length, 1);
     expect("the button is busy and off in flight", c.btn(/^Cleaning up$/)?.disabled, true);
+    expect("selection locked while running", c.boxes().every(b => b.disabled), true);
+    expect("archive locked while running", c.root.querySelector("select").disabled, true);
+    expect("select none locked while running", c.btn(/^Select none$/).disabled, true);
     release();
     await settle();
     expect("still once after the answer", c.calls.length, 1);
@@ -307,19 +310,21 @@ async function main() {
     c.btn(/^Clean up/).click();
     await settle();
     const row = (s) => c.root.querySelector(`li[data-status="${s}"]`)?.textContent ?? "";
+    expect("mixed outcomes show the actual counts", c.text().includes("1 failed · 3 need your attention"), true);
+    expect("no blanket success", c.text().includes("Cleaned up"), false);
     expect("requested", /Requested/.test(row("requested")), true);
-    expect("draft ready, and where", /Draft ready\. Draft saved in your Drafts folder\./.test(row("draft_ready")), true);
+    expect("draft ready, and where", /Draft ready\. Send it from Drafts\./.test(row("draft_ready")), true);
     expect("needs user, with the host", /Open link to finish/.test(row("needs_user")) && /Open example\.com/.test(row("needs_user")), true);
     expect("failed, with detail", /Failed\. The sender answered 500\./.test(row("failed")), true);
     expect("skipped", /Skipped \(not safe to unsubscribe\)/.test(row("skipped_unsafe")), true);
     expect("already done", /Already done/.test(row("already_done")), true);
     const mailRow = c.root.querySelector('li[data-status="needs_user"]:last-child');
-    expect("mailto needs_user shows the address as text", /Email leave@example\.com to unsubscribe/.test(mailRow?.textContent ?? ""), true);
+    expect("mailto needs_user shows the address as text", /Email leave@example\.com with the word unsubscribe/.test(mailRow?.textContent ?? ""), true);
     expect("the address is selectable text, not a link", mailRow?.querySelector(".sel")?.textContent, "leave@example.com");
     expect("no Open button for a mailto row", /Open /.test(mailRow?.textContent ?? ""), false);
     expect("no anchor anywhere in the results", c.root.querySelectorAll("a").length, 0);
     expect("backlog summary", /306 messages archived\./.test(c.text()), true);
-    expect("follow-up note", /Senders usually stop within 2 days\. We check again in 3 days\./.test(c.text()), true);
+    expect("follow-up note", /In 3 days we check for new mail/.test(c.text()), true);
     expect("no continue button when nothing is left", c.btn(/^Continue archiving/), null);
     expect("no raw URL as text", /unsub\?u=1/.test(c.text()), false);
     c.btn(/^Open example\.com$/).click();
@@ -366,7 +371,7 @@ async function main() {
   }
   {
     const c = await card(planEnvelope({ actor: { can_decide: false, reason: "viewer_role" } }));
-    expect("viewer role notice", /Your role can view this list but not act on it\./.test(c.text()), true);
+    expect("viewer role notice", /This list is read-only\./.test(c.text()), true);
     expect("button off", c.btn(/^Clean up/)?.disabled, true);
     c.done();
   }
@@ -423,6 +428,43 @@ async function main() {
   {
     const c = await card(planEnvelope({ diagnostics: true }));
     expect("no diagnostics line even when the workspace has it on", c.root.querySelector(".diag"), null);
+    c.done();
+  }
+
+  group("8. Empty scans, Junk and failures");
+  {
+    const c = await card(planEnvelope({}, { senders: [], truncated: true }));
+    expect("no matches", c.text().includes("No subscriptions found"), true);
+    expect("partial scan disclosed", c.text().includes("Only part of the inbox"), true);
+    expect("no empty action", c.btn(/^Clean up/), null);
+    expect("no archive control", c.root.querySelector("select"), null);
+    c.done();
+  }
+  {
+    const c = await card(planEnvelope({}, { senders: [
+      { ...SENDERS[3], archive_count: 0 },
+      { ...SENDERS[3], sender_key: "list:other.example.com", archive_count: 2 },
+    ] }));
+    const sel = c.root.querySelector("select");
+    const choose = async value => {
+      sel.value = value;
+      sel.dispatchEvent(new c.w.Event("change", { bubbles: true }));
+      await settle();
+    };
+    expect("no no-op choices", c.boxes().every(b => b.disabled), true);
+    await choose("archive");
+    c.btn(/^Select all$/).click();
+    await settle();
+    expectJson("Junk stays out of the selection", c.boxes().map(b => b.checked), [false, true]);
+    await choose("keep");
+    await choose("archive");
+    expect("no stale archive consent", c.ticked(), 0);
+    c.done();
+  }
+  {
+    const c = await card(planEnvelope({ state: "executed" }, { results: [RESULTS[3]], outcome: "1 failed." }));
+    expect("failed request visible", c.text().includes("1 failed"), true);
+    expect("no follow-up promise after failure", c.text().includes("3 days"), false);
     c.done();
   }
 

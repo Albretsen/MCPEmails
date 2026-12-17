@@ -649,6 +649,7 @@ export function publicSender(s: StoredSender): Record<string, unknown> {
     domain: clean(s.domain, 255),
     list_id: s.list_id ? clean(s.list_id, 255) : null,
     message_count: s.message_count,
+    archive_count: s.archive_ids.length,
     unread_count: s.unread_count,
     read_share: Math.round(s.read_share * 100) / 100,
     last_received_at: s.last_received_at,
@@ -878,6 +879,10 @@ function scanText(
       `${summary.mailto} by email, ${summary.link} by link, ${summary.none} with no unsubscribe option; ` +
       `${summary.unsafe} look unsafe and are never unsubscribed by the server.`,
   );
+  if (!senders.length) {
+    lines.push("No subscriptions found in the messages scanned. Nothing was changed.");
+    return lines.join("\n");
+  }
   const preselected = senders.filter((s) => s.suggested);
   if (senders.length > 0) {
     lines.push(
@@ -1692,6 +1697,7 @@ function executedResult(
   const block = backlogBlock(backlog);
   const hasMore = block.has_more === true;
   const subscriptions = {
+    outcome: outcomeText(results),
     ...planBlock(row.id, row.expires_at, inbox, meta, senders),
     results,
     backlog: block,
@@ -1734,14 +1740,25 @@ function executedResult(
   };
 }
 
+function outcomeText(results: CleanupResult[]): string {
+  const failed = results.filter((r) => r.status === "failed").length;
+  const manual = results.filter((r) => r.status === "draft_ready" || r.status === "needs_user").length;
+  const counts = [
+    failed && `${failed} failed`,
+    manual && `${manual} ${manual === 1 ? "needs" : "need"} your attention`,
+  ].filter(Boolean).join(" · ");
+  const follow = results.some((r) => r.status === "requested" || r.status === "draft_ready");
+  return [counts && counts + ".", follow && "In 3 days we check for new mail from senders with a request or draft."].filter(Boolean).join(" ");
+}
+
 function cleanupText(results: CleanupResult[], backlog: Record<string, unknown>, continued: boolean): string {
   const count = (s: ResultStatus) => results.filter((r) => r.status === s).length;
   const lines: string[] = [];
   if (!continued) {
     lines.push(
-      `Done for ${results.length} sender(s): ${count("requested")} unsubscribe request(s) sent, ` +
+      `Cleanup results for ${results.length} sender(s): ${count("requested")} unsubscribe request(s) sent, ` +
         `${count("draft_ready")} unsubscribe email(s) saved as drafts (NOT sent: the user opens Drafts and sends them), ` +
-        `${count("needs_user")} need the user to open a link, ${count("failed")} failed, ` +
+        `${count("needs_user")} need a link opened or an email sent, ${count("failed")} failed, ` +
         `${count("skipped_unsafe")} skipped as unsafe, ${count("already_done")} already handled earlier.`,
     );
   } else {
@@ -1764,7 +1781,9 @@ function cleanupText(results: CleanupResult[], backlog: Record<string, unknown>,
         (backlog.has_more ? " Call subscriptions_cleanup again with the same plan_id and continue: true to archive the rest." : ""),
     );
   }
-  lines.push("", "The server checks again in 3 days whether each sender stopped.");
+  if (count("requested") || count("draft_ready")) {
+    lines.push("", "In 3 days we check for new mail from senders with a request or draft.");
+  }
   return lines.join("\n");
 }
 

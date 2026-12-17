@@ -25,7 +25,6 @@ const METHOD: Record<string, string> = {
   one_click: "One-click",
   mailto: "Draft for you to send",
   link: "Link to open",
-  none: "No unsubscribe",
 };
 
 const UNSAFE: Record<string, string> = {
@@ -112,15 +111,21 @@ function Picker(props: Props) {
   const expiry = relativeExpiry(sub.expires_at);
   const blocked =
     env.actor?.can_decide === false && env.actor?.reason === "viewer_role"
-      ? "Your role can view this list but not act on it."
+      ? "This list is read-only."
       : env.state === "expired" || expiry === "expired"
         ? "This list expired. Nothing was changed. Ask for a new scan."
         : env.actor?.can_decide === false || !pending
-          ? "This list is no longer available. Nothing was changed."
+          ? "This list is unavailable."
           : null;
-  const canDecide = !blocked;
-  const n = senders.filter((s) => ticked.has(s.sender_key)).length;
   const busy = props.busy === "cleanup";
+  const canDecide = !blocked && !busy;
+  const archiveOnly = (s: SubscriptionSender) =>
+    s.method === "none" || (s.safe === false && s.unsafe_reason !== "auth_unverified");
+  const selectable = (s: SubscriptionSender) =>
+    !archiveOnly(s) || (backlog === "archive" && s.archive_count !== 0);
+  const available = senders.filter(selectable);
+  const selected = available.filter((s) => ticked.has(s.sender_key));
+  const n = selected.length;
 
   // From the latest set, not the rendered one: two boxes ticked before a
   // re-render must both stick.
@@ -135,7 +140,7 @@ function Picker(props: Props) {
   return (
     <>
       <Head
-        tone={pending ? "warning" : "neutral"}
+        tone={pending && senders.length ? "warning" : "neutral"}
         title={
           <>
             {fmt(senders.length)} {plural(senders.length, "sender", "senders")},{" "}
@@ -149,93 +154,100 @@ function Picker(props: Props) {
           set={actions.setFullscreen}
           label="Expand"
         />
-        <span class="muted">{expiry}</span>
+        {!!senders.length && <span class="muted">{expiry}</span>}
       </Head>
       <Line>
         {sub.inbox?.email_address ?? "unknown"}
-        {sub.truncated ? ". Only the newest messages were scanned." : ""}
+        {sub.truncated ? ". Only part of the inbox was scanned." : ""}
       </Line>
 
-      <div class="links line">
-        <span>
-          {n} of {senders.length} selected
-        </span>
-        <TextLink disabled={!canDecide} onClick={() => setTicked(new Set(senders.map((s) => s.sender_key)))}>
-          Select all
-        </TextLink>
-        <TextLink disabled={!canDecide} onClick={() => setTicked(new Set())}>
-          Select none
-        </TextLink>
-      </div>
+      {!senders.length && pending ? <Line>No subscriptions found. Nothing was changed.</Line> : <>
+        <div class="links line">
+          <span>
+            {n} of {senders.length} selected
+          </span>
+          <TextLink disabled={!canDecide} onClick={() => setTicked(new Set(available.map((s) => s.sender_key)))}>
+            Select all
+          </TextLink>
+          <TextLink disabled={!canDecide} onClick={() => setTicked(new Set())}>
+            Select none
+          </TextLink>
+        </div>
 
-      <ul class="subs" aria-label="Senders">
-        {senders.map((s, i) => {
-          const id = `sub-${i}`;
-          // auth_unverified still gets a draft or a link, never one-click.
-          const unverified = s.unsafe_reason === "auth_unverified";
-          const unsafe = s.safe === false && !unverified;
-          const why = UNSAFE[s.unsafe_reason ?? ""] ?? "not verified";
-          const name = s.display_name || s.from_address || "(unknown sender)";
-          return (
-            <li key={s.sender_key}>
-              <input
-                type="checkbox"
-                id={id}
-                checked={ticked.has(s.sender_key)}
-                disabled={!canDecide}
-                onChange={(e) => toggle(s.sender_key, (e.currentTarget as HTMLInputElement).checked)}
-              />
-              <label for={id}>
-                <span class="sub-name" title={name}>{name}</span>
-                <span class="sub-meta">
-                  {s.domain && `${s.domain}, `}
-                  {fmt(s.message_count)} {plural(num(s.message_count), "message", "messages")},{" "}
-                  {Math.round(num(s.read_share) * 100)}% read
-                  {unsafe ? `. Not safe to unsubscribe (${why}): archive only.` : unverified ? `. ${UNSAFE.auth_unverified}.` : ""}
+        <ul class="subs" aria-label="Senders">
+          {senders.map((s, i) => {
+            const id = `sub-${i}`;
+            // auth_unverified still gets a draft or a link, never one-click.
+            const unverified = s.unsafe_reason === "auth_unverified";
+            const unsafe = archiveOnly(s);
+            const skipped = unsafe && s.archive_count === 0;
+            const why = UNSAFE[s.unsafe_reason ?? ""] ?? "unavailable";
+            const name = s.display_name || s.from_address;
+            return (
+              <li key={s.sender_key}>
+                <input
+                  type="checkbox"
+                  id={id}
+                  checked={selected.includes(s)}
+                  disabled={!canDecide || !selectable(s)}
+                  onChange={(e) => toggle(s.sender_key, (e.currentTarget as HTMLInputElement).checked)}
+                />
+                <label for={id}>
+                  <span class="sub-name" title={name}>{name}</span>
+                  <span class="sub-meta">
+                    {s.domain && `${s.domain}, `}
+                    {fmt(s.message_count)} {plural(num(s.message_count), "message", "messages")},{" "}
+                    {Math.round(num(s.read_share) * 100)}% read
+                    {skipped ? `. Skipped (${why}).` : unsafe ? `. No safe unsubscribe (${why}). Choose Archive.` : unverified ? `. ${UNSAFE.auth_unverified}.` : ""}
+                  </span>
+                </label>
+                <span class="pill" data-tone={unsafe ? "warning" : undefined}>
+                  {skipped ? "Skipped" : unsafe ? "Archive only" : METHOD[s.method]}
                 </span>
-              </label>
-              <span class="pill" data-tone={unsafe ? "warning" : undefined}>
-                {unsafe ? "Archive only" : (METHOD[s.method] ?? METHOD.none)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
 
-      <label class="line sub-backlog">
-        Existing mail from these senders{" "}
-        <select
-          value={backlog}
-          disabled={!canDecide}
-          onChange={(e) => setBacklog((e.currentTarget as HTMLSelectElement).value === "keep" ? "keep" : "archive")}
-        >
-          <option value="archive">Archive existing mail</option>
-          <option value="keep">Keep existing mail</option>
-        </select>
-      </label>
+        <label class="line sub-backlog">
+          Existing mail{" "}
+          <select
+            value={backlog}
+            disabled={!canDecide}
+            onChange={(e) => {
+              const next = (e.currentTarget as HTMLSelectElement).value === "archive" ? "archive" : "keep";
+              if (next === "keep") setTicked(new Set(selected.filter((s) => !archiveOnly(s)).map((s) => s.sender_key)));
+              setBacklog(next);
+            }}
+          >
+            <option value="archive">Archive existing mail</option>
+            <option value="keep">Keep existing mail</option>
+          </select>
+        </label>
 
-      <Line>
-        Clean up requests one-click unsubscribes for selected senders. You send email drafts or open links yourself. Nothing is sent from your address.
-      </Line>
+        <Line>
+          You handle drafts and links. Nothing is sent from your address. Junk stays put.
+        </Line>
 
-      {blocked && <Notice tone="warning">{blocked}</Notice>}
-      {props.error && <Notice tone="danger">{props.error}</Notice>}
+        {blocked && <Notice tone="warning">{blocked}</Notice>}
+        {props.error && <Notice tone="danger">{props.error}</Notice>}
 
-      <div class="acts sub-acts">
-        <Btn
-          variant="primary"
-          disabled={!canDecide || n === 0}
-          busy={busy}
-          onClick={() =>
-            actions.confirm(
-              senders.filter((s) => ticked.has(s.sender_key)).map((s) => s.sender_key),
-              backlog,
-            )
-          }
-        >
-          {busy ? "Cleaning up" : `Clean up ${n} ${plural(n, "sender", "senders")}`}
-        </Btn>
-      </div>
+        <div class="acts sub-acts">
+          <Btn
+            variant="primary"
+            disabled={!canDecide || n === 0}
+            busy={busy}
+            onClick={() =>
+              actions.confirm(
+                selected.map((s) => s.sender_key),
+                backlog,
+              )
+            }
+          >
+            {busy ? "Cleaning up" : `Clean up ${n} ${plural(n, "sender", "senders")}`}
+          </Btn>
+        </div>
+      </>}
     </>
   );
 }
@@ -247,18 +259,19 @@ function Results(props: Props & { results: SubscriptionResult[] }) {
   return (
     <>
       <Head
-        tone="success"
-        title={<>Cleaned up {fmt(results.length)} {plural(results.length, "sender", "senders")}</>}
+        tone="neutral"
+        title="Cleanup results"
       >
         {props.fullscreen && <FsLink on can={false} set={actions.setFullscreen} label="" />}
       </Head>
 
+      {sub.outcome && <Line>{sub.outcome}</Line>}
       <ul class="subs" aria-label="Results">
         {results.map((r) => {
           const host = r.status === "needs_user" ? httpsHost(r.link) : null;
           const mail = r.status === "needs_user" && !host && typeof r.mailto_address === "string" ? r.mailto_address : null;
           const [tone, label] = mail ? ["warning", "Email to unsubscribe"] : (STATUS[r.status] ?? ["neutral", "Done"]);
-          const extra = r.status === "draft_ready" ? "Draft saved in your Drafts folder." : mail ? "" : r.detail || "";
+          const extra = r.status === "draft_ready" ? "Send it from Drafts." : mail ? "" : r.detail || "";
           return (
             <li key={r.sender_key} data-status={r.status}>
               <span class="dot" data-tone={tone} aria-hidden="true" />
@@ -272,7 +285,7 @@ function Results(props: Props & { results: SubscriptionResult[] }) {
                 </span>
                 {mail && (
                   <span class="sub-meta sub-mail">
-                    Email <span class="sel">{mail}</span> to unsubscribe
+                    Email <span class="sel">{mail}</span> with the word unsubscribe
                   </span>
                 )}
               </span>
@@ -293,7 +306,6 @@ function Results(props: Props & { results: SubscriptionResult[] }) {
             : "Existing mail kept."}
         </Line>
       )}
-      <Line>Senders usually stop within 2 days. We check again in 3 days.</Line>
       {props.error && <Notice tone="danger">{props.error}</Notice>}
 
       {b?.has_more && (
