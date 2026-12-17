@@ -613,6 +613,14 @@ export function AuthorizeApp({
   // inbox | review | granting | done | error. `inbox` only when page.js sent
   // `inboxStep` (new onboarding flow, no mailbox yet).
   const [step, setStep] = useState(inboxStep ? 'inbox' : 'review');
+  // Switching stages in place should not leave phone users halfway down the next form.
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current !== step && window.matchMedia?.('(max-width: 640px)').matches) {
+      window.scrollTo(0, 0);
+    }
+    previousStep.current = step;
+  }, [step]);
   const [justConnected, setJustConnected] = useState(connectedOnStep);
   // Once the inbox step shows its proof card the mailbox is connected, so
   // "Skip, connect later" would only contradict it.

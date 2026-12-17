@@ -358,7 +358,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           inputMode="email"
           spellCheck={false}
           placeholder={t('emailPlaceholder')}
-          autoFocus
+          // Leave the connector's Connect later action visible above the keyboard.
+          autoFocus={!returnTo || !globalThis.matchMedia?.('(max-width: 640px)').matches}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);

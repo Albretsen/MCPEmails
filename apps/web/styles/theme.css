@@ -741,3 +741,55 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
 :lang(ja) :is(h1, h2, h3) {
   word-break: auto-phrase;
 }
+
+/* Connector signup, sign-in and consent share a single phone-sized surface. */
+@media (max-width: 640px) {
+  html .auth-shell:has(.connector-progress) {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--bg-surface);
+    &::before { display: none; }
+    & > .theme-toggle { position: absolute; top: 6px; right: 12px; }
+    & :is(.auth-wrap, .az-wrap) {
+      min-width: 0;
+      padding: 6px 0 calc(24px + env(safe-area-inset-bottom));
+    }
+    & .auth-brand { display: flex; align-items: center; min-height: 46px; margin: 0 16px 8px; }
+    & .auth-brand img { margin: 0; }
+    & .auth-back { min-height: 44px; margin: 0 60px 4px 16px; }
+    & :is(.auth-card, .az-card) { border: 0; border-radius: 0; box-shadow: none; }
+    & .auth-card { padding: 12px 18px; }
+    & .auth-card .sub { margin-bottom: 16px; }
+    & .connector-progress { margin: 10px 0 !important; gap: 5px !important; overflow-wrap: anywhere; }
+    & .auth-microcopy { padding-inline: 18px; }
+    & input.input { font-size: 16px; min-height: 46px; }
+    & .btn { min-height: 44px; white-space: normal; height: auto; }
+    & .az-head { justify-content: center; padding: 6px 16px; border: 0; }
+    & .az-head .blob { width: 44px; height: 44px; border-radius: 12px; }
+    & .az-head .arc { flex: 0 1 64px; }
+    & .az-head .arc::after { content: none; }
+    & .az-account { padding: 8px 16px; gap: 0 10px; }
+    & .az-account-who { flex-basis: 55%; }
+    & .az-account .btn { flex: 1 1 32%; padding: 4px; color: var(--brand); }
+    & .az-body { padding: 16px 18px; overflow-wrap: anywhere; }
+    & .az-body .who, & .az-client-id { margin-bottom: 10px !important; }
+    & .az-client-id { flex-wrap: wrap; }
+    & .az-client-id code { min-width: 0; }
+    & .onb-form #onb-mailbox-address { font-size: 16px; }
+    & .onb-chip-btn { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    & .onb-detect:empty { display: none; }
+    & [data-testid="az-skip-inbox"] { width: 100%; justify-content: center; color: var(--brand); border: 1px solid var(--border-2); }
+    & .az-presets { gap: 6px; margin-bottom: 2px; }
+    & .az-preset { min-height: 48px; align-items: center; padding: 8px 12px; gap: 10px; }
+    & .az-preset-ico { color: var(--brand); width: 28px; height: 28px; }
+    & .az-preset-title-row { flex-wrap: wrap; gap: 3px 6px; }
+    & .az-preset:not(.is-selected) .az-preset-desc { display: none; }
+    & .az-preset-desc { font-size: 13px; color: var(--fg-2); }
+    & .az-customize-toggle { min-height: 44px; margin: 0; }
+    & .az-inbox-grid { grid-template-columns: minmax(0, 1fr) !important; }
+    & .az-inbox-grid label { min-height: 48px; }
+    & .az-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); padding: 12px 18px; }
+    & .az-foot .grow { grid-column: 1 / -1; font-size: 13px; }
+    & .az-foot .grow:empty { display: none; }
+    & .az-foot .btn { min-height: 48px; padding: 8px; }
+  }
+}

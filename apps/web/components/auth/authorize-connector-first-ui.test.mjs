@@ -90,6 +90,23 @@ test('without preferStandard, read:email still opens on Read-only', async (t) =>
   assert.equal(Boolean(container.querySelector('[data-testid="az-inbox-stage"]')), false);
 });
 
+test('on a phone, switching steps returns to the top of the new form', async (t) => {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query === '(max-width: 640px)' });
+  t.after(() => { window.matchMedia = original; });
+  const scroll = t.mock.method(window, 'scrollTo', () => {});
+  const { container } = await render(t, { inboxStep: { client: 'claude', returnTo: '/authorize' } });
+  assert.equal(scroll.mock.callCount(), 0);
+  container.querySelector('[data-testid="az-skip-inbox"]').click();
+  await flush();
+  assert.deepEqual(scroll.mock.calls.map(c => c.arguments), [[0, 0]]);
+  container.querySelectorAll('input[name="az-inbox-mode"]')[1].click();
+  await flush();
+  container.querySelector('[data-testid="az-back-to-inbox-step"]').click();
+  await flush();
+  assert.deepEqual(scroll.mock.calls.map(c => c.arguments), [[0, 0], [0, 0]]);
+});
+
 test('inbox step first; skip reports authorize_skipped and shows the permissions card', async (t) => {
   events.length = 0;
   const { container } = await render(t, { inboxStep: { client: 'claude', userEmail: 'a@gmail.com', returnTo: '/authorize?client_id=x' } });

@@ -20,7 +20,7 @@ export function ConnectorMark({ brand, size = 40 }) {
 export function ConnectorProgress({ current, complete = false, deferred = false }) {
   const t = useTranslations('auth.connector');
   return (
-    <ol style={{ display: 'flex', gap: 8, listStyle: 'none', padding: 0, margin: '12px 0 18px' }}>
+    <ol className="connector-progress" style={{ display: 'flex', gap: 8, listStyle: 'none', padding: 0, margin: '12px 0 18px' }}>
       {['account', 'inbox', 'permissions'].map((key, i) => (
         <li key={key} aria-current={!complete && current === i ? 'step' : undefined} style={{
           flex: 1, fontSize: 12, textAlign: 'center', paddingTop: 6,
