@@ -232,11 +232,13 @@ test('PKCE accepts only an exact callback, a single code and an inert fragment',
   assert.throws(() => callbackCode(callback + '/?code=' + value), /unexpected destination/);
 });
 
-test('Apple hook refusals explain individual staging approval while arbitrary provider errors stay private', async () => {
+test('Apple signup refusals explain the invitation and where to find the shared email without assuming an alias', async () => {
   const denial = 'Staging is limited to allowlisted test accounts.';
   for (const body of [{ message: denial }, { msg: denial }, { error_description: denial }]) {
     const api = stagingAuth(config, async () => Response.json(body, { status: 403 }));
-    await assert.rejects(api.exchangeApple('opaque', 'nonce', 'subject'), /Hide My Email.*approve your relay address/);
+    await assert.rejects(api.exchangeApple('opaque', 'nonce', 'subject'), {
+      message: 'Apple verified your identity, but the MCPEmails test app is invite-only. Check which email Apple shared in Settings → your name → Sign in with Apple → MCPEmails.',
+    });
     await assert.rejects(api.exchange('github', callback + '?code=' + code, 'proof'), /isn’t permitted on staging/);
   }
   const api = stagingAuth(config, async () => Response.json({ message: 'sensitive@example.invalid' }, { status: 400 }));
