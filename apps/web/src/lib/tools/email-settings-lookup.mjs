@@ -95,8 +95,7 @@ export async function getLookupContent(locale) {
 }
 
 
-// Server rendering omits the entire client form on hosted staging. A typed
-// domain would otherwise reach both public lookup services from the browser.
+// Only the managed staging site exposes browser-side public domain lookup.
 const STAGING_NOTICE = {
   en: 'Email settings lookup is unavailable on staging because it uses external services.',
   nb: 'Oppslag av e-postinnstillinger er slått av i testmiljøet fordi det bruker eksterne tjenester.',
@@ -111,5 +110,7 @@ const STAGING_NOTICE = {
 
 export function stagingLookupNotice(locale, env = process.env) {
   if (env.EU_SELF_HOSTED === '1' || (env.APP_ENV !== 'staging' && env.NEXT_PUBLIC_APP_ENV !== 'staging')) return null;
+  if (env.NEXT_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co' &&
+      env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com' && env.EU_DIRECT_STAGING !== '1') return null;
   return STAGING_NOTICE[locale] ?? STAGING_NOTICE.en;
 }

@@ -185,6 +185,8 @@ export async function buildContentSecurityPolicy(nonce: string, pathname?: strin
       "style-src 'self' 'unsafe-inline'",
       ["img-src 'self' data: blob:", ...backend].join(' '),
       ["connect-src 'self'", ...backend, ...(hosted ? ['wss://' + project] : []),
+        ...(hosted && process.env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com' &&
+          process.env.EU_DIRECT_STAGING !== '1' ? extraConnectSrc(pathname) : []),
         ...(direct ? ['wss://staging.mcpemails.com'] : [])].join(' '),
       "font-src 'self'",
       "frame-src 'none'",

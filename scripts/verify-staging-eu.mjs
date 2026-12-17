@@ -112,7 +112,9 @@ async function checkFeatures(key) {
 function checkListing(tools) {
   check(Array.isArray(tools) && tools.some(tool => tool.name === 'inbox_list'), 'Missing standard mailbox tools');
   const schemas = JSON.stringify(tools.map(tool => tool.inputSchema));
-  check(schemas.includes('upload_id') || schemas.includes('upload_link') ||
+  check(tools.some(tool => tool.name === 'email_save_to_cloud'), 'Missing cloud export');
+  check(tools.some(tool => tool._meta?.['openai/fileParams']?.length) ||
+    schemas.includes('upload_id') || schemas.includes('upload_link') ||
     tools.some(tool => tool.name === 'draft_upload_link'), 'Missing attachment inputs');
 }
 
