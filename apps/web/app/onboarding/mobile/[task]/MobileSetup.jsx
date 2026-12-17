@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { InboxStep } from '../../../../components/onboarding/steps/InboxStep';
 import { ClientLogo } from '../../../../components/onboarding/ClientLogo';
 import { CopyField } from '../../../../components/onboarding/steps/ConnectParts';
-import { getInstallAction, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
+import { getInstallAction, claudeInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { configSnippet, openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { CHIP_CLIENT_LABELS } from '@/lib/onboarding/clients.mjs';
@@ -12,10 +12,9 @@ import { CHIP_CLIENT_LABELS } from '@/lib/onboarding/clients.mjs';
 const server = 'https://staging.mcpemails.com/api/mcp';
 const clients = { ...CHIP_CLIENT_LABELS, codex: 'Codex', other: 'Other MCP assistant' };
 const primary = ['claude', 'chatgpt', 'cursor', 'vscode', 'claude_code', 'codex', 'gemini'];
-// Tapping Claude's registered Universal Link can open a stale session in its
-// native app. Use a same-origin document for prefill, without a launch ticket.
-// The unprefilled web URL takes existing users directly to their connectors.
-const addClaude = '/api/mobile/consent/launch#Claude';
+// Claude's Apple app-site association explicitly excludes this fragment.
+// Without it, the prefilled modal opens the native app, even via a redirect.
+const addClaude = claudeInstallHref(server) + '#no_universal_links';
 const connectors = 'https://claude.ai/customize/connectors';
 
 function Logo({ client, size }) {

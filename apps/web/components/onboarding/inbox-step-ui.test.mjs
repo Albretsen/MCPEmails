@@ -288,7 +288,14 @@ test('the paired assistant page leaves both new and existing Claude setup under 
   assert.equal(q(view, 'a[href*="claude.ai"]'), null);
   await flush(() => q(view, '[data-testid="choose-claude"]').click());
   const install = q(view, '[data-testid="add-claude"]');
-  assert.equal(install.getAttribute('href'), '/api/mobile/consent/launch#Claude');
+  const add = new URL(install.href);
+  assert.equal(add.origin + add.pathname, 'https://claude.ai/customize/connectors');
+  assert.equal(add.hash, '#no_universal_links');
+  assert.deepEqual([...add.searchParams], [
+    ['modal', 'add-custom-connector'],
+    ['connectorName', 'MCPEmails'],
+    ['connectorUrl', 'https://staging.mcpemails.com/api/mcp'],
+  ]);
   assert.ok(q(view, '.setup-manual').textContent.includes('https://staging.mcpemails.com/api/mcp'));
   assert.equal(install.target, '');
   assert.equal(q(view, '[data-testid="existing-claude"]').href, 'https://claude.ai/customize/connectors');
