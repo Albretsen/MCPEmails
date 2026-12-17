@@ -10,7 +10,8 @@ import {
   withClientIntent,
   withConnectIntent,
 } from '@/lib/connect/intent-carry.mjs';
-import { mayUseThisDeployment, STAGING_RESTRICTED_REASON } from '@/lib/env/app-env';
+import { admittedAccount } from '@/lib/mobile/apple-admission';
+import { STAGING_RESTRICTED_REASON } from '@/lib/env/app-env';
 
 /**
  * Refreshes the Supabase session on every request and enforces route-level
@@ -69,11 +70,12 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   } = await supabase.auth.getUser();
 
   // Staging only (APP_ENV=staging): a session whose address is not on
-  // EMAIL_RECIPIENT_ALLOWLIST is refused everywhere except /auth/*, whatever
+  // the recipient list or the single verified Apple staging pin is refused
+  // everywhere except /auth/*, whatever
   // created it (password signup returns its session in the browser, OAuth and
   // magic link go through /auth/callback, which also refuses them). Always
   // true in production.
-  if (user && !mayUseThisDeployment(user.email) && !request.nextUrl.pathname.startsWith('/auth/')) {
+  if (user && !admittedAccount(user) && !request.nextUrl.pathname.startsWith('/auth/')) {
     return stagingRefusal(request);
   }
 

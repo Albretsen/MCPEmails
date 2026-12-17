@@ -212,7 +212,7 @@ export async function GET(request: NextRequest) {
       const next = '/api/mobile/handoff?context=' + context;
       return redirect('/login?redirect=' + encodeURIComponent(next));
     }
-    if (!user.email || !user.email_confirmed_at || user.is_anonymous || admit(user.email, user.app_metadata?.fixture))
+    if (!user.email || !user.email_confirmed_at || user.is_anonymous || admit(user))
       return refused();
     const { data, error } = await client.auth.getClaims();
     const claims = data?.claims;

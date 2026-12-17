@@ -5,6 +5,8 @@ export const callback = 'mcpemails-dev://auth/callback';
 const euOrigin = 'https://staging.mcpemails.com';
 const guard = 'https://staging.mcpemails.com/api/security/sessions';
 const denied = 'This account isn’t permitted on staging.';
+const appleRestricted = 'This Apple email needs staging approval. If you chose Hide My Email, ask the team to approve your relay address.';
+const hookDenial = 'Staging is limited to allowlisted test accounts.';
 const unavailable = 'Couldn’t verify your staging session. Try again.';
 const invalid = 'Your session has ended. Please sign in again.';
 
@@ -167,6 +169,11 @@ export function stagingAuth(config: Config, transport: Transport) {
       }
       if (response.status >= 500 || response.status === 408) throw new AuthError(unavailable);
       if (type === 'refresh_token') throw new InvalidSession(invalid);
+      // Show only fixed copy. Auth errors can include an email or raw details.
+      if ([reason?.message, reason?.msg, reason?.error_description].includes(hookDenial))
+        throw new AuthError(expected?.provider === 'apple' ? appleRestricted : denied);
+      if (expected?.provider === 'apple')
+        throw new AuthError('We couldn’t finish signing in with Apple. Try again.');
       throw new AuthError(type === 'password'
         ? 'Check your email and password and try again.'
         : 'Sign-in could not be completed. Try again.');

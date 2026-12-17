@@ -1,6 +1,7 @@
 import { createBearerClient } from '@/lib/supabase/bearer';
 import { directStagingReady } from '@/lib/deploy/direct-staging';
-import { managedStagingReady, mayUseThisDeployment } from '@/lib/env/app-env';
+import { admittedAccount, type VerifiedAccount } from './apple-admission';
+import { managedStagingReady } from '@/lib/env/app-env';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { loadActiveWorkspaceId } from '@/lib/workspace/active';
 import { isWorkspaceRole } from '@/lib/workspace/roles';
@@ -33,13 +34,16 @@ function requireMobileDeployment() {
   if (!directStagingReady() && !managedStagingReady()) throw new MobileError(404);
 }
 
-export function admit(email: string, marker: unknown) {
+export function admit(account: VerifiedAccount) {
   requireMobileDeployment();
+  const { email } = account;
+  if (!email) throw new MobileError(403);
+  const marker = account.app_metadata?.fixture;
   if (email.toLowerCase() === fixtureEmail || marker === 'mobile-v1') {
     if (!directStagingReady() || email !== fixtureEmail || marker !== 'mobile-v1') throw new MobileError(403);
     return true;
   }
-  if (!mayUseThisDeployment(email)) throw new MobileError(403);
+  if (!admittedAccount(account)) throw new MobileError(403);
   return false;
 }
 
@@ -70,7 +74,7 @@ export async function mobileContext(request: Request): Promise<MobileContext & {
   const { data: { user }, error } = await auth.auth.getUser(token);
   if (error || !user?.email || !user.email_confirmed_at || user.is_anonymous || !uuid.test(user.id))
     throw new MobileError(401);
-  admit(user.email, user.app_metadata?.fixture);
+  admit(user);
   // Read claims only after Auth verified this exact token.
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
   if (claims.sub !== user.id || claims.role !== 'authenticated' || !uuid.test(claims.session_id))
@@ -86,11 +90,9 @@ export async function mobileContext(request: Request): Promise<MobileContext & {
 
 // A worker has no interactive bearer. It reloads the verified Auth user and
 // repeats the same current membership and mailbox checks as the mobile API.
-export async function reviewerContext(user: {
-  id: string; email?: string; app_metadata: Record<string, unknown>;
-}): Promise<MobileContext> {
+export async function reviewerContext(user: VerifiedAccount): Promise<MobileContext> {
   if (!user.email || !uuid.test(user.id)) throw new MobileError(401);
-  const fixture = admit(user.email, user.app_metadata.fixture);
+  const fixture = admit(user);
   const db = createServiceRoleClient();
   const userId = user.id;
   const workspaceId = await loadActiveWorkspaceId(db, userId, null);

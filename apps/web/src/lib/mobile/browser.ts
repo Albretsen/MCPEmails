@@ -1,6 +1,6 @@
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { createBearerClient } from '@/lib/supabase/bearer';
-import { mayUseThisDeployment } from '@/lib/env/app-env';
+import { admittedAccount } from '@/lib/mobile/apple-admission';
 import type { NextRequest } from 'next/server';
 
 export const browserCookie = '__Host-mcpe-browser';
@@ -62,7 +62,7 @@ export async function applyBrowserGrant(request: NextRequest) {
     const { data, error } = await client.auth.getUser(grant.token);
     const user = data.user;
     if (error || !user || user.id !== grant.user || user.is_anonymous || !user.email_confirmed_at ||
-        user.app_metadata?.fixture || !mayUseThisDeployment(user.email)) return;
+        user.app_metadata?.fixture || !admittedAccount(user)) return;
     // Use the bearer client's RLS view, never a privileged database client
     // inside middleware. Refuse missing/deleted profiles and workspace drift.
     const [sessions, membership, oldest, profile] = await Promise.all([

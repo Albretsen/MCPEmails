@@ -231,3 +231,16 @@ test('PKCE accepts only an exact callback, a single code and an inert fragment',
   assert.throws(() => callbackCode(callback + '?error_code=signup_disabled&error=access_denied#sb='), /declined/);
   assert.throws(() => callbackCode(callback + '/?code=' + value), /unexpected destination/);
 });
+
+test('Apple hook refusals explain individual staging approval while arbitrary provider errors stay private', async () => {
+  const denial = 'Staging is limited to allowlisted test accounts.';
+  for (const body of [{ message: denial }, { msg: denial }, { error_description: denial }]) {
+    const api = stagingAuth(config, async () => Response.json(body, { status: 403 }));
+    await assert.rejects(api.exchangeApple('opaque', 'nonce', 'subject'), /Hide My Email.*approve your relay address/);
+    await assert.rejects(api.exchange('github', callback + '?code=' + code, 'proof'), /isn’t permitted on staging/);
+  }
+  const api = stagingAuth(config, async () => Response.json({ message: 'sensitive@example.invalid' }, { status: 400 }));
+  await assert.rejects(api.exchangeApple('opaque', 'nonce', 'subject'), {
+    message: 'We couldn’t finish signing in with Apple. Try again.',
+  });
+});

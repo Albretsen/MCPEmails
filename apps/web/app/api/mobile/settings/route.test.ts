@@ -3,7 +3,8 @@ import { GET as events } from '../events/route.ts';
 import assert from 'node:assert/strict';
 import { POST as register, DELETE as unregister } from '../devices/route.ts';
 import { POST as wake } from '../../internal/mobile-push/route.ts';
-import { createHmac, generateKeyPairSync } from 'node:crypto';
+import { isAllowlistedAddress, recipientAllowlist } from '@/lib/env/app-env';
+import { createHash, createHmac, generateKeyPairSync } from 'node:crypto';
 import { drain } from '@/lib/mobile/push';
 import { encryptToken, decryptToken } from '@/lib/crypto';
 import { payloads } from '@/lib/mobile/providers';
@@ -52,7 +53,7 @@ function request(body?: unknown) {
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
-  managed?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
+  authUser?: Record<string, unknown>; managed?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
   worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -76,7 +77,7 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     const name = u.pathname.split('/').pop();
     if (name === 'user' || name === 'get_current_user_sessions') {
       assert.equal(h.get('authorization'), 'Bearer ' + token);
-      return Response.json(name === 'user' ? { id: userId, email: who, email_confirmed_at: '2026-01-01', app_metadata: { fixture } }
+      return Response.json(name === 'user' ? opts.authUser ?? { id: userId, email: who, email_confirmed_at: '2026-01-01', app_metadata: { fixture } }
         : opts.revoked ? [] : [{ id: session }]);
     }
     assert.equal(h.get('authorization'), 'Bearer service-test');
@@ -147,9 +148,9 @@ test('anonymous cookie probe is scoped to staging and cannot use a browser sessi
   assert.equal(response.status, 401);
   assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1');
   assert.match(response.headers.get('Cache-Control')!, /no-store/);
-  assert.throws(() => admit('mobile@fixture.invalid', undefined));
-  assert.throws(() => admit(email, 'mobile-v1'));
-  assert.throws(() => admit('unknown@example.invalid', undefined));
+  assert.throws(() => admit({ id: userId, email: 'mobile@fixture.invalid', app_metadata: {} }));
+  assert.throws(() => admit({ id: userId, email, app_metadata: { fixture: 'mobile-v1' } }));
+  assert.throws(() => admit({ id: userId, email: 'unknown@example.invalid', app_metadata: {} }));
   process.env.APP_ENV = 'production';
   try { assert.equal((await GET(request())).status, 404); } finally { process.env.APP_ENV = 'staging'; }
 });
@@ -496,4 +497,43 @@ test('managed device registration and queue wake require explicit Stockholm stag
   assert.equal((await android.json()).ready, false);
   process.env.MOBILE_PUSH_WAKE_SECRET = '';
   assert.equal((await call()).status, 404);
+});
+
+test('a single verified Apple relay can sign in on managed staging without authorizing mail to it', async t => {
+  managed(t);
+  const old = process.env.STAGING_APPLE_RELAY_SHA256;
+  t.after(() => {
+    if (old === undefined) delete process.env.STAGING_APPLE_RELAY_SHA256;
+    else process.env.STAGING_APPLE_RELAY_SHA256 = old;
+  });
+  const email = 'one-sample@privaterelay.appleid.com';
+  const claims = { email, email_verified: true, sub: 'apple-id' };
+  const identity = { id: 'apple-id', identity_id: 'identity', user_id: userId, provider: 'apple', identity_data: claims };
+  const user = { id: userId, email, email_confirmed_at: '2026-01-01', app_metadata: { provider: 'apple' }, identities: [identity] };
+  const writes = backend(t, { managed: true, authUser: user });
+  delete process.env.STAGING_APPLE_RELAY_SHA256;
+  assert.equal((await GET(request())).status, 403);
+  const pin = (address: string) => createHash('sha256').update(address).digest('hex');
+  process.env.STAGING_APPLE_RELAY_SHA256 = pin(email);
+  assert.equal((await GET(request())).status, 200);
+  assert.equal(isAllowlistedAddress(email, recipientAllowlist()), false);
+  assert.equal(writes.length, 0);
+  for (const patch of [
+    { email: 'other@privaterelay.appleid.com' }, { email_confirmed_at: undefined }, { is_anonymous: true },
+    { app_metadata: {}, user_metadata: { provider: 'apple' } }, { identities: [] },
+    { identities: [{ ...identity, provider: 'google' }] }, { identities: [{ ...identity, user_id: session }] },
+    { identities: [{ ...identity, identity_data: { ...claims, email_verified: false } }] },
+    { identities: [{ ...identity, identity_data: { ...claims, email: 'other@privaterelay.appleid.com' } }] },
+  ]) assert.throws(() => admit({ ...user, ...patch }));
+  for (const address of ['a@private.icloud.com', 'a@privaterelay.appleid.com.invalid', 'a@example.com']) {
+    process.env.STAGING_APPLE_RELAY_SHA256 = pin(address);
+    const profile = { ...user, email: address, identities: [{ ...identity, identity_data: { ...claims, email: address } }] };
+    if (address === 'a@private.icloud.com') assert.equal(admit(profile), false);
+    else assert.throws(() => admit(profile));
+  }
+  process.env.STAGING_APPLE_RELAY_SHA256 = pin(email);
+  process.env.VERCEL_REGION = 'outside';
+  assert.throws(() => admit(user));
+  delete process.env.STAGING_APPLE_RELAY_SHA256;
+  assert.equal((await GET(request())).status, 404);
 });
