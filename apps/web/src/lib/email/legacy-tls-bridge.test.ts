@@ -86,3 +86,11 @@ test('host list matches the edge copy exactly', () => {
   const edgeHosts = [...block[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual([...edgeHosts].sort(), [...LEGACY_TLS_HOSTS].sort());
 });
+
+test('Charter bridge accepts only the verified IMAP endpoint', () => {
+  const host = 'mobile.charter.net';
+  assert.ok(verifyLegacyTlsRequest(params({ host }), SECRET, NOW_MS).ok);
+  for (const override of [{ port: '143' }, { mode: 'starttls' }, { protocol: 'smtp' }, { host: 'x.' + host }]) {
+    assert.equal(verifyLegacyTlsRequest(params({ host, ...override }), SECRET, NOW_MS).ok, false);
+  }
+});
