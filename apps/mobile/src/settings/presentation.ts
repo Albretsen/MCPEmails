@@ -2,7 +2,7 @@ import { isRecord } from './contract.ts';
 import type { AppData, Mailbox, NotificationPreferences, Policy } from './contract.ts';
 
 export const rules = {
-  dashboard: ['Dashboard approval', 'Hold each send for review in the dashboard.'],
+  dashboard: ['Dashboard approval', 'Review each send on your phone or in the dashboard.'],
   inline: ['Review card in chat', 'Show a card in your AI app. Open the secure review page to decide.'],
   chat: ['Confirm in chat', 'Your assistant asks first. No separate approval request is created.'],
   off: ['No approval', 'Your assistant can send without asking first.'],
