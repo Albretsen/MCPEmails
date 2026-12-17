@@ -390,7 +390,8 @@ test('ticketless same-tab Claude prefill replaces the browser document and clear
   const pathname = '/api/mobile/consent/launch';
   const response = launch(new Request(origin + pathname));
   assert.equal(response.status, 200);
-  const script = (await response.text()).match(/<script>([\s\S]+?)<\/script>/)[1];
+  const { JSDOM } = await import('jsdom');
+  const script = JSDOM.fragment(await response.text()).querySelector('script').textContent;
   const writes = [];
   const destinations = [];
   runInNewContext(script, {

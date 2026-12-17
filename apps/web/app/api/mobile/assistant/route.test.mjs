@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, mock } from 'node:test';
 
+process.env.ENCRYPTION_KEY = '36'.repeat(32);
 const origin = 'https://staging.mcpemails.com/api/mobile/assistant';
 const userId = 'owner';
 const workspaceId = 'workspace';

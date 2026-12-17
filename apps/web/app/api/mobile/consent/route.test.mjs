@@ -252,8 +252,14 @@ test('production consent binds the production resource, browser origin and callb
   });
   const launch = await import('./launch/route.ts');
   const html = await launch.GET(new Request(live + '/api/mobile/consent/launch')).text();
-  assert.match(html, /chatgpt.com\/plugins\//);
-  assert.ok(!html.includes('staging.mcpemails.com'));
+  const { JSDOM } = await import('jsdom');
+  const script = JSDOM.fragment(html).querySelector('script').textContent;
+  const targets = JSON.parse(script.match(/const targets = (.+);/)[1]);
+  assert.equal(new URL(targets.ChatGPT).origin, 'https://chatgpt.com');
+  assert.match(new URL(targets.ChatGPT).pathname, /^\/plugins\//);
+  const claude = new URL(targets.Claude);
+  assert.equal(claude.origin, 'https://claude.ai');
+  assert.equal(claude.searchParams.get('connectorUrl'), live + '/api/mcp');
   assert.equal(offerConsent(params), null);
   assert.ok(offerConsent({ ...params, resource: live + '/api/mcp' }));
   assert.equal((await GET(new NextRequest(endpoint))).status, 404);

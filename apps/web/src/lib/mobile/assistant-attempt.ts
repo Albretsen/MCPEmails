@@ -1,7 +1,7 @@
 // No OAuth authority here. The opaque receipt helps the app dismiss the
 // browser only after this particular attempt exchanges a code successfully.
 // Cache misses and errors leave the browser open for manual dismissal.
-import { createHash } from 'node:crypto';
+import { hkdfSync } from 'node:crypto';
 import { getCache } from '@vercel/functions';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { managedMobileReady } from '@/lib/mobile/deployment';
@@ -26,7 +26,12 @@ export function readMarker(raw?: string): Marker | undefined {
 }
 
 function key(...parts: string[]) {
-  return createHash('sha256').update(JSON.stringify(parts)).digest('base64url');
+  // Derive a stable pseudonym from the deployment secret and row IDs.
+  // No password, OAuth code or API key material is stored in the cache.
+  const secret = process.env.ENCRYPTION_KEY;
+  if (!secret || !/^[a-f0-9]{64}$/i.test(secret)) throw Error('Missing receipt secret');
+  return Buffer.from(hkdfSync('sha256', Buffer.from(secret, 'hex'), 'mobile-attempt-v1',
+    JSON.stringify(parts), 32)).toString('base64url');
 }
 export const connectionId = (user: string, workspace: string, id: string) => key('connection', user, workspace, id);
 async function cached(id: string, receipt?: Receipt): Promise<Receipt | undefined> {
