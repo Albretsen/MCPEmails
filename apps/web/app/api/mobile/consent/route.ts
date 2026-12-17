@@ -82,12 +82,18 @@ export async function POST(request: NextRequest) {
     if (request.headers.has('authorization')) {
       const ctx = await mobileContext(request);
       if (ctx.fixture || !body.workspaceId || body.workspaceId !== ctx.workspaceId) throw new MobileError(403);
+      if (body.action === 'launch' && (body.client === 'claude' || body.client === 'chatgpt')) {
+        const launch = random();
+        await exchange(['launch', body.client, launch], { user: ctx.userId, workspace: ctx.workspaceId, session: ctx.sessionId });
+        return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, launch }, { headers });
+      }
       const { ticket, client } = verify(body.ticket, 'ticket');
       const { nonce, proof, prepare } = body;
       if (!validRandom(nonce) || Object.keys(body).length !== 4) throw new MobileError(400);
       const response = { user: { id: ctx.userId }, workspaceId: ctx.workspaceId, client };
       const binding = { user: ctx.userId, workspace: ctx.workspaceId, session: ctx.sessionId };
       if (prepare === true) {
+        sameSession(await exchange(['started', ticket]), ctx);
         await exchange(['prepare', ticket, nonce], binding);
         return Response.json({ ...response, prepared: true }, { headers });
       }
@@ -103,8 +109,12 @@ export async function POST(request: NextRequest) {
     if (body.action === 'start') {
       const secret = random();
       const ticket = begin(body.intent, secret);
+      const remembered = rememberRequest(secret, ticket, body.path);
+      const launch = await exchange(['intent', body.intent as string]);
+      if (!launch) throw new MobileError(403);
+      await exchange(['started', ticket], launch);
       const reply = NextResponse.json({ ticket }, { headers });
-      reply.cookies.set(consentCookie, rememberRequest(secret, ticket, body.path), cookie);
+      reply.cookies.set(consentCookie, remembered, cookie);
       return reply;
     }
     if (body.action === 'cancel') {

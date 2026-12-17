@@ -21,7 +21,7 @@ export type SettingsSafari = {
   waitSettingsAsync(ticket: string): Promise<boolean>;
   cancelSettingsAsync(ticket: string): Promise<void>;
 };
-type Options = { onDismiss?: () => void; sameBrowser?: boolean; browserOnly?: boolean; signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
+type Options = { appConsent?: boolean; onDismiss?: () => void; sameBrowser?: boolean; browserOnly?: boolean; signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
 type Context = { launch?: string; context: string; user: { id: string }; workspaceId: string; paired: boolean };
 const present: Present = (url, kind) => (require('./browser') as typeof import('./browser')).present(url, kind);
 
@@ -34,7 +34,36 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
   if (opening || !isStaging(auth) || auth?.status !== 'signedIn' || !auth.userId || typeof target !== 'string') return false;
   opening = true;
   try {
+    const current = () => !options.signal?.aborted && options.current?.() !== false;
+    const { workspaceId } = options;
+    if (!current()) return false;
     if (Object.hasOwn(publicTargets, target)) {
+      if (options.appConsent && workspaceId && auth.request &&
+          (target === 'Claude' || target === 'claudeConnectors' || target === 'ChatGPT')) {
+        // A one-time, vendor-bound marker starts in Safari. A vendor opening a
+        // different tab gets normal web signup, with no app-specific state.
+        const client = target === 'ChatGPT' ? 'chatgpt' : 'claude';
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        options.signal?.addEventListener('abort', abort);
+        const timer = setTimeout(abort, 5000);
+        try {
+          const result = await auth.request<{ launch: string; user: { id: string }; workspaceId: string }>('/consent', {
+            method: 'POST', body: { action: 'launch', client, workspaceId }, signal: controller.signal,
+          });
+          if (!current() || result?.user?.id !== auth.userId || result.workspaceId !== workspaceId) return false;
+          if (!controller.signal.aborted && typeof result.launch === 'string' && /^[\w-]{43}$/.test(result.launch)) {
+            await open(origin + '/api/mobile/consent/launch#' + target + '.' + result.launch, 'external');
+            return true;
+          }
+        } catch {
+          // Older staging deployments and unavailable browsers use the fixed vendor link.
+          if (!current()) return false;
+        } finally {
+          clearTimeout(timer);
+          options.signal?.removeEventListener('abort', abort);
+        }
+      }
       const url = publicTargets[target as keyof typeof publicTargets];
       if ((target === 'Claude' || target === 'claudeConnectors') && !options.browserOnly) {
         // HTTPS lets the OS dispatch verified universal links. If opening an
@@ -48,8 +77,6 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       return true;
     }
     if (!targets.some(t => t === target) || !auth.request) return false;
-    const current = () => !options.signal?.aborted && options.current?.() !== false;
-    const { workspaceId } = options;
     const provider = target === 'microsoft';
     const setup = target === 'inbox' || target === 'assistant';
     if ((provider || setup) && (options.external || !workspaceId)) return false;

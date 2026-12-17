@@ -46,7 +46,7 @@ export function offerConsent(params: Record<string, unknown>) {
       typeof scope !== 'string' || typeof resource !== 'string' ||
       (resource && resource !== origin + '/api/mcp') ||
       (params.response_type !== undefined && params.response_type !== 'code')) return null;
-  const client = /^https:\/\/claude\.(ai|com)\/api\/mcp\/auth_callback$/.test(redirect_uri) ? 'claude'
+  const client = /^https:\/\/claude\.(ai|com)\/api\/mcp\/(?:auth_callback|oauth\/callback)$/.test(redirect_uri) ? 'claude'
     : identifyStepUpLimitedClient({ clientId: null, redirectUri: redirect_uri }) === 'chatgpt' &&
       new URL(redirect_uri).href === redirect_uri && !/[?#]/.test(redirect_uri) ? 'chatgpt' : null;
   if (!client) return null;
@@ -127,6 +127,16 @@ async function resume(record: Binding) {
   const ctx = await mobileContext(new Request(origin, { headers: { Authorization: 'Bearer ' + record.token } }));
   sameSession(record, ctx);
   return { db: createBearerClient(record.token), user: { id: ctx.userId, email: ctx.email }, workspace: ctx.workspaceId };
+}
+
+// Only an authenticated app can create this record. The RPC deletes it
+// atomically and rejects entries older than 60 seconds. This grants no access.
+export async function claimLaunch(offer: NonNullable<ReturnType<typeof offerConsent>>, launch: unknown) {
+  if (!validRandom(launch)) return false;
+  const record = await exchange(['launch', offer.client, launch]);
+  if (!record) return false;
+  await exchange(['intent', offer.intent], record);
+  return true;
 }
 
 export async function reviewConsent(cookies: Cookies, digest: string, assistantOnly = false) {

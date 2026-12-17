@@ -4,7 +4,7 @@ import type { useAuth } from '../auth/useAuth';
 import { parseTicket, type Ticket } from './consentFlow';
 
 export type ConsentLink = { ticket: Ticket; close: () => void };
-const managed = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
+export const supportsConnectorConsent = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
   (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'managed-staging-release') &&
   process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'wwsstwvvkjfqmuuasecu' &&
   process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co';
@@ -16,7 +16,7 @@ export function useConsentLink(auth: ReturnType<typeof useAuth>, preview: boolea
   const account = useRef(auth.userId);
   const [ticket, setTicket] = useState<Ticket & { owner: string | null }>();
   const close = useCallback(() => setTicket(undefined), []);
-  const eligible = managed && !preview && !auth.automatic && auth.environment === 'staging' &&
+  const eligible = supportsConnectorConsent && !preview && !auth.automatic && auth.environment === 'staging' &&
     ['restoring', 'unlocking', 'locked', 'signedIn'].includes(auth.status);
   useLayoutEffect(() => {
     account.current = auth.userId;

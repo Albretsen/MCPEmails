@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { leaveForClient } from '@/lib/oauth/leave-for-client';
-import { MBtn } from '../MarketingPrimitives';
+import { useTranslations } from 'next-intl';
+import { ConnectorEntry } from './ConnectorProgress';
 
 export function MobileConsent({ intent, client, fallback, path }) {
+  const t = useTranslations('auth.connector');
+  const [waiting, setWaiting] = useState(false);
   const name = client === 'claude' ? 'Claude' : 'ChatGPT';
   const [ticket, setTicket] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,10 +28,14 @@ export function MobileConsent({ intent, client, fallback, path }) {
           { action: 'start', intent, path: path.length <= 2450 ? path : undefined }),
       });
       // Safari can briefly regain focus during the system sign-in prompt.
-      if (automatic && response.status === 409) return;
+      if (ticket && response.status === 409) {
+        setWaiting(true);
+        return;
+      }
       if (!response.ok) throw Error();
       const result = await response.json();
       if (ticket) {
+        if (redeemed.current) return;
         if (!result.ready) throw Error();
         // Keep the original navigation context, including the vendor's
         // authentication session. The server still renders explicit consent.
@@ -38,6 +45,7 @@ export function MobileConsent({ intent, client, fallback, path }) {
       }
       if (!/^(claude|chatgpt)\.\d{13}(\.[\w-]{43}){3}$/.test(result.ticket)) throw Error();
       setTicket(result.ticket);
+      setWaiting(true);
       leaveForClient('mcpemails-dev://consent/start?ticket=' + result.ticket);
     } catch {
       setFailed(true);
@@ -62,21 +70,23 @@ export function MobileConsent({ intent, client, fallback, path }) {
 
   return <main className="auth-shell">
     <div className="az-wrap">
-      <section className="az-card" style={{ padding: '32px 24px', display: 'grid', gap: 18 }}>
-        <img src="/logo-mark.svg" alt="MCPEmails" width="48" height="48" />
-        <h1 style={{ fontSize: '1.6rem', lineHeight: 1.2, margin: 0 }}>
-          {ticket ? 'Confirm in MCPEmails' : `Connect ${name} to MCPEmails`}
-        </h1>
-        <p style={{ margin: 0, lineHeight: 1.5 }}>
-          {ticket ? 'After confirming, return here. Permissions will open automatically.'
-            : `If you started this in your own ${name} account, confirm your identity in the MCPEmails app. You’ll choose what to share next.`}
-        </p>
-        {failed && <p role="alert">We couldn’t verify this tab. If you’ve already confirmed, check your other tabs or start again in {name}.</p>}
-        <MBtn variant="primary" disabled={busy} onClick={() => proceed()}>
-          {busy ? 'Checking…' : ticket ? 'Review permissions' : 'Continue in MCPEmails'}
-        </MBtn>
-        {ticket ? <a href={'mcpemails-dev://consent/start?ticket=' + ticket}>Open MCPEmails again</a>
-          : <a href={fallback}>Sign up or sign in on the web</a>}
+      <section className="az-card az-pair">
+        <ConnectorEntry redirectTo={path} />
+        <h1>{ticket ? t('confirm') : t('pairTitle', { app: name })}</h1>
+        <p>{ticket ? t('pairWait') : t('pairLead', { app: name })}</p>
+        {failed && <p role="alert">{t('pairError')}</p>}
+        {ticket && waiting && !failed && <p role="status">{t('pending')}</p>}
+        {!ticket && !failed && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => proceed()}>
+          {busy ? t('checking') : t('openApp')}
+        </button>}
+        {ticket && !failed && <a className="btn btn-primary" href={'mcpemails-dev://consent/start?ticket=' + ticket}>
+          {t('reopen')}
+        </a>}
+        <a className={'btn ' + (failed ? 'btn-primary' : 'btn-secondary')} href={fallback}
+          onClick={() => { redeemed.current = true; }}>{t('web')}</a>
+        {ticket && !failed && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => proceed()}>
+          {busy ? t('checking') : t('check')}
+        </button>}
       </section>
     </div>
   </main>;

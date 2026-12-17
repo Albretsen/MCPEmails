@@ -822,3 +822,24 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
   .az-success .btn { width: 100%; justify-content: center; }
   .az-onb .onb-panel > .onb-muted { display: none; }
 }
+
+.az-summary {
+  display: grid;
+  gap: 4px;
+  margin: 0 18px 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ink-25);
+  color: var(--fg-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  grid-column: 1 / -1;
+}
+.az-summary strong { font-size: 14px; color: var(--fg-1); }
+.az-success .az-return-status { margin-top: 10px; font-variant-numeric: tabular-nums; }
+.az-wrap .az-pair { display: grid; padding: 24px 18px; gap: 14px; text-align: center; }
+.az-pair :is(p, h1) { margin: 0; }
+.az-pair h1 { font-size: 24px; line-height: 1.2; }
+.az-pair p { color: var(--fg-2); line-height: 1.5; }
+.az-pair [role="status"] { color: var(--fg-3); font-size: 14px; }
+.az-pair .btn { justify-content: center; min-height: 46px; white-space: normal; }
