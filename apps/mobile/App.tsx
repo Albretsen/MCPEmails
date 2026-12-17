@@ -17,10 +17,9 @@ import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
-import { Dashboard } from './src/settings/Dashboard';
+import { Dashboard, OpeningAttention } from './src/settings/Dashboard';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
-import { useAir } from './src/ui/Air';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
 import { developmentEntry } from './src/ui/registration';
 import { Session } from './src/ui/Session';
@@ -121,7 +120,7 @@ function EntryPoint() {
     return () => { received = true; subscription.remove(); };
   }, [open]);
   const exit = useCallback(() => setEntry(normal), []);
-  if (!entry) return null;
+  if (!entry) return <OpeningAttention />;
   if (!entry.startedAuth && entry.preview) {
     return <PreviewHome key={entry.preview.sequence} preview={entry.preview} exit={exit} />;
   }
@@ -142,7 +141,6 @@ const loadGuide = createGuideStore({
 // A lock, logout or user switch unmounts this scope and drops late reads.
 function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => void }) {
   const [newAccount] = useState(auth.newAccount);
-  const air = useAir();
   const [guide, setGuide] = useState<Guide>();
   useEffect(() => {
     let current = true;
@@ -159,7 +157,7 @@ function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => v
       clearTimeout(timeout);
     };
   }, [auth.environment, auth.userId, newAccount]);
-  if (!guide) return <View style={{ flex: 1, backgroundColor: air.paper }} />;
+  if (!guide) return <OpeningAttention preview={auth.preview} />;
   if (__DEV__ && localAttention(__DEV__, auth.environment)) {
     const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
     return <AttentionNavigation auth={auth} guide={guide} />;
@@ -235,6 +233,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
       </Breeze.Provider>
     );
   }
+  if (auth.status === 'restoring') return <OpeningAttention preview={auth.preview} />;
   if (!signIn) {
     return (
       <Breeze.Provider value={wind}>

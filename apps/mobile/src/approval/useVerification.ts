@@ -40,6 +40,7 @@ export function useVerification({ id, revision, simulation }: Request) {
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(false);
   const pending = useRef<symbol | null>(null);
+  const submitted = useRef(false);
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -49,7 +50,8 @@ export function useVerification({ id, revision, simulation }: Request) {
       if (state === 'background' && pending.current) {
         pending.current = null;
         setBusy(false);
-        setError('Verification interrupted. Try again.');
+        setError(submitted.current ? 'Check Attention for the latest decision before retrying.' :
+          'Verification interrupted. No decision was made.');
       }
     });
     return () => {
@@ -59,14 +61,15 @@ export function useVerification({ id, revision, simulation }: Request) {
     };
   }, [id, revision, simulation]);
 
-  async function verify(prompt: string, action: () => Promise<boolean> | void) {
+  async function verify(prompt: string, action: () => Promise<boolean> | void, requireVerification = true) {
     if (!mounted.current || pending.current || AppState.currentState !== 'active') return;
     const token = Symbol();
     pending.current = token;
+    submitted.current = false;
     setError(null);
     setBusy(true);
-    let verified = false;
-    try {
+    let verified = !requireVerification;
+    if (requireVerification) try {
       const demo = __DEV__ && simulation && (Platform.OS === 'ios' ||
         (Platform.OS === 'android' && Platform.constants.Fingerprint.startsWith('Android/sdk_phone64_arm64/emu64a:')
           && await Local.getEnrolledLevelAsync() === Local.SecurityLevel.NONE));
@@ -94,6 +97,7 @@ export function useVerification({ id, revision, simulation }: Request) {
       setError('Verification interrupted. Try again.');
       return;
     }
+    submitted.current = true;
     let accepted = false;
     try {
       accepted = (await action()) !== false;

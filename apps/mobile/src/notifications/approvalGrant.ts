@@ -21,7 +21,7 @@ export function approvalGrants(native: GrantStore | null, foreground: () => bool
     if (!native?.saveApprovalGrant) return;
     const state = source?.session.snapshot();
     if (!source || !registration || source.request !== registration.request ||
-        state?.status !== 'signedIn' || state.lockEnabled || state.userId !== registration.userId) return clear();
+        state?.status !== 'signedIn' || state.lockEnabled || state.verifyDecisions || state.userId !== registration.userId) return clear();
     // The extension still needs the last valid grant while the app is backgrounded.
     if (!foreground()) return;
     try {

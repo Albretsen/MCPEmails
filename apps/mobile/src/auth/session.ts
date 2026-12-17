@@ -1,8 +1,9 @@
+import { lastAttention, type LastAttention } from './attentionCache.ts';
 import type { ReadSummary } from '../attention/account.ts';
 import { AuthError, InvalidSession, type Session } from './api.ts';
 import type { localAuth } from './localAuth.ts';
 
-export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean };
+export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true; preview?: LastAttention };
 export type Provider = 'google' | 'github' | 'apple';
 type Method = Provider | 'password' | 'development';
 type State = {
@@ -12,6 +13,8 @@ type State = {
   email: string | null;
   error: string | null;
   lockEnabled: boolean;
+  verifyDecisions: boolean;
+  preview?: LastAttention;
   freshSignIn: boolean;
   newAccount: boolean;
 };
@@ -23,7 +26,7 @@ export type Device = {
   verify(): Promise<boolean>;
 };
 
-const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, freshSignIn: false, newAccount: false };
+const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false };
 const unavailable = 'Can’t reach the server. Check your connection and try again.';
 const storageError = 'Secure storage is unavailable. Unlock your device and try again.';
 
@@ -33,6 +36,24 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   let state: State = bootstrap ? { ...initial, status: 'signedOut' } : initial;
   let active: Session | null = null;
   let busy = false;
+  let renewal: Promise<void> | null = null;
+  let cached: LastAttention | undefined;
+  let requireVerification = false;
+  let persistence = Promise.resolve();
+  function write(session: Session, lock: boolean) {
+    const preview = lastAttention(cached, session.id);
+    const record: Saved = { id: session.id, refresh: session.refresh, lock,
+      ...(requireVerification ? { verifyDecisions: true } : {}), ...(preview ? { preview } : {}) };
+    const saving = persistence.then(() => device.save(record));
+    persistence = saving.catch(() => {});
+    return saving;
+  }
+  async function remove() {
+    cached = undefined;
+    requireVerification = false;
+    await persistence;
+    await device.remove();
+  }
   let relock = false;
   let logout: { done: Promise<void>; resolve: () => void; access?: string } | null = null;
   let graceAllowed = false;
@@ -46,7 +67,8 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     // This event never enters storage, even if the app closes before consumption.
     const freshSignIn = state.status === 'submitting' && status === 'signedIn' && backgroundAt === null;
     const account = status === 'signedIn' ? active : null;
-    state = { status, submittingMethod, error, freshSignIn, lockEnabled: lock,
+    const preview = (status === 'restoring' || account) && cached ? lastAttention(cached, account?.id ?? cached.user) : undefined;
+    state = { status, preview, verifyDecisions: requireVerification, submittingMethod, error, freshSignIn, lockEnabled: lock,
       newAccount: state.status === 'submitting' && account?.newAccount === true,
       email: account?.email ?? null, userId: account?.id ?? null };
     listeners.forEach(listener => listener());
@@ -74,7 +96,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     let removed = false;
     let message = access ? null : 'Signed out on this device.';
     try {
-      await device.remove();
+      await remove();
       removed = true;
       if (access) await api.revoke(access);
     } catch {
@@ -107,7 +129,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       active = session;
       return;
     }
-    await device.save({ id: session.id, refresh: session.refresh, lock });
+    await write(session, lock);
     const locked = lock && (relock || backgroundAt !== null);
     active = locked ? null : session;
     update(locked ? 'locked' : 'signedIn', null, lock);
@@ -130,6 +152,9 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       update('unlocking', null, true);
       if (!await device.verify()) return update('locked', 'Unlock to continue or sign out.');
     }
+    if (saved.verifyDecisions !== undefined && saved.verifyDecisions !== true) throw new Error('Invalid saved preference');
+    requireVerification = saved.verifyDecisions === true;
+    cached = lastAttention(saved.preview, saved.id);
     update('restoring', null, saved.lock);
     return rotate(saved);
   }
@@ -142,7 +167,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     } catch (error) {
       active = null;
       if (error instanceof InvalidSession) {
-        await device.remove();
+        await remove();
         return update('signedOut', error.message, false);
       }
       return update('offline', error instanceof AuthError ? error.message : unavailable);
@@ -153,6 +178,8 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   function authenticate(method: Method, start: () => Promise<Session | null>) {
     return run(async () => {
       if (state.status !== 'signedOut') return;
+      cached = undefined;
+      requireVerification = false;
       update('submitting', null, false, method);
       let session: Session | null;
       try {
@@ -173,10 +200,11 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     snapshot: () => state,
     publishApproval(userId: string, _workspaceId: string, write: (token: string) => boolean) {
       if (!active || logout || backgroundAt !== null || active.expiresAt <= Date.now() ||
-          state.status !== 'signedIn' || state.lockEnabled || userId !== active.id) return false;
+          state.status !== 'signedIn' || state.lockEnabled || requireVerification || userId !== active.id) return false;
       return write(active.access);
     },
     async account<T>(send: (id: string, token: string, current: () => boolean) => Promise<T>) {
+      if (renewal) await renewal;
       const snapshot = active;
       const current = () => !!snapshot && active === snapshot && !logout && backgroundAt === null &&
         snapshot.expiresAt > Date.now() && state.status === 'signedIn';
@@ -210,6 +238,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       return true;
     },
     retry: () => run(() => {
+      cached = undefined;
       update('restoring');
       return restore();
     }),
@@ -220,6 +249,24 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       authenticate(provider, start),
     clearError: () => { if (state.error) update(state.status); },
     unlock: () => run(() => restore(true)),
+    rememberAttention(user: string, approvals: number, problems: number) {
+      if (busy || bootstrap || !active || active.id !== user || backgroundAt !== null || state.status !== 'signedIn') return;
+      const captured = Date.now();
+      if (cached && cached.approvals === approvals && cached.problems === problems && captured - cached.captured < 300_000) return;
+      const preview = lastAttention({ user, approvals, problems, captured,
+        until: Math.min(active.expiresAt, captured + 900_000) }, user, captured);
+      if (!preview) return;
+      cached = preview;
+      void write(active, state.lockEnabled).catch(() => {});
+    },
+    setVerifyDecisions: (enabled: boolean) => run(async () => {
+      if (state.status !== 'signedIn' || !active || requireVerification === enabled || backgroundAt !== null) return;
+      const account = active;
+      if (!await device.verify()) return update(state.status, 'Device authentication was canceled or unavailable.');
+      if (logout || backgroundAt !== null || active !== account || state.status !== 'signedIn') return;
+      requireVerification = enabled;
+      await persist(account, state.lockEnabled);
+    }),
     setLockEnabled: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || state.lockEnabled === enabled) return;
       if (!await device.verify()) {
@@ -247,11 +294,15 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       }
       if (!active || !['signedIn', 'locked'].includes(state.status)) return;
       if (!graceAllowed || away < 0 || away >= 60_000 || now >= active.expiresAt - 60_000) {
-        active = null;
-        if (state.lockEnabled) update('locked');
-        else {
-          update('restoring');
-          return run(() => restore());
+        if (state.lockEnabled) {
+          active = null;
+          update('locked');
+        } else {
+          // Keep the existing route mounted. No account request may leave
+          // before rotation revalidates this identity.
+          const saved = { id: active.id, refresh: active.refresh, lock: false };
+          renewal = run(() => rotate(saved)).finally(() => { renewal = null; });
+          return renewal;
         }
       } else {
         update('signedIn');

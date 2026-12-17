@@ -408,3 +408,90 @@ test('failed or backgrounded paired logins do not celebrate', async () => {
   await c.foreground(2);
   assert.equal(c.consumeFreshSignIn(), false);
 });
+
+test('unlocked resume keeps the same route while requests wait for renewed credentials', async () => {
+  const f = setup();
+  const c = f.controller;
+  f.api.refresh = async () => ({ ...account, expiresAt: Date.now() + hour });
+  await c.retry();
+  const renewed = Promise.withResolvers<typeof account>();
+  f.api.refresh = () => renewed.promise;
+  const transitions: string[] = [];
+  c.subscribe(() => transitions.push(c.snapshot().status));
+  c.background(0);
+  const refresh = c.foreground(120000);
+  let sent = false;
+  const pending = c.account(async (_id, access) => { sent = true; return access; });
+  assert.equal(sent, false);
+  assert.equal(c.snapshot().status, 'signedIn');
+  renewed.resolve({ ...account, expiresAt: Date.now() + hour, access: 'rotated' });
+  await refresh;
+  assert.equal(await pending, 'rotated');
+  assert.deepEqual(transitions, ['signedIn']);
+});
+
+test('an invalidated session cannot issue a request queued during resume', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  f.revoked = true;
+  c.background(1);
+  const refresh = c.foreground(65000);
+  await assert.rejects(c.account(async () => assert.fail('must not send')), /unavailable/);
+  await refresh;
+  assert.equal(c.snapshot().status, 'signedOut');
+  assert.equal(f.saved, null);
+});
+
+test('device-only decision protection defaults off, restores, survives rotation and is independent of lock', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  assert.equal(c.snapshot().verifyDecisions, false);
+  await c.setVerifyDecisions(true);
+  assert.equal(f.saved?.verifyDecisions, true);
+  assert.equal(c.snapshot().lockEnabled, false);
+  await c.setLockEnabled(true);
+  await c.setLockEnabled(false);
+  await c.checkExpiry(hour);
+  const next = createSession(f.api, f.device);
+  await next.retry();
+  assert.equal(next.snapshot().verifyDecisions, true);
+  f.verified = false;
+  await next.setVerifyDecisions(false);
+  assert.equal(next.snapshot().verifyDecisions, true);
+  f.verified = true;
+  await next.setVerifyDecisions(false);
+  assert.equal(next.snapshot().verifyDecisions, false);
+  assert.equal(next.snapshot().lockEnabled, false);
+});
+
+test('cached Attention is counts only and unavailable to locked accounts and after logout', async () => {
+  const f = setup();
+  f.api.refresh = async () => ({ ...account, expiresAt: Date.now() + hour });
+  const c = f.controller;
+  await c.retry();
+  c.rememberAttention('wrong', 4, 7);
+  await Promise.resolve();
+  assert.equal(f.saved?.preview, undefined);
+  c.rememberAttention(account.id, 4, 7);
+  await Promise.resolve();
+  const preview = f.saved?.preview;
+  assert.ok(preview);
+  assert.deepEqual(Object.keys(preview).sort(), ['approvals', 'captured', 'problems', 'until', 'user']);
+  const next = createSession(f.api, f.device);
+  const counts: number[] = [];
+  next.subscribe(() => {
+    if (next.snapshot().status === 'restoring') counts.push(next.snapshot().preview?.approvals ?? 0);
+  });
+  await next.retry();
+  assert.deepEqual(counts, [0, 4]);
+  await next.setLockEnabled(true);
+  const locked = createSession(f.api, f.device);
+  await locked.retry();
+  assert.equal(locked.snapshot().status, 'locked');
+  assert.equal(locked.snapshot().preview, undefined);
+  await locked.signOut();
+  assert.equal(locked.snapshot().preview, undefined);
+  assert.equal(f.saved, null);
+});

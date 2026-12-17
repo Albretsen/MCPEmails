@@ -117,6 +117,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   }
   return {
     ...state, environment, automatic: !!local,
+    rememberAttention: session.rememberAttention, setVerifyDecisions: session.setVerifyDecisions,
     request: local?.request ?? regularRequest, methods, biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',

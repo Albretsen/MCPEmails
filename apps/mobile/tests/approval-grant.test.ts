@@ -82,3 +82,18 @@ test('enabling app lock immediately removes the shared grant even while unlocked
   f.leave();
   assert.equal(f.value(), undefined);
 });
+
+test('per-decision verification clears the extension grant independently of app lock', async () => {
+  const f = setup();
+  await f.session.retry();
+  await f.session.signIn('test', 'test');
+  f.grants.registered(request, 'u', 'w');
+  assert.equal(f.value(), 'u/w/first');
+  await f.session.setVerifyDecisions(true);
+  assert.equal(f.session.snapshot().lockEnabled, false);
+  assert.equal(f.value(), undefined);
+  f.grants.registered(request, 'u', 'w');
+  assert.equal(f.value(), undefined);
+  await f.session.setVerifyDecisions(false);
+  assert.equal(f.value(), 'u/w/first');
+});

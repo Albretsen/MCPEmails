@@ -65,12 +65,16 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         id="settings-notifications" icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
         onPress={() => open({ name: 'Notifications' })} />
     </Section>
-    {!preview && auth && (auth.biometric || auth.lockEnabled) && <Section label="On this device"
-      note={auth.error ?? (auth.lockEnabled ? 'Open the app to review requests while app lock is on.' : undefined)}>
+    {!preview && auth && (auth.biometric || auth.lockEnabled || auth.verifyDecisions) && <Section label="On this device"
+      note={auth.error ?? ((auth.lockEnabled || auth.verifyDecisions) ? 'Open the app to review requests while device protection is on.' : undefined)}>
       <Row title={'Unlock with ' + (auth.biometric ?? 'device security')}
         icon={<Mark name={{ ios: 'lock', android: 'lock' }} />}
         end={<Switch testID="lock-toggle" accessibilityLabel="App lock" value={auth.lockEnabled}
           onValueChange={auth.setLockEnabled} />} />
+      <Row title="Verify each decision" detail={'Use ' + (auth.biometric ?? 'device security') + ' to approve or reject a draft.'}
+        icon={<Mark name={{ ios: 'checkmark.shield', android: 'verified_user' }} />}
+        end={<Switch testID="verify-decisions-toggle" accessibilityLabel="Verify each decision"
+          value={auth.verifyDecisions} onValueChange={auth.setVerifyDecisions} />} />
     </Section>}
     {!preview && setup && auth && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
     {!preview && auth && switchAccount && <Section>

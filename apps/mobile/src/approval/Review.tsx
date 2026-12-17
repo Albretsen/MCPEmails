@@ -1,3 +1,4 @@
+import { decisionProtection } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
@@ -22,6 +23,10 @@ import { useVerification } from './useVerification';
 type Decision = 'approved' | 'rejected';
 type Live = {
   draft: Draft;
+  verifyDecisions: boolean;
+  fromNotification: boolean;
+  edited: boolean;
+  revalidating: boolean;
   saving: boolean;
   stale: boolean;
   noDelivery: boolean;
@@ -83,32 +88,27 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const local = useLocalFiles(live?.remote);
   const [preview, setDraft] = useState(() => 'kind' in item ? draftFor(item) : undefined);
   const draft = live?.draft ?? preview!;
-  const [failure, setFailure] = useState(false);
   const [edited, setEdited] = useState(false);
   const [editing, setEditing] = useState(false);
   const [file, setFile] = useState<string>();
   const { verify, busy: verifying, error } = useVerification({ id: item.id, revision: item.revision, simulation });
   const focused = useIsFocused();
-  const busy = !!(local.busy || verifying || live?.saving || live?.stale);
+  const busy = !!(local.busy || verifying || live?.saving || live?.stale || live?.revalidating);
   const approval = draft.scheduled ? 'Approve schedule' : live?.noDelivery ? 'Approve' : 'Approve & send';
   const addresses = [['From', draft.mailbox], ['To', draft.recipient], ['Cc', draft.cc], ['Bcc', draft.bcc]];
   if (draft.scheduled) addresses.push(['Send', formatSchedule(draft.scheduled)]);
 
+  const protection = live && decisionProtection(live, !!draft.scheduled);
   function decide(decision: Decision) {
     if (!focused || busy || live?.readOnly) return;
     const approving = decision === 'approved';
     const problem = approving && validateDraft(draft);
     if (problem) return Alert.alert('Check your draft', problem);
-    if (live) {
-      async function submit() {
-        setFailure(false);
-        if (!await onDecision(decision)) setFailure(true);
-      }
-      function confirm() {
-        if (live?.noDelivery) return void submit();
-        void verify(approving ? approval : 'Reject this draft', () => onDecision(decision));
-      }
-      if (!approving || selection === 'APPROVE') return confirm();
+    if (live && protection) {
+      const confirm = () => {
+        void verify(approving ? approval : 'Reject this draft', () => onDecision(decision), protection.verify);
+      };
+      if (!approving || !protection.confirm || selection === 'APPROVE') return confirm();
       Alert.alert(approval + '?', draft.title + '\n\nTo ' + draft.recipient +
         (draft.scheduled ? '\n' + formatSchedule(draft.scheduled) : ''), [
         { text: 'Cancel', style: 'cancel' },
@@ -121,6 +121,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   }
 
   function reject() {
+    if (protection && !protection.confirm) return decide('rejected');
     Alert.alert('Reject this draft?', draft.title, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reject', style: 'destructive', onPress: () => decide('rejected') },
@@ -133,8 +134,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   ) : (
     <View style={[s.controls, inline && { paddingHorizontal: 0 }, { paddingBottom: Platform.OS === 'android' ? inset.bottom + 12 : Math.max(inset.bottom, 12), backgroundColor: air.page }]}>
       {error && <ErrorText message={error} />}
-      {live?.stale ? <ErrorText message="Connection interrupted. Checking the latest draft…" /> :
-        failure ? <ErrorText message="Couldn’t confirm the decision. Check Attention before retrying." /> : null}
+      {live?.stale && <ErrorText message="Connection interrupted. Checking the latest draft…" />}
       {(!live || live.noDelivery) && <Text style={[s.note, { color: air.muted }]}>
         {live ? 'Staging · No email will be sent' : 'Preview only · No email will be sent'}
       </Text>}

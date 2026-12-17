@@ -16,6 +16,8 @@ type Request = Access['request'];
 export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>) {
   const [client] = useState(() => createSettingsClient(request));
   const [data, setData] = useState<AppData>();
+  const [revalidating, setRevalidating] = useState(false);
+  const needsRefresh = useRef(false);
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -32,7 +34,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const writing = useRef(false);
 
   const run = useCallback(async function sync(write?: ApprovalChange | RecoveryCommand | { id: string; update: Update }, manual = false): Promise<boolean> {
-    if (!active.current || writing.current) return false;
+    if (!active.current || writing.current ||
+        (write && (needsRefresh.current || AppState.currentState !== 'active'))) return false;
     clearTimeout(timer.current);
     dirty.current = false;
     const checkAfterRead = checkAlert.current;
@@ -57,6 +60,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         current.current = value;
         setData(value);
       }
+      needsRefresh.current = false;
+      setRevalidating(false);
       failures.current = 0;
       setStale(false);
       if (!write) {
@@ -132,8 +137,14 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     }
     if (AppState.currentState === 'active') resume();
     const listener = AppState.addEventListener('change', state => {
+      // A system biometric sheet briefly makes iOS inactive. Keep its
+      // request alive. Only a true background transition invalidates it.
       if (state === 'active') resume();
-      else stop();
+      else if (state === 'background') {
+        needsRefresh.current = true;
+        setRevalidating(true);
+        stop();
+      }
     });
     return () => { stop(); listener.remove(); };
   }, [run, request]);
@@ -175,5 +186,5 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(command);
   }
 
-  return { act, recover, checkReview, data, stale, saving, refreshing, save, setAttentionVisible, refresh: () => { void run(undefined, true); } };
+  return { act, recover, checkReview, data, stale, revalidating, saving, refreshing, save, setAttentionVisible, refresh: () => { void run(undefined, true); } };
 }
