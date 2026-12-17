@@ -3,23 +3,41 @@ import { isRecord } from '../settings/contract.ts';
 
 export type AssistantStatus = {
   initialized: string[];
+  connected?: boolean;
   assistant?: { client: string; connectedAt: string };
 };
 
 // Unknown state is deliberately neutral. Settings always offers setup.
 export function needsAssistant(status?: AssistantStatus) {
-  return !!status && !status.initialized.length && !status.assistant;
+  return !!status && !status.connected && !status.initialized.length && !status.assistant;
 }
 
 const clients = new Set(['claude', 'chatgpt', 'claude_code', 'cursor', 'vscode', 'muse', 'cline', 'windsurf',
   'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'curl', 'codex', 'other']);
+
+export type Milestone = { completed: boolean; resetAt: string | null };
+export type Connection = { id: string; client: string; connectedAt: string; attempt?: string };
+export type AssistantResult = {
+  workspaceId: string;
+  status: AssistantStatus;
+  milestone?: Milestone;
+  connection?: Connection;
+};
+
+export function canonicalTime(value: unknown): value is string {
+  return typeof value === 'string' && value.length === 24 && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value;
+}
+function opaque(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+}
 
 export class AssistantScopeChanged extends Error {}
 
 export async function readAssistantSnapshot(
   auth: Pick<Access, 'request'> & { userId: string | null },
   signal: AbortSignal,
-) {
+): Promise<AssistantResult> {
   const failure = () => new Error('Couldn’t check assistant status.');
   if (signal.aborted || !auth.userId) throw failure();
   const result = await auth.request<unknown>('/assistant', { method: 'GET', signal });
@@ -30,12 +48,30 @@ export async function readAssistantSnapshot(
   const initialized = Object.hasOwn(result, 'initialized') ? result.initialized : [];
   if (!Array.isArray(initialized) || initialized.length > clients.size ||
       !initialized.every(id => typeof id === 'string' && clients.has(id))) throw failure();
-  if (!Object.hasOwn(result, 'assistant')) return { workspaceId, status: { initialized } };
-  const row = result.assistant;
-  if (!isRecord(row) || typeof row.client !== 'string' || !clients.has(row.client) ||
-      typeof row.connectedAt !== 'string' || !Number.isFinite(Date.parse(row.connectedAt)) ||
-      new Date(row.connectedAt).toISOString() !== row.connectedAt) throw failure();
-  return { workspaceId, status: { initialized, assistant: { client: row.client, connectedAt: row.connectedAt } } };
+  const snapshot: AssistantResult = { workspaceId, status: { initialized } };
+  if (Object.hasOwn(result, 'assistant')) {
+    const row = result.assistant;
+    if (!isRecord(row) || typeof row.client !== 'string' || !clients.has(row.client) ||
+        !canonicalTime(row.connectedAt)) throw failure();
+    snapshot.status.assistant = { client: row.client, connectedAt: row.connectedAt };
+  }
+  if (Object.hasOwn(result, 'milestone')) {
+    const row = result.milestone;
+    if (!isRecord(row) || typeof row.completed !== 'boolean' ||
+        !(row.resetAt === null || canonicalTime(row.resetAt))) throw failure();
+    snapshot.milestone = { completed: row.completed, resetAt: row.resetAt };
+  }
+  if (Object.hasOwn(result, 'connection')) {
+    const row = result.connection;
+    if (!snapshot.milestone?.completed || !isRecord(row) || !opaque(row.id) ||
+        typeof row.client !== 'string' || !clients.has(row.client) || !canonicalTime(row.connectedAt) ||
+        (snapshot.milestone.resetAt && Date.parse(row.connectedAt) < Date.parse(snapshot.milestone.resetAt)) ||
+        (Object.hasOwn(row, 'attempt') && !opaque(row.attempt))) throw failure();
+    snapshot.status.connected = true;
+    snapshot.connection = { id: row.id, client: row.client, connectedAt: row.connectedAt,
+      ...(opaque(row.attempt) && { attempt: row.attempt }) };
+  }
+  return snapshot;
 }
 
 export async function readAssistant(auth: Parameters<typeof readAssistantSnapshot>[0], workspaceId: string, signal: AbortSignal) {

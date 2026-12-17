@@ -33,3 +33,17 @@ test('reject stale workspace, identity, malformed client/time and late responses
   controller.abort();
   await assert.rejects(result);
 });
+
+test('only accepts scoped, validated connection receipts after reset', async () => {
+  const connection = { ...assistant, id: 'a'.repeat(43), attempt: 'x'.repeat(43) };
+  const result = { user, workspaceId, connection, milestone: { completed: true, resetAt: null } };
+  assert.equal((await probe(result)).connected, true);
+  for (const change of [
+    { id: 'x'.repeat(42) }, { attempt: 'x'.repeat(44) }, { attempt: null }, { client: 'unknown' },
+    { connectedAt: '2026-02-31T00:00:00.000Z' },
+  ]) await assert.rejects(probe({ ...result, connection: { ...connection, ...change } }));
+  for (const milestone of [
+    undefined, { completed: false, resetAt: null }, { completed: true, resetAt: 'today' },
+    { completed: true, resetAt: '2026-12-17T10:00:00.000Z' },
+  ]) await assert.rejects(probe({ ...result, milestone }));
+});

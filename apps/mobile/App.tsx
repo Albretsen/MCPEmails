@@ -3,8 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
 import { destination } from './src/attention/model';
@@ -14,7 +14,7 @@ import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
 import { useAttention } from './src/attention/theme';
 import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
@@ -135,6 +135,10 @@ function EntryPoint() {
 
 const hintKey = 'mcpemails.assistant.v1';
 const hints = assistantHints({
+  getCompletion: scope => SecureStore.getItemAsync('mcpemails.assistant.completed.' + scope),
+  setCompletion: (scope, value) => SecureStore.setItemAsync('mcpemails.assistant.completed.' + scope, value, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  }),
   digest: value => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value),
   get: () => SecureStore.getItemAsync(hintKey),
   set: value => SecureStore.setItemAsync(hintKey, value, {
@@ -150,6 +154,48 @@ const loadGuide = createGuideStore({
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   }),
 });
+
+const welcomeAssistant = FadeInDown.duration(200).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
+const settleAssistant = FadeOutDown.duration(240).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
+
+function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCache> }) {
+  const air = useAttention();
+  const reduced = useReducedMotion();
+  const { bottom } = useSafeAreaInsets();
+  const [visible, show] = useState(false);
+  useEffect(() => {
+    function present() {
+      if (AppState.currentState === 'active' && cache.takeSuccess()) show(true);
+    }
+    const unsubscribe = cache.subscribe(present);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') present();
+      if (state === 'background') show(false);
+    });
+    present();
+    return () => { unsubscribe(); subscription.remove(); };
+  }, [cache]);
+  const label = 'Assistant connected';
+  useEffect(() => {
+    if (!visible) return;
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(label);
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = (ms: number) => {
+      if (active) timer = setTimeout(() => show(false), Math.max(2200, ms));
+    };
+    if (Platform.OS === 'android') void AccessibilityInfo.getRecommendedTimeoutMillis(2200).then(schedule, () => schedule(2200));
+    else void AccessibilityInfo.isScreenReaderEnabled().then(on => schedule(on ? 4500 : 2200), () => schedule(2200));
+    return () => { active = false; clearTimeout(timer); };
+  }, [visible]);
+  if (!visible) return null;
+  return <Animated.View pointerEvents="none" entering={reduced ? undefined : welcomeAssistant}
+    exiting={reduced ? undefined : settleAssistant} style={{ position: 'absolute', alignSelf: 'center',
+      bottom: bottom + 22, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
+    <Text testID="assistant-connected" accessibilityLiveRegion="polite"
+      style={{ fontSize: 16, fontWeight: '600', color: air.paper, textAlign: 'center' }}>{label}</Text>
+  </Animated.View>;
+}
 
 // Select the first route under the moving sky before starting the arrival.
 // A lock, logout or user switch unmounts this scope and drops late reads.
@@ -194,6 +240,7 @@ function SignedIn({ auth, switchAccount, onReady, consent }: { auth: Auth; conse
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
     <AssistantCache.Provider value={assistant}>
       <Dashboard consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
+      {assistant && <AssistantNotice cache={assistant} />}
     </AssistantCache.Provider>
   </Account.Provider>;
 }

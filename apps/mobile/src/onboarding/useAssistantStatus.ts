@@ -18,6 +18,7 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
   const snapshot = useSyncExternalStore(cache?.subscribe ?? subscribe, cache?.snapshot ?? empty);
   const view = assistantView(snapshot, workspaceId);
 
+  const fast = screen === 'guide' || view.completed === false;
   useEffect(() => {
     if (!focused || !cache || !workspaceId) return;
     let current = true;
@@ -26,11 +27,11 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
         void cache?.refresh(workspaceId, force);
     }
     void check(false);
-    const timer = setInterval(() => void check(true), screen === 'guide' ? 7000 : 45000);
+    const timer = setInterval(() => void check(false), fast ? 7000 : 45000);
     const listener = AppState.addEventListener('change', state => {
       if (state === 'active') void check(true);
     });
     return () => { current = false; clearInterval(timer); listener.remove(); };
-  }, [cache, workspaceId, focused, screen, view.mismatch]);
+  }, [cache, workspaceId, focused, fast, view.mismatch]);
   return { ...view, retry: () => { void cache?.refresh(workspaceId, true); } };
 }

@@ -19,13 +19,16 @@ function account(read: () => Promise<unknown>) {
 }
 function device() {
   let saved: string | null = null;
+  const completions = new Map<string, string>();
   const hints = assistantHints({
+    getCompletion: async key => completions.get(key) ?? null,
+    setCompletion: async (key, value) => { completions.set(key, value); },
     get: async () => saved,
     set: async value => { saved = value; },
     remove: async () => { saved = null; },
     digest: async value => createHash('sha256').update(value).digest('hex'),
   });
-  return { hints, saved: () => saved };
+  return { hints, completions, saved: () => saved };
 }
 
 test('parallel prefetch shares its request, preserves layout on navigation and detects revocation', async () => {
@@ -118,4 +121,73 @@ test('slow transport ignoring abort exposes retry without a late result changing
   pending.resolve(ready);
   await task;
   assert.deepEqual(cache.snapshot(), { unavailable: true });
+});
+
+const initial = { ...empty, milestone: { completed: false, resetAt: null } };
+const verified = {
+  ...ready, milestone: { completed: true, resetAt: null },
+  connection: { id: 'i'.repeat(43), client: 'claude', connectedAt: '2026-12-17T10:00:00.000Z', attempt: 'p'.repeat(43) },
+};
+
+test('completion waits for sheet dismissal, survives revocation and logout, and only a newer reset restores setup', async () => {
+  const { hints, completions } = device();
+  let response: unknown = initial;
+  const auth = account(async () => response);
+  const cache = createAssistantCache(auth, hints);
+  await cache.refresh(workspaceId);
+  cache.beginSetup(workspaceId);
+  response = verified;
+  await cache.refresh(workspaceId, true);
+  assert.equal(cache.takeSuccess(), false);
+  cache.endSetup(workspaceId, true);
+  assert.equal(cache.takeSuccess(), true);
+  assert.equal(cache.takeSuccess(), false);
+  response = initial;
+  await cache.refresh(workspaceId, true);
+  assert.equal(assistantView(cache.snapshot(), workspaceId).completed, true);
+  assert.equal(assistantView(cache.snapshot(), workspaceId).hint, false);
+  cache.reset();
+  await hints.clear();
+  assert.deepEqual([...completions.values()], [JSON.stringify(verified.milestone)]);
+  assert.equal(await hints.completion({ ...auth, userId: 'other' }, workspaceId), undefined);
+  assert.equal(await hints.completion(auth, 'other'), undefined);
+  assert.equal(await hints.completion({ ...auth, environment: 'production' }, workspaceId), undefined);
+  const cold = createAssistantCache(auth, hints);
+  await cold.refresh(workspaceId);
+  assert.equal(cold.snapshot().milestone?.completed, true);
+  assert.equal(cold.takeSuccess(), false);
+  const resetAt = '2026-12-17T11:00:00.000Z';
+  response = { ...empty, milestone: { completed: false, resetAt } };
+  await cold.refresh(workspaceId, true);
+  response = verified;
+  await cold.refresh(workspaceId, true);
+  assert.equal(cold.snapshot().milestone?.completed, false);
+  response = { ...empty, milestone: { completed: true, resetAt },
+    assistant: { client: 'claude', connectedAt: '2026-12-17T11:01:00.000Z' } };
+  await cold.refresh(workspaceId, true);
+  assert.equal(cold.takeSuccess(), true);
+  await cold.refresh(workspaceId, true);
+  assert.equal(cold.takeSuccess(), false);
+});
+
+test('verified dismissal immediately retires setup and refresh supersedes an in-flight older result', async () => {
+  const pending = Promise.withResolvers<unknown>();
+  let response: unknown = initial;
+  const cache = createAssistantCache(account(async () => response));
+  await cache.refresh(workspaceId);
+  cache.beginSetup(workspaceId);
+  response = pending.promise;
+  const old = cache.refresh(workspaceId, true);
+  cache.endSetup(workspaceId, true);
+  assert.equal(cache.snapshot().milestone?.completed, true);
+  assert.equal(cache.takeSuccess(), true);
+  response = verified;
+  await cache.refresh(workspaceId, true);
+  pending.resolve(initial);
+  await old;
+  assert.equal(cache.snapshot().milestone?.completed, true);
+  assert.equal(cache.takeSuccess(), false);
+  cache.reset();
+  await cache.refresh(workspaceId);
+  assert.equal(cache.takeSuccess(), false);
 });

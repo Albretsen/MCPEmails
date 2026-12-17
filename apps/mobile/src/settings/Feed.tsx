@@ -1,6 +1,7 @@
 import type { useAuth } from '../auth/useAuth';
 import { useAssistantStatus } from '../onboarding/useAssistantStatus';
-import { needsAssistant } from '../onboarding/assistantStatus';
+import Animated, { Easing, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import { useReducedMotion } from '../ui/Motion';
 import { accountLabels } from './identity';
 import { emptyFeed } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
@@ -33,6 +34,8 @@ function AssistantSkeleton() {
     testID="assistant-loading" style={[StyleSheet.absoluteFill, { borderRadius: 100, backgroundColor: air.line, opacity: visible ? .65 : 0 }]} />;
 }
 
+const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
+
 export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth }: {
   opening?: boolean;
   assistantAuth?: ReturnType<typeof useAuth>;
@@ -46,8 +49,11 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
   const empty = emptyFeed(data.mailboxes);
   const check = !stale && !data.attention.length && empty.connected && setup;
   const assistant = useAssistantStatus(check ? assistantAuth : undefined, data.workspaceId, 'home');
-  const showSetup = assistant.status ? needsAssistant(assistant.status) :
-    assistant.hint === undefined ? undefined : !assistant.hint;
+  const reduced = useReducedMotion();
+  // Live access can be revoked. Only the onboarding milestone controls
+  // this one-time suggestion, never a previous disconnected status.
+  const showSetup = assistant.completed === false;
+  const unknown = assistant.completed === undefined;
   const pull = usePullRefresh(() => { assistant.retry(); refresh(); }, refreshing);
   const blocks = [
     ['For approval', data.attention.filter(item => item.kind === 'approval')],
@@ -97,11 +103,12 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
             </Touch>}
             {empty.connected && setup && <View style={s.assistantSlot}>
               <ActionFootprint label="Connect an assistant" />
-              {showSetup || (showSetup === undefined && assistant.unavailable) ?
+              {showSetup ? <Animated.View style={StyleSheet.absoluteFill} exiting={reduced ? undefined : retireSetup}>
+                <Action label="Connect an assistant" testID="connect-assistant" busy={opening} onPress={setup} />
+              </Animated.View> : unknown && (assistant.unavailable ?
                 <View style={StyleSheet.absoluteFill}>
-                  {showSetup ? <Action label="Connect an assistant" testID="connect-assistant" busy={opening} onPress={setup} /> :
-                    <Action secondary testID="retry-assistant" label="Retry check" onPress={assistant.retry} />}
-                </View> : showSetup === undefined && <AssistantSkeleton />}
+                  <Action secondary testID="retry-assistant" label="Retry check" onPress={assistant.retry} />
+                </View> : <AssistantSkeleton />)}
             </View>}
           </View>}
           {!!data.attention.length && data.activity && <Section>
