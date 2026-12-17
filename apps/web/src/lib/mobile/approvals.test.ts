@@ -146,3 +146,18 @@ test('attachment IDs reference authenticated snapshot only; reject bad names, du
   }
   assert.throws(() => filesFor([metadata, file], prior));
 });
+
+test('ordinary mobile decisions only enqueue the first approval of the current revision', async () => {
+  const approve = { ...key, action: 'approve' };
+  for (const action of ['approve', 'reject']) {
+    const { ctx, row, calls } = setup(false);
+    await assert.rejects(changeApproval(ctx, { ...approve, revision: key.revision - 1 }), { status: 409 });
+    await assert.rejects(changeApproval(ctx, { ...approve, createdAt: future }), { status: 409 });
+    assert.equal(calls.some(call => call.startsWith('PATCH') || call === 'POST scheduled_sends'), false);
+    await changeApproval(ctx, { ...key, action });
+    assert.equal(row.status, action === 'approve' ? 'approved' : 'rejected');
+    await assert.rejects(changeApproval(ctx, approve));
+    assert.equal(calls.filter(call => call === 'PATCH send_approvals').length, 1);
+    assert.equal(calls.filter(call => call === 'POST scheduled_sends').length, action === 'approve' ? 1 : 0);
+  }
+});

@@ -286,3 +286,20 @@ Deno.test("approved schedule_create whose provider send fails mid-way settles as
   assertEquals(row(tables, SEND_A).status, "error");
   assertEquals(rec.completed, [[APPROVAL_ID, "error", "provider_error"]]);
 });
+
+Deno.test("a leftover dispatch marker cannot send a rejected, expired or still-pending request", async () => {
+  const written = await heldAndDue();
+  for (const status of ["rejected", "expired", "pending"]) {
+    const tables = approve(written);
+    tables.send_approvals[0].status = status;
+    const rec: Recorded = { sent: [], completed: [] };
+    const summary = await dispatch(tables, rec);
+    assertEquals(summary.dispatched, 0, status);
+    assertEquals(summary.errored, 1, status);
+    assertEquals(rec.sent, [], status);
+    assertEquals(tables.send_approvals[0].dispatch_scheduled_send_id, null);
+    assertEquals(row(tables, SEND_A).status, "error");
+    await dispatch(tables, rec);
+    assertEquals(rec.sent, [], status);
+  }
+});
