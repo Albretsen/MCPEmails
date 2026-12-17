@@ -1,5 +1,6 @@
 'use client';
 
+import { choiceFor, choicesFor, modeFor } from '../../src/lib/approvals/sending-rule.mjs';
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -1132,27 +1133,40 @@ export function AuthorizeApp({
                 {air ? <>
                   {canSend ? visibleInboxes.length > 0 && (
                     <section className="az-sending">
-                      <h2>{t('authorize.sending.title')}</h2>
+                      <h2>{t(visibleInboxes[0].sendingRuleV2 ? 'authorize.sending.rule' : 'authorize.sending.title')}</h2>
                       {visibleInboxes.map(ib => {
                         const current = savedModes[ib.id] ?? ib.reviewMode;
                         const mode = drafts[ib.id] ?? current;
                         const dirty = mode !== current;
+                        const change = next => {
+                          setDrafts({ ...drafts, [ib.id]: next });
+                          setNotice(null);
+                        };
+                        const grouped = ib.sendingRuleV2;
+                        const choice = grouped ? choiceFor(mode) : mode;
+                        const choices = grouped ? choicesFor(current, chatEnabled)
+                          : ['off', 'chat', 'inline', 'dashboard'].filter(id =>
+                            id !== 'chat' || chatEnabled || current === 'chat');
+                        const copy = key => t('authorize.sending.' + key);
+                        const label = id => copy(grouped ? 'rule_' + id : id);
                         return <div className="az-mode" key={ib.id}>
                           <label>
                             <span>{ib.email_address}</span>
                             {ib.canEditReview ? (
-                              <select value={mode} disabled={!!savingId}
-                                onChange={e => {
-                                  setDrafts({ ...drafts, [ib.id]: e.target.value });
-                                  setNotice(null);
-                                }}>
-                                {['off', 'chat', 'inline', 'dashboard'].filter(id =>
-                                  id !== 'chat' || chatEnabled || current === 'chat'
-                                ).map(id => <option value={id} key={id}>{t('authorize.sending.' + id)}</option>)}
+                              <select value={choice} disabled={!!savingId}
+                                onChange={e => change(grouped ? modeFor(e.target.value, current === 'inline') : e.target.value)}>
+                                {choices.map(id => <option value={id} key={id}>{label(id)}</option>)}
                               </select>
-                            ) : <strong>{t('authorize.sending.' + mode)}</strong>}
+                            ) : <strong>{label(choice)}</strong>}
                           </label>
-                          {mode === 'chat' && <p>{t('authorize.sending.chatHint')}</p>}
+                          {grouped ? <>
+                            <p>{copy(choice === 'chat' && !chatEnabled ? 'inactive' : 'ruleHint_' + choice)}</p>
+                            {choice === 'dashboard' && <label>
+                              <input type="checkbox" checked={mode === 'inline'} disabled={!ib.canEditReview || !!savingId}
+                                onChange={e => change(modeFor(choice, e.target.checked))} />
+                              {copy('card')}
+                            </label>}
+                          </> : mode === 'chat' && <p>{copy('chatHint')}</p>}
                           {dirty && <>
                             <p>{t('authorize.sending.scope')}</p>
                             <div className="az-mode-actions">

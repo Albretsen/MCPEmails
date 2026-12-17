@@ -1584,6 +1584,15 @@
       "timePassed": "Der geplante Zeitpunkt ist vorbei. Mit der Freigabe wird die E-Mail für den sofortigen Versand vorgemerkt."
     },
     "mode": {
+      "rule": "Versandregel",
+      "rule_dashboard": "Vor dem Senden prüfen",
+      "rule_chat": "Im Chat bestätigen",
+      "rule_off": "Automatisch senden",
+      "card": "Prüfkarte im Chat anzeigen",
+      "ruleHint_dashboard": "Angemeldet im Dashboard freigeben. Karten erscheinen in unterstützten Chats.",
+      "ruleHint_chat": "Der Assistent fragt im Chat nach einem Ja. Keine Freigabe mit Anmeldung erforderlich.",
+      "ruleHint_off": "Keine reguläre Bestätigung. Arbeitsbereichsregeln und Sicherheitssperren gelten weiterhin.",
+      "inactive": "Gespeichert, aber die Chatbestätigung ist derzeit inaktiv.",
       "label": "Vor dem Senden prüfen",
       "off": "Sofort senden",
       "offHint": "Der Assistent sendet ohne Rückfrage. Die richtige Wahl für ein Postfach mit unkritischen E-Mails.",

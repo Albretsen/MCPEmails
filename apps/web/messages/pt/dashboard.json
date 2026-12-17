@@ -1584,6 +1584,15 @@
       "timePassed": "O horário agendado já passou. Se você aprovar, o e-mail entrará na fila para envio imediato."
     },
     "mode": {
+      "rule": "Regra de envio",
+      "rule_dashboard": "Revisar antes de enviar",
+      "rule_chat": "Confirmar no chat",
+      "rule_off": "Enviar automaticamente",
+      "card": "Mostrar cartão de revisão no chat",
+      "ruleHint_dashboard": "Entre no painel para aprovar. Os cartões aparecem em chats compatíveis.",
+      "ruleHint_chat": "O assistente pede um sim no chat. Não exige aprovação com login.",
+      "ruleHint_off": "Sem confirmação de rotina. As regras do espaço e os bloqueios de segurança continuam válidos.",
+      "inactive": "Salvo, mas a confirmação no chat está inativa.",
       "label": "Revisar antes de enviar",
       "off": "Enviar imediatamente",
       "offHint": "O assistente envia sem perguntar. A escolha certa para uma caixa de entrada que você usa para e-mails de baixo risco.",

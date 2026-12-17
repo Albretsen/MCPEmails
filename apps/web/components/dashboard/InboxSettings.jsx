@@ -25,6 +25,7 @@
  * modal back. Remove the modal and the switch once the release is settled.
  */
 
+import { choiceFor } from '../../src/lib/approvals/sending-rule.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAirDashboard } from '@/components/DashboardDesign';
@@ -206,6 +207,8 @@ function ReviewSection({ inbox, onSaveSignature, canManageInbox, canManageReview
     <div data-review-section>
       <FanoutHoldNotice until={inbox.fanoutHoldUntil} />
       <ReviewModeSelector
+        grouped={inbox.sendingRuleV2}
+        stored={stored}
         value={value}
         onChange={setValue}
         showLabel={false}
@@ -248,11 +251,11 @@ function SendingBody({ inbox, onSaveSignature, onSaveSenderName, canManageInbox,
       {air && (
         <button type="button" className="mailbox-review" onClick={openReview}>
           <span>
-            <strong>{t('approvals.mode.label')}</strong>
-            <span>{t(`approvals.mode.${current}`)}</span>
+            <strong>{t(inbox.sendingRuleV2 ? 'approvals.mode.rule' : 'approvals.mode.label')}</strong>
+            <span>{t(inbox.sendingRuleV2 ? `approvals.mode.rule_${choiceFor(current)}` : `approvals.mode.${current}`)}</span>
           </span>
           <span className="mailbox-review-link">
-            {chatConfirmRolledOut && current !== 'chat' ? t('approvals.mode.chat') : t('inboxes.viewDetails')}
+            {!inbox.sendingRuleV2 && chatConfirmRolledOut && current !== 'chat' ? t('approvals.mode.chat') : t('inboxes.viewDetails')}
             <Icon name="chevron" size={15} />
           </span>
         </button>
@@ -381,7 +384,7 @@ export function InboxSettingsPanel(rawProps) {
   const has = sectionsFor(props);
   const tabs = [
     ...(has.sending ? [['sending', t('inboxes.settings.tabSending')]] : []),
-    ...(has.review ? [['review', t(air ? 'approvals.mode.label' : 'inboxes.settings.tabReview')]] : []),
+    ...(has.review ? [['review', t(inbox.sendingRuleV2 ? 'approvals.mode.rule' : air ? 'approvals.mode.label' : 'inboxes.settings.tabReview')]] : []),
     ...((has.access || has.ai) ? [['access', t('inboxes.settings.tabAccess')]] : []),
     ...((has.advanced || has.danger) ? [['advanced', t('inboxes.settings.tabAdvanced')]] : []),
   ];

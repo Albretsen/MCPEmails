@@ -313,3 +313,32 @@ test('Air viewers cannot check or disconnect mailboxes', async t => {
   await flush(() => check.click());
   assert.ok(!requests.some(r => r.url.endsWith('/check')));
 });
+
+test('grouped review preserves inline and only saves an explicit card change', async t => {
+  const inbox = { ...baseInbox, sendingRuleV2: true, sendReviewMode: 'inline', sendApprovalRequired: true };
+  const { view, requests } = await renderDashboard(t, { inbox });
+  const panel = await openPanel(view);
+  await flush(() => tab(view, en.approvals.mode.rule).click());
+  const radio = mode => panel.querySelector(`input[name="send-review-mode"][value="${mode}"]`);
+  const card = () => panel.querySelector('.review-mode input[type=checkbox]');
+  assert.equal(panel.querySelectorAll('input[name="send-review-mode"]').length, 3);
+  assert.ok(card().checked && radio('dashboard').checked);
+  await flush(() => radio('off').click());
+  assert.equal(card(), null);
+  await flush(() => radio('dashboard').click());
+  assert.ok(card().checked && button(panel, S.saveReview).disabled);
+  assert.ok(!requests.some(r => r.method === 'PATCH'));
+  await flush(() => card().click());
+  await flush(() => button(panel, S.saveReview).click());
+  assert.deepEqual(requests.filter(r => r.method === 'PATCH').map(r => r.body),
+    [{ send_review_mode: 'dashboard', send_approval_required: true }]);
+});
+
+test('paused chat remains visible for a saved policy without claiming enforcement', async t => {
+  const inbox = { ...baseInbox, sendingRuleV2: true, sendReviewMode: 'chat' };
+  const { view } = await renderDashboard(t, { inbox, chatConfirmEnabled: false });
+  const panel = await openPanel(view);
+  await flush(() => tab(view, en.approvals.mode.rule).click());
+  assert.ok(panel.querySelector('input[value="chat"]').checked);
+  assert.ok(panel.textContent.includes(en.approvals.mode.inactive));
+});

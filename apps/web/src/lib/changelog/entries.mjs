@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-17',
+    kind: 'fixed',
+    title: 'Choose whether to show the review card in chat',
+    body: 'For each inbox, you can choose to review before sending, confirm in chat when available, or send automatically. Previously, the message preview and approval controls could appear in chat even when you chose to review only in the dashboard.',
+  },
+  {
     date: '2026-12-16',
     kind: 'fixed',
     title: 'Reply drafts on IMAP mailboxes using STARTTLS',

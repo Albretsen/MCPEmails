@@ -1584,6 +1584,15 @@
       "timePassed": "L’heure prévue est passée. Si vous approuvez cet e-mail, il sera mis en file d’attente pour un envoi immédiat."
     },
     "mode": {
+      "rule": "Règle d’envoi",
+      "rule_dashboard": "Vérifier avant l’envoi",
+      "rule_chat": "Confirmer dans le chat",
+      "rule_off": "Envoyer automatiquement",
+      "card": "Afficher la carte de vérification dans le chat",
+      "ruleHint_dashboard": "Connectez-vous au tableau de bord pour approuver. Les chats compatibles affichent les cartes.",
+      "ruleHint_chat": "L’assistant demande votre accord dans le chat, sans validation par connexion.",
+      "ruleHint_off": "Pas de confirmation systématique. Les règles de l’espace et les contrôles de sécurité restent en vigueur.",
+      "inactive": "Enregistré, mais la confirmation dans le chat est inactive.",
       "label": "Revue avant envoi",
       "off": "Envoyer immédiatement",
       "offHint": "L'assistant envoie sans demander. Le bon choix pour une boîte servant à du courrier sans enjeu.",

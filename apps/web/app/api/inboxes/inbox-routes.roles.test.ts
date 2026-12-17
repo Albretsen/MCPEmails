@@ -1050,3 +1050,20 @@ test('visibility: a failed sync never fails the change', async () => {
     syncFails = false;
   }
 });
+
+test('legacy boolean-only clients still choose dashboard or off, never a card or chat', async () => {
+  for (const required of [true, false]) {
+    reset({ role: 'owner', row: { ...appPasswordRow(), send_review_mode: 'inline', send_approval_required: true } });
+    const res = await patch({ send_approval_required: required });
+    assert.equal(res.status, 200);
+    const payload = inboxCalls('service').find(c => c.op === 'update')!.payload as Record<string, unknown>;
+    assert.equal(payload.send_review_mode, required ? 'dashboard' : 'off');
+    assert.equal(payload.send_approval_required, required);
+  }
+});
+
+test('a display label or future mode cannot become a policy through PATCH', async () => {
+  reset({ role: 'owner' });
+  assert.equal((await patch({ send_review_mode: 'review' })).status, 400);
+  assert.ok(noReviewWrite());
+});
