@@ -2,7 +2,6 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
 import type { Scenario } from '../firstRun/scenarios';
 import { useReducedMotion } from '../ui/Motion';
@@ -11,7 +10,7 @@ import { Welcome } from '../firstRun/Welcome';
 import { useAir } from '../ui/Air';
 import { Credentials } from '../ui/Credentials';
 import { ProviderSignIn } from '../ui/ProviderSignIn';
-import { createEntryStore, firstScreen, signInTransition, type Entry, type Intent } from './entry';
+import { createEntryStore, entryReady, firstScreen, signInTransition, type Entry, type Intent } from './entry';
 
 type Routes = {
   Welcome: undefined;
@@ -33,6 +32,7 @@ export const entryStore = createEntryStore({
 });
 
 type Props = {
+  onReady?: () => void;
   realEntry?: Intent;
   backToTest?: () => void;
   onTestSignIn?: () => void;
@@ -42,7 +42,7 @@ type Props = {
   | { auth: null; onExit?: () => void; onSample: () => void;
       openPreview?: never });
 
-export function FirstRun({ auth, openPreview, onExit, onSample, onTestSignIn, realEntry, backToTest }: Props) {
+export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestSignIn, realEntry, backToTest }: Props) {
   const air = useAir();
   const reduced = useReducedMotion();
   const theme = air.dark ? DarkTheme : DefaultTheme;
@@ -63,7 +63,12 @@ export function FirstRun({ auth, openPreview, onExit, onSample, onTestSignIn, re
     void entryStore.read(environment).then(value => { clearTimeout(timeout); start(value); });
     return () => { active = false; clearTimeout(timeout); };
   }, [environment, realEntry]);
-  if (!entry) return <View style={{ flex: 1, backgroundColor: air.paper }} />;
+  const [mounted, setMounted] = useState(false);
+  const ready = entryReady(mounted, entry, realEntry, auth);
+  useEffect(() => {
+    if (ready) onReady?.();
+  }, [ready, onReady]);
+  if (!entry) return null;
 
   function signIn(navigation: NativeStackNavigationProp<Routes>) {
     if (!navigation.isFocused() || busy) return;
@@ -99,7 +104,7 @@ export function FirstRun({ auth, openPreview, onExit, onSample, onTestSignIn, re
   }
 
   return (
-    <NavigationContainer theme={{ ...theme, colors: { ...theme.colors, background: air.paper } }}>
+    <NavigationContainer onReady={() => setMounted(true)} theme={{ ...theme, colors: { ...theme.colors, background: air.paper } }}>
       <Stack.Navigator initialRouteName={firstScreen(entry, realEntry)}
         screenOptions={{ animation: reduced ? 'none' : 'default', headerTintColor: air.ink, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
           gestureEnabled: !busy, headerBackVisible: !busy, title: '' }}>

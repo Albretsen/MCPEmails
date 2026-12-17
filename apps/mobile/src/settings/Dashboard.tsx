@@ -49,26 +49,6 @@ function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
       : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
 }
 
-// Same geometry and colors as the live feed. Never mount actions or mailbox
-// content from cached data, even while the server validates a restored session.
-export function OpeningAttention({ preview }: Pick<ReturnType<typeof useAuth>, 'preview'>) {
-  const air = useAttention();
-  const inset = useSafeAreaInsets();
-  return <SkyScrollView testID="opening-attention" contentContainerStyle={{ paddingTop: inset.top + 12 }}>
-    <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]} colors={[air.sky, air.page]} />
-    <View style={[s.content, { paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>
-      <View style={{ gap: 4 }}>
-        <Text style={[s.caption, { color: air.body }]}>{preview ? 'Last synced' : 'MCPEmails'}</Text>
-        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: air.ink }]}>Attention</Text>
-      </View>
-      {preview && <Section>
-        <Row title="For approval" detail={String(preview.approvals)} icon={<ItemIcon kind="approval" />} />
-        <Row title="Needs a fix" detail={String(preview.problems)} icon={<ItemIcon kind="failed" />} />
-      </Section>}
-    </View>
-  </SkyScrollView>;
-}
-
 function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect }: {
   connect?: () => void;
   data: AppData; settings: () => void; activity: () => void; open: (item: AttentionItem) => void;
@@ -129,7 +109,8 @@ function Feed({ data, settings, activity, open, refresh, refreshing, stale, conn
   );
 }
 
-export function Dashboard({ auth, guide, switchAccount }: {
+export function Dashboard({ auth, guide, switchAccount, onReady }: {
+  onReady: () => void;
   auth: ReturnType<typeof useAuth>; guide: Guide; switchAccount?: () => void;
 }) {
   const [progress, setProgress] = useState(guide.progress);
@@ -186,12 +167,9 @@ export function Dashboard({ auth, guide, switchAccount }: {
   }, []);
   const { data, refresh, refreshing, stale } = state;
   useApprovalPush(request, data);
-  const rememberAttention = auth.rememberAttention;
   useEffect(() => {
-    if (!data || stale || data.noDelivery !== false) return;
-    const approvals = data.attention.filter(row => row.kind === 'approval').length;
-    rememberAttention(data.user.id, approvals, data.attention.length - approvals);
-  }, [data, stale, rememberAttention]);
+    if (!data && stale) onReady();
+  }, [data, stale, onReady]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', status => {
       if (status !== 'active') dismissNotice();
@@ -204,7 +182,7 @@ export function Dashboard({ auth, guide, switchAccount }: {
     setNotice(old => next ?? (old && resolveReview(old, data) ? old : undefined));
   }, [data, stale, arrivals, dismissNotice]);
   const theme = air.dark ? DarkTheme : DefaultTheme;
-  if (!data && !stale) return <OpeningAttention preview={auth.preview} />;
+  if (!data && !stale) return null;
   if (!data) return <Page>
     <Section label="Can’t load this account"><Row title="Try again" onPress={refresh} /></Section>
     <Finish id="sign-out" label="Sign out" action={signOut} danger />
@@ -218,7 +196,7 @@ export function Dashboard({ auth, guide, switchAccount }: {
   return <NavigationContainer initialState={start ? {
     routes: [{ name: 'Attention' }, ...setupRoutes(guide.progress.setup)],
     index: setupRoutes(guide.progress.setup).length,
-  } : undefined} ref={navigationRef} onReady={openPending}
+  } : undefined} ref={navigationRef} onReady={() => { openPending(); onReady(); }}
     onStateChange={nav => state.setAttentionVisible(nav?.routes[nav.index]?.name !== 'Settings')}
     theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
     <Stack.Navigator screenOptions={{ headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
@@ -329,7 +307,7 @@ export function Dashboard({ auth, guide, switchAccount }: {
               }}
               onDecision={async decision => {
                 const action = decision === 'approved' ? 'approve' : 'reject';
-                if (!navigation.isFocused() || !await state.act({ id, mailboxId, createdAt, revision, action })) return false;
+                if (!navigation.isFocused() || !await state.act({ id, mailboxId, createdAt, revision, action }, navigation.isFocused)) return false;
                 if (navigation.isFocused()) {
                   const outcome = action === 'reject' ? 'Draft rejected' : item.draft?.sendAt ? 'Schedule approved' : 'Draft approved';
                   setReceipt({ id, title: item.subject, mailbox: box.email, time, outcome });

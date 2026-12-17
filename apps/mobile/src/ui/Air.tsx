@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import type { Clock } from './Breeze';
-import { CloudSky, DepartingSky } from './CloudSky';
+import { CloudSky, DepartingSky, type SkyLayout } from './CloudSky';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Keep pills and circles circular. Other surfaces share Apple's continuous curve.
@@ -33,7 +33,8 @@ export function useAir() {
   return useColorScheme() === 'dark' ? night : sky ? skyDay : day;
 }
 
-export function Page({ children, environment, welcome = false, registration = false, arrival, form = false, appleNeedsSetup = false, testLogin = false, openPreview }: {
+export function Page({ children, sky, environment, welcome = false, registration = false, arrival, form = false, appleNeedsSetup = false, testLogin = false, openPreview }: {
+  sky?: SkyLayout | null;
   testLogin?: boolean;
   openPreview?: () => void;
   form?: boolean;
@@ -48,13 +49,13 @@ export function Page({ children, environment, welcome = false, registration = fa
   const insets = useSafeAreaInsets();
   const navigation = useContext(NavigationContext);
   const route = useContext(NavigationRouteContext);
-  const insetFlight = route?.name === 'Register' || (route?.name === 'SignIn' && navigation?.canGoBack());
+  const insetFlight = sky?.inset ?? (route?.name === 'Register' || (route?.name === 'SignIn' && navigation?.canGoBack()));
   const { width, height } = useWindowDimensions();
   const compact = height < 730;
   const showBrand = !form;
   const overSky = arrival === undefined;
   const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) : compact ? .31 : .36;
-  const artHeight = Math.min(400, Math.max(160, height * skyFraction));
+  const artHeight = sky?.height ?? Math.min(400, Math.max(160, height * skyFraction));
   const departure = useContext(DepartingSky);
   useLayoutEffect(() => {
     if (!departure || !navigation || !overSky) return;

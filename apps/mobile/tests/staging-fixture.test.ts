@@ -4,7 +4,7 @@ import test from 'node:test';
 import { loginFixture, type FixtureSession } from '../scripts/fixture-auth.ts';
 import { fixtureServer } from '../scripts/staging-fixture.ts';
 import { developmentLogin } from '../src/auth/developmentLogin.ts';
-import { hosted } from '../src/auth/accountTransport.ts';
+import { hosted, prepareAccount } from '../src/auth/accountTransport.ts';
 import { canUseFixture, loopbackBundle, openFixture } from '../src/auth/fixtureClient.ts';
 
 const jwt = (payload: object) => 'mock.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.test';
@@ -288,4 +288,28 @@ test('only current verified account denials invalidate a session, including even
     }, () => { lost++; }));
     assert.equal(lost, ['expired', 'lost', 'events'].includes(mode) ? 1 : 0, mode);
   }
+});
+
+test('cold boot and the first concurrent reads share an anonymous probe and recheck account validity', async () => {
+  let probes = 0, sent = 0;
+  const release = Promise.withResolvers<void>();
+  const transport: typeof fetch = async (url, init) => {
+    const authorized = new Headers(init?.headers).has('authorization');
+    if (authorized) sent++;
+    else { probes++; await release.promise; }
+    const result = response(String(url), { user: { id: account.userId } }, authorized ? 200 : 401);
+    result.headers.set('x-mcpemails-mobile', 'settings-v1');
+    return result;
+  };
+  const probe = prepareAccount(transport);
+  const first = hosted(transport, account.userId, 'test', () => true, '/settings');
+  const cancel = new AbortController();
+  const second = hosted(transport, account.userId, 'test', () => true, '/settings', { signal: cancel.signal });
+  cancel.abort();
+  assert.deepEqual([probes, sent], [1, 0]);
+  release.resolve();
+  assert.equal(await probe, true);
+  await first;
+  await assert.rejects(second, /unavailable/);
+  assert.deepEqual([probes, sent], [1, 1]);
 });

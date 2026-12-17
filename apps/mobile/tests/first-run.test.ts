@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { afterAuthentication, createEntryStore, firstScreen, signInTransition, newMailboxDemo, previewTarget } from '../src/onboarding/entry.ts';
+import { afterAuthentication, createEntryStore, entryReady, firstScreen, signInTransition, newMailboxDemo, previewTarget } from '../src/onboarding/entry.ts';
 import { reduceSetup } from '../src/onboarding/model.ts';
 import { transientGuide } from '../src/onboarding/progress.ts';
 
@@ -72,4 +72,17 @@ test('canceling browser email signup discards credentials and returns to provide
   assert.equal(signInTransition(['SignIn', 'Register', 'Credentials']), 'pop');
   assert.equal(signInTransition(['Welcome']), 'push');
   assert.equal(signInTransition(['Welcome', 'Demo', 'Result']), 'push');
+});
+
+test('launch waits for the sign-in navigator and the actual methods or error, without delaying the welcome tour', () => {
+  const loading = { environment: 'staging', automatic: false };
+  assert.equal(entryReady(false, 'Welcome', undefined, loading), false);
+  assert.equal(entryReady(true, null, undefined, loading), false);
+  assert.equal(entryReady(true, 'Welcome', undefined, loading), true);
+  assert.equal(entryReady(true, 'Welcome', 'existing', loading), false);
+  assert.equal(entryReady(true, 'SignIn', undefined, loading), false);
+  assert.equal(entryReady(true, 'SignIn', undefined, { ...loading, methods: null }), true);
+  assert.equal(entryReady(false, 'SignIn', undefined, { ...loading, methods: { email: true } }), false);
+  assert.equal(entryReady(true, 'SignIn', undefined, { ...loading, methods: { email: true } }), true);
+  assert.equal(entryReady(true, 'SignIn', undefined, { ...loading, automatic: true }), true);
 });

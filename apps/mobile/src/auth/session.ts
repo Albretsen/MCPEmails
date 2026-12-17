@@ -1,9 +1,8 @@
-import { lastAttention, type LastAttention } from './attentionCache.ts';
 import type { ReadSummary } from '../attention/account.ts';
 import { AuthError, InvalidSession, type Session } from './api.ts';
 import type { localAuth } from './localAuth.ts';
 
-export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true; preview?: LastAttention };
+export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true };
 export type Provider = 'google' | 'github' | 'apple';
 type Method = Provider | 'password' | 'development';
 type State = {
@@ -14,7 +13,6 @@ type State = {
   error: string | null;
   lockEnabled: boolean;
   verifyDecisions: boolean;
-  preview?: LastAttention;
   freshSignIn: boolean;
   newAccount: boolean;
 };
@@ -37,25 +35,22 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   let active: Session | null = null;
   let busy = false;
   let renewal: Promise<void> | null = null;
-  let cached: LastAttention | undefined;
   let requireVerification = false;
   let persistence = Promise.resolve();
   function write(session: Session, lock: boolean) {
-    const preview = lastAttention(cached, session.id);
     const record: Saved = { id: session.id, refresh: session.refresh, lock,
-      ...(requireVerification ? { verifyDecisions: true } : {}), ...(preview ? { preview } : {}) };
+      ...(requireVerification ? { verifyDecisions: true } : {}) };
     const saving = persistence.then(() => device.save(record));
     persistence = saving.catch(() => {});
     return saving;
   }
   async function remove() {
-    cached = undefined;
     requireVerification = false;
     await persistence;
     await device.remove();
   }
   let relock = false;
-  let logout: { done: Promise<void>; resolve: () => void; access?: string } | null = null;
+  let logout: { done: Promise<void>; resolve: () => void; access?: string; cleanup?: Promise<void> } | null = null;
   let graceAllowed = false;
   let backgroundAt: number | null = null;
   const listeners = new Set<() => void>();
@@ -67,8 +62,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     // This event never enters storage, even if the app closes before consumption.
     const freshSignIn = state.status === 'submitting' && status === 'signedIn' && backgroundAt === null;
     const account = status === 'signedIn' ? active : null;
-    const preview = (status === 'restoring' || account) && cached ? lastAttention(cached, account?.id ?? cached.user) : undefined;
-    state = { status, preview, verifyDecisions: requireVerification, submittingMethod, error, freshSignIn, lockEnabled: lock,
+    state = { status, verifyDecisions: requireVerification, submittingMethod, error, freshSignIn, lockEnabled: lock,
       newAccount: state.status === 'submitting' && account?.newAccount === true,
       email: account?.email ?? null, userId: account?.id ?? null };
     listeners.forEach(listener => listener());
@@ -98,6 +92,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     try {
       await remove();
       removed = true;
+      await request.cleanup;
       if (access) await api.revoke(access);
     } catch {
       message = 'Signed out on this device. Server sign-out could not be confirmed.';
@@ -110,11 +105,18 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     }
   }
 
-  function signOut() {
+  function signOut(disconnect?: (id: string, access: string) => Promise<void>) {
     if (logout) return logout.done;
     let resolve!: () => void;
     const done = new Promise<void>(complete => { resolve = complete; });
     logout = { done, resolve, access: active?.access };
+    // Immediately block all reads, writes and notification actions. The sole
+    // exception is unregistering push using the captured session, in parallel
+    // with secure removal, before the bearer is revoked.
+    const account = active;
+    if (disconnect && account) {
+      logout.cleanup = Promise.resolve().then(() => disconnect(account.id, account.access)).catch(() => {});
+    }
     update('signingOut');
     // A pending writer drains this request before releasing the lock.
     if (!busy) {
@@ -154,8 +156,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     }
     if (saved.verifyDecisions !== undefined && saved.verifyDecisions !== true) throw new Error('Invalid saved preference');
     requireVerification = saved.verifyDecisions === true;
-    cached = lastAttention(saved.preview, saved.id);
-    update('restoring', null, saved.lock);
+    if (saved.lock) update('restoring', null, true);
     return rotate(saved);
   }
 
@@ -178,7 +179,6 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   function authenticate(method: Method, start: () => Promise<Session | null>) {
     return run(async () => {
       if (state.status !== 'signedOut') return;
-      cached = undefined;
       requireVerification = false;
       update('submitting', null, false, method);
       let session: Session | null;
@@ -238,7 +238,6 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       return true;
     },
     retry: () => run(() => {
-      cached = undefined;
       update('restoring');
       return restore();
     }),
@@ -249,16 +248,6 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       authenticate(provider, start),
     clearError: () => { if (state.error) update(state.status); },
     unlock: () => run(() => restore(true)),
-    rememberAttention(user: string, approvals: number, problems: number) {
-      if (busy || bootstrap || !active || active.id !== user || backgroundAt !== null || state.status !== 'signedIn') return;
-      const captured = Date.now();
-      if (cached && cached.approvals === approvals && cached.problems === problems && captured - cached.captured < 300_000) return;
-      const preview = lastAttention({ user, approvals, problems, captured,
-        until: Math.min(active.expiresAt, captured + 900_000) }, user, captured);
-      if (!preview) return;
-      cached = preview;
-      void write(active, state.lockEnabled).catch(() => {});
-    },
     setVerifyDecisions: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || requireVerification === enabled || backgroundAt !== null) return;
       const account = active;

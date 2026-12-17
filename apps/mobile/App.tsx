@@ -17,12 +17,12 @@ import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
-import { Dashboard, OpeningAttention } from './src/settings/Dashboard';
+import { Dashboard } from './src/settings/Dashboard';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
 import { developmentEntry } from './src/ui/registration';
-import { Session } from './src/ui/Session';
+import { Launch, Session } from './src/ui/Session';
 
 type Auth = ReturnType<typeof useAuth>;
 
@@ -120,7 +120,8 @@ function EntryPoint() {
     return () => { received = true; subscription.remove(); };
   }, [open]);
   const exit = useCallback(() => setEntry(normal), []);
-  if (!entry) return <OpeningAttention />;
+  const wind = useBreeze(!entry, useReducedMotion());
+  if (!entry) return <Breeze.Provider value={wind}><Launch /></Breeze.Provider>;
   if (!entry.startedAuth && entry.preview) {
     return <PreviewHome key={entry.preview.sequence} preview={entry.preview} exit={exit} />;
   }
@@ -137,9 +138,9 @@ const loadGuide = createGuideStore({
   }),
 });
 
-// Keep the arrival overlay mounted independently while we select the first route.
+// Select the first route under the moving sky before starting the arrival.
 // A lock, logout or user switch unmounts this scope and drops late reads.
-function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => void }) {
+function SignedIn({ auth, switchAccount, onReady }: { auth: Auth; switchAccount?: () => void; onReady: () => void }) {
   const [newAccount] = useState(auth.newAccount);
   const [guide, setGuide] = useState<Guide>();
   useEffect(() => {
@@ -157,13 +158,16 @@ function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => v
       clearTimeout(timeout);
     };
   }, [auth.environment, auth.userId, newAccount]);
-  if (!guide) return <OpeningAttention preview={auth.preview} />;
+  useEffect(() => {
+    if (guide && localAttention(__DEV__, auth.environment)) onReady();
+  }, [auth.environment, guide, onReady]);
+  if (!guide) return null;
   if (__DEV__ && localAttention(__DEV__, auth.environment)) {
     const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
     return <AttentionNavigation auth={auth} guide={guide} />;
   }
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
-    <Dashboard auth={auth} guide={guide} switchAccount={switchAccount} />
+    <Dashboard onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
   </Account.Provider>;
 }
 
@@ -223,28 +227,32 @@ function AppContent({ preview, exit, mode, changeMode }: {
   const signIn = screen === 'signIn';
   const providerOpen = auth.submittingMethod != null && auth.submittingMethod !== 'password' &&
     auth.submittingMethod !== 'development';
-  const wind = useBreeze(!preview && signIn && !providerOpen, reducedMotion);
+  // A single non-sensitive cover stays up through secure storage, Face ID,
+  // guide selection and the first real render. It never contains stale data.
+  const home = screen === 'home';
+  const target = home ? auth.environment + ':' + auth.userId : signIn ? 'entry' : null;
+  const [ready, setReady] = useState<string | null>(null);
+  if (ready !== null && ready !== target) setReady(null);
+  const onReady = useCallback(() => setReady(target), [target]);
+  const [leaving, setLeaving] = useState(false);
+  if (auth.status === 'signingOut' && !leaving) setLeaving(true);
+  if (leaving && !signIn && auth.status !== 'signingOut') setLeaving(false);
+  const covered = auth.status === 'restoring' || auth.status === 'signingOut' ||
+    (!!target && target !== ready);
+  const wind = useBreeze(!preview && (covered || !home) && !providerOpen, reducedMotion);
   if (screen === 'preview' && preview) return <PreviewHome key={preview.sequence} preview={preview} exit={exit} />;
-  if (screen === 'home') {
-    return (
-      <Breeze.Provider value={wind}>
-        <SignedIn key={auth.environment + ':' + auth.userId} auth={auth} switchAccount={switchAccount} />
-        <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />
-      </Breeze.Provider>
-    );
-  }
-  if (auth.status === 'restoring') return <OpeningAttention preview={auth.preview} />;
-  if (!signIn) {
-    return (
-      <Breeze.Provider value={wind}>
-        <Session key={auth.status} auth={auth} reducedMotion={reducedMotion} play={play} />
-      </Breeze.Provider>
-    );
-  }
   return (
     <Breeze.Provider value={wind}>
-      <FirstRun auth={auth} realEntry={auth.automatic || changeMode ? 'existing' : undefined}
-        backToTest={mode === 'regular' ? switchAccount : undefined} />
+      <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
+        accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
+        {home ? <SignedIn key={target} auth={auth} switchAccount={switchAccount} onReady={onReady} />
+          : signIn ? <FirstRun onReady={onReady} auth={auth}
+            realEntry={leaving || auth.automatic || changeMode ? 'existing' : undefined}
+            backToTest={mode === 'regular' ? switchAccount : undefined} />
+          : !covered ? <Session auth={auth} /> : null}
+      </View>
+      {covered && <Launch leaving={leaving} flight={home && auth.freshSignIn} />}
+      {home && !covered && <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />}
     </Breeze.Provider>
   );
 }

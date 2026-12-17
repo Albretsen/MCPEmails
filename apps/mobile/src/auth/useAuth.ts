@@ -4,7 +4,7 @@ import { AppState, NativeModules, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as Local from 'expo-local-authentication';
 import { fetch as nativeFetch } from 'expo/fetch';
-import { hosted } from './accountTransport';
+import { hosted, prepareAccount } from './accountTransport';
 import type { Options } from './fixtureClient';
 import { createSession, type Provider } from './session';
 import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
@@ -93,11 +93,19 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   const [methods, setMethods] = useState<Awaited<ReturnType<typeof signInMethods>> | null>();
   const [attempt, retryMethods] = useState(0);
   useEffect(() => {
-    if (local || state.status !== 'signedOut' || environment !== 'staging') return;
+    if (!local && environment === 'staging' && ['restoring', 'submitting', 'unlocking'].includes(state.status))
+      void prepareAccount(nativeFetch);
+  }, [local, state.status]);
+  const needsMethods = state.status === 'signedOut' || state.status === 'signingOut';
+  useEffect(() => {
+    if (local || !needsMethods || environment !== 'staging') return;
+    // Do not present methods remembered from the previous login while this
+    // public, credential-free capability request is still in flight.
+    if (session.snapshot().status === 'signingOut') setMethods(undefined);
     let generation = 0;
     function refresh() {
       const ticket = ++generation;
-      const current = () => ticket === generation && session.snapshot().status === 'signedOut';
+      const current = () => ticket === generation && ['signedOut', 'signingOut'].includes(session.snapshot().status);
       void signInMethods().then(
         available => { if (current()) setMethods(available); },
         () => { if (current()) setMethods(null); },
@@ -105,11 +113,11 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     }
     const subscription = AppState.addEventListener('change', next => {
       if (next === 'active') refresh();
-      else generation++;
     });
-    if (AppState.currentState === 'active' || AppState.currentState == null) refresh();
+    // iOS can still report inactive while the system auth sheet dismisses.
+    refresh();
     return () => { generation++; subscription.remove(); };
-  }, [state.status, local, session, attempt]);
+  }, [needsMethods, local, session, attempt]);
 
   async function providerLogin(provider: Provider) {
     if (environment !== 'staging' || !methods?.[provider]) return;
@@ -117,7 +125,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   }
   return {
     ...state, environment, automatic: !!local,
-    rememberAttention: session.rememberAttention, setVerifyDecisions: session.setVerifyDecisions,
+    setVerifyDecisions: session.setVerifyDecisions,
     request: local?.request ?? regularRequest, methods, biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',
@@ -128,9 +136,11 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     signInWithGoogle: () => providerLogin('google'),
     signInWithGitHub: () => providerLogin('github'),
     signInWithApple: () => providerLogin('apple'),
-    signIn, signUp, retry, unlock, signOut: async () => {
-      await disconnectPush(state.userId ?? undefined, local?.request ?? regularRequest);
-      await signOut();
-    }, setLockEnabled, clearError,
+    signIn, signUp, retry, unlock, setLockEnabled, clearError,
+    signOut: () => signOut(local || environment !== 'staging' ? undefined : (userId, access) =>
+      disconnectPush(userId, (path, options) => {
+        if (path !== '/devices' || options?.method !== 'DELETE') throw Error('Invalid cleanup request');
+        return hosted(nativeFetch, userId, access, () => true, path, options);
+      })),
   } as const;
 }

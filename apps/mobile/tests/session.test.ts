@@ -466,32 +466,49 @@ test('device-only decision protection defaults off, restores, survives rotation 
   assert.equal(next.snapshot().lockEnabled, false);
 });
 
-test('cached Attention is counts only and unavailable to locked accounts and after logout', async () => {
+test('old count previews never enter state and are discarded on secure rotation', async () => {
+  const f = setup(true);
+  Object.assign(f.saved!, { preview: { user: account.id, approvals: 2, problems: 1 } });
+  const c = f.controller;
+  const phases: string[] = [];
+  c.subscribe(() => {
+    assert.ok(!('preview' in c.snapshot()));
+    phases.push(c.snapshot().status);
+  });
+  await c.retry();
+  await c.unlock();
+  assert.deepEqual(phases, ['restoring', 'locked', 'unlocking', 'restoring', 'signedIn']);
+  assert.deepEqual(f.saved, { id: account.id, refresh: 'onex', lock: true });
+});
+
+test('sign-out hides the account immediately while push disconnect and secure removal run together', async () => {
   const f = setup();
-  f.api.refresh = async () => ({ ...account, expiresAt: Date.now() + hour });
   const c = f.controller;
   await c.retry();
-  c.rememberAttention('wrong', 4, 7);
-  await Promise.resolve();
-  assert.equal(f.saved?.preview, undefined);
-  c.rememberAttention(account.id, 4, 7);
-  await Promise.resolve();
-  const preview = f.saved?.preview;
-  assert.ok(preview);
-  assert.deepEqual(Object.keys(preview).sort(), ['approvals', 'captured', 'problems', 'until', 'user']);
-  const next = createSession(f.api, f.device);
-  const counts: number[] = [];
-  next.subscribe(() => {
-    if (next.snapshot().status === 'restoring') counts.push(next.snapshot().preview?.approvals ?? 0);
+  const disconnect = Promise.withResolvers<void>();
+  let disconnected = false;
+  const done = c.signOut(async (id, access) => {
+    disconnected = id === account.id && access === account.access;
+    await disconnect.promise;
   });
-  await next.retry();
-  assert.deepEqual(counts, [0, 4]);
-  await next.setLockEnabled(true);
-  const locked = createSession(f.api, f.device);
-  await locked.retry();
-  assert.equal(locked.snapshot().status, 'locked');
-  assert.equal(locked.snapshot().preview, undefined);
-  await locked.signOut();
-  assert.equal(locked.snapshot().preview, undefined);
+  assert.equal(c.snapshot().status, 'signingOut');
+  assert.equal(c.snapshot().userId, null);
+  assert.equal(c.signOut(), done);
+  await assert.rejects(c.account(async () => assert.fail('access after sign out')), /unavailable/);
+  assert.equal(disconnected, true);
   assert.equal(f.saved, null);
+  assert.equal(f.revoked, false);
+  disconnect.resolve();
+  await done;
+  assert.equal(f.revoked, true);
+  assert.equal(c.snapshot().status, 'signedOut');
+});
+
+test('push cleanup errors cannot prevent logout or bearer revocation', async () => {
+  const f = setup();
+  await f.controller.retry();
+  await f.controller.signOut(async () => { throw Error('offline'); });
+  assert.equal(f.saved, null);
+  assert.equal(f.revoked, true);
+  assert.equal(f.controller.snapshot().status, 'signedOut');
 });

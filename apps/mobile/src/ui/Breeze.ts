@@ -16,7 +16,7 @@ export function useBreeze(visible: boolean, reducedMotion: boolean) {
   }, [elapsed]);
   const frame = useFrameCallback(advance, false);
   useEffect(() => {
-    const update = () => frame.setActive(visible && !reducedMotion && AppState.currentState === 'active');
+    const update = () => frame.setActive(visible && !reducedMotion && AppState.currentState !== 'background');
     const listener = AppState.addEventListener('change', update);
     update();
     return () => {

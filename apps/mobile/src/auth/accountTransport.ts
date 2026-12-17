@@ -18,6 +18,26 @@ export async function deployed(transport: typeof fetch, signal?: AbortSignal) {
 }
 
 const confirmed = new WeakMap<typeof fetch, number>();
+const probes = new WeakMap<typeof fetch, Promise<boolean>>();
+
+// The anonymous check can overlap token rotation. The first settings read
+// and its event stream share the probe, never a user's bearer or data.
+export function prepareAccount(transport: typeof fetch): Promise<boolean> {
+  if ((confirmed.get(transport) ?? 0) > Date.now()) return Promise.resolve(true);
+  const pending = probes.get(transport);
+  if (pending) return pending;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  const check = deployed(transport, controller.signal).then(ok => {
+    if (ok) confirmed.set(transport, Date.now() + 30000);
+    return ok;
+  }, () => false).finally(() => {
+    clearTimeout(timer);
+    probes.delete(transport);
+  });
+  probes.set(transport, check);
+  return check;
+}
 
 export class AccountAccessLost extends Error {
   readonly status?: number;
@@ -39,10 +59,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
   if (!id || !token || !(handoff || devices || recovery || attachment || stream || paths.has(method + ' ' + path)) || !valid())
     throw new Error('Account unavailable');
-  if ((confirmed.get(transport) ?? 0) <= Date.now()) {
-    if (!await deployed(transport, signal) || !valid()) throw new Error('Account unavailable');
-    confirmed.set(transport, Date.now() + 30000);
-  }
+  if (!await prepareAccount(transport) || !valid()) throw new Error('Account unavailable');
   const url = base + path;
   const response = await transport(url, {
     ...secure, signal, method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },

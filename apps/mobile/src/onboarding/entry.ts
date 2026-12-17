@@ -12,6 +12,15 @@ export function firstScreen(saved: Entry, realEntry?: Intent) {
   return realEntry === 'new' ? 'Register' : realEntry === 'existing' ? 'SignIn' : saved;
 }
 
+// The welcome tour works offline. For returning users reveal either the
+// actual provider choices or the retry action, never the intermediate state.
+export function entryReady(mounted: boolean, saved: Entry | null, intent: Intent | undefined,
+  auth: { environment: string; automatic: boolean; methods?: object | null } | null) {
+  if (!mounted || !saved) return false;
+  return firstScreen(saved, intent) === 'Welcome' || auth?.environment !== 'staging' ||
+    auth.automatic || auth.methods !== undefined;
+}
+
 // A canceled email signup must leave no password form behind the providers.
 // Reuse the original sign-in screen when registration started there.
 export function signInTransition(history: readonly string[]) {
