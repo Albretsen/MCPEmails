@@ -32,9 +32,7 @@ case "$target" in
       (cd ios && PODS_ROOT="$PWD/Pods" bash "$provider/expo-configure-project.sh")
       bash scripts/check-ios-provider.sh "ios/$provider/ExpoModulesProvider.swift"
     fi
-    if [[ "$MOBILE_BUILD_PROFILE" == staging-release ]]; then
-      bash scripts/wire-notification-extension.sh
-    fi
+    bash scripts/wire-notification-extension.sh
     xcodebuild -workspace ios/MCPEmails.xcworkspace -scheme MCPEmails -configuration Release \
       -destination 'generic/platform=iOS' -archivePath "$out/Staging.xcarchive" \
       "NODE_OPTIONS=$NODE_OPTIONS" DEVELOPMENT_TEAM="$MOBILE_APPLE_TEAM" CODE_SIGN_IDENTITY='Apple Development' archive

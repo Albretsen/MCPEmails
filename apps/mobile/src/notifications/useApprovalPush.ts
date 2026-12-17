@@ -19,15 +19,19 @@ const direct = (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-r
   && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging'
   && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging'
   && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com';
+const managed = (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'managed-staging-release')
+  && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging'
+  && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'wwsstwvvkjfqmuuasecu'
+  && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co';
 const grants = approvalGrants(
-  direct && Platform.OS === 'ios' ? native : null,
+  (direct || managed) && Platform.OS === 'ios' ? native : null,
   () => AppState.currentState === 'active',
 );
 export const bindApprovalSession = grants.bind;
 
-const key = 'mcpemails.staging.push.v1';
+const key = managed ? 'mcpemails.staging.managed.push.v1' : 'mcpemails.staging.push.v1';
 const controller = createPushController({
-  native: direct && native?.registerAsync ? native : null,
+  native: (direct || managed) && native?.registerAsync ? native : null,
   uuid: randomUUID,
   async read() { return SecureStore.getItemAsync(key); },
   async save(value) {

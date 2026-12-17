@@ -10,11 +10,13 @@ struct ApprovalGrant: Codable, Equatable {
   let expiresAt: Double
 
   private static let host = "com.mcpemails.staging"
-  private static var query: [String: Any] {
-    [kSecClass as String: kSecClassGenericPassword,
-     kSecAttrAccessGroup as String: "A3RRWX8GZ8." + host + ".review",
-     kSecAttrService as String: host + ".review",
-     kSecAttrAccount as String: "active-v1"]
+  private static var query: [String: Any]? {
+    guard let team = Bundle.main.object(forInfoDictionaryKey: "MCPReviewTeam") as? String,
+          team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil else { return nil }
+    return [kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccessGroup as String: team + "." + host + ".review",
+            kSecAttrService as String: host + ".review",
+            kSecAttrAccount as String: "active-v1"]
   }
 
   private static func expiration(_ token: String, _ user: String) -> Double? {
@@ -31,7 +33,7 @@ struct ApprovalGrant: Codable, Equatable {
 
   static func read() -> ApprovalGrant? {
     guard Bundle.main.bundleIdentifier == host + ".review" else { return nil }
-    var lookup = query
+    guard var lookup = query else { return nil }
     lookup[kSecReturnData as String] = true
     var result: CFTypeRef?
     guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess,
@@ -42,13 +44,13 @@ struct ApprovalGrant: Codable, Equatable {
   }
 
   @discardableResult static func clear() -> Bool {
-    guard Bundle.main.bundleIdentifier == host else { return false }
+    guard Bundle.main.bundleIdentifier == host, let query = Self.query else { return false }
     let status = SecItemDelete(query as CFDictionary)
     return status == errSecSuccess || status == errSecItemNotFound
   }
 
   static func save(_ user: String, _ workspace: String, _ token: String) -> Bool {
-    guard Bundle.main.bundleIdentifier == host, UUID(uuidString: user) != nil,
+    guard Bundle.main.bundleIdentifier == host, let query = Self.query, UUID(uuidString: user) != nil,
           UUID(uuidString: workspace) != nil, let expiry = expiration(token, user),
           let value = try? JSONEncoder().encode(Self(userId: user, workspaceId: workspace,
             token: token, expiresAt: min(expiry, Date().timeIntervalSince1970 + 3600))) else {

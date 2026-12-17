@@ -7,8 +7,7 @@ module.exports = ({ config }) => {
     config.android.versionCode = number;
     config.plugins = config.plugins.filter(entry => (Array.isArray(entry) ? entry[0] : entry) !== 'expo-dev-client');
   }
-  // Managed Auth has no direct-host push worker or shared review grant.
-  if (process.env.MOBILE_BUILD_PROFILE === 'managed-staging-release') return config;
+  config.ios.infoPlist = { ...config.ios.infoPlist, MCPReviewTeam: '$(DEVELOPMENT_TEAM)' };
   const environment = process.env.MOBILE_APNS_ENV;
   if (environment) {
     if (environment !== 'development') throw new Error('Only sandbox APNs is supported');
