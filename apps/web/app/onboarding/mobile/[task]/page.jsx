@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { managedStagingReady } from '@/lib/env/app-env';
 import { createClient } from '@/lib/supabase/server';
@@ -21,5 +22,6 @@ export default async function Page({ params, searchParams }) {
   const role = workspace && await fetchWorkspaceRole(db, workspace, user.id);
   if (!role || (task === 'inbox' && !canManageInboxes(role))) notFound();
   const query = await searchParams;
-  return <MobileSetup task={task} returned={task === 'inbox' && query.connected === 'outlook'} />;
+  const safari = task === 'inbox' && /iPhone|iPad|iPod|Macintosh.*Mobile/i.test((await headers()).get('user-agent') ?? '');
+  return <MobileSetup task={task} safari={safari} returned={task === 'inbox' && query.connected === 'outlook'} />;
 }

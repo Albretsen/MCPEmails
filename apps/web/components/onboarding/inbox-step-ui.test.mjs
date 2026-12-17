@@ -254,3 +254,45 @@ test('session expiry returns to the same connector and Specific choice', async t
   assert.equal(q(view, '.onb-failure a').getAttribute('href'), '/login?redirect=' + encodeURIComponent(returnTo));
   assert.equal(document.activeElement, q(view, '.onb-failure'));
 });
+
+const { MobileSetup } = await import('../../app/onboarding/mobile/[task]/MobileSetup.jsx');
+async function mobileSetup(t, props) {
+  const view = await mount(createElement(OnboardingLocaleProvider, null, createElement(MobileSetup, props)));
+  t.after(() => view.unmount());
+  return view;
+}
+
+test('the paired inbox page opens the web form directly and Safari has a single exit instruction', async t => {
+  const calls = stubFetch(t, {
+    '/api/onboarding/detect': () => ({ status: 200, json: { detection: {
+      kind: 'imap', label: null, source: 'none', settings: null, customDomain: true,
+    } } }),
+  });
+  const view = await mobileSetup(t, { task: 'inbox', safari: true });
+  assert.ok(text(view).includes('Done in Safari'));
+  assert.equal(q(view, 'a[href^="mcpemails-dev:"]'), null);
+  assert.equal(q(view, '[data-testid="onb-use-signup"]'), null);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'demo@example.invalid');
+  await waitFor(() => q(view, '[data-testid="onb-manual-servers"]'));
+  assert.ok(calls.some(call => call.path === '/api/onboarding/detect?domain=example.invalid'));
+  assert.equal(calls.some(call => call.path.startsWith('/api/inboxes')), false);
+});
+
+test('the paired assistant page leaves both new and existing Claude setup under user control', async t => {
+  const calls = stubFetch(t, {});
+  const scroll = window.scrollTo;
+  window.scrollTo = () => {};
+  t.after(() => { window.scrollTo = scroll; });
+  const view = await mobileSetup(t, { task: 'assistant' });
+  assert.equal(q(view, 'a[href*="claude.ai"]'), null);
+  await flush(() => q(view, '[data-testid="choose-claude"]').click());
+  const install = q(view, '[data-testid="add-claude"]');
+  assert.equal(new URL(install.href).searchParams.get('connectorUrl'), 'https://staging.mcpemails.com/api/mcp');
+  assert.equal(install.target, '');
+  assert.equal(q(view, '[data-testid="existing-claude"]').href, 'https://claude.ai/settings/connectors');
+  assert.equal(q(view, '.setup-manual').open, false);
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-codex"]').click());
+  assert.match(text(view), /codex mcp add .*https:\/\/staging\.mcpemails\.com\/api\/mcp/);
+  assert.deepEqual(calls, []);
+});

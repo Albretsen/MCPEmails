@@ -50,3 +50,4 @@
   display: inline-grid; place-items: center; color: white; font: 600 16px ui-monospace, monospace;
   background: #315598; border-radius: 10px; flex-shrink: 0;
 }
+.mobile-setup .setup-manual summary { cursor: pointer; min-height: 44px; font-weight: 600; padding: 10px 0; }

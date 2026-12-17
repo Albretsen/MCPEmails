@@ -27,6 +27,8 @@ function Guide({ client, back }) {
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
   const link = client === 'claude' ? action.href : chat?.href ?? openClientHref(client);
   const command = action?.command ?? snippet?.text ?? desktop ?? server;
+  const copy = <CopyField label={desktop ? 'Installation link' : action?.command ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
+    value={command} multiline={!!snippet} testId="setup-copy" />;
   return <>
     <button className="setup-back" type="button" onClick={back}>‹ All assistants</button>
     <Logo client={client} size={54} />
@@ -58,8 +60,11 @@ function Guide({ client, back }) {
       {usesApiKey(client) && <p>Create a key in API keys on your computer with only the permissions you need. Keep the key private and use it as a Bearer token.</p>}
       {action?.note && <p>{action.note}</p>}
     </>}
-    <CopyField label={desktop ? 'Installation link' : action?.command ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
-      value={command} multiline={!!snippet} testId="setup-copy" />
+    {client === 'claude' ? <details className="setup-manual">
+      <summary>Manual setup</summary>
+      <p>In Claude, open Customize → Connectors → Add → Custom → Web. Enter MCPEmails and paste the server address.</p>
+      {copy}
+    </details> : copy}
     {!link && <button className="btn btn-secondary" type="button" onClick={async () => {
       try { await navigator.share({ title: 'MCPEmails for ' + name, text: command }); } catch { /* Copy stays available. */ }
     }} hidden={typeof navigator !== 'undefined' && !navigator.share}>Share setup details</button>}
@@ -86,7 +91,7 @@ function Assistant() {
   </>;
 }
 
-export function MobileSetup({ task, returned }) {
+export function MobileSetup({ task, returned, safari }) {
   const [done, setDone] = useState(false);
   return <main className="onb-root mobile-setup" data-testid={'mobile-' + task}>
     <div className="setup-sheet">
@@ -95,8 +100,8 @@ export function MobileSetup({ task, returned }) {
         <h1>{done ? 'Inbox connected' : 'Back from Microsoft'}</h1>
         <p>Return to MCPEmails to check the connection and continue setup.</p>
       </> : <InboxStep step="inbox" returnTo="/onboarding/mobile/inbox" onProof={() => setDone(true)} />}
-      {task === 'inbox' && <p className="setup-hint">In Safari, tap Done to return to MCPEmails.</p>}
-      <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>
+      {safari ? <p className="setup-hint">Tap <strong>Done</strong> in Safari to return to MCPEmails.</p>
+        : <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>}
     </div>
   </main>;
 }

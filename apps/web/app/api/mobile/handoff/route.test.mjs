@@ -17,7 +17,7 @@ Object.assign(process.env, {
   NEXT_PUBLIC_SUPABASE_URL: 'https://' + project + '.supabase.co', ENCRYPTION_KEY: '10'.repeat(32),
   EMAIL_RECIPIENT_ALLOWLIST: user.email, VERCEL_REGION: 'arn1', EU_SELF_HOSTED: '0', EU_DIRECT_STAGING: '0',
 });
-let browser, revoked, active, fixture;
+let browser, revoked, active, fixture, role, bearerUser;
 const server = {
   auth: {
     async getUser() { return { data: { user: browser } }; },
@@ -31,7 +31,7 @@ mock.module('@/lib/mobile/auth', { namedExports: {
   mobileContext: async request => {
     assert.equal(request.headers.get('authorization'), 'Bearer ' + token);
     if (revoked) throw Error();
-    return { userId: user.id, sessionId: session, workspaceId: active, role: 'owner', fixture };
+    return { userId: user.id, sessionId: session, workspaceId: active, role, fixture };
   },
 } });
 mock.module('@/lib/workspace/active', { namedExports: { resolveActiveWorkspaceId: async () => active } });
@@ -51,7 +51,7 @@ mock.module('@/lib/supabase/service', { namedExports: { createServiceRoleClient:
   },
 }) } });
 mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: () => ({
-  auth: { getUser: async () => ({ data: { user } }) },
+  auth: { getUser: async () => ({ data: { user: bearerUser } }) },
   rpc: server.rpc,
   from(table) {
     return {
@@ -67,6 +67,8 @@ const { applyBrowserGrant, browserCookie, pairCookie } = await import('@/lib/mob
 
 test.beforeEach(() => {
   browser = null;
+  role = 'owner';
+  bearerUser = user;
   active = workspace;
   revoked = fixture = false;
   grants.clear();
@@ -161,8 +163,8 @@ test('only the paired surface gets a nonrenewable internal session, revoked or w
   assert.equal(await read('/dashboard/inboxes'), undefined);
 });
 
-async function safari() {
-  const body = { target: 'mailbox', workspaceId: workspace };
+async function safari(target = 'mailbox') {
+  const body = { target, workspaceId: workspace };
   const { launch, context } = await (await issue({ ...body, safari: true })).json();
   const link = endpoint + '?launch=' + launch;
   const start = await GET(new NextRequest(link));
@@ -288,4 +290,94 @@ test('Microsoft requires a paired browser and limits the grant to the ordinary O
     assert.equal(request.cookies.has(cookieName), accepted, path);
   }
   assert.equal((await redeem()).cookies.has(browserCookie), false);
+});
+
+async function authenticates(grant, path, method = 'GET', source = origin) {
+  const request = new NextRequest(origin + path, { method, headers: {
+    Cookie: browserCookie + '=' + grant.cookies.get(browserCookie).value, Origin: source,
+  } });
+  await applyBrowserGrant(request);
+  return request.cookies.has(cookieName);
+}
+
+test('assistant setup is bound to the initiating browser and never logs it into general OAuth or inbox routes', async () => {
+  const { redeem, url } = await pair('assistant');
+  const missing = await GET(new NextRequest(url));
+  assert.equal(missing.status, 403);
+  assert.match(await missing.text(), /Retry in secure browser/);
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/onboarding/mobile/assistant');
+  assert.equal(grant.cookies.get('__Host-mcpe-consent').maxAge, 0);
+  assert.equal(await authenticates(grant, '/onboarding/mobile/assistant'), true);
+  for (const path of ['/onboarding/mobile/inbox','/api/onboarding/status','/dashboard','/authorize','/api/oauth/authorize','/api/inboxes/imap']) {
+    assert.equal(await authenticates(grant, path), false);
+    assert.equal(await authenticates(grant, path, 'POST'), false);
+  }
+  assert.equal((await redeem()).status, 403);
+});
+
+test('Safari inbox setup allows only discovery, the web save handlers and a scoped Outlook return', async () => {
+  const { approve, redeem } = await safari('inbox');
+  assert.equal((await approve()).status, 200);
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/onboarding/mobile/inbox');
+  for (const path of ['/onboarding/mobile/inbox', '/api/onboarding/detect?domain=example.com',
+    '/auth/outlook?from=onboarding&return_to=%2Fonboarding%2Fmobile%2Finbox', '/auth/outlook/callback?state=' + 'S'.repeat(43)])
+    assert.equal(await authenticates(grant, path), true, path);
+  for (const endpoint of ['imap','app-password','fastmail-app-password']) {
+    const path = '/api/inboxes/' + endpoint;
+    assert.equal(await authenticates(grant, path, 'POST'), true);
+    assert.equal(await authenticates(grant, path, 'GET'), false);
+    assert.equal(await authenticates(grant, path, 'POST', 'https://other.invalid'), false);
+  }
+  for (const path of ['/auth/outlook?from=mobile','/auth/outlook?from=onboarding&return_to=%2Fauthorize',
+    '/api/inboxes','/dashboard/inboxes','/api/onboarding/inbox-proof','/api/api-keys','/onboarding/mobile/assistant']) {
+    assert.equal(await authenticates(grant, path), false);
+    assert.equal(await authenticates(grant, path, 'POST'), false);
+  }
+});
+
+test('setup requires exact workspace, fresh browser proof and current mailbox rights', async () => {
+  for (const target of ['inbox', 'assistant']) {
+    assert.equal((await issue({ target, workspaceId: workspace })).status, 403);
+    assert.equal((await issue({ target, workspaceId: null, safari: true })).status, 403);
+    const paired = await pair(target);
+    browser = user;
+    assert.equal((await GET(new NextRequest(paired.url))).status, 403);
+    const existing = await paired.redeem();
+    assert.equal(existing.headers.get('location'), origin + '/onboarding/mobile/' + target);
+    assert.equal(existing.cookies.has(browserCookie), false);
+    browser = null;
+    const mismatch = await pair(target);
+    browser = { ...user, id: 'other' };
+    assert.equal((await mismatch.redeem()).status, 403);
+    browser = null;
+  }
+  const waiting = await pair('inbox');
+  role = 'viewer';
+  assert.equal((await waiting.redeem()).status, 403);
+  assert.equal((await issue({ target: 'inbox', workspaceId: workspace, safari: true })).status, 403);
+});
+
+test('the verified Apple staging pin works without a site password and never broadens the grant', async t => {
+  const email = 'example@privaterelay.appleid.com';
+  const key = 'STAGING_APPLE_RELAY_SHA256';
+  const previous = process.env[key];
+  t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  process.env[key] = createHash('sha256').update(email).digest('hex');
+  bearerUser = { ...user, email, app_metadata: { provider: 'apple' }, identities: [{
+    provider: 'apple', user_id: user.id, identity_data: { email, sub: 'subject', email_verified: true },
+  }] };
+  const grant = await (await pair('inbox')).redeem();
+  assert.equal(await authenticates(grant, '/api/inboxes/imap', 'POST'), true);
+  assert.equal(await authenticates(grant, '/api/settings'), false);
+  bearerUser.identities = [];
+  assert.equal(await authenticates(grant, '/api/inboxes/imap', 'POST'), false);
+});
+
+test('Outlook may return to the fixed mobile inbox only', async () => {
+  const { onboardingReturnCookieValue: value, onboardingReturnTarget: target } = await import('@/lib/onboarding/outlook-return');
+  assert.equal(target(value('/onboarding/mobile/inbox')), '/onboarding/mobile/inbox');
+  for (const path of ['//example.org','/onboarding/mobile/assistant','/onboarding/mobile/inbox?redirect=other'])
+    assert.equal(target(value(path)), '/onboarding');
 });
