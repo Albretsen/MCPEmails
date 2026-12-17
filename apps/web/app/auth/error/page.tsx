@@ -13,6 +13,7 @@ export const metadata: Metadata = {
  * other value, the generic key is used.
  */
 const ERROR_MESSAGE_KEYS: Record<string, string> = {
+  mobile_context: 'mobileContext',
   missing_code: 'missingCode',
   'Email link is invalid or has expired': 'linkExpired',
   'Auth session missing': 'sessionMissing',

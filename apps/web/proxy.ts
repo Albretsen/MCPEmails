@@ -420,7 +420,18 @@ async function routeRequest(request: NextRequest) {
     if (redirect) return redirect;
   }
 
+  // A regular login supersedes the short-lived browser handoff. Drop it
+  // permanently so that logging out cannot resurrect the mobile session.
+  const bridge = request.cookies.has('__Host-mcpe-browser');
+  const superseded = bridge && request.cookies.getAll().some(c => /^sb-.*-auth-token(\.\d+)?$/.test(c.name));
+  if (bridge && !superseded) {
+    const { applyBrowserGrant } = await import('@/lib/mobile/browser');
+    await applyBrowserGrant(request);
+  }
   const response = await updateSession(request);
+  if (superseded) response.cookies.set('__Host-mcpe-browser', '', {
+    secure: true, httpOnly: true, sameSite: 'lax', path: '/', maxAge: 0,
+  });
 
   // Issue the cookie on a `?k=` bootstrap, and slide its expiry forward on
   // every request after that. The display cannot be logged back in by hand (no
