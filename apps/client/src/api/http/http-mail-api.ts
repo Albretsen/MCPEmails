@@ -62,6 +62,7 @@ import {
   type SendMessageInput,
   type SendResult,
   type SessionInfo,
+  type InboxReview,
   type ThreadResult,
   isExactRef,
   isRoleRef,
@@ -223,6 +224,10 @@ export class HttpMailApi implements MailApi {
   }
 
   /* ================= session ================= */
+
+  inboxReview(setting?: { inbox_id: string | null }): Promise<InboxReview> {
+    return setting ? this.client.request("POST", "/inbox-review/settings", setting) : this.client.request("GET", "/inbox-review");
+  }
 
   /** The last session of this user + workspace, from the local cache. Lets
    *  the first batch of reads go out in parallel with `GET /session`. */

@@ -14,6 +14,8 @@
 // ---------------------------------------------------------------------------
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createInboxReview } from "./inbox-review.ts";
+import { resolveProvider } from "./assistant/llm/registry.ts";
 import { createApp } from "./app.ts";
 import type { HandleAssistantRun } from "./assistant-deps.ts";
 import { JwtVerifier, WorkspaceGate } from "./auth.ts";
@@ -114,6 +116,20 @@ async function start(): Promise<Started> {
   // dispatch pass. Signing secrets are decrypted with ENCRYPTION_KEY, the key
   // the tool layer already uses for inbox credentials.
   const watchLog = (event: string, fields: Record<string, unknown>) => console.log(`[client-api] ${event}`, fields);
+  let review;
+  if (Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "") === "https://swvaxorwumispmjaaszb.supabase.co" &&
+      Deno.env.get("INTERNAL_INBOX_REVIEW") === "1" &&
+      /^[a-f0-9]{64}$/i.test(Deno.env.get("ENCRYPTION_KEY") ?? "")) {
+    try {
+      const model = resolveProvider((name) => Deno.env.get(name));
+      // Consent names OpenAI. Never silently route scheduled mail to a proxy or a different vendor.
+      if (model.provider.name === "openai" && !Deno.env.get("OPENAI_BASE_URL")) {
+        review = createInboxReview(mcp, (id) => store.ensureWebClientKey(id), model);
+      }
+    } catch {
+      console.warn("[client-api] review_provider_unavailable");
+    }
+  }
   const webhooks: WebhookDeps = {
     store: supabaseWebhookStore(mcp.serviceRoleClient),
     transport: createPinnedTransport(),
@@ -141,6 +157,7 @@ async function start(): Promise<Started> {
       // it is still NOOP-checked after 10 s idle, and the socket's own idle
       // close (ws.ts) ends it when the tab stops talking.
       pool: new ImapPool<PoolableClient>({ idleTtlMs: 70_000 }),
+      review,
       assistant: loadAssistant,
       push: {
         store: pushStore,

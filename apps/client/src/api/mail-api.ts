@@ -34,6 +34,7 @@ import type {
   FolderRef,
   ForwardMessageInput,
   Inbox,
+  InboxReview,
   ListMessagesParams,
   MailEventListener,
   MessageDetail,
@@ -53,6 +54,7 @@ import type {
 export type PartialPageListener = (page: MessagePage) => void;
 
 export interface MailApi {
+  inboxReview?(setting?: { inbox_id: string | null }): Promise<InboxReview>;
   /* ---- reads ---- */
   listInboxes(signal?: AbortSignal): Promise<Inbox[]>;
   listFolders(inbox_id: string, signal?: AbortSignal): Promise<FolderEntry[]>;

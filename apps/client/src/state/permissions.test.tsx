@@ -12,6 +12,7 @@ import type { ListData } from "../data/cache";
 import { keys, listMeta } from "../data/keys";
 import { mailActions } from "../data/mail-actions";
 import { queryClient } from "../data/query-client";
+import { DailyReview } from "../features/assistant/DailyReview";
 import { AssistantOverlays } from "../features/assistant/overlays";
 import { openRow } from "../features/list/open-row";
 import { actionItems } from "../features/palette/items";
@@ -207,6 +208,39 @@ describe("opening a draft row", () => {
     expect(editor).toHaveBeenCalledTimes(1);
     expect(useSelectionStore.getState().selectedKey).toBe("a:d1");
   });
+});
+
+it("only a fresh eligible session shows the review, and opening a draft only fills the reply composer", async () => {
+  const api = getMailApi();
+  const page = await api.listMessages({ scope: "all", folder: { role: "inbox" }, limit: 1 });
+  const row = page.rows[0]!;
+  const send = vi.spyOn(api, "replyToMessage");
+  const load = vi.fn(async () => ({
+    inbox_id: row.inbox_id,
+    items: [{ id: row.id, priority: "normal" as const, subject: row.subject, summary: "Summary", draft: "Draft only" }],
+  }));
+  api.inboxReview = load;
+  signInAs("owner", { [row.inbox_id]: "send" });
+  const session = { ...useSessionStore.getState().session!, inbox_review: true as const };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<DailyReview />));
+    expect(host.textContent).toBe("");
+    await act(async () => useSessionStore.setState({ session, fromCache: true }));
+    expect(load).not.toHaveBeenCalled();
+    await act(async () => useSessionStore.setState({ fromCache: false }));
+    expect(host.textContent).toContain("Summary");
+    const open = [...host.querySelectorAll("button")].find((button) => button.textContent === "Review reply")!;
+    await act(async () => open.click());
+    await settle();
+    const compose = useComposeStore.getState().compose;
+    expect(compose?.replyTo).toBe(row.key);
+    expect(compose?.body).toBe("Draft only");
+    expect(send).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+  }
 });
 
 describe("rendered controls", () => {

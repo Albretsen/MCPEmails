@@ -590,7 +590,14 @@ export interface WorkspaceInfo {
 }
 
 /** `GET /session`: everything the app needs to boot, in one round trip. */
+export interface InboxReview {
+  inbox_id: string | null;
+  published_at?: string;
+  items?: { id: string; subject: string; priority: "urgent" | "normal" | "fyi"; summary: string; draft: string | null }[];
+}
+
 export interface SessionInfo {
+  inbox_review?: true;
   user: SessionUser;
   workspaces: WorkspaceInfo[];
   /** The active workspace (chosen by X-Workspace-Id, else the earliest membership). */

@@ -8,6 +8,7 @@ import { useUiStore } from "../../state/ui-store";
 import { Button, IconButton, LogoMark } from "../../ui";
 import { useShell } from "../shell";
 import s from "./Assistant.module.css";
+import { DailyReview } from "./DailyReview";
 import { Composer } from "./Composer";
 import { Transcript } from "./Transcript";
 import { panelStatus } from "./model";
@@ -28,6 +29,7 @@ export function AssistantPane() {
       {showBody ? (
         <>
           <Header phone={phone} />
+          <DailyReview />
           <Transcript />
         </>
       ) : null}
