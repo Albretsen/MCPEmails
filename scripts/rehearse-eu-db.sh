@@ -14,7 +14,7 @@ cleanup() {
   supabase stop --no-backup --workdir "$work" || { echo "Inspect local project $work" >&2; return 1; }
   rm -r -- "$work"
 }
-git archive "$base" supabase/config.toml supabase/migrations supabase/templates | tar -xf - -C "$work"
+git archive "$base" supabase/config.toml supabase/.temp/postgres-version supabase/migrations supabase/templates | tar -xf - -C "$work"
 if grep -q '^project_id' "$work/supabase/config.toml"; then
   echo "Review explicit project_id before running an isolated rehearsal" >&2
   exit 1
