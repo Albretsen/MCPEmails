@@ -14,7 +14,7 @@ import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { issuerBase } from '@/lib/oauth/metadata';
 import { describeClientIdentity } from '@/lib/oauth/client-identity';
 import { validateResourceIndicator } from '@/lib/oauth/resource';
-import { looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
+import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { identifyClaudeAiClient, identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { getOnboardingVariant, ENROLL_WINDOW_MS } from '@/lib/onboarding/variant';
@@ -26,7 +26,7 @@ import { airJourney } from '@/lib/experiments/air-journey';
 import { canManageMailbox, canManageWorkspace } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isScopeLimitedRole, lookupWorkspaceRole, scopesAllowedForRole } from '@/lib/oauth/grant-role';
-import { AuthorizeApp } from '../../components/auth/AuthorizeApp';
+import { AuthorizeApp, ClaudeRetry } from '../../components/auth/AuthorizeApp';
 import '../../styles/marketing.css';
 import '../../styles/dashboard.css';
 import '../../styles/theme.css';
@@ -162,6 +162,11 @@ export default async function AuthorizePage({ searchParams }) {
 
     const resolved = await resolveCimdClient(clientId);
     if (!resolved.ok) {
+      if (isClaudeMetadataUnavailable(clientId, resolved)) {
+        return <div className="auth-shell"><div className="az-wrap"><div className="az-card">
+          <ClaudeRetry />
+        </div></div></div>;
+      }
       return <ErrorPage title="Client metadata could not be verified" message={resolved.message} />;
     }
     oauthClient = resolved.value;

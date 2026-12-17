@@ -16,32 +16,31 @@ import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 const window = installDom();
 
 const { NextIntlClientProvider } = await import('next-intl');
-const { AuthorizeApp } = await import('./AuthorizeApp.jsx');
+const { AuthorizeApp, ClaudeRetry } = await import('./AuthorizeApp.jsx');
 const auth = (await import('../../messages/en/auth.json', { with: { type: 'json' } })).default;
 
 window._virtualConsole?.removeAllListeners?.('jsdomError');
 
 async function render(t, inboxes, options = {}) {
-  const view = await mount(
-    createElement(
-      NextIntlClientProvider,
-      { locale: 'en', messages: { auth } },
-      createElement(AuthorizeApp, {
-        client: { client_id: 'dyn_test', client_name: 'Test Client' },
-        workspaceName: 'Acme',
-        requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read', desc: '' }],
-        inboxes,
-        redirectUri: 'https://client.example.test/cb',
-        oauthState: 's',
-        codeChallenge: 'c',
-        challengeMethod: 'S256',
-        csrfToken: 'csrf',
-        ...options,
-      }),
-    ),
+  const screen = (csrfToken) => createElement(
+    NextIntlClientProvider,
+    { locale: 'en', messages: { auth } },
+    createElement(AuthorizeApp, {
+      client: { client_id: 'dyn_test', client_name: 'Test Client' },
+      workspaceName: 'Acme',
+      requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read', desc: '' }],
+      inboxes,
+      redirectUri: 'https://client.example.test/cb',
+      oauthState: 's',
+      codeChallenge: 'c',
+      challengeMethod: 'S256',
+      csrfToken,
+      ...options,
+    }),
   );
+  const view = await mount(screen('csrf'));
   t.after(() => view.unmount());
-  return view;
+  return { ...view, refresh: token => view.update(screen(token)) };
 }
 
 const footer = (c) => c.querySelector('.az-foot .grow').textContent;
@@ -180,4 +179,42 @@ test('a Microsoft round trip preserves an explicit Specific choice', async t => 
     { id: 'new', email_address: 'new@example.test', provider: 'outlook', status: 'active' },
   ], { resumeSpecific: true, connectedOnStep: true });
   assert.equal(footer(container), 'Granting access to 1 of 1 inbox new@example.test');
+});
+
+test('verification retry before consent has no redirect or allow action', async t => {
+  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { auth } },
+    createElement(ClaudeRetry)));
+  t.after(() => view.unmount());
+  const { container } = view;
+  assert.ok(container.textContent.includes(auth.authorize.claudeRetry));
+  assert.equal(container.querySelectorAll('button').length, 1);
+  assert.equal(container.querySelector('a'), null);
+  assert.equal(container.querySelector('button').textContent, auth.authorize.tryAgain);
+});
+
+test('Claude retry waits for a fresh review, preserves Specific, and never resends Allow', async t => {
+  const { container, refresh } = await render(t, [
+    { id: 'selected', email_address: 'a@acme.test', provider: 'imap', status: 'active' },
+    { id: 'excluded', email_address: 'b@acme.test', provider: 'imap', status: 'active' },
+  ]);
+  const realFetch = globalThis.fetch;
+  const posts = [];
+  globalThis.fetch = async (_url, init) => {
+    posts.push(JSON.parse(init.body));
+    return Response.json({ code: 'claude_unavailable' }, { status: 503 });
+  };
+  t.after(() => { globalThis.fetch = realFetch; });
+  await chooseSpecific(container);
+  await flush(() => container.querySelector('.az-inbox-grid input[type="checkbox"]').click());
+  await flush(() => allowButton(container).click());
+  assert.ok(container.textContent.includes(auth.authorize.claudeUnavailable));
+  const retry = [...container.querySelectorAll('button')].find(b => b.textContent === auth.authorize.tryAgain);
+  await flush(() => retry.click());
+  await refresh('csrf');
+  assert.equal(allowButton(container), undefined);
+  await refresh('fresh');
+  assert.ok(allowButton(container));
+  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes a@acme.test');
+  assert.equal(posts.length, 1);
+  assert.deepEqual(posts[0].inbox_ids, ['selected']);
 });

@@ -65,6 +65,12 @@ nodeMock.module('@/lib/oauth/csrf', { namedExports: { validateCsrfToken: async (
 nodeMock.module('@/lib/oauth/state', { namedExports: { consumeStateNonce: async () => true } });
 nodeMock.module('@/lib/workspace/active', { namedExports: { resolveActiveWorkspaceId: async () => 'w1' } });
 
+const cimd = await import('@/lib/oauth/cimd');
+nodeMock.module('@/lib/oauth/cimd', { namedExports: {
+  ...cimd,
+  resolveCimdClient: async () => ({ ok: false, code: 'fetch_failed', message: 'Unable to verify metadata' }),
+} });
+
 const { POST } = await import('./route.ts');
 
 function consent(over: Row = {}) {
@@ -143,5 +149,20 @@ test('LEGIT: a state that holds a URL is echoed and the code still issued (nativ
     assert.equal(res.status, 200, redirect_uri);
     const { redirect_to } = await res.json();
     assert.equal(new URL(redirect_to).searchParams.get('state'), 'https://example.com/return?x=1');
+  }
+});
+
+test('a Claude outage is retryable without minting a code or granting access', async () => {
+  for (const host of ['claude.ai', 'other.example']) {
+    const res = await consent({
+      client_id: 'https://' + host + '/oauth/mcp-oauth-client-metadata',
+      redirect_uri: 'https://' + host + '/api/mcp/auth_callback',
+    });
+    const body = await res.json();
+    assert.equal(res.status, host === 'claude.ai' ? 503 : 400);
+    assert.equal(body.code, host === 'claude.ai' ? 'claude_unavailable' : undefined);
+    assert.equal(body.redirect_to, undefined);
+    assert.equal(inserts.oauth_auth_codes, undefined);
+    assert.equal(inserts.oauth_consents, undefined);
   }
 });

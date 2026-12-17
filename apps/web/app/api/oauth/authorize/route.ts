@@ -6,7 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { validateCsrfToken } from '@/lib/oauth/csrf';
 import { consumeStateNonce } from '@/lib/oauth/state';
 import { validateResourceIndicator } from '@/lib/oauth/resource';
-import { looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
+import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { IDENTITY_SCOPES, issuerBase } from '@/lib/oauth/metadata';
@@ -208,6 +208,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (isCimd) {
     const resolved = await resolveCimdClient(client_id);
     if (!resolved.ok) {
+      if (isClaudeMetadataUnavailable(client_id, resolved)) {
+        return NextResponse.json({
+          code: 'claude_unavailable', error: 'We couldn’t verify Claude. Try again to review access.',
+        }, { status: 503 });
+      }
       return NextResponse.json({ error: resolved.message }, { status: 400 });
     }
 

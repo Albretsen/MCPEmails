@@ -1,7 +1,7 @@
 'use client';
 
 import { choiceFor, choicesFor, modeFor } from '../../src/lib/approvals/sending-rule.mjs';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useTransition, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -32,6 +32,26 @@ function reportAuthorizeEvent(stage, client) {
   } catch {
     // Analytics never blocks consent.
   }
+}
+
+// A fresh GET verifies Claude and issues a new CSRF token. Never replay Allow.
+export function ClaudeRetry({ beforeRefresh, cancel }) {
+  const t = useTranslations('auth.authorize');
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <div style={{ padding: '36px 24px', textAlign: 'center' }}>
+      <h2 style={{ fontSize: 20, color: 'var(--fg-1)', marginBottom: 10 }}>{t('claudeUnavailable')}</h2>
+      <p role="status" style={{ lineHeight: 1.5, color: 'var(--fg-2)', marginBottom: 24 }}>{t('claudeRetry')}</p>
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+        <Btn disabled={pending} onClick={() => {
+          beforeRefresh?.();
+          start(() => router.refresh());
+        }}>{t('tryAgain')}</Btn>
+        {cancel && <Btn variant="secondary" onClick={cancel}>{t('cancel')}</Btn>}
+      </div>
+    </div>
+  );
 }
 
 // ─── Theme toggle ─────────────────────────────────────────────────────────────
@@ -827,6 +847,10 @@ export function AuthorizeApp({
           setStep('review');
           return;
         }
+        if (body.code === 'claude_unavailable') {
+          setStep('claudeRetry');
+          return;
+        }
         if (body.code === 'consent_expired') throw new Error(t('authorize.expired'));
         throw new Error(body.error || `Server error ${res.status}`);
       }
@@ -1304,6 +1328,9 @@ export function AuthorizeApp({
           )}
 
           {/* ── Error step ─────────────────────────────────────────────── */}
+          {step === 'claudeRetry' && (
+            <ClaudeRetry beforeRefresh={() => setRetryToken(csrfToken)} cancel={handleDeny} />
+          )}
           {step === 'error' && (
             <div style={{
               padding: '40px 32px', textAlign: 'center',
