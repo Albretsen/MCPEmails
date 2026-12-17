@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { verifyAssistantAttempt } from '../src/onboarding/assistantAttempt.ts';
 import { openSetupPage, openSignupPage, type SetupDestination } from '../src/onboarding/services.ts';
 
 // This separate test process never imports React Native or opens a browser.
@@ -117,7 +118,7 @@ test('a second tap cannot present another native auth controller while pairing',
   assert.equal(await first, false);
 });
 
-function safariFlow(target = 'mailbox') {
+function safariFlow(target = 'mailbox', attempt?: string) {
   const calls: string[] = [];
   const launch = context(target) + '.' + state;
   const actor = {
@@ -126,7 +127,7 @@ function safariFlow(target = 'mailbox') {
       const body = options.body as { safari?: boolean };
       calls.push(body.safari ? 'start' : 'authorize');
       assert.deepEqual(body, { target, workspaceId: 'workspace', ...(body.safari ? { safari: true } : { proof, launch }) });
-      return { ...await signedIn.request<object>(path, options), launch } as T;
+      return { ...await signedIn.request<object>(path, options), launch, attempt } as T;
     },
   };
   let dismiss!: (result: boolean) => void;
@@ -254,11 +255,11 @@ test('web setup requires a paired account and opens only the matching web destin
     assert.equal(await openSetupPage(signedIn, target, open, { ...options, workspaceId:'other' }), false);
     assert.deepEqual(calls.splice(0), [pair]);
     assert.ok(await openSetupPage(signedIn, target, open, options));
-    const mode = target === 'assistant' ? 'external' : 'paired';
+    const mode = 'paired';
     assert.deepEqual(calls.splice(0), [pair, mode + ' ' + endpoint + '?context=' + context(target)]);
   }
-  assert.ok(await openSetupPage(signedIn, 'assistant', open, { ...options, sameBrowser:true, safari:safariFlow().safari }));
-  assert.deepEqual(calls, [pair, 'paired ' + endpoint + '?context=' + context('assistant')]);
+  assert.ok(await openSetupPage(signedIn, 'assistant', open, { ...options, externalAssistant:true, safari:safariFlow().safari }));
+  assert.deepEqual(calls, [pair, 'external ' + endpoint + '?context=' + context('assistant')]);
 });
 
 test('inbox setup uses a single verified Safari controller on iOS', async () => {
@@ -323,4 +324,113 @@ test('abandoning setup is a dismissal, never a retry or vendor launch', async ()
   assert.equal(await openSetupPage(actor, 'inbox', open, { ...options, safari, onDismiss }), false);
   assert.ok(dismissed);
   assert.deepEqual(calls, ['pair']);
+});
+
+const attempt = 'a'.repeat(43);
+const connection = { id: 'c'.repeat(43), client: 'claude', connectedAt: '2026-12-17T18:00:00.000Z', attempt };
+const confirmed = { workspaceId: 'workspace', user: { id: signedIn.userId }, milestone: { completed: true, resetAt: null }, connection };
+
+function assistantSheet(results: unknown[], receipt = attempt) {
+  const { actor, safari, calls, dismiss } = safariFlow('assistant', receipt);
+  const cancel = safari.cancelSettingsAsync;
+  const lifetime = new AbortController();
+  const status = { userId: actor.userId, async request<T>(path: string, opts?: { method?: string; signal?: AbortSignal }) {
+    calls.push('read');
+    assert.equal(path, '/assistant');
+    assert.equal(opts?.method, 'GET');
+    assert.equal(opts?.signal?.aborted, false);
+    return await results.shift() as T;
+  } };
+  const opening = openSetupPage(actor, 'assistant', async () => assert.fail('unexpected external launch'), {
+    workspaceId: 'workspace', signal: lifetime.signal,
+    safari: { ...safari, async cancelSettingsAsync(value) { calls.push('close'); await cancel(value); } },
+    verifyAssistant: (id, signal, until) => verifyAssistantAttempt(status, 'workspace', id, signal,
+      () => true, until, async () => { if (!results.length) throw Error('stop after samples'); }),
+    onVerified: () => calls.push('verified'),
+    onDismiss: () => calls.push('dismissed'),
+  });
+  return { opening, calls, dismiss, lifetime };
+}
+
+test('assistant sheet closes exactly its own launch after an attributed verified connection', async () => {
+  const { opening, calls } = assistantSheet([
+    { ...confirmed, connection: { ...connection, attempt: proof } },
+    { ...confirmed, initialized: ['claude'], assistant: { client: 'claude', connectedAt: connection.connectedAt }, connection: undefined },
+    confirmed,
+  ]);
+  assert.ok(await opening);
+  assert.deepEqual(calls, ['start','Safari','wait','authorize','read','read','read','verified','close']);
+});
+
+test('existing connections, unrelated activity and stale or invalid receipts leave the sheet open', async () => {
+  const { connection: previous, ...milestone } = confirmed;
+  const { attempt: unused, ...unattributed } = previous;
+  for (const event of [
+    milestone, { ...milestone, connection: unattributed },
+    { ...milestone, initialized: ['claude'], assistant: { client: 'claude', connectedAt: connection.connectedAt } },
+    { ...confirmed, connection: { ...connection, attempt: proof } },
+    { ...confirmed, user: { id: 'other' } }, { ...confirmed, workspaceId: 'other' },
+    { ...confirmed, milestone: { completed: false, resetAt: null } },
+    { ...confirmed, milestone: { completed: true, resetAt: '2026-12-17T18:01:00.000Z' } },
+  ]) {
+    const { opening, calls, dismiss } = assistantSheet([event]);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ['start','Safari','wait','authorize','read']);
+    dismiss(true);
+    assert.ok(await opening);
+    assert.equal(calls.includes('verified'), false);
+  }
+  const invalid = assistantSheet([confirmed], 'invalid');
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.deepEqual(invalid.calls, ['start','Safari','wait','authorize']);
+  invalid.dismiss(true);
+  await invalid.opening;
+});
+
+test('closing the sheet or losing the account prevents late status from verifying', async () => {
+  for (const reason of ['close', 'lock']) {
+    let reply!: (value: unknown) => void;
+    const { opening, calls, dismiss, lifetime } = assistantSheet([new Promise(resolve => { reply = resolve; })]);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(calls.at(-1), 'read');
+    if (reason === 'lock') lifetime.abort();
+    else dismiss(true);
+    assert.equal(await opening, reason === 'close');
+    reply(confirmed);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(calls.includes('verified'), false);
+  }
+});
+
+test('assistant verification pauses during sign-in interruptions, rechecks foreground and stops on expiry', async () => {
+  const foreground = [false, true, false, true, true];
+  const controller = new AbortController();
+  let reads = 0;
+  const auth = { userId: signedIn.userId, async request<T>() { reads++; return confirmed as T; } };
+  const active = async () => foreground.shift() === true;
+  const verify = (until: number) => verifyAssistantAttempt(auth, 'workspace', attempt, controller.signal,
+    active, until, async () => {});
+  assert.equal(await verify(Date.now() - 1000), false);
+  assert.equal(reads, 0);
+  assert.equal(await verify(Date.now() + 60_000), true);
+  assert.equal(reads, 2);
+  assert.equal(foreground.length, 0);
+  controller.abort();
+  assert.equal(await verify(Date.now() + 60_000), false);
+  assert.equal(reads, 2);
+});
+
+test('a verification response arriving after its deadline does not close Safari', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let reply!: (value: unknown) => void;
+  const { opening, calls, dismiss } = assistantSheet([new Promise(resolve => { reply = resolve; })]);
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(calls.at(-1), 'read');
+  t.mock.timers.tick(10_001);
+  reply(confirmed);
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(calls.at(-1), 'read');
+  dismiss(true);
+  assert.ok(await opening);
+  assert.equal(calls.includes('verified'), false);
 });

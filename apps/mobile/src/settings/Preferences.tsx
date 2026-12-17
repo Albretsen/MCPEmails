@@ -3,8 +3,6 @@ import { PushPreference } from '../notifications/PushPreference';
 import { useState } from 'react';
 import type { useAuth } from '../auth/useAuth';
 import { WebSettings } from './WebSettings';
-import { useAssistantStatus } from '../onboarding/useAssistantStatus';
-import { needsAssistant } from '../onboarding/assistantStatus';
 import { ActivityIndicator, Platform, Switch, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
@@ -39,13 +37,16 @@ type Props = {
   scenarios?: () => void;
   retry?: () => void;
   auth?: ReturnType<typeof useAuth>;
-  setup?: { pending?: 'inbox' | 'assistant'; retryAssistant?: () => void; resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; connect: () => void };
+  setup?: {
+    pending?: 'inbox' | 'assistant'; attemptedAssistant?: boolean; externalAssistant?: () => void;
+    resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; connect: () => void;
+  };
   switchAccount?: () => void;
 };
 
 function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
   const { data, preview } = store;
-  const retryStatus = useAssistantStatus(setup?.retryAssistant ? auth : undefined, data.workspaceId, 'home');
+  const [external, setExternal] = useState(false);
   const labels = accountLabels(data);
   const total = data.mailboxes.length;
   const active = data.mailboxes.filter(box => box.status === 'active').length;
@@ -63,9 +64,9 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}
       <Row id="settings-assistant" disabled={!!setup.pending} title={setup.pending === 'assistant' ? 'Opening assistant setup…' : 'Connect an AI assistant'}
         icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
-      {setup.retryAssistant && needsAssistant(retryStatus.status) && <Row id="settings-retry-assistant"
-        title="Retry in secure browser" detail="If your browser couldn’t open assistant setup"
-        disabled={!!setup.pending} onPress={setup.retryAssistant} />}
+      {setup.externalAssistant && (setup.attemptedAssistant || external) && <Row id="settings-retry-assistant"
+        title="Open in external browser" detail="For assistant sign-in that requires switching apps"
+        disabled={!!setup.pending} onPress={setup.externalAssistant} />}
     </Section>}
     <Section label="Email" note={preview ? 'Changes stay in this preview until you exit.' :
       data.canWrite ? 'Changes apply to this account.' : 'You have read-only access.'}>
@@ -88,7 +89,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         end={<Switch testID="verify-decisions-toggle" accessibilityLabel="Verify each decision"
           value={auth.verifyDecisions} onValueChange={auth.setVerifyDecisions} />} />
     </Section>}
-    {!preview && setup && auth && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
+    {!preview && setup && auth && <WebSettings external={external} setExternal={setExternal} auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
     {!preview && auth && switchAccount && <Section>
       <Row id="switch-account" title={auth.automatic ? 'Switch to real sign-in' : 'Switch to test account'}
         detail="Signs out of this account on this device" onPress={switchAccount}

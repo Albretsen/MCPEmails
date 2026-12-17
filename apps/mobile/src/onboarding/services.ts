@@ -21,8 +21,21 @@ export type SettingsSafari = {
   waitSettingsAsync(ticket: string): Promise<boolean>;
   cancelSettingsAsync(ticket: string): Promise<void>;
 };
-type Options = { appConsent?: boolean; onDismiss?: () => void; sameBrowser?: boolean; browserOnly?: boolean; signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
-type Context = { launch?: string; context: string; user: { id: string }; workspaceId: string; paired: boolean };
+type Options = {
+  appConsent?: boolean;
+  onDismiss?: () => void;
+  externalAssistant?: boolean;
+  verifyAssistant?: (attempt: string, signal: AbortSignal, until: number) => Promise<boolean>;
+  onVerified?: () => void;
+  browserOnly?: boolean;
+  signal?: AbortSignal;
+  safari?: SettingsSafari | null;
+  workspaceId?: string;
+  external?: boolean;
+  nonce?: () => Promise<string>;
+  current?: () => boolean;
+};
+type Context = { launch?: string; attempt?: string; context: string; user: { id: string }; workspaceId: string; paired: boolean };
 const present: Present = (url, kind) => (require('./browser') as typeof import('./browser')).present(url, kind);
 
 function isStaging(auth: Account) {
@@ -94,11 +107,14 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       } finally { clearTimeout(timer); }
     };
     let proof: string | undefined;
-    // Assistant authorization needs the system browser cookie jar. A
-    // Safari view controller is isolated and closes on an app switch.
-    const safari = provider || target === 'assistant' ? undefined : open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
+    // Assistant setup uses the same ticket-bound sheet as Settings. A retry
+    // in the default browser needs a fresh pairing in that browser's jar.
+    const externalAssistant = target === 'assistant' && options.externalAssistant;
+    const safari = provider || externalAssistant ? undefined :
+      open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
     if (!current() || (setup && safari === null)) return false;
     if (!options.external && workspaceId && safari) {
+      const until = Date.now() + 300_000;
       const { launch, context } = await request({ safari: true });
       if (!launch?.startsWith(context + '.') || !/^[\w-]{43}$/.test(launch.slice(context.length + 1))) return false;
       const controller = new AbortController();
@@ -112,8 +128,9 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         if (!challenge) { options.onDismiss?.(); return false; }
         if (!current() || !/^[\w-]{43}$/.test(challenge)) return false;
         let authorized = false;
+        let verified = false;
         const closed = safari.waitSettingsAsync(launch).then(finished => {
-          if (!finished || !authorized) options.onDismiss?.();
+          if (!verified && (!finished || !authorized)) options.onDismiss?.();
           controller.abort();
           return finished;
         });
@@ -123,7 +140,17 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         ]);
         if (!approved?.paired || approved.context !== context) return false;
         authorized = true;
-        return await closed;
+        if (target !== 'assistant' || !options.verifyAssistant || !current() || controller.signal.aborted ||
+            typeof approved.attempt !== 'string' || !/^[\w-]{43}$/.test(approved.attempt)) return await closed;
+        const completion = options.verifyAssistant(approved.attempt, controller.signal, until).catch(() => false).then(ok => {
+          if (!ok || !current() || controller.signal.aborted || Date.now() >= until) return closed;
+          verified = true;
+          options.onVerified?.();
+          return true;
+        });
+        // The finally block cancels exactly this launch and aborts outstanding
+        // reads. A late response cannot dismiss a subsequent presentation.
+        return await Promise.race([closed, completion]);
       } finally {
         options.signal?.removeEventListener('abort', cancel);
         controller.abort();
@@ -142,10 +169,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     if (!current()) return false;
     const result = await request(proof ? { proof } : {});
     if ((provider || setup) && (!proof || result.paired !== true)) return false;
-    // Open the paired request once. Only its originating browser can
-    // exchange it. If cookies are isolated, a deliberate retry starts a
-    // new exchange that finishes inside the system authentication sheet.
-    if (target === 'assistant' && !options.sameBrowser) {
+    if (externalAssistant) {
       await open(endpoint + '?context=' + result.context, 'external');
       return true;
     }

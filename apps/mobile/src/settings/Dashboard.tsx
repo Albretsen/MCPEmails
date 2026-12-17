@@ -208,7 +208,8 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
             },
             pending: browser.pending,
             assistant: () => browser.start('assistant', navigation.isFocused),
-            retryAssistant: browser.attemptedAssistant ? () => browser.start('assistant', navigation.isFocused, true) : undefined,
+            attemptedAssistant: browser.attemptedAssistant,
+            externalAssistant: () => browser.start('assistant', navigation.isFocused, true),
             connect: () => browser.start('inbox', navigation.isFocused),
           } : undefined}
           onExit={signOut} open={page => navigation.push('Settings', page)} />}

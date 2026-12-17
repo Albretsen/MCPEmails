@@ -6,10 +6,12 @@ import type { useAuth } from '../auth/useAuth';
 import { openSetupPage, type SetupDestination } from '../onboarding/services';
 import { Mark, Row, Section } from './Rows';
 
-export function WebSettings({ auth, workspaceId, refresh }: { auth: ReturnType<typeof useAuth>; workspaceId?: string; refresh?: () => void }) {
+export function WebSettings({ auth, workspaceId, refresh, external, setExternal }: {
+  auth: ReturnType<typeof useAuth>; workspaceId?: string; refresh?: () => void;
+  external: boolean; setExternal: (value: boolean) => void;
+}) {
   const browserSignal = useBrowserLifetime(auth, workspaceId);
   const navigation = useNavigation();
-  const [external, setExternal] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   async function launch(target: SetupDestination) {

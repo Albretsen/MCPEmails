@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
+import { decisionForeground } from '../approval/foreground';
 import { useBrowserLifetime } from './useBrowserLifetime';
+import { AssistantCache } from './useAssistantStatus';
+import { verifyAssistantAttempt } from './assistantAttempt';
 import { openSetupPage } from './services';
 
 export type BrowserStep = 'inbox' | 'assistant';
@@ -10,44 +13,63 @@ export type BrowserStep = 'inbox' | 'assistant';
 // server, never confirmation that a mailbox or assistant was connected.
 export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: string | undefined, refresh: () => void) {
   const signalForAccount = useBrowserLifetime(auth, workspaceId);
+  const session = useContext(AssistantCache);
+  const cache = session?.userId === auth.userId && session?.environment === auth.environment ? session : null;
   const [pending, setPending] = useState<BrowserStep>();
   const presenting = useRef(false);
   const [attempt, setAttempt] = useState<string>();
   const owner = auth.userId + '/' + workspaceId;
-  const returning = useRef(false);
+  const returning = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'active' && returning.current) {
-        returning.current = false;
-        setAttempt(owner);
+      if (state === 'active') {
+        const run = returning.current;
+        returning.current = undefined;
+        run?.();
       }
     });
-    return () => { returning.current = false; listener.remove(); };
+    return () => { returning.current = undefined; listener.remove(); };
   }, [owner]);
 
-  function start(target: BrowserStep, focused: () => boolean, sameBrowser = false) {
+  function start(target: BrowserStep, focused: () => boolean, externalAssistant = false) {
     const signal = signalForAccount();
     const current = () => !!signal && !signal.aborted && focused();
     async function present() {
       if (!workspaceId || !current() || presenting.current) return;
       presenting.current = true;
       setPending(target);
+      const assistant = target === 'assistant';
       let dismissed = false;
+      let verified = false;
+      if (assistant) cache?.beginSetup(workspaceId);
       const opened = await openSetupPage(auth, target, undefined, {
-        signal, workspaceId, current, sameBrowser, onDismiss: () => { dismissed = true; },
+        signal, workspaceId, current, externalAssistant, onDismiss: () => { dismissed = true; },
+        verifyAssistant: (id, cancel, until) => verifyAssistantAttempt(auth, workspaceId, id, cancel,
+          () => decisionForeground(() => !cancel.aborted && current()).catch(() => false), until),
+        onVerified: () => { verified = true; },
       });
       presenting.current = false;
       setPending(undefined);
-      if (!current() || dismissed) return;
-      if (target === 'assistant') {
-        if (opened && !sameBrowser) returning.current = true;
-        else setAttempt(owner);
+      if (signal?.aborted) return;
+      if (assistant) {
+        cache?.endSetup(workspaceId, verified);
+        setAttempt(verified ? undefined : owner);
       }
-      // The external browser refreshes through the foreground listeners
-      // on return. Avoid an intermediate read as the phone switches apps.
-      if (opened && (target === 'inbox' || sameBrowser)) refresh();
+      const update = () => {
+        if (signal?.aborted) return;
+        if (assistant) void cache?.refresh(workspaceId, true);
+        refresh();
+      };
+      // The external browser returns immediately on launch. Wait for the
+      // foreground event before reading either authenticated endpoint.
+      if (opened || dismissed) {
+        if ((externalAssistant && opened) || AppState.currentState !== 'active') returning.current = update;
+        else update();
+      }
+      if (!current() || dismissed) return;
       if (!opened) Alert.alert('Couldn’t open setup', 'Check your connection and try again.', [
         { text: 'Cancel', style: 'cancel' }, { text: 'Try again', onPress: () => void present() },
+        ...(assistant && !externalAssistant ? [{ text: 'Open in external browser', onPress: () => { if (current()) start('assistant', focused, true); } }] : []),
       ]);
     }
     void present();
