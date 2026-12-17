@@ -2,7 +2,7 @@
 // bridge. No web session is created. Only a single validated OAuth request and
 // its explicit consent form can redeem it. Each RPC read atomically deletes
 // the encrypted value, and unclaimed entries expire after 60 seconds.
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { assistantReview } from '@/lib/mobile/assistant-review';
@@ -103,7 +103,8 @@ type RecordDB = {
 };
 type Binding = { user: string; workspace: string; session: string; token?: string; request?: string };
 export async function exchange(parts: string[], put?: Binding) {
-  const key = createHash('sha256').update(mac('record', ...parts)).digest('hex');
+  // The domain-separated MAC already supplies a 256-bit opaque lookup ID.
+  const key = Buffer.from(mac('record', ...parts), 'base64url').toString('hex');
   const db = createServiceRoleClient() as unknown as RecordDB;
   const { data, error } = await db.rpc('mobile_browser_handoff', {
     p_key: key, p_sealed: put ? encryptToken(JSON.stringify({ ...put, key })) : null,
