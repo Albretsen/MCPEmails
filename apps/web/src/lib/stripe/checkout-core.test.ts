@@ -310,6 +310,8 @@ let customerSubscriptions: Array<{ metadata: Record<string, string> }> = [];
 let listThrows = false;
 let currentMetadata: Record<string, string> = {};
 let currentDiscounts: string[] = [];
+/** A booked cancel on the current subscription ("switch to Free"), as unix seconds. */
+let currentCancelAt: number | null = null;
 
 nodeMock.module('@/lib/stripe/seasonal-offer-server', {
   namedExports: {
@@ -345,6 +347,8 @@ nodeMock.module('@/lib/stripe/client', {
           customer: 'cus_test_subscriber',
           metadata: currentMetadata,
           discounts: currentDiscounts,
+          cancel_at: currentCancelAt,
+          cancel_at_period_end: currentCancelAt != null,
           items: {
             data: [
               // The add-on FIRST when present: Stripe does not promise the
@@ -3285,4 +3289,69 @@ test('India: the pass is sold in INR with card and UPI when its price has an INR
   } finally {
     INR_PRICED.clear();
   }
+});
+
+// ---------------------------------------------------------------------------
+// MCPE-S9BRK6 (2026-12-17). A monthly Personal subscriber with a "switch to
+// Free" booked for the period end was quoted Pro yearly with the OLD monthly
+// renewal date, which read as a second full charge five days later. Paying
+// would also have kept the booked cancel: Stripe moves it to the new period
+// end, so the yearly plan would have stopped instead of renewing.
+// ---------------------------------------------------------------------------
+
+test('renewalAfterChange: the new price\'s own line decides the renewal, not the old period', async () => {
+  const { renewalAfterChange } = await import('./checkout-core.ts');
+  const lines = [
+    { amount: -161, period: { end: 1797971785 }, pricing: { price_details: { price: 'price_old' } } },
+    { amount: 15459, period: { end: 1824237385 }, pricing: { price_details: { price: 'price_new' } } },
+  ];
+  assert.equal(renewalAfterChange(lines, 'price_new', 1797971785), 1824237385);
+  // No line names the price (an older API shape): the latest charged line.
+  assert.equal(renewalAfterChange(lines, 'price_other', 1797971785), 1824237385);
+  // Nothing charged at all: the subscription's own period end.
+  assert.equal(renewalAfterChange([lines[0]], 'price_new', 1797971785), 1797971785);
+});
+
+test('a paid plan change clears a booked switch to Free', async () => {
+  currentCancelAt = 1_760_000_000;
+  try {
+    const { outcome, subscriptionsUpdated } = await checkout({
+      planId: 'solo',
+      entitlement: null,
+      billing: PERSONAL_SUBSCRIBER,
+      confirmChange: true,
+    });
+    assert.equal(outcome.kind, 'changed');
+    assert.equal(subscriptionsUpdated.length, 2);
+    assert.equal(subscriptionsUpdated[1].cancel_at, '');
+    assert.deepEqual(subscriptionsUpdated[1].metadata, { mcpe_switch_free: '' });
+  } finally {
+    currentCancelAt = null;
+  }
+});
+
+test('a held (unpaid) plan change leaves the booked cancel alone', async () => {
+  currentCancelAt = 1_760_000_000;
+  try {
+    const { subscriptionsUpdated } = await checkout({
+      swap: 'pending',
+      planId: 'solo',
+      entitlement: null,
+      billing: PERSONAL_SUBSCRIBER,
+      confirmChange: true,
+    });
+    assert.equal(subscriptionsUpdated.length, 1);
+  } finally {
+    currentCancelAt = null;
+  }
+});
+
+test('without a booked cancel the swap is the only update', async () => {
+  const { subscriptionsUpdated } = await checkout({
+    planId: 'solo',
+    entitlement: null,
+    billing: PERSONAL_SUBSCRIBER,
+    confirmChange: true,
+  });
+  assert.equal(subscriptionsUpdated.length, 1);
 });
