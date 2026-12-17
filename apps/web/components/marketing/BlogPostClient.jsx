@@ -152,6 +152,12 @@ export default function BlogPostClient({ post }) {
                 <span>{t('post.minRead', { minutes: post.readingMinutes })}</span>
               </div>
             </div>
+            {air && (
+              <div className="blog-setup-links">
+                <a href={withReadingLang('/signup', locale)}>{t('post.cta.primary')} →</a>
+                <Link href="/docs">{t('post.cta.secondary')}</Link>
+              </div>
+            )}
           </header>
 
           {/* Cover */}

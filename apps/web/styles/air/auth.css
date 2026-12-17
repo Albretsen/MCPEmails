@@ -177,3 +177,12 @@ html[data-air="air"] .auth-entry {
     & .auth-brand { margin-bottom: 16px; }
   }
 }
+
+html[data-air="air"] .auth-entry:has(#signup-email) {
+  padding-block: 20px;
+  &::before {opacity: .12}
+  & .auth-brand {margin-bottom:12px}
+  & .auth-card {padding-block:22px}
+  & .auth-card .sub {margin:0 auto 18px;font-size:15px;line-height:1.45;text-wrap:balance}
+  & .auth-social-btn {border-color:color-mix(in srgb,var(--air-body) 45%,var(--air-line))}
+}

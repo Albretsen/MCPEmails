@@ -6,7 +6,7 @@ import Launch from './Launch';
 export default function AirHome() {
   return (
     <>
-      <Air copy={copy} examples={examples} demo="sales" motion="breeze" launch />
+      <Air copy={copy} examples={examples} demo="sales" motion="still" launch />
       <Launch />
     </>
   );
