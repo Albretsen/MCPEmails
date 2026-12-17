@@ -13,3 +13,5 @@ Ship a free companion for iPhone and Android. Launch iOS first when ready. Keep 
 AI owns execution given access, connected hardware and approved environments. Escalate only actual human dependencies to the owner item. Check Play testing eligibility immediately. Keep public mobile messaging disabled until each store is live.
 
 [Acceptance evidence](store-evidence.md) · [Operations and rollback](operations.md) · [Staging results](readiness.md)
+
+See [MCPE-58 submission drafts](submission-drafts.md) for listing text, reviewer instructions and privacy checks.

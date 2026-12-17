@@ -12,7 +12,7 @@ async function render(t, email) {
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     requests.push([url, init.method, JSON.parse(init.body)]);
-    return { ok: false, json: async () => ({ error: 'Refused for test' }) };
+    return { ok: requests.length > 1, json: async () => ({ error: 'Refused for test' }) };
   });
   const { container, unmount } = await mount(createElement(Provider, null, createElement(AccountRemoval, { email })));
   t.after(unmount);
@@ -50,4 +50,10 @@ test('only the browser account can confirm, cancel clears the address, refusal s
   await click('[role=dialog] button:last-child');
   assert.deepEqual(requests, [['/api/user/delete-account', 'DELETE', { confirmEmail: email, locale: 'en' }]]);
   assert.match(container.textContent, /Refused for test/);
+  await click('[role=dialog] button:last-child');
+  assert.equal(requests.length, 2);
+  assert.match(container.textContent, /account is closed/);
+  assert.equal(container.textContent.includes(email), false);
+  assert.equal(container.querySelectorAll('button').length, 0);
+  assert.equal(container.querySelector('[role=status] a').getAttribute('href'), 'https://support.apple.com/102571');
 });

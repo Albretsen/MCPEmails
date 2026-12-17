@@ -7,7 +7,7 @@ import { useAppLocale } from '../i18n/AppLocaleProvider';
 
 // Dashboard and the mobile deletion handoff share the same confirmation.
 // Never derive an account from a link. The API checks the current session.
-export default function DeleteAccountSection({ email }) {
+export default function DeleteAccountSection({ email, onDeleted }) {
   const t = useTranslations('dashboard');
   // The confirmation email is written in the interface language.
   const { locale } = useAppLocale();
@@ -52,6 +52,7 @@ export default function DeleteAccountSection({ email }) {
         setDeleting(false);
         return;
       }
+      if (onDeleted) return onDeleted();
       // Server signed us out. Redirect to homepage.
       // Full reload on purpose: the server destroyed the session, so the client must drop all cached auth state.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
