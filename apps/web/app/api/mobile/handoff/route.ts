@@ -75,6 +75,10 @@ export async function POST(request: Request) {
     if (!body || !destination(body.target) ||
         !Object.hasOwn(body, 'workspaceId') || Object.keys(body).some(k => !['workspaceId','target','proof','safari','launch'].includes(k))) throw new MobileError(400);
     if (body.workspaceId !== null && body.workspaceId !== ctx.workspaceId) throw new MobileError(409);
+    const setup = body.target === 'assistant' || body.target === 'inbox';
+    if (setup && (!managedStagingReady() || body.workspaceId !== ctx.workspaceId ||
+        (!body.proof && body.safari !== true) || (body.target === 'inbox' && !canManageInboxes(ctx.role))))
+      throw new MobileError(403);
     if (body.target === 'microsoft' && (!managedStagingReady() || body.workspaceId !== ctx.workspaceId || !canManageInboxes(ctx.role) ||
         !body.proof || body.safari !== undefined || body.launch !== undefined)) throw new MobileError(403);
     const prefix = [body.target, Date.now() + lifetime, randomBytes(16).toString('base64url')].join('.');
@@ -109,7 +113,7 @@ export async function POST(request: Request) {
         }
       }
     }
-    if ((body.launch || body.target === 'microsoft') && !paired) throw new MobileError(409);
+    if ((body.launch || setup || body.target === 'microsoft') && !paired) throw new MobileError(409);
     return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired }, { headers });
   } catch (error) {
     return Response.json({}, { headers, status: error instanceof MobileError ? error.status : 503 });
@@ -122,7 +126,14 @@ function redirect(path: string) {
 
 export async function GET(request: NextRequest) {
   if (!directStagingReady() && !managedStagingReady()) return new Response(null, { status: 404, headers });
-  const refused = () => redirect('/auth/error?reason=mobile_context');
+  let setup = false;
+  const refused = () => setup ? new Response(
+    '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCPEmails</title>' +
+    '<main><h1>Open setup again</h1><p>This browser couldn’t confirm your account. Return to MCPEmails and try again.' +
+    ' For an assistant, open Settings and choose Retry in secure browser. Use the same account on your phone and in your browser.</p>' +
+    '<a href="mcpemails-dev://browser/complete">Return to MCPEmails</a></main>',
+    { status: 403, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } },
+  ) : redirect('/auth/error?reason=mobile_context');
   try {
     if (['iframe', 'frame', 'object', 'embed'].includes(request.headers.get('sec-fetch-dest') ?? '')) return refused();
     const { pathname, searchParams: params } = new URL(request.url);
@@ -179,11 +190,13 @@ export async function GET(request: NextRequest) {
     const [target, expires, salt, digest] = context.split('.');
     if (!destination(target) || !/^[a-zA-Z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}$/.test(context) ||
         Number(expires) <= Date.now() || Number(expires) > Date.now() + lifetime) return refused();
+    setup = target === 'assistant' || target === 'inbox';
+    if (setup && !managedStagingReady()) return refused();
     const client = await createClient();
     const { data: { user } } = await client.auth.getUser();
     const secret = request.cookies.get(pairCookie)?.value;
-    const microsoft = target === 'microsoft';
-    if (approved || ((!user || microsoft) && managedStagingReady() && secret && /^[\w-]{43}$/.test(secret))) {
+    const pairingRequired = setup || target === 'microsoft';
+    if (approved || ((!user || pairingRequired) && managedStagingReady() && secret && /^[\w-]{43}$/.test(secret))) {
       const value = approved ?? await grant(grantKey(context, hash(secret!)), null);
       if (value) {
         approved = value;
@@ -193,7 +206,7 @@ export async function GET(request: NextRequest) {
         const check = await mobileContext(new Request(DIRECT_ORIGIN, {
           headers: { Authorization: 'Bearer ' + bridge.token },
         }));
-        if (check.fixture || check.userId !== bridge.user || check.workspaceId !== bridge.workspace ||
+        if ((target === 'inbox' && !canManageInboxes(check.role)) || check.fixture || check.userId !== bridge.user || check.workspaceId !== bridge.workspace ||
             check.sessionId !== bridge.session) return refused();
         // If already signed into the site, continue with the full independent
         // session and workspace checks below. Never overwrite a web login.
@@ -209,12 +222,13 @@ export async function GET(request: NextRequest) {
           const sealed = seal(bridge, 'browser');
           if (maxAge <= 90 || sealed.length > 3800) return refused();
           reply.cookies.set(browserCookie, sealed, { ...cookie, maxAge });
+          if (target === 'assistant') reply.cookies.set('__Host-mcpe-consent', '', { ...cookie, maxAge: 0 });
           reply.cookies.set(pairCookie, '', { ...cookie, maxAge: 0 });
           return reply;
         }
       }
     }
-    if (microsoft && !approved) return refused();
+    if (pairingRequired && !approved) return refused();
     if (!user) {
       const next = '/api/mobile/handoff?context=' + context;
       return redirect('/login?redirect=' + encodeURIComponent(next));

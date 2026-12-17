@@ -1,0 +1,25 @@
+import { notFound } from 'next/navigation';
+import { managedStagingReady } from '@/lib/env/app-env';
+import { createClient } from '@/lib/supabase/server';
+import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
+import { canManageInboxes, fetchWorkspaceRole } from '@/lib/workspace/roles';
+import { MobileSetup } from './MobileSetup';
+import './setup.css';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { referrer: 'no-referrer' };
+
+// Explicit setup from the app, independent of the first-visit dashboard
+// experiment. Only the paired page (or a valid site session) can render.
+export default async function Page({ params, searchParams }) {
+  const { task } = await params;
+  if (!managedStagingReady() || !['assistant', 'inbox'].includes(task)) notFound();
+  const db = await createClient();
+  const { data: { user }, error } = await db.auth.getUser();
+  if (error || !user) notFound();
+  const workspace = await resolveActiveWorkspaceId(db, user.id);
+  const role = workspace && await fetchWorkspaceRole(db, workspace, user.id);
+  if (!role || (task === 'inbox' && !canManageInboxes(role))) notFound();
+  const query = await searchParams;
+  return <MobileSetup task={task} returned={task === 'inbox' && query.connected === 'outlook'} />;
+}

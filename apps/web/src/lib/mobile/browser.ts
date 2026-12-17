@@ -9,6 +9,7 @@ const project = 'wwsstwvvkjfqmuuasecu';
 const sessionName = 'sb-' + project + '-auth-token';
 const origin = 'https://staging.mcpemails.com';
 export const targets = {
+  inbox: '/onboarding/mobile/inbox', assistant: '/onboarding/mobile/assistant',
   microsoft: '/auth/outlook?from=mobile',
   attention: '/dashboard', security: '/dashboard/security', mailbox: '/dashboard/inboxes',
   keys: '/dashboard/keys', members: '/dashboard/members', deleteAccount: '/delete-account',
@@ -31,7 +32,23 @@ export function unseal(raw: string, purpose: 'exchange' | 'browser'): Bridge {
   return bridge;
 }
 
-function accepts(target: Target, path: string) {
+function accepts(target: Target, request: NextRequest) {
+  const { pathname: path, searchParams: query } = request.nextUrl;
+  // New onboarding grants do not confer dashboard access. OAuth permission
+  // review is separately checked and never inherits this cookie as a login.
+  if (target === 'assistant') return path === targets.assistant && request.method === 'GET';
+  if (target === 'inbox') {
+    if (request.method === 'POST') return !query.size && [
+      '/api/inboxes/imap', '/api/inboxes/app-password', '/api/inboxes/fastmail-app-password',
+    ].includes(path);
+    if (request.method !== 'GET') return false;
+    if (path === targets.inbox || path === '/api/onboarding/detect') return true;
+    if (path === '/auth/outlook') return query.size === 2 && query.get('from') === 'onboarding' &&
+      query.get('return_to') === targets.inbox;
+    if (path === '/auth/outlook/admin-consent/link') return !query.size;
+    return path === '/auth/outlook/callback' && query.getAll('state').length === 1 &&
+      /^[\w-]{43}$/.test(query.get('state') ?? '') && !query.has('admin_consent');
+  }
   if (path === targets[target].split('?')[0]) return true;
   switch (target) {
     case 'microsoft': return path === '/auth/outlook/callback';
@@ -63,7 +80,7 @@ export async function applyBrowserGrant(request: NextRequest) {
         ? query.size !== 1 || query.get('from') !== 'mobile'
         : !/^[\w-]{43}$/.test(query.get('state') ?? '') || query.has('admin_consent'))) return;
     }
-    if (request.headers.has('next-action') || !accepts(grant.target, path)) return;
+    if (request.headers.has('next-action') || !accepts(grant.target, request)) return;
     if (!path.startsWith('/api/') && request.method !== 'GET' && request.method !== 'HEAD') return;
     if (request.method !== 'GET' && request.method !== 'HEAD' && request.headers.get('origin') !== origin) return;
     const client = createBearerClient(grant.token);

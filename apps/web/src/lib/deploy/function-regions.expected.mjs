@@ -377,6 +377,7 @@ export const ROUTES = [
   ['app/lab/post/page.tsx', 'arn1', '0', '-'],
   ['app/lab/relay/page.tsx', 'arn1', '0', '-'],
   ['app/lab/signal/page.tsx', 'arn1', '0', '-'],
+  ['app/onboarding/mobile/[task]/page.jsx', 'arn1', '3 (auth, workspace and membership)', 'Paired mobile setup on managed staging'],
   ['app/onboarding/page.tsx', 'arn1', '4 serial (auth, workspace, member, variant); then a redirect to /dashboard?setup=1', '-'],
   ['app/onboarding/back-to-chat/page.js', 'arn1', '1 (auth)', '-'],
   ['app/opengraph-image.tsx', 'arn1', '0', 'prerendered at build; static'],
