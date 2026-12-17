@@ -1,3 +1,4 @@
+import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
 import { AccountAccessLost } from '../auth/accountTransport';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,6 +25,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const [refreshing, setRefreshing] = useState(false);
   const current = useRef<AppData | undefined>(undefined);
   const active = useRef(false);
+  const startup = useRef<ReturnType<typeof initialRead> | null>(null);
   const checkAlert = useRef(false);
   const resumed = useRef<AbortController | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -56,7 +58,14 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     const controller = new AbortController();
     pending.current = controller;
     const { signal } = controller;
-    const timeout = setTimeout(() => controller.abort(), write ? 35000 : 12000);
+    const timeout = setTimeout(() => {
+      controller.abort();
+      // A transport that ignores cancellation must not trap the launch cover.
+      if (!write && pending.current === controller && !current.current) {
+        setRefreshing(false);
+        setStale(true);
+      }
+    }, write ? 35000 : 12000);
     writing.current = !!write;
     setSaving(!!write);
     setRefreshing(manual);
@@ -115,12 +124,15 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
 
   useEffect(() => {
     let disconnect: (() => void) | undefined;
+    const probe = initialRead(decisionForeground, resume, () => setStale(true));
+    startup.current = probe;
     function invalidate() {
       if (!active.current) return;
       if (pending.current) dirty.current = true;
       else void run();
     }
     function stop() {
+      probe.cancel();
       disconnect?.();
       disconnect = undefined;
       connected.current = false;
@@ -132,6 +144,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       writing.current = false;
     }
     function resume() {
+      probe.cancel();
       if (active.current) return;
       active.current = true;
       resumed.current?.abort();
@@ -148,7 +161,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         },
       );
     }
-    if (AppState.currentState === 'active') resume();
+
     const listener = AppState.addEventListener('change', state => {
       // A system biometric sheet briefly makes iOS inactive. Keep its
       // request alive. Only a true background transition invalidates it.
@@ -159,7 +172,9 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         stop();
       }
     });
-    return () => { stop(); listener.remove(); };
+    if (AppState.currentState === 'active') resume();
+    else void probe.check();
+    return () => { startup.current = null; stop(); listener.remove(); };
   }, [run, request]);
 
   // Native response events can arrive after the app has already resumed.
@@ -199,5 +214,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(command);
   }
 
-  return { act, recover, checkReview, data, stale, revalidating, saving, refreshing, save, setAttentionVisible, refresh: () => { void run(undefined, true); } };
+  return { act, recover, checkReview, data, stale, revalidating, saving, refreshing, save, setAttentionVisible, refresh: () => {
+    if (active.current) void run(undefined, true);
+    else void startup.current?.check();
+  } };
 }
