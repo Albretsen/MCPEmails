@@ -48,8 +48,8 @@ INSERT INTO public.inboxes (id, workspace_id, provider, email_address, status, i
 
 -- Review and retirement must commit together. A handed-off schedule cannot
 -- be turned into another opportunity to send.
-INSERT INTO public.scheduled_sends (id,workspace_id,inbox_id,send_at,status,payload)
-SELECT gen_random_uuid(),workspace_id,id,now(),'sending','{}'::jsonb
+INSERT INTO public.scheduled_sends (id,workspace_id,inbox_id,send_at,status,payload,payload_encrypted)
+SELECT gen_random_uuid(),workspace_id,id,now(),'sending','{}'::jsonb,true
 FROM public.inboxes WHERE id='b0a01111-0000-0000-0000-000000000001';
 
 INSERT INTO public.send_approvals (id,workspace_id,inbox_id,operation,payload,hold_reason)
