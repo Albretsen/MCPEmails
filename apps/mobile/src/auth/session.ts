@@ -106,7 +106,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     }
   }
 
-  function signOut(disconnect?: (id: string, access: string) => Promise<void>) {
+  function signOut(disconnect?: (id: string, access: string) => Promise<void>, disconnectLocal?: () => Promise<void>) {
     if (logout) return logout.done;
     let resolve!: () => void;
     const done = new Promise<void>(complete => { resolve = complete; });
@@ -117,6 +117,8 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     const account = active;
     if (disconnect && account) {
       logout.cleanup = Promise.resolve().then(() => disconnect(account.id, account.access)).catch(() => {});
+    } else if (disconnectLocal) {
+      logout.cleanup = Promise.resolve().then(disconnectLocal).catch(() => {});
     }
     update('signingOut');
     // A pending writer drains this request before releasing the lock.

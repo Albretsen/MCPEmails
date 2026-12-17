@@ -34,6 +34,10 @@ Tap to open the draft. Hold to review in a sheet, with the same confirmation and
 
 Settings → Notifications → Approval requests controls registration for the current account and workspace. Browser new mail settings are independent. The device only requests permission during opt-in. Device registration uses the authenticated staging API. The server stores encrypted tokens bound to a session and installation. Token renewal, opt-out and sign-out use the same credentials. An unavailable provider never reports a successful setup.
 
+Sign-out unregisters the phone and removes the device token locally. With a bearer, the app also requests removal from the server before revocation. Locked sign-out with no bearer performs local cleanup only. A device-only fingerprint of the last opted-in account and workspace lets the same reviewer register a fresh token on their next sign-in if OS permission still allows it. A different account or workspace needs its own opt-in. Explicit opt-out and denied OS permission clear that preference. Earlier builds that already erased registration on sign-out need a new opt-in.
+
+On iOS, an approval received in the foreground uses the in-app banner only. The system banner is suppressed to avoid duplication. Check system delivery with the app in the background.
+
 New pending rows enqueue jobs for registered devices inside the approval transaction. The worker can process only committed jobs. It rechecks the session, account, workspace, mailbox visibility, decision permissions, expiry and revision. See the staging backend's `scripts/mobile-fixture/README.md` for installation and provider configuration. The panel's simulated approvals never enqueue mail.
 
 Build iOS with `MOBILE_APNS_ENV=development` and a provisioning profile with sandbox push enabled. Build Android with `MOBILE_GOOGLE_SERVICES_FILE` pointing to the staging Firebase client configuration and use a device with Play Services. Regenerate native configuration using Expo prebuild without cleaning hand-edited projects, then rebuild. Never put provider signing secrets in the app.

@@ -51,3 +51,15 @@ test('a batch announces only the newest eligible request', () => {
   assert.equal(next(batch, false, now)?.id, 'newest');
   assert.equal(next(batch, false, now), undefined);
 });
+
+test('a resolved approval loses its banner on the first snapshot without it and cannot replay', () => {
+  const next = foregroundArrivals();
+  const empty = { ...sampleSettings(), attention: [] };
+  next(empty);
+  const live = { ...empty, attention: [approval(-1)] };
+  const ref = next(live, false, now);
+  assert.ok(resolveReview(ref, live));
+  assert.equal(resolveReview(ref, empty), undefined);
+  assert.equal(next(empty, false, now), undefined);
+  assert.equal(next(live, false, now), undefined);
+});

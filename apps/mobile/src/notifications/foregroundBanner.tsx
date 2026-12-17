@@ -1,14 +1,13 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import Animated, { Easing, FadeInUp, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch } from '../ui/Touch';
 import { useReducedMotion } from '../ui/Motion';
 
 const enter = FadeInUp.duration(245).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
-const exit = FadeOutUp.duration(155).easing(Easing.in(Easing.quad)).reduceMotion(ReduceMotion.System);
 
 export function ForegroundBanner({ subject, dismiss, review }: {
   subject?: string; dismiss: () => void; review: (sheet: boolean) => void;
@@ -33,7 +32,7 @@ export function ForegroundBanner({ subject, dismiss, review }: {
     return () => { live = false; clearTimeout(timer); };
   }, [dismiss]);
   return (
-    <Animated.View entering={reduced ? undefined : enter} exiting={reduced ? undefined : exit}
+    <Animated.View entering={reduced ? undefined : enter}
       style={[s.outer, { top: inset.top + 8, maxWidth: 540, paddingHorizontal: Math.max(inset.left, inset.right, 12) }]}>
       <View style={[s.shadow, { backgroundColor: air.paper, borderCurve: panel.borderCurve }]}>
         <View style={[panel, s.card, { backgroundColor: air.paper, borderColor: air.line }]}>

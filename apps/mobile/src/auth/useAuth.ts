@@ -53,7 +53,7 @@ const development = developmentAvailable && developmentTools
 
 function regularRequest<T>(path: string, options?: Options) {
   return regular.account((id, token, current) => hosted<T>(nativeFetch, id, token, current, path, options,
-    () => { void regular.signOut(); }));
+    () => { void regular.signOut(undefined, () => disconnectPush(null)); }));
 }
 
 type Biometric = 'Face ID' | 'Touch ID' | 'Biometrics' | null;
@@ -137,10 +137,10 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     signInWithGitHub: () => providerLogin('github'),
     signInWithApple: () => providerLogin('apple'),
     signIn, signUp, retry, unlock, setLockEnabled, clearError,
-    signOut: () => signOut(local || environment !== 'staging' ? undefined : (userId, access) =>
+    signOut: () => local || environment !== 'staging' ? signOut() : signOut((userId, access) =>
       disconnectPush(userId, (path, options) => {
         if (path !== '/devices' || options?.method !== 'DELETE') throw Error('Invalid cleanup request');
         return hosted(nativeFetch, userId, access, () => true, path, options);
-      })),
+      }), () => disconnectPush(null)),
   } as const;
 }

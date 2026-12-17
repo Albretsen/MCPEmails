@@ -65,7 +65,10 @@ test('signing out from the lock screen is silent even after cancelled verificati
   assert.ok(c.snapshot().error);
   const messages: string[] = [];
   c.subscribe(() => { const { error } = c.snapshot(); if (error) messages.push(error); });
-  await c.signOut();
+  const cleanup: string[] = [];
+  await c.signOut(async () => { cleanup.push('remote'); }, async () => { cleanup.push('local'); });
+  assert.deepEqual(cleanup, ['local']);
+  assert.equal(f.rotations, 0);
   assert.equal(c.snapshot().status, 'signedOut');
   assert.deepEqual(messages, []);
   assert.equal(f.saved, null);

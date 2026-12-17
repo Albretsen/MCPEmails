@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
-import { randomUUID } from 'expo-crypto';
+import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -30,7 +30,21 @@ const grants = approvalGrants(
 export const bindApprovalSession = grants.bind;
 
 const key = managed ? 'mcpemails.staging.managed.push.v1' : 'mcpemails.staging.push.v1';
+const preference = key + '.opt-in';
+const scope = (user: string, workspace: string) =>
+  digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify([user, workspace]));
 const controller = createPushController({
+  consent: {
+    async matches(user, workspace) {
+      const saved = await SecureStore.getItemAsync(preference);
+      return !!saved && saved === await scope(user, workspace);
+    },
+    async remember(user, workspace) {
+      await SecureStore.setItemAsync(preference, await scope(user, workspace),
+        { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    },
+    async clear() { await SecureStore.deleteItemAsync(preference); },
+  },
   native: (direct || managed) && native?.registerAsync ? native : null,
   uuid: randomUUID,
   async read() { return SecureStore.getItemAsync(key); },
