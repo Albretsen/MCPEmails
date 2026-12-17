@@ -2,7 +2,9 @@ import { SetupRules } from './SetupRules';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { Store } from '../settings/presentation';
 import { AuthNotice } from '../ui/AuthNotice';
-import { Inbox } from './Inbox';
+import type { BrowserStep } from './useSetupBrowser';
+import { useAssistantStatus } from './useAssistantStatus';
+import { needsAssistant } from './assistantStatus';
 import { AssistantGuide } from './AssistantGuide';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
@@ -22,7 +24,7 @@ type Props = {
   auth: ReturnType<typeof useAuth> | null;
   state: SetupState;
   send: (event: SetupEvent) => void;
-  changeAssistant: () => void;
+  browser?: { pending?: BrowserStep; start: (step: BrowserStep) => void };
   finish: () => void;
   status: InboxStatus;
   retry: () => void;
@@ -79,31 +81,31 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
   );
 }
 
-export function Setup({ auth, store, workspaceId, canConnect = true, state: { step, assistant }, send, finish, status, retry, grouped, testMode, openSettings }: Props) {
+export function Setup({ auth, browser, store, workspaceId, canConnect = true, state: { step, assistant }, send, finish, status, retry, grouped, testMode, openSettings }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const [promptError, setPromptError] = useState(false);
   const [provider, choose] = useState<MailProvider>();
   const [more, setMore] = useState(false);
   const live = auth?.environment === 'staging' && auth.status === 'signedIn' && !auth.automatic;
-  const connected = live && status === 'connected';
+  const progress = useAssistantStatus(live && step === 'assistant' ? auth : null, workspaceId, 'guide');
+  const connected = live && (step === 'mailbox' ? status === 'connected' :
+    !!progress.status && !needsAssistant(progress.status));
   const next = () => send({ type: 'next' });
   const skip = () => send({ type: 'skip' });
-  if (step === 'assistant' && assistant) return <AssistantGuide key={[auth?.userId, workspaceId, assistant].join('/')} assistant={assistant}
-    auth={live ? auth : null} workspaceId={workspaceId} next={next} />;
-  if (step === 'mailbox' && live && !connected && workspaceId && canConnect) {
-    return <Inbox auth={auth} workspaceId={workspaceId} onConnected={() => { retry(); next(); }}
-      onCancel={skip} cancelLabel="Skip inbox" />;
-  }
+  // The offline sample can preview the old choices, never a live session.
+  if (!live && step === 'assistant' && assistant) return <AssistantGuide assistant={assistant} auth={null} next={next} />;
   const current = live && store && !store.preview && store.data.workspaceId === workspaceId &&
     store.data.user.id === auth.userId ? store : null;
   const title = step === 'mailbox' ? connected ? 'Inbox connected' : 'Connect your inbox'
-    : step === 'assistant' ? 'Choose your assistant'
+    : step === 'assistant' ? !live ? 'Choose your assistant' : connected ? 'Assistant connected' : 'Connect an assistant'
     : current ? 'Sending rules' : grouped ? 'How should your assistant send?' : 'Review before sending';
   const description = step === 'mailbox'
     ? connected ? 'MCPEmails found a connected inbox on your account.'
       : 'Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.'
-    : step === 'assistant' ? 'Where do you want to use MCPEmails?'
+    : step === 'assistant' ? !live ? 'Where do you want to use MCPEmails?' :
+      connected ? 'Ask your assistant which inboxes it can access.' :
+      'Choose your assistant and review access in your browser. Return here when you’re done.'
     : null;
   return (
     <ScrollView style={{ backgroundColor: air.page }}
@@ -115,9 +117,9 @@ export function Setup({ auth, store, workspaceId, canConnect = true, state: { st
           {description && <Text style={[s.description, { color: air.body }]}>{description}</Text>}
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>Preview only · No account changes</Text>}
         </View>
-        {step === 'mailbox' && !connected && (live ?
-          <Text style={[s.hint, { color: air.body }]}>Ask a workspace owner to connect an inbox.</Text> :
-          provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
+        {live && step === 'mailbox' && !connected && !canConnect &&
+          <Text style={[s.hint, { color: air.body }]}>Ask a workspace owner to connect an inbox.</Text>}
+        {step === 'mailbox' && !live && (provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <View style={[s.line, { alignItems: 'center' }]}>
               <SetupMark name={provider} />
               <Text style={[s.label, s.grow, { color: air.ink }]}>{providers[provider]}</Text>
@@ -129,7 +131,7 @@ export function Setup({ auth, store, workspaceId, canConnect = true, state: { st
               mark={name} label={providers[name]} onPress={() => choose(name)} />)}
             <Text style={[s.hint, { color: air.body }]}>Preview only · No inbox will be connected</Text>
           </View>)}
-        {step === 'assistant' && <View style={[panel, { backgroundColor: air.paper }]}>
+        {step === 'assistant' && !live && <View style={[panel, { backgroundColor: air.paper }]}>
           {assistants.filter(name => more || ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Claude Code', 'Codex', 'Gemini CLI'].includes(name))
             .map((name, i) => <Choice key={name} mark={name} first={i === 0} label={displayName(name)}
               detail={instructions[name].platform} id={'setup-choose-' + (name === 'API / curl' ? clientIds[name] : name.toLowerCase().replaceAll(' ', '-'))}
@@ -139,13 +141,14 @@ export function Setup({ auth, store, workspaceId, canConnect = true, state: { st
           </Touch>
         </View>}
         {step === 'approvals' && current && <>
-          <SetupRules store={current} status={status} retry={retry} />
-          {(openSettings || assistant) && <Section>
+          <SetupRules store={current} status={status} retry={retry}
+            connect={canConnect && browser ? () => browser.start('inbox') : undefined} />
+          {openSettings && <Section>
             {openSettings && <Row id="setup-open-alerts" title="Phone notifications"
               icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} onPress={() => openSettings('Notifications')} />}
-            {assistant && <Row id="setup-share-prompt" title="Share a test prompt"
+            <Row id="setup-share-prompt" title="Share a test prompt"
               icon={<Mark name={{ ios: 'square.and.arrow.up', android: 'share' }} />}
-              onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }} />}
+              onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }} />
           </Section>}
           {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{testPrompt}</Text>}
         </>}
@@ -167,10 +170,25 @@ export function Setup({ auth, store, workspaceId, canConnect = true, state: { st
           </View>
         </>}
         <View style={s.actions}>
-          {step === 'mailbox' && (connected || (!live && provider)
+          {live && step !== 'approvals' && <>
+            {connected ? <Action label="Continue" testID="setup-next" onPress={step === 'assistant' ? skip : next} /> :
+              <>
+                {step === 'mailbox' && (status === 'error' || status === 'unknown') ?
+                  <Action label="Check connection" testID="setup-retry" onPress={retry} /> :
+                  (canConnect || step === 'assistant') && browser &&
+                    <Action label={step === 'mailbox' ? 'Connect an inbox' : 'Connect an assistant'}
+                      testID={step === 'mailbox' ? 'setup-open-inbox' : 'setup-open-assistant'}
+                      busy={!!browser.pending || (step === 'mailbox' ? status === 'loading' : !progress.status && !progress.unavailable)}
+                      onPress={() => browser.start(step === 'mailbox' ? 'inbox' : 'assistant')} />}
+                <Touch accessibilityRole="button" testID="setup-later" disabled={!!browser?.pending} style={s.change} onPress={skip}>
+                  <Text style={[s.label, { color: air.blue }]}>Skip for now</Text>
+                </Touch>
+              </>}
+          </>}
+          {!live && step === 'mailbox' && (provider
             ? <Action label="Continue" testID="setup-next" onPress={next} />
             : <Action secondary label="Skip inbox" testID="setup-later" onPress={skip} />)}
-          {step === 'assistant' && <Touch accessibilityRole="button" testID="setup-later" style={s.change} onPress={skip}>
+          {!live && step === 'assistant' && <Touch accessibilityRole="button" testID="setup-later" style={s.change} onPress={skip}>
             <Text style={[s.label, { color: air.blue }]}>Skip assistant</Text>
           </Touch>}
           {step === 'approvals' && <Action label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving} onPress={finish} />}

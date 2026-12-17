@@ -117,15 +117,15 @@ test('a second tap cannot present another native auth controller while pairing',
   assert.equal(await first, false);
 });
 
-function safariFlow() {
+function safariFlow(target = 'mailbox') {
   const calls: string[] = [];
-  const launch = context('mailbox') + '.' + state;
+  const launch = context(target) + '.' + state;
   const actor = {
     ...signedIn,
     async request<T>(path: string, options: { body: unknown }) {
       const body = options.body as { safari?: boolean };
       calls.push(body.safari ? 'start' : 'authorize');
-      assert.deepEqual(body, { target: 'mailbox', workspaceId: 'workspace', ...(body.safari ? { safari: true } : { proof, launch }) });
+      assert.deepEqual(body, { target, workspaceId: 'workspace', ...(body.safari ? { safari: true } : { proof, launch }) });
       return { ...await signedIn.request<object>(path, options), launch } as T;
     },
   };
@@ -232,4 +232,42 @@ test('Microsoft inbox consent requires a workspace and a paired system auth sess
   assert.deepEqual(modes, ['pair','paired']);
   assert.equal(await openSetupPage(signedIn, 'microsoft',
     (url, mode) => mode === 'paired' ? Promise.resolve(undefined) : open(url, mode), options), false);
+});
+
+test('web setup requires a paired account and opens only the matching web destination', async () => {
+  const calls: string[] = [];
+  const open = async (url: string, mode: string) => {
+    calls.push(mode + ' ' + url);
+    if (mode === 'pair') return 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + proof;
+  };
+  const options = { workspaceId: 'workspace', nonce: async () => state };
+  const pair = 'pair ' + endpoint + '?pair=' + state;
+  for (const target of ['inbox','assistant'] as const) {
+    const unpaired = { ...signedIn, async request<T>() {
+      return { paired:false, context:context(target), workspaceId:'workspace', user:{id:signedIn.userId} } as T;
+    } };
+    assert.equal(await openSetupPage(signedIn, target, open), false);
+    assert.equal(await openSetupPage(signedIn, target, open, { ...options, external:true }), false);
+    assert.deepEqual(calls, []);
+    assert.equal(await openSetupPage(unpaired, target, open, options), false);
+    assert.deepEqual(calls.splice(0), [pair]);
+    assert.equal(await openSetupPage(signedIn, target, open, { ...options, workspaceId:'other' }), false);
+    assert.deepEqual(calls.splice(0), [pair]);
+    assert.ok(await openSetupPage(signedIn, target, open, options));
+    const mode = target === 'assistant' ? 'external' : 'paired';
+    assert.deepEqual(calls.splice(0), [pair, mode + ' ' + endpoint + '?context=' + context(target)]);
+  }
+  assert.ok(await openSetupPage(signedIn, 'assistant', open, { ...options, sameBrowser:true, safari:safariFlow().safari }));
+  assert.deepEqual(calls, [pair, 'paired ' + endpoint + '?context=' + context('assistant')]);
+});
+
+test('inbox setup uses a single verified Safari controller on iOS', async () => {
+  const { actor, safari, calls, dismiss } = safariFlow('inbox');
+  const open = async () => { assert.fail('unexpected unpaired fallback'); };
+  const opening = openSetupPage(actor, 'inbox', open, { safari, workspaceId: 'workspace' });
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, ['start', 'Safari', 'wait', 'authorize']);
+  dismiss(true);
+  assert.ok(await opening);
+  assert.equal(await openSetupPage(actor, 'inbox', open, { safari:null, workspaceId: 'workspace' }), false);
 });

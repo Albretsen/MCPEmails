@@ -328,7 +328,9 @@ test('native setup endpoints accept only pinned hosted requests with a matching 
     reply.headers.set('x-mcpemails-mobile', 'settings-v1');
     return reply;
   };
-  for (const [path, method] of [['/assistant', 'GET'], ['/inbox', 'POST'], ['/consent', 'POST']] as const) {
+  await assert.rejects(hosted(transport, account.userId, 'local', () => true, '/inbox', { method: 'POST' }));
+  assert.deepEqual(seen, []);
+  for (const [path, method] of [['/assistant', 'GET'], ['/consent', 'POST']] as const) {
     const run = (verb: 'GET' | 'POST') => hosted(transport, account.userId, 'local', () => true, path, { method: verb });
     await assert.rejects(run(method === 'GET' ? 'POST' : 'GET'));
     await run(method);

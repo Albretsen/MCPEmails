@@ -53,12 +53,11 @@ test('dashboard only confirms inboxes from a fresh active mailbox', () => {
   assert.equal(liveInboxStatus([{ status: 'pending' }], false, false), 'missing');
 });
 
-test('resuming native setup rebuilds previous screens without triggering a browser handoff', () => {
+test('resuming live setup drops saved native vendor guides and never launches on mount', () => {
   const end = { signedIn: true, step: 'approvals', assistant: 'Claude' } as const;
   assert.deepEqual(setupRoutes(end), [
     { name: 'Setup', params: initialSetup(true) },
     { name: 'Setup', params: { signedIn: true, step: 'assistant', assistant: null } },
-    { name: 'Setup', params: { ...end, step: 'assistant' } },
-    { name: 'Setup', params: end },
+    { name: 'Setup', params: { ...end, assistant: null } },
   ]);
 });

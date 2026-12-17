@@ -335,7 +335,6 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
           })}>
           {({ navigation, route }) => (
             <Setup auth={auth} testMode={!!completeTest} state={route.params}
-              changeAssistant={() => navigation.goBack()}
               send={event => {
                 if (!navigation.isFocused()) return;
                 const next = reduceSetup(route.params, event);

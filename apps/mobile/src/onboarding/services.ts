@@ -9,7 +9,7 @@ const publicTargets = {
   claudeConnectors: 'https://claude.ai/settings/connectors',
   ...assistantLinks,
 };
-const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft'] as const;
+const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft', 'inbox', 'assistant'] as const;
 export type SetupDestination = keyof typeof publicTargets | typeof targets[number];
 type Account = {
   automatic?: boolean; environment: string; status: string; userId: string | null;
@@ -21,7 +21,7 @@ export type SettingsSafari = {
   waitSettingsAsync(ticket: string): Promise<boolean>;
   cancelSettingsAsync(ticket: string): Promise<void>;
 };
-type Options = { browserOnly?: boolean; signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
+type Options = { onDismiss?: () => void; sameBrowser?: boolean; browserOnly?: boolean; signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
 type Context = { launch?: string; context: string; user: { id: string }; workspaceId: string; paired: boolean };
 const present: Present = (url, kind) => (require('./browser') as typeof import('./browser')).present(url, kind);
 
@@ -51,7 +51,8 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     const current = () => !options.signal?.aborted && options.current?.() !== false;
     const { workspaceId } = options;
     const provider = target === 'microsoft';
-    if (provider && (options.external || !workspaceId)) return false;
+    const setup = target === 'inbox' || target === 'assistant';
+    if ((provider || setup) && (options.external || !workspaceId)) return false;
     const request = async (body: Record<string, string | boolean>, controller = new AbortController()) => {
       const timer = setTimeout(() => controller.abort(), 15000);
       try {
@@ -66,9 +67,10 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       } finally { clearTimeout(timer); }
     };
     let proof: string | undefined;
-    // Microsoft returns through the system authentication callback.
-    const safari = provider ? undefined : open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
-    if (!current()) return false;
+    // Assistant authorization needs the system browser cookie jar. A
+    // Safari view controller is isolated and closes on an app switch.
+    const safari = provider || target === 'assistant' ? undefined : open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
+    if (!current() || (setup && safari === null)) return false;
     if (!options.external && workspaceId && safari) {
       const { launch, context } = await request({ safari: true });
       if (!launch?.startsWith(context + '.') || !/^[\w-]{43}$/.test(launch.slice(context.length + 1))) return false;
@@ -80,14 +82,18 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       options.signal?.addEventListener('abort', cancel);
       try {
         const challenge = await safari.openSettingsAsync(launch);
+        if (!challenge) { options.onDismiss?.(); return false; }
         if (!current() || !/^[\w-]{43}$/.test(challenge)) return false;
         const closed = safari.waitSettingsAsync(launch).finally(() => controller.abort());
         const approved = await Promise.race([
           request({ launch, proof: challenge }, controller),
           closed.then(() => null),
         ]);
-        if (!approved?.paired || approved.context !== context) return false;
-        return await closed;
+        if (!approved) { options.onDismiss?.(); return false; }
+        if (!approved.paired || approved.context !== context) return false;
+        const finished = await closed;
+        if (!finished) options.onDismiss?.();
+        return finished;
       } finally {
         options.signal?.removeEventListener('abort', cancel);
         controller.abort();
@@ -98,14 +104,21 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       const state = await (options.nonce ?? (require('./browser') as typeof import('./browser')).nonce)();
       if (!current() || !/^[\w-]{43}$/.test(state)) return false;
       const callback = await open(endpoint + '?pair=' + state, 'pair');
-      if (!callback) return false;
+      if (!callback) { options.onDismiss?.(); return false; }
       const prefix = 'mcpemails-dev://browser/paired?state=' + state + '&proof=';
       if (!callback.startsWith(prefix) || !/^[\w-]{43}$/.test(callback.slice(prefix.length))) return false;
       proof = callback.slice(prefix.length);
     }
     if (!current()) return false;
     const result = await request(proof ? { proof } : {});
-    if (provider && (!proof || result.paired !== true)) return false;
+    if ((provider || setup) && (!proof || result.paired !== true)) return false;
+    // Open the paired request once. Only its originating browser can
+    // exchange it. If cookies are isolated, a deliberate retry starts a
+    // new exchange that finishes inside the system authentication sheet.
+    if (target === 'assistant' && !options.sameBrowser) {
+      await open(endpoint + '?context=' + result.context, 'external');
+      return true;
+    }
     const callback = await open(endpoint + '?context=' + result.context, options.external ? 'external' : proof ? 'paired' : 'browser');
     return !provider || (current() && callback === 'mcpemails-dev://browser/complete');
   } catch {

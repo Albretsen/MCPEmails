@@ -21,7 +21,8 @@ export function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
       : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
 }
 
-export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, assistantAuth }: {
+export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth }: {
+  opening?: boolean;
   assistantAuth?: ReturnType<typeof useAuth>;
   setup?: () => void;
   connect?: () => void;
@@ -74,10 +75,10 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
             </Text>
             {!empty.connected && connect && <>
               <Text style={[s.help, { color: air.body }]}>Review drafts from your assistant here before they’re sent.</Text>
-              <Action label="Connect an inbox" testID="connect-inbox" onPress={connect} />
+              <Action label="Connect an inbox" testID="connect-inbox" busy={opening} onPress={connect} />
             </>}
             {empty.connected && setup && needsAssistant(assistant.status) &&
-              <Action label="Connect an assistant" testID="connect-assistant" onPress={setup} />}
+              <Action label="Connect an assistant" testID="connect-assistant" busy={opening} onPress={setup} />}
             {data.activity && (empty.connected || data.activity.length > 0) && <Touch testID="open-activity" accessibilityRole="button" onPress={activity}
               style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ color: air.blue, fontSize: 17, fontWeight: '600' }}>Recent activity</Text>

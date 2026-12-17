@@ -45,7 +45,8 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
       if (state === 'active') void check();
       else {
         stop();
-        set(undefined);
+        // Keep the last checked layout through the system sheet. Opening
+        // the browser proves nothing about the connection.
         if (state === 'inactive') void check();
       }
     });

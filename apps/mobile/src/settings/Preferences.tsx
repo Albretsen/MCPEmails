@@ -3,6 +3,8 @@ import { PushPreference } from '../notifications/PushPreference';
 import { useState } from 'react';
 import type { useAuth } from '../auth/useAuth';
 import { WebSettings } from './WebSettings';
+import { useAssistantStatus } from '../onboarding/useAssistantStatus';
+import { needsAssistant } from '../onboarding/assistantStatus';
 import { ActivityIndicator, Platform, Switch, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
@@ -37,12 +39,13 @@ type Props = {
   scenarios?: () => void;
   retry?: () => void;
   auth?: ReturnType<typeof useAuth>;
-  setup?: { resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; connect: () => void };
+  setup?: { pending?: 'inbox' | 'assistant'; retryAssistant?: () => void; resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; connect: () => void };
   switchAccount?: () => void;
 };
 
 function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
   const { data, preview } = store;
+  const retryStatus = useAssistantStatus(setup?.retryAssistant ? auth : undefined, data.workspaceId, 'home');
   const labels = accountLabels(data);
   const total = data.mailboxes.length;
   const active = data.mailboxes.filter(box => box.status === 'active').length;
@@ -56,10 +59,13 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     {setup && <Section note={setup.saveFailed ? 'Couldn’t save setup progress on this device.' : undefined}>
       {setup.resumed && <Row id="settings-setup" title="Resume setup"
         icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={setup.open} />}
-      {data.canWrite && <Row id="settings-add-inbox" title="Connect an inbox"
+      {data.canWrite && <Row id="settings-add-inbox" disabled={!!setup.pending} title={setup.pending === 'inbox' ? 'Opening inbox setup…' : 'Connect an inbox'}
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}
-      <Row id="settings-assistant" title="Connect an AI assistant"
+      <Row id="settings-assistant" disabled={!!setup.pending} title={setup.pending === 'assistant' ? 'Opening assistant setup…' : 'Connect an AI assistant'}
         icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
+      {setup.retryAssistant && needsAssistant(retryStatus.status) && <Row id="settings-retry-assistant"
+        title="Retry in secure browser" detail="If your browser couldn’t open assistant setup"
+        disabled={!!setup.pending} onPress={setup.retryAssistant} />}
     </Section>}
     <Section label="Email" note={preview ? 'Changes stay in this preview until you exit.' :
       data.canWrite ? 'Changes apply to this account.' : 'You have read-only access.'}>
@@ -141,7 +147,7 @@ export function Preferences(props: Props) {
       ))}
     </Section> : <Section><Row title="No mailboxes" detail="This account has no mailboxes to manage." /></Section>}
     {props.setup && data.canWrite && !approvals && !alerts && <Section>
-      <Row id="settings-connect-inbox" title="Connect an inbox" tone="blue" onPress={props.setup.connect} />
+      <Row id="settings-connect-inbox" disabled={!!props.setup.pending} title={props.setup.pending === 'inbox' ? 'Opening inbox setup…' : 'Connect an inbox'} tone="blue" onPress={props.setup.connect} />
     </Section>}
     {saving && <ActivityIndicator accessibilityLabel="Saving" color={air.blue} />}
   </Page>;

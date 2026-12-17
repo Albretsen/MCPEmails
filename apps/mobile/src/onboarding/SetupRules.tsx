@@ -9,7 +9,7 @@ import { Row, Section } from '../settings/Rows';
 import { AuthNotice } from '../ui/AuthNotice';
 import type { InboxStatus } from './model';
 
-export function SetupRules({ store, retry, status }: { store: Store; retry: () => void; status: InboxStatus }) {
+export function SetupRules({ store, retry, status, connect }: { connect?: () => void; store: Store; retry: () => void; status: InboxStatus }) {
   const air = useAttention();
   const [mailboxId, setMailboxId] = useState<string>();
   const [choosing, setChoosing] = useState(false);
@@ -20,7 +20,7 @@ export function SetupRules({ store, retry, status }: { store: Store; retry: () =
   </Section>;
   if (status === 'loading') return <AuthNotice message="Checking your inboxes…" />;
   if (!box) return <Section>
-    <Row title="Connect an inbox first" detail="You can choose its sending rule in Settings once it’s connected." />
+    <Row title="Connect an inbox first" onPress={connect} detail="You can choose its sending rule in Settings once it’s connected." />
     <Row title="Check again" tone="blue" onPress={retry} />
   </Section>;
   const grouped = groupedRules(store, Platform.OS);

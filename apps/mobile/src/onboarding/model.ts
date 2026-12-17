@@ -65,5 +65,7 @@ export function liveInboxStatus(mailboxes: readonly { status: string }[], stale:
 }
 
 export function setupRoutes(setup: SetupState) {
-  return setupPages(setup).map(params => ({ name: 'Setup' as const, params }));
+  // Live setup uses the authenticated web picker. Never reopen a saved
+  // native vendor guide from an older installation.
+  return setupPages({ ...setup, assistant: null }).map(params => ({ name: 'Setup' as const, params }));
 }

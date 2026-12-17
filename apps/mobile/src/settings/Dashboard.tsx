@@ -3,7 +3,7 @@ import { groupedRules } from './presentation';
 import { liveSetup } from '../onboarding/entry';
 import { ConnectorConsent } from '../onboarding/ConnectorConsent';
 import type { ConsentLink } from '../onboarding/useConsentLink';
-import { Inbox } from '../onboarding/Inbox';
+import { useSetupBrowser } from '../onboarding/useSetupBrowser';
 import { Setup } from '../onboarding/Setup';
 import { initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
 import type { Guide } from '../onboarding/progress';
@@ -36,7 +36,7 @@ import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { useSettings } from './useSettings';
 
-type Routes = { Inbox: undefined; Setup: SetupState; Activity: undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Setup: SetupState; Activity: undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -103,6 +103,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
   }, []);
   const { data, refresh, refreshing, stale } = state;
+  const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
   useApprovalPush(request, data);
   useEffect(() => {
     if (!data && stale) onReady();
@@ -141,8 +142,9 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       <Stack.Screen name="Attention" options={{ headerShown: false }}>
         {({ navigation }) => <><Feed {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
           settings={() => navigation.navigate('Settings')}
-          connect={live && data.canWrite ? () => navigation.push('Inbox') : undefined}
-          setup={live ? () => navigation.push('Setup', { ...initialSetup(true), step: 'assistant' }) : undefined}
+          opening={!!browser.pending}
+          connect={live && data.canWrite ? () => browser.start('inbox', navigation.isFocused) : undefined}
+          setup={live ? () => browser.start('assistant', navigation.isFocused) : undefined}
           activity={() => navigation.navigate('Activity')}
           open={({ id, revision, createdAt, mailboxId, kind }) => {
             const key = { id, createdAt, mailboxId, kind: 'send' as const };
@@ -167,14 +169,6 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           }}
           act={command => navigation.isFocused() ? state.recover(command) : Promise.resolve(false)} />}
       </Stack.Screen>
-      <Stack.Screen name="Inbox" options={{ title: '', headerStyle: { backgroundColor: air.page } }}>
-        {({ navigation }) => live && data.canWrite ? <Inbox auth={auth} workspaceId={data.workspaceId}
-          onConnected={() => {
-            if (!navigation.isFocused()) return;
-            refresh();
-            navigation.goBack();
-          }} /> : <Page><Section><Row title="Inbox setup unavailable" onPress={navigation.goBack} /></Section></Page>}
-      </Stack.Screen>
       <Stack.Screen name="Setup" listeners={({ route }) => ({
         focus: () => remember(route.params),
       })} options={({ navigation }) => ({
@@ -187,7 +181,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       })}>
         {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={data.canWrite} grouped={groupedRules({ data, stale }, Platform.OS)}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
-          changeAssistant={() => navigation.goBack()}
+          browser={{ pending: browser.pending, start: step => browser.start(step, navigation.isFocused) }}
           openSettings={name => navigation.push('Settings', { name })}
           send={event => {
             if (!navigation.isFocused()) return;
@@ -208,11 +202,14 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
             saveFailed,
             open: () => {
               if (!navigation.isFocused()) return;
+              if (progress.setup.step === 'assistant') return browser.start('assistant', navigation.isFocused);
               const routes = [...navigation.getState().routes, ...setupRoutes(progress.completed ? initialSetup(true) : progress.setup)];
               navigation.reset({ routes, index: routes.length - 1 });
             },
-            assistant: () => navigation.push('Setup', { ...initialSetup(true), step: 'assistant' }),
-            connect: () => navigation.push('Inbox'),
+            pending: browser.pending,
+            assistant: () => browser.start('assistant', navigation.isFocused),
+            retryAssistant: browser.attemptedAssistant ? () => browser.start('assistant', navigation.isFocused, true) : undefined,
+            connect: () => browser.start('inbox', navigation.isFocused),
           } : undefined}
           onExit={signOut} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>
