@@ -94,6 +94,9 @@ test('no-op writes do not launch a writer, concurrent saves and revoked sessions
   process.env.MOBILE_FIXTURE_CLI = import.meta.filename;
   const write = { ...fixture(), method: 'PATCH', path: '/settings/policy', body: { mailboxId, policy: 'dashboard' } };
   try {
+    assert.equal((await handleFixtureRequest({
+      ...write, body: { mailboxId, policy: 'off', expectedPolicy: 'chat' },
+    })).status, 409);
     const saving = handleFixtureRequest(write);
     assert.equal((await handleFixtureRequest(write)).status, 409);
     assert.equal((await saving).status, 200);

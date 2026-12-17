@@ -26,8 +26,8 @@ export function createSettingsClient(request: Request) {
     recover: (command: RecoveryCommand, signal?: AbortSignal) => read('/settings', signal, command),
     changeApproval: (change: ApprovalChange, signal?: AbortSignal) =>
       read('/settings/approval', signal, change),
-    setPolicy: (mailboxId: string, policy: Policy, signal?: AbortSignal) =>
-      read('/settings/policy', signal, { mailboxId, policy }),
+    setPolicy: (mailboxId: string, policy: Policy, expectedPolicy: Policy, signal?: AbortSignal) =>
+      read('/settings/policy', signal, { mailboxId, policy, expectedPolicy }),
     setNotifications: (mailboxId: string, preferences: NotificationPreferences, signal?: AbortSignal) =>
       read('/settings/notifications', signal, { mailboxId, preferences }),
   };

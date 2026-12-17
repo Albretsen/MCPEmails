@@ -34,11 +34,15 @@ export function canEditPolicy(ctx: MobileContext, inbox: { visibility: string; o
 }
 
 export async function changeSetting(ctx: MobileContext, kind: 'policy' | 'notifications', body: unknown) {
-  if (!record(body) || Object.keys(body).length !== 2 || typeof body.mailboxId !== 'string') throw new MobileError(400);
+  if (!record(body) || typeof body.mailboxId !== 'string') throw new MobileError(400);
+  // Older clients send just the mailbox and policy. New clients also bind
+  // the change to what was shown when the user opened the confirmation.
+  const guarded = kind === 'policy' && Object.hasOwn(body, 'expectedPolicy');
+  if (Object.keys(body).length !== (guarded ? 3 : 2)) throw new MobileError(400);
   const id = body.mailboxId;
   if (!ctx.inboxIds.includes(id)) throw new MobileError(403);
   const { db, workspaceId, userId } = ctx;
-  const inbox = await db.from('inboxes').select('visibility,owner_user_id,send_review_mode,updated_at')
+  const inbox = await db.from('inboxes').select('visibility,owner_user_id,send_review_mode,send_approval_required,updated_at')
     .eq('workspace_id', workspaceId).eq('id', id).is('deleted_at', null).is('parked_at', null).maybeSingle();
   if (inbox.error) throw new MobileError(503);
   if (!inbox.data) throw new MobileError(403);
@@ -59,15 +63,29 @@ export async function changeSetting(ctx: MobileContext, kind: 'policy' | 'notifi
   if (!canEditPolicy(ctx, inbox.data)) throw new MobileError(403);
   const mode = body.policy;
   if (mode !== 'dashboard' && mode !== 'inline' && mode !== 'chat' && mode !== 'off') throw new MobileError(400);
-  if (mode === inbox.data.send_review_mode) return;
+  const original = inbox.data.send_review_mode;
+  if (guarded) {
+    const expected = body.expectedPolicy;
+    if (expected !== 'dashboard' && expected !== 'inline' && expected !== 'chat' && expected !== 'off') throw new MobileError(400);
+    const current = original ?? (inbox.data.send_approval_required ? 'dashboard' : 'off');
+    if (expected !== current) throw new MobileError(409);
+    if (mode === current) return;
+  }
+  if (mode === original) return;
   if (mode === 'chat') {
     const flag = await db.from('workspaces').select('chat_send_confirm_enabled').eq('id', workspaceId).single();
     if (flag.error || !flag.data.chat_send_confirm_enabled) throw new MobileError(403);
   }
-  const result = await db.from('inboxes').update({
+  let update = db.from('inboxes').update({
     send_review_mode: mode, send_approval_required: mode === 'inline' || mode === 'dashboard', updated_at: now,
   }).eq('workspace_id', workspaceId).eq('id', id).eq('updated_at', inbox.data.updated_at)
-    .is('deleted_at', null).is('parked_at', null).select('id').maybeSingle();
+    .is('deleted_at', null).is('parked_at', null);
+  if (guarded) {
+    update = original == null
+      ? update.is('send_review_mode', null).eq('send_approval_required', inbox.data.send_approval_required)
+      : update.eq('send_review_mode', original);
+  }
+  const result = await update.select('id').maybeSingle();
   if (result.error) throw new MobileError(503);
   if (!result.data) throw new MobileError(409);
 }

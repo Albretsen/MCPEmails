@@ -79,7 +79,7 @@ export function sampleSettings(): AppData {
   };
 }
 
-export type Update = { policy: Policy } | { notifications: NotificationPreferences };
+export type Update = { policy: Policy; expectedPolicy: Policy } | { notifications: NotificationPreferences };
 export type Store = {
   data: AppData;
   save: (id: string, change: Update) => Promise<boolean>;

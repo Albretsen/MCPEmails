@@ -85,7 +85,7 @@ function RuleForm({ box, store, grouped }: Props & { grouped: boolean }) {
           disabled={!edit || store.saving || store.stale} value={selected === 'inline'}
           onValueChange={on => select(on ? 'inline' : 'dashboard')} />} />
     </Section>}
-    {edit && <Save box={box} store={store} change={{ policy: selected }} changed={changed}
+    {edit && <Save box={box} store={store} change={{ policy: selected, expectedPolicy: box.policy }} changed={changed}
       conflict={changed && (draft?.original !== box.policy || !canSelect(store.data, box, selected))} />}
   </Page>;
 }

@@ -19,7 +19,7 @@ type Input = {
 };
 type Change =
   | { kind: 'approval'; inboxId: string; change: ApprovalChange }
-  | { kind: 'policy'; inboxId: string; policy: Policy }
+  | { kind: 'policy'; inboxId: string; policy: Policy; expectedPolicy?: Policy }
   | { kind: 'notifications'; inboxId: string; preferences: NotificationPreferences };
 
 export function parseChange(path: string, body: unknown): Change | null {
@@ -30,7 +30,11 @@ export function parseChange(path: string, body: unknown): Change | null {
         (d.sendAt && Date.parse(d.sendAt) <= Date.now()))) return null;
     return { kind: 'approval', inboxId: body.mailboxId, change: body };
   }
-  if (!isRecord(body) || Object.keys(body).length !== 2 || !isId(body.mailboxId)) return null;
+  if (!isRecord(body) || !isId(body.mailboxId)) return null;
+  if (path === '/settings/policy' && isPolicy(body.policy) && isPolicy(body.expectedPolicy) && Object.keys(body).length === 3) {
+    return { kind: 'policy', inboxId: body.mailboxId, policy: body.policy, expectedPolicy: body.expectedPolicy };
+  }
+  if (Object.keys(body).length !== 2) return null;
   if (path === '/settings/policy' && isPolicy(body.policy)) {
     return { kind: 'policy', inboxId: body.mailboxId, policy: body.policy };
   }
@@ -106,6 +110,8 @@ export async function handleFixtureRequest(input: Input): Promise<{status: numbe
           !isDeepStrictEqual(updated.draft, c.draft) : saved.attention.some(row => row.id === c.id)) return failure(409);
       return { status: 200, body: saved };
     }
+    if (change?.kind === 'policy' && change.expectedPolicy &&
+        current.mailboxes.find(box => box.id === change.inboxId)?.policy !== change.expectedPolicy) return failure(409);
     if (!change || matches(current, change)) return { status: 200, body: current };
     if (change.kind === 'policy' && change.policy === 'chat' && !current.chatEnabled) return failure(403);
     if (!input.isCurrent()) return failure(401);

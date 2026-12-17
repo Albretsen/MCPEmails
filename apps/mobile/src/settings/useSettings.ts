@@ -49,7 +49,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       const value = write && 'action' in write ? 'version' in write
         ? await client.recover(write, signal) : await client.changeApproval(write, signal)
         : write ? 'policy' in write.update
-        ? await client.setPolicy(write.id, write.update.policy, signal)
+        ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
         : await client.setNotifications(write.id, write.update.notifications, signal)
         : await client.load(signal);
       if (signal.aborted || pending.current !== controller) return false;
@@ -156,7 +156,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   function save(id: string, update: Update) {
     const value = current.current;
     const box = value?.mailboxes.find(item => item.id === id);
-    if (!value?.canWrite || !box || stale || ('policy' in update && !canSelect(value, box, update.policy))) {
+    if (!value?.canWrite || !box || stale || failures.current ||
+        ('policy' in update && (update.expectedPolicy !== box.policy || !canSelect(value, box, update.policy)))) {
       return Promise.resolve(false);
     }
     return run({ id, update });

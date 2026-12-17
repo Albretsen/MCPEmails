@@ -58,10 +58,10 @@ test('only explicit policy writes send the four existing wire values and rollbac
     const client = createSettingsClient(async <T>(path: string, options?: { method?: string; body?: unknown }) => {
       assert.equal(path, '/settings/policy');
       assert.equal(options?.method, 'PATCH');
-      assert.deepEqual(options.body, { mailboxId, policy });
+      assert.deepEqual(options.body, { mailboxId, policy, expectedPolicy: 'inline' });
       return { ...account, sendingRuleV2: undefined, mailboxes: [{ ...account.mailboxes[0], policy }] } as T;
     });
-    const data = await client.setPolicy(mailboxId, policy);
+    const data = await client.setPolicy(mailboxId, policy, 'inline');
     assert.equal(data.mailboxes[0].policy, policy);
     assert.equal(groupedRules({ data, stale: false }, 'ios'), false);
   }

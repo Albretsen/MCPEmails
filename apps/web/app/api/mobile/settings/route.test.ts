@@ -37,7 +37,7 @@ function request(body?: unknown) {
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
-  company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
+  policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
   worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -94,6 +94,11 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
       if (name === 'inboxes') {
         assert.equal(u.searchParams.get('workspace_id'), 'eq.' + workspace);
         assert.equal(u.searchParams.get('id'), 'eq.' + mailboxId);
+        if (u.searchParams.has('send_review_mode')) {
+          assert.equal(u.searchParams.get('send_review_mode'), 'eq.' + box.send_review_mode);
+          assert.equal(u.searchParams.get('updated_at'), 'eq.' + box.updated_at);
+          if (opts.policyRace) return Response.json([]);
+        }
         Object.assign(box, value);
         if (opts.offline) return Response.json([{ id: box.id }]);
       }
@@ -150,6 +155,25 @@ test('owner updates scoped policy and sees fresh snapshot', async t => {
   assert.equal((await policy(request({ mailboxId, policy: 'chat' }))).status, 403);
   assert.equal((await policy(request({ mailboxId: session, policy: 'off' }))).status, 403);
   assert.equal(writes.length, 1);
+});
+
+test('policy changes reject stale and malformed expectations without changing notification preferences', async t => {
+  const writes = backend(t);
+  const save = (expectedPolicy: unknown) => policy(request({ mailboxId, policy: 'inline', expectedPolicy }));
+  assert.equal((await save('unknown')).status, 400);
+  assert.equal((await save(null)).status, 400);
+  assert.equal((await save('off')).status, 409);
+  assert.equal(writes.length, 0);
+  assert.equal((await save('dashboard')).status, 200);
+  assert.equal((await save('dashboard')).status, 409);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].send_review_mode, 'inline');
+  assert.equal(writes[0].send_approval_required, true);
+});
+
+test('a competing policy update between read and write returns conflict', async t => {
+  backend(t, { policyRace: true });
+  assert.equal((await policy(request({ mailboxId, policy: 'off', expectedPolicy: 'dashboard' }))).status, 409);
 });
 
 test('only isolated marked fixture reaches the no-delivery route', async t => {
