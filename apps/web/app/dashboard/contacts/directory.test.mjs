@@ -149,3 +149,15 @@ test('switching from edit to delete keeps keyboard focus on a safe action',async
   assert.equal(document.activeElement.getAttribute('aria-label'),'Cancel');
   assert.match(get('dialog h2').textContent,/Delete contact/);
 });
+
+test('each connected address book keeps its own access selection',async t=>{
+  const connections=props.connections.map((book,i)=>({...book,writes:i===0,canDisable:i===0,canEnable:i===1}));
+  const view=await mount(h(Directory,{...props,connections}));
+  t.after(view.unmount);
+  const root=view.container;
+  await flush(()=>root.querySelector('.page-header button').click());
+  const selected=()=>Array.from(root.querySelectorAll('.book-account input:checked'),input=>input.value);
+  assert.deepEqual(selected(),['edit','read']);
+  await flush(()=>root.querySelector('.book-account input[value=read]').click());
+  assert.deepEqual(selected(),['edit','read']);
+});

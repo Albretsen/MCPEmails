@@ -214,7 +214,7 @@ test('privacy guide follows available providers, workspace write status and the 
     const labels = guideCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(guideCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
-    for (const key of ['summary','calendar','retention','writes','continued','calendarConsent','eventChanges']) assert.notEqual(labels[key],guideCopy('en')[key]);
+    for (const key of ['summary','calendar','retention','writes','continued','calendarConsent','privacy','eventChanges']) assert.notEqual(labels[key],guideCopy('en')[key]);
     assert.match(labels.retention,/10 .*5/);
   }
 });
@@ -316,6 +316,12 @@ test('address book opt-ins reset with the key and snapshot imports cannot reques
   await choose('mode','edit');
   assert.equal(field('write').value,'on');
   field('directory').checked=true;
+  assert.equal(field('key').lastElementChild.textContent,'All my keys');
+  await change('key','k,second');
+  assert.equal(field('key').value,'k,second');
+  assert.match(view.container.textContent,/Future keys are excluded/);
+  assert.equal(field('write'),null);
+  assert.equal(field('directory').checked,false);
   await change('key','second');
   assert.equal(field('write'),null);
   assert.equal(field('directory').checked,false);
@@ -507,9 +513,15 @@ test('calendar consent describes event access and only discloses changes when en
   const root=view.container;
   await flush(()=>root.querySelector('button[value="google"]').click());
   const setup=root.querySelector('.calendar-setup');
-  assert.match(setup.textContent,/calendar list and events/);
-  assert.match(setup.textContent,/read events to calculate availability/);
-  assert.match(setup.textContent,/encrypted credentials for continued access/);
+  const consent=setup.querySelector('.calendar-consent');
+  assert.match(consent.querySelector('p').textContent,/Choose which calendars/);
+  const privacy=consent.querySelector('details');
+  assert.equal(privacy.open,false);
+  assert.equal(privacy.querySelector('summary').textContent,'Access and privacy');
+  await flush(()=>privacy.querySelector('summary').click());
+  assert.equal(privacy.open,true);
+  assert.match(privacy.textContent,/read events to calculate availability/);
+  assert.match(privacy.textContent,/encrypted credentials for continued access/);
   assert.doesNotMatch(setup.textContent,/Guests may be notified/);
   const access=setup.querySelector('[name="access"]');
   for(const mode of ['write','read']){

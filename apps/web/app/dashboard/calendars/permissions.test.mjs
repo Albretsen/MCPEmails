@@ -23,7 +23,7 @@ test('only active keys are usable, and calendar access is independent of mail sc
     { id: 'expired', expires_at: '2026-12-13' },
   ];
   const now = Date.parse('2026-12-14T00:00:00Z');
-  assert.deepEqual(usableKeys(rows, true, now), [{ id: 'key', label: 'Chat · abcd', write: true }]);
+  assert.deepEqual(usableKeys(rows, true, now), [{ id: 'key', label: 'Chat', write: true }]);
   assert.equal(usableKeys(rows, false, now)[0].write, false);
 });
 
@@ -371,4 +371,10 @@ test('autosave preserves other permissions including accounts missing from disco
   assert.deepEqual(requestedGrants(form,accounts,true,before),{hidden:'read'});
   form.set('changed','hidden');
   assert.equal(requestedGrants(form,accounts,true,before),null);
+});
+
+test('hide technical key labels for one assistant and distinguish multiple connections',()=>{
+  const key={id:'a',name:'OAuth: chatgpt.com',key_prefix:'1234'};
+  assert.equal(usableKeys([key],true)[0].label,'chatgpt.com');
+  assert.equal(usableKeys([key,{...key,id:'b',key_prefix:'5678'}],true)[0].label,'OAuth: chatgpt.com · 1234');
 });

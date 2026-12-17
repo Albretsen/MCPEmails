@@ -1,4 +1,5 @@
 import 'server-only';
+import {grantRows,keySnapshot} from './key-selection.mjs';
 import {canConnect} from '../provider-setup.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
@@ -19,9 +20,11 @@ const cookie = provider => '__Host-contacts-' + provider;
 export async function save(ctx, key, label, provider, credentials) {
   if (!ctx?.rollout.contact(provider) || !mayConnect(ctx, key, label, provider)) return false;
   if (credentials.write && !mayWrite(ctx,key,provider)) return false;
-  const secret = encryptToken(JSON.stringify(credentials));
-  const { error } = await ctx.db.from('address_book_connections')
-    .insert({...ctx.owner, api_key_id: key, label, provider, secret, writes: credentials.write === true});
+  const rows = grantRows(ctx,key,provider,label,credentials.write === true,
+    () => encryptToken(JSON.stringify(credentials)));
+  if (!rows.length) return false;
+  // One atomic insert. Each key retains independent revocation and review binding.
+  const { error } = await ctx.db.from('address_book_connections').insert(rows);
   if (!error) await recordCalendarAudit(ctx, 'address_book_connected');
   return !error;
 }
@@ -34,7 +37,9 @@ export async function consent(ctx, key, label, provider, options = {}, replaceme
   if (!client_id || !ctx?.rollout.contact(provider) || !mayConnect(ctx, key, label, provider) || provider === 'carddav') return null;
   const state = (google ? 'gcontacts.' : 'contacts.') + randomBytes(32).toString('base64url');
   const verifier = randomBytes(48).toString('base64url');
-  const pending = { ...ctx.owner, state, verifier, provider, label, key, options, replacement, expires: Date.now() + 600000 };
+  // Bind the exact set without growing the browser cookie per key.
+  const target = key.includes(',') ? {snapshot:createHash('sha256').update(key).digest('hex')} : {key};
+  const pending = { ...ctx.owner, state, verifier, provider, label, ...target, options, replacement, expires: Date.now() + 600000 };
   (await cookies()).set(cookie(provider), encryptToken(JSON.stringify(pending)), {
     secure: true, httpOnly: true, sameSite: 'lax', path: '/', maxAge: 600,
   });
@@ -98,6 +103,11 @@ export async function contactCallback(request, provider) {
     const ctx = await context();
     const code = params.get('code');
     const pending = JSON.parse(decryptToken(jar.get(cookie(provider))?.value));
+    if (pending.snapshot) {
+      if (!ctx || pending.replacement || ctx.keys.length < 2) throw new Error();
+      pending.key = keySnapshot(ctx.keys);
+      if (createHash('sha256').update(pending.key).digest('hex') !== pending.snapshot) throw new Error();
+    }
     if (!ctx?.rollout.contact(provider) || !pendingMatches(ctx, pending, params.get('state'), provider)) throw new Error();
     if (!pending.replacement && !await canConnect(ctx,'contacts',provider)) throw new Error();
     const reauthorize = pending.replacement?.reauthorize === true;

@@ -1,5 +1,6 @@
 const labels = {
   en: {
+    allKeys: 'All my keys', keyScope: 'Each current key gets a separate connection. Future keys are excluded. Editing requires write access on every selected key.',
     vcf: 'Import a read-only snapshot from Proton or another provider. Only names and email addresses are stored, encrypted until disconnected. No sync. UTF-8 vCard 3 or 4, up to 512 KiB and 1,000 addresses.',
     orgContacts: 'Search Microsoft organizational contacts. Sends the query to Microsoft and requires admin consent.',
     folders: 'Include Outlook subfolders',
@@ -29,6 +30,7 @@ const labels = {
     connected: 'Connected. Refresh the tools in your MCP client.', disconnected: 'Address book disconnected.',
   },
   nb: {
+    allKeys: 'Alle nøklene mine', keyScope: 'Hver nåværende nøkkel får en egen tilkobling. Nye nøkler får ikke tilgang. Redigering krever skrivetilgang for alle valgte nøkler.',
     vcf: 'Importer en skrivebeskyttet kopi fra Proton eller en annen leverandør. Bare navn og e-postadresser lagres kryptert til du kobler fra. Ingen synkronisering. UTF-8 vCard 3 eller 4, maks 512 KiB og 1 000 adresser.',
     orgContacts: 'Søk i organisasjonskontakter hos Microsoft. Søket sendes til Microsoft og krever administratorsamtykke.',
     folders: 'Inkluder undermapper i Outlook',
@@ -58,6 +60,7 @@ const labels = {
     connected: 'Tilkoblet. Oppdater verktøyene i MCP-klienten.', disconnected: 'Adresseboken er koblet fra.',
   },
   es: {
+    allKeys: 'Todas mis claves', keyScope: 'Cada clave actual tendrá su propia conexión. Las claves futuras quedan excluidas. Todas necesitan permiso de escritura para editar.',
     vcf: 'Importa una copia de solo lectura de Proton u otro proveedor. Solo se guardan nombres y correos cifrados hasta la desconexión. Sin sincronización. UTF-8 vCard 3 o 4, hasta 512 KiB y 1000 direcciones.',
     orgContacts: 'Buscar contactos de la organización. Se envía la consulta a Microsoft y se requiere autorización administrativa.',
     folders: 'Incluir subcarpetas de Outlook',
@@ -87,6 +90,7 @@ const labels = {
     connected: 'Conectado. Actualiza las herramientas del cliente MCP.', disconnected: 'Libreta desconectada.',
   },
   fr: {
+    allKeys: 'Toutes mes clés', keyScope: 'Chaque clé actuelle aura sa propre connexion. Les futures clés sont exclues. Chaque clé doit autoriser les modifications pour activer cette option.',
     vcf: 'Importez une copie en lecture seule depuis Proton ou un autre fournisseur. Seuls les noms et adresses e-mail sont conservés chiffrés jusqu’à la déconnexion. Aucune synchronisation. UTF-8 vCard 3 ou 4, 512 Kio et 1 000 adresses maximum.',
     orgContacts: 'Rechercher les contacts de l’organisation. La requête est envoyée à Microsoft et exige un accord administrateur.',
     folders: 'Inclure les sous-dossiers Outlook',
@@ -116,6 +120,7 @@ const labels = {
     connected: 'Connexion établie. Actualisez les outils du client MCP.', disconnected: 'Carnet déconnecté.',
   },
   de: {
+    allKeys: 'Alle meine Schlüssel', keyScope: 'Jeder aktuelle Schlüssel erhält eine eigene Verbindung. Neue Schlüssel sind ausgeschlossen. Zum Bearbeiten brauchen alle ausgewählten Schlüssel Schreibzugriff.',
     vcf: 'Schreibgeschützte Kopie aus Proton oder anderen Diensten importieren. Nur Namen und E-Mail-Adressen werden bis zur Trennung verschlüsselt gespeichert. Keine Synchronisierung. UTF-8 vCard 3 oder 4, maximal 512 KiB und 1.000 Adressen.',
     orgContacts: 'Organisationskontakte suchen. Anfrage geht an Microsoft und erfordert Administratorzustimmung.',
     folders: 'Outlook-Unterordner einbeziehen',

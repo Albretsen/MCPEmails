@@ -56,3 +56,8 @@
 .calendar-settings .calendar-levels li {padding:4px 10px;border:1px solid var(--border-default,#8885);border-radius:12px;font-size:14px}
 .calendar-settings button[value=configure] {font-weight:600}
 .calendar-settings :is(a,button,summary,select,input):focus-visible {outline:2px solid var(--brand,currentColor);outline-offset:3px}
+
+.calendar-consent {display:grid;gap:6px;font-size:14px;line-height:1.5}
+.calendar-consent p {margin:0}
+.calendar-consent summary {cursor:pointer;font-weight:500}
+.calendar-consent details p {margin-top:8px;max-width:65ch}

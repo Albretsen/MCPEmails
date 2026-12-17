@@ -38,10 +38,14 @@ function Credentials({row, remove, t}) {
 }
 
 export function CalendarConsent({t, write}) {
-  return <div className="calendar-notice">
-    <p>{t.guide.calendarConsent} {t.guide.calendar}</p>
+  return <div className="calendar-consent">
+    <p>{t.guide.calendarConsent}</p>
     {write && <p>{t.guide.eventChanges}</p>}
-    <p>{t.guide.continued}</p>
+    <details>
+      <summary>{t.guide.privacy}</summary>
+      <p>{t.guide.calendar}</p>
+      <p>{t.guide.continued}</p>
+    </details>
   </div>;
 }
 
@@ -147,7 +151,7 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
       </div> : <fieldset disabled={busy || !!opening}>
       <div className="calendar-actions"><Brand kind={selected}/><strong>{oauthChoice?.[1] ?? rows[0]?.label}</strong></div>
       <div className="calendar-pair">
-        {keys.length===1 && key ? <small className="access-key">{t.key} · <bdi>{keys[0].label}</bdi></small> :
+        {keys.length===1 && key ? <small className="access-key"><bdi>{keys[0].label}</bdi></small> :
         <label>{t.key}<select name="key" value={key} onChange={e => {
           setKey(e.target.value);setAccess('read');setDelegate('');setShared(false);setMessage('');
           if (rows.length) setRows([{...rows[0], failed:null, id:next.current++}]);

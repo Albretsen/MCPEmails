@@ -1,6 +1,6 @@
 'use client';
 import {BusyLabel,SaveMark} from '../AccessFeedback';
-import {createContext,useContext,useState} from 'react';
+import {createContext,useContext,useId,useState} from 'react';
 import {useFormStatus} from 'react-dom';
 import {MIcon} from '../../../components/MarketingPrimitives';
 import {Icon} from '../../../components/Primitives';
@@ -26,10 +26,11 @@ export function Submit({children,className='book-primary',...props}) {
   return <button className={className} type="submit" {...props} disabled={pending} aria-busy={pending}><BusyLabel busy={pending}>{children}</BusyLabel></button>;
 }
 
-export function Modes({t,value,onChange,name='access',label,disabled}) {
+export function Modes({t,value,onChange,name,label,disabled}) {
+  const group=useId();
   return <fieldset className="ct-modes" disabled={disabled} aria-label={label || t.mode}>
     {['read','edit'].map(mode=><label key={mode}>
-      <input type="radio" name={name} value={mode} checked={value===mode} onChange={()=>onChange(mode)}/>
+      <input type="radio" name={name ?? group} value={mode} checked={value===mode} onChange={()=>onChange(mode)}/>
       {mode==='read' ? <Icon name="eye" size={15}/> :
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>}
       {mode==='read'?t.read:t.both}

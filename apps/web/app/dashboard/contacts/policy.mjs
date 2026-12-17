@@ -1,3 +1,4 @@
+import {selectedKeys} from './key-selection.mjs';
 export { hosts } from '../../../../../supabase/functions/mcp-server/contacts/carddav-shared.ts';
 export const providers = { google: 'Google Contacts', graph: 'Microsoft Outlook', carddav: 'CardDAV', vcf: 'vCard (.vcf)' };
 export function scope(provider, options = {}) {
@@ -14,12 +15,13 @@ export function scope(provider, options = {}) {
 }
 
 export function mayWrite(ctx, key, provider) {
+  const keys = selectedKeys(ctx,key);
   return !!ctx?.operator && !!ctx.rollout?.contactWrites && provider !== 'vcf' &&
-    ctx.rollout.contact(provider) && ctx.keys.some(k => k.id === key && k.contactWrite);
+    ctx.rollout.contact(provider) && keys.length > 0 && keys.every(k => k.contactWrite);
 }
 
 export function mayConnect(ctx, key, label, provider) {
-  return !!ctx?.operator && ctx.keys.some(k => k.id === key) && Object.hasOwn(providers, provider) &&
+  return !!ctx?.operator && selectedKeys(ctx,key).length > 0 && Object.hasOwn(providers, provider) &&
     typeof label === 'string' && !!label.trim() && label.length <= 80 && !/[\u0000-\u001f\u007f]/.test(label);
 }
 export function pendingMatches(ctx, pending, state, provider, now = Date.now()) {

@@ -125,3 +125,24 @@ test('same-access consent requires the staging owner, live owned key and writabl
     assert.equal(scope('google',upgradeOptions(previous)),scope('google',previous));
   }
 });
+
+import {keySnapshot,selectedKeys,grantRows} from './key-selection.mjs';
+
+test('all personal keys uses the consent-time set and preserves each grant boundary',()=>{
+  const keys=[{id:'b',contactWrite:true},{id:'a',contactWrite:true}];
+  const owner={...ctx,keys,rollout:{contactWrites:true,contact:()=>true}};
+  const selection=keySnapshot(keys);
+  const valid=c=>pendingMatches(c,{...pending,key:selection,options:{write:true}},'unique','google',999);
+  assert.equal(valid(owner),true);
+  assert.equal(valid({...owner,keys:[...keys].reverse()}),true);
+  for(const changed of [[keys[0]],[...keys,{id:'c',contactWrite:true}],[keys[0],{id:'a',contactWrite:false}]]){
+    assert.equal(valid({...owner,keys:changed}),false);
+  }
+  assert.deepEqual(selectedKeys(owner,'a,foreign'),[]);
+  assert.deepEqual(selectedKeys({...owner,operator:false},selection),[]);
+  assert.deepEqual(selectedKeys(owner,'a'),[keys[1]]);
+  let count=0;
+  const rows=grantRows(owner,selection,'graph','QA',true,()=>String(++count));
+  assert.deepEqual(rows.map(r=>[r.api_key_id,r.user_id,r.workspace_id,r.secret]),[['b','u','w','1'],['a','u','w','2']]);
+  assert.deepEqual(grantRows({...owner,keys:[keys[0]]},selection,'graph','QA',true,()=>''),[]);
+});

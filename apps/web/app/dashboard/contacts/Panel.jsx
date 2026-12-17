@@ -1,5 +1,6 @@
 'use client';
 import EarlyAccess from '../EarlyAccess';
+import {keySnapshot} from './key-selection.mjs';
 import {HoldDisconnect,GooglePreview} from '../AccessFeedback';
 import {useState} from 'react';
 import {useAppLocale} from '../../../components/i18n/AppLocaleProvider';
@@ -66,7 +67,10 @@ function Permissions({t,provider,canWrite}) {
 function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
   const [selected,setProvider]=useState('');
   const [keyId,setKey]=useState('');
-  const active=keys.find(k=>k.id===keyId) ?? keys[0];
+  const choices=keys.length>1 ? [...keys,{
+    id:keySnapshot(keys),label:t.allKeys,contactWrite:keys.every(k=>k.contactWrite),all:true,
+  }] : keys;
+  const active=choices.find(k=>k.id===keyId) ?? choices[0];
   const provider=options.includes(selected)?selected:options[0];
   const preview=googleComingSoon && <EarlyAccess product="contacts" status={googleComingSoon} onRequested={onRequested}>
     <label className="google-preview">
@@ -91,9 +95,10 @@ function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
     <p>{t[provider]}</p>
     <div className="ct-pair">
       <label>{t.label}<input name="label" required maxLength={80}/></label>
-      {keys.length===1 ? <small className="access-key"><input type="hidden" name="key" value={active.id}/>{t.key} · <bdi>{active.label}</bdi></small> :
-      <label>{t.key}<select name="key" value={active.id} onChange={e=>setKey(e.target.value)}>{keys.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>}
+      {keys.length===1 ? <small className="access-key"><input type="hidden" name="key" value={active.id}/><bdi>{active.label}</bdi></small> :
+      <label>{t.key}<select name="key" value={active.id} onChange={e=>setKey(e.target.value)}>{choices.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>}
     </div>
+    {active.all && <p>{t.keyScope}</p>}
     {provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
       <Permissions key={provider+active.id} t={t} provider={provider} canWrite={active.contactWrite}/>}
     {provider==='carddav' && <CardDavFields key={active.id} t={t} locale={locale}/>}

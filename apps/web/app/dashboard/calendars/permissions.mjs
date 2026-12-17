@@ -12,9 +12,13 @@ export async function renewableKeys(db, owner, rows, now) {
 }
 
 export function usableKeys(rows, operator, now = Date.now(), renewable = new Set()) {
-  return rows
-    .filter(key => !key.deleted_at && (!key.expires_at || Date.parse(key.expires_at) > now || renewable.has(key.id)))
-    .map(key => ({ id: key.id, label: key.name + ' · ' + key.key_prefix, write: operator }));
+  const active = rows
+    .filter(key => !key.deleted_at && (!key.expires_at || Date.parse(key.expires_at) > now || renewable.has(key.id)));
+  return active.map(key => ({
+    id: key.id,
+    label: active.length === 1 ? key.name?.replace(/^OAuth: (.+)$/, '$1') : key.name + ' · ' + key.key_prefix,
+    write: operator,
+  }));
 }
 
 export function mayReview(connection, keys, plan, reviewId) {

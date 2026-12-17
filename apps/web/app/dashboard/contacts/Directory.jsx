@@ -68,9 +68,18 @@ export default function Directory(initial) {
     reload();
   }
   const [requested,setRequested]=useState(null);
-  const {connections,review,status} = props;
+  const {review,status} = props;
   const locale = useAppLocale()?.locale;
   const t = {...copy(locale),...directoryCopy(locale)};
+  // Separate grants can point at the same named book. Distinguish their
+  // targets in the directory, especially in create and delete dialogs.
+  const connections=useMemo(()=>{
+    const counts=new Map();
+    for (const c of props.connections) counts.set(c.label,(counts.get(c.label) ?? 0)+1);
+    return props.connections.map(c=>counts.get(c.label)>1
+      ? {...c,label:c.label+' · '+(props.keys.find(k=>k.id===c.api_key_id)?.label ?? t.inactive)}
+      : c);
+  },[props.connections,props.keys,t.inactive]);
   const writable = connections.filter(c => c.editable && !c.disabled);
   const [view,setView]=useState('directory');
   const [data,setData] = useState(null);
