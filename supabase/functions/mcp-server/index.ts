@@ -1192,7 +1192,7 @@ import {
 // Production sets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, so the fallbacks
 // below never apply there. The non-introspection fallback stays empty on
 // purpose: a production deploy missing its env must still fail loudly.
-if (policy.restricted) {
+if (policy.limitedFeatures) {
   disableSignatureImages();
   useLiveAttachmentSkill();
 }
@@ -5916,7 +5916,7 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
   const advertised = perOperation
     ? PER_OPERATION_LISTING
     : TOOL_REGISTRY.filter((tool) => isAdvertisedTool(tool.name));
-  const available = policy.restricted
+  const available = policy.limitedFeatures
     ? advertised.filter((tool) => tool.name !== CLOUD_SAVE_TOOL_NAME && (policy.storedAttachments || tool.name !== "draft_upload_link"))
     : advertised;
   if (isOAuthIssuedKey(apiKey)) return available;
@@ -11709,7 +11709,7 @@ function buildPerOperationTool(legacy: ToolDefinition, action?: ConsolidatedActi
   // OpenAI shared files use a separate remote downloader, independent of
   // Storage slots and the MCP files extension. Keep these inputs off both
   // the public schema and the SDK's file picker on restricted deployments.
-  if (policy.restricted && FILE_PARAM_TOOLS.has(legacy.name)) delete properties.files;
+  if (policy.limitedFeatures && FILE_PARAM_TOOLS.has(legacy.name)) delete properties.files;
   const { altScopes: _legacyAltScopes, ...rest } = legacy;
   const altScopes = action ? action.altScopes : legacy.altScopes;
   return {
@@ -11732,7 +11732,7 @@ function buildPerOperationTool(legacy: ToolDefinition, action?: ConsolidatedActi
     // ChatGPT passes a file the user shared as { download_url, file_id, ... }
     // in a field this names (Apps SDK `openai/fileParams`). See
     // draft-attachments.ts. withListingCardMeta merges the card's `ui` over it.
-    ...(!policy.restricted && FILE_PARAM_TOOLS.has(legacy.name) ? { _meta: { "openai/fileParams": ["files"] } } : {}),
+    ...(!policy.limitedFeatures && FILE_PARAM_TOOLS.has(legacy.name) ? { _meta: { "openai/fileParams": ["files"] } } : {}),
   };
 }
 
@@ -11793,7 +11793,7 @@ function withoutUploadIdShape(schema: unknown): unknown {
       `File attachments, ${formatMb(SEND_MAX_BYTES)} total. Each entry is one of: ` +
       "{ source_message_id, attachment_index } for a file already in this inbox, " +
       "or inline base64 { filename, mime_type, data } for a small file." +
-      (policy.restricted ? "" : " A file the user shared in this conversation goes in files instead."),
+      (policy.limitedFeatures ? "" : " A file the user shared in this conversation goes in files instead."),
     }),
   };
 }
@@ -33101,7 +33101,7 @@ const fetchSignatureImage = createSignatureImageFetcher();
  * signature-images.ts for why it lives at the transport.
  */
 function withSignatureImages(inbox: InboxRow, htmlBody: string | undefined): Promise<EmbeddedHtml> {
-  if (policy.restricted) return Promise.resolve({ html: htmlBody, inlineImages: [] });
+  if (policy.limitedFeatures) return Promise.resolve({ html: htmlBody, inlineImages: [] });
   return embedSignatureImages(htmlBody, composeSignatureBlocks(inbox)?.html, {
     enabled: () => readSignatureEmbedImages(inbox.id),
     fetchImage: fetchSignatureImage,
@@ -35099,7 +35099,7 @@ async function executeDraftUploadLink(
   // Housekeeping, never in the caller's way.
   // Direct staging has its own retention worker. It verifies API success
   // before removing slot rows and also handles orphaned objects.
-  if (!policy.restricted) purgeExpiredUploads(uploadStore).catch(() => {});
+  if (!policy.limitedFeatures) purgeExpiredUploads(uploadStore).catch(() => {});
   const structured = {
     upload_id: slot.upload_id,
     page_url: slot.page_url,
@@ -38300,7 +38300,7 @@ async function runExecutor(
 ): Promise<ExecutorOutcome | null> {
   // Enforce before credentials, provider reads or signed targets. This is
   // also the client-api seam, so cached MCP and webmail tools cannot bypass it.
-  if (policy.restricted) {
+  if (policy.limitedFeatures) {
     const attachments = (rawArgs as { attachments?: unknown } | null)?.attachments;
     const hasSlot = Array.isArray(attachments) && attachments.some((item) =>
       item && typeof item === "object" && Object.hasOwn(item, "upload_id")
@@ -42272,7 +42272,7 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
   const body = await req.json().catch(() => null);
   // This service-only route bypasses tool discovery and can send or export
   // files. Enforce the web worker's boundary here too, before any reads.
-  if (policy.restricted && body?.operation === "deliver") {
+  if ((policy.limitedFeatures || (policy.managed && !outboundAllowlist())) && body?.operation === "deliver") {
     return Response.json({ error: "invoice_delivery_disabled" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   const { workspaceId, inboxId, userId } = body ?? {};
@@ -42398,6 +42398,7 @@ async function handleInvoiceCollection(req: Request): Promise<Response> {
           return;
         }
         const address = destination.value.trim();
+        if (policy.staging && !briefAddressAllowed(address)) throw new Error("invoice_recipient_denied");
         const params: SendEmailParams = invoiceEmail(file, address, inbox.email_address, isValidEmailAddress, bytesToBase64);
         const rule = await readAllowedRecipientDomains(workspaceId);
         if (!rule.ok || (rule.domains && recipientsOutsideDomains(rule.domains, [address]).length)) {
@@ -45183,7 +45184,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     // so without this a file could outlive its row. Awaited (one indexed
     // select when nothing is due) so the isolate cannot drop it mid-delete.
     try {
-      if (!policy.restricted) await purgeExpiredUploads(uploadStore);
+      if (!policy.limitedFeatures) await purgeExpiredUploads(uploadStore);
     } catch (err) {
       console.error("[dispatch] upload purge failed:", err instanceof Error ? err.message : err);
     }

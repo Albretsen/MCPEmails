@@ -51,7 +51,7 @@
 import { shell, p } from '@/lib/email/billing-lifecycle';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { SKIPPED_ID_PREFIX } from '@/lib/email/resend';
-import { isStaging } from '../env/app-env.ts';
+import { isStaging, limitedStagingFeatures } from '../env/app-env.ts';
 import { stagingNotice } from '../email/staging-notice.ts';
 import { APPROVAL_NOTICES_CATEGORY, formatDeadline } from './notice-shared';
 import { linkPath } from './request-links';
@@ -346,7 +346,7 @@ async function dispatchOne(
 
   let slacked = false;
   let slackReason: string | null = null;
-  if (!isStaging() && slackAllowed(held)) {
+  if (!limitedStagingFeatures() && slackAllowed(held)) {
     const webhook = await store.slackWebhook(held.workspace_id);
     if (webhook) {
       // The content an approver who can send from this everyone-shared

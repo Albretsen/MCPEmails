@@ -24,7 +24,7 @@ async function bootMisroutedWorker() {
 }
 
 const { handleRequest } = await bootMisroutedWorker();
-const { stagingPolicy, STAGING_ORIGIN, STAGING_PROJECT } = await import("./staging-region.ts");
+const { stagingPolicy, STAGING_ORIGIN, STAGING_REGION, STAGING_PROJECT } = await import("./staging-region.ts");
 
 Deno.test("staging trusts only Frankfurt runtime metadata and its own origin", () => {
   for (const region of [undefined, "", "us-east-1", "eu-west-2", "eu-central-2", "eu-north-1"]) {
@@ -113,4 +113,16 @@ Deno.test("storage opt-in never opens hosted staging or the private rehearsal", 
   const link = "/functions/v1/mcp-server/download-link/id";
   assertEquals(direct.downloadUrl(backend + link), STAGING_ORIGIN + link);
   assertEquals(stagingPolicy().storedAttachments, true);
+});
+
+Deno.test("managed features require the exact staging runtime and keep diagnostics restricted", () => {
+  const hosted = ["staging", STAGING_ORIGIN, STAGING_REGION, false, STAGING_PROJECT, false, false, true] as const;
+  const active = stagingPolicy(...hosted);
+  assertEquals([active.allowed, active.restricted, active.storedAttachments, active.limitedFeatures], [true, true, true, false]);
+  for (const [i, value] of [[0, "production"], [1, ""], [2, "us-east-1"], [2, undefined], [3, true], [4, ""], [5, true], [7, false]] as const) {
+    const args: Parameters<typeof stagingPolicy> = [...hosted];
+    Object.assign(args, { [i]: value });
+    const blocked = stagingPolicy(...args);
+    assertEquals([blocked.managed, blocked.storedAttachments, blocked.limitedFeatures], [false, false, true]);
+  }
 });

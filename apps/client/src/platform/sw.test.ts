@@ -353,15 +353,16 @@ describe("service worker: clicking a notification", () => {
 describe("service worker: the browser rotated the subscription", () => {
   const config = { [SW_CONFIG_URL]: { apiBase: "https://project.supabase.co/functions/v1/client-api", vapidPublicKey: "BPublicKey" } };
 
-  it("skips staging push renewals even with a cached endpoint", async () => {
-    for (const ref of ["abcdefghijklmnopqrst", "swvaxorwumispmjaaszb"]) {
+  it("only renews staging subscriptions on the approved Frankfurt endpoint", async () => {
+    for (const ref of ["abcdefghijklmnopqrst", "swvaxorwumispmjaaszb", "wwsstwvvkjfqmuuasecu"]) {
       const apiBase = `https://${ref}.supabase.co/functions/v1/client-api`;
       const w = worker({ origin: "https://app-staging.mcpemails.com", store: { [SW_CONFIG_URL]: { apiBase } } });
       await w.dispatch("pushsubscriptionchange", {
         oldSubscription: sub("https://fcm.googleapis.com/fcm/send/old", "old-auth"),
         newSubscription: sub("https://fcm.googleapis.com/fcm/send/new", "new-auth"),
       });
-      expect(w.fetched.map((r) => r.url)).toEqual([]);
+      expect(w.fetched.map((r) => r.url)).toEqual(ref === "wwsstwvvkjfqmuuasecu"
+        ? [`${apiBase}/push/resubscribe?forceFunctionRegion=eu-central-1`] : []);
     }
   });
 

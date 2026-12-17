@@ -1,4 +1,4 @@
-import { isStaging } from '@/lib/env/app-env';
+import { isStaging, limitedStagingFeatures } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -50,7 +50,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> {
-  if (isStaging()) return NextResponse.json({ error: 'Signature images are disabled on EU staging.' }, { status: 403 });
+  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Signature images are disabled on EU staging.' }, { status: 403 });
   const { id: inboxId } = await params;
 
   if (!inboxId || typeof inboxId !== 'string' || inboxId.length > 100) {
@@ -154,7 +154,8 @@ export async function POST(
       { status: 400 }
     );
   }
-  const key = `${workspaceId}/${inboxId}/${crypto.randomUUID()}.${sniffed.ext}`;
+  // Use an anonymous capability URL for explicitly shared logos. No public bucket.
+  const key = isStaging() ? `logos/${crypto.randomUUID()}.${sniffed.ext}` : `${workspaceId}/${inboxId}/${crypto.randomUUID()}.${sniffed.ext}`;
 
   const service = createServiceRoleClient();
   const { error: uploadError } = await service.storage
@@ -169,7 +170,7 @@ export async function POST(
   // Public URL for the object. For the hosted Supabase project this is an
   // https URL, which the signature sanitizer requires for img src.
   const { data: pub } = service.storage.from('signature-assets').getPublicUrl(key);
-  const url = pub.publicUrl;
+  const url = isStaging() ? `https://staging.mcpemails.com/api/signature-logo/${key.slice('logos/'.length)}` : pub.publicUrl;
 
   return NextResponse.json({ url }, { status: 201 });
 }

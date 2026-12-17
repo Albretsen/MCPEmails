@@ -1,5 +1,6 @@
 'use client';
 
+import { limitedStagingFeatures } from './limited-staging';
 import { choiceFor, choicesFor, modeFor, resolveMode } from '../../src/lib/approvals/sending-rule.mjs';
 import Syntax from '../Syntax';
 import AirSettings, { DarkModeSwitch } from './AirSettings';
@@ -5636,7 +5637,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
       </div>
 
       {/* Webhooks for new mail sit with the keys: both are how your own agents use MCPEmails. */}
-      {process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? <p>Webhook delivery is disabled on EU staging.</p> : <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />}
+      {limitedStagingFeatures() ? <p>Webhook delivery is disabled on EU staging.</p> : <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />}
 
       {confirmKey && (
         <RevokeDialog
@@ -9017,7 +9018,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
       <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} userRole={userRole} />
       {/* Google Drive / OneDrive for email_save_to_cloud (MCPE-33): the
           signed-in person's own drives in this workspace. */}
-      {process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? <p>Cloud export is disabled on EU staging.</p> : <CloudStorageSection />}
+      {limitedStagingFeatures() ? <p>Cloud export is disabled on EU staging.</p> : <CloudStorageSection />}
     </>,
     'danger': <>
       <DeleteWorkspaceSection

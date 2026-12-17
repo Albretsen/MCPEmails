@@ -1,5 +1,6 @@
 'use client';
 
+import { limitedStagingFeatures } from './limited-staging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
@@ -11,7 +12,7 @@ import {
 } from './InvoiceSkeleton';
 import { invoiceCopy } from './invoice-copy.mjs';
 
-const stagingDeliveryDisabled = () => process.env.NEXT_PUBLIC_APP_ENV === 'staging';
+const stagingDeliveryDisabled = () => limitedStagingFeatures();
 const needsReview = item => ['review', 'failed'].includes(item.status);
 const disabledKind = item => ['disabled_kind', 'skipped_kind'].includes(item.reason);
 // Exclusions apply to the entire file. Keep the explanation visible but never

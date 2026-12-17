@@ -146,7 +146,7 @@ async function start(): Promise<Started> {
       assistant: policy.restricted ? undefined : loadAssistant,
       // This one capability also owns cron delivery and webhook retries.
       // Omit it entirely, even with pre-existing subscriptions and keys.
-      push: policy.restricted ? undefined : {
+      push: policy.limitedFeatures ? undefined : {
         store: pushStore,
         sender: pushSender,
         // One pass of the new-mail watcher (push/dispatch.ts). It gets its own
