@@ -1,7 +1,7 @@
 import { createBearerClient } from '@/lib/supabase/bearer';
 import { directStagingReady } from '@/lib/deploy/direct-staging';
 import { admittedAccount, type VerifiedAccount } from './apple-admission';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady, mobileOrigin, productionMobileReady } from '@/lib/mobile/deployment';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { loadActiveWorkspaceId } from '@/lib/workspace/active';
 import { isWorkspaceRole } from '@/lib/workspace/roles';
@@ -27,11 +27,11 @@ export class MobileError extends Error {
 const fixtureEmail = 'mobile@fixture.invalid';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// Only the direct stack hosts isolated fixtures. Managed staging uses the
-// pinned Stockholm project for regular allowlisted accounts. Check before
-// constructing either a bearer client or the privileged workspace client.
+// Only the direct stack hosts isolated fixtures. Managed deployments use
+// their own pinned projects. Check before constructing a bearer client or
+// the privileged workspace client.
 function requireMobileDeployment() {
-  if (!directStagingReady() && !managedStagingReady()) throw new MobileError(404);
+  if (!directStagingReady() && !managedMobileReady()) throw new MobileError(404);
 }
 
 export function admit(account: VerifiedAccount) {
@@ -68,6 +68,7 @@ async function verifyFixture(db: MobileContext['db'], userId: string, workspaceI
 // caller-supplied user IDs or editable user_metadata as an admission signal.
 export async function mobileContext(request: Request): Promise<MobileContext & { sessionId: string }> {
   requireMobileDeployment();
+  if (productionMobileReady() && new URL(request.url).origin !== mobileOrigin()) throw new MobileError(404);
   const token = /^Bearer ([a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!token) throw new MobileError(401);
   const auth = createBearerClient(token);

@@ -1,7 +1,7 @@
 import { markerCookie, readMarker } from '@/lib/mobile/assistant-attempt';
 import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady, mobileOrigin, mobileScheme } from '@/lib/mobile/deployment';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { canManageInboxes, fetchWorkspaceRole } from '@/lib/workspace/roles';
@@ -15,7 +15,7 @@ export const metadata = { referrer: 'no-referrer' };
 // experiment. Only the paired page (or a valid site session) can render.
 export default async function Page({ params, searchParams }) {
   const { task } = await params;
-  if (!managedStagingReady() || !['assistant', 'inbox'].includes(task)) notFound();
+  if (!managedMobileReady() || !['assistant', 'inbox'].includes(task)) notFound();
   const db = await createClient();
   const { data: { user }, error } = await db.auth.getUser();
   if (error || !user) notFound();
@@ -25,5 +25,5 @@ export default async function Page({ params, searchParams }) {
   const query = await searchParams;
   const marker = task === 'assistant' && readMarker((await cookies()).get(markerCookie)?.value);
   const safari = task === 'assistant' ? !!(marker?.safari && marker.user === user.id && marker.workspace === workspace) : /iPhone|iPad|iPod|Macintosh.*Mobile/i.test((await headers()).get('user-agent') ?? '');
-  return <MobileSetup task={task} safari={safari} returned={task === 'inbox' && query.connected === 'outlook'} />;
+  return <MobileSetup scheme={mobileScheme()} server={mobileOrigin() + '/api/mcp'} task={task} safari={safari} returned={task === 'inbox' && query.connected === 'outlook'} />;
 }

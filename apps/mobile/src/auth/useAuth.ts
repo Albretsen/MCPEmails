@@ -1,3 +1,4 @@
+import { isHosted } from './deployment.ts';
 import { bindApprovalSession, disconnectPush } from '../notifications/useApprovalPush';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
@@ -42,7 +43,7 @@ async function verify() {
 }
 
 const loopback = !!developmentTools?.loopbackBundle(NativeModules.SourceCode?.getConstants?.().scriptURL ?? NativeModules.SourceCode?.scriptURL);
-export const developmentAvailable = !!developmentTools?.canUseFixture(__DEV__, process.env.EXPO_PUBLIC_AUTH_ENV, Platform.OS)
+export const developmentAvailable = __DEV__ && !!developmentTools?.canUseFixture(__DEV__, process.env.EXPO_PUBLIC_AUTH_ENV, Platform.OS)
   && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging'
   && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com'
   && (loopback || process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled');
@@ -93,12 +94,12 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   const [methods, setMethods] = useState<Awaited<ReturnType<typeof signInMethods>> | null>();
   const [attempt, retryMethods] = useState(0);
   useEffect(() => {
-    if (!local && environment === 'staging' && ['restoring', 'submitting', 'unlocking'].includes(state.status))
+    if (!local && isHosted(environment) && ['restoring', 'submitting', 'unlocking'].includes(state.status))
       void prepareAccount(nativeFetch);
   }, [local, state.status]);
   const needsMethods = state.status === 'signedOut' || state.status === 'signingOut';
   useEffect(() => {
-    if (local || !needsMethods || environment !== 'staging') return;
+    if (local || !needsMethods || !isHosted(environment)) return;
     // Do not present methods remembered from the previous login while this
     // public, credential-free capability request is still in flight.
     if (session.snapshot().status === 'signingOut') setMethods(undefined);
@@ -120,7 +121,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   }, [needsMethods, local, session, attempt]);
 
   async function providerLogin(provider: Provider) {
-    if (environment !== 'staging' || !methods?.[provider]) return;
+    if (!isHosted(environment) || !methods?.[provider]) return;
     await session.signInWithProvider(provider, provider === 'apple' ? apple : () => oauth(provider));
   }
   return {
@@ -137,7 +138,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     signInWithGitHub: () => providerLogin('github'),
     signInWithApple: () => providerLogin('apple'),
     signIn, signUp, retry, unlock, setLockEnabled, clearError,
-    signOut: () => local || environment !== 'staging' ? signOut() : signOut((userId, access) =>
+    signOut: () => local || !isHosted(environment) ? signOut() : signOut((userId, access) =>
       disconnectPush(userId, (path, options) => {
         if (path !== '/devices' || options?.method !== 'DELETE') throw Error('Invalid cleanup request');
         return hosted(nativeFetch, userId, access, () => true, path, options);

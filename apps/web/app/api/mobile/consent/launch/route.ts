@@ -1,18 +1,18 @@
+import { CHATGPT_DIRECTORY_LISTING_URL } from '@/lib/connect/chatgpt.mjs';
 import { createHash } from 'node:crypto';
-import { managedStagingReady } from '@/lib/env/app-env';
-import { origin } from '@/lib/mobile/consent';
+import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { claudeInstallHref } from '@/lib/clients/install-links.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 
 // Only the originating tab should carry the app launch across the vendor's
 // setup pages. Never write an account, credential or shared browser cookie.
 export function GET(request: Request) {
-  if (!managedStagingReady() || new URL(request.url).origin !== origin) return new Response(null, { status: 404 });
-  const server = origin + '/api/mcp';
+  if (!managedMobileReady() || new URL(request.url).origin !== mobileOrigin()) return new Response(null, { status: 404 });
+  const server = mobileOrigin() + '/api/mcp';
   const destinations = {
     Claude: claudeInstallHref(server),
     claudeConnectors: 'https://claude.ai/settings/connectors',
-    ChatGPT: customChatGPTSetup('chatgpt', server, 'en')!.href,
+    ChatGPT: customChatGPTSetup('chatgpt', server, 'en')?.href ?? CHATGPT_DIRECTORY_LISTING_URL,
   };
   const script = `
     const targets = ${JSON.stringify(destinations)};

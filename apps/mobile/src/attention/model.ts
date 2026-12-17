@@ -178,7 +178,7 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
 }
 
 export function previewScenario(url: string | null, development: boolean): Scenario | null {
-  if (!development || !url) return null;
+  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' || !development || !url) return null;
   for (const scheme of ['com.mcpemails.staging', 'com.mcpemails.mobile.dev', 'mcpemails-dev']) {
     const root = scheme + '://preview/attention';
     if (url === root) return 'populated';

@@ -1,3 +1,4 @@
+import { productionWakeSecret } from './deployment';
 import { createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { directStagingReady } from '@/lib/deploy/direct-staging';
@@ -7,13 +8,14 @@ import { mobileContext, MobileError, reviewerContext } from './auth';
 import { loadRevision } from './approvals';
 import { configured, deliver, type Platform, type Review } from './providers';
 
-export function managedPushReady() {
-  return managedStagingReady() && process.env.MOBILE_MANAGED_PUSH === 'enabled'
-    && /^[a-zA-Z0-9_-]{32,128}$/.test(process.env.MOBILE_PUSH_WAKE_SECRET ?? '');
+export function managedWakeSecret() {
+  const secret = process.env.MOBILE_PUSH_WAKE_SECRET;
+  return managedStagingReady() && process.env.MOBILE_MANAGED_PUSH === 'enabled' &&
+    secret && /^[a-zA-Z0-9_-]{32,128}$/.test(secret) ? secret : productionWakeSecret();
 }
 
 export function pushReady() {
-  return directStagingReady() || managedPushReady();
+  return directStagingReady() || !!managedWakeSecret();
 }
 
 type Operation = 'register' | 'remove' | 'claim' | 'verify' | 'finish';

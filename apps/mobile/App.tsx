@@ -222,7 +222,7 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
 // A lock, logout or user switch unmounts this scope and drops late reads.
 function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void }) {
   const [newAccount] = useState(auth.newAccount);
-  const [assistant] = useState(() => auth.environment === 'staging' && !auth.automatic && auth.userId
+  const [assistant] = useState(() => (auth.environment === 'staging' || auth.environment === 'production') && !auth.automatic && auth.userId
     ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints) : null);
   useEffect(() => {
     if (!assistant) return;

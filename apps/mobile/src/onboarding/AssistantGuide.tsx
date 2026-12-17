@@ -1,3 +1,4 @@
+import { production } from '../auth/deployment.ts';
 import { SetupSky } from './SetupSky';
 import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
@@ -40,6 +41,7 @@ export function AssistantGuide(props: Props) {
   const guide = instructions[assistant];
   const name = displayName(assistant);
   const direct = assistant === 'Claude' || assistant === 'ChatGPT' || assistant === 'Muse';
+  const directory = assistant === 'ChatGPT' && production;
   const value = guide.command ?? stagingServer;
   const caption = assistant === 'Muse' ? 'Setup prompt' : !guide.command ? 'Server URL' :
     guide.platform === 'Terminal' ? 'Terminal command' : 'Configuration';
@@ -120,10 +122,11 @@ export function AssistantGuide(props: Props) {
                   <Text style={[s.instruction, { color: air.body }]}>Tap <Text style={s.bold}>Continue</Text>. Choose <Text style={s.bold}>Sign in now</Text> if offered. Review permissions to finish.</Text>
                   <Text style={[s.instruction, { color: air.body }]}>Already added? Open MCPEmails in Claude’s connectors and tap <Text style={s.bold}>Connect</Text>.</Text>
                 </>
+                : directory ? <Text style={[s.instruction, { color: air.body }]}>Install <Text style={s.bold}>Any Mailbox</Text>, choose Connect and review access in MCPEmails.</Text>
                 : assistant === 'ChatGPT' ? <Text style={[s.instruction, { color: air.body }]}>Choose <Text style={s.bold}>+ → Add custom MCP server</Text>. Name it MCPEmails, use the URL below and select OAuth.</Text>
                 : assistant === 'Muse' ? null :
                 <Text style={[s.instruction, { color: air.body }]}>{guide.steps[0]}</Text>}
-              {(assistant === 'Muse' || assistant === 'ChatGPT' || guide.platform === 'Terminal') &&
+              {!directory && (assistant === 'Muse' || assistant === 'ChatGPT' || guide.platform === 'Terminal') &&
                 <Text selectable style={[s.code, { color: air.ink }]}>{value}</Text>}
             </View>}
             <Touch testID="setup-manual" accessibilityRole="button" accessibilityState={{ expanded: details }}
@@ -137,12 +140,12 @@ export function AssistantGuide(props: Props) {
                 <Text style={[s.bold, { color: air.blue }]}>{i + 1}</Text>
                 <Text selectable style={[s.flex, s.instruction, { color: air.body }]}>{step}</Text>
               </View>)}
-              <View style={[s.codePanel, { backgroundColor: air.page }]}>
+              {!directory && <View style={[s.codePanel, { backgroundColor: air.page }]}>
                 <Text style={[s.caption, { color: air.muted }]}>{caption}</Text>
                 <Text selectable style={[s.code, { color: air.ink }]}>{value}</Text>
                 {assistant === 'Codex' && <Text selectable style={[s.code, { color: air.ink }]}>{commands.Codex}{'\n'}codex mcp login mcpemails</Text>}
                 {link('Copy or share', 'setup-copy', () => void share(value))}
-              </View>
+              </View>}
               {auth && assistant === 'Claude' && !match &&
                 link('Add in browser', 'setup-browser', () => void open(true))}
               {(direct || attempted) && link('Share desktop instructions', 'setup-share', shareAll)}

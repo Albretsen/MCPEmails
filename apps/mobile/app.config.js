@@ -1,7 +1,14 @@
 // Push capabilities are enabled at native build time only. Leave them off for
 // development profiles without APNs and emulators without a Firebase project.
 module.exports = ({ config }) => {
-  const number = require('./scripts/release-profile.cjs').releaseProfile(process.env, config);
+  const { releaseProfile, productionId } = require('./scripts/release-profile.cjs');
+  const production = process.env.MOBILE_BUILD_PROFILE === 'production-release';
+  if (production) {
+    config.scheme = 'mcpemails';
+    config.ios.bundleIdentifier = productionId;
+    config.android.package = productionId;
+  }
+  const number = releaseProfile(process.env, config);
   if (number) {
     config.ios.buildNumber = String(number);
     config.android.versionCode = number;
@@ -10,7 +17,7 @@ module.exports = ({ config }) => {
   config.ios.infoPlist = { ...config.ios.infoPlist, MCPReviewTeam: '$(DEVELOPMENT_TEAM)' };
   const environment = process.env.MOBILE_APNS_ENV;
   if (environment) {
-    if (environment !== 'development') throw new Error('Only sandbox APNs is supported');
+    if (!production && environment !== 'development') throw new Error('Only sandbox APNs is supported');
     config.ios = { ...config.ios, entitlements: { ...config.ios.entitlements, 'aps-environment': environment } };
   }
   const file = process.env.MOBILE_GOOGLE_SERVICES_FILE;

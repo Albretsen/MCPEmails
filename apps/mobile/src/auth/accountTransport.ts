@@ -1,8 +1,10 @@
+import { production, productionProject } from './deployment.ts';
 import { consumeEvents } from './events.ts';
 import type { Options } from './fixtureClient.ts';
 export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval']);
 
-const base = 'https://staging.mcpemails.com/api/mobile';
+const base = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
+  ? 'https://mcpemails.com/api/mobile' : 'https://staging.mcpemails.com/api/mobile';
 
 function verified(response: Response, url: string, status: number) {
   return response.status === status && !response.redirected && response.url === url &&
@@ -12,6 +14,7 @@ function verified(response: Response, url: string, status: number) {
 
 const secure = { credentials: 'omit', redirect: 'error', cache: 'no-store' } as const;
 export async function deployed(transport: typeof fetch, signal?: AbortSignal) {
+  if (productionProject && !production) return false;
   const url = base + '/settings';
   const response = await transport(url, { ...secure, signal });
   return !signal?.aborted && verified(response, url, 401);

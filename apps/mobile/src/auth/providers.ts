@@ -1,3 +1,4 @@
+import { isHosted, production, productionProject } from './deployment.ts';
 import { readerEnabled, readSummary, type ReadSummary } from '../attention/account';
 import * as Apple from 'expo-apple-authentication';
 import { Platform } from 'react-native';
@@ -10,26 +11,26 @@ import { AuthError } from './api';
 import { assertPinnedProject, callback, oauthUrl, stagingAuth } from './staging';
 
 const mode = process.env.EXPO_PUBLIC_AUTH_ENV;
-const profile = process.env.EXPO_PUBLIC_MOBILE_PROFILE;
 const project = process.env.EXPO_PUBLIC_STAGING_PROJECT_REF;
 const origin = process.env.EXPO_PUBLIC_SUPABASE_URL;
 // assertPinnedProject independently verifies the managed project hash before
 // every network request and before opening any provider session.
-const release = profile === 'staging-release'
+const stagingRelease = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-release'
   ? project === 'eustaging' && origin === 'https://staging.mcpemails.com'
-  : profile === 'managed-staging-release' && !!project && /^[a-z]{20}$/.test(project)
+  : process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'managed-staging-release' && !!project && /^[a-z]{20}$/.test(project)
     && origin === 'https://' + project + '.supabase.co';
-export const environment = __DEV__ && mode === 'fixture' ? 'fixture'
-  : mode === 'staging' && (__DEV__ || release) ? 'staging' : 'unconfigured';
-const config = environment === 'staging' ? {
-  project: process.env.EXPO_PUBLIC_STAGING_PROJECT_REF,
+export const environment = production ? 'production' : productionProject ? 'unconfigured'
+  : __DEV__ && mode === 'fixture' ? 'fixture'
+  : mode === 'staging' && (__DEV__ || stagingRelease) ? 'staging' : 'unconfigured';
+const config = isHosted(environment) ? {
+  project: production ? productionProject : project,
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,
   key: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 } : {};
 
 export const storageKey = environment === 'fixture'
   ? 'mcpemails.local.session.v1'
-  : 'mcpemails.staging.' + (config.project ?? 'unconfigured') + '.session.v1';
+  : production ? 'mcpemails.production.session.v1' : 'mcpemails.staging.' + (config.project ?? 'unconfigured') + '.session.v1';
 
 function verifyProject() {
   return assertPinnedProject(config.project, value =>
@@ -68,7 +69,7 @@ export async function signInMethods() {
 }
 
 export async function appleAvailable() {
-  return environment === 'staging' && Platform.OS === 'ios' && await Apple.isAvailableAsync()
+  return isHosted(environment) && Platform.OS === 'ios' && await Apple.isAvailableAsync()
     && await staging.appleEnabled();
 }
 

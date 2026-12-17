@@ -2,8 +2,8 @@ import { markerCookie, sealMarker } from '@/lib/mobile/assistant-attempt';
 import { openingPage, stylePolicy } from './opening.ts';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { DIRECT_ORIGIN, directStagingReady } from '@/lib/deploy/direct-staging';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { directStagingReady } from '@/lib/deploy/direct-staging';
+import { managedMobileReady, mobileOrigin, mobileScheme } from '@/lib/mobile/deployment';
 import { admit, mobileContext, MobileError } from '@/lib/mobile/auth';
 import { createClient } from '@/lib/supabase/server';
 import { canManageInboxes } from '@/lib/workspace/roles';
@@ -58,7 +58,7 @@ function ticket(context: string) {
   return context + '.' + fingerprint('safari-launch-v1', context, '');
 }
 function verifyTicket(value: unknown) {
-  if (!managedStagingReady() || typeof value !== 'string' ||
+  if (!managedMobileReady() || typeof value !== 'string' ||
       !/^[a-zA-Z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}\.[\w-]{43}$/.test(value)) throw new MobileError(400);
   const context = value.slice(0, -44);
   const [target, deadline] = context.split('.');
@@ -77,15 +77,15 @@ export async function POST(request: Request) {
         !Object.hasOwn(body, 'workspaceId') || Object.keys(body).some(k => !['workspaceId','target','proof','safari','launch'].includes(k))) throw new MobileError(400);
     if (body.workspaceId !== null && body.workspaceId !== ctx.workspaceId) throw new MobileError(409);
     const setup = body.target === 'assistant' || body.target === 'inbox';
-    if (setup && (!managedStagingReady() || body.workspaceId !== ctx.workspaceId ||
+    if (setup && (!managedMobileReady() || body.workspaceId !== ctx.workspaceId ||
         (!body.proof && body.safari !== true) || (body.target === 'inbox' && !canManageInboxes(ctx.role))))
       throw new MobileError(403);
-    if (body.target === 'microsoft' && (!managedStagingReady() || body.workspaceId !== ctx.workspaceId || !canManageInboxes(ctx.role) ||
+    if (body.target === 'microsoft' && (!managedMobileReady() || body.workspaceId !== ctx.workspaceId || !canManageInboxes(ctx.role) ||
         !body.proof || body.safari !== undefined || body.launch !== undefined)) throw new MobileError(403);
     const prefix = [body.target, Date.now() + lifetime, randomBytes(16).toString('base64url')].join('.');
     let context = prefix + '.' + fingerprint(prefix, ctx.userId, ctx.workspaceId);
     if (body.safari !== undefined) {
-      if (body.safari !== true || !managedStagingReady() || body.launch !== undefined || body.proof !== undefined ||
+      if (body.safari !== true || !managedMobileReady() || body.launch !== undefined || body.proof !== undefined ||
           !body.workspaceId) throw new MobileError(400);
       return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired: false,
         launch: ticket(context) }, { headers });
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
     if (body.proof !== undefined) {
       if (typeof body.proof !== 'string' || !/^[\w-]{43}$/.test(body.proof) || !body.workspaceId)
         throw new MobileError(400);
-      if (managedStagingReady()) {
+      if (managedMobileReady()) {
         // mobileContext already authenticated this exact bearer and checked revocation.
         const token = request.headers.get('authorization')!.slice(7);
         const exp = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).exp;
@@ -123,17 +123,18 @@ export async function POST(request: Request) {
 }
 
 function redirect(path: string) {
-  return new NextResponse(null, { status: 303, headers: { ...headers, Location: DIRECT_ORIGIN + path } });
+  return new NextResponse(null, { status: 303, headers: { ...headers, Location: mobileOrigin() + path } });
 }
 
 export async function GET(request: NextRequest) {
-  if (!directStagingReady() && !managedStagingReady()) return new Response(null, { status: 404, headers });
+  if (!directStagingReady() && !managedMobileReady()) return new Response(null, { status: 404, headers });
+  if (managedMobileReady() && request.nextUrl.origin !== mobileOrigin()) return new Response(null, { status: 404, headers });
   let setup = false;
   const refused = () => setup ? new Response(
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCPEmails</title>' +
     '<main><h1>Open setup again</h1><p>This browser couldn’t confirm your account. Return to MCPEmails and try again.' +
     ' For an assistant, open Settings and choose Connect an AI assistant. Use the same account on your phone and in your browser.</p>' +
-    '<a href="mcpemails-dev://browser/complete">Return to MCPEmails</a></main>',
+    '<a href="' + mobileScheme() + '://browser/complete">Return to MCPEmails</a></main>',
     { status: 403, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } },
   ) : redirect('/auth/error?reason=mobile_context');
   try {
@@ -151,7 +152,7 @@ export async function GET(request: NextRequest) {
       // Only the initiating system browser holds the preimage. The callback
       // cannot authenticate anything and is distinct from the OAuth callback.
       const secret = randomBytes(32).toString('base64url');
-      const location = 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + hash(secret);
+      const location = mobileScheme() + '://browser/paired?state=' + state + '&proof=' + hash(secret);
       const reply = new NextResponse(null, { status: 303, headers: { ...headers, Location: location } });
       reply.cookies.set(pairCookie, secret, { ...cookie, maxAge: 90 });
       return reply;
@@ -193,7 +194,7 @@ export async function GET(request: NextRequest) {
     if (!destination(target) || !/^[a-zA-Z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}$/.test(context) ||
         Number(expires) <= Date.now() || Number(expires) > Date.now() + lifetime) return refused();
     setup = target === 'assistant' || target === 'inbox';
-    if (setup && !managedStagingReady()) return refused();
+    if (setup && !managedMobileReady()) return refused();
     function mark(reply: NextResponse, bridge: Bridge, source: string, web: boolean) {
       if (bridge.target !== 'assistant') return;
       const attempt = fingerprint('attempt:' + context, bridge.user, bridge.workspace);
@@ -205,14 +206,14 @@ export async function GET(request: NextRequest) {
     const { data: { user } } = await client.auth.getUser();
     const secret = request.cookies.get(pairCookie)?.value;
     const pairingRequired = setup || target === 'microsoft';
-    if (approved || ((!user || pairingRequired) && managedStagingReady() && secret && /^[\w-]{43}$/.test(secret))) {
+    if (approved || ((!user || pairingRequired) && managedMobileReady() && secret && /^[\w-]{43}$/.test(secret))) {
       const value = approved ?? await grant(grantKey(context, hash(secret!)), null);
       if (value) {
         approved = value;
         const bridge = unseal(value, 'exchange');
         const expected = fingerprint([target, expires, salt].join('.'), bridge.user, bridge.workspace);
         if (target !== bridge.target || !timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
-        const check = await mobileContext(new Request(DIRECT_ORIGIN, {
+        const check = await mobileContext(new Request(mobileOrigin(), {
           headers: { Authorization: 'Bearer ' + bridge.token },
         }));
         if ((target === 'inbox' && !canManageInboxes(check.role)) || check.fixture || check.userId !== bridge.user || check.workspaceId !== bridge.workspace ||

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady } from '@/lib/mobile/deployment';
 import { browserCookie, unseal } from '@/lib/mobile/browser';
 import { MobileError } from '@/lib/mobile/auth';
 
@@ -9,7 +9,7 @@ type Cookies = { getAll(): { name: string; value: string }[] };
 // registered vendor review after /authorize checks redirect, PKCE and state.
 // Never inject an access cookie into the proxy for either OAuth endpoint.
 export function assistantReview(cookies: Cookies) {
-  if (!managedStagingReady()) return null;
+  if (!managedMobileReady()) return null;
   const entries = cookies.getAll();
   const matches = entries.filter(c => c.name === browserCookie);
   if (!matches.length) return null;

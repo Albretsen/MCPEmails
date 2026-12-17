@@ -439,3 +439,15 @@ test('assistant Safari receipt and sealed marker match only the initiating user 
     assert.equal(result.cookies.has(browserCookie), !signedIn);
   }
 });
+
+test('production pairing challenge redirects only to the production app', async () => {
+  Object.assign(process.env, {
+    MOBILE_PRODUCTION_API: 'enabled', APP_ENV: 'production', NEXT_PUBLIC_APP_ENV: 'production',
+    NEXT_PUBLIC_APP_URL: 'https://mcpemails.com', NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co',
+    SUPABASE_URL: '', VERCEL: '1', VERCEL_ENV: 'production', VERCEL_REGION: 'arn1',
+  });
+  const query = '?pair=' + 'N'.repeat(43);
+  assert.equal((await GET(new NextRequest(endpoint + query))).status, 404);
+  const result = await GET(new NextRequest('https://mcpemails.com/api/mobile/handoff' + query));
+  assert.match(result.headers.get('location'), /^mcpemails:\/\/browser\/paired\?/);
+});

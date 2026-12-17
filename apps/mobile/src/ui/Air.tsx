@@ -43,7 +43,7 @@ export function Page({ children, sky, environment, welcome = false, registration
   welcome?: boolean;
   registration?: boolean;
   children: ReactNode;
-  environment: 'unconfigured' | 'fixture' | 'staging' | 'sample';
+  environment: 'unconfigured' | 'fixture' | 'staging' | 'production' | 'sample';
 }) {
   const air = useAir();
   const insets = useSafeAreaInsets();
@@ -125,7 +125,7 @@ export function Page({ children, sky, environment, welcome = false, registration
           {!testLogin && <Text style={[styles.note, { color: !air.dark && overSky ? skyDay.body : air.body }]}>
             {environment === 'unconfigured' ? 'Sign-in is unavailable in this build' : environment === 'sample' ? 'Preview only · No account changes'
               : environment === 'fixture' ? 'Local test · Use only @example.com accounts'
-              : appleNeedsSetup ? 'Staging · Apple sign-in needs setup' : 'MCPEmails · Staging'}
+              : environment === 'production' ? 'MCPEmails' : appleNeedsSetup ? 'Staging · Apple sign-in needs setup' : 'MCPEmails · Staging'}
           </Text>}
         </View>
       </View>

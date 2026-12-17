@@ -1,3 +1,4 @@
+import { isHosted } from '../auth/deployment.ts';
 import { SetupRules } from './SetupRules';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { Store } from '../settings/presentation';
@@ -87,7 +88,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   const [promptError, setPromptError] = useState(false);
   const [provider, choose] = useState<MailProvider>();
   const [more, setMore] = useState(false);
-  const live = auth?.environment === 'staging' && auth.status === 'signedIn' && !auth.automatic;
+  const live = !!auth && isHosted(auth.environment) && auth.status === 'signedIn' && !auth.automatic;
   const progress = useAssistantStatus(live && step === 'assistant' ? auth : null, workspaceId, 'guide');
   const connected = live && (step === 'mailbox' ? status === 'connected' :
     !!progress.status && !needsAssistant(progress.status));

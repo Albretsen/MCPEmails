@@ -1,4 +1,4 @@
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
@@ -67,9 +67,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const { data: { user: signedIn }, error: authError } = await supabase.auth.getUser();
   let user: { id: string } | null = authError ? null : signedIn;
   let mobileWorkspace: string | undefined;
-  const mobileRequest = request.headers.get('x-mcpemails-consent') === 'mobile-v1' && managedStagingReady() &&
-    !signedIn && request.headers.get('origin') === 'https://staging.mcpemails.com' &&
-    request.nextUrl.origin === 'https://staging.mcpemails.com' && !request.nextUrl.search;
+  const mobileRequest = request.headers.get('x-mcpemails-consent') === 'mobile-v1' && managedMobileReady() &&
+    !signedIn && request.headers.get('origin') === mobileOrigin() &&
+    request.nextUrl.origin === mobileOrigin() && !request.nextUrl.search;
   if (!user && !mobileRequest) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
@@ -385,7 +385,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to create authorization code.' }, { status: 500 });
   }
 
-  if (managedStagingReady() && request.cookies?.has('__Host-mcpe-assistant')) {
+  if (managedMobileReady() && request.cookies?.has('__Host-mcpe-assistant')) {
     try {
       const { approvedAttempt, markerCookie } = await import('@/lib/mobile/assistant-attempt');
       await approvedAttempt(request.cookies.get(markerCookie)?.value, user.id, workspaceId, codeHash,

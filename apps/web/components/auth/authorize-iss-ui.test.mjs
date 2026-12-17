@@ -141,7 +141,7 @@ test('the originating tab automatically opens review exactly once when foregroun
     return Response.json(calls.length === 1 ? { ticket } : { ready: true });
   };
   const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { auth } },
-    createElement(MobileConsent, { client: 'claude', intent: 'signed', fallback: '/signup', path })));
+    createElement(MobileConsent, { scheme: 'mcpemails-dev', client: 'claude', intent: 'signed', fallback: '/signup', path })));
   assert.ok(view.container.querySelector('.connector-progress'));
   assert.ok(view.container.querySelector('.onb-logo'));
   t.after(async () => { globalThis.fetch = realFetch; await view.unmount(); left.length = 0; });

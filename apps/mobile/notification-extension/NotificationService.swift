@@ -100,7 +100,11 @@ enum NotificationService {
 
   private static func request(_ ref: [String: String], grant: ApprovalGrant,
                               decision: Decision? = nil) async throws -> Snapshot {
+#if MCPEMAILS_PRODUCTION
+    let base = "https://mcpemails.com/api/mobile/settings"
+#else
     let base = "https://staging.mcpemails.com/api/mobile/settings"
+#endif
     let url = URL(string: decision == nil ? base : base + "/approval")!
     let config = URLSessionConfiguration.ephemeral
     config.urlCache = nil

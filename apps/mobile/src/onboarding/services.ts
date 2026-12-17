@@ -1,4 +1,5 @@
-// Only fixed staging targets. The browser never receives a device token,
+import { isHosted, scheme } from '../auth/deployment.ts';
+// Only fixed deployment targets. The browser never receives a device token,
 // email, user ID or workspace ID from the app.
 import { assistantLinks, origin } from './assistantLinks.ts';
 export { stagingServer } from './assistantLinks.ts';
@@ -39,13 +40,13 @@ type Options = {
 type Context = { launch?: string; attempt?: string; context: string; user: { id: string }; workspaceId: string; paired: boolean };
 const present: Present = (url, kind) => (require('./browser') as typeof import('./browser')).present(url, kind);
 
-function isStaging(auth: Account) {
-  return process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' && auth?.environment === 'staging' && !auth.automatic;
+function isLive(auth: Account) {
+  return !!auth && process.env.EXPO_PUBLIC_AUTH_ENV === auth.environment && isHosted(auth.environment) && !auth.automatic;
 }
 
 let opening = false;
 export async function openSetupPage(auth: Account, target: SetupDestination, open = present, options: Options = {}) {
-  if (opening || !isStaging(auth) || auth?.status !== 'signedIn' || !auth.userId || typeof target !== 'string') return false;
+  if (opening || !isLive(auth) || auth?.status !== 'signedIn' || !auth.userId || typeof target !== 'string') return false;
   opening = true;
   try {
     const current = () => !options.signal?.aborted && options.current?.() !== false;
@@ -164,7 +165,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       if (!current() || !/^[\w-]{43}$/.test(state)) return false;
       const callback = await open(endpoint + '?pair=' + state, 'pair');
       if (!callback) { options.onDismiss?.(); return false; }
-      const prefix = 'mcpemails-dev://browser/paired?state=' + state + '&proof=';
+      const prefix = scheme + '://browser/paired?state=' + state + '&proof=';
       if (!callback.startsWith(prefix) || !/^[\w-]{43}$/.test(callback.slice(prefix.length))) return false;
       proof = callback.slice(prefix.length);
     }
@@ -178,7 +179,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       return true;
     }
     const callback = await open(endpoint + '?context=' + result.context, options.external ? 'external' : proof ? 'paired' : 'browser');
-    return !provider || (current() && callback === 'mcpemails-dev://browser/complete');
+    return !provider || (current() && callback === scheme + '://browser/complete');
   } catch {
     return false;
   } finally {
@@ -187,7 +188,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
 }
 
 export async function openSignupPage(auth: Account, open = present) {
-  if (opening || !isStaging(auth) || auth?.status !== 'signedOut' || auth.userId !== null) return false;
+  if (opening || !isLive(auth) || auth?.status !== 'signedOut' || auth.userId !== null) return false;
   opening = true;
   try {
     await open(origin + '/signup', 'browser');

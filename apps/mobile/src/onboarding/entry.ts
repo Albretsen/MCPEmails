@@ -1,3 +1,4 @@
+import { isHosted } from '../auth/deployment.ts';
 import { previewScenario, type Scenario } from '../attention/model.ts';
 import { initialSetup } from './model.ts';
 import type { Guide } from './progress.ts';
@@ -17,7 +18,7 @@ export function firstScreen(saved: Entry, realEntry?: Intent) {
 export function entryReady(mounted: boolean, saved: Entry | null, intent: Intent | undefined,
   auth: { environment: string; automatic: boolean; methods?: object | null } | null) {
   if (!mounted || !saved) return false;
-  return firstScreen(saved, intent) === 'Welcome' || auth?.environment !== 'staging' ||
+  return firstScreen(saved, intent) === 'Welcome' || !auth || !isHosted(auth.environment) ||
     auth.automatic || auth.methods !== undefined;
 }
 
@@ -29,7 +30,7 @@ export function signInTransition(history: readonly string[]) {
 }
 
 export function previewTarget(url: string | null, development: boolean): PreviewTarget | null {
-  if (development && url && /^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
+  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && url && /^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
     return 'welcome';
   }
   return previewScenario(url, development);
@@ -84,6 +85,6 @@ export function liveSetup(
   auth: { environment: string; automatic: boolean; userId: string | null },
   snapshot: { noDelivery?: boolean; user: { id: string } },
 ) {
-  return auth.environment === 'staging' && !auth.automatic && snapshot.noDelivery === false &&
+  return isHosted(auth.environment) && !auth.automatic && snapshot.noDelivery === false &&
     !!auth.userId && snapshot.user.id === auth.userId;
 }

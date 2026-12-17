@@ -1,3 +1,4 @@
+import http2 from 'node:http2';
 import test, { type TestContext } from 'node:test';
 import { GET as events } from '../events/route.ts';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import { isAllowlistedAddress, recipientAllowlist } from '@/lib/env/app-env';
 import { createHash, createHmac, generateKeyPairSync } from 'node:crypto';
 import { drain } from '@/lib/mobile/push';
 import { encryptToken, decryptToken } from '@/lib/crypto';
-import { payloads } from '@/lib/mobile/providers';
+import { configured, deliver, payloads } from '@/lib/mobile/providers';
 import { approvalVersion } from '@/lib/mobile/events';
 import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
@@ -53,7 +54,7 @@ function request(body?: unknown) {
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
-  authUser?: Record<string, unknown>; managed?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
+  authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
   worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -69,11 +70,11 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     const u = new URL(String(input));
     if (opts.worker && u.origin === 'https://oauth2.googleapis.com') return Response.json({ access_token: 'mock', expires_in: 3600 });
     if (opts.worker && u.origin === 'https://fcm.googleapis.com') {
-      assert.equal(u.pathname, '/v1/projects/mcpemails-staging/messages:send');
+      assert.equal(u.pathname, opts.production ? '/v1/projects/mcpemails-mobile-prod/messages:send' : '/v1/projects/mcpemails-staging/messages:send');
       writes.push({ fcm: JSON.parse(String(init?.body)).message });
       return Response.json({});
     }
-    assert.equal(u.origin, opts.managed ? managedOrigin : 'http://backend:8080');
+    assert.equal(u.origin, opts.production ? productionAuth : opts.managed ? managedOrigin : 'http://backend:8080');
     const h = new Headers(init?.headers);
     const name = u.pathname.split('/').pop();
     if (name === 'user' || name === 'get_current_user_sessions') {
@@ -128,8 +129,11 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         (!u.searchParams.get('status') || u.searchParams.get('status')!.includes(String(opts.scheduled.status))) ? [opts.scheduled] : [], send_approvals: opts.worker ? [{
         id: session, workspace_id: workspace, inbox_id: mailboxId, created_at: createdAt,
         revision: opts.worker === 'edited' ? 2 : 1, requested_by: userId, operation: 'email_send',
-        status: 'pending', expires_at: '2099-01-01', payload: {}, payload_encrypted: true,
-        dispatch_scheduled_send_id: null, api_key_id: null, request_notice_at: createdAt,
+        status: 'pending', expires_at: '2099-01-01', payload_encrypted: true,
+        payload: opts.production ? { v: 1, data: encryptToken(JSON.stringify({
+          inbox_id: mailboxId, subject: 'Secret', to: ['a@fixture.invalid'], body: 'Private message',
+        })) } : {},
+        dispatch_scheduled_send_id: null, api_key_id: opts.production ? 'key' : null, request_notice_at: createdAt,
         reminder_notice_at: createdAt, queued_notice_at: createdAt, failed_notice_at: createdAt,
         inboxes: box, summary: { subject:'Secret', to:['a@fixture.invalid'], body:'Private message' },
       }] : [],
@@ -553,4 +557,87 @@ test('a single verified Apple relay can sign in on managed staging without autho
   assert.throws(() => admit(user));
   delete process.env.STAGING_APPLE_RELAY_SHA256;
   assert.equal((await GET(request())).status, 404);
+});
+
+const productionAuth = 'https://swvaxorwumispmjaaszb.supabase.co';
+const productionOrigin = 'https://mcpemails.com';
+
+test('production requires all deployment pins and isolated credentials before dispatch', async t => {
+  const before = { ...process.env };
+  t.after(() => {
+    for (const key in process.env) if (!(key in before)) delete process.env[key];
+    Object.assign(process.env, before);
+  });
+  const pins = {
+    APP_ENV: 'production', NEXT_PUBLIC_APP_ENV: 'production', NEXT_PUBLIC_APP_URL: productionOrigin,
+    NEXT_PUBLIC_SUPABASE_URL: productionAuth, SUPABASE_URL: productionAuth, EU_DIRECT_STAGING: '0',
+    VERCEL: '1', VERCEL_ENV: 'production', VERCEL_REGION: 'arn1', MOBILE_PRODUCTION_API: 'enabled',
+  };
+  Object.assign(process.env, pins, {
+    MOBILE_MANAGED_PUSH: 'enabled', MOBILE_PUSH_WAKE_SECRET: 'a'.repeat(64),
+    MOBILE_APNS_TEAM_ID: 'test', MOBILE_APNS_KEY_ID: 'test', MOBILE_APNS_KEY: 'test',
+    MOBILE_FCM_KEY: 'test', MOBILE_FCM_PROJECT_ID: 'mcpemails-staging',
+    MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com', ENCRYPTION_KEY: 'cd'.repeat(32),
+  });
+  const writes = backend(t, { production: true, worker: 'ready' });
+  const api = productionOrigin + '/api/mobile/settings';
+  for (const key of Object.keys(pins)) {
+    process.env[key] = key === 'EU_DIRECT_STAGING' ? '1' : 'wrong';
+    assert.equal((await GET(new Request(api))).status, 404, key);
+    Object.assign(process.env, pins);
+  }
+  assert.equal((await GET(request())).status, 404);
+  assert.equal((await GET(new Request(api))).status, 401);
+  assert.equal((await GET(new Request(api, { headers: request().headers }))).status, 200);
+  assert.throws(() => admit({ id: userId, email, app_metadata: { fixture: 'mobile-v1' } }));
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const call = (secret: string) => wake(new Request(productionOrigin + '/api/internal/mobile-push', {
+    method: 'POST', headers: {
+      'x-mobile-time': timestamp,
+      'x-mobile-signature': createHmac('sha256', secret).update('mobile-push:' + timestamp).digest('hex'),
+    },
+  }));
+  assert.equal((await call('a'.repeat(64))).status, 404);
+  process.env.MOBILE_PRODUCTION_PUSH = 'enabled';
+  process.env.MOBILE_PRODUCTION_PUSH_WAKE_SECRET = 'invalid';
+  assert.equal((await call('a'.repeat(64))).status, 404);
+  const secret = 'b'.repeat(64);
+  process.env.MOBILE_PRODUCTION_PUSH_WAKE_SECRET = secret;
+  assert.equal((await call('a'.repeat(64))).status, 401);
+  assert.equal(configured('ios'), false);
+  assert.equal(configured('android'), false);
+  Object.assign(process.env, {
+    MOBILE_PRODUCTION_FCM_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    MOBILE_PRODUCTION_FCM_PROJECT_ID: 'mcpemails-mobile-prod',
+    MOBILE_PRODUCTION_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com',
+  });
+  await drain();
+  assert.equal(writes.length, 0);
+  process.env.MOBILE_PRODUCTION_FCM_EMAIL = 'test@mcpemails-mobile-prod.iam.gserviceaccount.com';
+  assert.equal((await call(secret)).status, 204);
+  assert.deepEqual(writes.map(w => w.p_operation ?? 'provider'), ['claim','verify','provider','finish','claim']);
+  const message = writes[2].fcm as { android: { restricted_package_name: string } };
+  assert.equal(message.android.restricted_package_name, 'com.mcpemails.mobile');
+
+  Object.assign(process.env, {
+    MOBILE_PRODUCTION_APNS_TEAM_ID: 'test-team', MOBILE_PRODUCTION_APNS_KEY_ID: 'test-key',
+    MOBILE_PRODUCTION_APNS_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+  });
+  const routes: string[] = [];
+  t.mock.method(http2, 'connect', (host: string) => ({
+    on() {}, destroy() {},
+    request(headers: Record<string, string>) {
+      routes.push(host, headers['apns-topic']);
+      return {
+        on(event: string, respond: (headers: object) => void) {
+          if (event === 'response') queueMicrotask(() => respond({ ':status': 200 }));
+        },
+        end() {},
+      };
+    },
+  }));
+  assert.equal(await deliver('ios', 'test', {
+    userId, workspaceId: workspace, id: session, revision: '1', createdAt,
+  }), 'sent');
+  assert.deepEqual(routes, ['https://api.push.apple.com', 'com.mcpemails.mobile']);
 });

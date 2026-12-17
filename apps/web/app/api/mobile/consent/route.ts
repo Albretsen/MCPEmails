@@ -1,9 +1,9 @@
 import { assistantReview } from '@/lib/mobile/assistant-review';
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady, mobileOrigin, mobileScheme } from '@/lib/mobile/deployment';
 import { MobileError, mobileContext } from '@/lib/mobile/auth';
-import { begin, browserSecret, consentCookie, exchange, origin, random, recoverRequest, rememberRequest, resumeCode, sameSession, validRandom, verify } from '@/lib/mobile/consent';
+import { begin, browserSecret, consentCookie, exchange, random, recoverRequest, rememberRequest, resumeCode, sameSession, validRandom, verify } from '@/lib/mobile/consent';
 import { readBody } from '../settings/handler';
 
 const headers = {
@@ -14,7 +14,7 @@ const headers = {
 };
 const cookie = { secure: true, sameSite: 'lax', httpOnly: true, path: '/', maxAge: 120 } as const;
 function guard(request: NextRequest) {
-  if (!managedStagingReady() || request.nextUrl.origin !== origin) throw new MobileError(404);
+  if (!managedMobileReady() || request.nextUrl.origin !== mobileOrigin()) throw new MobileError(404);
   if (['iframe', 'frame', 'embed', 'object'].includes(request.headers.get('sec-fetch-dest') ?? '')) throw new MobileError(403);
 }
 
@@ -24,7 +24,7 @@ async function present(ticket: string, digest: string, path?: string) {
   if (!record) throw new MobileError(409);
   const secret = random();
   await exchange(['view', secret, digest], record);
-  const reply = path ? NextResponse.redirect(new URL(path, origin), { status: 303, headers })
+  const reply = path ? NextResponse.redirect(new URL(path, mobileOrigin()), { status: 303, headers })
     : NextResponse.json({ ready: true }, { headers });
   reply.cookies.set(consentCookie, secret, cookie);
   return reply;
@@ -34,7 +34,7 @@ async function present(ticket: string, digest: string, path?: string) {
 // the original first-party browser cookie AND the app's freshly enrolled nonce.
 export async function GET(request: NextRequest) {
   const callback = (path: string) => new NextResponse(null, { status: 303,
-    headers: { ...headers, Location: 'mcpemails-dev://consent/' + path } });
+    headers: { ...headers, Location: mobileScheme() + '://consent/' + path } });
   try {
     guard(request);
     const query = request.nextUrl.searchParams;
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
       return Response.json({ ...response, paired: true, resume: verified?.request }, { headers });
     }
 
-    if (request.headers.get('origin') !== origin) throw new MobileError(403);
+    if (request.headers.get('origin') !== mobileOrigin()) throw new MobileError(403);
     const previous = browserSecret(request.cookies);
     if (body.action === 'start') {
       const secret = random();

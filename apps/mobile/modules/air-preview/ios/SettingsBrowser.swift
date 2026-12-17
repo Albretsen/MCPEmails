@@ -4,7 +4,11 @@ import SafariServices
 // The initial HTTPS redirect is observed directly on this Safari controller.
 // No URL-scheme callback, WebView cookie access or shared sign-in session.
 final class SettingsBrowser: NSObject, SFSafariViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
+#if MCPEMAILS_PRODUCTION
+  private static let endpoint = "https://mcpemails.com/api/mobile/handoff"
+#else
   private static let endpoint = "https://staging.mcpemails.com/api/mobile/handoff"
+#endif
   private var controller: SFSafariViewController?
   private var challenge: Promise?
   private var dismissal: Promise?

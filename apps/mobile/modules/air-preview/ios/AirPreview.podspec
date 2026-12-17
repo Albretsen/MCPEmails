@@ -12,5 +12,9 @@ Pod::Spec.new do |s|
   s.dependency 'ExpoModulesCore'
   s.frameworks = 'QuickLook', 'SafariServices'
   s.source_files = '*.swift'
-  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
+  config = { 'DEFINES_MODULE' => 'YES' }
+  if ENV['MOBILE_BUILD_PROFILE'] == 'production-release'
+    config['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = '$(inherited) MCPEMAILS_PRODUCTION'
+  end
+  s.pod_target_xcconfig = config
 end

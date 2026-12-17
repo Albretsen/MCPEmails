@@ -1,15 +1,17 @@
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 
-function verifyApple(entitlements, team, component) {
-  const host = team + '.com.mcpemails.staging';
+function verifyApple(entitlements, team, component, production = false) {
+  const host = team + (production ? '.com.mcpemails.mobile' : '.com.mcpemails.staging');
   const review = host + '.review';
   const app = component === 'app';
   // The host's first group is SecureStore. The extension must never inherit it.
   if (!/^[A-Z0-9]{10}$/.test(team) || (!app && component !== 'review') ||
       entitlements['com.apple.developer.team-identifier'] !== team ||
       entitlements['application-identifier'] !== (app ? host : review) ||
-      entitlements['aps-environment'] !== (app ? 'development' : undefined) ||
+      entitlements['aps-environment'] !== (app ? (production ? 'production' : 'development') : undefined) ||
+      (production && entitlements['get-task-allow'] !== false) ||
+      (production && app && !entitlements['com.apple.developer.applesignin']?.includes('Default')) ||
       JSON.stringify(entitlements['keychain-access-groups']) !== JSON.stringify(app ? [host, review] : [review])) {
     throw new Error('Unexpected staging signing entitlements');
   }
@@ -40,6 +42,6 @@ function verifyFirebase(dump) {
 if (require.main === module) {
   const input = readFileSync(0, 'utf8');
   if (process.argv[2] === 'android') verifyFirebase(input);
-  else verifyApple(JSON.parse(input), process.env.MOBILE_APPLE_TEAM, process.argv[2]);
+  else verifyApple(JSON.parse(input), process.env.MOBILE_APPLE_TEAM, process.argv[2], process.env.MOBILE_BUILD_PROFILE === 'production-release');
 }
 module.exports = { verifyApple, verifyFirebase };

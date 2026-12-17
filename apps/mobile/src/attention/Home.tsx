@@ -1,3 +1,4 @@
+import { isHosted } from '../auth/deployment.ts';
 import { SkyScrollView } from './SkyScrollView';
 import { Touch, space } from '../ui/Touch';
 import type { Summary } from "./account";
@@ -251,7 +252,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   const insets = useSafeAreaInsets();
   const [openFailed, setOpenFailed] = useState(false);
   const summary = typeof snapshot === 'object' ? snapshot : null;
-  const staging = auth?.environment === 'staging';
+  const staging = !!auth && isHosted(auth.environment);
   const counts = summary ? [
     [summary.pendingCount, 'For approval'],
     [summary.failedCount, 'Failed sends'],

@@ -2,13 +2,14 @@
 
 require 'xcodeproj'
 
-host_id = 'com.mcpemails.staging'
+production = ENV['MOBILE_BUILD_PROFILE'] == 'production-release'
+host_id = production ? 'com.mcpemails.mobile' : 'com.mcpemails.staging'
 target_name = 'MCPEmailsReview'
 extension_id = "#{host_id}.review"
 prefix = '$(AppIdentifierPrefix)'
 grant = '../modules/air-preview/ios/ApprovalGrant.swift'
 folder = '../notification-extension'
-entitlements = "#{folder}/Review.entitlements"
+entitlements = production ? "#{folder}/ProductionReview.entitlements" : "#{folder}/Review.entitlements"
 sources = [grant, "#{folder}/NotificationViewController.swift", "#{folder}/NotificationService.swift"]
 
 Dir.chdir(File.expand_path('../ios', __dir__))
@@ -17,7 +18,7 @@ abort 'Unexpected extension access group' unless Xcodeproj::Plist.read_from_path
 
 project = Xcodeproj::Project.open('MCPEmails.xcodeproj')
 host = project.targets.find { |t| t.name == 'MCPEmails' && t.symbol_type == :application }
-abort 'Expected staging MCPEmails app' unless host && host.build_configurations.all? do |config|
+abort 'Unexpected MCPEmails app identity' unless host && host.build_configurations.all? do |config|
   config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] == host_id &&
     config.build_settings['CODE_SIGN_ENTITLEMENTS'] == 'MCPEmails/MCPEmails.entitlements'
 end
@@ -88,7 +89,20 @@ host.build_phases.insert(host.build_phases.index(host.resources_build_phase) + 1
 attributes = project.root_object.attributes['TargetAttributes'] ||= {}
 [host, review].each do |target|
   fields = attributes[target.uuid] ||= {}
-  fields['ProvisioningStyle'] = 'Automatic'
+  fields['ProvisioningStyle'] = production ? 'Manual' : 'Automatic'
+  if production
+    profile = ENV.fetch(target == host ? 'MOBILE_HOST_PROFILE' : 'MOBILE_REVIEW_PROFILE')
+    target.build_configurations.each do |config|
+      next unless config.name == 'Release'
+      config.build_settings.merge!(
+        'DEVELOPMENT_TEAM' => ENV.fetch('MOBILE_APPLE_TEAM'),
+        'CODE_SIGN_IDENTITY' => 'Apple Distribution',
+        'CODE_SIGN_STYLE' => 'Manual',
+        'PROVISIONING_PROFILE_SPECIFIER' => profile
+      )
+      config.build_settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = '$(inherited) MCPEMAILS_PRODUCTION' if target == review
+    end
+  end
   capabilities = fields['SystemCapabilities'] ||= {}
   capabilities['com.apple.Keychain'] = { 'enabled' => 1 }
 end

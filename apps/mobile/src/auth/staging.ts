@@ -1,22 +1,29 @@
+import { production, productionProject, webOrigin } from './deployment.ts';
 import { fromByteArray, toByteArray } from 'base64-js';
 import { AuthError, InvalidSession, readSession, type Session } from './api.ts';
 
-export const callback = 'mcpemails-dev://auth/callback';
-const euOrigin = 'https://staging.mcpemails.com';
-const guard = 'https://staging.mcpemails.com/api/security/sessions';
-const denied = 'This account isn’t permitted on staging.';
+export const callback = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
+  ? 'mcpemails://auth/callback' : 'mcpemails-dev://auth/callback';
+const euOrigin = webOrigin;
+const guard = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
+  ? '' : 'https://staging.mcpemails.com/api/security/sessions';
+const denied = production ? 'This account cannot access MCPEmails.' : 'This account isn’t permitted on staging.';
 const appleRestricted = 'Apple verified your identity, but the MCPEmails test app is invite-only. Check which email Apple shared in Settings → your name → Sign in with Apple → MCPEmails.';
 const hookDenial = 'Staging is limited to allowlisted test accounts.';
-const unavailable = 'Couldn’t verify your staging session. Try again.';
+const unavailable = production ? 'Couldn’t verify your session. Try again.' : 'Couldn’t verify your staging session. Try again.';
 const invalid = 'Your session has ended. Please sign in again.';
 
 type Config = { project?: string; url?: string; key?: string };
 // SHA-256 of the independent staging pin in scripts/staging-lib.mjs.
 // Public environment values alone must never select another Supabase project.
 export async function assertPinnedProject(project: string | undefined, hash: (value: string) => Promise<string>) {
+  if (productionProject) {
+    if (production && project === productionProject) return;
+    throw new AuthError('Sign-in is unavailable in this build.');
+  }
   if (project === 'eustaging') return; // Fixed origin and anon role checked in endpoint().
   if (!project || await hash(project) !== '2aca77c8801b088e0f953c1e80ac1483d04e555127f7025a21eaa0db4da3a3ca') {
-    throw new AuthError('Staging is not configured for this build.');
+    throw new AuthError('Sign-in is unavailable in this build.');
   }
 }
 
@@ -31,20 +38,22 @@ function claims(jwt: string) {
 }
 
 function endpoint({ project, url, key }: Config) {
+  if (productionProject && (!production || project !== productionProject))
+    throw new AuthError('Sign-in is unavailable in this build.');
   try {
     if (project === 'eustaging' && url === euOrigin && key) {
       const payload = claims(key);
       if (payload.role === 'anon' && (!payload.ref || payload.ref === project)) return euOrigin + '/auth/v1';
     }
     if (project && /^[a-z]{20}$/.test(project) && url === 'https://' + project + '.supabase.co' && key) {
-      if (key.startsWith('sb_publishable_')) return url + '/auth/v1';
+      if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return url + '/auth/v1';
       const payload = claims(key);
       if (payload.role === 'anon' && payload.ref === project) return url + '/auth/v1';
     }
   } catch {
     // Do not forward parsing errors containing key material.
   }
-  throw new AuthError('Staging is not configured for this build.');
+  throw new AuthError('Sign-in is unavailable in this build.');
 }
 
 export function oauthUrl(config: Config, provider: 'google' | 'github', challenge: string) {
@@ -64,7 +73,7 @@ export function callbackCode(url: string) {
   }
   const suffix = url.slice(callback.length);
   if (/[?&]error(?:_code|_description)?=/.test(suffix)) {
-    throw new AuthError('Sign-in was declined. Check your staging account.');
+    throw new AuthError(production ? 'Sign-in was declined.' : 'Sign-in was declined. Check your staging account.');
   }
   const match = /^\?code=([A-Za-z0-9_-]{16,256})(?:#(?:_|sb=)?)?$/.exec(suffix);
   if (!match) {
@@ -124,7 +133,7 @@ export function stagingAuth(config: Config, transport: Transport) {
         || payload.role !== 'authenticated' || payload.app_metadata?.provider?.startsWith('sso:')) {
       throw new InvalidSession(denied);
     }
-    if (config.project === 'eustaging') {
+    if (production || config.project === 'eustaging') {
       const url = euOrigin + '/api/mobile/settings';
       const probe = await request(url, { method: 'GET' });
       if (probe.url !== url || probe.redirected || probe.status !== 401 ||
@@ -192,7 +201,7 @@ export function stagingAuth(config: Config, transport: Transport) {
       const sessionCreated = await validate(session);
       // EU Auth does not expose a session list to this client. Use the
       // server's sign-in timestamp only on a freshly exchanged provider grant.
-      const started = config.project === 'eustaging' ? result.user.last_sign_in_at : sessionCreated;
+      const started = production || config.project === 'eustaging' ? result.user.last_sign_in_at : sessionCreated;
       // Use server timestamps, never the button tapped or a browser launch.
       // A direct provider grant creates the account and session together.
       // Ambiguous results simply leave setup available under Settings.
@@ -230,7 +239,7 @@ export function stagingAuth(config: Config, transport: Transport) {
       return grant('id_token', { provider: 'apple', id_token: identityToken, nonce }, { provider: 'apple', subject });
     },
     authenticate(create: boolean, email: string, password: string) {
-      if (create) throw new AuthError('Registration is unavailable on staging.');
+      if (create) throw new AuthError(production ? 'Choose a provider to create your account.' : 'Registration is unavailable on staging.');
       return grant('password', { email: email.trim(), password });
     },
     exchange(provider: 'github' | 'google', url: string, verifier: string) {

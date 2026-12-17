@@ -5,7 +5,7 @@ import { leaveForClient } from '@/lib/oauth/leave-for-client';
 import { useTranslations } from 'next-intl';
 import { ConnectorEntry } from './ConnectorProgress';
 
-export function MobileConsent({ intent, client, fallback, path }) {
+export function MobileConsent({ scheme, intent, client, fallback, path }) {
   const t = useTranslations('auth.connector');
   const [waiting, setWaiting] = useState(false);
   const name = client === 'claude' ? 'Claude' : 'ChatGPT';
@@ -46,14 +46,14 @@ export function MobileConsent({ intent, client, fallback, path }) {
       if (!/^(claude|chatgpt)\.\d{13}(\.[\w-]{43}){3}$/.test(result.ticket)) throw Error();
       setTicket(result.ticket);
       setWaiting(true);
-      leaveForClient('mcpemails-dev://consent/start?ticket=' + result.ticket);
+      leaveForClient(scheme + '://consent/start?ticket=' + result.ticket);
     } catch {
       setFailed(true);
     } finally {
       pending.current = false;
       setBusy(false);
     }
-  }, [ticket, intent, path]);
+  }, [ticket, intent, path, scheme]);
 
   useEffect(() => {
     if (!ticket) return;
@@ -79,7 +79,7 @@ export function MobileConsent({ intent, client, fallback, path }) {
         {!ticket && !failed && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => proceed()}>
           {busy ? t('checking') : t('openApp')}
         </button>}
-        {ticket && !failed && <a className="btn btn-primary" href={'mcpemails-dev://consent/start?ticket=' + ticket}>
+        {ticket && !failed && <a className="btn btn-primary" href={scheme + '://consent/start?ticket=' + ticket}>
           {t('reopen')}
         </a>}
         <a className={'btn ' + (failed ? 'btn-primary' : 'btn-secondary')} href={fallback}

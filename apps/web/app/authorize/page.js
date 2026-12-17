@@ -2,7 +2,7 @@ import { sendingRollout } from '@/lib/approvals/sending-rollout';
 import { resolveMode } from '@/lib/approvals/sending-rule.mjs';
 import { redirect } from 'next/navigation';
 import { cookies, headers } from 'next/headers';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady, mobileScheme } from '@/lib/mobile/deployment';
 import { MobileConsent } from '../../components/auth/MobileConsent';
 import { after } from 'next/server';
 import { noteConnectorFirstWorkspace } from '@/lib/onboarding/entry';
@@ -297,7 +297,7 @@ export default async function AuthorizePage({ searchParams }) {
   // ── 6. Require authentication ─────────────────────────────────────────────
   let { data: { user } } = await supabase.auth.getUser();
   let mobile = null;
-  if (!user && managedStagingReady()) {
+  if (!user && managedMobileReady()) {
     const jar = await cookies();
     const ios = /iPhone|iPad|iPod/i.test((await headers()).get('user-agent') ?? '');
     const setup = jar.has('__Host-mcpe-browser');
@@ -308,7 +308,7 @@ export default async function AuthorizePage({ searchParams }) {
       mobile = await reviewConsent(jar, offer.digest, !ios).catch(() => null);
       if (!mobile && ios && !setup && await claimLaunch(offer, params.app_launch).catch(() => false)) {
         const returnTo = authorizeReturnPath(params, { [SIGNUP_ENTRY_PARAM]: SIGNUP_ENTRY_VALUE });
-        return <MobileConsent intent={offer.intent} client={offer.client} path={authorizeReturnPath(params)}
+        return <MobileConsent scheme={mobileScheme()} intent={offer.intent} client={offer.client} path={authorizeReturnPath(params)}
           fallback={`/signup?redirect=${encodeURIComponent(returnTo)}`} />;
       }
       if (mobile) {

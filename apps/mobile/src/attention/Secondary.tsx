@@ -1,3 +1,4 @@
+import { isHosted } from '../auth/deployment.ts';
 import { Touch, space } from '../ui/Touch';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
@@ -92,8 +93,8 @@ export function Settings({ auth, setup, summary, exitPreview }: SettingsProps) {
       )}
       {setup?.saveFailed && <ErrorText message="Setup progress couldn’t be saved on this device." />}
       {auth && <ErrorText message={auth.error} />}
-      {auth?.environment === 'staging' && <>
-        <Section label="Email" note="Open the staging dashboard in your browser to manage mailboxes and approval rules.">
+      {!!auth && isHosted(auth.environment) && <>
+        <Section label="Email" note="Open the dashboard in your browser to manage mailboxes and approval rules.">
           <Row title="Mailboxes" id="settings-mailboxes" onPress={openMailbox}
             icon={<Mark name={{ ios: 'tray', android: 'inbox' }} />}
             detail={!summary ? 'Connection status unavailable' : summary.disconnectedCount

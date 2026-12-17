@@ -1,3 +1,4 @@
+import { isHosted } from '../auth/deployment.ts';
 import { Touch, space } from './Touch';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
@@ -33,7 +34,7 @@ function CredentialsForm({
 }: Props) {
   const air = useAir();
   const focused = useIsFocused();
-  const staging = auth.environment === 'staging';
+  const staging = isHosted(auth.environment);
   const registration = !staging && (create ?? !openRegistration);
   const busy = auth.status === 'submitting';
   const [email, setEmail] = useState('');

@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-// Shared only with the signed staging content extension. The server still
+// Shared only with the signed content extension. The server still
 // authenticates every request. No refresh credential is shared with the extension.
 struct ApprovalGrant: Codable, Equatable {
   let userId: String
@@ -9,7 +9,11 @@ struct ApprovalGrant: Codable, Equatable {
   let token: String
   let expiresAt: Double
 
+#if MCPEMAILS_PRODUCTION
+  private static let host = "com.mcpemails.mobile"
+#else
   private static let host = "com.mcpemails.staging"
+#endif
   private static var query: [String: Any]? {
     guard let team = Bundle.main.object(forInfoDictionaryKey: "MCPReviewTeam") as? String,
           team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil else { return nil }

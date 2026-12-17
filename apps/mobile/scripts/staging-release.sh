@@ -11,6 +11,10 @@ key_password=${MOBILE_KEY_PASSWORD-}
 unset MOBILE_STORE_PASSWORD MOBILE_KEY_PASSWORD
 export EXPO_NO_DOTENV=1 NODE_ENV=production CI=1
 export MOBILE_BUILD_PROFILE="${MOBILE_BUILD_PROFILE:-staging-release}"
+case "$MOBILE_BUILD_PROFILE" in
+  staging-release|managed-staging-release) ;;
+  *) echo 'Expected a staging release profile' >&2; exit 1 ;;
+esac
 export EXPO_PUBLIC_MOBILE_PROFILE="${EXPO_PUBLIC_MOBILE_PROFILE:-$MOBILE_BUILD_PROFILE}"
 export EXPO_PUBLIC_TEST_SIGN_IN=disabled
 node -e 'require("./app.config.js")({config:require("./app.json").expo})'

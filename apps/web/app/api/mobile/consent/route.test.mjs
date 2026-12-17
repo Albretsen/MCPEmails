@@ -242,3 +242,21 @@ test('only the same assistant arrival can consume the tab marker once', async ()
     assert.equal(consume(from), null);
   }
 });
+
+test('production consent binds the production resource, browser origin and callback scheme', async () => {
+  const live = 'https://mcpemails.com';
+  Object.assign(process.env, {
+    MOBILE_PRODUCTION_API: 'enabled', APP_ENV: 'production', NEXT_PUBLIC_APP_ENV: 'production',
+    NEXT_PUBLIC_APP_URL: live, NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co',
+    SUPABASE_URL: '', VERCEL: '1', VERCEL_ENV: 'production',
+  });
+  const launch = await import('./launch/route.ts');
+  const html = await launch.GET(new Request(live + '/api/mobile/consent/launch')).text();
+  assert.match(html, /chatgpt.com\/plugins\//);
+  assert.ok(!html.includes('staging.mcpemails.com'));
+  assert.equal(offerConsent(params), null);
+  assert.ok(offerConsent({ ...params, resource: live + '/api/mcp' }));
+  assert.equal((await GET(new NextRequest(endpoint))).status, 404);
+  const result = await GET(new NextRequest(live + '/api/mobile/consent'));
+  assert.equal(result.headers.get('location'), 'mcpemails://consent/denied');
+});

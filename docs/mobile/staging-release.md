@@ -83,7 +83,7 @@ hosted monitoring, deployment failover, provider delivery or production migratio
 The managed rehearsal tests both project pins, service-only access, session
 revocation and isolated device replacement using stubbed cron, HMAC and HTTP services.
 
-Production remains blocked. These builds use staging identifiers, callback,
+Use the [independent production launcher](production-release.md) for production. These staging builds use staging identifiers, callback,
 API, Auth, Keychain group, Firebase project and sandbox APNs exclusively.
 Production admission, schema, push workers and separate provider credentials
 require an independently reviewed rollout and owner authorization.

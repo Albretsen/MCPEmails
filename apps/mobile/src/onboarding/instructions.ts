@@ -1,3 +1,4 @@
+import { production } from '../auth/deployment.ts';
 import { clientIds, type Assistant } from './model.ts';
 import { chatGPT, commands, desktopLink, stagingServer } from './assistantLinks.ts';
 import { usesApiKey } from '../../../web/src/lib/onboarding/connect-steps.mjs';
@@ -38,7 +39,7 @@ export const instructions: Record<Assistant, Guide> = {
   },
   ChatGPT: {
     platform: 'Web',
-    intro: 'Add MCPEmails as a custom plugin on ChatGPT’s website. You may need workspace permission.',
+    intro: production ? 'Connect Any Mailbox by MCPEmails in ChatGPT.' : 'Add MCPEmails as a custom plugin on ChatGPT’s website. You may need workspace permission.',
     steps: chatGPT.steps,
   },
   Cursor: {
@@ -138,10 +139,10 @@ export function desktopInstructions(name: Assistant) {
   const guide = instructions[name];
   const link = desktopLink(name);
   return [
-    'MCPEmails · Staging — ' + displayName(name),
+    (production ? 'MCPEmails · ' : 'MCPEmails · Staging — ') + displayName(name),
     ...(link ? [link] : []),
     ...guide.steps.map((step, i) => String(i + 1) + '. ' + step),
-    guide.command ?? stagingServer,
+    ...(production && name === 'ChatGPT' ? [] : [guide.command ?? stagingServer]),
     ...(name === 'Codex' ? [commands.Codex, 'codex mcp login mcpemails'] : []),
     ...(usesApiKey(clientIds[name]) ? ['Keep your API key on your computer. Never send it in a message.'] : []),
     'To check access, ask your assistant “' + testPrompt + '”',

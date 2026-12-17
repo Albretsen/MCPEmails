@@ -1,3 +1,4 @@
+import { webOrigin } from '../auth/deployment.ts';
 export type Summary = {
   mailboxConnected: boolean;
   pendingCount: number;
@@ -6,7 +7,7 @@ export type Summary = {
 };
 export type ReadSummary = (id: string, token: string, signal: AbortSignal, isCurrent: () => boolean) => Promise<Summary>;
 
-export const summaryEndpoint = 'https://staging.mcpemails.com/api/mobile/attention';
+export const summaryEndpoint = webOrigin + '/api/mobile/attention';
 
 export function readerEnabled(development: boolean, environment?: string, flag?: string) {
   return development && environment === 'staging' && (flag === undefined || flag === 'enabled');

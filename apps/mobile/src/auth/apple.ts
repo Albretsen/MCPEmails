@@ -11,7 +11,7 @@ type AppleFlow = {
 
 export async function appleSignIn(flow: AppleFlow) {
   if (!await flow.enabled()) {
-    throw new AuthError('Apple sign-in needs setup on this staging build. Choose another method.');
+    throw new AuthError('Apple sign-in needs setup on this build. Choose another method.');
   }
   const state = await flow.random();
   const raw = await flow.random();

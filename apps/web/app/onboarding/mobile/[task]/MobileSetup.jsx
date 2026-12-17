@@ -1,5 +1,6 @@
 'use client';
 
+import { CHATGPT_DIRECTORY_LISTING_URL } from '@/lib/connect/chatgpt.mjs';
 import { useState } from 'react';
 import { InboxStep } from '../../../../components/onboarding/steps/InboxStep';
 import { ClientLogo } from '../../../../components/onboarding/ClientLogo';
@@ -9,12 +10,8 @@ import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { configSnippet, openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { CHIP_CLIENT_LABELS } from '@/lib/onboarding/clients.mjs';
 
-const server = 'https://staging.mcpemails.com/api/mcp';
 const clients = { ...CHIP_CLIENT_LABELS, codex: 'Codex', other: 'Other MCP assistant' };
 const primary = ['claude', 'chatgpt', 'cursor', 'vscode', 'claude_code', 'codex', 'gemini'];
-// Claude's Apple app-site association explicitly excludes this fragment.
-// Without it, the prefilled modal opens the native app, even via a redirect.
-const addClaude = claudeInstallHref(server) + '#no_universal_links';
 const connectors = 'https://claude.ai/customize/connectors';
 
 function Logo({ client, size }) {
@@ -22,7 +19,9 @@ function Logo({ client, size }) {
   return <span aria-hidden="true" className="setup-icon" style={{ width: size, height: size }}>{client === 'codex' ? '>_' : '•••'}</span>;
 }
 
-function Guide({ client, back, safari }) {
+function Guide({ client, back, safari, server }) {
+  // The fragment excludes this URL from Claude's Apple app-site association.
+  const addClaude = claudeInstallHref(server) + '#no_universal_links';
   const name = clients[client];
   const action = getInstallAction(client, { mcpUrl: server });
   const chat = customChatGPTSetup(client, server, 'en');
@@ -50,6 +49,9 @@ function Guide({ client, back, safari }) {
         <p>Find MCPEmails in your connectors and choose <strong>Connect</strong>.</p>
         <a href={safari ? connectors + '#no_universal_links' : connectors} data-testid="existing-claude">Open Claude connectors ↗</a>
       </div>
+    </> : client === 'chatgpt' && !chat ? <>
+      <a className="btn btn-primary" href={CHATGPT_DIRECTORY_LISTING_URL}>Open ChatGPT Plugins</a>
+      {closeHint}
     </> : chat ? <>
       <ol>{chat.steps.map(step => <li key={step}>{step}</li>)}</ol>
       <a className="btn btn-primary" href={link}>Open ChatGPT Plugins</a>
@@ -79,9 +81,9 @@ function Guide({ client, back, safari }) {
   </>;
 }
 
-function Assistant({ safari }) {
+function Assistant({ safari, server }) {
   const [client, choose] = useState(null);
-  if (client) return <Guide safari={safari} client={client} back={() => choose(null)} />;
+  if (client) return <Guide server={server} safari={safari} client={client} back={() => choose(null)} />;
   const item = id => <button key={id} type="button" data-testid={'choose-' + id}
     onClick={() => { choose(id); window.scrollTo(0, 0); }}>
     <Logo client={id} size={36} />{clients[id]}<span aria-hidden="true">›</span>
@@ -98,20 +100,20 @@ function Assistant({ safari }) {
   </>;
 }
 
-export function MobileSetup({ task, returned, safari }) {
+export function MobileSetup({ scheme, server, task, returned, safari }) {
   const [done, setDone] = useState(false);
   return <main className="onb-root mobile-setup" data-testid={'mobile-' + task}>
     <div className="setup-sheet">
       <div className="setup-brand">
         <img src="/logo-mark.svg" width="36" height="36" alt="" /> MCPEmails
-        <span className="setup-stage" role="note" aria-label="Staging environment">STAGING</span>
+        {scheme === 'mcpemails-dev' && <span className="setup-stage" role="note" aria-label="Staging environment">STAGING</span>}
       </div>
-      {task === 'assistant' ? <Assistant safari={safari} /> : done || returned ? <>
+      {task === 'assistant' ? <Assistant server={server} safari={safari} /> : done || returned ? <>
         <h1>{done ? 'Inbox connected' : 'Back from Microsoft'}</h1>
         <p>Return to MCPEmails to check the connection and continue setup.</p>
       </> : <InboxStep step="inbox" returnTo="/onboarding/mobile/inbox" onProof={() => setDone(true)} />}
       {safari && task !== 'assistant' && <p className="setup-hint">Close this window to return to MCPEmails.</p>}
-      {!safari && <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>}
+      {!safari && <a className="setup-return" href={scheme + '://browser/complete'}>Return to MCPEmails</a>}
     </div>
   </main>;
 }

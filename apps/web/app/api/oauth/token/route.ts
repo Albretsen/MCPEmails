@@ -1,4 +1,4 @@
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady } from '@/lib/mobile/deployment';
 import { NextRequest } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { generateApiKey } from '@/lib/api-keys/generate';
@@ -433,7 +433,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       resource:     boundResource,
     });
 
-    if (managedStagingReady() && receipt && !receipt.error) {
+    if (managedMobileReady() && receipt && !receipt.error) {
       try {
         const { redeemedAttempt } = await import('@/lib/mobile/assistant-attempt');
         await redeemedAttempt(authCode.user_id, authCode.workspace_id, codeHash, keyRow.id);

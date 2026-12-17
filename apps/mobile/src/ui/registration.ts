@@ -1,3 +1,4 @@
+import { isHosted } from '../auth/deployment.ts';
 import type { Provider } from '../auth/session.ts';
 
 type Providers = {
@@ -11,7 +12,7 @@ type Providers = {
 // Signup and returning users share the same guarded provider exchange.
 // A demo has no auth object. Fixture registration is local email only.
 export function providerAction(auth: Providers | null, id: Provider) {
-  if (auth?.environment !== 'staging' || auth.status !== 'signedOut') return null;
+  if (!auth || !isHosted(auth.environment) || auth.status !== 'signedOut') return null;
   switch (id) {
     case 'apple': return auth.signInWithApple;
     case 'google': return auth.signInWithGoogle;

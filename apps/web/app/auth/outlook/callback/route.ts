@@ -1,4 +1,5 @@
-import { managedStagingReady, isStaging } from '@/lib/env/app-env';
+import { isStaging } from '@/lib/env/app-env';
+import { managedMobileReady, mobileScheme } from '@/lib/mobile/deployment';
 import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { delegatedTokens, outlookTarget } from '@/lib/email-providers/outlook-shared';
@@ -204,10 +205,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const response = await handleCallback(request);
   const state = new URL(request.url).searchParams.get('state');
   if (state && /^[\w-]{43}$/.test(state) &&
-      request.cookies.get('__Host-mcpe-outlook')?.value === state && managedStagingReady()) {
+      request.cookies.get('__Host-mcpe-outlook')?.value === state && managedMobileReady()) {
     // No provider credential, tenant, address or status goes into the link.
     // The phone independently verifies the connection on its own account.
-    const back = NextResponse.redirect('mcpemails-dev://browser/complete', 303);
+    const back = NextResponse.redirect(mobileScheme() + '://browser/complete', 303);
     back.headers.set('Cache-Control', 'private, no-store');
     back.headers.set('Referrer-Policy', 'no-referrer');
     back.cookies.set('__Host-mcpe-outlook', '', { path: '/', secure: true, httpOnly: true, maxAge: 0 });

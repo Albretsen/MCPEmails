@@ -1,9 +1,10 @@
+import { scheme, webOrigin } from '../auth/deployment.ts';
 import type { Access } from '../auth/Account';
 import { isRecord } from '../settings/contract.ts';
 
-const start = 'mcpemails-dev://consent/start?ticket=';
-export const consentCallback = 'mcpemails-dev://consent/complete';
-const server = 'https://staging.mcpemails.com/api/mobile/consent';
+const start = scheme + '://consent/start?ticket=';
+export const consentCallback = scheme + '://consent/complete';
+const server = webOrigin + '/api/mobile/consent';
 const part = /^[a-zA-Z0-9_-]{43}$/;
 const format = /^(claude|chatgpt)\.(\d{13})\.[a-zA-Z0-9_-]{43}\.[a-zA-Z0-9_-]{43}\.[a-zA-Z0-9_-]{43}$/;
 export type Vendor = 'claude' | 'chatgpt';

@@ -1,3 +1,4 @@
+import { production } from '../auth/deployment.ts';
 import { requireOptionalNativeModule } from 'expo';
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
@@ -24,12 +25,12 @@ const managed = (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'managed-
   && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'wwsstwvvkjfqmuuasecu'
   && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co';
 const grants = approvalGrants(
-  (direct || managed) && Platform.OS === 'ios' ? native : null,
+  (production || direct || managed) && Platform.OS === 'ios' ? native : null,
   () => AppState.currentState === 'active',
 );
 export const bindApprovalSession = grants.bind;
 
-const key = managed ? 'mcpemails.staging.managed.push.v1' : 'mcpemails.staging.push.v1';
+const key = production ? 'mcpemails.production.push.v1' : managed ? 'mcpemails.staging.managed.push.v1' : 'mcpemails.staging.push.v1';
 const preference = key + '.opt-in';
 const scope = (user: string, workspace: string) =>
   digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify([user, workspace]));
@@ -45,7 +46,7 @@ const controller = createPushController({
     },
     async clear() { await SecureStore.deleteItemAsync(preference); },
   },
-  native: (direct || managed) && native?.registerAsync ? native : null,
+  native: (production || direct || managed) && native?.registerAsync ? native : null,
   uuid: randomUUID,
   async read() { return SecureStore.getItemAsync(key); },
   async save(value) {

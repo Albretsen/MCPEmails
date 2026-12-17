@@ -1,3 +1,4 @@
+import { mobileOrigin, productionMobileReady, productionProject } from './deployment';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { createBearerClient } from '@/lib/supabase/bearer';
 import { admittedAccount } from '@/lib/mobile/apple-admission';
@@ -6,8 +7,6 @@ import type { NextRequest } from 'next/server';
 export const browserCookie = '__Host-mcpe-browser';
 export const pairCookie = '__Host-mcpe-pair';
 const project = 'wwsstwvvkjfqmuuasecu';
-const sessionName = 'sb-' + project + '-auth-token';
-const origin = 'https://staging.mcpemails.com';
 export const targets = {
   inbox: '/onboarding/mobile/inbox', assistant: '/onboarding/mobile/assistant',
   microsoft: '/auth/outlook?from=mobile',
@@ -66,11 +65,14 @@ function accepts(target: Target, request: NextRequest) {
 // A real browser login always wins, even when its auth cookie is stale.
 export async function applyBrowserGrant(request: NextRequest) {
   const raw = request.cookies.get(browserCookie)?.value;
-  if (!raw || process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
+  const production = productionMobileReady();
+  const origin = mobileOrigin();
+  const sessionName = 'sb-' + (production ? productionProject : project) + '-auth-token';
+  if (!production && (process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
       process.env.NEXT_PUBLIC_SUPABASE_URL !== 'https://' + project + '.supabase.co' ||
       process.env.NEXT_PUBLIC_APP_URL !== origin || process.env.EU_DIRECT_STAGING === '1' ||
-      process.env.EU_SELF_HOSTED === '1' || !['arn1','cdg1','dub1','fra1'].includes(process.env.VERCEL_REGION ?? '') ||
-      request.nextUrl.origin !== origin || request.cookies.getAll().some(c => c.name.startsWith(sessionName))) return;
+      process.env.EU_SELF_HOSTED === '1' || !['arn1','cdg1','dub1','fra1'].includes(process.env.VERCEL_REGION ?? ''))) return;
+  if (!raw || request.nextUrl.origin !== origin || request.cookies.getAll().some(c => c.name.startsWith(sessionName))) return;
   try {
     const grant = unseal(raw, 'browser');
     const path = request.nextUrl.pathname;

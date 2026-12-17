@@ -1,3 +1,4 @@
+import { production, scheme } from '../auth/deployment.ts';
 import { requireOptionalNativeModule } from 'expo';
 import type { SettingsSafari } from './services';
 import { AppState, Linking, Platform } from 'react-native';
@@ -9,7 +10,7 @@ import { fromByteArray } from 'base64-js';
 // delegate is unavailable, use a normal browser with account verification.
 const native = Platform.OS === 'ios' ? requireOptionalNativeModule<SettingsSafari>('AirPreview') : null;
 export const safari = Platform.OS !== 'ios' ? undefined :
-  process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'wwsstwvvkjfqmuuasecu' && native?.openSettingsAsync ? native : null;
+  (production || process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'wwsstwvvkjfqmuuasecu') && native?.openSettingsAsync ? native : null;
 
 // Keep native imports static. Importing the whole React Native namespace
 // dynamically can evaluate unrelated TurboModule getters on first tap.
@@ -41,7 +42,7 @@ export async function present(url: string, kind: 'pair' | 'paired' | 'browser' |
     return;
   }
   const result = await Browser.openAuthSessionAsync(url,
-    kind === 'pair' ? 'mcpemails-dev://browser/paired' : 'mcpemails-dev://browser/complete',
+    kind === 'pair' ? scheme + '://browser/paired' : scheme + '://browser/complete',
     { preferEphemeralSession: false, showTitle: true });
   if (result.type !== 'success') return;
   await foreground();

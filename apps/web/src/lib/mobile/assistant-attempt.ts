@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { getCache } from '@vercel/functions';
 import { decryptToken, encryptToken } from '@/lib/crypto';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady } from '@/lib/mobile/deployment';
 import { identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 
 const lifetime = 300_000;
@@ -16,7 +16,7 @@ export function sealMarker(marker: Marker) {
   return encryptToken(JSON.stringify({ ...marker, purpose: 'setup-assistant-v1' }));
 }
 export function readMarker(raw?: string): Marker | undefined {
-  if (!managedStagingReady() || !raw) return;
+  if (!managedMobileReady() || !raw) return;
   try {
     const value = JSON.parse(decryptToken(raw));
     if (value.purpose === 'setup-assistant-v1' && Number.isSafeInteger(value.expires) &&
@@ -30,7 +30,7 @@ function key(...parts: string[]) {
 }
 export const connectionId = (user: string, workspace: string, id: string) => key('connection', user, workspace, id);
 async function cached(id: string, receipt?: Receipt): Promise<Receipt | undefined> {
-  if (!managedStagingReady()) return;
+  if (!managedMobileReady()) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const cache = getCache({ namespace: 'mobile-attempt-v1', keyHashFunction: id => id });

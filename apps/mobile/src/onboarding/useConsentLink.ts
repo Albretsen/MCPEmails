@@ -1,13 +1,14 @@
+import { production, isHosted } from '../auth/deployment.ts';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
 import { parseTicket, type Ticket } from './consentFlow';
 
 export type ConsentLink = { ticket: Ticket; close: () => void };
-export const supportsConnectorConsent = Platform.OS === 'ios' && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
+export const supportsConnectorConsent = Platform.OS === 'ios' && (production || process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
   (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'managed-staging-release') &&
   process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'wwsstwvvkjfqmuuasecu' &&
-  process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co';
+  process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co');
 
 // Ephemeral only. Never serialize a ticket into React Navigation, progress,
 // secure storage or a URL handler for another feature.
@@ -16,7 +17,7 @@ export function useConsentLink(auth: ReturnType<typeof useAuth>, preview: boolea
   const account = useRef(auth.userId);
   const [ticket, setTicket] = useState<Ticket & { owner: string | null }>();
   const close = useCallback(() => setTicket(undefined), []);
-  const eligible = supportsConnectorConsent && !preview && !auth.automatic && auth.environment === 'staging' &&
+  const eligible = supportsConnectorConsent && !preview && !auth.automatic && isHosted(auth.environment) &&
     ['restoring', 'unlocking', 'locked', 'signedIn'].includes(auth.status);
   useLayoutEffect(() => {
     account.current = auth.userId;

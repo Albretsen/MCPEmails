@@ -1,17 +1,16 @@
-// Managed staging only. This capability is separate from the Settings browser
+// Managed deployments only. This capability is separate from the Settings browser
 // bridge. No web session is created. Only a single validated OAuth request and
 // its explicit consent form can redeem it. Each RPC read atomically deletes
 // the encrypted value, and unclaimed entries expire after 60 seconds.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
-import { managedStagingReady } from '@/lib/env/app-env';
+import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { assistantReview } from '@/lib/mobile/assistant-review';
 import { MobileError, mobileContext } from '@/lib/mobile/auth';
 import { identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { createBearerClient } from '@/lib/supabase/bearer';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 
-export const origin = 'https://staging.mcpemails.com';
 export const consentCookie = '__Host-mcpe-consent';
 export const random = () => randomBytes(32).toString('base64url');
 export const validRandom = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{43}$/.test(value);
@@ -25,7 +24,7 @@ export function browserSecret(cookies: Cookies) {
 
 function mac(...fields: string[]) {
   const key = process.env.ENCRYPTION_KEY;
-  if (!managedStagingReady() || !key || !/^[a-f\d]{64}$/i.test(key)) throw new MobileError(404);
+  if (!managedMobileReady() || !key || !/^[a-f\d]{64}$/i.test(key)) throw new MobileError(404);
   return createHmac('sha256', Buffer.from(key, 'hex')).update(JSON.stringify(['mobile-consent-v1', ...fields])).digest('base64url');
 }
 function equal(a: string, b: string) {
@@ -39,12 +38,12 @@ function sign(kind: 'intent' | 'ticket', client: string, randomPart: string, dig
 // Called only after the authorize page has checked the registered redirect,
 // resource and PKCE. Require the exact vendor callback, never a client name.
 export function offerConsent(params: Record<string, unknown>) {
-  if (!managedStagingReady() || !process.env.ENCRYPTION_KEY) return null;
+  if (!managedMobileReady() || !process.env.ENCRYPTION_KEY) return null;
   const { client_id, redirect_uri, state, code_challenge, code_challenge_method, scope = '', resource = '' } = params;
   if (typeof client_id !== 'string' || !client_id || typeof redirect_uri !== 'string' ||
       typeof state !== 'string' || !state || !validRandom(code_challenge) || code_challenge_method !== 'S256' ||
       typeof scope !== 'string' || typeof resource !== 'string' ||
-      (resource && resource !== origin + '/api/mcp') ||
+      (resource && resource !== mobileOrigin() + '/api/mcp') ||
       (params.response_type !== undefined && params.response_type !== 'code')) return null;
   const client = /^https:\/\/claude\.(ai|com)\/api\/mcp\/(?:auth_callback|oauth\/callback)$/.test(redirect_uri) ? 'claude'
     : identifyStepUpLimitedClient({ clientId: null, redirectUri: redirect_uri }) === 'chatgpt' &&
@@ -124,7 +123,7 @@ export function sameSession(record: Binding | null, ctx: Awaited<ReturnType<type
 
 async function resume(record: Binding) {
   if (!record.token) throw new MobileError(403);
-  const ctx = await mobileContext(new Request(origin, { headers: { Authorization: 'Bearer ' + record.token } }));
+  const ctx = await mobileContext(new Request(mobileOrigin(), { headers: { Authorization: 'Bearer ' + record.token } }));
   sameSession(record, ctx);
   return { db: createBearerClient(record.token), user: { id: ctx.userId, email: ctx.email }, workspace: ctx.workspaceId };
 }

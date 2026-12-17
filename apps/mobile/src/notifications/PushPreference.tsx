@@ -9,7 +9,7 @@ export function PushPreference() {
     off: 'Turn on notifications',
     denied: 'Allow notifications in device settings',
     busy: 'Updating…',
-    waiting: 'Waiting for staging delivery setup',
+    waiting: 'Waiting for notification setup',
     unavailable: 'Push unavailable on this build or device',
     error: 'Couldn’t connect. Tap to retry.',
     retryOff: 'Couldn’t turn off. Tap to retry.',

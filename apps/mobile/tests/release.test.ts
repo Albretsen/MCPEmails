@@ -91,3 +91,35 @@ test('compiled Firebase resources reject lookalike apps and configuration overri
   assert.throws(() => verifyFirebase(dump + '\n  (en) "456"'), /variant/);
   assert.throws(() => verifyFirebase(dump + '\n' + dump), /variant/);
 });
+
+test('production signing requires the production topic, distribution entitlements and isolated group', () => {
+  const team = 'ABCDEFGHIJ';
+  const host = team + '.com.mcpemails.mobile';
+  const review = host + '.review';
+  const extension = {
+    'com.apple.developer.team-identifier': team,
+    'application-identifier': review,
+    'keychain-access-groups': [review],
+    'get-task-allow': false,
+  };
+  const app = { ...extension, 'application-identifier': host,
+    'aps-environment': 'production', 'com.apple.developer.applesignin': ['Default'],
+    'keychain-access-groups': [host, review] };
+  verifyApple(app, team, 'app', true);
+  verifyApple(extension, team, 'review', true);
+  assert.throws(() => verifyApple(app, team, 'app'));
+  assert.throws(() => verifyApple({ ...app, 'aps-environment': 'development' }, team, 'app', true));
+  assert.throws(() => verifyApple({ ...extension, 'get-task-allow': true }, team, 'review', true));
+  assert.throws(() => verifyApple({ ...extension, 'keychain-access-groups': [host, review] }, team, 'review', true));
+});
+
+test('production rejects a staging project, simulated sign-in and unpinned client credentials', () => {
+  const { productionAuth, productionFirebase } = load('../scripts/release-profile.cjs');
+  const env = { ...valid, MOBILE_BUILD_PROFILE: 'production-release', EXPO_PUBLIC_MOBILE_PROFILE: 'production-release',
+    EXPO_PUBLIC_AUTH_ENV: 'production', MOBILE_APNS_ENV: 'production' };
+  assert.throws(() => releaseProfile(env, config, () => firebase()), /Invalid production/);
+  assert.equal(productionAuth({ ...env, EXPO_PUBLIC_STAGING_PROJECT_REF: undefined,
+    EXPO_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' }), false);
+  assert.equal(productionAuth({ ...env, EXPO_PUBLIC_TEST_SIGN_IN: 'enabled' }), false);
+  assert.equal(productionFirebase('mcpemails-mobile-prod', '123', '1:123:android:abc'), false);
+});
