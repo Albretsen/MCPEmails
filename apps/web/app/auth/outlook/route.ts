@@ -1,3 +1,4 @@
+import { managedMobileReady, mobileScheme } from '@/lib/mobile/deployment';
 import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { decryptToken } from '@/lib/crypto';
 import { mailboxAddress, outlookCredential, outlookState, SHARED_SCOPES } from '@/lib/email-providers/outlook-shared';
@@ -53,6 +54,21 @@ import { ONBOARDING_RETURN_COOKIE, ONBOARDING_RETURN_TTL_SECONDS, onboardingRetu
 // can be unit tested; do not re-declare them here.
 
 export async function GET(request: Request): Promise<NextResponse> {
+  const response = await startOutlook(request);
+  if (new URL(request.url).searchParams.get('from') !== 'mobile' || !managedMobileReady()) return response;
+  // Only provider consent leaves the app. A denied start or paid mailbox
+  // confirmation must never fall through to the dashboard or alter billing.
+  const location = response.headers.get('location');
+  const state = location && new URL(location).searchParams.get('state');
+  if (!location?.startsWith(outlookAuthorizeEndpoint() + '?') || !state || !/^[\w-]{43}$/.test(state))
+    return NextResponse.redirect(mobileScheme() + '://browser/complete', 303);
+  response.cookies.set('__Host-mcpe-outlook', state, {
+    path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600,
+  });
+  return response;
+}
+
+async function startOutlook(request: Request): Promise<NextResponse> {
   const supabase = await createClient();
 
   // Verify the user is authenticated before starting the OAuth flow.

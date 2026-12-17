@@ -1,5 +1,7 @@
 'use client';
 
+import { takeAssistantLaunch } from '@/lib/mobile/assistant-launch';
+import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import Wordmark from '../Wordmark';
 import { useState, useEffect, useRef } from 'react';
 import { useAir } from '@/components/AirProvider';
@@ -50,6 +52,15 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   // A tick left over from an abandoned Google/GitHub attempt must not ride
   // along with whatever this visit does, so start every visit from no cookie.
   useEffect(() => { rememberOAuthConsent(false); }, []);
+  useEffect(() => {
+    if (!authorizing || !redirectTo) return;
+    try {
+      const target = takeAssistantLaunch(window.sessionStorage, redirectTo, chipClientFromUrl(new URL(redirectTo, window.location.origin).searchParams.get('redirect_uri') ?? ''), window.opener ? '' : document.referrer);
+      if (target) window.location.replace(target);
+    } catch {
+      // Storage unavailable or malformed. Continue with web signup.
+    }
+  }, [authorizing, redirectTo]);
 
   // The provider this visitor came for, from a /connect/<slug> page's button
   // (`/signup?provider=ionos`). It is carried on in the destination URL below,

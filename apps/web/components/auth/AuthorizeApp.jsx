@@ -524,6 +524,7 @@ export function AuthorizeApp({
   challengeMethod,
   resource = null,
   csrfToken,
+  mobileReview = null,
   preApproved = false,
   preferStandard = false,
   inboxStep = null,
@@ -763,8 +764,9 @@ export function AuthorizeApp({
     try {
       const res = await fetch('/api/oauth/authorize', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(mobileReview ? { 'X-MCPEmails-Consent': 'mobile-v1' } : {}) },
         body: JSON.stringify({
+          ...(mobileReview ? { mobile_review: mobileReview } : {}),
           csrf_token:       csrfToken,
           client_id:        client.client_id,
           redirect_uri:     redirectUri,
@@ -827,6 +829,13 @@ export function AuthorizeApp({
   };
 
   const handleDeny = () => {
+    if (mobileReview) {
+      void fetch('/api/mobile/consent', {
+        method: 'POST', credentials: 'same-origin', keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel', review: mobileReview }),
+      }).catch(() => {});
+    }
     if (redirectUri && isSafeRedirectScheme(redirectUri)) {
       leaveForClient(authorizationResponseUrl(redirectUri, issuer, {
         error: 'access_denied',

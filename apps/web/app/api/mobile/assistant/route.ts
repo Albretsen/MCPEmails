@@ -1,0 +1,107 @@
+import { MobileError, mobileContext } from '@/lib/mobile/auth';
+import { connectionAttempt, connectionId } from '@/lib/mobile/assistant-attempt';
+import { chipClientFromHandshakeName, chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
+import { createBearerClient } from '@/lib/supabase/bearer';
+
+const headers = {
+  'X-MCPEmails-Mobile': 'settings-v1',
+  'Cache-Control': 'private, no-store',
+  'Vary': 'Authorization',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+function clientId(name: string | undefined) {
+  return name && /\bcodex\b/i.test(name) ? 'codex' : chipClientFromHandshakeName(name) ?? 'other';
+}
+
+// Historical completion persists across disconnects. Live status separately
+// requires an active credential and never treats bare key creation as OAuth.
+export async function GET(request: Request) {
+  try {
+    const { userId, workspaceId, sessionId, fixture, db: service } = await mobileContext(request);
+    if (fixture) throw new MobileError(404);
+    if (new URL(request.url).search) throw new MobileError(400);
+    const db = createBearerClient(request.headers.get('authorization')!.slice('Bearer '.length));
+    const result = { user: { id: userId }, workspaceId };
+    const now = new Date().toISOString();
+    const [workspace, keys] = await Promise.all([
+      db.from('workspaces').select('onboarding_reset_at').eq('id', workspaceId).is('deleted_at', null).single(),
+      // RLS hides soft-deleted credentials and all refresh grants. Read only
+      // this actor's key metadata and the oldest linked grant, never secrets.
+      service.from('api_keys').select('id,created_at,expires_at,deleted_at,oauth_refresh_tokens(created_at,client_id)')
+        .eq('workspace_id', workspaceId).eq('created_by', userId).is('kind', null)
+        .eq('oauth_refresh_tokens.workspace_id', workspaceId).eq('oauth_refresh_tokens.user_id', userId)
+        .order('created_at', { ascending: true, referencedTable: 'oauth_refresh_tokens' })
+        .limit(1, { referencedTable: 'oauth_refresh_tokens' }).order('created_at', { ascending: false }),
+    ]);
+    if (workspace.error || !workspace.data || keys.error) throw new MobileError(503);
+    const reset = workspace.data.onboarding_reset_at;
+    const floor = reset ? Date.parse(reset) : 0;
+    const milestone = { completed: false, resetAt: reset ? new Date(floor).toISOString() : null };
+    const resultBase = { ...result, milestone };
+    if (!keys.data.length) return Response.json(resultBase, { headers });
+    const active: string[] = [];
+    const expired: string[] = [];
+    for (const key of keys.data) {
+      if (key.deleted_at) continue;
+      (key.expires_at && Date.parse(key.expires_at) <= Date.parse(now) ? expired : active).push(key.id);
+    }
+    // OAuth rotates the same api_keys row. An idle access token expires
+    // after an hour, but its connection may still be refreshable. RLS hides
+    // refresh grants. Check only the IDs the user already owns and can read.
+    if (expired.length) {
+      const grants = await service.from('oauth_refresh_tokens').select('api_key_id')
+        .eq('user_id', userId).eq('workspace_id', workspaceId).in('api_key_id', expired)
+        .is('revoked_at', null).gt('expires_at', now);
+      if (grants.error) throw new MobileError(503);
+      for (const grant of grants.data) if (grant.api_key_id && expired.includes(grant.api_key_id)) active.push(grant.api_key_id);
+    }
+    // A refresh rotates the original key in place. Only the initial
+    // creation can count, never a refreshed token, approval or bare API key.
+    const redeemed = keys.data.filter(key => {
+      const first = key.oauth_refresh_tokens?.[0];
+      const created = Date.parse(key.created_at);
+      return first && created >= floor && Date.parse(first.created_at) >= created && Date.parse(first.created_at) <= Date.parse(now);
+    });
+    milestone.completed = redeemed.length > 0;
+    const latest = redeemed.find(key => active.includes(key.id));
+    const attempt = latest && Date.now() - Date.parse(latest.created_at) <= 300000
+      ? await connectionAttempt(userId, workspaceId, latest.id, sessionId) : undefined;
+    const connection = latest ? {
+      id: connectionId(userId, workspaceId, latest.id),
+      connectedAt: new Date(latest.created_at).toISOString(),
+      client: attempt?.client ?? chipClientFromUrl(latest.oauth_refresh_tokens[0].client_id) ?? 'other',
+      attempt: attempt?.attempt,
+    } : undefined;
+    // Include revoked history only when needed to establish a milestone.
+    const owned = milestone.completed ? active : keys.data.map(key => key.id);
+    if (!owned.length) return Response.json(resultBase, { headers });
+    let calls = db.from('activity_log').select('api_key_id,created_at').eq('workspace_id', workspaceId)
+      .eq('user_id', userId).eq('status', 'success').not('tool_name', 'like', 'triage_%')
+      .in('api_key_id', owned).lte('created_at', now);
+    let handshakes = db.from('mcp_client_capabilities').select('api_key_id,client_name,first_seen,last_seen')
+      .eq('workspace_id', workspaceId).in('api_key_id', owned).lte('last_seen', now);
+    if (reset) {
+      calls = calls.gte('created_at', reset);
+      handshakes = handshakes.gte('last_seen', reset);
+    }
+    const [call, clients] = await Promise.all([
+      calls.order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      handshakes.order('last_seen', { ascending: false }).limit(64),
+    ]);
+    if (call.error || clients.error) throw new MobileError(503);
+    milestone.completed ||= !!call.data || clients.data.length > 0;
+    const initialized = [...new Set(clients.data.filter(row => active.includes(row.api_key_id)).map(row => clientId(row.client_name)))];
+    const status = { ...resultBase, connection, initialized: initialized.length ? initialized : undefined };
+    const event = call.data;
+    if (!event?.api_key_id || !active.includes(event.api_key_id)) return Response.json(status, { headers });
+    // Preserve the v23 meaning of assistant. Never attribute a tool call to
+    // a client that first initialized later or to another assistant's key.
+    const source = clients.data.find(row => row.api_key_id === event.api_key_id &&
+      Date.parse(row.first_seen) <= Date.parse(event.created_at));
+    const assistant = { client: clientId(source?.client_name), connectedAt: new Date(event.created_at).toISOString() };
+    return Response.json({ ...status, assistant }, { headers });
+  } catch (error) {
+    return Response.json({}, { status: error instanceof MobileError ? error.status : 503, headers });
+  }
+}

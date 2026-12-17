@@ -1,0 +1,62 @@
+.mobile-setup {
+  color-scheme: light;
+  --fg-1: #122746;
+  --fg-2: #334e70;
+  --fg-3: #405976;
+  --brand: #2349d9;
+  --bg-surface: white;
+  min-height: 100svh;
+  background: linear-gradient(160deg, #c3e7ff 0, transparent 320px), #f2f7fc;
+  color: #122746;
+  font-size: 16px;
+  line-height: 1.45;
+  padding: max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom, 0px)) max(14px,env(safe-area-inset-left));
+  overflow-wrap: anywhere;
+}
+.mobile-setup .setup-sheet { max-width: 490px; margin: auto; }
+.mobile-setup .setup-brand { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 700; margin-bottom: 22px; }
+.mobile-setup h1 { font-size: clamp(24px,7vw,30px); letter-spacing: -.035em; line-height: 1.15; margin: 12px 0; }
+.mobile-setup p { margin: 8px 0 14px; color: #405976; }
+.mobile-setup .setup-options, .mobile-setup .setup-existing, .mobile-setup .onb-form {
+  border-radius: 22px; background: white; padding: 14px 16px; margin: 18px 0;
+}
+.mobile-setup .setup-existing { padding: 16px; }
+.mobile-setup .setup-options button, .mobile-setup .setup-options summary, .mobile-setup .setup-back {
+  text-align: left; color: inherit; cursor: pointer; border: 0; background: none;
+  font: inherit; font-weight: 600; width: 100%; padding: 10px 0; min-height: 48px;
+}
+.mobile-setup .setup-options button { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #e5edf7; }
+.mobile-setup .setup-options button > span:last-child { margin-left: auto; font-size: 24px; color: #557191; }
+.mobile-setup .setup-options .onb-logo { flex-shrink: 0; }
+.mobile-setup .setup-options summary { padding: 14px 0; color: #2349d9; }
+.mobile-setup .setup-back { color: #2349d9; padding: 0; margin: -12px 0 12px; }
+.mobile-setup ol { padding-left: 22px; }
+.mobile-setup li { padding: 4px 0; }
+.mobile-setup .btn { display: flex; justify-content: center; align-items: center; min-height: 48px; width: 100%; white-space: normal; font-size: 16px; border-radius: 15px; }
+.mobile-setup .btn-primary { background: #2449e7; color: white; }
+.mobile-setup .setup-return, .mobile-setup .setup-existing a { display: flex; align-items: center; font-weight: 600; min-height: 44px; color: #2349d9; }
+.mobile-setup .setup-return { justify-content: center; margin-top: 18px; }
+.mobile-setup .setup-hint { font-size: 14px; }
+.mobile-setup .btn-primary + .setup-hint { text-align: center; text-wrap: balance; }
+.mobile-setup .onb-copy-row { flex-wrap: wrap; background: white; padding: 12px; border-radius: 16px; }
+.mobile-setup .onb-copy-value { white-space: pre-wrap; word-break: break-all; min-width: 0; flex-basis: 100%; }
+.mobile-setup .onb-copy { margin: 18px 0; }
+.mobile-setup .input { font-size: 16px; min-width: 0; width: 100%; min-height: 46px; background: white; }
+.mobile-setup .onb-chip-btn, .mobile-setup .onb-link-btn { min-height: 44px; }
+.mobile-setup .onb-server-row, .mobile-setup .onb-secret { min-width: 0; }
+.mobile-setup .onb-ext-link { white-space: normal; }
+
+.mobile-setup .onb-form #onb-mailbox-address { font-size: 16px; }
+.mobile-setup .setup-icon {
+  display: inline-grid; place-items: center; color: white; font: 600 16px ui-monospace, monospace;
+  background: #315598; border-radius: 10px; flex-shrink: 0;
+}
+.mobile-setup .setup-manual summary { cursor: pointer; min-height: 44px; font-weight: 600; padding: 10px 0; }
+
+/* Replace the shared fixed staging ribbon only while the inline label is present.
+   This keeps Safari's keyboard and toolbar from lifting it over account fields. */
+body:has(.mobile-setup .setup-stage) div[role="note"][aria-label="Staging environment"] { display: none; }
+.mobile-setup .setup-stage {
+  margin-left: auto; border-radius: 7px; padding: 3px 8px; background: #ffe4e2; color: #a1222b;
+  font: 700 11px/16px system-ui, sans-serif; letter-spacing: .08em;
+}

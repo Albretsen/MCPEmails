@@ -106,6 +106,8 @@ export interface DecideArgs {
    * approval. "Approve all" paces its rows with this (approve-all.ts).
    */
   dispatchAt?: string;
+  /** Mobile submits the exact displayed incarnation, including on rejection. */
+  rendered?: { mailboxId: string; createdAt: string };
   /** False when the caller asks the dispatcher to run itself, once, for many rows. */
   kick?: boolean;
 }
@@ -143,6 +145,7 @@ export async function decideApproval({
   via,
   revision,
   dispatchAt,
+  rendered,
   kick = true,
 }: DecideArgs): Promise<DecisionOutcome> {
   const { data: approval, error } = await db
@@ -162,7 +165,15 @@ export async function decideApproval({
     };
   }
 
+  if (rendered && (approval.inbox_id !== rendered.mailboxId || approval.created_at !== rendered.createdAt ||
+      approval.revision !== revision || revision === null)) {
+    return { ok: false, code: 'changed', status: 409, error: CHANGED_ERROR };
+  }
   const now = new Date().toISOString();
+  const guard = (query: any) => rendered
+    ? query.eq('workspace_id', workspaceId).eq('inbox_id', rendered.mailboxId)
+      .eq('created_at', rendered.createdAt).or('expires_at.is.null,expires_at.gt.now')
+    : query;
 
   // An expired request must never be sendable, even by an authorised human
   // arriving from a stale review card. Retire the row so the next visit reads
@@ -221,12 +232,8 @@ export async function decideApproval({
       { status: 'approved', decided_at: now, decided_by: userId, decided_via: via },
       PENDING_APPROVAL_COLUMNS,
       (patch) =>
-        db
-          .from('send_approvals')
-          .update(patch)
-          .eq('id', approvalId)
-          .eq('status', 'pending')
-          .eq('revision', revision)
+        guard(db.from('send_approvals').update(patch).eq('id', approvalId)
+          .eq('status', 'pending').eq('revision', revision))
           .select('id')
           .maybeSingle(),
     );
@@ -290,12 +297,15 @@ export async function decideApproval({
     return { ok: true, decision: 'approve' };
   }
 
-  const { error: updated } = await runTolerantly(
+  const { data: rejected, error: updated } = await runTolerantly(
     { status: 'rejected', decided_at: now, decided_by: userId, decided_via: via },
     PENDING_APPROVAL_COLUMNS,
-    (patch) =>
-      db.from('send_approvals').update(patch).eq('id', approvalId).eq('status', 'pending'),
+    (patch) => {
+      const query = db.from('send_approvals').update(patch).eq('id', approvalId).eq('status', 'pending');
+      return rendered ? guard(query).eq('revision', revision).select('id').maybeSingle() : query;
+    },
   );
+  if (rendered && !updated && !rejected) return { ok: false, code: 'changed', status: 409, error: CHANGED_ERROR };
   if (updated) {
     return {
       ok: false,
