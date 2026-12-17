@@ -1,3 +1,4 @@
+import { accountLabels } from './identity';
 import { PushPreference } from '../notifications/PushPreference';
 import { useState } from 'react';
 import type { useAuth } from '../auth/useAuth';
@@ -42,6 +43,7 @@ type Props = {
 
 function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
   const { data, preview } = store;
+  const labels = accountLabels(data);
   const total = data.mailboxes.length;
   const active = data.mailboxes.filter(box => box.status === 'active').length;
   const alerts = data.mailboxes.filter(box => box.notifications.enabled).length;
@@ -49,7 +51,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
   return <Page id="settings-home">
     <Section>
       <Row icon={<Mark name={{ ios: 'person.crop.circle', android: 'account_circle' }} />}
-        title={data.user.displayName || data.user.email} detail={preview ? 'Sample account' : data.user.displayName ? data.user.email : 'Signed in'} />
+        title={labels.profile} detail={preview ? 'Sample account' : labels.detail} />
     </Section>
     {setup && <Section note={setup.saveFailed ? 'Couldn’t save setup progress on this device.' : undefined}>
       <Row id="settings-setup" title={setup.resumed ? 'Resume setup' : 'Inbox and assistant setup'}
