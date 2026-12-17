@@ -1,0 +1,57 @@
+import { changeActivity } from '@/lib/mobile/activity';
+import { MobileError, mobileContext } from '@/lib/mobile/auth';
+import { snapshot } from '@/lib/mobile/snapshot';
+import { changeApproval } from '@/lib/mobile/approvals';
+import { readAttachment } from '@/lib/mobile/attachments';
+import { changeSetting } from '@/lib/mobile/settings';
+import { notifyMobile } from '@/lib/mobile/events';
+
+const headers = {
+  'x-mcpemails-mobile': 'settings-v1',
+  'Cache-Control': 'private, no-store',
+  'Vary': 'Authorization',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+export async function readBody(request: Request, limit: number): Promise<unknown> {
+  if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('content-type') ?? '') ||
+      !request.body) throw new MobileError(400);
+  if (Number(request.headers.get('content-length')) > limit) throw new MobileError(413);
+  const stream = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await stream.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      void stream.cancel().catch(() => {});
+      throw new MobileError(413);
+    }
+    chunks.push(value);
+  }
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+  } catch { throw new MobileError(400); }
+}
+
+type Operation = 'activity' | 'snapshot' | 'policy' | 'notifications' | 'approval' | 'attachment';
+
+export async function handle(request: Request, operation: Operation) {
+  try {
+    const ctx = await mobileContext(request);
+    if (operation !== 'snapshot') {
+      const body = await readBody(request, operation === 'approval' ? 8 * 1024 * 1024 : 16384);
+      if (request.signal.aborted) throw new MobileError(408);
+      if (operation === 'attachment') return Response.json(await readAttachment(ctx, body), { headers });
+      if (operation === 'activity') await changeActivity(ctx, body);
+      else if (operation === 'approval') await changeApproval(ctx, body);
+      else await changeSetting(ctx, operation, body);
+      notifyMobile(ctx.workspaceId, (body as { mailboxId: string }).mailboxId);
+    }
+    return Response.json(await snapshot(ctx), { headers });
+  } catch (error) {
+    const status = error instanceof MobileError ? error.status : 503;
+    return Response.json({ error: 'Mobile request unavailable' }, { status, headers });
+  }
+}

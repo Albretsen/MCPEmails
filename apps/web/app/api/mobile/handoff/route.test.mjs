@@ -1,0 +1,453 @@
+import { createHash } from 'node:crypto';
+import { test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { NextRequest } from 'next/server';
+
+const origin = 'https://staging.mcpemails.com';
+const endpoint = origin + '/api/mobile/handoff';
+const project = 'wwsstwvvkjfqmuuasecu';
+const cookieName = 'sb-' + project + '-auth-token';
+const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url') + '.signature';
+const user = { id: 'test-owner', email: 'owner@example.invalid', email_confirmed_at: '2026-01-01', app_metadata: {} };
+const workspace = 'test-workspace';
+const session = 'test-session';
+let browserSession;
+const grants = new Map();
+Object.assign(process.env, {
+  APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', NEXT_PUBLIC_APP_URL: origin,
+  NEXT_PUBLIC_SUPABASE_URL: 'https://' + project + '.supabase.co', ENCRYPTION_KEY: '10'.repeat(32),
+  EMAIL_RECIPIENT_ALLOWLIST: user.email, VERCEL_REGION: 'arn1', EU_SELF_HOSTED: '0', EU_DIRECT_STAGING: '0',
+});
+let browser, revoked, active, fixture, role, bearerUser;
+const server = {
+  auth: {
+    async getUser() { return { data: { user: browser } }; },
+    async getClaims() { return { data: { claims: { sub: browser.id, session_id: browserSession, role: 'authenticated' } } }; },
+  },
+  async rpc() { return { data: revoked ? [] : [{ id: session }, { id: browserSession }] }; },
+};
+mock.module('@/lib/mobile/auth', { namedExports: {
+  MobileError: class extends Error { constructor(status) { super(); this.status = status; } },
+  admit: () => false,
+  mobileContext: async request => {
+    assert.equal(request.headers.get('authorization'), 'Bearer ' + token);
+    if (revoked) throw Error();
+    return { userId: user.id, sessionId: session, workspaceId: active, role, fixture };
+  },
+} });
+mock.module('@/lib/workspace/active', { namedExports: { resolveActiveWorkspaceId: async () => active } });
+mock.module('@/lib/supabase/server', { namedExports: { createClient: async () => server } });
+mock.module('@/lib/supabase/service', { namedExports: { createServiceRoleClient: () => ({
+  async rpc(name, { p_key: key, p_sealed: value }) {
+    assert.equal(name, 'mobile_browser_handoff');
+    assert.match(key, /^[0-9a-f]{64}$/);
+    if (value) {
+      assert.ok(!value.includes(token));
+      grants.set(key, value);
+      return { data: 'ok' };
+    }
+    const data = grants.get(key) ?? null;
+    grants.delete(key);
+    return { data };
+  },
+}) } });
+mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: () => ({
+  auth: { getUser: async () => ({ data: { user: bearerUser } }) },
+  rpc: server.rpc,
+  from(table) {
+    return {
+      select() { return this; }, eq() { return this; }, is() { return this; },
+      order() { return this; }, limit() { return this; },
+      async maybeSingle() { return { data: { id: table === 'users' ? user.id : active, workspace_id: active } }; },
+    };
+  },
+}) } });
+const { GET, POST } = await import('./route.ts');
+const challengeRoute = await import('./challenge/[challenge]/route.ts');
+const { applyBrowserGrant, browserCookie, pairCookie } = await import('@/lib/mobile/browser');
+
+test.beforeEach(() => {
+  browser = null;
+  browserSession = session;
+  role = 'owner';
+  bearerUser = user;
+  active = workspace;
+  revoked = fixture = false;
+  grants.clear();
+});
+function issue(body) {
+  return POST(new Request(endpoint, { method: 'POST', body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token } }));
+}
+async function pair(target = 'mailbox') {
+  const start = await GET(new NextRequest(endpoint + '?pair=' + 'N'.repeat(43)));
+  const callback = new URL(start.headers.get('location'));
+  assert.equal(callback.origin, 'null');
+  assert.equal(callback.protocol, 'mcpemails-dev:');
+  assert.equal(callback.pathname, '/paired');
+  const proof = callback.searchParams.get('proof');
+  const secret = start.cookies.get(pairCookie).value;
+  assert.ok(!callback.href.includes(secret));
+  const response = await issue({ target, workspaceId: workspace, proof });
+  const result = await response.json();
+  assert.equal(result.paired, true);
+  for (const v of [user.id, workspace, token, session, proof, secret]) assert.ok(!result.context.includes(v));
+  const url = endpoint + '?context=' + result.context;
+  return { url, redeem: () => GET(new NextRequest(url, { headers: { Cookie: pairCookie + '=' + secret } })) };
+}
+
+test('the link alone cannot sign in, and only one browser redemption succeeds', async () => {
+  const { url, redeem } = await pair();
+  const unpaired = await GET(new NextRequest(url));
+  assert.equal(new URL(unpaired.headers.get('location')).pathname, '/login');
+  assert.equal(unpaired.cookies.has(browserCookie), false);
+  const results = await Promise.all([redeem(), redeem()]);
+  assert.equal(results.filter(r => r.cookies.has(browserCookie)).length, 1);
+  const granted = results.find(r => r.cookies.has(browserCookie));
+  assert.equal(granted.headers.get('location'), origin + '/dashboard/inboxes');
+  assert.equal(granted.headers.get('x-frame-options'), 'DENY');
+  assert.match(granted.headers.get('set-cookie'), /Secure.*HttpOnly|HttpOnly.*Secure/i);
+  assert.ok(!granted.headers.get('set-cookie').includes(token));
+});
+
+test('existing browser sessions must match both account and workspace', async () => {
+  const { context } = await (await issue({ target: 'security', workspaceId: workspace })).json();
+  const check = async value => (await GET(new NextRequest(endpoint + '?context=' + value))).headers.get('location');
+  const refused = origin + '/auth/error?reason=mobile_context';
+  browser = user;
+  assert.equal(await check(context), origin + '/dashboard/security');
+  assert.equal(await check(context.replace('security', 'keys')), refused);
+  active = 'other';
+  assert.equal(await check(context), refused);
+  active = workspace;
+  browser = { ...user, id: 'wrong' };
+  assert.equal(await check(context), refused);
+  browser = user;
+  revoked = true;
+  assert.equal(await check(context), refused);
+});
+
+test('invalid destinations, fixtures, revoked mobile sessions and framed pairing fail closed', async () => {
+  for (const target of ['__proto__', 'https://example.invalid', 'billing']) {
+    assert.ok(!(await issue({ target, workspaceId: workspace })).ok);
+  }
+  assert.ok(!(await issue({ target: 'keys', workspaceId: 'other' })).ok);
+  const framed = await GET(new NextRequest(endpoint + '?pair=' + 'X'.repeat(43), { headers: { 'Sec-Fetch-Dest': 'iframe' } }));
+  assert.equal(framed.cookies.has(pairCookie), false);
+  fixture = true;
+  assert.ok(!(await issue({ target: 'keys', workspaceId: workspace })).ok);
+  fixture = false;
+  const { redeem } = await pair();
+  revoked = true;
+  assert.equal((await redeem()).cookies.has(browserCookie), false);
+});
+
+test('only the paired surface gets a nonrenewable internal session, revoked or wrong workspace fails closed', async () => {
+  const { redeem } = await pair();
+  const cookie = (await redeem()).cookies.get(browserCookie);
+  const read = async (path, method = 'GET', extra = {}, suffix = '') => {
+    const req = new NextRequest(origin + path, { method, headers: { Cookie: cookie.name + '=' + cookie.value + suffix, ...extra } });
+    await applyBrowserGrant(req);
+    return req.cookies.get(cookieName)?.value;
+  };
+  const stored = await read('/dashboard/inboxes');
+  const payload = JSON.parse(Buffer.from(stored.slice(7), 'base64url').toString());
+  assert.equal(payload.refresh_token, '');
+  assert.equal(payload.access_token, token);
+  assert.equal(await read('/api/user/delete-account', 'DELETE', { origin }), undefined);
+  assert.equal(await read('/dashboard/inboxes', 'POST', { origin, 'next-action': 'unrelated' }), undefined);
+  assert.equal(await read('/api/inboxes', 'POST', { origin: 'https://example.invalid' }), undefined);
+  assert.equal(await read('/dashboard/inboxes', 'GET', {}, '; ' + cookieName + '=existing'), 'existing');
+  active = 'other';
+  assert.equal(await read('/dashboard/inboxes'), undefined);
+  active = workspace;
+  revoked = true;
+  assert.equal(await read('/dashboard/inboxes'), undefined);
+});
+
+async function safari(target = 'mailbox') {
+  const body = { target, workspaceId: workspace };
+  const { launch, context } = await (await issue({ ...body, safari: true })).json();
+  const link = endpoint + '?launch=' + launch;
+  const start = await GET(new NextRequest(link));
+  const secret = start.cookies.get(pairCookie).value;
+  const headers = { Cookie: pairCookie + '=' + secret };
+  const challenge = start.headers.get('location');
+  const prefix = endpoint + '/challenge/' + launch + '.';
+  assert.ok(challenge.startsWith(prefix));
+  const proof = challenge.slice(prefix.length);
+  assert.match(proof, /^[\w-]{43}$/);
+  assert.equal(new URL(challenge).search, '');
+  assert.equal(challengeRoute.POST, undefined);
+  const page = await challengeRoute.GET(new NextRequest(challenge, { headers }));
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  const wait = endpoint + '?wait=' + launch;
+  assert.ok(html.includes('content="0;url=/api/mobile/handoff?wait=' + launch + '"'));
+  assert.doesNotMatch(html, /<(script|link|img|iframe)|\s(src|href|style)=/i);
+  assert.match(html, /<svg[^>]*aria-hidden="true"/);
+  assert.match(html, /role="status"/);
+  const css = html.match(/<style>([\s\S]+?)<\/style>/)[1];
+  assert.match(css, /prefers-color-scheme:dark/);
+  assert.match(css, /system-ui/);
+  assert.match(html, /<title>MCPEmails<\/title>/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /animation:reveal .18s .45s/);
+  assert.match(css, /clip-path:inset\(50%\)/);
+  assert.doesNotMatch(css, /url\(|@import/i);
+  const digest = createHash('sha256').update(css).digest('base64');
+  const policy = page.headers.get('content-security-policy');
+  assert.ok(policy.includes("style-src 'sha256-" + digest + "'"));
+  assert.match(policy, /default-src 'none'/);
+  assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/);
+  for (const response of [page, start]) {
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  }
+  for (const value of [secret, user.id, workspace, token, session]) assert.ok(!(html + challenge + link).includes(value));
+  const redeem = (extra = {}) => GET(new NextRequest(wait, { headers, ...extra }));
+  return { link, challenge, wait, launch, headers, context, redeem, approve: (more = {}) => issue({ ...body, launch, proof, ...more }) };
+}
+
+test('Safari waits for app approval and consumes the scoped grant exactly once in that same browser', async () => {
+  const { redeem, approve, challenge, wait, headers, context } = await safari();
+  for (const invalid of [
+    challenge + '?wait=other', challenge + '/more', challenge.replace('/challenge/', '?challenge='),
+    challenge.replace('/challenge/', '/other/'), challenge.slice(0, -1),
+  ]) {
+    const denied = await challengeRoute.GET(new NextRequest(invalid, { headers }));
+    assert.match(denied.headers.get('location'), /auth\/error/);
+  }
+  const pending = redeem();
+  const response = await (await approve()).json();
+  assert.equal(response.paired, true);
+  assert.equal(response.context, context);
+  for (const url of [challenge, wait]) {
+    const missing = await GET(new NextRequest(url));
+    assert.match(missing.headers.get('location'), /auth\/error/);
+  }
+  const legacy = await GET(new NextRequest(endpoint + '?context=' + context, { headers }));
+  assert.equal(legacy.cookies.has(browserCookie), false);
+  const result = await pending;
+  assert.equal(result.headers.get('location'), origin + '/dashboard/inboxes');
+  assert.ok(result.cookies.has(browserCookie));
+  assert.equal(result.cookies.get(pairCookie).maxAge, 0);
+  assert.equal(grants.size, 0);
+  assert.equal((await redeem({ signal: AbortSignal.abort() })).cookies.has(browserCookie), false);
+});
+
+test('Safari refuses cross-account, revoked, stale-cookie and changed-workspace sessions', async () => {
+  for (const mode of ['user', 'revoked', 'workspace', 'stale', 'existing']) {
+    browser = null;
+    revoked = false;
+    active = workspace;
+    const { approve, redeem, headers } = await safari();
+    assert.ok((await approve()).ok);
+    if (mode === 'user') browser = { ...user, id: 'another' };
+    if (mode === 'revoked') revoked = true;
+    if (mode === 'workspace') { browser = user; active = 'another'; }
+    if (mode === 'stale') headers.Cookie += '; ' + cookieName + '=stale';
+    if (mode === 'existing') browser = user;
+    const result = await redeem();
+    assert.equal(result.cookies.has(browserCookie), false);
+    assert.equal(result.headers.get('location'), origin +
+      (mode === 'existing' ? '/dashboard/inboxes' : '/auth/error?reason=mobile_context'));
+  }
+});
+
+test('Safari rejects tampered, framed, expired and retargeted launches before authorizing', async t => {
+  const { approve, link, launch } = await safari();
+  assert.ok(!(await approve({ target: 'keys' })).ok);
+  assert.ok(!(await approve({ workspaceId: 'other' })).ok);
+  assert.ok(!(await approve({ launch: launch.replace('mailbox', 'keys') })).ok);
+  const framed = await GET(new NextRequest(link, { headers: { 'Sec-Fetch-Dest': 'iframe' } }));
+  assert.equal(framed.cookies.has(pairCookie), false);
+  assert.equal((await GET(new NextRequest(link.replace('mailbox', 'keys')))).cookies.has(pairCookie), false);
+  const future = Date.now() + 61000;
+  t.mock.method(Date, 'now', () => future);
+  assert.equal((await GET(new NextRequest(link))).cookies.has(pairCookie), false);
+  assert.ok(!(await approve()).ok);
+  assert.equal(grants.size, 0);
+});
+
+test('Microsoft requires a paired browser and limits the grant to the ordinary Outlook consent flow', async () => {
+  assert.equal((await issue({ target: 'microsoft', workspaceId: workspace })).status, 403);
+  assert.equal((await issue({ target: 'microsoft', workspaceId: null, proof: 'A'.repeat(43) })).status, 403);
+  const { redeem } = await pair('microsoft');
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/auth/outlook?from=mobile');
+  const cookie = browserCookie + '=' + grant.cookies.get(browserCookie).value;
+  for (const [path, accepted] of [
+    ['/auth/outlook?from=mobile', true],
+    ['/auth/outlook/callback?state=' + 's'.repeat(43), true],
+    ['/auth/outlook/callback?state=' + 's'.repeat(43) + '&admin_consent=True', false],
+    ['/auth/outlook?from=mobile&shared=other', false],
+    ['/dashboard/inboxes', false],
+    ['/api/inboxes/imap', false],
+  ]) {
+    const request = new NextRequest(origin + path, { headers: { Cookie: cookie } });
+    await applyBrowserGrant(request);
+    assert.equal(request.cookies.has(cookieName), accepted, path);
+  }
+  assert.equal((await redeem()).cookies.has(browserCookie), false);
+});
+
+async function authenticates(grant, path, method = 'GET', source = origin) {
+  const request = new NextRequest(origin + path, { method, headers: {
+    Cookie: browserCookie + '=' + grant.cookies.get(browserCookie).value, Origin: source,
+  } });
+  await applyBrowserGrant(request);
+  return request.cookies.has(cookieName);
+}
+
+test('assistant setup is bound to the initiating browser and never logs it into general OAuth or inbox routes', async () => {
+  const { redeem, url } = await pair('assistant');
+  const missing = await GET(new NextRequest(url));
+  assert.equal(missing.status, 403);
+  assert.match(await missing.text(), /Connect an AI assistant/);
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/onboarding/mobile/assistant');
+  assert.equal(grant.cookies.get('__Host-mcpe-consent').maxAge, 0);
+  assert.equal(await authenticates(grant, '/onboarding/mobile/assistant'), true);
+  for (const path of ['/onboarding/mobile/inbox','/api/onboarding/status','/dashboard','/authorize','/api/oauth/authorize','/api/inboxes/imap']) {
+    assert.equal(await authenticates(grant, path), false);
+    assert.equal(await authenticates(grant, path, 'POST'), false);
+  }
+  assert.equal((await redeem()).status, 403);
+});
+
+test('Safari inbox setup allows only discovery, the web save handlers and a scoped Outlook return', async () => {
+  const { approve, redeem } = await safari('inbox');
+  assert.equal((await approve()).status, 200);
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/onboarding/mobile/inbox');
+  for (const path of ['/onboarding/mobile/inbox', '/api/onboarding/detect?domain=example.com',
+    '/auth/outlook?from=onboarding&return_to=%2Fonboarding%2Fmobile%2Finbox', '/auth/outlook/callback?state=' + 'S'.repeat(43)])
+    assert.equal(await authenticates(grant, path), true, path);
+  for (const endpoint of ['imap','app-password','fastmail-app-password']) {
+    const path = '/api/inboxes/' + endpoint;
+    assert.equal(await authenticates(grant, path, 'POST'), true);
+    assert.equal(await authenticates(grant, path, 'GET'), false);
+    assert.equal(await authenticates(grant, path, 'POST', 'https://other.invalid'), false);
+  }
+  for (const path of ['/auth/outlook?from=mobile','/auth/outlook?from=onboarding&return_to=%2Fauthorize',
+    '/api/inboxes','/dashboard/inboxes','/api/onboarding/inbox-proof','/api/api-keys','/onboarding/mobile/assistant']) {
+    assert.equal(await authenticates(grant, path), false);
+    assert.equal(await authenticates(grant, path, 'POST'), false);
+  }
+});
+
+test('setup requires exact workspace, fresh browser proof and current mailbox rights', async () => {
+  for (const target of ['inbox', 'assistant']) {
+    assert.equal((await issue({ target, workspaceId: workspace })).status, 403);
+    assert.equal((await issue({ target, workspaceId: null, safari: true })).status, 403);
+    const paired = await pair(target);
+    browser = user;
+    assert.equal((await GET(new NextRequest(paired.url))).status, 403);
+    const existing = await paired.redeem();
+    assert.equal(existing.headers.get('location'), origin + '/onboarding/mobile/' + target);
+    assert.equal(existing.cookies.has(browserCookie), false);
+    browser = null;
+    const mismatch = await pair(target);
+    browser = { ...user, id: 'other' };
+    assert.equal((await mismatch.redeem()).status, 403);
+    browser = null;
+  }
+  const waiting = await pair('inbox');
+  role = 'viewer';
+  assert.equal((await waiting.redeem()).status, 403);
+  assert.equal((await issue({ target: 'inbox', workspaceId: workspace, safari: true })).status, 403);
+});
+
+test('the verified Apple staging pin works without a site password and never broadens the grant', async t => {
+  const email = 'example@privaterelay.appleid.com';
+  const key = 'STAGING_APPLE_RELAY_SHA256';
+  const previous = process.env[key];
+  t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  process.env[key] = createHash('sha256').update(email).digest('hex');
+  bearerUser = { ...user, email, app_metadata: { provider: 'apple' }, identities: [{
+    provider: 'apple', user_id: user.id, identity_data: { email, sub: 'subject', email_verified: true },
+  }] };
+  const grant = await (await pair('inbox')).redeem();
+  assert.equal(await authenticates(grant, '/api/inboxes/imap', 'POST'), true);
+  assert.equal(await authenticates(grant, '/api/settings'), false);
+  bearerUser.identities = [];
+  assert.equal(await authenticates(grant, '/api/inboxes/imap', 'POST'), false);
+});
+
+test('Outlook may return to the fixed mobile inbox only', async () => {
+  const { onboardingReturnCookieValue: value, onboardingReturnTarget: target } = await import('@/lib/onboarding/outlook-return');
+  assert.equal(target(value('/onboarding/mobile/inbox')), '/onboarding/mobile/inbox');
+  for (const path of ['//example.org','/onboarding/mobile/assistant','/onboarding/mobile/inbox?redirect=other'])
+    assert.equal(target(value(path)), '/onboarding');
+});
+
+test('ticketless same-tab Claude prefill replaces the browser document and clears any old launch hint', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { GET: launch } = await import('../consent/launch/route.ts');
+  const pathname = '/api/mobile/consent/launch';
+  const response = launch(new Request(origin + pathname));
+  assert.equal(response.status, 200);
+  const script = (await response.text()).match(/<script>([\s\S]+?)<\/script>/)[1];
+  const writes = [];
+  const destinations = [];
+  runInNewContext(script, {
+    history: { replaceState() {} },
+    location: { pathname, hash: '#Claude', replace: url => destinations.push(url) },
+    sessionStorage: { removeItem: name => writes.push(name), setItem: () => writes.push('unexpected ticket') },
+  }, { timeout: 1000 });
+  assert.deepEqual(writes, ['mcpe.assistantLaunch']);
+  assert.equal(destinations.length, 1);
+  const next = new URL(destinations[0]);
+  assert.equal(next.origin + next.pathname, 'https://claude.ai/customize/connectors');
+  assert.equal(next.searchParams.get('connectorUrl'), origin + '/api/mcp');
+  assert.equal(next.searchParams.get('modal'), 'add-custom-connector');
+});
+
+test('assistant Safari receipt and sealed marker match only the initiating user and paired browser', async () => {
+  const { markerCookie, readMarker } = await import('@/lib/mobile/assistant-attempt');
+  for (const signedIn of [false, true]) {
+    browser = signedIn ? user : null;
+    browserSession = 'independent-session';
+    const { approve, redeem } = await safari('assistant');
+    const approved = await (await approve()).json();
+    assert.match(approved.attempt, /^[\w-]{43}$/);
+    const result = await redeem();
+    assert.equal(result.headers.get('location'), origin + '/onboarding/mobile/assistant');
+    assert.ok(!result.headers.get('location').includes(approved.attempt));
+    const cookie = result.cookies.get(markerCookie);
+    assert.ok(cookie.httpOnly && cookie.secure);
+    const marker = readMarker(cookie.value);
+    assert.equal(marker.safari, true);
+    assert.equal(marker.web, signedIn);
+    if (signedIn) {
+      assert.equal(marker.source, browserSession);
+      const { approvedAttempt, redeemedAttempt, connectionAttempt } = await import('@/lib/mobile/assistant-attempt');
+      const redirect = 'https://claude.ai/api/mcp/auth_callback';
+      await approvedAttempt(cookie.value, user.id, workspace, 'a', redirect, false, async () => session);
+      await redeemedAttempt(user.id, workspace, 'a', 'wrong');
+      assert.equal(await connectionAttempt(user.id, workspace, 'wrong', session), undefined);
+      await approvedAttempt(cookie.value, user.id, workspace, 'b', redirect, false, async () => browserSession);
+      await redeemedAttempt(user.id, workspace, 'b', 'verified');
+      assert.equal(await connectionAttempt(user.id, workspace, 'verified', browserSession), undefined);
+      assert.equal((await connectionAttempt(user.id, workspace, 'verified', session)).attempt, approved.attempt);
+    }
+    assert.equal(marker.session, session);
+    assert.equal(marker.attempt, approved.attempt);
+    assert.equal(result.cookies.has(browserCookie), !signedIn);
+  }
+});
+
+test('production pairing challenge redirects only to the production app', async () => {
+  Object.assign(process.env, {
+    MOBILE_PRODUCTION_API: 'enabled', APP_ENV: 'production', NEXT_PUBLIC_APP_ENV: 'production',
+    NEXT_PUBLIC_APP_URL: 'https://mcpemails.com', NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co',
+    SUPABASE_URL: '', VERCEL: '1', VERCEL_ENV: 'production', VERCEL_REGION: 'arn1',
+  });
+  const query = '?pair=' + 'N'.repeat(43);
+  assert.equal((await GET(new NextRequest(endpoint + query))).status, 404);
+  const result = await GET(new NextRequest('https://mcpemails.com/api/mobile/handoff' + query));
+  assert.match(result.headers.get('location'), /^mcpemails:\/\/browser\/paired\?/);
+});

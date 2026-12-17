@@ -143,6 +143,8 @@ export const ROUTE_MAX_DURATIONS = {
   'app/auth/callback/route.ts': 15,
   'app/auth/fastmail/callback/route.ts': 20, // code exchange + JMAP session lookup + one IMAP sign-in
   'app/auth/gmail/callback/route.ts': 15,
+  'app/api/mobile/inbox/route.ts': 90, // shared IMAP and SMTP probes
+  'app/api/internal/mobile-push/route.ts': 60,
   'app/auth/outlook/callback/route.ts': 15,
   'app/auth/zoho/callback/route.ts': 20, // code exchange + Zoho account lookup + one IMAP sign-in
 };
@@ -311,6 +313,21 @@ export const ROUTES = [
   ['app/api/kiosk/health/route.ts', 'arn1', '1+', '-'],
   ['app/api/kiosk/version/route.ts', 'arn1', '1+', '-'],
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
+  ['app/api/internal/mobile-push/route.ts', 'arn1', '~', 'managed staging only, signed approval push queue drain'],
+  ['app/api/mobile/assistant/route.ts', 'arn1', '~', 'Verify assistant connection for mobile setup'],
+  ['app/api/mobile/consent/launch/route.ts', 'arn1', '0', 'Prepare paired assistant launch in the requesting browser'],
+  ['app/api/mobile/consent/route.ts', 'arn1', '~', 'Pair managed staging browser for explicit OAuth consent'],
+  ['app/api/mobile/devices/route.ts', 'arn1', '~', 'EU staging only, mobile device registration'],
+  ['app/api/mobile/events/route.ts', 'arn1', '~', 'approval version checks during the stream'],
+  ['app/api/mobile/handoff/challenge/[challenge]/route.ts', 'arn1', '~', 'Verify staging Safari browser challenge'],
+  ['app/api/mobile/handoff/route.ts', 'arn1', '~', 'Verify browser and mobile workspace on staging'],
+  ['app/api/mobile/inbox/route.ts', 'arn1', '~', 'Discover and connect a mailbox in native setup'],
+  ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
+  ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/policy/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/route.ts', 'arn1', '~', '-'],
+  ['app/onboarding/mobile/[task]/page.jsx', 'arn1', '3 (auth, workspace and membership)', 'Paired mobile setup on managed staging'],
   ['app/api/oauth/authorize/route.ts', 'arn1', '10-11', 'CIMD fetch (client-hosted, memoised)'],
   ['app/api/oauth/register/route.ts', 'arn1', '2', '-'],
   ['app/api/referrals/route.ts', 'arn1', '~8 (POST attach ~10)', 'Stripe API x0-3 (balance; paid-history check on POST)'],

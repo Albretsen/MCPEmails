@@ -1,3 +1,4 @@
+import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
@@ -62,16 +63,22 @@ function sha256Hex(value: string): string {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !user) {
+  let supabase = await createClient();
+  const { data: { user: signedIn }, error: authError } = await supabase.auth.getUser();
+  let user: { id: string } | null = authError ? null : signedIn;
+  let mobileWorkspace: string | undefined;
+  const mobileRequest = request.headers.get('x-mcpemails-consent') === 'mobile-v1' && managedMobileReady() &&
+    !signedIn && request.headers.get('origin') === mobileOrigin() &&
+    request.nextUrl.origin === mobileOrigin() && !request.nextUrl.search;
+  if (!user && !mobileRequest) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = mobileRequest
+      ? await (await import('../../mobile/settings/handler.ts')).readBody(request, 32768)
+      : await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
@@ -79,6 +86,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
   }
+
+  if (mobileRequest || Object.hasOwn(body, 'mobile_review')) {
+    const deny = () => NextResponse.json({ error: 'Restart the connection.', code: 'consent_expired' }, { status: 403 });
+    if (!mobileRequest) return deny();
+    try {
+      const { submitConsent } = await import('@/lib/mobile/consent');
+      const account = await submitConsent(request.cookies, body as Record<string, unknown>);
+      user = account.user;
+      supabase = account.db;
+      mobileWorkspace = account.workspace;
+    } catch { return deny(); }
+  }
+  if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   const {
     csrf_token,
@@ -274,7 +294,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // ── Workspace resolution ──────────────────────────────────────────────────
   // Use the active workspace (cookie-aware) so the key is minted for the
   // workspace the user is actually viewing, not an arbitrary first one.
-  const workspaceId = await resolveActiveWorkspaceId(supabase, user.id);
+  const workspaceId = mobileWorkspace ?? await resolveActiveWorkspaceId(supabase, user.id);
 
   if (!workspaceId) {
     return NextResponse.json({ error: 'No workspace found for this user.' }, { status: 400 });
@@ -358,6 +378,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (insertError) {
     console.error('oauth_authorize_insert_error', insertError.message);
     return NextResponse.json({ error: 'Failed to create authorization code.' }, { status: 500 });
+  }
+
+  if (managedMobileReady() && request.cookies?.has('__Host-mcpe-assistant')) {
+    try {
+      const { approvedAttempt, markerCookie } = await import('@/lib/mobile/assistant-attempt');
+      await approvedAttempt(request.cookies.get(markerCookie)?.value, user.id, workspaceId, codeHash,
+        redirect_uri, mobileRequest, async () => mobileRequest
+          ? crypto.createHash('sha256').update(request.cookies.get('__Host-mcpe-browser')?.value ?? '').digest('base64url')
+          : (await supabase.auth.getClaims()).data?.claims.session_id);
+    } catch { /* Optional browser dismissal must never affect OAuth. */ }
   }
 
   // ── Upsert consent record ─────────────────────────────────────────────────

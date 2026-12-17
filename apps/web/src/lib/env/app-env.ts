@@ -71,3 +71,17 @@ export function mayUseThisDeployment(
 
 /** The /auth/error reason (and 403 body) for a refused staging sign-in. */
 export const STAGING_RESTRICTED_REASON = 'staging_restricted';
+
+/** Only the managed staging deployment can use the same integrations as production. */
+export function managedStagingReady(): boolean {
+  return process.env.APP_ENV === 'staging' &&
+    process.env.NEXT_PUBLIC_APP_ENV === 'staging' &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co' &&
+    process.env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com' &&
+    process.env.VERCEL_REGION === 'arn1' && process.env.EU_DIRECT_STAGING !== '1' &&
+    process.env.EU_SELF_HOSTED !== '1';
+}
+
+export function limitedStagingFeatures(): boolean {
+  return isStaging() && !managedStagingReady();
+}

@@ -1,8 +1,7 @@
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { inboxSession } from '@/lib/inboxes/session';
 import { createServiceRoleClient } from '@/lib/supabase/service';
-import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { encryptToken } from '@/lib/crypto';
 import { checkInboxLimit, inboxExistsForEmail, inboxLimitErrorBody } from '@/lib/plans/check-inbox-limit';
 import { checkConnectTarget, inboxOwnedByOtherBody, privateInboxLimitErrorBody } from '@/lib/inboxes/visibility';
@@ -102,29 +101,10 @@ function isOwnSiteHost(host: string): boolean {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  // 1. Authenticate.
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  const session = await inboxSession(request);
+  if (!('supabase' in session)) return session;
+  const { user, workspaceId, supabase } = session;
 
-  // The dashboard can only tell an expired session from a broken mail server if
-  // this answer is machine-readable. Without a code it fell through to the
-  // client's generic "Connection failed. Please try again.", which is advice
-  // that can never work: the fix is signing in again, and the user retried the
-  // mailbox instead. The `error` sentence is unchanged.
-  if (userError || !user) {
-    return NextResponse.json({ error: 'Unauthorized', error_code: 'session_expired' }, { status: 401 });
-  }
-
-  // 2. Resolve the active workspace.
-  const workspaceId = await resolveActiveWorkspaceId(supabase, user.id);
-  if (!workspaceId) {
-  // Same reason as the 401 above: a code the client can turn into a sentence
-  // about the workspace rather than about the mail server.
-    return NextResponse.json({ error: 'Workspace not found.', error_code: 'workspace_not_found' }, { status: 403 });
-  }
   // 2b. Membership is not permission. resolveActiveWorkspaceId only proves the
   //     caller belongs to this workspace, and connecting a mailbox attaches a
   //     live credential that every other member of the workspace can then use

@@ -13,8 +13,7 @@
  * inbox step, onboarding WP-G) stores that consent URL in the cookie instead
  * of '1', so the user comes back to the SAME OAuth request with
  * connected=outlook or outlook_error=<code> added. Only an /authorize path is
- * accepted (onboardingReturnTarget), so the cookie can never send anyone off
- * the site or anywhere but a consent screen.
+ * accepted for dynamic redirects. The mobile inbox uses one fixed path.
  */
 export const ONBOARDING_RETURN_COOKIE = 'mcpe_onb_return';
 export const ONBOARDING_RETURN_TTL_SECONDS = 15 * 60;
@@ -42,12 +41,14 @@ export function authorizeReturnPath(value: string | null | undefined): string | 
 
 /** The cookie value /auth/outlook stores for a sign-in started on onboarding. */
 export function onboardingReturnCookieValue(returnTo: string | null | undefined): string {
+  if (returnTo === '/onboarding/mobile/inbox') return 'mobile-inbox';
   const path = authorizeReturnPath(returnTo);
   return path ? `${AUTHORIZE_PREFIX}${encodeURIComponent(path)}` : ONBOARDING_RETURN_DEFAULT;
 }
 
 /** Where a cookie value says to return: '/onboarding' or a validated /authorize path. */
 export function onboardingReturnTarget(cookieValue: string | null | undefined): string {
+  if (cookieValue === 'mobile-inbox') return '/onboarding/mobile/inbox';
   if (typeof cookieValue === 'string' && cookieValue.startsWith(AUTHORIZE_PREFIX)) {
     try {
       const path = authorizeReturnPath(decodeURIComponent(cookieValue.slice(AUTHORIZE_PREFIX.length)));
