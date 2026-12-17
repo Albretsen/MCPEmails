@@ -294,17 +294,19 @@ export default async function AuthorizePage({ searchParams }) {
   let mobile = null;
   if (!user && managedStagingReady() && /iPhone|iPad|iPod/i.test((await headers()).get('user-agent') ?? '')) {
     // Only offer pairing after the normal client, resource and redirect checks.
-    const { offerConsent, reviewConsent } = await import('@/lib/mobile/consent');
+    const { offerConsent, reviewConsent, claimLaunch } = await import('@/lib/mobile/consent');
     const offer = offerConsent(params);
     if (offer) {
       mobile = await reviewConsent(await cookies(), offer.digest).catch(() => null);
-      if (!mobile) {
+      if (!mobile && await claimLaunch(offer, params.app_launch).catch(() => false)) {
         const returnTo = authorizeReturnPath(params, { [SIGNUP_ENTRY_PARAM]: SIGNUP_ENTRY_VALUE });
         return <MobileConsent intent={offer.intent} client={offer.client} path={authorizeReturnPath(params)}
           fallback={`/signup?redirect=${encodeURIComponent(returnTo)}`} />;
       }
-      user = mobile.user;
-      supabase = mobile.db;
+      if (mobile) {
+        user = mobile.user;
+        supabase = mobile.db;
+      }
     }
   }
 
@@ -396,11 +398,8 @@ export default async function AuthorizePage({ searchParams }) {
     }));
   }
 
-  // Mailbox setup is required for consent, independently of dashboard experiments.
+  // Paired sessions authorize future inboxes directly. Mailbox setup needs a full web session.
   const hasActiveInbox = inboxes.some(inbox => inbox.status === 'active');
-  if (mobile && !hasActiveInbox) {
-    return <ErrorPage title="Connect an inbox first" message="Open MCPEmails on your iPhone and connect an inbox, then start again in your assistant." />;
-  }
   const youngWorkspace = isYoungWorkspace(workspace?.created_at, ENROLL_WINDOW_MS);
   const connectorFirst = Boolean(workspace) && (inboxes.length === 0 || youngWorkspace);
   const preferStandard = connectorFirst && identifyClaudeAiClient(resolvedRedirectUri);
@@ -417,7 +416,7 @@ export default async function AuthorizePage({ searchParams }) {
       console.error('[authorize] onboarding variant failed', error instanceof Error ? error.message : String(error));
     }
   }
-  const showInboxStep = Boolean(workspace) && !roleLimited && !hasActiveInbox;
+  const showInboxStep = !mobile && Boolean(workspace) && !roleLimited && !hasActiveInbox;
 
   if (workspace) {
     const workspaceId = workspace.id;
@@ -531,6 +530,8 @@ export default async function AuthorizePage({ searchParams }) {
       resource={resource}
       csrfToken={csrfToken}
       mobileReview={mobileReview}
+      mobileWebSetup={mobile && !roleLimited && !hasActiveInbox
+        ? '/signup?redirect=' + encodeURIComponent(authorizeReturnPath(params, { specific: '1' })) : null}
       preApproved={preApproved}
       preferStandard={preferStandard}
       inboxStep={showInboxStep ? {

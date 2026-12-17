@@ -327,9 +327,16 @@ function DoneScreen({ client, destination, canRead, deferred, immediate }) {
   const timer = useRef(null);
   const [copied, setCopied] = useState(false);
   const [manualCopy, setManualCopy] = useState(false);
+  const [delay] = useState(() => window.matchMedia?.('(max-width: 640px)').matches ? 10000 : 2800);
+  const [remaining, setRemaining] = useState(Math.ceil(delay / 1000));
+  const [paused, setPaused] = useState(false);
+  function pauseReturn() {
+    clearTimeout(timer.current);
+    setPaused(true);
+  }
   const prompt = t('firstRequest');
   async function copyPrompt() {
-    clearTimeout(timer.current);
+    pauseReturn();
     try {
       await navigator.clipboard.writeText(prompt);
       setCopied(true);
@@ -350,10 +357,15 @@ function DoneScreen({ client, destination, canRead, deferred, immediate }) {
       }
       return;
     }
-    const phone = window.matchMedia?.('(max-width: 640px)').matches;
-    timer.current = setTimeout(returnToClient, phone ? 10000 : 2800);
-    return () => clearTimeout(timer.current);
-  }, [returnToClient, immediate]);
+    if (paused) return;
+    const deadline = Date.now() + delay;
+    const clock = setInterval(() => setRemaining(Math.max(1, Math.ceil((deadline - Date.now()) / 1000))), 250);
+    timer.current = setTimeout(returnToClient, delay);
+    return () => {
+      clearTimeout(timer.current);
+      clearInterval(clock);
+    };
+  }, [returnToClient, immediate, delay, paused]);
   return (
     <div className="az-success" role="status">
       <div className="ring"><Icon name="check" size={28} color="var(--mint-700)" /></div>
@@ -362,7 +374,7 @@ function DoneScreen({ client, destination, canRead, deferred, immediate }) {
         <>
           <p>{t('deferredDone', { app: client.client_name })}</p>
           <a className="btn btn-secondary" href="/dashboard/inboxes" target="_blank" rel="noopener noreferrer"
-            onClick={() => clearTimeout(timer.current)}>{t('addInbox')} ↗</a>
+            onClick={pauseReturn}>{t('addInbox')} ↗</a>
         </>
       ) : canRead && (
         <>
@@ -374,6 +386,9 @@ function DoneScreen({ client, destination, canRead, deferred, immediate }) {
         </>
       )}
       <button type="button" className="btn btn-primary" onClick={returnToClient}>{t('return', { app: client.client_name })}</button>
+      {!immediate && <p className="az-return-status" role="timer" aria-live="off">
+        {paused ? t('paused') : t('countdown', { seconds: remaining })}
+      </p>}
     </div>
   );
 }
@@ -555,6 +570,7 @@ export function AuthorizeApp({
   resource = null,
   csrfToken,
   mobileReview = null,
+  mobileWebSetup = null,
   preApproved = false,
   preferStandard = false,
   inboxStep = null,
@@ -921,7 +937,7 @@ export function AuthorizeApp({
           {step === 'inbox' && inboxStep && (
             <div className="az-body" data-testid="az-inbox-stage">
               {!inboxProofShown && <p className="az-inbox-intro">
-                {t('authorize.inboxStepLead', { clientName: client.client_name })}
+                {allInboxes ? t('authorize.inboxStepLead', { clientName: client.client_name }) : t('connector.required')}
               </p>}
               <AuthorizeInboxStep
                 client={inboxStep.client}
@@ -1153,6 +1169,7 @@ export function AuthorizeApp({
                       fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)',
                     }}>
                       <p>{t(roleLimited ? 'connector.viewer' : 'connector.required')}</p>
+                      {mobileWebSetup && <a className="btn btn-primary" href={mobileWebSetup}>{t('connector.setupWeb')}</a>}
                       {!roleLimited && inboxStep && (
                         <button type="button" className="btn btn-primary" onClick={() => setStep('inbox')}
                           data-testid="az-back-to-inbox-step">
@@ -1226,6 +1243,12 @@ export function AuthorizeApp({
                 </details>
               </div>
 
+              {(showCustom || mode === 'custom') && selectedScopes.length > 0 && (
+                <div className="az-summary" data-testid="az-summary">
+                  <strong>{t(`authorize.preset.${mode}.title`)}</strong>
+                  <span>{selectedScopes.map(s => s.title || s.scope).join(' · ')}</span>
+                </div>
+              )}
               <div className="az-foot">
                 <div className="grow">
                   {allInboxes ? (

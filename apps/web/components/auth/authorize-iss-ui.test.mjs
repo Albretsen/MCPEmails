@@ -120,7 +120,9 @@ test('a connected reader can copy a request and return manually', async t => {
   const container = await render(t);
   await click(container, 'Allow access');
   await waitFor(() => container.textContent.includes('Copy prompt'));
+  assert.match(container.querySelector('[role=timer]').textContent, /Returning in/);
   await click(container, 'Copy prompt');
+  assert.equal(container.querySelector('[role=timer]').textContent, auth.connector.paused);
   assert.equal(copied, auth.connector.firstRequest);
   assert.ok(container.textContent.includes('Copied'));
   await click(container, 'Return to Cursor');
@@ -130,7 +132,7 @@ test('a connected reader can copy a request and return manually', async t => {
 test('the originating tab automatically opens review exactly once when foregrounded', async t => {
   const { MobileConsent } = await import('./MobileConsent.jsx');
   const ticket = 'claude.1900000000000' + ('.' + 'A'.repeat(43)).repeat(3);
-  const path = '/authorize?state=existing';
+  const path = '/authorize?state=existing&client_id=claude-ai-web&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback';
   const calls = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
@@ -138,10 +140,15 @@ test('the originating tab automatically opens review exactly once when foregroun
     calls.push(JSON.parse(options.body));
     return Response.json(calls.length === 1 ? { ticket } : { ready: true });
   };
-  const view = await mount(createElement(MobileConsent, { client: 'claude', intent: 'signed', fallback: '/signup', path }));
+  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { auth } },
+    createElement(MobileConsent, { client: 'claude', intent: 'signed', fallback: '/signup', path })));
+  assert.ok(view.container.querySelector('.connector-progress'));
+  assert.ok(view.container.querySelector('.onb-logo'));
   t.after(async () => { globalThis.fetch = realFetch; await view.unmount(); left.length = 0; });
   await click(view.container, 'Continue in MCPEmails');
   assert.deepEqual(left, ['mcpemails-dev://consent/start?ticket=' + ticket]);
+  assert.equal(view.container.querySelector('[role=status]').textContent, auth.connector.pending);
+  assert.equal(view.container.querySelector('a[href="/signup"]').textContent, auth.connector.web);
   await flush(() => {
     document.dispatchEvent(new window.Event('visibilitychange'));
     window.dispatchEvent(new window.Event('focus'));
@@ -160,4 +167,21 @@ test('paired review requires Allow, then follows the registered vendor immediate
   assert.deepEqual(left, []);
   await click(container, 'Allow access');
   assert.deepEqual(left, [target]);
+});
+
+test('a paired empty workspace can authorize All or resume Specific on web', async t => {
+  const mobileWebSetup = '/signup?redirect=%2Fauthorize%3Fspecific%3D1';
+  const container = await render(t, { inboxes: [], mobileReview: 'paired', mobileWebSetup });
+  const allow = container.querySelector('.az-foot .btn-primary');
+  assert.equal(allow.disabled, false);
+  assert.ok(container.querySelector('[data-testid="az-deferred"]'));
+  await flush(() => container.querySelectorAll('input[name=az-inbox-mode]')[1].click());
+  assert.equal(allow.disabled, true);
+  assert.equal(container.querySelector('.az-body a.btn-primary').getAttribute('href'), mobileWebSetup);
+  await flush(() => container.querySelector('.az-customize-toggle').click());
+  assert.match(container.querySelector('.az-summary').textContent, /Read your inbox/);
+  await flush(() => container.querySelector('input[name=az-inbox-mode]').click());
+  answer(t, 200, { redirect_to: REDIRECT + '?code=paired' });
+  await click(container, 'Allow access');
+  assert.deepEqual(left, [REDIRECT + '?code=paired']);
 });

@@ -43,7 +43,7 @@ mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: token
   return { scoped: true };
 } } });
 Object.assign(process.env, env);
-const { offerConsent, reviewConsent, submitConsent, consentCookie, random } = await import('@/lib/mobile/consent');
+const { offerConsent, claimLaunch, reviewConsent, submitConsent, consentCookie, random } = await import('@/lib/mobile/consent');
 const { GET, POST } = await import('./route.ts');
 test.beforeEach(() => {
   actor = { sessionId: 'session-a', userId: 'account-a', workspaceId: 'workspace-a', email: 'account@example.invalid' };
@@ -63,8 +63,20 @@ function cookieOf(response) {
   return consentCookie + '=' + response.cookies.get(consentCookie).value;
 }
 const cookies = cookie => new NextRequest(root + '/authorize', { headers: { Cookie: cookie } }).cookies;
+async function launch(client = 'claude') {
+  const response = await post({ action: 'launch', client, workspaceId: actor.workspaceId });
+  const data = await response.json();
+  assert.equal(data.user.id, actor.userId);
+  assert.equal(data.workspaceId, actor.workspaceId);
+  return data.launch;
+}
+async function appOffer(fields) {
+  const offer = offerConsent(fields);
+  assert.equal(await claimLaunch(offer, await launch(offer.client)), true);
+  return offer;
+}
 async function start(fields = params) {
-  const { intent, digest, client } = offerConsent(fields);
+  const { intent, digest, client } = await appOffer(fields);
   const result = await post({ action: 'start', intent, path: '/authorize?' + new URLSearchParams(fields) }, browser());
   const { ticket } = await result.json();
   const cookie = cookieOf(result);
@@ -194,6 +206,39 @@ test('both paths compete for just one review, original-tab-only clients remain s
     GET(new NextRequest(endpoint + '?resume=' + resume, { headers: { Cookie: cookie } })),
   ]);
   assert.equal(replies.filter(r => r.ok || r.status === 303).length, 1);
-  const { intent } = offerConsent(params);
+  const { intent } = await appOffer(params);
   assert.ok((await post({ action: 'start', intent }, browser())).ok);
+});
+
+test('web user agent or forged query cannot launch the native option', async () => {
+  const offer = offerConsent(params);
+  assert.equal(await claimLaunch(offer, undefined), false);
+  assert.equal(await claimLaunch(offer, random()), false);
+  assert.equal((await post({ action: 'start', intent: offer.intent }, browser())).status, 403);
+  assert.ok(!(await post({ action: 'launch', client: 'claude', workspaceId: actor.workspaceId }, browser())).ok);
+  const marker = await launch();
+  const chat = offerConsent({ ...params, redirect_uri: 'https://chatgpt.com/connector_platform_oauth_redirect' });
+  assert.equal(await claimLaunch(chat, marker), false);
+  assert.equal(await claimLaunch(offer, marker), true);
+  assert.equal(await claimLaunch(offerConsent(params), marker), false);
+  const start = () => post({ action: 'start', intent: offer.intent }, browser());
+  const { ticket } = await (await start()).json();
+  assert.equal((await start()).status, 403);
+  actor.sessionId = 'other-session';
+  assert.equal((await post({ ticket, nonce: random(), workspaceId: actor.workspaceId, prepare: true })).status, 403);
+});
+
+test('only the same assistant arrival can consume the tab marker once', async () => {
+  const { takeAssistantLaunch } = await import('@/lib/mobile/assistant-launch');
+  const redirect = '/authorize?state=a%2Bb&mcpe_entry=signup';
+  const marker = await launch();
+  const storage = new Map();
+  const consume = from => takeAssistantLaunch({
+    getItem: key => storage.get(key), removeItem: key => storage.delete(key),
+  }, redirect, 'claude', from);
+  for (const from of ['', 'https://claude.ai.example.com', 'https://chatgpt.com', 'https://claude.ai/']) {
+    storage.set('mcpe.assistantLaunch', JSON.stringify({ client: 'claude', launch: marker }));
+    assert.equal(consume(from), from === 'https://claude.ai/' ? redirect + '&app_launch=' + marker : null);
+    assert.equal(consume(from), null);
+  }
 });

@@ -13,6 +13,7 @@ import { commands, stagingServer } from './assistantLinks';
 import { initializedClient, matchesActivity, desktopInstructions, displayName, instructions, testPrompt } from './instructions';
 import type { Assistant } from './model';
 import { openSetupPage } from './services';
+import { supportsConnectorConsent } from './useConsentLink';
 import { useBrowserLifetime } from './useBrowserLifetime';
 
 type Props = {
@@ -61,7 +62,9 @@ export function AssistantGuide(props: Props) {
     setBusy(true);
     setError('');
     const signal = lifetime();
-    const ok = await openSetupPage(auth, existing ? 'claudeConnectors' : assistant, undefined, { browserOnly, workspaceId, signal });
+    const ok = await openSetupPage(auth, existing ? 'claudeConnectors' : assistant, undefined, {
+      browserOnly, workspaceId, signal, appConsent: supportsConnectorConsent,
+    });
     pending.current = false;
     if (signal?.aborted) return;
     setBusy(false);

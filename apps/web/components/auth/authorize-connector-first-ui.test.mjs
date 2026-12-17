@@ -137,6 +137,7 @@ test('inbox step first; skip reports authorize_skipped and shows the permissions
   container.querySelector('[data-testid="az-back-to-inbox-step"]').click();
   await flush();
   assert.ok(container.querySelector('[data-testid="az-inbox-stage"]'));
+  assert.equal(container.querySelector('.az-inbox-intro').textContent, auth.connector.required);
 });
 
 test('connecting on the step reports authorize_inbox_connected and says so on the card', async (t) => {

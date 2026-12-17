@@ -233,3 +233,39 @@ test('Microsoft inbox consent requires a workspace and a paired system auth sess
   assert.equal(await openSetupPage(signedIn, 'microsoft',
     (url, mode) => mode === 'paired' ? Promise.resolve(undefined) : open(url, mode), options), false);
 });
+
+test('managed iOS setup launches a one-use marker for the correct client without account details', async () => {
+  const workspaceId = 'workspace-secret';
+  const launch = 'm'.repeat(43);
+  for (const target of ['Claude', 'claudeConnectors', 'ChatGPT'] as const) {
+    const calls: string[] = [];
+    const actor = { ...signedIn, async request<T>(path: string, options: { body: unknown; signal: AbortSignal }) {
+      assert.equal(path, '/consent');
+      assert.deepEqual(options.body, { action: 'launch', client: target === 'ChatGPT' ? 'chatgpt' : 'claude', workspaceId });
+      assert.equal(options.signal.aborted, false);
+      return { user: { id: signedIn.userId }, workspaceId, launch } as T;
+    } };
+    const open = async (url: string, kind: string) => { calls.push(kind + ' ' + url); };
+    assert.ok(await openSetupPage(actor, target, open, { appConsent: true, workspaceId }));
+    assert.deepEqual(calls, ['external https://staging.mcpemails.com/api/mobile/consent/launch#' + target + '.' + launch]);
+  }
+});
+
+test('setup falls back to a fixed vendor link on unavailability, never after cancellation or identity drift', async () => {
+  const options = { appConsent: true, workspaceId: 'workspace' };
+  const calls: string[] = [];
+  const open = async (url: string) => { calls.push(url); };
+  const actor = (workspaceId: string, launch: string) => ({
+    ...signedIn, async request<T>() { return { user: { id: signedIn.userId }, workspaceId, launch } as T; },
+  });
+  const failed = { ...signedIn, async request<T>(): Promise<T> { throw Error('unavailable'); } };
+  assert.ok(await openSetupPage(failed, 'ChatGPT', open, options));
+  assert.ok(await openSetupPage(actor('workspace', 'bad?url=other'), 'ChatGPT', open, options));
+  assert.ok(await openSetupPage(actor('workspace', state), 'ChatGPT', open, { ...options, appConsent: false }));
+  assert.deepEqual(calls.splice(0), Array(3).fill('https://chatgpt.com/plugins'));
+  assert.equal(await openSetupPage(actor('other', state), 'ChatGPT', open, options), false);
+  const controller = new AbortController();
+  const cancelled = { ...signedIn, async request<T>(): Promise<T> { controller.abort(); throw Error('cancelled'); } };
+  assert.equal(await openSetupPage(cancelled, 'Claude', open, { ...options, signal: controller.signal }), false);
+  assert.equal(calls.length, 0);
+});
