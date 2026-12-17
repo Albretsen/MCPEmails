@@ -10,7 +10,7 @@
   color: #122746;
   font-size: 16px;
   line-height: 1.45;
-  padding: max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  padding: max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom, 0px)) max(14px,env(safe-area-inset-left));
   overflow-wrap: anywhere;
 }
 .mobile-setup .setup-sheet { max-width: 490px; margin: auto; }
@@ -37,6 +37,7 @@
 .mobile-setup .setup-return, .mobile-setup .setup-existing a { display: flex; align-items: center; font-weight: 600; min-height: 44px; color: #2349d9; }
 .mobile-setup .setup-return { justify-content: center; margin-top: 18px; }
 .mobile-setup .setup-hint { font-size: 14px; }
+.mobile-setup .btn-primary + .setup-hint { text-align: center; text-wrap: balance; }
 .mobile-setup .onb-copy-row { flex-wrap: wrap; background: white; padding: 12px; border-radius: 16px; }
 .mobile-setup .onb-copy-value { white-space: pre-wrap; word-break: break-all; min-width: 0; flex-basis: 100%; }
 .mobile-setup .onb-copy { margin: 18px 0; }

@@ -30,6 +30,7 @@ function Guide({ client, back, safari }) {
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
   const link = client === 'claude' ? addClaude : chat?.href ?? openClientHref(client);
   const command = action?.command ?? snippet?.text ?? desktop ?? server;
+  const closeHint = safari && <p className="setup-hint">This window closes automatically once connected.</p>;
   const copy = <CopyField label={desktop ? 'Installation link' : action?.command ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
     value={command} multiline={!!snippet} testId="setup-copy" />;
   return <>
@@ -43,6 +44,7 @@ function Guide({ client, back, safari }) {
         <li>Choose the inboxes and permissions you want to share. Review access before allowing it.</li>
       </ol>
       <a className="btn btn-primary" href={link} data-testid="add-claude">Add MCPEmails to Claude</a>
+      {closeHint}
       <div className="setup-existing">
         <strong>Already added MCPEmails?</strong>
         <p>Find MCPEmails in your connectors and choose <strong>Connect</strong>.</p>
@@ -51,6 +53,7 @@ function Guide({ client, back, safari }) {
     </> : chat ? <>
       <ol>{chat.steps.map(step => <li key={step}>{step}</li>)}</ol>
       <a className="btn btn-primary" href={link}>Open ChatGPT Plugins</a>
+      {closeHint}
       <p>{chat.note}</p>
     </> : <>
       {client === 'muse' ? <>
@@ -62,6 +65,7 @@ function Guide({ client, back, safari }) {
         'Add MCPEmails as a Streamable HTTP server using the address below.'}</p>}
       {usesApiKey(client) && <p>Create a key in API keys on your computer with only the permissions you need. Keep the key private and use it as a Bearer token.</p>}
       {action?.note && <p>{action.note}</p>}
+      {safari && <p className="setup-hint">Close this window to return to MCPEmails.</p>}
     </>}
     {client === 'claude' ? <details className="setup-manual">
       <summary>Manual setup</summary>
@@ -71,9 +75,6 @@ function Guide({ client, back, safari }) {
     {!link && <button className="btn btn-secondary" type="button" onClick={async () => {
       try { await navigator.share({ title: 'MCPEmails for ' + name, text: command }); } catch { /* Copy stays available. */ }
     }} hidden={typeof navigator !== 'undefined' && !navigator.share}>Share setup details</button>}
-    {safari && <p className="setup-hint">{client === 'claude' || client === 'chatgpt'
-      ? 'This window closes when MCPEmails confirms the connection. If sign-in needs another app, close this window and choose Open in external browser in Settings.'
-      : 'Close this window to return to MCPEmails.'}</p>}
     {link && !safari && <p className="setup-hint">Stay in this browser for sign-in. After connecting, close this tab to return to MCPEmails.</p>}
   </>;
 }
@@ -94,7 +95,6 @@ function Assistant({ safari }) {
         {Object.keys(clients).filter(id => !primary.includes(id)).map(item)}
       </details>
     </div>
-    {safari && <p className="setup-hint">Connect Claude or ChatGPT here and this window closes when MCPEmails confirms the connection. For other assistants, close it to return to MCPEmails.</p>}
   </>;
 }
 

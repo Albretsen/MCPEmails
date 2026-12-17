@@ -306,14 +306,16 @@ test('the paired assistant page leaves both new and existing Claude setup under 
   assert.deepEqual(calls, []);
 });
 
-test('paired Safari keeps Claude in this tab and explains dismissal and external sign-in', async t => {
+test('paired Safari shows a return hint beside the action only after choosing an assistant', async t => {
   const scroll = window.scrollTo;
   window.scrollTo = () => {};
   t.after(() => { window.scrollTo = scroll; });
   const view = await mobileSetup(t, { task: 'assistant', safari: true });
-  assert.match(text(view), /closes when MCPEmails confirms the connection/);
+  assert.equal(q(view, '.setup-hint'), null);
   await flush(() => q(view, '[data-testid="choose-claude"]').click());
-  assert.match(text(view), /Open in external browser in Settings/);
+  const hint = q(view, '[data-testid="add-claude"] + .setup-hint');
+  assert.match(hint.textContent, /closes automatically once connected/);
+  assert.equal(hint.nextElementSibling, q(view, '.setup-existing'));
   assert.equal(q(view, 'a[href^="mcpemails-dev:"]'), null);
   for (const id of ['add-claude', 'existing-claude']) {
     const link = q(view, '[data-testid="' + id + '"]');
@@ -323,5 +325,8 @@ test('paired Safari keeps Claude in this tab and explains dismissal and external
   await flush(() => q(view, '.setup-back').click());
   await flush(() => q(view, '[data-testid="choose-codex"]').click());
   assert.match(text(view), /Close this window to return to MCPEmails/);
-  assert.doesNotMatch(text(view), /closes when MCPEmails confirms/);
+  assert.doesNotMatch(text(view), /closes automatically/);
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-chatgpt"]').click());
+  assert.match(q(view, '.btn-primary + .setup-hint').textContent, /closes automatically once connected/);
 });
