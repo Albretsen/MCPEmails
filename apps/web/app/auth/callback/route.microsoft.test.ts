@@ -28,6 +28,12 @@ let writes: string[] = [];
 function fakeClient() {
   return {
     auth: {
+      // Stand in for the provider returning the browser to the callback.
+      signInWithOAuth: async ({ options }: { options: { redirectTo: string } }) => {
+        const target = new URL(options.redirectTo);
+        target.searchParams.set('code', 'test-code');
+        return { data: { url: target.toString() }, error: null };
+      },
       exchangeCodeForSession: async () => ({ data: { user, session: {} }, error: null }),
       getUser: async () => ({ data: { user } }),
       signOut: async (opts?: { scope?: string }) => {
@@ -128,6 +134,23 @@ test('a verified Microsoft sign-in goes through to next', async () => {
   // The positive control for "writes nothing" above: the same new account,
   // verified, does record its consent.
   assert.deepEqual(writes, ['rpc:record_signup_marketing_consent']);
+});
+
+test('signed-out deletion returns through OAuth to the confirmation page without deleting anything', async () => {
+  const { GET: start } = await import('../microsoft/route.ts');
+  reset(null);
+  const login = new URL('https://staging.mcpemails.com/login?redirect=%2Fdelete-account');
+  const provider = new URL('/auth/microsoft', login);
+  provider.searchParams.set('next', login.searchParams.get('redirect')!);
+  const started = await start(new Request(provider));
+  const destination = new URL(started.headers.get('location')!);
+  assert.equal(destination.pathname, '/auth/callback');
+  assert.equal(destination.searchParams.get('next'), '/delete-account');
+  reset({ ...microsoftUser({ xms_edov: true }), created_at: '2020-01-01T00:00:00Z' });
+  const returned = await GET(new Request(destination));
+  assert.equal(returned.headers.get('location'), 'https://staging.mcpemails.com/delete-account');
+  assert.deepEqual(writes, []);
+  assert.deepEqual(signOuts, []);
 });
 
 test('a Google sign-in is never touched by the Microsoft guard', async () => {
