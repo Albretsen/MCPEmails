@@ -430,7 +430,7 @@ export function referralSourceFromLocation(url) {
   return url.searchParams.get(ACQUISITION_QUERY_KEYS.source) === 'referral' ? 'referral' : null;
 }
 
-/** @param {URL | null} [referrerUrl] */
+/** @param {URL} url @param {URL | null} referrerUrl */
 export function acquisitionFromLocation(url, referrerUrl = null) {
   let utmSource = sourceFromUtm(url.searchParams.get('utm_source'));
   const utmMedium = mediumFromUtm(url.searchParams.get('utm_medium'));

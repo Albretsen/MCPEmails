@@ -9,12 +9,10 @@ import { isNewAccountSignup } from '@/lib/acquisition-context.mjs';
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const done = () => new Response(null, { status: 204 });
   if (req.headers.get('origin') !== publicRequestUrl(req.url).origin) return new Response(null, { status: 403 });
-  const pilot = await homePilot();
-  if (!pilot) return done();
   const { action } = await params;
-  if (action === pilot.arm) {
-    await createExperimentStore().assign(HOME_KEY, pilot.subject, pilot.arm);
-  } else if (action === 'signup') {
+  // A signup already has an authenticated session. The old pilot is disabled
+  // for the journey, so never require an anonymous pilot decision here.
+  if (action === 'signup' && (process.env.AIR_JOURNEY_RELEASE === 'enabled' || (await homePilot())?.subject)) {
     const {
       data: { user },
     } = await (await createClient()).auth.getUser();
@@ -33,6 +31,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         userId: user.id,
         userCreatedAt: user.created_at,
       });
+  } else if (action !== 'signup') {
+    const pilot = await homePilot();
+    if (pilot?.subject && action === pilot.arm) {
+      await createExperimentStore().assign(HOME_KEY, pilot.subject, pilot.arm);
+    }
   }
   return done();
 }

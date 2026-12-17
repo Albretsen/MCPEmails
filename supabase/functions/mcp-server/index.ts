@@ -704,6 +704,7 @@ import {
   plansInfoUrl,
   rateLimitPlanSentence,
   USAGE_LIMIT_SUPPORT_EMAIL,
+  shortChatGptRefusal,
 } from "./usage-limit-message.ts";
 import {
   CLOSED_PRO_GATE,
@@ -4524,7 +4525,7 @@ interface ActivityLogParams {
    * (folder-resolve-diagnostics.ts), for a folder argument the resolver
    * refused. It rides in through the `ProviderErrorAuditDetails` alias above.
    */
-  errorDetails?: InvalidArgumentAuditDetails | ProviderErrorAuditDetails;
+  errorDetails?: InvalidArgumentAuditDetails | ProviderErrorAuditDetails | CapAudit;
   /**
    * An outbound call's own facts (send-status.ts, MCPE-21): its send_id, the
    * provider message id it produced, the HMAC of its idempotency key (never
@@ -4961,7 +4962,14 @@ function reserveBillableAction(
  * (early member, comped owner, support grant), not this file's. Reservation
  * failures still fail OPEN: the allowance is a plan rule, and it must never
  * be the reason a paying customer cannot read their mail. */
+type CapAudit = {
+  phase: "free_cap";
+  client: "chatgpt" | "codex" | "unknown" | "other";
+  arm: "control" | "short" | null;
+};
+
 interface ActionLimitCheck {
+  capAudit?: CapAudit;
   /** A ready-to-return isError tool result, or null when the call may proceed. */
   response: JsonRpcSuccessResponse | null;
   reservationId: string | null;
@@ -4990,6 +4998,7 @@ function usageLimitResult(
   // leaves the text exactly as it was (usage-meter-note.ts frameCapRefusal).
   monthSummary: MonthSummary | null = null,
   showAnnualSavings = false,
+  short = false,
 ): JsonRpcSuccessResponse {
   const { plan, usedActions, cap, periodEnd } = refusal;
   // The link rides only with the wording that prints it, and only for Free.
@@ -5010,7 +5019,9 @@ function usageLimitResult(
     result: {
       content: [{
         type: "text",
-        text: plan === "free" ? frameCapRefusal(baseText, monthSummary, wording, APP_URL, showAnnualSavings) : baseText,
+        text: short && wording === "directory" && plan === "free"
+          ? shortChatGptRefusal(usedActions, cap, periodEnd, APP_URL)
+          : plan === "free" ? frameCapRefusal(baseText, monthSummary, wording, APP_URL, showAnnualSavings) : baseText,
       }],
       isError: true,
       _meta: {
@@ -5092,11 +5103,51 @@ async function annualSavingsOffer(workspaceId: string): Promise<boolean> {
   }
 }
 
+// Only request evidence counts. OAuth keys and initialization history can
+// be shared by ChatGPT and Codex. Never store the raw client name.
+function capClient(name: string | null): CapAudit["client"] {
+  const normalized = name?.trim().toLowerCase();
+  if (!normalized) return "unknown";
+  if (normalized.includes("codex")) return "codex";
+  if (["openai-mcp", "openai-mcp (chatgpt)", "chatgpt"].includes(normalized)) return "chatgpt";
+  return "other";
+}
+
+async function chatGptCapArm(workspaceId: string): Promise<CapAudit["arm"]> {
+  const key = "chatgpt_cap_clarity";
+  const subject = experimentSubjectId(workspaceId);
+  if (!subject) return null;
+  try {
+    const experiment = await checkoutLinkIo.experiment(key);
+    if (experiment?.status !== "running") {
+      return experiment?.status === "concluded" && experiment.winner_variant_id === "short" ? "short" : null;
+    }
+    // The gate already appended this refusal. Skip ambiguous concurrent
+    // first calls and never enroll an existing repeater on a later attempt.
+    const hits = await supabase.from("usage_limit_events").select("id")
+      .eq("workspace_id", workspaceId).eq("effective_plan", "free")
+      .eq("cap", 150).eq("limit_kind", "actions").limit(2);
+    if (hits.error || !hits.data?.length) return null;
+    if (hits.data.length > 1) {
+      const prior = await supabase.from("experiment_assignments").select("variant_id")
+        .eq("experiment_key", key).eq("subject_id", subject).maybeSingle();
+      const arm = prior.data?.variant_id;
+      return arm === "short" || arm === "control" ? arm : null;
+    }
+    const arm = await resolveExperimentVariant(experiment, subject, checkoutLinkIo.assign);
+    return arm === "short" || arm === "control" ? arm : null;
+  } catch {
+    console.warn("[mcp-server] chatgpt_cap_clarity unavailable");
+    return null;
+  }
+}
+
 async function actionLimitResponse(
   apiKey: ApiKeyRow,
   toolName: string,
   requestId: string | number | null,
-  preloadedAllowance?: Promise<ActionAllowanceRow | null>,
+  preloadedAllowance: Promise<ActionAllowanceRow | null> | undefined,
+  clientName: string | null,
 ): Promise<ActionLimitCheck> {
   const workspaceId = apiKey.workspace_id;
   // Kill switch, not a feature flag: enforcement is ON unless something says
@@ -5124,7 +5175,13 @@ async function actionLimitResponse(
         },
       };
     case "refused": {
-      const { wording, checkout } = await freeCapRefusalWording(apiKey, reservation, toolName);
+      const client = capClient(clientName);
+      const { wording, checkout } = client === "chatgpt" || client === "codex" || isOpenAiClientName(clientName)
+        ? { wording: "directory" as const, checkout: null }
+        : await freeCapRefusalWording(apiKey, reservation, toolName);
+      const eligibleCap = reservation.plan === "free" && reservation.cap === 150;
+      const arm = eligibleCap && client === "chatgpt" && !INTROSPECTION_ONLY
+        ? await chatGptCapArm(workspaceId) : null;
       // Flow B only (the database gate answers null for everyone else). The
       // checkout-link experiment's arm was decided above and is not touched.
       const monthSummary = reservation.plan === "free"
@@ -5133,7 +5190,8 @@ async function actionLimitResponse(
       const showAnnualSavings = monthSummary !== null && wording !== "directory" &&
         await annualSavingsOffer(workspaceId);
       return {
-        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary, showAnnualSavings),
+        capAudit: eligibleCap ? { phase: "free_cap", client, arm } : undefined,
+        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary, showAnnualSavings, arm === "short"),
         reservationId: null,
       };
     }
@@ -39342,7 +39400,8 @@ async function handleToolsCall(
     return invalid;
   }
 
-  const actionLimit = await actionLimitResponse(apiKey, dispatchName, id, ctx.allowance);
+  const actionLimit = await actionLimitResponse(apiKey, dispatchName, id, ctx.allowance,
+    deliveryClientName(ctx.modern ?? null, metaClientName(params?.["_meta"]), ctx.sessionClientName));
   if (actionLimit.response) {
     // A cap rejection used to return here without writing anything to
     // activity_log, which quietly exempted it from both throttles: the per-key
@@ -39364,6 +39423,7 @@ async function handleToolsCall(
       toolName: dispatchName,
       status: "rate_limited",
       errorCode: "usage_limit_reached",
+      errorDetails: actionLimit.capAudit,
       durationMs: null,
     });
     return actionLimit.response;

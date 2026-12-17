@@ -41,10 +41,10 @@
   },
   "forBusiness": {
     "hero": {
-      "eyebrow": "Pour une petite entreprise et ceux qui gèrent ses e-mails",
-      "titleLine1": "Votre boîte reste privée,",
-      "titleLine2": "les adresses de l'entreprise sont partagées",
-      "lead": "Chaque personne connecte sa propre boîte, et elle reste privée. info@, ventes@ et support@ sont connectées une fois et partagées avec toute l'entreprise. L'IA de chaque personne ne voit que ce que cette personne a le droit de voir, et les administrateurs fixent les règles de ce qui part. Une personne qui gère seule toutes les adresses est couverte aussi."
+      "eyebrow": "Assistant IA pour les petites entreprises",
+      "titleLine1": "Gérez vos e-mails professionnels",
+      "titleLine2": "avec ChatGPT et Claude",
+      "lead": "Gérez vos boîtes professionnelles ou partagez ventes@ et support@ avec votre équipe. L'IA de chacun accède uniquement aux boîtes autorisées. Les boîtes personnelles restent privées et les administrateurs peuvent vérifier les envois."
     },
     "team": {
       "eyebrow": "Pour une équipe",

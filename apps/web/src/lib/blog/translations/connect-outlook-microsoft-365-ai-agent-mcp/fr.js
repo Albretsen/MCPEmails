@@ -64,6 +64,8 @@ Quand vous cliquez sur Connect, vous vous connectez à votre compte MCPEmails et
 
 Pour les clients qui ne parlent pas OAuth (Cline, plugins JetBrains, vos propres scripts, cURL brut), générez une clé à portée limitée dans **Dashboard → API Keys** et envoyez-la sous la forme \`Authorization: Bearer <api-key>\`. Le guide complet pour ces clients se trouve dans [l'e-mail pour les agents IA dans Cursor, Cline et VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Si vous hésitez entre les deux approches, [OAuth ou clés d'API pour l'accès IA à l'e-mail](/blog/oauth-vs-api-keys-ai-email-access) détaille les compromis.
 
+Vous avez deux comptes professionnels ? [Connectez plusieurs comptes Microsoft 365 à Claude](/blog/multiple-microsoft-365-accounts-in-claude) et testez chaque adresse séparément.
+
 ## Microsoft Graph, en coulisses
 
 Outlook se connecte via Microsoft Graph, pas via IMAP. Chaque appel d'outil de votre agent part vers Graph en temps réel : vous lisez un message, MCPEmails le récupère depuis Graph, transmet le résultat à votre agent et le jette. Vous envoyez un message, il part via Graph depuis votre vraie adresse, donc votre délivrabilité et votre réputation restent les vôtres. MCPEmails ne relaie jamais d'e-mails depuis son propre domaine.

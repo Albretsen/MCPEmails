@@ -1,21 +1,21 @@
 {
   "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
   "meta": {
-    "title": "AI Email for Real Estate Agents: Claude and ChatGPT",
-    "description": "Let Claude or ChatGPT work your real inbox: answer buyer enquiries, chase paperwork and schedule follow-ups. Sends can wait for your approval. Any email host."
+    "title": "AI Email Assistant for Real Estate Agents",
+    "description": "Use Claude or ChatGPT to find unanswered buyer enquiries, draft showing replies and follow up with lenders from your brokerage inbox."
   },
   "hero": {
     "eyebrow": "For real estate agents and brokerages",
-    "titleLine1": "Answer every enquiry from the inbox",
-    "titleLine2": "you already use",
-    "lead": "Agents live in email: portal leads, showing requests, lender updates, the inspection report, the buyer who wrote at 11pm. MCPEmails connects your real mailbox to Claude, ChatGPT or any MCP client, so your assistant can find who is still waiting, draft the reply in your voice and line up the follow-up. You choose whether it may send, and every message can wait for your approval.",
+    "titleLine1": "AI email for",
+    "titleLine2": "real estate agents",
+    "lead": "Before the next showing, ask Claude or ChatGPT which buyers still need a reply. Search the brokerage inbox for a property address, save a draft on the original thread and check the recipients before sending.",
     "ctaPrimary": "Connect your inbox free",
-    "ctaSecondary": "See what it does"
+    "ctaSecondary": "Try the prompts"
   },
   "pains": {
     "eyebrow": "The job",
-    "title": "Speed to lead, and a dozen threads per deal",
-    "sub": "The first agent to answer often wins the client, and every transaction runs through a pile of emails from people who all need something by Friday.",
+    "title": "From the first enquiry to closing day",
+    "sub": "A buyer asks about a showing while the lender is waiting on documents for a different deal. Search one property at a time to keep the details straight.",
     "items": [
       {
         "tag": "Leads",
@@ -78,7 +78,7 @@
   "providers": {
     "eyebrow": "Any host",
     "title": "Personal address, brokerage address, or both",
-    "sub": "Connect the brokerage mailbox and your own side by side, and every request names the one it acts on. Any mailbox that speaks IMAP and SMTP connects with its address and password. Microsoft 365 connects by signing in with Microsoft, where a brokerage's IT admin may need to approve MCPEmails once. Gmail and Google Workspace connect with a Google app password.",
+    "sub": "Start with one approved brokerage address. Check your provider’s guide for the sign-in method, including any Google Workspace restrictions or Microsoft 365 admin approval. Personal and Pro support more addresses for a single agent.",
     "ctas": [
       { "label": "Connect Gmail or Google Workspace", "href": "/connect/gmail" },
       { "label": "Connect Microsoft 365", "href": "/connect/office365" },
@@ -114,8 +114,9 @@
   },
   "ctaBand": {
     "title": "Find out who is still waiting for a reply",
-    "sub": "Connect one mailbox free, no card required, and ask your assistant that question.",
+    "sub": "Connect one mailbox free. Compare plans if you manage multiple addresses or work with a coordinator.",
     "ctaPrimary": "Connect your inbox free",
-    "ctaSecondary": "Read the docs"
+    "ctaSecondary": "Compare plans",
+    "secondaryPath": "/pricing"
   }
 }

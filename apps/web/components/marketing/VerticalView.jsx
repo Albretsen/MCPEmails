@@ -79,6 +79,11 @@ export default async function VerticalView({ copy, locale }) {
               </li>
             ))}
           </ul>
+          {day.guide && (
+            <p className="how-guide-link">
+              <Link href={day.guide.href}>{day.guide.label}</Link>
+            </p>
+          )}
         </div>
       </section>
 
@@ -174,7 +179,7 @@ export default async function VerticalView({ copy, locale }) {
           <p className="pricing-cta-sub">{ctaBand.sub}</p>
           <div className="pricing-cta-btns">
             <a className="btn btn-primary btn-lg" href={signup}>{ctaBand.ctaPrimary}</a>
-            <Link className="btn btn-on-dark btn-lg" href="/docs">{ctaBand.ctaSecondary}</Link>
+            <Link className="btn btn-on-dark btn-lg" href={ctaBand.secondaryPath ?? '/docs'}>{ctaBand.ctaSecondary}</Link>
           </div>
         </div>
       </section>

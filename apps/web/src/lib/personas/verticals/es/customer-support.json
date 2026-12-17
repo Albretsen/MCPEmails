@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "IA para atención al cliente por correo en ChatGPT y Claude",
+    "description": "Ordena consultas, busca mensajes sin respuesta y guarda borradores en el hilo original. Revisa cada respuesta antes de enviarla desde soporte@."
+  },
+  "hero": {
+    "eyebrow": "Para atención al cliente",
+    "titleLine1": "Responde con el contexto",
+    "titleLine2": "de toda la conversación",
+    "lead": "El cliente vuelve a escribir a los tres días. Pide a Claude o ChatGPT que lea el intercambio, recupere lo prometido y prepare una respuesta en soporte@.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Prueba estos ejemplos"
+  },
+  "pains": {
+    "eyebrow": "Cómo funciona",
+    "title": "Empieza por quienes llevan más tiempo esperando",
+    "sub": "Usa la dirección habitual y consulta el estado y el responsable en tu sistema de soporte.",
+    "items": [
+      {
+        "tag": "Cola",
+        "h": "Busca consultas pendientes",
+        "p": "Localiza hilos donde el cliente escribió el último mensaje. Comprueba Enviados por si alguien respondió aparte. Una respuesta automática puede ocultar una consulta pendiente."
+      },
+      {
+        "tag": "Contexto",
+        "h": "Identifica la duda pendiente",
+        "p": "Compara la primera petición con el último mensaje. Comprueba qué envió ya el cliente, incluidas las capturas, antes de pedir más información."
+      },
+      {
+        "tag": "Respuesta",
+        "h": "Propón el siguiente paso",
+        "p": "Guarda un borrador en el hilo. El responsable debe verificar las condiciones, el estado del pedido y los plazos antes de enviarlo."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Ejemplos",
+    "title": "De la consulta al borrador",
+    "sub": "Cambia los nombres de ejemplo por los tuyos. Empieza con un buzón en Claude o ChatGPT.",
+    "prompts": [
+      "Busca en soporte@ hilos de los dos últimos días que parezcan pendientes. Empieza por los más antiguos y señala las dudas.",
+      "Lee el hilo sobre los daños del pedido 482. ¿Qué pruebas tenemos? Cita nuestro último compromiso.",
+      "Guarda un borrador agradeciendo la foto y pidiendo la referencia del artículo. Omite fechas de reembolso."
+    ],
+    "guide": {
+      "href": "/blog/approve-ai-agent-email-sends",
+      "label": "Exigir aprobación de las respuestas de IA"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permisos",
+    "title": "Decide quién responde a los clientes",
+    "sub": "Decide qué puede hacer tu asistente de IA antes de darle acceso al correo.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Empieza con acceso de lectura",
+        "p": "El modo de solo lectura permite buscar y resumir correos. Añade el permiso de borradores para guardar respuestas en el buzón."
+      },
+      {
+        "icon": "shield",
+        "h": "Revisa las respuestas",
+        "p": "Si permites el envío, activa la aprobación en el buzón. Revisa los destinatarios y el mensaje en MCPEmails antes de autorizar un envío del asistente."
+      },
+      {
+        "icon": "inbox",
+        "h": "Comparte solo los buzones necesarios",
+        "p": "Con Business, cada persona tiene su propia cuenta. Elige quién puede usar cada buzón compartido y quién puede enviar desde él. Prueba los permisos antes de invitar al resto del equipo."
+      },
+      {
+        "icon": "server",
+        "h": "Revisa la configuración de la IA",
+        "p": "Tu cliente de IA recibe los mensajes que solicitas. Antes de usar correos confidenciales, consulta su política de datos y las normas de tu empresa."
+      }
+    ],
+    "link": "Cómo trata MCPEmails tus datos de correo"
+  },
+  "providers": {
+    "eyebrow": "Configuración",
+    "title": "Empieza por el buzón de soporte",
+    "sub": "Elige dónde se aloja tu correo. Microsoft 365 puede requerir la aprobación de un administrador. Si solo conoces la dirección, empieza por la guía de dominio propio.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Dominio propio",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Cómo conectar cada proveedor"
+  },
+  "faq": {
+    "eyebrow": "Preguntas frecuentes",
+    "title": "Antes de conectar tu correo",
+    "items": [
+      {
+        "q": "¿El asistente responde automáticamente?",
+        "a": "Estos ejemplos se ejecutan cuando lo pides. Desactiva el envío para revisar los borradores en tu aplicación habitual."
+      },
+      {
+        "q": "¿Podemos compartir la dirección de soporte?",
+        "a": "Sí, con Business. Comprueba que soporte@ tenga un buzón propio antes de dar acceso a las personas elegidas."
+      },
+      {
+        "q": "¿Puede cerrar un caso o emitir un reembolso?",
+        "a": "MCPEmails gestiona el correo. Cierra el caso en soporte y confirma el reembolso en el sistema de pagos antes de comunicarlo."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Prueba con una consulta pendiente",
+    "sub": "Conecta un buzón gratis. Consulta Business si responden varias personas.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Comparar planes",
+    "secondaryPath": "/pricing"
+  }
+}

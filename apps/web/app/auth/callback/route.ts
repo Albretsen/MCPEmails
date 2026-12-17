@@ -284,7 +284,7 @@ export async function GET(request: Request) {
         .limit(1)
         .maybeSingle();
       if (ownWorkspace) {
-        if (process.env.AIR_HOME_PILOT === 'enabled') {
+        if (process.env.AIR_HOME_PILOT === 'enabled' || process.env.AIR_JOURNEY_RELEASE === 'enabled') {
           await linkExperimentSubjectForRequest({ workspaceId: ownWorkspace.id, userId: exchangedUser.id, userCreatedAt: exchangedUser.created_at });
         }
         const variant = await assignOnboardingAtSignup(ownWorkspace.id, {

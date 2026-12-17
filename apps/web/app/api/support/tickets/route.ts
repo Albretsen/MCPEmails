@@ -6,7 +6,7 @@
  */
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { getTicketContextPreview } from '@/lib/support/context';
-import { sendSupportConfirmationEmail, sendSupportTicketEmail } from '@/lib/support/emails';
+import { sendSupportTicketEmail } from '@/lib/support/emails';
 import { supportJson, supportMethodNotAllowed } from '@/lib/support/http';
 import { clientIp, hashSupportIp } from '@/lib/support/ip';
 import { readBodyWithLimit } from '@/lib/support/read-body';
@@ -38,7 +38,6 @@ export async function POST(request: Request): Promise<Response> {
       store,
       loadContext: getTicketContextPreview,
       sendTicket: sendSupportTicketEmail,
-      sendConfirmation: sendSupportConfirmationEmail,
       now: Date.now,
     },
   );

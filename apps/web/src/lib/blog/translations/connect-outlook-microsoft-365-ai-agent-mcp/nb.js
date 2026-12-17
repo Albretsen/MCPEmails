@@ -64,6 +64,8 @@ Når du klikker Connect, logger du inn på MCPEmails-kontoen din og velger tilga
 
 For klienter som ikke snakker OAuth (Cline, JetBrains-plugins, egne skript, rå cURL), lager du en avgrenset nøkkel i **Dashboard → API Keys** og sender den som \`Authorization: Bearer <api-key>\`. Hele gjennomgangen for disse klientene finner du i [e-post for AI-agenter i Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Veier du de to tilnærmingene mot hverandre, går [OAuth vs API-nøkler for AI-tilgang til e-post](/blog/oauth-vs-api-keys-ai-email-access) gjennom avveiningene.
 
+Har du to jobbkontoer? [Koble flere Microsoft 365-kontoer til Claude](/blog/multiple-microsoft-365-accounts-in-claude) og test hver adresse for seg.
+
 ## Microsoft Graph under panseret
 
 Outlook kobles til via Microsoft Graph, ikke IMAP. Hvert verktøykall agenten gjør, går til Graph i sanntid: du leser en melding, og MCPEmails henter den fra Graph, gir resultatet til agenten og kaster det. Du sender en melding, og den går ut via Graph fra din egen adresse, så leveringsevnen og omdømmet ditt forblir ditt. MCPEmails videresender aldri e-post fra sitt eget domene.

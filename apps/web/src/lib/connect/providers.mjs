@@ -52,7 +52,7 @@ export const PROVIDERS = [
     imap: null,
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": false, "authMechs": [], "saslIr": null, "move": null, "idle": null, "uidplus": null, "specialUse": null, "banner": null, "smtpAuthMechs": [], "smtpStarttls": null, "smtpMaxSize": null},
-    contentUpdatedOn: "2026-09-26",
+    contentUpdatedOn: "2026-12-15",
     locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it", "ko"],
   },
   {
@@ -1527,7 +1527,7 @@ export const PROVIDERS = [
     imap: null,
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["PLAIN", "XOAUTH2"], "saslIr": true, "move": true, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK Microsoft Exchange IMAP4 service ready. 28e79741-268c-4463-b2b6-8ae5b453b488 (tcpproxy/15.21.0360.006 BACKENDAUTHENTICATE) [TwBMADEAUAAyADcAOQBDAEEAMAAwADI", "smtpAuthMechs": [], "smtpStarttls": true, "smtpMaxSize": "157286400"},
-    contentUpdatedOn: "2026-09-26",
+    contentUpdatedOn: "2026-12-15",
     locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {
@@ -1555,7 +1555,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.gmail.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.gmail.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["OAUTHBEARER", "PLAIN", "PLAIN-CLIENTTOKEN", "XOAUTH2"], "saslIr": true, "move": false, "idle": true, "uidplus": false, "specialUse": false, "banner": "* OK Gimap ready for requests from [client] 17ba6d92412a-343921bcb62mb13712213e", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH2", "PLAIN-CLIENTTOKEN", "OAUTHBEARER", "XOAUTH"], "smtpStarttls": false, "smtpMaxSize": "35882577"},
-    contentUpdatedOn: "2026-09-29",
+    contentUpdatedOn: "2026-12-15",
     locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it"],
   },
   {

@@ -34,6 +34,7 @@ import {
 } from "./text-extract.ts";
 import { connectGuardedTcp, MailHostBlockedError } from "./host-guard.ts";
 import {
+  charterHandshakeFailed,
   isLegacyTlsHandshakeFailure,
   legacyTlsHost,
   openLegacyTlsConn,
@@ -701,6 +702,9 @@ interface ReadTaggedOptions {
  */
 export const SUMMARY_LITERAL_TRUNCATE_BYTES = 64 * 1024;
 
+// Only tag resets from the handshake, never a disconnect during login.
+class CharterHandshakeError extends Error {}
+
 /** A live, authenticated IMAP session over implicit TLS. */
 export class ImapClient {
   private conn: Deno.Conn;
@@ -1056,6 +1060,9 @@ export class ImapClient {
       if (!directOnly && !pinned && legacyTlsHost(cfg.host) && isLegacyTlsHandshakeFailure(err)) {
         return await ImapClient.connectViaLegacyTls(cfg, timing);
       }
+      if (!directOnly && !pinned && err instanceof CharterHandshakeError) {
+        return await ImapClient.connectViaLegacyTls(cfg, timing);
+      }
       // A direct-only mailbox (MAIL_DIRECT_ONLY_LOGINS or relay_mode "direct")
       // never earns the relay retry, and a pinned one was relayed already.
       if (directOnly || pinned || !shouldRetryImapThroughRelay(cfg.host, err)) throw err;
@@ -1297,6 +1304,9 @@ export class ImapClient {
         try {
           tls.close();
         } catch { /* nothing was spoken on it */ }
+        if (err instanceof Error && charterHandshakeFailed(cfg.host, cfg.port, err)) {
+          throw new CharterHandshakeError(err.message, { cause: err });
+        }
         throw err;
       }
       conn = tls;

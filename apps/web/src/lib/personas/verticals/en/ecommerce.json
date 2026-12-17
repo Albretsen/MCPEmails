@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "AI Email Assistant for Ecommerce Orders and Returns",
+    "description": "Use ChatGPT or Claude to find order emails, trace delivery questions and draft return replies from your store inbox. Check each draft before sending."
+  },
+  "hero": {
+    "eyebrow": "For online stores",
+    "titleLine1": "Handle order questions",
+    "titleLine2": "and returns with AI",
+    "lead": "A customer asks why half their order is missing. Use Claude or ChatGPT to find the confirmation, check for a second dispatch email and draft an answer with the facts you can verify.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Try the prompts"
+  },
+  "pains": {
+    "eyebrow": "How it works",
+    "title": "Follow a split shipment across emails",
+    "sub": "Start with the order number. It gives you a better search than a subject line such as “Where is it?”",
+    "items": [
+      {
+        "tag": "Order",
+        "h": "Find the original confirmation",
+        "p": "Look for the order number in the store mailbox. Match the items to the customer’s latest message and check that the sender belongs to the order before discussing it."
+      },
+      {
+        "tag": "Delivery",
+        "h": "Compare the dispatch notices",
+        "p": "Ask for each tracking reference and the items named in each email. Check the shipping system for the latest scan. A dispatch notice alone cannot confirm delivery."
+      },
+      {
+        "tag": "Return",
+        "h": "Draft the next step",
+        "p": "Check the store’s current returns policy. Give your assistant the instructions that apply and ask for a draft covering only the affected items. Verify the reply before it leaves orders@."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Examples",
+    "title": "Trace order 482 from your store inbox",
+    "sub": "Replace the sample names with your own. Start with one mailbox in Claude or ChatGPT.",
+    "prompts": [
+      "Find the confirmation and dispatch emails for order 482 in orders@. List the items in each shipment and flag anything missing.",
+      "Check whether the customer already sent photos or a return reference in this thread. Leave unrelated customer details out.",
+      "Draft a reply asking which item arrived damaged. Acknowledge the photo and leave the refund decision open. Save it in this thread."
+    ],
+    "guide": {
+      "href": "/blog/shared-inbox-chatgpt-claude",
+      "label": "Share a store inbox with your support team"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permissions",
+    "title": "Review messages before they reach shoppers",
+    "sub": "Choose how much access to give your AI assistant before connecting it to live mail.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begin with read access",
+        "p": "Use a read-only connection for searches and summaries. Add draft access when you want replies saved in the mailbox."
+      },
+      {
+        "icon": "shield",
+        "h": "Review outgoing replies",
+        "p": "If you enable sending, turn on approval for the mailbox. Review the recipients and message in MCPEmails before releasing a send from your AI assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Share selected mailboxes",
+        "p": "Business gives each teammate a separate login. Set who can use a shared mailbox and who can send from it. Check access with a test message before inviting the rest of the team."
+      },
+      {
+        "icon": "server",
+        "h": "Check your AI settings",
+        "p": "Messages you ask for pass to your AI client. Review its data settings and your workplace policy before using sensitive email."
+      }
+    ],
+    "link": "How MCPEmails handles email data"
+  },
+  "providers": {
+    "eyebrow": "Setup",
+    "title": "Connect orders@ or returns@",
+    "sub": "Choose the service that hosts your mail. A Microsoft 365 administrator may need to approve access. If you only know the address, start with the custom domain guide.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Custom domain",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Compare provider connections"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Before you connect",
+    "items": [
+      {
+        "q": "Does this change an order in my store?",
+        "a": "No. MCPEmails reads and works with your email. Check order details and make any cancellations, refunds or stock changes in your store admin."
+      },
+      {
+        "q": "Can I connect returns@ and orders@ separately?",
+        "a": "Yes, when each is a supported mailbox with its own login. If both are aliases delivering to one inbox, connect that inbox once and search by recipient."
+      },
+      {
+        "q": "Can seasonal staff prepare replies?",
+        "a": "On Business, limit access to the mailbox they need. Let staff prepare drafts and give send access to the person responsible for the final response."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Look up your first order by email",
+    "sub": "Try one inbox free. Add more store addresses on Personal or Pro, or share mailboxes with colleagues on Business.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Compare plans",
+    "secondaryPath": "/pricing"
+  }
+}

@@ -1,25 +1,6 @@
 /**
- * The two emails a ticket sends, via Resend.
- *
- *  1. To support@mcpemails.com, Reply-To the customer, so answering is just
- *     "Reply" in the support mailbox. Subject `[MCPE-1001] Billing: <subject>`.
- *     Body: the customer's message first, then a plain context block.
- *  2. A confirmation to the customer, Reply-To support@, giving the ref.
- *
- * THE CONFIRMATION NEVER ECHOES THE SUBJECT OR MESSAGE. The signed-out form
- * sends it to whatever address was typed, so echoing visitor text would let
- * anyone use our domain to deliver their words to a third party. It says only
- * that we received a request, its ref, and when we reply.
- *
- * ENGLISH ONLY, like purchase-confirmation.ts and for a similar reason: the
- * request carries no reliable language (the interface locale lives in
- * localStorage), and a support reply comes from a person who answers in the
- * customer's language anyway.
- *
- * Same transport rules as purchase-confirmation.ts: RESEND_API_KEY read at call
- * time, one attempt, an Idempotency-Key derived from the ticket ref, and the
- * send functions NEVER THROW. They return whether Resend accepted the message
- * so the caller can record it on the row.
+ * Notify the support inbox via Resend, with the customer as Reply-To.
+ * Pelset sends the acknowledgement when it receives the ticket.
  */
 import type { Resend } from 'resend';
 import { createResend } from '@/lib/email/resend';
@@ -118,34 +99,6 @@ export function buildSupportTicketEmail(input: TicketEmailInput): ComposedEmail 
   return { subject, body, htmlBody };
 }
 
-/** Takes ONLY the ref: there is no way to pass visitor text into this email. */
-export function buildSupportConfirmationEmail(input: { ref: string }): ComposedEmail {
-  const ref = oneLine(input.ref);
-  const subject = `We received your request (${ref})`;
-  const body = [
-    'Hi,',
-    '',
-    `We received your support request. Its reference is ${ref}.`,
-    '',
-    'We reply by email within one business day. If you want to add anything, reply to this email and keep the reference in the subject.',
-    '',
-    'If you did not contact MCPEmails, you can ignore this email.',
-    '',
-    'MCPEmails Support',
-    SUPPORT_INBOX,
-  ].join('\n');
-  const htmlBody = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"></head>
-<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;font-size:15px;line-height:1.6;">
-<p>Hi,</p>
-<p>We received your support request. Its reference is <strong>${escapeHtml(ref)}</strong>.</p>
-<p>We reply by email within one business day. If you want to add anything, reply to this email and keep the reference in the subject.</p>
-<p style="color:#64748b;font-size:13px;">If you did not contact MCPEmails, you can ignore this email.</p>
-<p>MCPEmails Support<br><a href="mailto:${SUPPORT_INBOX}" style="color:#3b82f6;">${SUPPORT_INBOX}</a></p>
-</body></html>`;
-  return { subject, body, htmlBody };
-}
-
 /**
  * Resend Idempotency-Key for a ticket or contract email. Staging and production
  * share one Resend account and both number refs from MCPE-1001, so the key
@@ -201,13 +154,4 @@ async function send(
 /** To the support inbox, Reply-To the customer. Never throws. */
 export function sendSupportTicketEmail(input: TicketEmailInput): Promise<boolean> {
   return send('ticket', input.ref, { to: SUPPORT_INBOX, replyTo: input.email, ...buildSupportTicketEmail(input) });
-}
-
-/** To the customer, Reply-To support. Never throws. */
-export function sendSupportConfirmationEmail(input: { ref: string; email: string }): Promise<boolean> {
-  return send('confirmation', input.ref, {
-    to: input.email,
-    replyTo: SUPPORT_INBOX,
-    ...buildSupportConfirmationEmail({ ref: input.ref }),
-  });
 }

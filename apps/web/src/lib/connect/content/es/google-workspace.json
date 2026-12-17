@@ -17,14 +17,14 @@
     "status": "active"
   },
   "meta": {
-    "title": "Google Workspace en Claude, ChatGPT y clientes MCP",
-    "description": "Conecta los buzones de Google Workspace de tu dominio a Claude, ChatGPT y Cursor. Contraseña de aplicación por IMAP y los ajustes de administrador clave."
+    "title": "Conecta el correo de Google Workspace a Claude y ChatGPT",
+    "description": "Conecta Gmail del trabajo a Claude y ChatGPT con una contraseña de aplicación. Revisa los ajustes de administración y aprende a usar alias y buzones separados."
   },
   "hero": {
     "eyebrow": "Google Workspace + IA",
-    "titleLine1": "Conecta Google Workspace a Claude",
-    "titleLine2": "y a ChatGPT, Cursor, cualquier cliente MCP",
-    "lead": "Dale a tu agente de IA los buzones de la empresa que tienes en Google Workspace con tu propio dominio: el tuyo, ventas@, soporte@ y los demás. Lee, busca, envía, responde, programa y organiza correo por IMAP con una contraseña de aplicación, y los mismos buzones funcionan en todos los clientes MCP, no solo en uno.",
+    "titleLine1": "Conecta el correo de Google Workspace",
+    "titleLine2": "a Claude y ChatGPT",
+    "lead": "Busca consultas de ventas sin responder o prepara borradores en tu Gmail del trabajo. Conecta cada buzón de Google Workspace con su propia contraseña de aplicación. El administrador debe permitir IMAP y las contraseñas de aplicación.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Se conecta con una contraseña de aplicación de Google",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",

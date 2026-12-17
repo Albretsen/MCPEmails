@@ -13,17 +13,17 @@
   },
   "meta": {
     "title": "Koble Microsoft 365-e-post til Claude og ChatGPT",
-    "description": "Koble en Microsoft 365-postkasse fra jobb eller skole til Claude, ChatGPT eller Cursor. Mange organisasjoner trenger at IT godkjenner appen én gang først."
+    "description": "Koble jobbmail og delte Outlook-postkasser i Microsoft 365 til Claude og ChatGPT. Se når IT må godkjenne appen og hva du trenger for å sende."
   },
   "hero": {
     "eyebrow": "Microsoft 365 + AI",
     "titleLine1": "Koble Microsoft 365-e-post",
     "titleLine2": "til Claude, ChatGPT og Cursor",
-    "lead": "Gi AI-agenten din Outlook-postkassen din fra jobb eller skole. Logg inn med Microsoft, og hvis organisasjonen krever det, sender du IT-administratoren én lenke for å godkjenne MCPEmails for alle.",
+    "lead": "Søk i innboksen på jobb eller skole og lag svarutkast i en delt Outlook-postkasse. Logg på med din egen Microsoft-konto for hver tilkobling. IT-administratoren må kanskje godkjenne tilgangen først.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Logg inn med Microsoft, uten app-passord",
     "meta2": "Godkjenningslenke for IT-administrator innebygd",
-    "answer": "Ja, med én betingelse som avhenger av organisasjonen din. MCPEmails kobler til Microsoft 365-postkasser fra jobb og skole via Microsoft Graph: du klikker Koble til med Microsoft og logger inn med jobbkontoen din. Mange organisasjoner trenger likevel at en IT-administrator godkjenner appen én gang først, fordi Microsofts standard samtykkepolicy, som har gjeldt siden slutten av 2025, hindrer ansatte i å godkjenne tillatelser til å lese e-post selv. Skjer det, gir dashbordet deg en godkjenningslenke du kan sende til IT-administratoren. Administratoren åpner den, logger inn med jobbkontoen sin hos Microsoft og godkjenner MCPEmails én gang for hele organisasjonen, uten å trenge en MCPEmails-konto, og etter det kobler du og kollegene dine til som vanlig. Lim deretter én URL inn i Claude, ChatGPT, Cursor eller en annen MCP-klient. Én innboks er gratis, for alltid."
+    "answer": "MCPEmails kobler til din egen postkasse eller en du har fått tilgang til, via Microsoft Graph. Be IT-administratoren om Full tilgang for å lese en delt postkasse. For å sende trenger du også Send som eller Send på vegne av. Hvis Microsoft ber om godkjenning, la valget for delt postboks stå på når du ber om lenken."
   },
   "method": {
     "title": "Slik kobles Microsoft 365 til: Microsoft-innlogging, noen ganger med godkjenning fra administrator",
@@ -36,7 +36,7 @@
     },
     {
       "h": "Velg Outlook og koble til med Microsoft",
-      "p": "Åpne Koble til innboks i dashbordet, velg Outlook, klikk Koble til med Microsoft og logg inn med kontoen din fra jobb eller skole."
+      "p": "Åpne Koble til innboks og velg Outlook. Velg Delt eller delegert postboks og skriv inn postkassens hovedbrukernavn (UPN) hvis du kobler til en delt postkasse. Bruk en postkasse der primæradressen er lik UPN. Logg på med din egen jobb- eller skolekonto i samme organisasjon. Koble til hver postkasse separat."
     },
     {
       "h": "Godkjenn tilgangen, eller send lenken til administratoren",
@@ -73,8 +73,8 @@
   ],
   "faq": [
     {
-      "q": "Fungerer Claude med Microsoft 365-e-post?",
-      "a": "Ja. Koble postkassen din fra jobb eller skole til MCPEmails ved å logge inn med Microsoft, lim én MCP-URL inn i Claude, så kan Claude lese, søke i, sende, svare på, videresende, planlegge og arkivere e-posten din. Hvis organisasjonen krever administratorgodkjenning, godkjenner IT-administratoren MCPEmails én gang først, med lenken dashbordet gir deg."
+      "q": "Kan jeg koble en delt Microsoft 365-postkasse til Claude eller ChatGPT?",
+      "a": "Ja. Velg Outlook og Delt eller delegert postboks, skriv inn postkassens UPN og logg på med din egen jobbkonto. IT-administratoren må kanskje godkjenne appen og gi deg Full tilgang. For å sende trenger du også Send som eller Send på vegne av. Med det siste valget ser mottakeren både navnet ditt og postkassen."
     },
     {
       "q": "Hvorfor blir jeg bedt om administratorgodkjenning?",
@@ -82,7 +82,7 @@
     },
     {
       "q": "Hva må IT-administratoren min gjøre?",
-      "a": "Åpne godkjenningslenken du sender, logge inn med jobbkontoen sin hos Microsoft og godkjenne appen for organisasjonen på Microsofts samtykkeskjerm, der MCPEmails vises som verifisert utgiver. Vedkommende trenger ingen MCPEmails-konto. Det gjøres én gang for hele organisasjonen. Etter det kobler alle i organisasjonen til med Koble til med Microsoft som vanlig."
+      "a": "Administratoren åpner godkjenningslenken, logger på med Microsoft og godkjenner appen for organisasjonen uten å opprette en MCPEmails-konto. Velg Delt eller delegert postboks før du ber om lenken for en delt postkasse. Appgodkjenning gir ikke i seg selv rett til å lese eller sende fra andres postkasser."
     },
     {
       "q": "Trenger jeg et app-passord eller IMAP-innstillinger?",

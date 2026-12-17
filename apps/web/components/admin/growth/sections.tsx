@@ -196,7 +196,7 @@ export async function TopSection({ days }: { days: number }) {
   const [revenue, cash, checkout, lifecycle, health, incidents, people, signups, daily] = await Promise.all([
     fetchRecurringRevenue(days),
     fetchCashCollected(),
-    fetchCheckoutFunnel(),
+    fetchCheckoutFunnel(days),
     fetchLifecycleCounts(),
     fetchSystemHealth(),
     fetchRecentIncidents(6),
@@ -407,7 +407,7 @@ function deltaPercent(current: number, previous: number | null | undefined): num
 export async function MoneySection({ days }: { days: number }) {
   const [revenue, checkout, pressure, bands, conversion, passes] = await Promise.all([
     fetchRecurringRevenue(days),
-    fetchCheckoutFunnel(),
+    fetchCheckoutFunnel(days),
     fetchUpgradePressure(),
     fetchInboxDistribution(),
     fetchSignupConversion(days),
@@ -811,13 +811,13 @@ export async function UsageCapSection({ days }: { days: number }) {
 
 /* ======================================================== milestones band */
 
-export async function MilestoneSection() {
+export async function MilestoneSection({ days }: { days: number }) {
   const [signups, daily, revenue, cash, checkout, lifecycle, stored] = await Promise.all([
     fetchUserSignupDays(DURABLE_DAYS),
     fetchDailyMetrics(DAILY_DAYS),
     fetchRecurringRevenue(DAILY_DAYS),
     fetchCashCollected(),
-    fetchCheckoutFunnel(),
+    fetchCheckoutFunnel(days),
     fetchLifecycleCounts(),
     fetchStoredUnlocks(),
   ]);
@@ -856,7 +856,7 @@ export async function GrowthSection({ days }: { days: number }) {
     await Promise.all([
       fetchUserSignupDays(DURABLE_DAYS),
       fetchActivationFunnel(DURABLE_DAYS),
-      fetchCheckoutFunnel(),
+      fetchCheckoutFunnel(days),
       fetchAcquisitionChannels(days),
       fetchProviderMix(),
       fetchProviderFunnel(days),

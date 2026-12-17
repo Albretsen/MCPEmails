@@ -360,6 +360,53 @@ export async function hasCancellationSeries(
   }
 }
 
+/**
+ * Is a cancellation series for this subscription still OPEN (queued, neither
+ * sent nor cancelled) under a DIFFERENT period end than `periodEndSeconds`?
+ *
+ * That is a cancel that MOVED, not a new one. Stripe moves a booked cancel when
+ * the subscription's period changes under it: a monthly subscriber with "switch
+ * to Free" booked who buys a yearly plan has the cancel carried to the new
+ * yearly period end. The plan-change path then clears it a moment later, but
+ * the webhook for the moved cancel used to queue a second series keyed on the
+ * new period end, with its "what stopped working for you?" due immediately
+ * (MCPE-S9BRK6, 2026-12-17: queued and cancelled 0.4 s apart). The customer
+ * already has the series for this cancellation, so nothing new is queued.
+ *
+ * A cancel booked again after an un-cancel is unaffected: the un-cancel
+ * cancelled the old series' open rows, so nothing is open elsewhere.
+ *
+ * Fails towards NOT queueing on a read error, like `hasCancellationSeries`.
+ */
+export async function hasOpenCancellationSeriesElsewhere(
+  db: SupabaseClient<Database>,
+  stripeCustomerId: string,
+  subscriptionId: string,
+  periodEndSeconds: number,
+): Promise<boolean> {
+  try {
+    const { data, error } = await db
+      .from('billing_email_sends')
+      .select('id')
+      .eq('stripe_customer_id', stripeCustomerId)
+      .in('template', ['cancel_ask', 'winback_14', 'winback_30'])
+      .like('scope_key', `${subscriptionId}:%`)
+      .neq('scope_key', `${subscriptionId}:${periodEndSeconds}`)
+      .is('sent_at', null)
+      .is('cancelled_at', null)
+      .limit(1);
+    if (error) {
+      console.error(
+        `[lifecycle-queue] could not check for a moved cancellation on ${subscriptionId}: ${error.message}`,
+      );
+      return true;
+    }
+    return (data?.length ?? 0) > 0;
+  } catch {
+    return true;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Card expiry
 // ---------------------------------------------------------------------------

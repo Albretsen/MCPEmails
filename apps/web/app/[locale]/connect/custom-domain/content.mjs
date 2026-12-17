@@ -28,7 +28,7 @@
 export const PATH = '/connect/custom-domain';
 export const LOCALES = ['en'];
 export const DATE_PUBLISHED = '2026-11-24';
-export const DATE_MODIFIED = '2026-11-24';
+export const DATE_MODIFIED = '2026-12-15';
 export const CHECKED_ON = '2026-11-24';
 
 export const MCP_URL = 'https://mcpemails.com/api/mcp';
@@ -67,17 +67,17 @@ export function hubLinkFor(locale, provider) {
 
 export const copy = {
   meta: {
-    title: 'Connect Your Own-Domain Email to Claude and ChatGPT',
+    title: 'Connect Business Email to ChatGPT and Claude',
     description:
-      'Connect you@yourcompany.com to Claude and ChatGPT over IMAP: server names, ports and passwords at cPanel, Hostinger, SiteGround, GoDaddy and Plesk.',
+      'Use ChatGPT or Claude with business email on your own domain. Find your host, check IMAP settings and connect a mailbox at cPanel, Hostinger, GoDaddy or Plesk.',
   },
   breadcrumb: 'Connect',
-  eyebrow: 'Own-domain email + AI',
-  title: 'Connect your own-domain email to Claude and ChatGPT',
+  eyebrow: 'Custom domain email',
+  title: 'Connect your business email to ChatGPT and Claude',
   lead:
-    'A mailbox on your own domain, such as you@yourcompany.com, connects to Claude and ChatGPT the same way a desktop mail client does: IMAP and SMTP with the mailbox password. The only hard part is knowing which server name and password your host wants. This page has them for the common hosts.',
+    'Keep the address your customers know. Find out who hosts your email, connect your work mailbox and ask ChatGPT or Claude to draft a reply from you@yourcompany.com.',
   answer:
-    'Short answer: Claude and ChatGPT have no built-in connector for a mailbox at your web host. Connect the mailbox to MCPEmails over IMAP with the server name your host prints in its control panel (often not `mail.yourdomain.com`), port 993 for IMAP and 465 for SMTP, your full email address as the username and the mailbox password, not your hosting login. Then add `https://mcpemails.com/api/mcp` to Claude as a custom connector, or install Any Mailbox in ChatGPT. One mailbox is free.',
+    'For a mailbox at your web host, use the IMAP and SMTP settings below. If your company uses [Google Workspace](/connect/google-workspace) or [Microsoft 365](/connect/office365), follow the provider guide first. Your Microsoft 365 admin may need to approve access. For several addresses, see [how to manage multiple business inboxes](/for/business).',
   howToName: 'How to connect an own-domain mailbox to Claude and ChatGPT',
   steps: [
     {
@@ -200,6 +200,10 @@ export const copy = {
   ],
   faqTitle: 'Questions about own-domain email and AI',
   faq: [
+    {
+      q: 'Can I connect my business email to ChatGPT or Claude?',
+      a: 'Yes. Start with the provider that hosts your email. For a mailbox at your web host, connect it to MCPEmails using the IMAP and SMTP details from your hosting panel. Then install Any Mailbox in ChatGPT or add https://mcpemails.com/api/mcp as a custom connector in Claude. If sales@ forwards to your own inbox, connect the inbox that receives the mail.',
+    },
     {
       q: 'Can Claude read email on my own domain?',
       a: 'Yes, through an MCP server. Claude has no built-in connector for a mailbox at your web host. Connect the mailbox to MCPEmails over IMAP, add https://mcpemails.com/api/mcp to Claude as a custom connector, and Claude can read, search, send, reply and organize that mail.',

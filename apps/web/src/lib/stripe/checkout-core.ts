@@ -44,6 +44,7 @@ import {
   type CheckoutLocale,
 } from '@/lib/stripe/checkout-locale';
 import { checkoutSessionIdOrNull } from '@/lib/email/abandoned-checkout';
+import { SWITCH_FREE_METADATA_KEY } from '@/lib/billing/lifecycle-queue';
 import { reminderLocale } from '@/lib/email/abandoned-checkout-templates';
 import {
   PERSONAL_PASS_3M,
@@ -403,6 +404,36 @@ export type CheckoutOutcome =
  * change, so every error resolves to null and the caller words the
  * confirmation without a figure.
  */
+/**
+ * When the new plan first renews, read from the preview's own line for the new
+ * price. The old item's `current_period_end` is only right when the interval
+ * stays the same: a monthly subscriber moving to a yearly price is billed by
+ * Stripe up to the next yearly anniversary of the billing anchor, so quoting
+ * the old monthly date (MCPE-S9BRK6) read as a second full charge in 5 days.
+ */
+export function renewalAfterChange(
+  lines: ReadonlyArray<{
+    amount: number;
+    period?: { end?: number | null } | null;
+    pricing?: { price_details?: { price?: string | { id: string } | null } | null } | null;
+  }>,
+  priceId: string,
+  fallback: number | null,
+): number | null {
+  const priceOf = (line: (typeof lines)[number]) => {
+    const price = line.pricing?.price_details?.price;
+    return typeof price === 'string' ? price : (price?.id ?? null);
+  };
+  const ends = (match: (line: (typeof lines)[number]) => boolean) =>
+    lines
+      .filter((line) => line.amount > 0 && match(line))
+      .map((line) => line.period?.end ?? 0)
+      .filter((end) => end > 0);
+  const own = ends((line) => priceOf(line) === priceId);
+  const any = own.length > 0 ? own : ends(() => true);
+  return any.length > 0 ? Math.max(...any) : fallback;
+}
+
 async function previewPlanChange(args: {
   subscription: Stripe.Subscription;
   itemId: string;
@@ -465,7 +496,11 @@ async function previewPlanChange(args: {
         (price.unit_amount ?? 0) * (quantity ?? 1) + (addonPrice?.unit_amount ?? 0) * extraMailboxes,
       extraMailboxes,
       ...(isBusinessSeatPriceId(priceId) && quantity !== undefined ? { people: quantity } : {}),
-      nextRenewalAt: basePlanItem(subscription.items.data)?.current_period_end ?? null,
+      nextRenewalAt: renewalAfterChange(
+        preview.lines.data,
+        priceId,
+        basePlanItem(subscription.items.data)?.current_period_end ?? null,
+      ),
       discountCents: (preview.total_discount_amounts ?? []).reduce(
         (sum, d) => sum + (d.amount ?? 0),
         0,
@@ -1582,6 +1617,26 @@ async function checkoutFor(
           interval,
           invoiceUrl: latestInvoice?.hosted_invoice_url ?? null,
         };
+      }
+
+      // A plan bought on top of a booked "switch to Free" (or a portal cancel)
+      // means the customer wants the new plan to renew. Stripe keeps the
+      // cancel through an item swap and only moves it to the new period end,
+      // so the plan they just paid for would quietly stop a year later.
+      // Pending updates refuse `cancel_at`, hence a second call, made only
+      // once the swap is paid and applied.
+      if (subscription.cancel_at_period_end || subscription.cancel_at) {
+        try {
+          await stripe.subscriptions.update(subscriptionId, {
+            cancel_at: '',
+            metadata: { [SWITCH_FREE_METADATA_KEY]: '' },
+          });
+        } catch (err) {
+          console.error(
+            '[checkout] could not clear the booked cancel after a plan change:',
+            err instanceof Error ? err.message : String(err),
+          );
+        }
       }
 
       // Paid and applied. The subscription.updated webhook projects the new

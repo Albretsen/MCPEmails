@@ -83,6 +83,14 @@ Les confondre était la première cause d'échec des connexions génériques : S
 
 L'envoi négocie encore une chose que vous ne verrez jamais. Les hôtes de type Exchange annoncent **LOGIN** sans PLAIN : MCPEmails lit ce que le serveur propose, essaie PLAIN en premier quand les deux sont là, et bascule sur LOGIN. Un mécanisme refusé n'est jamais signalé comme un mauvais mot de passe.
 
+## Gérer ventes@, support@ et info@ avec l’IA
+
+Envoyez un message test avec un objet différent à chaque adresse. Si tout arrive dans la même boîte, vérifiez que le champ À conserve le destinataire initial et connectez la boîte une seule fois. Si les identifiants diffèrent, connectez chaque boîte avant de configurer [ChatGPT](/blog/connect-chatgpt-to-email) ou [Claude](/blog/connect-claude-to-email).
+
+> Regroupe les messages d’hier par adresse entre ventes@, support@ et info@. Sépare les nouvelles demandes, les problèmes ouverts et les questions générales. Indique la boîte, le destinataire initial et l’objet. Signale les cas incertains. N’envoie et ne déplace rien.
+
+Vérifiez les tests et les doublons avant de répondre. Un transfert ne donne aucun droit d’envoi depuis l’adresse initiale. Découvrez comment [gérer plusieurs comptes](/for/business) ou [partager une boîte](/blog/shared-inbox-chatgpt-claude).
+
 ## Définir le nom d'expéditeur avant que votre agent réponde
 
 Tout ce que votre agent envoie construit son en-tête From à partir d'un seul champ : le nom d'affichage de la boîte, devant votre adresse. Laissez-le vide et le courrier part avec la seule adresse.

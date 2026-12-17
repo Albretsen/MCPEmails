@@ -10,6 +10,14 @@ No hay código que escribir, ningún SDK que instalar ni clave de API que usar c
 
 **Ve a tu proveedor:** [Gmail](#gmail-y-google-workspace) · [iCloud](#icloud-mail) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlook-y-microsoft-365) · [Yahoo, Zoho, Yandex o IMAP personalizado](#yahoo-zoho-yandex-e-imap-personalizado)
 
+## Cómo conectar el correo de empresa a Claude
+
+Confirma que tu empresa permite usar Claude con este buzón. Comprueba [dónde se aloja el correo](/connect/custom-domain) aunque lo leas en Outlook. Quizá necesites los ajustes IMAP de tu proveedor. [Microsoft 365](/connect/office365) usa el inicio de sesión de Microsoft.
+
+Conecta el buzón en el paso 1 y limita el acceso al espacio y la dirección correctos en el paso 2. Pide a Claude que muestre las direcciones sin abrir mensajes. Revisa los permisos si aparece una dirección inesperada.
+
+Consulta [cómo usar varias cuentas de Microsoft 365 en Claude](/blog/multiple-microsoft-365-accounts-in-claude) o [cómo compartir buzones en equipo](/for/teams).
+
 ## Lo que necesitas
 
 - **Claude** en la web (claude.ai) o en Claude Desktop. Todos los planes de Claude pueden añadir conectores personalizados: Free permite uno, y Pro y Max no tienen límite.

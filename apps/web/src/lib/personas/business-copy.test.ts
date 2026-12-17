@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { businessGuides } from './business.mjs';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -557,4 +558,42 @@ test('the operator FAQ answer names Pro for one person and Business for a second
     // It names Microsoft 365, so it carries the admin-approval caveat.
     assert.ok(ADMIN_APPROVAL.test(answer), `${locale}: the operator answer names Microsoft 365 without the admin approval`);
   }
+});
+
+test('business guide labels and both hero variants are localized for the launch locales', () => {
+  const enLabels = Object.keys(businessGuides.en).filter(key => key !== 'customDomain');
+  for (const locale of ['nb', 'es', 'fr'] as const) {
+    const guides = businessGuides[locale];
+    assert.deepEqual(Object.keys(guides).sort(), [...enLabels].sort());
+    for (const key of Object.keys(guides) as Array<keyof typeof guides>) {
+      assert.ok(guides[key].trim());
+      assert.notEqual(guides[key], businessGuides.en[key]);
+    }
+    const base = messages(locale, 'forBusiness');
+    const seats = readJson(`src/lib/billing/business-seat-copy/${locale}.json`);
+    for (const field of ['titleLine1', 'titleLine2']) {
+      assert.equal(str(seats, `forBusiness.hero.${field}`, locale), str(base, `hero.${field}`, locale));
+    }
+    assert.match(str(base, 'hero.titleLine2', locale), /ChatGPT.*Claude/);
+  }
+});
+
+test('the English business page serves solo and team buyers under both pricing models', () => {
+  const base = messages('en', 'forBusiness');
+  const seats = readJson('src/lib/billing/business-seat-copy/en.json');
+  assert.match(str(base, 'meta.title', 'business'), /small business/i);
+  for (const hero of [at(base, 'hero'), at(seats, 'forBusiness.hero')]) {
+    assert.ok(hero);
+    const heading = ['titleLine1', 'titleLine2'].map((key) => str(hero, key, 'hero')).join(' ');
+    assert.match(heading, /business email/i);
+    assert.match(heading, /ChatGPT/);
+    assert.match(heading, /Claude/);
+  }
+  const view = readText('components/marketing/BusinessView.jsx');
+  for (const path of ['for/teams', 'for/agencies', 'for/customer-support', 'for/accountants',
+    'for/real-estate', 'for/ecommerce', 'connect/google-workspace', 'connect/custom-domain']) {
+    assert.ok(view.includes(`href="/${path}"`), `missing /${path}`);
+  }
+  assert.match(view, /providerLocales\('google-workspace'\).includes\(locale\)/);
+  assert.match(readText('app/lab/air-final/Launch.tsx'), /href="\/for\/business"/);
 });

@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "KI for kundeservice på e-post i ChatGPT og Claude",
+    "description": "Sorter henvendelser, finn ubesvarte spørsmål og lagre utkast i riktig tråd. Kontroller hvert svar før det sendes fra support@."
+  },
+  "hero": {
+    "eyebrow": "For kundeservice",
+    "titleLine1": "Skriv svar med hele",
+    "titleLine2": "e-posttråden foran deg",
+    "lead": "Kunden purrer etter tre dager. La Claude eller ChatGPT hente tidligere svar, finne løftene dere ga og klargjøre neste svar i support@.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Prøv spørsmålene"
+  },
+  "pains": {
+    "eyebrow": "Slik gjør du det",
+    "title": "Begynn med dem som har ventet lengst",
+    "sub": "Bruk adressen kundene kjenner. Sjekk status og ansvar i kundesystemet.",
+    "items": [
+      {
+        "tag": "Kø",
+        "h": "Finn ventende kunder",
+        "p": "Se etter tråder der kunden skrev sist. Sjekk Sendt for svar utenfor tråden. Et autosvar kan få saken til å se løst ut."
+      },
+      {
+        "tag": "Bakgrunn",
+        "h": "Hva gjenstår?",
+        "p": "Les første spørsmål og siste purring sammen. Se hva kunden allerede har sendt, også skjermbilder, før du ber om mer."
+      },
+      {
+        "tag": "Svar",
+        "h": "Foreslå neste steg",
+        "p": "Lagre utkastet i tråden. Be saksansvarlig sjekke vilkår, ordrestatus og frister før sending."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Eksempler",
+    "title": "Fra henvendelse til utkast",
+    "sub": "Bytt ut navnene i eksemplene. Start med én postkasse i Claude eller ChatGPT.",
+    "prompts": [
+      "Vis tråder i support@ fra de siste to dagene der kunden trolig venter. Start med de eldste og marker usikre tilfeller.",
+      "Les tråden om skaden på ordre 482. Hvilken dokumentasjon har vi fått? Siter det siste vi lovet.",
+      "Takk for bildet og be om varenummer i et utkast. Utelat dato for refusjon. Lagre for gjennomgang."
+    ],
+    "guide": {
+      "href": "/blog/approve-ai-agent-email-sends",
+      "label": "Krev godkjenning av KI-svar"
+    }
+  },
+  "safety": {
+    "eyebrow": "Tilganger",
+    "title": "Velg hvem som kan svare kundene",
+    "sub": "Velg hvilke rettigheter KI-assistenten skal ha før du gir den tilgang til e-posten din.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begynn med lesetilgang",
+        "p": "Med lesetilgang kan du søke og få sammendrag. Gi tilgang til utkast når du vil lagre svar i postkassen."
+      },
+      {
+        "icon": "shield",
+        "h": "Sjekk svar før de sendes",
+        "p": "Hvis du tillater sending, kan du kreve godkjenning for postkassen. Sjekk mottakerne og innholdet i MCPEmails før du godkjenner en e-post fra KI-assistenten."
+      },
+      {
+        "icon": "inbox",
+        "h": "Del utvalgte postkasser",
+        "p": "Med Business har hver kollega sin egen innlogging. Velg hvem som får bruke og sende fra en felles postkasse. Test tilgangene før du inviterer resten av teamet."
+      },
+      {
+        "icon": "server",
+        "h": "Sjekk KI-innstillingene",
+        "p": "E-postene du ber om, går til KI-klienten din. Sjekk hvordan den behandler data, og hva arbeidsgiveren tillater, før du bruker sensitiv e-post."
+      }
+    ],
+    "link": "Slik behandler MCPEmails e-post"
+  },
+  "providers": {
+    "eyebrow": "Oppsett",
+    "title": "Start med kundeserviceadressen",
+    "sub": "Velg leverandøren som drifter e-posten. I Microsoft 365 må kanskje en administrator godkjenne tilgangen. Vet du bare adressen, kan du starte med veiledningen for eget domene.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Eget domene",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Se hvordan du kobler til hver leverandør"
+  },
+  "faq": {
+    "eyebrow": "Vanlige spørsmål",
+    "title": "Før du kobler til",
+    "items": [
+      {
+        "q": "Svarer assistenten automatisk?",
+        "a": "Her handler den på forespørsel. Slå av sending hvis dere vil lese utkast i e-postprogrammet først."
+      },
+      {
+        "q": "Kan vi bruke samme adresse?",
+        "a": "Ja, med Business. Sjekk at support@ har egen postkasse før du gir utvalgte kollegaer tilgang."
+      },
+      {
+        "q": "Kan den avslutte saken eller refundere kjøpet?",
+        "a": "MCPEmails håndterer e-post. Avslutt saken i kundesystemet og bekreft refusjonen i betalingsløsningen før du svarer."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Prøv en ubesvart henvendelse",
+    "sub": "Koble til én postkasse gratis. Se på Business hvis flere skal svare.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Sammenlign abonnementer",
+    "secondaryPath": "/pricing"
+  }
+}

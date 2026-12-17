@@ -10,6 +10,14 @@ Du trenger ikke skrive kode, installere en SDK eller bruke en API-nøkkel når d
 
 **Gå til leverandøren din:** [Gmail](#gmail-og-google-workspace) · [iCloud](#icloud-mail) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlook-og-microsoft-365) · [Yahoo, Zoho, Yandex eller egendefinert IMAP](#yahoo-zoho-yandex-og-egendefinert-imap)
 
+## Koble bedriftens e-post til Claude
+
+Avklar med arbeidsgiveren at Claude kan bruke postkassen. Sjekk [hvem som drifter e-posten](/connect/custom-domain), selv om du leser den i Outlook. Du trenger kanskje IMAP-innstillingene fra leverandøren. [Microsoft 365](/connect/office365) bruker Microsoft-innlogging.
+
+Koble til postkassen i steg 1 og begrens tilgangen til riktig adresse og arbeidsområde i steg 2. Be Claude vise adressene uten å åpne noen meldinger. Sjekk tilgangene hvis det dukker opp ukjente adresser.
+
+Se [flere Microsoft 365-kontoer i Claude](/blog/multiple-microsoft-365-accounts-in-claude) eller [delte innbokser for team](/for/teams).
+
 ## Dette trenger du
 
 - **Claude** i nettleseren (claude.ai) eller i Claude Desktop. Alle Claude-abonnementer kan legge til egendefinerte connectors: Free tillater én, Pro og Max har ingen grense.

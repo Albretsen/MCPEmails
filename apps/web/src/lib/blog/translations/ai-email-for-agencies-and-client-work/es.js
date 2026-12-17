@@ -20,6 +20,17 @@ Tener más de un espacio de trabajo es una función de **Business**. Business se
 
 Por debajo de Business, los planes son de una persona en un espacio: **Pro** para quien lleva un negocio con varias bandejas, **Personal** para unas pocas y **Gratis** para una. Sale más barato, y todos los buzones comparten el mismo radio de impacto. Los precios y el número de bandejas actuales están en [precios](/pricing), y la [matriz de proveedores](/docs/providers) cubre cada proveedor.
 
+## Gestiona los buzones de varios clientes en ChatGPT
+
+En una [agencia](/for/agencies), haz una prueba por cliente.
+
+1. Abre el espacio del cliente, conecta los buzones acordados y envía desde el correo web un asunto de prueba distinto a cada uno.
+2. Sigue la [guía de ChatGPT](/blog/connect-chatgpt-to-email). Comprueba el espacio y concede solo lectura a las direcciones acordadas.
+3. En un chat nuevo pide a ChatGPT que enumere las direcciones y busque los mensajes de prueba. Detente si aparece otro cliente.
+4. Usa una autorización distinta para el siguiente cliente. Si solo puedes tener una conexión activa, desconecta la anterior antes de cambiar. Abrir otro chat no cambia los permisos.
+
+> Busca preguntas pendientes sobre el pedido 842 en soporte y facturación. Agrupa por buzón e indica el asunto y el último remitente. No cambies nada.
+
 ## Miembros y roles
 
 Tres roles: **owner** (propietario), **admin** y **member**. Solo el propietario puede cambiar roles. Los admins pueden invitar y quitar miembros, pero no pueden quitar a otro admin. El acceso se define por buzón: los buzones propios de cada persona son privados, y un propietario o admin comparte un buzón de empresa con personas elegidas como **puede leer** o **puede enviar**. Se comprueba en cada llamada, así que una clave o un cliente de IA nunca va más allá del acceso de su dueño: con puede leer, lee, busca y redacta borradores, pero no puede enviar, mover ni eliminar.
@@ -54,11 +65,7 @@ Añade capacidad permiso a permiso, cuando una tarea lo necesite. Quedarte corto
 
 ## La aprobación previa al envío
 
-Para todo lo que llegue al cliente de tu cliente, activa la revisión de envíos. Es un ajuste por buzón con tres modos: enviar de inmediato, una tarjeta de revisión dentro de la conversación con la IA, o revisión solo en el panel.
-
-En los dos modos de revisión el correo se prepara pero no se entrega, y la aprobación ocurre en un único sitio: una sesión de navegador iniciada por un propietario o un admin del espacio. El asistente no tiene sesión de navegador, así que no puede aprobar su propio envío. Sí puede rechazarlo, que es la dirección segura. La tarjeta de revisión es una comodidad, no una frontera de permisos.
-
-La pantalla de revisión muestra el remitente, los destinatarios de Para y CC, un recuento de los destinatarios en Cco, el asunto, los adjuntos y el texto, y el HTML se muestra como código fuente en lugar de renderizarse. Una solicitud pendiente caduca a las 24 horas. La retención funciona en todos los planes, Gratis incluido. Más en [aprobación humana de los envíos de un agente de IA](/blog/approve-ai-agent-email-sends).
+Elige revisión en el panel o mediante tarjeta en la conversación. Ambas retienen el envío hasta que una persona conectada lo aprueba. La simple confirmación en el chat no basta. En un buzón de empresa decide el propietario del espacio o un administrador. En uno privado decide solo su titular. Da permiso de lectura a quien deba revisar el texto de la empresa. Consulta la [aprobación antes del envío](/blog/approve-ai-agent-email-sends).
 
 ## Buzones compartidos como support@ y billing@
 
@@ -66,7 +73,7 @@ Si support@ o billing@ tiene acceso IMAP propio, conecta el buzón en el espacio
 
 Si dos personas atienden la misma dirección, [configura un buzón compartido en ChatGPT o Claude](/blog/shared-inbox-chatgpt-claude).
 
-Tu agente encuentra los buzones con \`inbox_list\` y se dirige a ellos por su nombre, así que nunca pegas identificadores en una instrucción. A partir de ahí el conjunto es pequeño: \`email_read\` y \`email_compose\`, \`email_organize\` y \`email_search_and_move\` para el triaje, y \`draft\` y \`schedule\` para todo lo que deba esperar a una persona.
+Indica la dirección completa en cada consulta y comprueba el remitente antes de pedir una respuesta.
 
 Deja clara una expectativa desde el principio: MCPEmails funciona por consulta. El agente comprueba el correo nuevo cuando se lo pides, o cuando se ejecuta una automatización programada, así que "respondemos en 60 segundos" no es una promesa que permita esta arquitectura.
 
@@ -77,22 +84,14 @@ Ensáyalo antes de necesitarlo. Cada punto es una acción en el panel.
 - **Revocar una clave.** Deja de funcionar al instante, en todos los sitios donde estuviera pegada.
 - **Quitar a un miembro.** Eso revoca también las claves de API que esa persona creó en el espacio, y el mismo desmontaje ocurre cuando alguien se va por su cuenta.
 - **Pasarlo a puede leer.** En un buzón de empresa, puede leer retira al momento enviar, mover y eliminar, para todas sus claves y clientes de IA, y deja la lectura como estaba.
-- **Desconectar el buzón.** La credencial guardada es el único dato del buzón que se conserva, y desconectarlo la elimina.
+- **Desconectar el buzón.** Revisa las tareas pendientes al terminar el encargo.
 - **Revocar también en el proveedor.** Pide al cliente que borre la contraseña de aplicación o retire la concesión de Microsoft. Ese camino no pasa por ti, y por eso tranquiliza.
 
 No existe la transferencia de propiedad, así que no puedes entregar un espacio de trabajo al terminar un proyecto. El cliente que pase a gestionar su correo internamente abre su propia cuenta y conecta sus propios buzones.
 
 ## Qué puedes y qué no puedes prometer a un cliente
 
-Afirmaciones que puedes poner por escrito:
-
-- El contenido de los mensajes nunca se almacena. Se obtiene en vivo del proveedor del cliente en cada petición y se descarta.
-- El único dato del buzón que se conserva es la credencial del proveedor, cifrada en reposo con AES-256-GCM y con la clave guardada por separado.
-- La actividad se registra solo como metadatos: nombre de la herramienta, buzón, marca de tiempo y estado, nunca contenido.
-- Ningún proveedor de IA es subencargado. MCPEmails ni envía tu correo a un modelo propio ni entrena con él. Los subencargados son Supabase, Vercel, Hetzner, Stripe, Resend y Migadu.
-- La única excepción al "nunca se almacena" es un mensaje programado para más tarde, que se guarda cifrado hasta su hora de envío.
-
-No prometas que la inyección de instrucciones está resuelta. Está contenida, no resuelta, y por eso existen las claves de solo lectura, los buzones restringidos y la aprobación previa. No prometas reacción instantánea ni certificaciones que el producto no ha reclamado. Manda a quien revise la seguridad a [/security](/security) y redacta tu contrato para que encaje con esa página, no por delante de ella. El código es público y se puede autoalojar, lo que responde a una auditoría mejor que cualquier promesa.
+Muestra al cliente a qué direcciones llega la conexión y quién revisa los envíos. El cliente de IA recibe los mensajes que consulta. Revisad el [tratamiento y conservación de datos](/security), incluidos los envíos programados y pendientes de aprobación. Pide al cliente que compruebe las condiciones de su proveedor de IA antes de conectar correo confidencial.
 
 ## Preguntas frecuentes
 

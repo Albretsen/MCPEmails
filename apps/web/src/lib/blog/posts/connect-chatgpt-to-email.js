@@ -8,7 +8,7 @@ const post = {
     'Connect ChatGPT and OpenAI Codex to Gmail, Outlook, iCloud, Fastmail and IMAP email with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-11-16T21:30:00.000Z',
+  updatedAt: '2026-12-15T00:00:00.000Z',
   tags: ['ChatGPT', 'Codex', 'MCP', 'Email', 'Tutorial'],
   featured: false,
   content: `ChatGPT cannot reach a mailbox on its own. It needs an MCP server in front of your email, and MCPEmails is that server: connect an inbox once, point ChatGPT at a single URL, and it gets the same email tools whether the mail lives in Gmail, Outlook or Microsoft 365, iCloud, Fastmail, Yahoo, Zoho or a self-hosted IMAP server.
@@ -16,6 +16,16 @@ const post = {
 Two OpenAI surfaces are involved, and they authenticate differently. ChatGPT runs an OAuth flow in the browser, so there is no API key to paste. OpenAI Codex runs in your terminal and uses a scoped bearer key instead. Same endpoint, same tools.
 
 **Jump to:** [ChatGPT setup](#step-2-add-the-connector-in-chatgpt) · [OpenAI Codex](#openai-codex-in-the-terminal) · [Troubleshooting](#troubleshooting)
+
+## How to connect your work email to ChatGPT
+
+Start by checking which apps your employer allows. If you already have access to an approved email app in ChatGPT, try it with a test message first. For an address like orders@example.com hosted outside Gmail or Outlook, [identify your mail provider](/connect/custom-domain) and connect the receiving mailbox in step 1. Choose the [ChatGPT connection](#step-2-add-the-connector-in-chatgpt) your workspace permits.
+
+Keep the first connection limited to one work inbox. Send a test message from Outlook or webmail with a unique subject, then try this in a new chat.
+
+> Search only orders@example.com for “Order test 218”. Show the sender, date and subject. Leave the message in place and make no changes.
+
+If orders@ forwards to your personal address, connecting that inbox could also expose unrelated messages. Ask IT for a separate mailbox before [setting up a shared queue](/for/customer-support).
 
 ## What you need
 

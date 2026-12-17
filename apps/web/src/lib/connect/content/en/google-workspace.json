@@ -17,14 +17,14 @@
     "status": "active"
   },
   "meta": {
-    "title": "Connect Google Workspace Email to Claude & MCP Clients",
-    "description": "Connect Google Workspace mailboxes on your own domain to Claude, ChatGPT, Cursor and any MCP client with an app password over IMAP, plus the admin settings."
+    "title": "Connect Google Workspace Email to Claude and ChatGPT",
+    "description": "Connect work Gmail accounts to Claude and ChatGPT with a Google app password. Check admin settings and learn how to handle aliases and separate inboxes."
   },
   "hero": {
     "eyebrow": "Google Workspace + AI",
-    "titleLine1": "Connect Google Workspace to Claude,",
-    "titleLine2": "and ChatGPT, Cursor, any MCP client",
-    "lead": "Give your AI agent the company mailboxes that live in Google Workspace on your own domain: yours, sales@, support@ and the rest. It reads, searches, sends, replies, schedules and organizes mail over IMAP with an app password, and the same mailboxes work in every MCP client, not just one.",
+    "titleLine1": "Connect Google Workspace email",
+    "titleLine2": "to Claude and ChatGPT",
+    "lead": "Find unanswered sales enquiries or draft replies from your work Gmail inbox. Connect each Google Workspace mailbox with its own app password. Your administrator must allow IMAP and app passwords.",
     "meta0": "1 inbox free, forever",
     "meta1": "Connects with a Google app password",
     "meta2": "Email fetched live, never stored",

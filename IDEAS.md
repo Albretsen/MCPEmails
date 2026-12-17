@@ -3,6 +3,15 @@
 Raw idea capture. Nothing here is decided, scoped or scheduled. One heading per
 idea, newest first, with the date it was captured.
 
+## MCPEmails companion app (2026-12-14)
+
+Explore a companion app for people who use MCPEmails with an AI assistant.
+One possible use is to review a reply the assistant drafted and approve or
+edit it without reopening the chat.
+
+Which tasks would benefit most from a separate app? Would they work better
+on mobile, desktop or both?
+
 ## Guided onboarding to the first tool call (2026-10-26)
 
 Rework onboarding so a new user connects an inbox, connects an AI assistant and

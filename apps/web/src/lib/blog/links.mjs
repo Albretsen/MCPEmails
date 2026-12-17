@@ -1,3 +1,4 @@
+import { VERTICALS } from '../personas/verticals.mjs';
 import { providerLocales } from '../connect/providers.mjs';
 import { clientLocales, getClient } from '../clients/clients.mjs';
 import { PATH as LOOKUP_PATH, LOCALES as LOOKUP_LOCALES } from '../tools/email-settings-lookup.mjs';
@@ -43,6 +44,8 @@ export function pathLocales(path, { postLocales }) {
   // Static files (/llms.txt, /blog/cover-x.svg) are not pages.
   if (/\.[a-z0-9]+$/i.test(path)) return null;
   if (ENGLISH_ONLY.has(path)) return ['en'];
+  const vertical = path.match(/^\/for\/([^/]+)$/);
+  if (vertical && Object.hasOwn(VERTICALS, vertical[1])) return VERTICALS[vertical[1]].locales;
   if (path === LOOKUP_PATH) return LOOKUP_LOCALES;
   const blog = path.match(/^\/blog\/([^/]+)$/);
   if (blog) return postLocales(blog[1]);

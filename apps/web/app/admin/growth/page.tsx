@@ -98,7 +98,7 @@
  */
 
 import { InboxGrowth } from '../../../components/admin/growth/board/inbox';
-import { HomepageGrowth } from '../../../components/admin/growth/board/homepage';
+import { AirGrowth } from '../../../components/admin/growth/board/air';
 import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/admin/require-admin';
@@ -165,6 +165,7 @@ function Band({ id, title, question }: { id: string; title: string; question: st
 /** The bands, in page order. The header renders these as jump links. */
 const BANDS = [
   { id: 'money', title: 'Money', question: 'what have we earned' },
+  { id: 'air', title: 'Air', question: 'how do visitors and workspaces respond' },
   { id: 'inbox-health', title: 'Inbox health', question: 'are saved routines affecting MCP quality' },
   { id: 'usage-cap', title: 'Usage cap', question: 'who is near the wall' },
   { id: 'draft-card', title: 'Draft card', question: 'is it used, and is it worth keeping' },
@@ -191,7 +192,7 @@ function Skeleton({ span, tall }: { span: 4 | 6 | 8 | 12; tall?: 2 | 3 }) {
 export default async function GrowthBoardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ window?: string }>;
+  searchParams: Promise<{ window?: string; air?: string }>;
 }) {
   await requireAdmin();
   const params = await searchParams;
@@ -211,7 +212,7 @@ export default async function GrowthBoardPage({
           <div className="gb-tools">
             <nav className="gb-windows" aria-label="Reporting window">
               {(Object.keys(WINDOWS) as WindowKey[]).map((key) => (
-                <a key={key} href={`/admin/growth?window=${key}`} aria-current={key === windowKey ? 'true' : undefined}>
+                <a key={key} href={`/admin/growth?window=${key}${params.air === 'window' ? '&air=window' : ''}`} aria-current={key === windowKey ? 'true' : undefined}>
                   {WINDOWS[key]}d
                 </a>
               ))}
@@ -261,7 +262,11 @@ export default async function GrowthBoardPage({
             <MoneySection days={days} />
           </Suspense>
 
-          <Suspense fallback={<Skeleton span={12} />}><HomepageGrowth days={days} /></Suspense>n
+          <Band id="air" title="Air" question="how do visitors and workspaces respond" />
+          <Suspense fallback={<Skeleton span={12} />}>
+            <AirGrowth days={days} boardWindow={params.air === 'window'} />
+          </Suspense>
+
           <Band id="inbox-health" title="Inbox health" question="are saved routines affecting MCP quality" />
           <Suspense fallback={<Skeleton span={12} />}>
             <InboxGrowth />
@@ -317,7 +322,7 @@ export default async function GrowthBoardPage({
 
           <Band id="milestones" title="Milestones" question="how far, and how fast" />
           <Suspense fallback={<Skeleton span={12} tall={3} />}>
-            <MilestoneSection />
+            <MilestoneSection days={days} />
           </Suspense>
 
           <Band id="growth" title="Growth" question="who is arriving" />

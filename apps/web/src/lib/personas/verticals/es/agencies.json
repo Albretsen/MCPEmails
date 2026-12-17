@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "Correo con IA para agencias con varios buzones de clientes",
+    "description": "Gestiona varios buzones en Claude o ChatGPT. Busca aprobaciones, prepara informes y comprueba la dirección de envío de cada cliente."
+  },
+  "hero": {
+    "eyebrow": "Para agencias y consultores",
+    "titleLine1": "Gestiona varios buzones de clientes",
+    "titleLine2": "en Claude o ChatGPT",
+    "lead": "Un cliente espera el nuevo diseño y otro aprobó la campaña el viernes. Busca la decisión en el hilo correcto y guarda la respuesta con el remitente adecuado.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Prueba estos ejemplos"
+  },
+  "pains": {
+    "eyebrow": "Cómo funciona",
+    "title": "Del encargo a la aprobación",
+    "sub": "Limita cada consulta a un buzón autorizado. Abre un chat nuevo al cambiar de cliente.",
+    "items": [
+      {
+        "tag": "Encargo",
+        "h": "Confirma lo acordado",
+        "p": "Busca el proyecto en el buzón del cliente. Pide una lista de entregas con fecha y remitente. Consulta el original antes de dar por aprobado un cambio."
+      },
+      {
+        "tag": "Revisión",
+        "h": "Identifica la versión vigente",
+        "p": "Revisa las respuestas a la última prueba. Separa las aprobaciones de las preguntas y redacta una petición para resolver lo pendiente."
+      },
+      {
+        "tag": "Envío",
+        "h": "Verifica la identidad del cliente",
+        "p": "Comprueba el remitente, la firma, los destinatarios y los adjuntos en el buzón de origen. Exige aprobación al enviar mediante IA."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Ejemplos",
+    "title": "Prepara la reunión con el cliente",
+    "sub": "Cambia los nombres de ejemplo por los tuyos. Empieza con un buzón en Claude o ChatGPT.",
+    "prompts": [
+      "Busca solo en studio@example.com los correos de esta semana sobre el lanzamiento del muelle. Lista decisiones, remitentes, fechas y asuntos.",
+      "¿Qué cambios se pidieron después de la segunda prueba? Cita cada petición y señala las contradicciones con el encargo.",
+      "Redacta una respuesta en el mismo hilo para pedir la aprobación de la tercera versión. Muestra el remitente y los destinatarios sin enviar nada."
+    ],
+    "guide": {
+      "href": "/blog/ai-email-for-agencies-and-client-work",
+      "label": "Configurar buzones de clientes"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permisos",
+    "title": "Separa los accesos de cada cliente",
+    "sub": "Decide qué puede hacer tu asistente de IA antes de darle acceso al correo.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Empieza con acceso de lectura",
+        "p": "El modo de solo lectura permite buscar y resumir correos. Añade el permiso de borradores para guardar respuestas en el buzón."
+      },
+      {
+        "icon": "shield",
+        "h": "Revisa las respuestas",
+        "p": "Si permites el envío, activa la aprobación en el buzón. Revisa los destinatarios y el mensaje en MCPEmails antes de autorizar un envío del asistente."
+      },
+      {
+        "icon": "inbox",
+        "h": "Comparte solo los buzones necesarios",
+        "p": "Con Business, cada persona tiene su propia cuenta. Elige quién puede usar cada buzón compartido y quién puede enviar desde él. Prueba los permisos antes de invitar al resto del equipo."
+      },
+      {
+        "icon": "server",
+        "h": "Revisa la configuración de la IA",
+        "p": "Tu cliente de IA recibe los mensajes que solicitas. Antes de usar correos confidenciales, consulta su política de datos y las normas de tu empresa."
+      }
+    ],
+    "link": "Cómo trata MCPEmails tus datos de correo"
+  },
+  "providers": {
+    "eyebrow": "Configuración",
+    "title": "Conecta direcciones autorizadas por tus clientes",
+    "sub": "Elige dónde se aloja tu correo. Microsoft 365 puede requerir la aprobación de un administrador. Si solo conoces la dirección, empieza por la guía de dominio propio.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Dominio propio",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Cómo conectar cada proveedor"
+  },
+  "faq": {
+    "eyebrow": "Preguntas frecuentes",
+    "title": "Antes de conectar tu correo",
+    "items": [
+      {
+        "q": "¿Puedo combinar Google Workspace e IMAP?",
+        "a": "Sí, con permiso y una conexión compatible por buzón. Un alias que llega a la misma bandeja no crea otro buzón."
+      },
+      {
+        "q": "¿Basta con indicar el nombre del cliente al asistente?",
+        "a": "No. Restringe los accesos y utiliza entornos separados cuando lo exija el contrato."
+      },
+      {
+        "q": "¿Qué plan me conviene como profesional independiente?",
+        "a": "Personal admite hasta tres buzones por persona. Pro permite hasta diez y búsquedas entre buzones. Business ofrece cuentas individuales para el equipo."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Busca la última aprobación antes de la reunión",
+    "sub": "Prueba un buzón gratis. Compara planes cuando sumes más clientes o responsables de cuenta.",
+    "ctaPrimary": "Conecta un buzón gratis",
+    "ctaSecondary": "Comparar planes",
+    "secondaryPath": "/pricing"
+  }
+}

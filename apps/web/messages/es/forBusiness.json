@@ -1,42 +1,42 @@
 {
   "meta": {
-    "title": "Correo con IA para empresas: todos los buzones, un agente",
-    "description": "Una sola persona, todos los buzones de la empresa. Conecta info@, ventas@ y facturas@ por IMAP, Gmail o Microsoft 365 y gestiónalos desde Claude."
+    "title": "Asistente de correo con IA para pequeñas empresas",
+    "description": "Usa ChatGPT o Claude para gestionar varios buzones de empresa, redactar respuestas desde la dirección correcta y revisarlas antes de enviarlas. Un buzón gratis."
   },
   "hero": {
-    "eyebrow": "Para quien lleva el correo de la empresa",
-    "titleLine1": "Todos los buzones de la empresa,",
-    "titleLine2": "una persona, un agente",
-    "lead": "info@, ventas@, facturas@, soporte@ y tu propia dirección suelen acabar en manos de la misma persona. MCPEmails los conecta todos a Claude, Cursor, ChatGPT o cualquier cliente MCP, para que leas, respondas, reenvíes y archives en todas las direcciones desde una sola conversación. Funciona con quien aloje tu correo, y puedes retener cada mensaje saliente hasta que lo apruebes.",
+    "eyebrow": "Asistente de correo con IA para pequeñas empresas",
+    "titleLine1": "Gestiona el correo de tu empresa",
+    "titleLine2": "con ChatGPT y Claude",
+    "lead": "Pregunta qué clientes esperan respuesta en ventas@, soporte@ y tu propio buzón. Redacta desde la dirección correcta, revisa los mensajes antes de enviarlos y da acceso individual a tu equipo cuando necesites ayuda.",
     "ctaPrimary": "Conecta tu primer buzón gratis",
     "ctaSecondary": "Mira lo que hace"
   },
   "pains": {
-    "eyebrow": "El trabajo",
-    "title": "Cinco direcciones y una sola persona para responderlas",
-    "sub": "Una empresa pequeña tiene más buzones que personas. Cada uno es otro inicio de sesión, otra pestaña y otro sitio donde un cliente puede quedarse sin respuesta.",
+    "eyebrow": "Forma de trabajo",
+    "title": "¿Quién responde al correo de tu empresa?",
+    "sub": "Empieza con un buzón y añade direcciones o personas cuando lo necesites.",
     "items": {
       "coverage": {
-        "tag": "Cobertura",
-        "h": "Pregunta una vez, revisa todas las direcciones",
-        "p": "Pídele a tu agente que <b>repase ventas@, info@ y soporte@ y liste lo que sigue esperando respuesta</b>. Lee en vivo cada buzón conectado y te devuelve una sola lista, así nada se queda sin ver en la dirección que hoy nadie abrió."
+        "tag": "Por tu cuenta",
+        "h": "Una persona gestiona varios buzones",
+        "p": "Conecta los buzones que gestionas. Pide a Claude o ChatGPT que <b>busque las consultas sin respuesta en ventas@ e info@</b> y redacte desde la dirección a la que escribió el cliente. Cada buzón conserva su firma."
       },
       "sender": {
-        "tag": "Remitente correcto",
-        "h": "Las respuestas salen de la dirección correcta",
-        "p": "Cada buzón conserva <b>su propio nombre de remitente y su firma</b>, y su correo sale por el proveedor o el servidor SMTP de ese mismo buzón. La respuesta a una duda sobre una factura sale de facturas@, firmada como firma facturas@."
+        "tag": "Buzón común",
+        "h": "Varias personas responden desde soporte@",
+        "p": "Con Business, cada miembro del equipo tiene su propio acceso al buzón compartido. Una persona puede <b>preparar un borrador</b> y otra con permiso de envío puede revisarlo en el mismo buzón."
       },
       "routine": {
-        "tag": "Rutina",
-        "h": "Pon la rutina en piloto automático",
-        "p": "Las tareas repetitivas pueden funcionar como <b>automatizaciones de triaje</b>: una búsqueda guardada más una acción fija (mover, etiquetar, marcar como leído, reenviar o redactar una respuesta) con una cadencia, sin ningún modelo de IA de por medio. Una automatización nunca puede borrar correo, y un reenvío que ponga en cola espera tu aprobación salvo que hayas permitido esa dirección exacta."
+        "tag": "Aprobación",
+        "h": "Un responsable revisa los envíos",
+        "p": "Activa la <b>aprobación antes del envío</b> para revisar el remitente, los destinatarios y el texto. Con Business, los administradores también pueden definir a qué dominios puede escribir el equipo."
       }
     }
   },
   "day": {
     "eyebrow": "Un día en los buzones de la empresa",
-    "title": "Peticiones reales de quien lleva el correo",
-    "sub": "No hay ninguna aplicación nueva que aprender. Hablas con tu cliente de IA y él trabaja dentro de los buzones reales.",
+    "title": "Prueba estas instrucciones en ChatGPT o Claude",
+    "sub": "Sustituye las direcciones de los ejemplos por las que has conectado.",
     "prompts": [
       "Repasa ventas@ e info@ y lista todas las consultas de esta semana que nadie ha respondido.",
       "Reenvía las facturas de este mes desde facturas@ a nuestra gestoría, con los adjuntos.",

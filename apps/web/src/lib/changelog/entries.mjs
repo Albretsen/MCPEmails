@@ -43,11 +43,71 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-17',
+    kind: 'fixed',
+    title: 'Choose whether to show the review card in chat',
+    body: 'For each inbox, you can choose to review before sending, confirm in chat when available, or send automatically. Previously, the message preview and approval controls could appear in chat even when you chose to review only in the dashboard.',
+  },
+  {
     date: '2026-12-16',
     kind: 'fixed',
     title: 'Reply drafts on IMAP mailboxes using STARTTLS',
     body:
       'You can now save a reply as an unsent draft linked to the original message. Previously, these mailboxes could save standalone drafts but ran into an InvalidContentType error when creating a reply.',
+  },
+  {
+    date: '2026-12-16',
+    kind: 'fixed',
+    title: 'NetEase follow-ups and large inbox previews',
+    body: 'Follow-ups now check older replies that could be missed in busy NetEase inboxes. Automation previews scan large inboxes faster and tell you when a search is incomplete.',
+  },
+  {
+    date: '2026-12-16',
+    kind: 'fixed',
+    title: 'NetEase automation searches',
+    body: 'Automation previews and scheduled rules can now find messages that appeared in a regular NetEase search but were missing from the automation results.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'fixed',
+    title: 'A reconnect link for Outlook inboxes',
+    body:
+      'When Outlook access expired, asking for a specific inbox could make it appear to be missing. Your assistant now gets a link to reconnect it and can tell you if the account has no Exchange mailbox.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'added',
+    title: 'Read a conversation across folders',
+    body:
+      'Start with one email and ask your assistant for the conversation. It gathers related messages across folders, lists them oldest first and tells you if it found only part of the thread.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'added',
+    title: 'Connect a mailbox.org inbox',
+    body:
+      'Choose mailbox.org when adding an inbox and MCPEmails fills in the incoming and outgoing server settings for you.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'improved',
+    title: 'Connect a drive from a save request',
+    body:
+      'If you ask to save a file to Google Drive or OneDrive before connecting it, your assistant can now give you a setup link. Return to the chat to confirm the save.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'added',
+    title: 'Review invoices for the month',
+    body:
+      'Search collected invoices, check for missing recurring bills and export a CSV. MCPEmails can also read scanned invoices and flag totals that need a second look.',
+  },
+  {
+    date: '2026-12-14',
+    kind: 'added',
+    title: 'Connect a shared or delegated Microsoft 365 mailbox',
+    body:
+      'Sign in with your own Microsoft 365 account to read, search and organize a shared inbox. Draft and reply from that address with Send As or Send on Behalf, subject to your Exchange permissions and send approvals.',
   },
   {
     date: '2026-12-14',
@@ -59,9 +119,44 @@ export const ENTRIES = [
   {
     date: '2026-12-13',
     kind: 'added',
+    title: 'Pick up your inbox review where you left off',
+    body:
+      'My inbox in the dashboard shows where you finished your last review and which conversations are waiting for replies. You can also save attachment searches and instructions to reuse in your AI app.',
+  },
+  {
+    date: '2026-12-13',
+    kind: 'added',
+    title: 'Connect from Meta Muse and Muse Code',
+    body:
+      'The setup guides now include a prompt for Meta Muse and a terminal command for Muse Code.',
+  },
+  {
+    date: '2026-12-13',
+    kind: 'improved',
+    title: 'Switch inboxes after a sign-in error',
+    body:
+      'If your mail provider rejects your credentials, choose Connect a different inbox in the dashboard to start again with another address.',
+  },
+  {
+    date: '2026-12-13',
+    kind: 'fixed',
+    title: 'Interrupted scheduled emails get another attempt',
+    body:
+      'A scheduled email could fail if sending stopped before your provider received it. MCPEmails now retries within six hours of the scheduled time when it can confirm the message never reached your provider.',
+  },
+  {
+    date: '2026-12-13',
+    kind: 'added',
     title: 'Sign in with Fastmail',
     body:
       "Fastmail inboxes can now connect with Sign in with Fastmail: you approve access on Fastmail's own page, and no app password is needed. Connecting with an app password still works.",
+  },
+  {
+    date: '2026-12-11',
+    kind: 'fixed',
+    title: 'Aruba sends can retry through the relay',
+    body:
+      'When Aruba temporarily blocked the sending server, mail could fail even with a valid sender address. MCPEmails now retries through the relay when your connection settings allow it.',
   },
   {
     date: '2026-12-07',
@@ -94,9 +189,9 @@ export const ENTRIES = [
   {
     date: '2026-12-08',
     kind: 'added',
-    title: 'Choose how MCPEmails connects to your mail server',
+    title: 'Check whether a send went out',
     body:
-      "Each mailbox connected with a password now has a Connection route setting: send every connection through one fixed address your mail host can allow, or keep the mailbox on direct connections only. The new connection addresses page lists that address, and an error now says when your mail host refused the address we connected from.",
+      "Every email sent through MCPEmails now gets a send ID. The audit log on the Security page shows the send ID and Message-ID under each send and lets you search by either, and your assistant or script can ask whether a send went out, by its idempotency key or send ID, without sending it twice.",
   },
   {
     date: '2026-12-08',
@@ -110,14 +205,7 @@ export const ENTRIES = [
     kind: 'improved',
     title: "Deleted accounts are fully erased, with an email when it's done",
     body:
-      'When you delete your account, a daily job now fully erases its data 29 to 30 days later, and you get a second email when the erasure is complete. The Security page lists what is deleted and when, including Stripe records and backups.',
-  },
-  {
-    date: '2026-12-08',
-    kind: 'added',
-    title: 'Check whether a send went out',
-    body:
-      "Every email sent through MCPEmails now gets a send ID. The audit log on the Security page shows the send ID and Message-ID under each send and lets you search by either, and your assistant or script can ask whether a send went out, by its idempotency key or send ID, without sending it twice.",
+      'When you delete your account, MCPEmails now emails you again once erasure is complete. The Security page explains what gets deleted and when.',
   },
   {
     date: '2026-12-07',
@@ -145,7 +233,7 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'Connecting from Gemini, Meta AI, Manus, Kimi and Mistral shows the right app',
     body:
-      "When you connect MCPEmails from the Gemini app, the sign-in screen now names Google and marks it Verified. Before, it showed a red warning. Meta AI, Manus, Kimi and Mistral are now verified too.",
+      "The sign-in screen now identifies Google as verified when you connect from Gemini, where it previously showed a red warning. Meta AI, Manus, Kimi and Mistral also appear as verified.",
   },
   {
     date: '2026-12-07',
@@ -350,7 +438,7 @@ export const ENTRIES = [
     body:
       "Mailboxes on IONOS Hosted Exchange now list, search and send every time. Before, mailboxes on IONOS's US servers failed every read with 'unexpected end of file', and EU and UK mailboxes failed some of the time.",
   },
-  /* ── October 2026 ──────────────────────────────────────────── */
+  /* ── November 2026 ──────────────────────────────────────────── */
   {
     date: '2026-11-30',
     kind: 'improved',
@@ -391,7 +479,7 @@ export const ENTRIES = [
     kind: 'improved',
     title: 'Mailplug mailboxes: the connect form points to app passwords',
     body:
-      "Mailplug accepts only an app password from mail apps. When a Mailplug login is refused, the connect form now links to Mailplug's app password guide. Before, it only said the password was not accepted.",
+      "If Mailplug rejects your password, the connect form now links to the Mailplug app password guide. Previously it only said the password was not accepted.",
   },
   {
     date: '2026-11-29',
@@ -426,7 +514,7 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'Mail servers that ask for your sign-in in two steps now connect',
     body:
-      'Some mail servers, such as SurgeMail, ask for the username and password again after the sign-in starts. Connecting these mailboxes now works. Before, the connection timed out with a message that the server never answered.',
+      'You can now connect to servers such as SurgeMail that ask for your username and password in two steps. Previously the connection timed out.',
   },
   {
     date: '2026-11-23',
@@ -601,7 +689,7 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'Searching all inboxes works with one inbox',
     body:
-      "When your AI app asks to list or search all inboxes and you have one connected, it now reads that inbox. Before, the request came back with a plan notice and the app had to ask again.",
+      "When you have one inbox connected, asking your assistant to list or search all inboxes now works on the first try. Previously the app had to ask again.",
   },
   {
     date: '2026-10-31',
@@ -713,7 +801,7 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'The approval card shows up even when you turn approvals on mid-chat',
     body:
-      "When a send waits for your approval, Claude and ChatGPT now show the review card in any chat, including one that started before you turned approvals on. Ordinary sends and scheduled sends show a one-line confirmation. Before, those chats only got a text link.",
+      "Claude and ChatGPT now show the approval card even in chats you started before turning on approvals. Previously those chats only showed a text link.",
   },
   {
     date: '2026-10-26',
@@ -735,14 +823,14 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'Current setup steps for ChatGPT, Claude and other AI apps',
     body:
-      'The setup guides now follow the menus Claude and ChatGPT show today: Customize, Connectors in Claude, and Plugins, Add custom MCP server in ChatGPT, which no longer needs developer mode and works on the Go plan too. Before, they pointed to menus that had moved. The Devin Desktop (formerly Windsurf), Gemini CLI and VS Code steps are current as well.',
+      'The setup guides for Claude and ChatGPT now point to the current menus after both apps moved their connection settings. We also updated the steps for Devin Desktop, Gemini CLI and VS Code.',
   },
   {
     date: '2026-10-26',
     kind: 'fixed',
     title: 'Sent drafts leave Drafts, and Gmail keeps one Sent copy',
     body:
-      "A Gmail account connected with an app password now gets one copy of each sent message in Sent, and a draft sent from it is removed from Drafts. Before, Sent held two copies and a sent draft could stay in Drafts. A sent draft is now also dated when it is sent rather than when it was written.",
+      "Gmail accounts connected with an app password now keep one copy in Sent, dated when you sent the draft. Previously you could see two sent copies and the original draft in Drafts.",
   },
   {
     date: '2026-10-26',
@@ -1106,6 +1194,13 @@ export const ENTRIES = [
   /* ── September 2026 ────────────────────────────────────────── */
   {
     date: '2026-09-26',
+    kind: 'fixed',
+    title: 'Creating a folder that already exists works',
+    body:
+      'Asking for a folder that was already there used to return an error. The request now succeeds.',
+  },
+  {
+    date: '2026-09-26',
     kind: 'added',
     title: 'Outlook and Microsoft 365 inboxes',
     body:
@@ -1116,7 +1211,7 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'ChatGPT gets the access its tools need',
     body:
-      'ChatGPT does not come back for more access when a tool needs it, so a connection approved as Read-only could never send. The consent screen now opens on Full access for ChatGPT, and you can still narrow it. Creating a folder that already exists now succeeds.',
+      'ChatGPT now offers Full access when you connect, and you can choose narrower permissions. Previously a read-only connection could leave you unable to send because ChatGPT never prompted for extra access.',
   },
   {
     date: '2026-09-26',
@@ -1198,9 +1293,9 @@ export const ENTRIES = [
   {
     date: '2026-09-20',
     kind: 'fixed',
-    title: 'Filtering your inbox list no longer says you have none',
+    title: 'Clearer results for inbox filters',
     body:
-      'A filter that matched nothing said no mailbox was connected. It now says the filter matched nothing and lists the inboxes you do have. A new service filter finds inboxes by mail service.',
+      'You can now filter inboxes by mail service and see your connected inboxes even when none match. Previously an empty result said you had no connected mailbox.',
   },
   {
     date: '2026-09-17',
@@ -1212,9 +1307,9 @@ export const ENTRIES = [
   {
     date: '2026-09-17',
     kind: 'changed',
-    title: 'Automations no longer accept a provider-native raw query',
+    title: 'Automation filters are checked before they run',
     body:
-      'An automation filter can no longer carry raw, a query passed straight to the mail provider. A raw value could match the whole mailbox, and nothing on the unattended path could check it. No stored rule used it, and the interactive search tools still take raw.',
+      'MCPEmails now checks the search criteria in an automation so a provider-specific query cannot accidentally match the entire mailbox.',
   },
   {
     date: '2026-09-17',
@@ -1249,7 +1344,7 @@ export const ENTRIES = [
     kind: 'changed',
     title: 'Tool annotations match what the tools do',
     body:
-      'Only the four tools that can reach someone outside your mailbox are marked open-world, and anything that sends is marked destructive. Reading a message no longer marks it as read; use the flag action of email_organize for that.',
+      'Only tools that can reach someone outside your mailbox are marked open-world, and anything that sends is marked destructive. Reading a message no longer marks it as read; use the flag action of email_organize for that.',
   },
   {
     date: '2026-09-16',
@@ -1270,7 +1365,7 @@ export const ENTRIES = [
     kind: 'changed',
     title: 'IMAP search covers the Inbox unless you widen it',
     body:
-      'On generic IMAP, a search with no folder filter looks in the Inbox, because searching every folder ran past the time limit. Name folders in include_folders to search wider. Gmail and Outlook still search every folder.',
+      'IMAP searches now start in the Inbox to avoid timeouts. You can specify additional folders with include_folders.',
   },
   {
     date: '2026-09-12',
@@ -1291,7 +1386,7 @@ export const ENTRIES = [
     kind: 'changed',
     title: 'Reading and writing are separate tools',
     body:
-      'Tools that mixed a listing with writes are split, so a client can allow the reading half once and stop prompting. 22 tools in all, and clients connected before the split keep working.',
+      'Tools that mixed a listing with writes are split, so a client can allow the reading half once and stop prompting. Clients connected before the split keep working.',
   },
   {
     date: '2026-09-09',
@@ -1390,7 +1485,7 @@ export const ENTRIES = [
     kind: 'improved',
     title: 'Every tool declares the shape of its result',
     body:
-      'All 16 tools publish an output schema, so a client can rely on structured results instead of parsing prose.',
+      'All tools publish an output schema, so a client can rely on structured results instead of parsing prose.',
   },
   {
     date: '2026-08-31',
@@ -1495,7 +1590,7 @@ export const ENTRIES = [
     kind: 'added',
     title: 'Automations: recurring triage that runs without you',
     body:
-      'A saved search plus one action, on a schedule, with a record of what it did to every message. No model is in the unattended loop: mail is matched, never interpreted. Deleting is not an available action, a forward always goes to the approval queue, and a reply only ever writes a draft.',
+      'Schedule a saved search and an action, then review what happened to each matching message. Forwards go to the approval queue and replies are saved as drafts.',
   },
   {
     date: '2026-08-19',
@@ -1622,7 +1717,7 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'Sending a draft requires permission to send',
     body:
-      'Sending a draft was gated on the drafts permission rather than the send permission. It now requires send:email. Reported by an outside researcher.',
+      'Sending a draft now requires permission to send email. Previously, permission to manage drafts was enough.',
   },
   /* ── June 2026 ─────────────────────────────────────────────── */
   {
@@ -1677,16 +1772,16 @@ export const ENTRIES = [
   {
     date: '2026-06-04',
     kind: 'changed',
-    title: 'Fewer tools, and deleting mail asks first',
+    title: 'Confirmation before deleting mail',
     body:
-      'Related actions were folded into nine tools. Deleting is a tool of its own, marked destructive, so a client asks before it runs. Search results come back newest first.',
+      'Compatible apps now ask for confirmation before deleting mail. Search results appear newest first.',
   },
   {
     date: '2026-06-01',
     kind: 'fixed',
     title: 'Fastmail mailboxes stop asking to be reconnected',
     body:
-      'Fastmail mailboxes connected with an app password kept reporting that they needed reconnecting. Fastmail now runs over IMAP and SMTP, and existing mailboxes were moved across automatically. An app password is now the only way to connect Fastmail.',
+      'Fastmail mailboxes connected with an app password previously kept asking you to reconnect. These mailboxes now stay connected over IMAP and SMTP.',
   },
   /* ── May 2026 ──────────────────────────────────────────────── */
   {

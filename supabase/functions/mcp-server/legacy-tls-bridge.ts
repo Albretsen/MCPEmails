@@ -81,7 +81,19 @@ function normaliseHost(host: string): string {
   return h;
 }
 
-/** Is this host one the bridge carries? */
+// Spectrum negotiated TLS_RSA_WITH_AES_256_CBC_SHA256 on IMAP 993.
+// Keep this exception separate from hosts verified for both protocols.
+export function charterImapTarget(target: LegacyTlsTarget): boolean {
+  return normaliseHost(target.host) === "mobile.charter.net" &&
+    target.protocol === "imap" && target.port === 993 && target.mode === "tls";
+}
+
+export function charterHandshakeFailed(host: string, port: number, err: unknown): boolean {
+  return charterImapTarget({ host, port, protocol: "imap", mode: "tls" }) &&
+    err instanceof Error && (isLegacyTlsHandshakeFailure(err) || /connection reset|ECONNRESET/i.test(err.message));
+}
+
+/** Is this host listed for both protocols? */
 export function legacyTlsHost(host: string): boolean {
   return LEGACY_TLS_HOSTS.includes(normaliseHost(host));
 }
@@ -200,7 +212,7 @@ export class LegacyTlsConn {
     timeoutMs = OPEN_TIMEOUT_MS,
     makeSocket: (url: string) => WebSocket = (url) => new WebSocket(url),
   ): Promise<LegacyTlsConn> {
-    if (!legacyTlsHost(target.host)) {
+    if (!legacyTlsHost(target.host) && !charterImapTarget(target)) {
       throw new LegacyTlsBridgeError(`legacy TLS bridge refused: ${target.host} is not on the list`);
     }
     const url = await legacyTlsBridgeUrl(target, env);

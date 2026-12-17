@@ -41,10 +41,10 @@
   },
   "forBusiness": {
     "hero": {
-      "eyebrow": "For a small company and the people who run its email",
-      "titleLine1": "Your own mailbox stays private,",
-      "titleLine2": "the company's addresses are shared",
-      "lead": "Each person connects their own mailbox, and it stays private to them. info@, sales@ and support@ are connected once and shared company-wide. The AI each person uses sees only what that person may see, and admins set the rules for what goes out. One person running every address alone is covered too."
+      "eyebrow": "AI email assistant for small businesses",
+      "titleLine1": "Manage your business email",
+      "titleLine2": "with ChatGPT and Claude",
+      "lead": "Manage your own business inboxes or share sales@ and support@ with your team. Each person's AI can access only the mailboxes they're allowed to use. Personal inboxes stay private, and admins can review outgoing messages."
     },
     "team": {
       "eyebrow": "For a team",

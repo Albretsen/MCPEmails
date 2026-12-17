@@ -20,6 +20,17 @@ Avoir plusieurs espaces de travail est une fonction **Business**. Business est f
 
 En dessous de Business, les formules sont pour une personne dans un seul espace : **Pro** pour qui gère une activité professionnelle sur plusieurs boîtes, **Personal** pour quelques-unes, **Free** pour une seule. C'est moins cher, et toutes les boîtes partagent le même rayon d'impact. Les tarifs et le nombre de boîtes à jour sont sur la page des [tarifs](/pricing), et la [matrice des fournisseurs](/docs/providers) détaille chaque fournisseur.
 
+## Gérer les boîtes de plusieurs clients dans ChatGPT
+
+En [agence](/for/agencies), faites un test pour chaque client.
+
+1. Ouvrez son espace, connectez les boîtes convenues et envoyez depuis le webmail un message test avec un objet différent à chacune.
+2. Suivez le [guide ChatGPT](/blog/connect-chatgpt-to-email). Vérifiez l’espace et limitez la lecture aux adresses convenues.
+3. Dans une nouvelle conversation, demandez à ChatGPT de lister les adresses et de retrouver les messages tests. Arrêtez si un autre client apparaît.
+4. Utilisez une autorisation distincte pour le client suivant. Si une seule connexion peut rester active, déconnectez la première avant de changer. Ouvrir une conversation ne change pas les autorisations.
+
+> Cherche les questions sans réponse sur la commande 842 dans les boîtes du support et de la facturation. Regroupe par boîte, indique l’objet et le dernier expéditeur. Ne modifie rien.
+
 ## Membres et rôles
 
 Trois rôles : **owner** (propriétaire), **admin** et **member**. Seul le propriétaire peut changer les rôles. Les admins peuvent inviter et retirer des membres, mais pas retirer un autre admin. L'accès se règle par boîte : les boîtes de chacun lui restent privées, et un propriétaire ou un admin partage une boîte d'entreprise avec des personnes choisies, en **peut lire** ou **peut envoyer**. C'est vérifié à chaque appel : une clé ou un client IA ne va jamais au-delà de l'accès de son propriétaire. Avec peut lire, il lit, cherche et rédige des brouillons, mais ne peut ni envoyer, ni déplacer, ni supprimer.
@@ -54,11 +65,7 @@ Ajoutez des capacités une portée à la fois, quand une tâche l'exige. Accorde
 
 ## Le blocage avant envoi
 
-Pour tout ce qui atteint le client de votre client, activez la relecture des envois. C'est un réglage par boîte, avec trois modes : envoi immédiat, une carte de relecture dans la conversation avec l'IA, ou relecture uniquement dans le tableau de bord.
-
-Dans les deux modes de relecture, l'e-mail est préparé mais pas remis, et la validation n'a lieu qu'à un seul endroit : une session de navigateur connectée, tenue par un propriétaire ou un admin de l'espace. L'assistant n'a pas de session de navigateur, il ne peut donc pas valider son propre envoi. Il peut le refuser, ce qui est le sens sûr. La carte de relecture est un confort, pas une frontière de permissions.
-
-L'écran de relecture affiche l'expéditeur, les destinataires en À et en Cc, un décompte des destinataires en Cci, l'objet, les pièces jointes et le texte, le HTML étant montré en source plutôt que rendu. Une demande en attente expire au bout de 24 heures. Le blocage fonctionne sur toutes les formules, Free comprise. Plus de détails dans [la validation humaine des envois d'un agent IA](/blog/approve-ai-agent-email-sends).
+Choisissez la relecture dans le tableau de bord ou via une fiche dans la conversation. Les deux modes retiennent l’envoi jusqu’à la validation par une personne connectée. Une simple confirmation dans la conversation ne suffit pas. Pour une boîte d’entreprise, le propriétaire de l’espace ou un administrateur décide. Pour une boîte privée, seul son titulaire décide. Accordez un accès en lecture à la personne chargée de relire le texte pour l’entreprise. Consultez la [validation avant envoi](/blog/approve-ai-agent-email-sends).
 
 ## Les boîtes partagées comme support@ et billing@
 
@@ -66,7 +73,7 @@ Si support@ ou billing@ dispose de ses propres identifiants IMAP, connectez la b
 
 Si deux collègues répondent à la même adresse, [configurez une boîte partagée dans ChatGPT ou Claude](/blog/shared-inbox-chatgpt-claude).
 
-Votre agent trouve les boîtes avec \`inbox_list\` et s'y adresse par leur nom, vous ne collez donc jamais d'identifiant de boîte dans une consigne. Ensuite l'ensemble est réduit : \`email_read\` et \`email_compose\`, \`email_organize\` et \`email_search_and_move\` pour le tri, \`draft\` et \`schedule\` pour tout ce qui doit attendre une personne.
+Précisez l’adresse complète dans chaque demande et vérifiez l’expéditeur avant de préparer une réponse.
 
 Posez une attente dès le départ : MCPEmails fonctionne par interrogation. L'agent vérifie le courrier quand vous le lui demandez, ou quand une automatisation planifiée s'exécute. "Nous répondons en 60 secondes" n'est donc pas une promesse que cette architecture permet.
 
@@ -77,22 +84,14 @@ Répétez-le avant d'en avoir besoin. Chaque point est une action dans le tablea
 - **Révoquer une clé.** Elle cesse de fonctionner immédiatement, partout où elle avait été collée.
 - **Retirer un membre.** Cela révoque aussi les clés API que cette personne avait créées dans l'espace, et le même démontage a lieu quand quelqu'un part de lui-même.
 - **Le passer en peut lire.** Sur une boîte d'entreprise, peut lire retire tout de suite l'envoi, le déplacement et la suppression, pour toutes ses clés et tous ses clients IA, et laisse la lecture intacte.
-- **Déconnecter la boîte.** L'identifiant stocké est la seule donnée de boîte jamais conservée, et la déconnexion le supprime.
+- **Déconnecter la boîte.** Vérifiez les tâches en attente à la fin de la mission.
 - **Révoquer aussi chez le fournisseur.** Demandez au client de supprimer le mot de passe d'application ou de retirer l'autorisation Microsoft. Ce chemin ne passe pas par vous, et c'est précisément ce qui rassure.
 
 Il n'existe pas de transfert de propriété : vous ne pouvez donc pas remettre un espace de travail à la fin d'un projet. Un client qui reprend son courrier en interne ouvre son propre compte et connecte ses propres boîtes.
 
 ## Ce que vous pouvez et ne pouvez pas promettre à un client
 
-Ce que vous pouvez écrire noir sur blanc :
-
-- Le contenu des messages n'est jamais stocké. Il est récupéré en direct chez le fournisseur du client à chaque requête, puis abandonné.
-- La seule donnée de boîte conservée est l'identifiant du fournisseur, chiffré au repos en AES-256-GCM, la clé étant gardée séparément.
-- L'activité est journalisée en métadonnées seulement : nom de l'outil, boîte, horodatage et statut, jamais le contenu.
-- Aucun fournisseur d'IA n'est sous-traitant. MCPEmails n'envoie pas votre courrier à un modèle de son choix et ne s'en sert pas pour entraîner quoi que ce soit. Les sous-traitants sont Supabase, Vercel, Hetzner, Stripe, Resend et Migadu.
-- La seule exception au "jamais stocké" est un message programmé pour plus tard, conservé chiffré jusqu'à son heure d'envoi.
-
-Ne promettez pas que l'injection de consignes est résolue. Elle est contenue, pas résolue, et c'est bien pour cela que les clés en lecture seule, les boîtes restreintes et le blocage avant envoi existent. Ne promettez pas de réaction instantanée, ni des certifications que le produit n'a pas revendiquées. Envoyez celui qui fait la revue de sécurité vers [/security](/security) et rédigez votre contrat pour coller à cette page, pas pour aller au-delà. Le code est public et auto-hébergeable, ce qui répond à un audit mieux que n'importe quelle promesse.
+Montrez au client les adresses accessibles et qui valide les envois. L’application d’IA reçoit les messages consultés. Examinez ensemble le [traitement et la conservation des données](/security), y compris les envois programmés et en attente de validation. Demandez au client de vérifier les conditions de son fournisseur d’IA avant de connecter une boîte confidentielle.
 
 ## Questions fréquentes
 

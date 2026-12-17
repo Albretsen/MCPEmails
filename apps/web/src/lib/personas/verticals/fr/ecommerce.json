@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "Assistant e-mail IA pour commandes et retours e-commerce",
+    "description": "Avec Claude ou ChatGPT, retrouvez les commandes, vérifiez les avis d’expédition et préparez vos réponses aux demandes de retour avant de les relire."
+  },
+  "hero": {
+    "eyebrow": "Pour les boutiques en ligne",
+    "titleLine1": "Gérez les questions sur les commandes",
+    "titleLine2": "et les retours avec l’IA",
+    "lead": "Le client n’a reçu que la moitié de sa commande. Utilisez Claude ou ChatGPT pour retrouver la confirmation, chercher un second avis d’expédition et rédiger une réponse vérifiable.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Essayer les exemples"
+  },
+  "pains": {
+    "eyebrow": "Mode d’emploi",
+    "title": "Suivez une commande en deux colis",
+    "sub": "Le numéro de commande donne une recherche plus précise que l’objet « Où est mon colis ? ».",
+    "items": [
+      {
+        "tag": "Commande",
+        "h": "Retrouvez la confirmation",
+        "p": "Cherchez le numéro dans la boîte de la boutique. Comparez les articles avec la demande et vérifiez l’identité de l’expéditeur avant de communiquer les détails."
+      },
+      {
+        "tag": "Livraison",
+        "h": "Comparez les avis d’expédition",
+        "p": "Demandez le suivi et les articles de chaque colis. Vérifiez le dernier pointage du transporteur. Un avis d’expédition ne confirme pas la livraison."
+      },
+      {
+        "tag": "Retour",
+        "h": "Préparez la réponse",
+        "p": "Vérifiez les conditions de retour en vigueur. Indiquez à l’assistant la procédure pour les seuls articles concernés et relisez la réponse avant envoi."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Exemples",
+    "title": "Suivez la commande 482 par e-mail",
+    "sub": "Adaptez les noms à votre activité. Commencez par une seule boîte dans Claude ou ChatGPT.",
+    "prompts": [
+      "Cherche la confirmation et les avis d’expédition de la commande 482 dans commandes@. Liste les articles par colis et signale les manquants.",
+      "Le client a-t-il envoyé des photos ou une référence de retour dans le fil ? Omets les données sans rapport avec la demande.",
+      "Prépare un brouillon remerciant le client pour la photo et demandant quel article est abîmé. Laisse la décision de remboursement en suspens."
+    ],
+    "guide": {
+      "href": "/blog/shared-inbox-chatgpt-claude",
+      "label": "Partager la boîte avec le service client"
+    }
+  },
+  "safety": {
+    "eyebrow": "Autorisations",
+    "title": "Relisez les messages avant l’envoi",
+    "sub": "Choisissez les droits de votre assistant IA avant de lui donner accès à vos e-mails.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Commencez en lecture seule",
+        "p": "La lecture seule permet de chercher et de résumer les messages. Autorisez les brouillons pour enregistrer les réponses dans votre boîte."
+      },
+      {
+        "icon": "shield",
+        "h": "Relisez les réponses",
+        "p": "Si vous autorisez les envois, activez la validation pour cette boîte. Vérifiez les destinataires et le texte dans MCPEmails avant de valider un envoi de votre assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Partagez les boîtes utiles",
+        "p": "Avec Business, chacun a son propre compte. Choisissez qui peut consulter une boîte partagée et qui peut l’utiliser pour envoyer des messages. Testez ces droits avant d’inviter le reste de l’équipe."
+      },
+      {
+        "icon": "server",
+        "h": "Vérifiez les réglages de votre IA",
+        "p": "Votre outil d’IA reçoit les messages demandés. Avant de traiter des e-mails sensibles, vérifiez ses paramètres de confidentialité et les règles de votre entreprise."
+      }
+    ],
+    "link": "Comment MCPEmails traite vos e-mails"
+  },
+  "providers": {
+    "eyebrow": "Configuration",
+    "title": "Connectez commandes@ ou retours@",
+    "sub": "Choisissez votre hébergeur de messagerie. Microsoft 365 peut exiger l’accord d’un administrateur. Si vous ne connaissez que l’adresse, consultez le guide des domaines personnalisés.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Domaine personnalisé",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Voir la procédure par fournisseur"
+  },
+  "faq": {
+    "eyebrow": "Questions fréquentes",
+    "title": "Avant de connecter votre boîte",
+    "items": [
+      {
+        "q": "La commande est-elle modifiée en boutique ?",
+        "a": "Non. MCPEmails gère les e-mails. Vérifiez la commande et traitez annulations, remboursements et stocks dans votre boutique."
+      },
+      {
+        "q": "Puis-je connecter commandes@ et retours@ séparément ?",
+        "a": "Oui, si chaque boîte dispose de ses propres identifiants compatibles. Pour deux alias d’une même boîte, connectez celle-ci une fois et cherchez par destinataire."
+      },
+      {
+        "q": "Les saisonniers peuvent-ils préparer des réponses ?",
+        "a": "Avec Business, limitez l’accès à la boîte nécessaire et réservez l’envoi à la personne responsable."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Retrouvez votre première commande par e-mail",
+    "sub": "Essayez une boîte gratuitement. Ajoutez-en avec Personal ou Pro, ou partagez-les avec Business.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Comparer les offres",
+    "secondaryPath": "/pricing"
+  }
+}

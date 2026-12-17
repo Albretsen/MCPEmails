@@ -3020,6 +3020,34 @@ export type Database = {
           },
         ]
       }
+      air_site_exposures: {
+        Row: {
+          device: string
+          landing: string
+          seen_at: string
+          source: string
+          subject_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          device: string
+          landing: string
+          seen_at?: string
+          source: string
+          subject_id: string
+          window_start: string
+        }
+        Update: {
+          device?: string
+          landing?: string
+          seen_at?: string
+          source?: string
+          subject_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       experiment_assignments: {
         Row: {
           experiment_key: string
@@ -8707,6 +8735,18 @@ export type Database = {
         Returns: undefined
       }
       erase_account_now: { Args: { p_user_id: string }; Returns: Json }
+      air_record_visit: {
+        Args: {
+          p_arm: string
+          p_device: string
+          p_landing: string
+          p_source: string
+          p_subject: string
+        }
+        Returns: string
+      }
+      air_growth_since: { Args: { p_days: number; p_since: string }; Returns: Json }
+      air_growth: { Args: { p_days: number }; Returns: Json }
       homepage_air_growth: { Args: { p_days: number }; Returns: Json }
       experiment_assign: {
         Args: { p_key: string; p_subject_id: string; p_variant_id: string }
@@ -8858,6 +8898,42 @@ export type Database = {
       growth_activity_rollup_refresh: {
         Args: { p_from?: string }
         Returns: number
+      }
+      growth_billing_metrics: {
+        Args: {
+          p_days: number
+          p_internal_domains: string[]
+          p_internal_emails: string[]
+        }
+        Returns: {
+          abandoned: number
+          checkout_completed: number
+          checkout_failed: number
+          checkout_started: number
+          internal_excluded: number
+          last_completed_at: string | null
+          plan_downgraded: number
+          plan_upgraded: number
+          portal_opened: number
+          pricing_viewed: number
+          recent: number
+          recent_paid: number
+          total: number
+          total_paid: number
+        }[]
+      }
+      growth_call_window: {
+        Args: { p_profile: boolean; p_since: string }
+        Returns: {
+          affected: number
+          calls: number
+          errors: number
+          rest_calls: number
+          rest_errors: number
+          rest_successes: number
+          successes: number
+          worst_errors: number
+        }[]
       }
       growth_client_family: { Args: { p_client_name: string }; Returns: string }
       growth_client_mix: {

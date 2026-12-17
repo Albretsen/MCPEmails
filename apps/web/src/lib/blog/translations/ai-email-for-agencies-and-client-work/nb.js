@@ -20,6 +20,17 @@ Mer enn ett arbeidsområde er en **Business**-funksjon. Business har pris per pe
 
 Under Business er planene for én person i ett arbeidsområde: **Pro** for den som driver en virksomhet på tvers av flere postkasser, **Personal** for noen få, **Free** for én. Billigere, og alle postkassene deler samme skadeomfang. Gjeldende priser og antall postkasser står på [prissiden](/pricing), og [leverandørmatrisen](/docs/providers) dekker hver leverandør.
 
+## Håndter flere kunders innbokser i ChatGPT
+
+Som [byrå](/for/agencies) bør dere teste hver kunde for seg.
+
+1. Åpne kundens arbeidsområde, koble til de avtalte kontoene og send en testmelding med unikt emne til hver av dem via webmail.
+2. Følg [oppsettet for ChatGPT](/blog/connect-chatgpt-to-email). Sjekk arbeidsområdet og gi bare lesetilgang til de avtalte adressene.
+3. Be ChatGPT liste adressene og finne testmeldingene i en ny samtale. Stopp hvis du ser en annen kunde.
+4. Bruk egen autorisasjon for neste kunde. Tillater oppsettet kun én aktiv tilkobling, kobler du fra den første før du bytter. En ny samtale alene endrer ikke tilgangen.
+
+> Finn ubesvarte spørsmål om ordre 842 i kundens to innbokser for support og faktura. Grupper etter innboks og vis emne og siste avsender. Ikke endre noe.
+
 ## Medlemmer og roller
 
 Tre roller: **owner** (eier), **admin** og **member**. Bare eieren kan endre roller. Admins kan invitere og fjerne medlemmer, men ikke fjerne en annen admin. Tilgang settes per postkasse: hver persons egne postkasser er private for dem, og en eier eller admin deler en firmapostkasse med utvalgte personer som **kan lese** eller **kan sende**. Det sjekkes ved hvert kall, så en nøkkel eller AI-klient når aldri lenger enn eierens tilgang: med kan lese leser, søker og lager den utkast, men kan ikke sende, flytte eller slette.
@@ -54,11 +65,7 @@ Legg til kapasitet én tilgang av gangen, når en oppgave faktisk trenger den. �
 
 ## Godkjenning før utsending
 
-For alt som når kundens kunde, slår du på sendegjennomgang. Det er en innstilling per postkasse med tre moduser: send umiddelbart, et gjennomgangskort i AI-samtalen, eller gjennomgang bare i dashbordet.
-
-I begge gjennomgangsmodusene er e-posten klargjort, men ikke levert, og godkjenning skjer bare ett sted: en innlogget nettleserøkt som tilhører en eier eller admin i arbeidsområdet. Assistenten har ingen nettleserøkt og kan derfor ikke godkjenne sin egen utsending. Den kan avvise en, som er den trygge retningen. Gjennomgangskortet er en bekvemmelighet, ikke en tilgangsgrense.
-
-Gjennomgangsskjermen viser avsender, mottakerne i Til og Kopi, et antall blindkopimottakere, emnet, vedleggene og teksten, og HTML vises som kildekode i stedet for å gjengis. En ventende forespørsel utløper etter 24 timer. Sperren virker på alle planer, også Free. Mer i [menneskelig godkjenning av e-post fra en AI-agent](/blog/approve-ai-agent-email-sends).
+Velg gjennomgang i kontrollpanelet eller i samtalen for postkassen. Begge holder tilbake utsendingen til en innlogget person godkjenner den. Vanlig chatbekreftelse er ikke nok. På en firmapostkasse avgjør eieren av arbeidsområdet eller en administrator. For privat post avgjør bare eieren av postkassen. Gi den som skal kontrollere teksten, lesetilgang til firmapostkassen. Se [godkjenning før sending](/blog/approve-ai-agent-email-sends).
 
 ## Delte postkasser som support@ og billing@
 
@@ -66,7 +73,7 @@ Har support@ eller billing@ egen IMAP-innlogging, kobler du postkassen til kunde
 
 Skal to kolleger svare fra samme adresse? [Sett opp en delt innboks i ChatGPT eller Claude](/blog/shared-inbox-chatgpt-claude).
 
-Agenten finner postkasser med \`inbox_list\` og henvender seg til dem ved navn, så du limer aldri inn postkasse-ID-er i en instruksjon. Derfra er settet lite: \`email_read\` og \`email_compose\`, \`email_organize\` og \`email_search_and_move\` til triagering, og \`draft\` og \`schedule\` til alt som bør vente på et menneske.
+Bruk hele e-postadressen i hvert spørsmål og sjekk avsenderen før du ber om svar.
 
 Sett én forventning tidlig: MCPEmails spør, den blir ikke varslet. Agenten sjekker ny e-post når du ber den om det, eller når en planlagt automasjon kjører, så "vi svarer innen 60 sekunder" er ikke et løfte denne arkitekturen gir.
 
@@ -77,22 +84,14 @@ Sett én forventning tidlig: MCPEmails spør, den blir ikke varslet. Agenten sje
 - **Trekk tilbake en nøkkel.** Den slutter å virke umiddelbart, overalt der den var limt inn.
 - **Fjern et medlem.** Det trekker også tilbake API-nøklene vedkommende opprettet i arbeidsområdet, og den samme opprydningen skjer når noen forlater det selv.
 - **Sett vedkommende til kan lese.** På en firmapostkasse tar kan lese bort sending, flytting og sletting med en gang, for alle nøkler og AI-klienter vedkommende bruker, mens lesing virker som før.
-- **Koble fra postkassen.** Den lagrede legitimasjonen er den eneste postkassedataen som noen gang beholdes, og frakobling fjerner den.
+- **Koble fra postkassen.** Gå gjennom ventende oppgaver når oppdraget avsluttes.
 - **Trekk tilbake hos leverandøren også.** Be kunden slette apppassordet eller trekke tilbake Microsoft-tilgangen. Den veien går ikke via deg, og det er nettopp derfor den beroliger.
 
 Det finnes ingen overføring av eierskap, så du kan ikke gi bort et arbeidsområde når et prosjekt avsluttes. En kunde som tar e-posten inn i eget hus, oppretter sin egen konto og kobler til sine egne postkasser.
 
 ## Hva du kan og ikke kan love en kunde
 
-Påstander du trygt kan skrive i en avtale:
-
-- Meldingsinnhold lagres aldri. Det hentes live fra kundens leverandør ved hver forespørsel og forkastes etterpå.
-- Den eneste postkassedataen som beholdes, er leverandørlegitimasjonen, kryptert i ro med AES-256-GCM og med nøkkelen oppbevart separat.
-- Aktivitet logges kun som metadata: verktøynavn, postkasse, tidsstempel og status, aldri innhold.
-- Ingen AI-leverandør er underleverandør. MCPEmails sender verken e-posten din til en egen modell eller trener på den. Underleverandørene er Supabase, Vercel, Hetzner, Stripe, Resend og Migadu.
-- Det ene unntaket fra "lagres aldri" er en melding som planlegges for senere, som holdes kryptert fram til sendetidspunktet.
-
-Ikke lov at instruksjonsinjeksjon er løst. Den er begrenset, ikke løst, og nettopp derfor finnes lesetilgangsnøkler, begrensede postkasser og godkjenningssperren. Ikke lov øyeblikkelig reaksjon, og ikke lov sertifiseringer produktet aldri har hevdet. Send kundens sikkerhetsansvarlige til [/security](/security) og skriv avtalen slik at den passer til den siden, ikke foran den. Koden er offentlig og kan driftes selv, noe som besvarer en sikkerhetsgjennomgang bedre enn et løfte.
+Vis kunden hvilke adresser koblingen når, og hvem som kontrollerer utsendinger. KI-klienten får tilgang til meldinger den henter. Gå gjennom [lagring og behandling av data](/security), også for planlagte utsendinger og meldinger som venter på godkjenning. Be kunden sjekke vilkårene hos KI-leverandøren før dere kobler til fortrolig e-post.
 
 ## Ofte stilte spørsmål
 

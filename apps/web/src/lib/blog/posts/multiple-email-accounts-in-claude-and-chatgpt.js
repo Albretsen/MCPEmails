@@ -26,7 +26,7 @@ const post = {
     'Several work and personal email accounts connected to Claude and ChatGPT through one MCP connector',
   authorId: 'asgeir',
   publishedAt: '2026-09-29T09:00:00.000Z',
-  updatedAt: '2026-11-16T21:30:00.000Z',
+  updatedAt: '2026-12-15T00:00:00.000Z',
   tags: ['Multiple inboxes', 'Claude', 'ChatGPT', 'MCP'],
   featured: false,
   content: `You want to ask one question and have it answered across every mailbox you run: your own address, info@, sales@, the invoices inbox, maybe a personal Gmail. This guide shows how to get several email accounts into Claude and ChatGPT at the same time, what the built-in connectors already cover, and where you need an MCP server instead.
@@ -79,6 +79,8 @@ In claude.ai or Claude Desktop:
 Claude's Free plan allows one custom connector, and Pro and Max have no limit. On Team and Enterprise, an Owner adds it under **Organization settings → Connectors** and members click **Connect** under **Customize → Connectors**.
 
 Every mailbox you connected is now available. The [Claude guide](/blog/connect-claude-to-email) has the details.
+
+For two Outlook work accounts, see [how to connect multiple Microsoft 365 accounts to Claude](/blog/multiple-microsoft-365-accounts-in-claude). The walkthrough includes a test for each address and a separate path for delegated mailboxes.
 
 ## Add it to ChatGPT
 

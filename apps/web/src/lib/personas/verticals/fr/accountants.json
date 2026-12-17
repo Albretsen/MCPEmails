@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "Assistant e-mail IA pour comptables et cabinets",
+    "description": "Retrouvez les factures, vérifiez les pièces jointes et préparez les relances dans Claude ou ChatGPT. Contrôlez les originaux avant la clôture mensuelle."
+  },
+  "hero": {
+    "eyebrow": "Pour les cabinets comptables",
+    "titleLine1": "Retrouvez les factures",
+    "titleLine2": "avant la clôture mensuelle",
+    "lead": "Partez des factures attendues et demandez à Claude ou ChatGPT de les chercher dans la bonne boîte client. Vérifiez les originaux puis préparez une relance pour les pièces manquantes.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Essayer les exemples"
+  },
+  "pains": {
+    "eyebrow": "Mode d’emploi",
+    "title": "Listez les pièces manquantes par client",
+    "sub": "Utilisez la liste des fournisseurs de votre comptabilité. L’assistant cherche dans les e-mails et vous vérifiez les écarts avec vos comptes.",
+    "items": [
+      {
+        "tag": "Recherche",
+        "h": "Vérifiez le fournisseur et la période",
+        "p": "Cherchez par expéditeur, référence et date. Incluez les premiers jours du mois suivant. Comparez la date du document et celle du message."
+      },
+      {
+        "tag": "Contrôle",
+        "h": "Distinguez pièces jointes et liens",
+        "p": "Demandez l’objet, l’expéditeur et les noms de fichiers. Ouvrez les originaux pour distinguer factures, relevés, avoirs et doublons. Téléchargez les documents des portails comme d’habitude."
+      },
+      {
+        "tag": "Relance",
+        "h": "Demandez les seules pièces manquantes",
+        "p": "Vérifiez les écarts avec vos comptes. Préparez un brouillon par client avec les pièces manquantes confirmées. Contrôlez adresses et références avant envoi."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Exemples",
+    "title": "Préparez la clôture de novembre",
+    "sub": "Adaptez les noms à votre activité. Commencez par une seule boîte dans Claude ou ChatGPT.",
+    "prompts": [
+      "Dans factures@example.com, cherche les messages de Fournitures du Port du 1er novembre au 5 décembre. Liste les dates, objets et noms de pièces jointes.",
+      "Regroupe par référence de facture. Signale les doublons possibles et les messages avec un simple lien vers le portail. Conserve les originaux.",
+      "Prépare un brouillon pour demander la facture HS-482 et le relevé de novembre. N’inclus aucune pièce jointe ni le nom d’autres clients."
+    ],
+    "guide": {
+      "href": "/invoice-collection",
+      "label": "Découvrir la collecte de factures par e-mail"
+    }
+  },
+  "safety": {
+    "eyebrow": "Autorisations",
+    "title": "Protégez les échanges avec vos clients",
+    "sub": "Choisissez les droits de votre assistant IA avant de lui donner accès à vos e-mails.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Commencez en lecture seule",
+        "p": "La lecture seule permet de chercher et de résumer les messages. Autorisez les brouillons pour enregistrer les réponses dans votre boîte."
+      },
+      {
+        "icon": "shield",
+        "h": "Relisez les réponses",
+        "p": "Si vous autorisez les envois, activez la validation pour cette boîte. Vérifiez les destinataires et le texte dans MCPEmails avant de valider un envoi de votre assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Partagez les boîtes utiles",
+        "p": "Avec Business, chacun a son propre compte. Choisissez qui peut consulter une boîte partagée et qui peut l’utiliser pour envoyer des messages. Testez ces droits avant d’inviter le reste de l’équipe."
+      },
+      {
+        "icon": "server",
+        "h": "Vérifiez les réglages de votre IA",
+        "p": "Votre outil d’IA reçoit les messages demandés. Avant de traiter des e-mails sensibles, vérifiez ses paramètres de confidentialité et les règles de votre entreprise."
+      }
+    ],
+    "link": "Comment MCPEmails traite vos e-mails"
+  },
+  "providers": {
+    "eyebrow": "Configuration",
+    "title": "Connectez la boîte de facturation",
+    "sub": "Choisissez votre hébergeur de messagerie. Microsoft 365 peut exiger l’accord d’un administrateur. Si vous ne connaissez que l’adresse, consultez le guide des domaines personnalisés.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Domaine personnalisé",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Voir la procédure par fournisseur"
+  },
+  "faq": {
+    "eyebrow": "Questions fréquentes",
+    "title": "Avant de connecter votre boîte",
+    "items": [
+      {
+        "q": "Les factures sont-elles comptabilisées automatiquement ?",
+        "a": "Les recherches et les brouillons ne modifient pas vos comptes. Vérifiez les originaux et validez les écritures dans votre logiciel comptable."
+      },
+      {
+        "q": "Puis-je séparer les échanges par client ?",
+        "a": "Utilisez des boîtes distinctes autorisées. Avec Business, vérifiez les droits avant le partage. Un filtre de recherche ne limite pas l’accès aux autres messages."
+      },
+      {
+        "q": "Que faire si un e-mail demande un changement de coordonnées bancaires ?",
+        "a": "Suspendez le traitement et appliquez votre procédure de vérification indépendante. Gardez les paiements et modifications bancaires hors de ces demandes."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Vérifiez un fournisseur avant la clôture",
+    "sub": "Essayez une boîte autorisée gratuitement. Comparez les offres pour plusieurs boîtes ou des accès individuels.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Comparer les offres",
+    "secondaryPath": "/pricing"
+  }
+}

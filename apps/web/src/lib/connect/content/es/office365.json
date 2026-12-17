@@ -13,17 +13,17 @@
   },
   "meta": {
     "title": "Conecta el correo de Microsoft 365 a Claude y ChatGPT",
-    "description": "Conecta Microsoft 365 del trabajo o de un centro educativo a Claude, ChatGPT o Cursor. Inicia sesión con Microsoft; quizá un administrador deba aprobarlo antes."
+    "description": "Conecta tu correo de trabajo de Microsoft 365 y buzones compartidos de Outlook a Claude y ChatGPT. Consulta los permisos de envío y la aprobación de TI."
   },
   "hero": {
     "eyebrow": "Microsoft 365 + IA",
     "titleLine1": "Conectar Outlook del trabajo con Claude:",
     "titleLine2": "Microsoft 365 en Claude, ChatGPT y Cursor",
-    "lead": "Así se conecta Outlook con Claude cuando el buzón es de Microsoft 365, del trabajo o de un centro educativo: inicia sesión con Microsoft y, si tu organización lo exige, envía a tu administrador de TI un enlace para aprobar MCPEmails para todos.",
+    "lead": "Busca mensajes en tu buzón de trabajo o estudios y prepara respuestas desde un buzón compartido de Outlook. Inicia sesión con tu cuenta de Microsoft en cada conexión. Es posible que el administrador de TI deba aprobar el acceso.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Inicio de sesión con Microsoft, sin contraseña de aplicación",
     "meta2": "Enlace de aprobación para el administrador de TI incluido",
-    "answer": "Sí, con una condición que depende de tu organización. MCPEmails conecta buzones de Microsoft 365 del trabajo y de centros educativos a través de Microsoft Graph: haces clic en Conectar con Microsoft e inicias sesión con tu cuenta del trabajo. Sin embargo, muchas organizaciones necesitan que antes un administrador de TI apruebe la aplicación, una sola vez, porque la directiva de consentimiento predeterminada de Microsoft, vigente desde finales de 2025, impide que los empleados aprueben por sí mismos permisos de lectura de correo. Si ocurre, el panel te da un enlace de aprobación para enviar a tu administrador de TI. El administrador lo abre, inicia sesión con su cuenta de Microsoft del trabajo y aprueba MCPEmails una vez para toda la organización, sin necesitar una cuenta de MCPEmails, y a partir de ahí cualquier persona de la organización, tú incluido, se conecta con normalidad. Después, pega una URL en Claude, ChatGPT, Cursor o cualquier cliente MCP. Una bandeja es gratis, para siempre."
+    "answer": "MCPEmails usa Microsoft Graph para conectar tu buzón o uno delegado. Pide al administrador de TI Acceso completo para leer un buzón compartido. Para enviar también necesitas Enviar como o Enviar en nombre de. Si Microsoft solicita aprobación, mantén seleccionada la opción de buzón compartido al pedir el enlace."
   },
   "method": {
     "title": "Cómo se conecta Microsoft 365: inicio de sesión con Microsoft, a veces con aprobación del administrador",
@@ -36,7 +36,7 @@
     },
     {
       "h": "Elige Outlook y conecta con Microsoft",
-      "p": "En el panel, abre Conectar bandeja, elige Outlook, haz clic en Conectar con Microsoft e inicia sesión con tu cuenta del trabajo o del centro educativo."
+      "p": "Abre Conectar buzón y elige Outlook. Para un buzón compartido, selecciona Buzón compartido o delegado e introduce el nombre principal de usuario (UPN) del buzón. La dirección principal debe coincidir con el UPN. Inicia sesión en Microsoft con tu propia cuenta de trabajo o estudios de la misma organización. Conecta cada buzón por separado."
     },
     {
       "h": "Aprueba el acceso o envía el enlace al administrador",
@@ -73,8 +73,8 @@
   ],
   "faq": [
     {
-      "q": "¿Funciona Claude con el correo de Microsoft 365?",
-      "a": "Sí. Conecta tu buzón del trabajo o del centro educativo a MCPEmails iniciando sesión con Microsoft, pega una URL MCP en Claude y Claude podrá leer, buscar, enviar, responder, reenviar, programar y archivar tu correo. Si tu organización exige la aprobación de un administrador, tu administrador de TI tiene que aprobar antes MCPEmails, una sola vez, con el enlace que te da el panel."
+      "q": "¿Puedo conectar un buzón compartido de Microsoft 365 a Claude o ChatGPT?",
+      "a": "Sí. Elige Outlook y Buzón compartido o delegado, introduce el UPN del buzón e inicia sesión con tu cuenta de trabajo. Es posible que el administrador de TI deba aprobar la aplicación y concederte Acceso completo. Para enviar también necesitas Enviar como o Enviar en nombre de. Con la segunda opción, los destinatarios ven tu nombre junto al del buzón."
     },
     {
       "q": "¿Por qué se me pide la aprobación de un administrador?",
@@ -82,7 +82,7 @@
     },
     {
       "q": "¿Qué tiene que hacer mi administrador de TI?",
-      "a": "Abrir el enlace de aprobación que le envías, iniciar sesión con su cuenta de Microsoft del trabajo y aprobar la aplicación para la organización en la pantalla de consentimiento de Microsoft, donde MCPEmails aparece como editor verificado. No necesita una cuenta de MCPEmails. Se hace una vez para toda la organización. A partir de ahí, todos en la organización se conectan con Conectar con Microsoft de forma normal."
+      "a": "El administrador abre el enlace, inicia sesión con Microsoft y aprueba la aplicación para la organización sin necesidad de crear una cuenta de MCPEmails. Selecciona Buzón compartido o delegado antes de pedir el enlace para un buzón compartido. Aprobar la aplicación no da permiso para leer o enviar mensajes desde otra cuenta."
     },
     {
       "q": "¿Necesito una contraseña de aplicación o ajustes IMAP?",
