@@ -1,27 +1,29 @@
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
 import { AccountAccessLost } from '../auth/accountTransport';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { subscribe } from '../auth/events';
 import type { Access } from '../auth/Account';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
 import { canRecover, recovered } from './recovery';
 import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
-import { canSelect, samePreferences, type Update } from './presentation';
+import { createRuleWriter } from './ruleWriter';
+import { samePreferences, type PendingRule, type Update } from './presentation';
 
 type Request = Access['request'];
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
 export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>) {
-  const [client] = useState(() => createSettingsClient(request));
+  const client = useMemo(() => createSettingsClient(request), [request]);
   const [data, setData] = useState<AppData>();
   const [revalidating, setRevalidating] = useState(false);
   const needsRefresh = useRef(false);
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pendingRule, displayRule] = useState<PendingRule>();
   const [refreshing, setRefreshing] = useState(false);
   const current = useRef<AppData | undefined>(undefined);
   const active = useRef(false);
@@ -30,7 +32,6 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const resumed = useRef<AbortController | null>(null);
   const pending = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const visible = useRef(true);
   const failures = useRef(0);
   const connected = useRef(false);
   const dirty = useRef(false);
@@ -115,12 +116,24 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         writing.current = false;
         setSaving(false);
         setRefreshing(false);
-        const delay = Math.max(connected.current && !failures.current ? 30000 : visible.current ? 1500 : 15000, failures.current
+        const delay = Math.max(connected.current && !failures.current ? 30000 : 1500, failures.current
           ? Math.min(30000, 2500 * 2 ** Math.min(4, failures.current)) : 0);
         if (active.current) timer.current = setTimeout(() => void sync(), dirty.current && !failures.current ? 0 : delay);
       }
     }
   }, [client, onResume]);
+
+  const rules = useMemo(() => createRuleWriter(
+    () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
+    (id, update) => run({ id, update }),
+    displayRule,
+    () => {
+      if (active.current && AppState.currentState === 'active') {
+        Alert.alert('Check the sending rule', 'We couldn’t verify your change. Check the latest rule before sending.');
+        void run();
+      }
+    },
+  ), [run]);
 
   useEffect(() => {
     let disconnect: (() => void) | undefined;
@@ -137,6 +150,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       disconnect = undefined;
       connected.current = false;
       active.current = false;
+      rules.cancel();
       resumed.current?.abort();
       clearTimeout(timer.current);
       pending.current?.abort();
@@ -175,7 +189,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     if (AppState.currentState === 'active') resume();
     else void probe.check();
     return () => { startup.current = null; stop(); listener.remove(); };
-  }, [run, request]);
+  }, [run, request, rules]);
 
   // Native response events can arrive after the app has already resumed.
   // Require a read started after the signal, without interrupting a write.
@@ -186,19 +200,12 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     else void run();
   }, [run]);
 
-  function setAttentionVisible(next: boolean) {
-    if (visible.current === next) return;
-    visible.current = next;
-    if (next) void run();
-  }
-
   function save(id: string, update: Update) {
     const value = current.current;
     const box = value?.mailboxes.find(item => item.id === id);
     if (!value?.canWrite || !box || stale || failures.current ||
-        ('policy' in update && (update.expectedPolicy !== box.policy || !canSelect(value, box, update.policy)))) {
-      return Promise.resolve(false);
-    }
+        value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id) return Promise.resolve(false);
+    if ('policy' in update) return rules.select(id, update);
     return run({ id, update });
   }
 
@@ -214,7 +221,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(command);
   }
 
-  return { act, recover, checkReview, data, stale, revalidating, saving, refreshing, save, setAttentionVisible, refresh: () => {
+  return { act, recover, checkReview, data, stale, revalidating, saving, pendingRule, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

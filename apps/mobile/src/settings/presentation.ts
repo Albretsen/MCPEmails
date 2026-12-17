@@ -26,8 +26,21 @@ export function ruleText(policy: Policy, grouped: boolean, chatEnabled: boolean)
   }
 }
 
+export function displayedRule(store: Store, box: Mailbox) {
+  return store.pendingRule?.id === box.id ? store.pendingRule.policy : box.policy;
+}
+
+export function relaxesRule(store: Store, box: Mailbox, to: Policy) {
+  const pending = store.pendingRule;
+  // Coalescing can skip an optimistic selection. Compare all states that
+  // could be authoritative by the time the next request reaches the server.
+  const sources = pending?.id === box.id ? [box.policy, pending.policy, pending.inFlight] : [box.policy];
+  return sources.some(from => (to === 'off' && from !== 'off') ||
+    (to === 'chat' && (from === 'dashboard' || from === 'inline')));
+}
+
 export function policyLabel(store: Store, box: Mailbox, platform: string) {
-  return ruleText(box.policy, groupedRules(store, platform), store.data.chatEnabled)[0];
+  return ruleText(displayedRule(store, box), groupedRules(store, platform), store.data.chatEnabled)[0];
 }
 
 export function ruleOptions(current: Policy, grouped: boolean, chatEnabled: boolean): Policy[] {
@@ -80,10 +93,12 @@ export function sampleSettings(): AppData {
 }
 
 export type Update = { policy: Policy; expectedPolicy: Policy } | { notifications: NotificationPreferences };
+export type PendingRule = { id: string; policy: Policy; inFlight: Policy };
 export type Store = {
   data: AppData;
   save: (id: string, change: Update) => Promise<boolean>;
   saving: boolean;
+  pendingRule?: PendingRule;
   stale: boolean;
   preview?: boolean;
 };

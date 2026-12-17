@@ -3,14 +3,15 @@ import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Platform, Switch, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
+import { AuthNotice } from '../ui/AuthNotice';
 import { Action, ErrorText } from '../ui/Air';
 import { Page, Row, Section } from './Rows';
 import type { Mailbox, NotificationPreferences, Policy } from './contract';
-import { canSelect, choice, groupedRules, ruleOptions, ruleText, samePreferences, type Store, type Update } from './presentation';
+import { canSelect, choice, displayedRule, groupedRules, relaxesRule, ruleOptions, ruleText, samePreferences, type Store } from './presentation';
 
 type Props = { box: Mailbox; store: Store };
-function Save({ store, box, change, invalid, changed, conflict }: Props & {
-  change: Update; invalid?: string; changed: boolean; conflict?: boolean;
+function SaveNotifications({ store, box, change, invalid, changed, conflict }: Props & {
+  change: { notifications: NotificationPreferences }; invalid?: string; changed: boolean; conflict?: boolean;
 }) {
   const [status, setStatus] = useState<'saved' | 'failed' | null>(null);
   const air = useAttention();
@@ -23,23 +24,10 @@ function Save({ store, box, change, invalid, changed, conflict }: Props & {
     setStatus(null);
     setStatus(await store.save(box.id, change) ? 'saved' : 'failed');
   }
-  // The native confirmation may outlive this screen or an account refresh.
-  const latest = useRef<((policy: Policy) => void) | null>(null);
-  useLayoutEffect(() => {
-    latest.current = policy => {
-      if ('policy' in change && policy === change.policy) void apply();
-    };
-    return () => { latest.current = null; };
-  });
-  function submit() {
-    if (!('policy' in change)) return void apply();
-    const policy = change.policy;
-    confirmRule(box, store, policy, () => latest.current?.(policy));
-  }
   return <>
     <ErrorText message={error} />
     <Action label={store.saving ? 'Saving…' : 'Save changes'} testID="save-settings" busy={store.saving}
-      disabled={!changed || !!invalid || conflict || store.stale || store.saving} onPress={submit} />
+      disabled={!changed || !!invalid || conflict || store.stale || store.saving} onPress={apply} />
     {!changed && status === 'saved' && <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', color: air.green }}>
       {store.preview ? 'Saved in this preview' : 'Settings saved'}
     </Text>}
@@ -47,57 +35,59 @@ function Save({ store, box, change, invalid, changed, conflict }: Props & {
 }
 
 export function RuleEditor({ box, store }: Props) {
+  return <Page><ImmediateRule box={box} store={store} showLabel /></Page>;
+}
+
+export function ImmediateRule({ box, store, showLabel }: Props & { showLabel?: boolean }) {
+  const focused = useIsFocused();
+  const selected = displayedRule(store, box);
   const grouped = groupedRules(store, Platform.OS);
-  return <RuleForm key={JSON.stringify([store.data.workspaceId, box.id, grouped])} box={box} store={store} grouped={grouped} />;
-}
-
-function RuleForm({ box, store, grouped }: Props & { grouped: boolean }) {
-  const [draft, setDraft] = useState<{ original: Policy; next: Policy } | null>(null);
-  const selected = draft?.next ?? box.policy;
-  const changed = selected !== box.policy;
-  const select = (next: Policy) => setDraft(next === box.policy ? null : {
-    original: draft && changed ? draft.original : box.policy, next,
-  });
-  const edit = store.data.canWrite && box.canEdit;
-  return <Page>
-    <RuleChoices {...{ box, store, grouped, selected, select }} showLabel />
-    {edit && <Save box={box} store={store} change={{ policy: selected, expectedPolicy: box.policy }} changed={changed}
-      conflict={changed && (draft?.original !== box.policy || !canSelect(store.data, box, selected))} />}
-  </Page>;
-}
-
-export function confirmRule(box: Mailbox, store: Store, policy: Policy, confirm: () => void) {
-  const [title, detail] = ruleText(policy, groupedRules(store, Platform.OS), store.data.chatEnabled);
-  const risky = policy === 'off' || policy === 'chat';
-  Alert.alert('Change the sending rule?', box.email + '\n\n' + title + '\n' + detail +
-    (store.preview ? '\n\nOnly this preview changes.' : '\n\nThis affects future sends from this mailbox.'), [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Change rule', style: risky ? 'destructive' : 'default', onPress: confirm },
+  const blocked = store.stale || (store.saving && store.pendingRule?.id !== box.id);
+  // Invalidate an open confirmation on blur, scope changes, loss of access
+  // or a new displayed policy. Acknowledging the previous optimistic tap
+  // does not change that selection and must not invalidate this alert.
+  const confirmation = useRef<symbol | null>(null);
+  useLayoutEffect(() => () => { confirmation.current = null; }, [
+    focused, blocked, selected, grouped, store.data.user.id, store.data.workspaceId, store.data.canWrite,
+    store.data.chatEnabled, box.id, box.email, box.canEdit, box.status,
   ]);
-}
-
-export function RuleChoices({ box, store, grouped, selected, select, showLabel }: Props & {
-  grouped: boolean; selected: Policy; select: (next: Policy) => void; showLabel?: boolean;
-}) {
+  function select(policy: Policy) {
+    if (!focused || blocked || policy === selected || !canSelect(store.data, box, policy)) return;
+    const token = Symbol();
+    confirmation.current = token;
+    function apply() {
+      if (confirmation.current !== token) return;
+      confirmation.current = null;
+      void store.save(box.id, { policy, expectedPolicy: selected });
+    }
+    if (!relaxesRule(store, box, policy)) return apply();
+    const [title, detail] = ruleText(policy, grouped, store.data.chatEnabled);
+    Alert.alert('Change the sending rule?', box.email + '\n\n' + title + '\n' + detail +
+      (store.preview ? '\n\nOnly this preview changes.' : '\n\nThis affects future sends from this mailbox.'), [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Change rule', style: 'destructive', onPress: apply },
+    ]);
+  }
   const reviewing = choice(selected, grouped) === 'dashboard';
   const edit = store.data.canWrite && box.canEdit;
   return <>
     <Section label={showLabel ? box.email : undefined} note={edit && !showLabel ? undefined : edit ? 'Workspace rules can still require approval.' : 'You have read-only access to this rule.'}>
-      {ruleOptions(box.policy, grouped, store.data.chatEnabled).map(key => {
+      {ruleOptions(selected, grouped, store.data.chatEnabled).map(key => {
         const [title, detail] = ruleText(key, grouped, store.data.chatEnabled);
         const enabled = canSelect(store.data, box, key);
         return <Row key={key} id={'rule-' + key} title={title} detail={!grouped && key === 'chat' && !store.data.chatEnabled
           ? 'Unavailable in this workspace.' : detail} selected={choice(selected, grouped) === key}
-          disabled={!enabled || store.saving || store.stale}
+          disabled={!enabled || blocked}
           onPress={() => {
             if (choice(selected, grouped) !== key) select(key === 'dashboard' && grouped && box.policy === 'inline' ? 'inline' : key);
           }} />;
       })}
     </Section>
+    {store.stale && <AuthNotice message="Connection interrupted. Check the latest rule before sending." />}
     {grouped && reviewing && <Section note={showLabel ? 'Phone alerts are optional. Turn them on separately in Notifications.' : undefined}>
       <Row title="Show review card in chat" detail="Available in supported assistants."
         end={<Switch testID="rule-inline" accessibilityLabel="Show review card in chat"
-          disabled={!edit || store.saving || store.stale} value={selected === 'inline'}
+          disabled={!edit || blocked} value={selected === 'inline'}
           onValueChange={on => select(on ? 'inline' : 'dashboard')} />} />
     </Section>}
   </>;
@@ -145,7 +135,7 @@ export function AlertsEditor({ box, store }: Props) {
       {next.quietStart !== null && <Time label="From" disabled={disabled} value={next.quietStart} onChange={quietStart => update({ quietStart })} />}
       {next.quietEnd !== null && <Time label="Until" disabled={disabled} value={next.quietEnd} onChange={quietEnd => update({ quietEnd })} />}
     </Section>
-    {store.data.canWrite && <Save store={store} box={box} change={{ notifications: next }} changed={changed}
+    {store.data.canWrite && <SaveNotifications store={store} box={box} change={{ notifications: next }} changed={changed}
       invalid={quiet && next.quietStart === next.quietEnd ? 'Choose different start and end times.' : undefined}
       conflict={changed && !!draft && !samePreferences(current, draft.original)} />}
   </Page>;

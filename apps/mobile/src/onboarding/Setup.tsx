@@ -191,7 +191,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {!live && step === 'assistant' && <Touch accessibilityRole="button" testID="setup-later" style={s.change} onPress={skip}>
             <Text style={[s.label, { color: air.blue }]}>Skip assistant</Text>
           </Touch>}
-          {step === 'approvals' && <Action label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving} onPress={finish} />}
+          {step === 'approvals' && <Action label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving && !current.pendingRule} onPress={finish} />}
         </View>
       </View>
     </ScrollView>

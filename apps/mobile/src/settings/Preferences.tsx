@@ -157,6 +157,6 @@ export function Preferences(props: Props) {
     {props.setup && data.canWrite && !approvals && !alerts && <Section>
       <Row id="settings-connect-inbox" disabled={!!props.setup.pending} title={props.setup.pending === 'inbox' ? 'Opening inbox setup…' : 'Connect an inbox'} tone="blue" onPress={props.setup.connect} />
     </Section>}
-    {saving && <ActivityIndicator accessibilityLabel="Saving" color={air.blue} />}
+    {saving && !store.pendingRule && <ActivityIndicator accessibilityLabel="Saving" color={air.blue} />}
   </Page>;
 }
