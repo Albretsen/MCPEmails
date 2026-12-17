@@ -1,3 +1,4 @@
+import { managedStagingReady } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
@@ -62,16 +63,22 @@ function sha256Hex(value: string): string {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !user) {
+  let supabase = await createClient();
+  const { data: { user: signedIn }, error: authError } = await supabase.auth.getUser();
+  let user: { id: string } | null = authError ? null : signedIn;
+  let mobileWorkspace: string | undefined;
+  const mobileRequest = request.headers.get('x-mcpemails-consent') === 'mobile-v1' && managedStagingReady() &&
+    !signedIn && request.headers.get('origin') === 'https://staging.mcpemails.com' &&
+    request.nextUrl.origin === 'https://staging.mcpemails.com' && !request.nextUrl.search;
+  if (!user && !mobileRequest) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = mobileRequest
+      ? await (await import('../../mobile/settings/handler.ts')).readBody(request, 32768)
+      : await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
@@ -79,6 +86,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
   }
+
+  if (mobileRequest || Object.hasOwn(body, 'mobile_review')) {
+    const deny = () => NextResponse.json({ error: 'Restart the connection.', code: 'consent_expired' }, { status: 403 });
+    if (!mobileRequest) return deny();
+    try {
+      const { submitConsent } = await import('@/lib/mobile/consent');
+      const account = await submitConsent(request.cookies, body as Record<string, unknown>);
+      user = account.user;
+      supabase = account.db;
+      mobileWorkspace = account.workspace;
+    } catch { return deny(); }
+  }
+  if (!user) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 
   const {
     csrf_token,
@@ -274,7 +294,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // ── Workspace resolution ──────────────────────────────────────────────────
   // Use the active workspace (cookie-aware) so the key is minted for the
   // workspace the user is actually viewing, not an arbitrary first one.
-  const workspaceId = await resolveActiveWorkspaceId(supabase, user.id);
+  const workspaceId = mobileWorkspace ?? await resolveActiveWorkspaceId(supabase, user.id);
 
   if (!workspaceId) {
     return NextResponse.json({ error: 'No workspace found for this user.' }, { status: 400 });

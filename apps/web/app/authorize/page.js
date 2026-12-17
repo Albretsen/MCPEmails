@@ -1,7 +1,9 @@
 import { sendingRollout } from '@/lib/approvals/sending-rollout';
 import { resolveMode } from '@/lib/approvals/sending-rule.mjs';
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { managedStagingReady } from '@/lib/env/app-env';
+import { MobileConsent } from '../../components/auth/MobileConsent';
 import { after } from 'next/server';
 import { noteConnectorFirstWorkspace } from '@/lib/onboarding/entry';
 import { createClient } from '@/lib/supabase/server';
@@ -143,7 +145,7 @@ export default async function AuthorizePage({ searchParams }) {
   // For CIMD the client_name below is the HOST of the client_id URL, never the
   // document's self-asserted client_name. See lib/oauth/cimd.ts for why that
   // substitution is the security control and not a cosmetic choice.
-  const supabase = await createClient();
+  let supabase = await createClient();
   const isCimd = looksLikeUrlClientId(clientId);
 
   let oauthClient;
@@ -288,7 +290,23 @@ export default async function AuthorizePage({ searchParams }) {
     .filter((s) => s === 'openid' || s === 'email');
 
   // ── 6. Require authentication ─────────────────────────────────────────────
-  const { data: { user } } = await supabase.auth.getUser();
+  let { data: { user } } = await supabase.auth.getUser();
+  let mobile = null;
+  if (!user && managedStagingReady() && /iPhone|iPad|iPod/i.test((await headers()).get('user-agent') ?? '')) {
+    // Only offer pairing after the normal client, resource and redirect checks.
+    const { offerConsent, reviewConsent } = await import('@/lib/mobile/consent');
+    const offer = offerConsent(params);
+    if (offer) {
+      mobile = await reviewConsent(await cookies(), offer.digest).catch(() => null);
+      if (!mobile) {
+        const returnTo = authorizeReturnPath(params, { [SIGNUP_ENTRY_PARAM]: SIGNUP_ENTRY_VALUE });
+        return <MobileConsent intent={offer.intent} client={offer.client}
+          fallback={`/signup?redirect=${encodeURIComponent(returnTo)}`} />;
+      }
+      user = mobile.user;
+      supabase = mobile.db;
+    }
+  }
 
   if (!user) {
     // Encode the whole return path as ONE value. Without this, the nested query
@@ -311,7 +329,7 @@ export default async function AuthorizePage({ searchParams }) {
 
   // ── 7. Fetch the active workspace and its inboxes ─────────────────────────
   //    Match the workspace the consent POST will mint the key for.
-  const activeWorkspaceId = await resolveActiveWorkspaceId(supabase, user.id);
+  const activeWorkspaceId = mobile?.workspace ?? await resolveActiveWorkspaceId(supabase, user.id);
   const air = await airJourney();
   const { data: workspace } = activeWorkspaceId
     ? await supabase
@@ -358,7 +376,7 @@ export default async function AuthorizePage({ searchParams }) {
         provider: row.provider, status: row.status,
         sendingRuleV2: sendingRollout(workspace.id).web,
         reviewMode: resolveMode(row.send_review_mode, row.send_approval_required),
-        canEditReview: canManageWorkspace(workspaceRole) && canManageMailbox(workspaceRole, row, user.id),
+        canEditReview: !mobile && canManageWorkspace(workspaceRole) && canManageMailbox(workspaceRole, row, user.id),
       };
     });
   }
@@ -380,6 +398,9 @@ export default async function AuthorizePage({ searchParams }) {
 
   // Mailbox setup is required for consent, independently of dashboard experiments.
   const hasActiveInbox = inboxes.some(inbox => inbox.status === 'active');
+  if (mobile && !hasActiveInbox) {
+    return <ErrorPage title="Connect an inbox first" message="Open MCPEmails on your iPhone and connect an inbox, then start again in your assistant." />;
+  }
   const youngWorkspace = isYoungWorkspace(workspace?.created_at, ENROLL_WINDOW_MS);
   const connectorFirst = Boolean(workspace) && (inboxes.length === 0 || youngWorkspace);
   const preferStandard = connectorFirst && identifyClaudeAiClient(resolvedRedirectUri);
@@ -441,6 +462,10 @@ export default async function AuthorizePage({ searchParams }) {
 
   // ── 10. Issue CSRF token for the consent form ─────────────────────────────
   const csrfToken = await issueCsrfToken(user.id);
+  const mobileReview = mobile ? await mobile.form({
+    csrf_token: csrfToken, client_id: oauthClient.client_id, redirect_uri: resolvedRedirectUri,
+    state, code_challenge: codeChallenge, challenge_method: challengeMethod, resource, identity_scopes: identityScopes,
+  }) : null;
 
   // ── 11. Render consent UI ─────────────────────────────────────────────────
   // Whether this client ignores the HTTP 403 insufficient_scope step-up, so a
@@ -505,6 +530,7 @@ export default async function AuthorizePage({ searchParams }) {
       challengeMethod={challengeMethod || 'S256'}
       resource={resource}
       csrfToken={csrfToken}
+      mobileReview={mobileReview}
       preApproved={preApproved}
       preferStandard={preferStandard}
       inboxStep={showInboxStep ? {

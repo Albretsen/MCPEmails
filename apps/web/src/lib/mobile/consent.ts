@@ -1,0 +1,128 @@
+// Managed staging only. This capability is separate from the Settings browser
+// bridge. No web session is created. Only a single validated OAuth request and
+// its explicit consent form can redeem it. Each RPC read atomically deletes
+// the encrypted value, and unclaimed entries expire after 60 seconds.
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { decryptToken, encryptToken } from '@/lib/crypto';
+import { managedStagingReady } from '@/lib/env/app-env';
+import { MobileError, mobileContext } from '@/lib/mobile/auth';
+import { identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
+import { createBearerClient } from '@/lib/supabase/bearer';
+import { createServiceRoleClient } from '@/lib/supabase/service';
+
+export const origin = 'https://staging.mcpemails.com';
+export const consentCookie = '__Host-mcpe-consent';
+export const random = () => randomBytes(32).toString('base64url');
+export const validRandom = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{43}$/.test(value);
+type Cookies = { getAll(): { name: string; value: string }[] };
+export function browserSecret(cookies: Cookies) {
+  const entries = cookies.getAll();
+  if (entries.some(c => /^sb-.*-auth-token(\.\d+)?$/.test(c.name))) throw new MobileError(403);
+  const secret = entries.find(c => c.name === consentCookie)?.value;
+  return validRandom(secret) ? secret : null;
+}
+
+function mac(...fields: string[]) {
+  const key = process.env.ENCRYPTION_KEY;
+  if (!managedStagingReady() || !key || !/^[a-f\d]{64}$/i.test(key)) throw new MobileError(404);
+  return createHmac('sha256', Buffer.from(key, 'hex')).update(JSON.stringify(['mobile-consent-v1', ...fields])).digest('base64url');
+}
+function equal(a: string, b: string) {
+  return validRandom(a) && validRandom(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+function sign(kind: 'intent' | 'ticket', client: string, randomPart: string, digest: string) {
+  const raw = [client, Date.now() + 120000, randomPart, digest].join('.');
+  return raw + '.' + mac(kind, raw);
+}
+
+// Called only after the authorize page has checked the registered redirect,
+// resource and PKCE. Require the exact vendor callback, never a client name.
+export function offerConsent(params: Record<string, unknown>) {
+  if (!managedStagingReady() || !process.env.ENCRYPTION_KEY) return null;
+  const { client_id, redirect_uri, state, code_challenge, code_challenge_method, scope = '', resource = '' } = params;
+  if (typeof client_id !== 'string' || !client_id || typeof redirect_uri !== 'string' ||
+      typeof state !== 'string' || !state || !validRandom(code_challenge) || code_challenge_method !== 'S256' ||
+      typeof scope !== 'string' || typeof resource !== 'string' ||
+      (resource && resource !== origin + '/api/mcp') ||
+      (params.response_type !== undefined && params.response_type !== 'code')) return null;
+  const client = /^https:\/\/claude\.(ai|com)\/api\/mcp\/auth_callback$/.test(redirect_uri) ? 'claude'
+    : identifyStepUpLimitedClient({ clientId: null, redirectUri: redirect_uri }) === 'chatgpt' &&
+      new URL(redirect_uri).href === redirect_uri && !/[?#]/.test(redirect_uri) ? 'chatgpt' : null;
+  if (!client) return null;
+  const digest = mac('oauth', client_id, redirect_uri, state, code_challenge, code_challenge_method, scope, resource);
+  return { client, digest, intent: sign('intent', client, random(), digest) };
+}
+
+export function verify(value: unknown, kind: 'intent' | 'ticket', secret?: string | null) {
+  if (typeof value !== 'string' || !/^(claude|chatgpt)\.\d{13}(\.[\w-]{43}){3}$/.test(value)) throw new MobileError(400);
+  const [client, expiry, binding, digest, signature] = value.split('.');
+  if (Number(expiry) <= Date.now() || Number(expiry) > Date.now() + 120000 ||
+      !equal(signature, mac(kind, value.slice(0, -44))) ||
+      (secret !== undefined && (!secret || !equal(binding, mac('cookie', secret))))) throw new MobileError(403);
+  return { client, digest, ticket: value };
+}
+
+export function begin(intent: unknown, secret: string) {
+  const { client, digest } = verify(intent, 'intent');
+  return sign('ticket', client, mac('cookie', secret), digest);
+}
+
+type RecordDB = {
+  rpc(name: 'mobile_browser_handoff', args: { p_key: string; p_sealed: string | null }):
+    PromiseLike<{ data: string | null; error: unknown }>;
+};
+type Binding = { user: string; workspace: string; session: string; token?: string; request?: string };
+export async function exchange(parts: string[], put?: Binding) {
+  const key = createHash('sha256').update(mac('record', ...parts)).digest('hex');
+  const db = createServiceRoleClient() as unknown as RecordDB;
+  const { data, error } = await db.rpc('mobile_browser_handoff', {
+    p_key: key, p_sealed: put ? encryptToken(JSON.stringify({ ...put, key })) : null,
+  });
+  if (error || (put && data !== 'ok')) throw new MobileError(409);
+  if (put || !data) return null;
+  const record = JSON.parse(decryptToken(data));
+  if (record.key !== key) throw new MobileError(403);
+  const { user, workspace, session, token, request } = record;
+  return { user, workspace, session, token, request } as Binding;
+}
+
+export function sameSession(record: Binding | null, ctx: Awaited<ReturnType<typeof mobileContext>>) {
+  if (ctx.fixture || !record || record.user !== ctx.userId || record.workspace !== ctx.workspaceId ||
+      record.session !== ctx.sessionId) throw new MobileError(403);
+}
+
+async function resume(record: Binding) {
+  if (!record.token) throw new MobileError(403);
+  const ctx = await mobileContext(new Request(origin, { headers: { Authorization: 'Bearer ' + record.token } }));
+  sameSession(record, ctx);
+  return { db: createBearerClient(record.token), user: { id: ctx.userId, email: ctx.email }, workspace: ctx.workspaceId };
+}
+
+export async function reviewConsent(cookies: Cookies, digest: string) {
+  const secret = browserSecret(cookies);
+  if (!secret) return null;
+  const record = await exchange(['view', secret, digest]);
+  if (!record) return null;
+  const account = await resume(record);
+  return { ...account, async form(fields: Record<string, unknown>) {
+    const id = random();
+    await exchange(['form', secret, id], { ...record, request: formDigest(fields) });
+    return id;
+  } };
+}
+
+// The selected mailbox IDs and tool scope checkboxes remain editable by the
+// user. All immutable fields, including identity scopes and CSRF, must come
+// from the exact same consent form.
+function formDigest(fields: Record<string, unknown>) {
+  const keys = ['csrf_token', 'client_id', 'redirect_uri', 'state', 'code_challenge', 'challenge_method', 'resource', 'identity_scopes'];
+  return mac('form', JSON.stringify(keys.map(key => fields[key])));
+}
+
+export async function submitConsent(cookies: Cookies, body: Record<string, unknown>) {
+  const secret = browserSecret(cookies);
+  if (!secret || !validRandom(body.mobile_review)) throw new MobileError(403);
+  const record = await exchange(['form', secret, body.mobile_review]);
+  if (!record?.request || !equal(record.request, formDigest(body))) throw new MobileError(403);
+  return resume(record);
+}

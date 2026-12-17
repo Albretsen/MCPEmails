@@ -545,6 +545,7 @@ export function AuthorizeApp({
   challengeMethod,
   resource = null,
   csrfToken,
+  mobileReview = null,
   preApproved = false,
   preferStandard = false,
   inboxStep = null,
@@ -770,8 +771,9 @@ export function AuthorizeApp({
     try {
       const res = await fetch('/api/oauth/authorize', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(mobileReview ? { 'X-MCPEmails-Consent': 'mobile-v1' } : {}) },
         body: JSON.stringify({
+          ...(mobileReview ? { mobile_review: mobileReview } : {}),
           csrf_token:       csrfToken,
           client_id:        client.client_id,
           redirect_uri:     redirectUri,
@@ -835,6 +837,13 @@ export function AuthorizeApp({
   };
 
   const handleDeny = () => {
+    if (mobileReview) {
+      void fetch('/api/mobile/consent', {
+        method: 'POST', credentials: 'same-origin', keepalive: true, redirect: 'error',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel', review: mobileReview }),
+      }).catch(() => {});
+    }
     if (redirectUri && isSafeRedirectScheme(redirectUri)) {
       leaveForClient(authorizationResponseUrl(redirectUri, issuer, {
         error: 'access_denied',
@@ -850,10 +859,10 @@ export function AuthorizeApp({
     <div className="auth-shell" data-screen-label="Auth / Authorize agent">
       <ThemeBtn />
       <div className="az-wrap">
-        <a className="auth-back" href="/dashboard">
+        {!mobileReview && <a className="auth-back" href="/dashboard">
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
           {t('authorize.backToDashboard')}
-        </a>
+        </a>}
 
         <div className="az-card" data-step={step}>
           {/* Header: client logo ↔ MCPEmails logo */}
@@ -888,14 +897,14 @@ export function AuthorizeApp({
                   strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                 })}
               </span>
-              <button
+              {!mobileReview && <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 data-testid="az-switch-account"
                 onClick={() => { switchAccount(window.location.pathname + window.location.search); }}
               >
                 {t('authorize.switchAccount')}
-              </button>
+              </button>}
             </div>
           )}
 
