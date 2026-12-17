@@ -90,7 +90,8 @@ test('host list matches the edge copy exactly', () => {
 test('Charter bridge accepts only the verified IMAP endpoint', () => {
   const host = 'mobile.charter.net';
   assert.ok(verifyLegacyTlsRequest(params({ host }), SECRET, NOW_MS).ok);
-  for (const override of [{ port: '143' }, { mode: 'starttls' }, { protocol: 'smtp' }, { host: 'x.' + host }]) {
+  const invalid: Record<string, string>[] = [{ port: '143' }, { mode: 'starttls' }, { protocol: 'smtp' }, { host: 'x.' + host }];
+  for (const override of invalid) {
     assert.equal(verifyLegacyTlsRequest(params({ host, ...override }), SECRET, NOW_MS).ok, false);
   }
 });
