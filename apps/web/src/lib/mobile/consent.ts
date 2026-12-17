@@ -2,7 +2,7 @@
 // bridge. No web session is created. Only a single validated OAuth request and
 // its explicit consent form can redeem it. Each RPC read atomically deletes
 // the encrypted value, and unclaimed entries expire after 60 seconds.
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { assistantReview } from '@/lib/mobile/assistant-review';
@@ -22,17 +22,25 @@ export function browserSecret(cookies: Cookies) {
   return validRandom(secret) ? secret : null;
 }
 
-function mac(...fields: string[]) {
+function consentKey(purpose: string) {
   const key = process.env.ENCRYPTION_KEY;
   if (!managedMobileReady() || !key || !/^[a-f\d]{64}$/i.test(key)) throw new MobileError(404);
-  return createHmac('sha256', Buffer.from(key, 'hex')).update(JSON.stringify(['mobile-consent-v1', ...fields])).digest('base64url');
+  // Keep ticket signatures, request bindings and database identifiers in
+  // separate key domains, independent of the encryption key itself.
+  return Buffer.from(hkdfSync('sha256', Buffer.from(key, 'hex'), 'mobile-consent-v1', purpose, 32));
+}
+function mac(purpose: 'cookie' | 'record' | 'resume' | 'form', ...fields: string[]) {
+  return createHmac('sha256', consentKey(purpose)).update(JSON.stringify(fields)).digest('base64url');
+}
+function signatureFor(kind: 'intent' | 'ticket', payload: string) {
+  return createHmac('sha256', consentKey(kind)).update(payload).digest('base64url');
 }
 function equal(a: string, b: string) {
   return validRandom(a) && validRandom(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
-function sign(kind: 'intent' | 'ticket', client: string, randomPart: string, digest: string) {
-  const raw = [client, Date.now() + 120000, randomPart, digest].join('.');
-  return raw + '.' + mac(kind, raw);
+function sign(kind: 'intent' | 'ticket', client: string, randomPart: string, requestBinding: string) {
+  const raw = [client, Date.now() + 120000, randomPart, requestBinding].join('.');
+  return raw + '.' + signatureFor(kind, raw);
 }
 
 // Called only after the authorize page has checked the registered redirect,
@@ -49,15 +57,18 @@ export function offerConsent(params: Record<string, unknown>) {
     : identifyStepUpLimitedClient({ clientId: null, redirectUri: redirect_uri }) === 'chatgpt' &&
       new URL(redirect_uri).href === redirect_uri && !/[?#]/.test(redirect_uri) ? 'chatgpt' : null;
   if (!client) return null;
-  const digest = mac('oauth', client_id, redirect_uri, state, code_challenge, code_challenge_method, scope, resource);
-  return { client, digest, intent: sign('intent', client, random(), digest) };
+  // Bind the exact public OAuth request to the signed intent. The signature
+  // authenticates the binding. No user password enters this protocol.
+  const requestFields = JSON.stringify([client_id, redirect_uri, state, code_challenge, code_challenge_method, scope, resource]);
+  const requestBinding = createHmac('sha256', consentKey('oauth')).update(requestFields).digest('base64url');
+  return { client, digest: requestBinding, intent: sign('intent', client, random(), requestBinding) };
 }
 
 export function verify(value: unknown, kind: 'intent' | 'ticket', secret?: string | null) {
   if (typeof value !== 'string' || !/^(claude|chatgpt)\.\d{13}(\.[\w-]{43}){3}$/.test(value)) throw new MobileError(400);
   const [client, expiry, binding, digest, signature] = value.split('.');
   if (Number(expiry) <= Date.now() || Number(expiry) > Date.now() + 120000 ||
-      !equal(signature, mac(kind, value.slice(0, -44))) ||
+      !equal(signature, signatureFor(kind, value.slice(0, -44))) ||
       (secret !== undefined && (!secret || !equal(binding, mac('cookie', secret))))) throw new MobileError(403);
   return { client, digest, ticket: value };
 }
