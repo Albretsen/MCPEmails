@@ -265,6 +265,7 @@ export function testApp(options: {
   store?: FakeStore;
   limiter?: RateLimiter;
   pool?: ImapPool<PoolableClient>;
+  review?: Parameters<typeof createApp>[0]["review"];
   assistant?: Parameters<typeof createApp>[0]["assistant"];
   push?: Parameters<typeof createApp>[0]["push"];
   env?: (name: string) => string | undefined;
@@ -282,6 +283,7 @@ export function testApp(options: {
     gate,
     limiter,
     pool,
+    review: options.review,
     assistant: options.assistant,
     push: options.push,
     env: options.env ?? (() => undefined),

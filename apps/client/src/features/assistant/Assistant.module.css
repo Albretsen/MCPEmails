@@ -902,3 +902,31 @@
   line-height: 1.45;
   text-wrap: pretty;
 }
+
+.review {
+  flex: none;
+  max-height: 50%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-1);
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.review summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.review select {
+  max-width: 100%;
+}
+.review article {
+  border-top: 1px solid var(--border-1);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.review p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}

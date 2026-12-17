@@ -315,7 +315,7 @@ export function forwardNote(body: string): string {
 }
 
 /** Opens a reply / reply-all / forward for a message, from whatever is cached. */
-export function startReply(key: MessageKey, mode: Exclude<ComposeMode, "new">): void {
+export function startReply(key: MessageKey, mode: Exclude<ComposeMode, "new">, draftBody = ""): void {
   if (refuseWrite(key)) return;
   const detail = queryClient.getQueryData<MessageDetail>(keys.message(key));
   const row: MessageRow | MessageDetail | undefined = findRow(key) ?? detail;
@@ -344,7 +344,7 @@ export function startReply(key: MessageKey, mode: Exclude<ComposeMode, "new">): 
       ? [...row.to, ...(detail?.cc ?? [])].map((a) => a.email).filter((e) => e && e !== self && e !== row.from.email)
       : [];
   const init = { to, cc: others.join(", "), bcc: "", subject: `Re: ${subject}`, body: "" };
-  useComposeStore.getState().open({ mode, inbox_id, replyTo: key, ...init, pristine: composeSignature(init) });
+  useComposeStore.getState().open({ mode, inbox_id, replyTo: key, ...init, body: draftBody, pristine: composeSignature(init) });
 }
 
 /** Opens a draft row for editing. The form appears at once; the body follows

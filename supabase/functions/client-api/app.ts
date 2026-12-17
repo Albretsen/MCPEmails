@@ -51,6 +51,7 @@ import { planSlug, type Store, toAssistantAllowance } from "./store.ts";
 import { type InboxScope, keyInboxIds, keySendInboxIds, scopeAccess, scopeAllows, scopeAllowsSend } from "./visibility.ts";
 
 export interface AppDeps {
+  review?: ReturnType<typeof import("./inbox-review.ts").createInboxReview>;
   mcp: McpSeam;
   store: Store;
   verifier: JwtVerifier;
@@ -119,6 +120,8 @@ const ROUTES: Record<string, "GET" | "POST"> = {
   "/mail/batch": "POST",
   "/allowance": "GET",
   "/assistant/run": "POST",
+  "/inbox-review": "GET",
+  "/inbox-review/settings": "POST",
 };
 
 /**
@@ -551,6 +554,14 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       // are answered here, before the bearer check: the cron dispatcher (its
       // own secret header), the service worker's subscription rotation (the
       // old subscription's auth secret) and the unbuilt Gmail push stub.
+      if (route.startsWith("/inbox-review")) {
+        if (!deps.review) throw new ApiError(404, "not_found", "No such route.");
+        if (route === "/inbox-review/dispatch") {
+          if (req.method !== "POST") throw invalidRequest("Use POST.");
+          if (!await isDispatchAuthorized(req, readEnv)) throw unauthenticated("Invalid or missing dispatch secret.");
+          return json(await deps.review.dispatch());
+        }
+      }
       const pushRoute = deps.push && Object.hasOwn(PUSH_ROUTES, route) ? PUSH_ROUTES[route] : undefined;
       if (pushRoute && deps.push) {
         if (!pushRoute.methods.includes(req.method as PushMethod)) {
@@ -657,6 +668,13 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
         });
       }
 
+      if (deps.review && (route === "/inbox-review" || route === "/inbox-review/settings")) {
+        const result = membership.role === "owner"
+          ? await deps.review.settings(user.id, membership.workspace_id, req.method === "POST" ? await readJson(req) : undefined)
+          : null;
+        if (!result) throw new ApiError(404, "not_found", "No such route.");
+        return json(result, 200, { "Cache-Control": "private, no-store" });
+      }
       const keyStarted = performance.now();
       const keyRow = await workspaceKey(membership.workspace_id, timing);
       fields["key_ms"] = Math.round(performance.now() - keyStarted);
@@ -688,10 +706,11 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       if (route === "/session") {
         const timings: OpTimings = { providerMs: 0, connectMs: 0, imapDials: 0, imapReuses: 0 };
         const profileStarted = performance.now();
-        const [profile, inboxes, allowance] = await Promise.all([
+        const [profile, inboxes, allowance, review] = await Promise.all([
           deps.store.userProfile(user.id).catch(() => null),
           listInboxes(env, membership.workspace_id, user.id, timings),
           readAllowance(membership, { auth: 0, db: 0, provider: 0 }, requestId),
+          membership.role === "owner" && deps.review?.eligible(user.id, membership.workspace_id).catch(() => false),
         ]);
         // Three database reads side by side (the inbox list is one too: no
         // mail provider is contacted), so the phase is their shared wall time.
@@ -701,6 +720,7 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
         const sessionInboxes = sessionInboxList(inboxes, membership, scope);
         fields["inboxes_attention"] = sessionInboxes.filter((i) => i.status !== "ok").length;
         return json({
+          ...(review ? { inbox_review: true } : {}),
           user: { id: user.id, email: user.email, display_name: profile?.display_name ?? null },
           workspaces: memberships.map((m) => ({
             id: m.workspace_id,
