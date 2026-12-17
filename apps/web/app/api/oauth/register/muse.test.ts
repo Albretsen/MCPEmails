@@ -55,7 +55,7 @@ for (const [client_name, redirect_uri] of [
     db = new FakeSupabase();
     db.seed('workspaces', [{ id: workspace }]);
     db.seed('workspace_members', [{ workspace_id: workspace, user_id: user.id, role: 'owner' }]);
-    db.seed('inboxes', ['selected', 'other'].map(id => ({ id, workspace_id: workspace })));
+    db.seed('inboxes', ['selected', 'other'].map(id => ({ id, workspace_id: workspace, status: 'active', deleted_at: null })));
 
     const { resource, authorization_servers } = await (await protectedResource()).json();
     const metadata = await (await authorizationServer()).json();
