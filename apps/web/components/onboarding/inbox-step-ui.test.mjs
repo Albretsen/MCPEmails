@@ -312,12 +312,16 @@ test('paired Safari keeps Claude in this tab and explains dismissal and external
   t.after(() => { window.scrollTo = scroll; });
   const view = await mobileSetup(t, { task: 'assistant', safari: true });
   assert.match(text(view), /closes when MCPEmails confirms the connection/);
-  assert.match(text(view), /Open in external browser in Settings/);
   await flush(() => q(view, '[data-testid="choose-claude"]').click());
+  assert.match(text(view), /Open in external browser in Settings/);
   assert.equal(q(view, 'a[href^="mcpemails-dev:"]'), null);
   for (const id of ['add-claude', 'existing-claude']) {
     const link = q(view, '[data-testid="' + id + '"]');
     assert.equal(link.target, '');
     assert.equal(link.hash, '#no_universal_links');
   }
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-codex"]').click());
+  assert.match(text(view), /Close this window to return to MCPEmails/);
+  assert.doesNotMatch(text(view), /closes when MCPEmails confirms/);
 });

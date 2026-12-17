@@ -71,6 +71,9 @@ function Guide({ client, back, safari }) {
     {!link && <button className="btn btn-secondary" type="button" onClick={async () => {
       try { await navigator.share({ title: 'MCPEmails for ' + name, text: command }); } catch { /* Copy stays available. */ }
     }} hidden={typeof navigator !== 'undefined' && !navigator.share}>Share setup details</button>}
+    {safari && <p className="setup-hint">{client === 'claude' || client === 'chatgpt'
+      ? 'This window closes when MCPEmails confirms the connection. If sign-in needs another app, close this window and choose Open in external browser in Settings.'
+      : 'Close this window to return to MCPEmails.'}</p>}
     {link && !safari && <p className="setup-hint">Stay in this browser for sign-in. After connecting, close this tab to return to MCPEmails.</p>}
   </>;
 }
@@ -91,6 +94,7 @@ function Assistant({ safari }) {
         {Object.keys(clients).filter(id => !primary.includes(id)).map(item)}
       </details>
     </div>
+    {safari && <p className="setup-hint">Connect Claude or ChatGPT here and this window closes when MCPEmails confirms the connection. For other assistants, close it to return to MCPEmails.</p>}
   </>;
 }
 
@@ -106,10 +110,8 @@ export function MobileSetup({ task, returned, safari }) {
         <h1>{done ? 'Inbox connected' : 'Back from Microsoft'}</h1>
         <p>Return to MCPEmails to check the connection and continue setup.</p>
       </> : <InboxStep step="inbox" returnTo="/onboarding/mobile/inbox" onProof={() => setDone(true)} />}
-      {safari ? <p className="setup-hint">{task === 'assistant'
-        ? 'This window closes when MCPEmails confirms the connection. If sign-in needs another app, close this window and choose Open in external browser in Settings.'
-        : 'Close this window to return to MCPEmails.'}</p>
-        : <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>}
+      {safari && task !== 'assistant' && <p className="setup-hint">Close this window to return to MCPEmails.</p>}
+      {!safari && <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>}
     </div>
   </main>;
 }
