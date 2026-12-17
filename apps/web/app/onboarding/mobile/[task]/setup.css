@@ -1,4 +1,10 @@
 .mobile-setup {
+  color-scheme: light;
+  --fg-1: #122746;
+  --fg-2: #334e70;
+  --fg-3: #405976;
+  --brand: #2349d9;
+  --bg-surface: white;
   min-height: 100svh;
   background: linear-gradient(160deg, #c3e7ff 0, transparent 320px), #f2f7fc;
   color: #122746;
@@ -11,8 +17,8 @@
 .mobile-setup .setup-brand { display: flex; gap: 8px; align-items: center; font-weight: 700; margin-bottom: 22px; }
 .mobile-setup h1 { font-size: clamp(24px,7vw,30px); letter-spacing: -.035em; line-height: 1.15; margin: 12px 0; }
 .mobile-setup p { margin: 8px 0 14px; color: #405976; }
-.mobile-setup .setup-options, .mobile-setup .setup-existing, .mobile-setup .onb-inbox-form {
-  border-radius: 22px; background: white; padding: 4px 16px; margin: 18px 0;
+.mobile-setup .setup-options, .mobile-setup .setup-existing, .mobile-setup .onb-form {
+  border-radius: 22px; background: white; padding: 14px 16px; margin: 18px 0;
 }
 .mobile-setup .setup-existing { padding: 16px; }
 .mobile-setup .setup-options button, .mobile-setup .setup-options summary, .mobile-setup .setup-back {

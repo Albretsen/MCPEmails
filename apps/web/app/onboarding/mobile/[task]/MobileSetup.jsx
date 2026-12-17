@@ -90,6 +90,7 @@ export function MobileSetup({ task, returned }) {
         <h1>{done ? 'Inbox connected' : 'Back from Microsoft'}</h1>
         <p>Return to MCPEmails to check the connection and continue setup.</p>
       </> : <InboxStep step="inbox" returnTo="/onboarding/mobile/inbox" onProof={() => setDone(true)} />}
+      {task === 'inbox' && <p className="setup-hint">In Safari, tap Done to return to MCPEmails.</p>}
       <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>
     </div>
   </main>;

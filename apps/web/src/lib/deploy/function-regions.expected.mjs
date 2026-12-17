@@ -258,6 +258,7 @@ export const ROUTES = [
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
   // Keep authenticated mobile reads, revision checks and mutations next to the database.
   ['app/api/mobile/assistant/route.ts', 'arn1', '~', 'Verify assistant connection for mobile setup'],
+  ['app/api/mobile/consent/launch/route.ts', 'arn1', '0', 'Prepare paired assistant launch in the requesting browser'],
   ['app/api/mobile/consent/route.ts', 'arn1', '~', 'Pair managed staging browser for explicit OAuth consent'],
   ['app/api/mobile/devices/route.ts', 'arn1', '~', 'EU staging only, mobile device registration'],
   ['app/api/mobile/events/route.ts', 'arn1', '~', 'approval version checks during the stream'],
