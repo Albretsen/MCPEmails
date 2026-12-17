@@ -1,3 +1,4 @@
+import { assistantReview } from '@/lib/mobile/assistant-review';
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { managedStagingReady } from '@/lib/env/app-env';
@@ -106,8 +107,10 @@ export async function POST(request: NextRequest) {
       reply.cookies.set(consentCookie, rememberRequest(secret, ticket, body.path), cookie);
       return reply;
     }
-    if (body.action === 'cancel' && previous) {
-      if (validRandom(body.review)) await exchange(['form', previous, body.review]);
+    if (body.action === 'cancel') {
+      const key = assistantReview(request.cookies)?.secret ?? previous;
+      if (!key || !validRandom(body.review)) throw new MobileError(403);
+      await exchange(['form', key, body.review]);
       const reply = NextResponse.json({}, { headers });
       reply.cookies.set(consentCookie, '', { ...cookie, maxAge: 0 });
       return reply;

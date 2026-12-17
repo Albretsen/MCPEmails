@@ -292,19 +292,24 @@ export default async function AuthorizePage({ searchParams }) {
   // ── 6. Require authentication ─────────────────────────────────────────────
   let { data: { user } } = await supabase.auth.getUser();
   let mobile = null;
-  if (!user && managedStagingReady() && /iPhone|iPad|iPod/i.test((await headers()).get('user-agent') ?? '')) {
+  if (!user && managedStagingReady()) {
+    const jar = await cookies();
+    const ios = /iPhone|iPad|iPod/i.test((await headers()).get('user-agent') ?? '');
+    const setup = jar.has('__Host-mcpe-browser');
     // Only offer pairing after the normal client, resource and redirect checks.
     const { offerConsent, reviewConsent } = await import('@/lib/mobile/consent');
     const offer = offerConsent(params);
-    if (offer) {
-      mobile = await reviewConsent(await cookies(), offer.digest).catch(() => null);
-      if (!mobile) {
+    if (offer && (ios || setup)) {
+      mobile = await reviewConsent(jar, offer.digest, !ios).catch(() => null);
+      if (!mobile && ios && !setup) {
         const returnTo = authorizeReturnPath(params, { [SIGNUP_ENTRY_PARAM]: SIGNUP_ENTRY_VALUE });
         return <MobileConsent intent={offer.intent} client={offer.client} path={authorizeReturnPath(params)}
           fallback={`/signup?redirect=${encodeURIComponent(returnTo)}`} />;
       }
-      user = mobile.user;
-      supabase = mobile.db;
+      if (mobile) {
+        user = mobile.user;
+        supabase = mobile.db;
+      }
     }
   }
 

@@ -5,6 +5,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { managedStagingReady } from '@/lib/env/app-env';
+import { assistantReview } from '@/lib/mobile/assistant-review';
 import { MobileError, mobileContext } from '@/lib/mobile/auth';
 import { identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { createBearerClient } from '@/lib/supabase/bearer';
@@ -128,10 +129,12 @@ async function resume(record: Binding) {
   return { db: createBearerClient(record.token), user: { id: ctx.userId, email: ctx.email }, workspace: ctx.workspaceId };
 }
 
-export async function reviewConsent(cookies: Cookies, digest: string) {
-  const secret = browserSecret(cookies);
+export async function reviewConsent(cookies: Cookies, digest: string, assistantOnly = false) {
+  const assistant = assistantReview(cookies);
+  if (assistantOnly && !assistant) return null;
+  const secret = assistant?.secret ?? browserSecret(cookies);
   if (!secret) return null;
-  const record = await exchange(['view', secret, digest]);
+  const record = assistant?.record ?? await exchange(['view', secret, digest]);
   if (!record) return null;
   const account = await resume(record);
   return { ...account, async form(fields: Record<string, unknown>) {
@@ -150,7 +153,7 @@ function formDigest(fields: Record<string, unknown>) {
 }
 
 export async function submitConsent(cookies: Cookies, body: Record<string, unknown>) {
-  const secret = browserSecret(cookies);
+  const secret = assistantReview(cookies)?.secret ?? browserSecret(cookies);
   if (!secret || !validRandom(body.mobile_review)) throw new MobileError(403);
   const record = await exchange(['form', secret, body.mobile_review]);
   if (!record?.request || !equal(record.request, formDigest(body))) throw new MobileError(403);
