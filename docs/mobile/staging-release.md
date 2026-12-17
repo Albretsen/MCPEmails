@@ -95,3 +95,26 @@ Neither verifier requires signing passwords. Use the directory containing
 bash scripts/verify-android-apk.sh "$HOME/MobileEvidence/android-$MOBILE_BUILD_NUMBER"
 bash scripts/verify-ios-archive.sh "$HOME/MobileEvidence/ios-$MOBILE_BUILD_NUMBER"
 ```
+
+## Expo module scan on iOS
+
+The installed Expo autolinker passes a five-second timeout to the Swift
+scanner. CocoaPods can finish with a partial provider when this expires.
+The iOS release launcher gives the scanner 90 seconds only in the provider
+generator process. It checks release Haptics registration before archiving,
+retries a failed scan once through Expo's own generated script and rechecks
+the generated provider and signed executable after archiving.
+
+To retry an existing staging project after a failed scan, wait for Xcode to
+exit. Use Bash with the same staging environment from `apps/mobile`.
+
+```bash
+source scripts/ios-autolinking-env.sh
+(cd ios && PODS_ROOT="$PWD/Pods" bash 'Pods/Target Support Files/Pods-MCPEmails/expo-configure-project.sh')
+bash scripts/check-ios-provider.sh 'ios/Pods/Target Support Files/Pods-MCPEmails/ExpoModulesProvider.swift'
+```
+
+Only continue if both generation and the check succeeded. Include
+`"NODE_OPTIONS=$NODE_OPTIONS"` in the archive command as a build setting.
+Xcode's configure phase generates the provider again. Recheck the resulting
+archive in a fresh output directory.

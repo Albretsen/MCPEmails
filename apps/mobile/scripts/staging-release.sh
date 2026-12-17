@@ -25,13 +25,19 @@ case "$target" in
     : "${MOBILE_APPLE_TEAM:?Supply the staging team}"
     [[ ! -e ios ]] || { echo 'Use a fresh checkout without ios'; exit 1; }
     "$expo" prebuild --platform ios --no-install
+    source scripts/ios-autolinking-env.sh
     (cd ios && LANG=en_US.UTF-8 pod install)
+    provider='Pods/Target Support Files/Pods-MCPEmails'
+    if ! bash scripts/check-ios-provider.sh "ios/$provider/ExpoModulesProvider.swift"; then
+      (cd ios && PODS_ROOT="$PWD/Pods" bash "$provider/expo-configure-project.sh")
+      bash scripts/check-ios-provider.sh "ios/$provider/ExpoModulesProvider.swift"
+    fi
     if [[ "$MOBILE_BUILD_PROFILE" == staging-release ]]; then
       bash scripts/wire-notification-extension.sh
     fi
     xcodebuild -workspace ios/MCPEmails.xcworkspace -scheme MCPEmails -configuration Release \
       -destination 'generic/platform=iOS' -archivePath "$out/Staging.xcarchive" \
-      DEVELOPMENT_TEAM="$MOBILE_APPLE_TEAM" CODE_SIGN_IDENTITY='Apple Development' archive
+      "NODE_OPTIONS=$NODE_OPTIONS" DEVELOPMENT_TEAM="$MOBILE_APPLE_TEAM" CODE_SIGN_IDENTITY='Apple Development' archive
     bash scripts/verify-ios-archive.sh "$out"
     ;;
   android)
