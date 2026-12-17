@@ -4,9 +4,13 @@ In a paired development build, open Settings and select **Switch to real sign-in
 
 On staging, open **Connect an inbox** or **Connect an AI assistant** in Settings. Both guides run in the app. Microsoft uses system authentication for provider consent. Reconnecting an existing mailbox and advanced account settings still use the dashboard. Verify the correct account and workspace when granting access.
 
-The assistant picker includes every web onboarding choice, Codex and a generic remote MCP guide. Claude opens the [prefilled connector](https://claude.com/docs/connectors/building/directory-vs-custom) through the operating system. If needed, choose Setup details → Open in browser. [Custom ChatGPT servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) use ChatGPT on the web. Share desktop instructions to move commands and installation links to a computer. Never send credentials with the instructions.
+The assistant picker includes every web onboarding choice, Codex and a generic remote MCP guide. Claude opens the [prefilled connector](https://claude.com/docs/connectors/building/directory-vs-custom) through the operating system. If needed, choose Setup details → Add in browser. [Custom ChatGPT servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) use ChatGPT on the web. Share desktop instructions to move commands and installation links to a computer. Never send credentials with the instructions.
 
-Check the connection by asking which inboxes the assistant can access. The open guide only confirms activity after a matching, successful tool call since the guide opened. Launching an app, sharing a link or completing setup does not verify access. The generic guide has no verifiable client identity.
+For [Claude](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities), confirm the server address, choose **Continue** and select **Sign in now** when offered. If MCPEmails is already in Claude, choose **Open existing connector**, then find MCPEmails under **Plugins → Connectors** and tap **Connect**. Review the inbox permissions and return to Claude. Ask which inboxes it can access in a new chat.
+
+On an empty Attention screen with an active inbox, **Connect an assistant** appears only when staging confirms there is no recorded initialization or successful tool call for this account and workspace on a current non-dashboard credential since the last onboarding reset. A valid OAuth refresh grant keeps an idle connection eligible. Creating a key or granting permissions alone does not count. Return to Attention or pull to refresh after connecting or revoking. If status is unavailable, use Settings to reopen setup.
+
+A guide shows **connected** after the selected client initializes. It separately confirms a matching successful tool request since the guide opened. A handshake alone cannot verify access to specific inboxes. The generic guide has no verifiable client identity.
 
 ## Verified on 17 December 2026
 

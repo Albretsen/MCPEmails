@@ -10,6 +10,10 @@ export const clientIds = {
   JetBrains: 'jetbrains', 'API / curl': 'curl', Other: 'other',
 } as const satisfies Record<Assistant, string>;
 
+export function initializedClient(assistant: Assistant, initialized?: readonly string[]) {
+  return assistant !== 'Other' && !!initialized?.includes(clientIds[assistant]);
+}
+
 export function matchesActivity(assistant: Assistant, result: { client: string; connectedAt: string } | undefined,
   openedAt: number, now: number) {
   if (!result || assistant === 'Other' || result.client !== clientIds[assistant]) return false;
@@ -29,11 +33,13 @@ export const musePrompt = 'Create an MCPEmails connector for ' + stagingServer +
 export const instructions: Record<Assistant, Guide> = {
   Claude: {
     platform: 'App or web',
-    intro: 'Claude opens with MCPEmails and the server address filled in.',
+    intro: 'Claude opens with the server details filled in.',
     steps: [
       'In Claude, open Customize → Connectors → Add → Custom → Web.',
       'Enter MCPEmails and the server URL below. Choose Continue.',
-      'Choose Sign in now. ' + signIn,
+      'Choose Sign in now, then Add. If MCPEmails is already listed, open it and tap Connect.',
+      'Review access in MCPEmails. Choose your inboxes and approve only the permissions you need.',
+      'Return to Claude and try MCPEmails in a new chat.',
     ],
   },
   ChatGPT: {

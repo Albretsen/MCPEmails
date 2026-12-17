@@ -5,6 +5,7 @@ export { stagingServer } from './assistantLinks.ts';
 const endpoint = origin + '/api/mobile/handoff';
 const publicTargets = {
   privacy: origin + '/privacy',
+  claudeConnectors: 'https://claude.ai/customize/connectors',
   ...assistantLinks,
 };
 const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft'] as const;
@@ -34,9 +35,9 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
   try {
     if (Object.hasOwn(publicTargets, target)) {
       const url = publicTargets[target as keyof typeof publicTargets];
-      if (target === 'Claude' && !options.browserOnly) {
+      if ((target === 'Claude' || target === 'claudeConnectors') && !options.browserOnly) {
         // HTTPS lets the OS dispatch verified universal links. If opening an
-        // app fails, the very same prefilled connector works in Safari.
+        // app fails, the very same page opens in Safari.
         try { await open(url, 'external'); }
         catch {
           if (options.signal?.aborted) return false;

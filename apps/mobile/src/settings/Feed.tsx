@@ -1,3 +1,6 @@
+import type { useAuth } from '../auth/useAuth';
+import { useAssistantStatus } from '../onboarding/useAssistantStatus';
+import { needsAssistant } from '../onboarding/assistantStatus';
 import { accountLabels } from './identity';
 import { emptyFeed } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
@@ -18,7 +21,8 @@ export function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
       : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
 }
 
-export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup }: {
+export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, assistantAuth }: {
+  assistantAuth?: ReturnType<typeof useAuth>;
   setup?: () => void;
   connect?: () => void;
   data: AppData; settings: () => void; activity: () => void; open: (item: AttentionItem) => void;
@@ -26,8 +30,10 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const pull = usePullRefresh(refresh, refreshing);
   const empty = emptyFeed(data.mailboxes);
+  const check = !stale && !data.attention.length && empty.connected && setup;
+  const assistant = useAssistantStatus(check ? assistantAuth : undefined, data.workspaceId, 'home');
+  const pull = usePullRefresh(() => { assistant.retry(); refresh(); }, refreshing);
   const blocks = [
     ['For approval', data.attention.filter(item => item.kind === 'approval')],
     ['Needs a fix', data.attention.filter(item => item.kind !== 'approval')],
@@ -70,7 +76,7 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
               <Text style={[s.help, { color: air.body }]}>Review drafts from your assistant here before they’re sent.</Text>
               <Action label="Connect an inbox" testID="connect-inbox" onPress={connect} />
             </>}
-            {empty.connected && setup && !data.activity?.length &&
+            {empty.connected && setup && needsAssistant(assistant.status) &&
               <Action label="Connect an assistant" testID="connect-assistant" onPress={setup} />}
             {data.activity && (empty.connected || data.activity.length > 0) && <Touch testID="open-activity" accessibilityRole="button" onPress={activity}
               style={{ minHeight: 44, justifyContent: 'center' }}>

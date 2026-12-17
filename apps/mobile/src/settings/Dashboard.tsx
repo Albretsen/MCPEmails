@@ -139,7 +139,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
     <Stack.Navigator screenOptions={{ headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
       headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' }}>
       <Stack.Screen name="Attention" options={{ headerShown: false }}>
-        {({ navigation }) => <><Feed {...{ data, refresh, refreshing, stale }}
+        {({ navigation }) => <><Feed {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
           settings={() => navigation.navigate('Settings')}
           connect={live && data.canWrite ? () => navigation.push('Inbox') : undefined}
           setup={live ? () => navigation.push('Setup', { ...initialSetup(true), step: 'assistant' }) : undefined}
@@ -185,7 +185,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           <Text style={{ color: air.blue, fontSize: 17 }}>Finish later</Text>
         </Touch>,
       })}>
-        {({ navigation, route }) => live ? <Setup auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={data.canWrite} grouped={groupedRules({ data, stale }, Platform.OS)}
+        {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={data.canWrite} grouped={groupedRules({ data, stale }, Platform.OS)}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
           changeAssistant={() => navigation.goBack()}
           openSettings={name => navigation.push('Settings', { name })}
