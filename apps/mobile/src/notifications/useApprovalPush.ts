@@ -15,17 +15,19 @@ const native = requireOptionalNativeModule<GrantStore & {
   unregisterAsync(): Promise<void>;
 }>('ReviewResponse');
 
+const direct = (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-release')
+  && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging'
+  && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging'
+  && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com';
 const grants = approvalGrants(
-  (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-release') && Platform.OS === 'ios' && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
-    process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging' &&
-    process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com' ? native : null,
+  direct && Platform.OS === 'ios' ? native : null,
   () => AppState.currentState === 'active',
 );
 export const bindApprovalSession = grants.bind;
 
 const key = 'mcpemails.staging.push.v1';
 const controller = createPushController({
-  native: native?.registerAsync ? native : null,
+  native: direct && native?.registerAsync ? native : null,
   uuid: randomUUID,
   async read() { return SecureStore.getItemAsync(key); },
   async save(value) {

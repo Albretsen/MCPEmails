@@ -10,10 +10,17 @@ import { AuthError } from './api';
 import { assertPinnedProject, callback, oauthUrl, stagingAuth } from './staging';
 
 const mode = process.env.EXPO_PUBLIC_AUTH_ENV;
+const profile = process.env.EXPO_PUBLIC_MOBILE_PROFILE;
+const project = process.env.EXPO_PUBLIC_STAGING_PROJECT_REF;
+const origin = process.env.EXPO_PUBLIC_SUPABASE_URL;
+// assertPinnedProject independently verifies the managed project hash before
+// every network request and before opening any provider session.
+const release = profile === 'staging-release'
+  ? project === 'eustaging' && origin === 'https://staging.mcpemails.com'
+  : profile === 'managed-staging-release' && !!project && /^[a-z]{20}$/.test(project)
+    && origin === 'https://' + project + '.supabase.co';
 export const environment = __DEV__ && mode === 'fixture' ? 'fixture'
-  : mode === 'staging' && (__DEV__ || (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-release'
-    && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging'
-    && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com')) ? 'staging' : 'unconfigured';
+  : mode === 'staging' && (__DEV__ || release) ? 'staging' : 'unconfigured';
 const config = environment === 'staging' ? {
   project: process.env.EXPO_PUBLIC_STAGING_PROJECT_REF,
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,

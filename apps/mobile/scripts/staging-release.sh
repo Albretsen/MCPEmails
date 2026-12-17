@@ -10,7 +10,8 @@ store_password=${MOBILE_STORE_PASSWORD-}
 key_password=${MOBILE_KEY_PASSWORD-}
 unset MOBILE_STORE_PASSWORD MOBILE_KEY_PASSWORD
 export EXPO_NO_DOTENV=1 NODE_ENV=production CI=1
-export MOBILE_BUILD_PROFILE=staging-release EXPO_PUBLIC_MOBILE_PROFILE=staging-release
+export MOBILE_BUILD_PROFILE="${MOBILE_BUILD_PROFILE:-staging-release}"
+export EXPO_PUBLIC_MOBILE_PROFILE="${EXPO_PUBLIC_MOBILE_PROFILE:-$MOBILE_BUILD_PROFILE}"
 export EXPO_PUBLIC_TEST_SIGN_IN=disabled
 node -e 'require("./app.config.js")({config:require("./app.json").expo})'
 mkdir "$out"
@@ -25,7 +26,9 @@ case "$target" in
     [[ ! -e ios ]] || { echo 'Use a fresh checkout without ios'; exit 1; }
     "$expo" prebuild --platform ios --no-install
     (cd ios && LANG=en_US.UTF-8 pod install)
-    bash scripts/wire-notification-extension.sh
+    if [[ "$MOBILE_BUILD_PROFILE" == staging-release ]]; then
+      bash scripts/wire-notification-extension.sh
+    fi
     xcodebuild -workspace ios/MCPEmails.xcworkspace -scheme MCPEmails -configuration Release \
       -destination 'generic/platform=iOS' -archivePath "$out/Staging.xcarchive" \
       DEVELOPMENT_TEAM="$MOBILE_APPLE_TEAM" CODE_SIGN_IDENTITY='Apple Development' archive

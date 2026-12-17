@@ -27,6 +27,24 @@ dotenv files. Use a positive integer build number of at most nine digits.
   independently verified lowercase SHA-256 signing digest without separators
   in `MOBILE_CERT_SHA256`. Use a dedicated staging key.
 
+### Managed staging
+
+For the [managed staging proxy](../runbooks/eu-staging.md), explicitly set
+`MOBILE_BUILD_PROFILE=managed-staging-release`. Keep the staging auth mode.
+Replace the direct project and origin inputs with the independent
+`STAGING_SUPABASE_REF` in `scripts/staging-lib.mjs` and its exact
+`https://<ref>.supabase.co` origin. Use that project's publishable key or
+matching anonymous JWT. Leave `EXPO_PUBLIC_MOBILE_PROFILE` unset so the
+launcher supplies the matching value. A mixed profile fails the build.
+The app checks the session through the EU staging proxy before admission.
+No automatic switch between direct and managed Auth is supported.
+
+The managed build validates the staging-only native inputs but omits Firebase
+configuration, the APNs entitlement and the iPhone review extension. Push and
+device pairing are unavailable on this route. Test on a clean install to
+avoid carrying over sandbox push state. Treat signed managed verification
+and direct push verification as separate results.
+
 ## Build and inspect
 
 Choose an unused output directory for each run. Retain only outputs from a
@@ -40,7 +58,7 @@ bash scripts/staging-release.sh android "$HOME/MobileEvidence/android-$MOBILE_BU
 
 The export checks both optimized Hermes bundles for the pinned API, anonymous
 key and forbidden development markers. Native builds additionally verify the
-signed archive or APK. An iOS development archive uses sandbox APNs. Neither
+signed archive or APK. The direct iOS development archive uses sandbox APNs. Neither
 artifact is for store submission. Confirm hardware behavior using the
 [operations checklist](operations.md) and record the exact commit, versions,
 artifact SHA-256 and tested devices outside Git.

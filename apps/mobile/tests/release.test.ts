@@ -34,3 +34,26 @@ test('staging release requires every pin and rejects mixed credentials and test 
     assert.throws(() => releaseProfile(valid, config, () => file), /Invalid staging/);
   }
 });
+
+test('managed staging is an explicit, independently pinned profile', () => {
+  const { STAGING_SUPABASE_REF: ref } = load('../../../scripts/staging-lib.mjs');
+  const managed = { ...valid, MOBILE_BUILD_PROFILE: 'managed-staging-release',
+    EXPO_PUBLIC_MOBILE_PROFILE: 'managed-staging-release', EXPO_PUBLIC_STAGING_PROJECT_REF: ref,
+    EXPO_PUBLIC_SUPABASE_URL: 'https://' + ref + '.supabase.co', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key('anon', ref) };
+  assert.equal(releaseProfile(managed, config, () => firebase()), 7);
+  assert.equal(releaseProfile({ ...managed, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' },
+    config, () => firebase()), 7);
+  const other = 'a'.repeat(20);
+  for (const changes of [
+    { MOBILE_BUILD_PROFILE: 'staging-release' }, { EXPO_PUBLIC_MOBILE_PROFILE: 'staging-release' },
+    { EXPO_PUBLIC_SUPABASE_URL: valid.EXPO_PUBLIC_SUPABASE_URL },
+    { EXPO_PUBLIC_SUPABASE_URL: managed.EXPO_PUBLIC_SUPABASE_URL + '.invalid' },
+    { EXPO_PUBLIC_STAGING_PROJECT_REF: other, EXPO_PUBLIC_SUPABASE_URL: 'https://' + other + '.supabase.co',
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key('anon', other) },
+    { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key('anon') },
+    { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key('service_role', ref) },
+    { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_test' },
+    { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test\nother' },
+    { EXPO_PUBLIC_PAIRED_FIXTURE: 'enabled' },
+  ]) assert.throws(() => releaseProfile({ ...managed, ...changes }, config, () => firebase()), /Invalid staging/);
+});
