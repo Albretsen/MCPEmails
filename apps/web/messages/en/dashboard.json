@@ -1622,6 +1622,7 @@
       "dashboardHint": "No card in the conversation. The assistant is told the send is waiting, and you decide here.",
       "guarantee": "Only the mailbox owner can approve personal mail. A workspace owner or admin approves company mail.",
       "ownerAdminOnly": "Only workspace owners and admins can change the review setting.",
+      "providerPause": "Sending is paused until {time} after your provider refused several messages. Check your sending rate and provider policies before resuming.",
       "fanoutHold": "Automatic safety hold: one message from this inbox reached many recipients within an hour, so further copies of that message wait for approval until {time}. Other email sends normally, whatever the setting below. An owner or admin can raise this limit on the Approvals page."
     },
     "panel": {

@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-17',
     kind: 'fixed',
+    title: 'Review delayed scheduled emails',
+    body: 'Scheduled messages that reach too many recipients or are a day overdue now go to Approvals for review. Previously, a scheduled message could wait indefinitely and then go out long after its intended time.',
+  },
+  {
+    date: '2026-12-17',
+    kind: 'fixed',
     title: 'Choose whether to show the review card in chat',
     body: 'For each inbox, you can choose to review before sending, confirm in chat when available, or send automatically. Previously, the message preview and approval controls could appear in chat even when you chose to review only in the dashboard.',
   },

@@ -3105,7 +3105,7 @@ export function resolveReviewMode(inbox) {
  * (mcp-server/outbound-brakes.ts). Without it a held send looks like the
  * review setting failed. The limit itself is deliberately not named.
  */
-export function FanoutHoldNotice({ until }) {
+export function FanoutHoldNotice({ until, provider = false }) {
   const t = useTranslations('dashboard');
   if (!until) return null;
   const end = new Date(until);
@@ -3120,7 +3120,7 @@ export function FanoutHoldNotice({ until }) {
         background: 'var(--bg-sunken)', border: '1px solid var(--border-1)', borderRadius: 8, padding: '8px 10px', marginBottom: 10,
       }}
     >
-      {t('approvals.mode.fanoutHold', { time })}
+      {t(provider ? 'approvals.mode.providerPause' : 'approvals.mode.fanoutHold', { time })}
     </div>
   );
 }
@@ -3810,7 +3810,7 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
         </label>
       </div>
 
-      {includeReview && <FanoutHoldNotice until={inbox.fanoutHoldUntil} />}
+      {includeReview && <><FanoutHoldNotice provider until={inbox.providerPauseUntil} /><FanoutHoldNotice until={inbox.fanoutHoldUntil} /></>}
 
       {includeReview && (
         <ReviewModeSelector

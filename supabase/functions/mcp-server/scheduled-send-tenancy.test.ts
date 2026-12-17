@@ -268,7 +268,7 @@ function harness(
     approved?: () => { logStatus: "success" | "error"; logErrorCode: string | null };
     send?: () => void;
     /** Stand in the outbound brake (always "allow"); left out, deps has none. */
-    brake?: boolean;
+    brake?: boolean | "hold";
     /** Inbox visibility: may the scheduling user still reach the inbox? Left out, deps has none. */
     reach?: (workspaceId: string, userId: string | null, inboxId: string) => boolean;
     /** Inbox visibility: the approval key narrowed to its creator's inboxes. Left out, deps has none. */
@@ -305,7 +305,7 @@ function harness(
       ? {
         outboundBrake(_ws: string, _inbox: Row, _params: Row, _approved: boolean, alreadyCounted: boolean) {
           calls.brake.push({ alreadyCounted });
-          return Promise.resolve({ kind: "allow" as const });
+          return Promise.resolve({ kind: behaviour.brake === "hold" ? "hold" : "allow" });
         },
       }
       : {}),
@@ -324,6 +324,10 @@ function harness(
   };
   const ruleHolds: Array<{ row: Row; payload: Row }> = [];
   const ruleDeps = {
+    reviewSchedule(_db: unknown, row: Row, payload: Row) {
+      ruleHolds.push({ row, payload });
+      return Promise.resolve(row.id);
+    },
     ...(behaviour.rule
       ? {
         recipientRule: () => Promise.resolve(behaviour.rule!),
@@ -1407,3 +1411,17 @@ Deno.test("a provable non-send that defers the row clears its hand-off marker", 
   assertEquals(sendRow(tables, id).status, "pending");
   assertEquals(sendRow(tables, id).handed_off_at, null);
 });
+
+for (const stale of [false, true]) {
+  Deno.test("scheduled review before handoff: " + (stale ? "overdue" : "fan-out"), async () => {
+    const h = harness({
+      scheduled_sends: [await encryptedSend(SEND_A, stale ? {send_at:"2020-01-01T00:00:00Z"} : {})],
+      inboxes: [inbox(INBOX_VICTIM, WS_VICTIM)],
+    }, { brake: stale ? true : "hold" });
+    const result = await h.run();
+    assertEquals(result.held, 1);
+    assertEquals(h.calls.sent.length, 0);
+    assertEquals(h.calls.brake.length, stale ? 0 : 1);
+    assertEquals(h.ruleHolds.length, 1);
+  });
+}

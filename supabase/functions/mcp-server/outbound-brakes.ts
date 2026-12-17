@@ -402,25 +402,19 @@ export function brakeRefusalText(tool: string, code: BrakeRefusalCode, retryAt: 
   }
 }
 
-/**
- * The `error_detail` of a scheduled send held by the fan-out brake.
- *
- * Unlike a tool-initiated send, a held scheduled send is NOT put in
- * send_approvals: the row stays pending and the dispatcher retries it each
- * minute, so it goes out by itself once the hold ends. Until 2026-12-03 this
- * said the copies "wait for approval", and a customer with 276 held rows found
- * nothing under Approvals. A raised limit does not end a running hold
- * (outbound_send_gate checks the hold before the limit), so the text says when
- * the limit takes effect.
- */
-export function scheduledFanoutHoldText(retryAt: string | null, limitHint: string): string {
-  const when = formatRetryAt(retryAt);
-  return "scheduled send held: one identical message from this inbox reached many recipients within an hour, " +
-    "so further copies of it stay scheduled and go out by themselves " +
-    (when ? `from ${when}` : "within an hour") +
-    ". They are not added to Approvals and need no action. Nothing was sent. " +
-    limitHint +
-    " A new limit applies once the current hold ends.";
+/** Give an overdue message a fresh human decision before any provider call. */
+export function scheduleNeedsReview(sendAt: unknown, decisionAt: unknown, now: number): boolean {
+  const due = Date.parse(String(sendAt));
+  const approved = Date.parse(String(decisionAt));
+  return now - Math.max(due, Number.isFinite(approved) ? approved : 0) >= 86_400_000;
+}
+
+export function refusalCategory(error: unknown): "abuse" | "rate" | "policy" {
+  const text = error instanceof Error ? error.message : String(error);
+  if (/\bspam\b|unsolicited|\bphish|\babuse\b|suspicious|compromised/i.test(text)) return "abuse";
+  const code = (error as { code?: string } | null)?.code ?? "";
+  return /quota|too many (messages|emails)|sending limit|rate.limit|ErrorExceededMessageLimit/i.test(text + " " + code)
+    ? "rate" : "policy";
 }
 
 /**
@@ -477,7 +471,8 @@ export function brakeRefusalResult(
 export function brakeTrippedEvent(input: {
   workspaceId: string;
   inboxId: string;
-  brake: "fanout_hold" | "provider_refusal_pause";
+  brake: "fanout_hold" | "provider_refusal_pause" | "provider_abuse" | "schedule_overdue";
+  category?: ReturnType<typeof refusalCategory>;
   retryAt: string | null;
 }): { p_event_type: string; p_payload: Record<string, unknown> } {
   return {
@@ -486,6 +481,7 @@ export function brakeTrippedEvent(input: {
       workspace_id: input.workspaceId,
       inbox_id: input.inboxId,
       brake: input.brake,
+      ...(input.category ? { category: input.category } : {}),
       until: input.retryAt,
     },
   };

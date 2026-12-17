@@ -1622,6 +1622,7 @@
       "dashboardHint": "Keine Karte in der Unterhaltung. Der Assistent erfährt, dass die Sendung wartet, und Sie entscheiden hier.",
       "guarantee": "Private E-Mails gibt nur der Postfachinhaber frei. Geschäftliche E-Mails gibt ein Workspace-Inhaber oder -Administrator frei.",
       "ownerAdminOnly": "Nur Inhaber und Admins des Workspace können die Prüfeinstellung ändern.",
+      "providerPause": "Der Versand pausiert bis {time}, weil der Anbieter mehrere Nachrichten abgelehnt hat. Prüfe vor dem Fortfahren die Senderate und die Richtlinien des Anbieters.",
       "fanoutHold": "Automatische Sicherheitssperre: Eine Nachricht aus diesem Postfach ging innerhalb einer Stunde an viele Empfänger. Weitere Kopien dieser Nachricht warten bis {time} auf Freigabe. Andere E-Mails werden normal gesendet, unabhängig von der Einstellung unten. Inhaber oder Admins können dieses Limit auf der Seite Freigaben erhöhen."
     },
     "panel": {

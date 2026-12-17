@@ -1622,6 +1622,7 @@
       "dashboardHint": "Sin tarjeta en la conversación. Se informa al asistente de que el envío está esperando y tú decides aquí.",
       "guarantee": "Solo el propietario del buzón puede aprobar correo personal. Un propietario o administrador del espacio de trabajo aprueba el correo de la empresa.",
       "ownerAdminOnly": "Solo los propietarios y administradores del espacio de trabajo pueden cambiar el ajuste de revisión.",
+      "providerPause": "Envíos en pausa hasta las {time} tras varios rechazos del proveedor. Revisa la frecuencia de envío y las políticas del proveedor antes de continuar.",
       "fanoutHold": "Retención automática de seguridad: un mensaje de este buzón llegó a muchos destinatarios en una hora, así que las demás copias de ese mensaje esperan aprobación hasta las {time}. El resto del correo se envía con normalidad, sea cual sea el ajuste de abajo. Un propietario o administrador puede subir este límite en la página Aprobaciones."
     },
     "panel": {

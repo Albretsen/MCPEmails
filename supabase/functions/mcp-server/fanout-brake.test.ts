@@ -20,7 +20,8 @@ import {
   normalizeRecipient,
   parseGateAnswer,
   recipientHashes,
-  scheduledFanoutHoldText,
+  scheduleNeedsReview,
+  refusalCategory,
   scheduledRetryAfter,
 } from "./outbound-brakes.ts";
 
@@ -155,8 +156,8 @@ Deno.test("a held send goes to the approval queue (held, never dropped)", () => 
   );
   const dispatch = SOURCE.slice(SOURCE.indexOf("async function handleScheduledDispatch("));
   assert(
-    /if \(brake\.kind === "hold"\) \{\s*throw new ScheduledDispatchHeld/.test(dispatch),
-    "a scheduled send caught by the hold stays pending",
+    /if \(brake\.kind === "hold"\) \{\s*await moveToReview/.test(dispatch),
+    "a scheduled send caught by the hold moves to review",
   );
 });
 
@@ -165,19 +166,13 @@ Deno.test("the forward and reply wiring hash something stable when content is no
   assert(SOURCE.includes("recipients: [`thread:${String(messageId)}`, ...extraCc, ...extraBcc]"), "reply uses the thread");
 });
 
-Deno.test("a held scheduled send says it goes out by itself, not that it waits for approval", () => {
-  const text = scheduledFanoutHoldText("2026-12-03T07:38:34.960Z", "HINT.");
-  assert(!/wait(s)? for approval/i.test(text), text);
-  assert(text.includes("go out by themselves from 2026-12-03 07:38 UTC"), text);
-  assert(text.includes("not added to Approvals"), text);
-  assert(text.includes("Nothing was sent."), text);
-  assert(text.includes("HINT. A new limit applies once the current hold ends."), text);
-  assert(scheduledFanoutHoldText(null, "HINT.").includes("go out by themselves within an hour"));
-});
-
-Deno.test("the dispatcher's fan-out hold uses scheduledFanoutHoldText", () => {
-  assert(SOURCE.includes("new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT), brake.retryAt)"));
-  assert(!SOURCE.includes("further copies of it wait for approval"));
+Deno.test("stale schedules require a fresh decision and rate limits differ from abuse", () => {
+  const now = Date.parse("2026-12-17T00:00:00Z");
+  assert(scheduleNeedsReview("2026-12-16T00:00:00Z", null, now));
+  assert(!scheduleNeedsReview("2026-11-01T00:00:00Z", "2026-12-16T23:59:00Z", now));
+  assertEquals(refusalCategory(new Error("554 5.7.1 too many messages from sender")), "rate");
+  assertEquals(refusalCategory("rejected as spam"), "abuse");
+  assertEquals(refusalCategory("content policy"), "policy");
 });
 
 Deno.test("scheduledRetryAfter: a future retry time is kept, capped at a day; anything else is due now", () => {

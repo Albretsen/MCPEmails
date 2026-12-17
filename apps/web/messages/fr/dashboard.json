@@ -1622,6 +1622,7 @@
       "dashboardHint": "Aucune carte dans la conversation. L'assistant est informé que l'envoi attend, et vous décidez ici.",
       "guarantee": "Seul le propriétaire de la boîte peut approuver les e-mails personnels. Un propriétaire ou un administrateur de l’espace de travail approuve les e-mails de l’entreprise.",
       "ownerAdminOnly": "Seuls les propriétaires et administrateurs de l’espace de travail peuvent modifier le réglage de revue.",
+      "providerPause": "Envoi suspendu jusqu’à {time} après plusieurs refus de votre fournisseur. Vérifiez la fréquence d’envoi et les règles du fournisseur avant de reprendre.",
       "fanoutHold": "Blocage de sécurité automatique : un message de cette boîte a atteint de nombreux destinataires en une heure, donc les autres copies de ce message attendent une approbation jusqu'à {time}. Les autres e-mails partent normalement, quel que soit le réglage ci-dessous. Un propriétaire ou un administrateur peut relever cette limite sur la page Approbations."
     },
     "panel": {
