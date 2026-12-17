@@ -109,16 +109,19 @@ function gmail(original: Original, draftTo = "in@corp.example") {
   return { handler, sends };
 }
 
-async function run(tool: string, args: Row, opts: { rule?: boolean; key?: Row; original?: Original; draftTo?: string } = {}) {
+async function run(tool: string, args: Row, opts: { chatEnabled?: boolean; rule?: boolean; key?: Row; original?: Original; draftTo?: string } = {}) {
   const { handler, sends } = gmail(opts.original ?? { from: "asker@corp.example" }, opts.draftTo);
   const inbox = await harness.inboxRow("gmail");
+  if (opts.chatEnabled !== undefined) inbox.send_review_mode = "chat";
   const { value, world } = await harness.runToolWithInboxes(
     [inbox],
     handler,
     // The harness answers an insert with no row, which a path that reads the
     // inserted row back can trip on; the request it wrote is what is asserted.
     () => server.dispatchExecutor(tool, { inbox_id: harness.INBOX_ID, ...args }, (opts.key ?? KEY) as never).catch((e) => ({ thrown: e })),
-    opts.rule === false ? {} : RULE,
+    opts.chatEnabled !== undefined
+      ? { workspaces: [{ ...RULE.workspaces[0], chat_send_confirm_enabled: opts.chatEnabled }] }
+      : opts.rule === false ? {} : RULE,
   );
   const approval = world.db.find((c) => c.method === "POST" && c.target === "send_approvals");
   const ruleReads = world.db.filter((c) => c.method === "GET" && c.target === "workspaces" && c.query.includes("allowed_recipient_domains"));
@@ -340,4 +343,15 @@ Deno.test("every activity_log write that has the key passes its creator as user_
   assert(withKey.length >= 9, `found ${withKey.length}`);
   for (const w of withKey) assert(/userId: apiKey\.created_by \?\? null,/.test(w), w);
   assert(/user_id: params\.userId \?\? null,/.test(SOURCE), "the row carries user_id");
+});
+
+Deno.test("saved chat respects the workspace switch and a paused prompt cannot bypass recipient review", async () => {
+  const args = { to: ["in@corp.example"], subject: "Hi", body: "Hello" };
+  const active = await run("email_send", args, { chatEnabled: true });
+  assertEquals(active.sends.length, 0);
+  assertEquals((active.value as Row).logErrorCode, "chat_confirmation_required");
+  const paused = await run("email_send", args, { chatEnabled: false });
+  assertEquals(paused.sends.length, 1);
+  const outside = { ...args, to: ["out@elsewhere.example"] };
+  assertRuleHold(await run("email_send", outside, { chatEnabled: false }), "email_send");
 });

@@ -1,3 +1,4 @@
+import { mobileRuleFlags, sendingRollout } from '../approvals/sending-rollout.ts';
 import { readActivity } from './activity.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { readApprovals } from './approvals.ts';
@@ -49,6 +50,7 @@ export async function snapshot(ctx: MobileContext) {
   return {
     user: { id: userId, email: ctx.email, displayName: profile.data.display_name || undefined },
     workspaceId, workspaceName: workspace.data.display_name || undefined,
+    ...mobileRuleFlags(sendingRollout(workspaceId)),
     chatEnabled: workspace.data.chat_send_confirm_enabled, canWrite: true,
     noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
     mailboxes, attention, activity,

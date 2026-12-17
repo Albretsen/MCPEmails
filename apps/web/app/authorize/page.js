@@ -1,3 +1,5 @@
+import { sendingRollout } from '@/lib/approvals/sending-rollout';
+import { resolveMode } from '@/lib/approvals/sending-rule.mjs';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
@@ -353,7 +355,8 @@ export default async function AuthorizePage({ searchParams }) {
       return {
         id: row.id, email_address: row.email_address, display_name: row.display_name,
         provider: row.provider, status: row.status,
-        reviewMode: row.send_review_mode ?? (row.send_approval_required ? 'dashboard' : 'off'),
+        sendingRuleV2: sendingRollout(workspace.id).web,
+        reviewMode: resolveMode(row.send_review_mode, row.send_approval_required),
         canEditReview: canManageWorkspace(workspaceRole) && canManageMailbox(workspaceRole, row, user.id),
       };
     });

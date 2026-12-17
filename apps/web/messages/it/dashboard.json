@@ -1602,6 +1602,15 @@
       "timePassed": "L’orario programmato è passato. Se approvi, l’email verrà messa in coda per l’invio immediato."
     },
     "mode": {
+      "rule": "Regola di invio",
+      "rule_dashboard": "Controlla prima di inviare",
+      "rule_chat": "Conferma in chat",
+      "rule_off": "Invia automaticamente",
+      "card": "Mostra scheda di verifica in chat",
+      "ruleHint_dashboard": "Accedi alla dashboard per approvare. Le schede appaiono nelle chat compatibili.",
+      "ruleHint_chat": "L’assistente chiede un sì in chat. Non occorre approvare dopo l’accesso.",
+      "ruleHint_off": "Nessuna conferma di routine. Restano valide le regole dello spazio e le misure di sicurezza.",
+      "inactive": "Salvato, ma la conferma in chat è inattiva.",
       "label": "Revisione prima dell'invio",
       "off": "Invia subito",
       "offHint": "L'assistente invia senza chiedere. La scelta giusta per una casella che usi per posta poco importante.",

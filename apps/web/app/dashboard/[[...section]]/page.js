@@ -1,3 +1,4 @@
+import { sendingRollout } from '@/lib/approvals/sending-rollout';
 import Calendars from '../calendars/Calendars';
 import Contacts from '../contacts/Contacts';
 import { redirect, notFound } from 'next/navigation';
@@ -340,8 +341,8 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
     signatureEmbedImages: row.signature_embed_images ?? false,
     signatureSource: row.signature_source ?? null,
     sendApprovalRequired: row.send_approval_required ?? false,
-    // Three-way review mode (off | inline | dashboard). Falls back to the
-    // legacy boolean until every row carries the new column.
+    sendingRuleV2: sendingRollout(workspaceId).web,
+    // Preserve the legacy boolean fallback for rows without a mode.
     sendReviewMode:
       row.send_review_mode ?? (row.send_approval_required ? 'dashboard' : 'off'),
     // Per-inbox draft editor opt-out. `true` means the card is OFF for drafts

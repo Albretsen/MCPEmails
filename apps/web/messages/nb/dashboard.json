@@ -1602,6 +1602,15 @@
       "timePassed": "Tidspunktet har passert. Hvis du godkjenner, legges e-posten i kø for sending med én gang."
     },
     "mode": {
+      "rule": "Senderegel",
+      "rule_dashboard": "Se gjennom før sending",
+      "rule_chat": "Bekreft i chatten",
+      "rule_off": "Send automatisk",
+      "card": "Vis godkjenningskort i chatten",
+      "ruleHint_dashboard": "Godkjenn i kontrollpanelet når du er innlogget. Kort vises i støttede chatter.",
+      "ruleHint_chat": "Assistenten ber om et ja i chatten. Dette krever ingen innlogget godkjenning.",
+      "ruleHint_off": "Ingen fast bekreftelse. Arbeidsområdets regler og sikkerhetssperrer gjelder fortsatt.",
+      "inactive": "Lagret, men chatbekreftelse er inaktiv nå.",
       "label": "Gjennomgang før sending",
       "off": "Send umiddelbart",
       "offHint": "Assistenten sender uten å spørre. Riktig valg for en innboks du bruker til mindre viktig e-post.",

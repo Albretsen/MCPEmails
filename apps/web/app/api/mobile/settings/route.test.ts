@@ -340,3 +340,23 @@ test('a member with company mailbox visibility can read but cannot retry or canc
   assert.equal((await PATCH(request({ ...activityKey, action: 'cancel' }))).status, 403);
   assert.deepEqual(writes, []);
 });
+
+test('platform rollout and rollback leave the v1 policy and notification preferences untouched', async t => {
+  const writes = backend(t);
+  const { SENDING_RULE_IOS: ios, SENDING_RULE_ANDROID: android } = process.env;
+  try {
+    process.env.SENDING_RULE_IOS = workspace;
+    process.env.SENDING_RULE_ANDROID = '';
+    const { sendingRuleV2, ...before } = await (await GET(request())).json();
+    assert.deepEqual(sendingRuleV2, { ios: true, android: false });
+    delete process.env.SENDING_RULE_IOS;
+    const after = await (await GET(request())).json();
+    assert.deepEqual(after, before);
+    assert.deepEqual(writes, []);
+  } finally {
+    if (ios === undefined) delete process.env.SENDING_RULE_IOS;
+    else process.env.SENDING_RULE_IOS = ios;
+    if (android === undefined) delete process.env.SENDING_RULE_ANDROID;
+    else process.env.SENDING_RULE_ANDROID = android;
+  }
+});

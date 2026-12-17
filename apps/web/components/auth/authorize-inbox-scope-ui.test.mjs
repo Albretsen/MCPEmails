@@ -131,3 +131,31 @@ test('Air keeps the chat gate and the no-send state explicit', async t => {
   const read = await render(t, [sender], { air: true });
   assert.equal(read.container.querySelector('.az-readonly').textContent, auth.authorize.sending.none);
 });
+
+test('grouped consent respects chat eligibility and saves inline only on explicit save', async t => {
+  const { container } = await render(t, [{ ...sender, sendingRuleV2: true, reviewMode: 'dashboard' }],
+    { ...airOptions, chatEnabled: false });
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    calls.push(JSON.parse(options.body));
+    return Response.json({ sendReviewMode: 'inline' });
+  });
+  assert.deepEqual([...container.querySelectorAll('.az-mode option')].map(o => o.value), ['dashboard', 'off']);
+  await flush(() => container.querySelector('.az-mode input[type=checkbox]').click());
+  assert.equal(allowButton(container).disabled, true);
+  assert.deepEqual(calls, []);
+  await flush(() => container.querySelector('.az-mode-actions button').click());
+  assert.deepEqual(calls, [{ send_review_mode: 'inline' }]);
+  assert.equal(allowButton(container).disabled, false);
+});
+
+test('rollback renders the original inline option and grouped read-only access never grants edits', async t => {
+  const inline = { ...sender, reviewMode: 'inline' };
+  const legacy = await render(t, [inline], airOptions);
+  assert.equal(legacy.container.querySelector('.az-mode select').value, 'inline');
+  const { container } = await render(t, [{ ...inline, sendingRuleV2: true, canEditReview: false }], airOptions);
+  assert.equal(container.querySelector('.az-mode select'), null);
+  const card = container.querySelector('.az-mode input[type=checkbox]');
+  assert.ok(card.checked && card.disabled);
+  assert.equal(container.querySelector('.az-mode-actions'), null);
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { choiceFor, choicesFor, modeFor, resolveMode } from '../../src/lib/approvals/sending-rule.mjs';
 import Syntax from '../Syntax';
 import AirSettings, { DarkModeSwitch } from './AirSettings';
 import { useAirDashboard } from '@/components/DashboardDesign';
@@ -2475,7 +2476,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                           checking={checkingId === ib.id}
                           actions={[
                             detailLayout === 'panel' && hasSendingSettings(ib, onSaveSignature) && {
-                              label: t('approvals.mode.label'), icon: 'shield',
+                              label: t(ib.sendingRuleV2 ? 'approvals.mode.rule' : 'approvals.mode.label'), icon: 'shield',
                               run: () => { setInitialTab('review'); openDetail(ib); },
                             },
                             ib.parked && canSwap && {
@@ -3084,9 +3085,7 @@ export const HOLDING_REVIEW_MODES = ['inline', 'dashboard'];
  * the `dashboard` mode (its behaviour today: no card, decide in the dashboard).
  */
 export function resolveReviewMode(inbox) {
-  const mode = inbox?.sendReviewMode;
-  if (REVIEW_MODES.includes(mode)) return mode;
-  return inbox?.sendApprovalRequired ? 'dashboard' : 'off';
+  return resolveMode(inbox?.sendReviewMode, inbox?.sendApprovalRequired);
 }
 
 /**
@@ -3124,9 +3123,38 @@ export function FanoutHoldNotice({ until }) {
   );
 }
 
-export function ReviewModeSelector({ value, onChange, disabled, lockedNote = null, chatRolledOut = false, showLabel = true }) {
+export function ReviewModeSelector({ grouped = false, stored, value, onChange, disabled, lockedNote = null, chatRolledOut = false, showLabel = true }) {
   const short = useShortCopy();
   const t = useTranslations('dashboard');
+  if (grouped) {
+    const choice = choiceFor(value);
+    const copy = key => t('approvals.mode.' + key);
+    return (
+      <div className="review-mode">
+        {showLabel && <strong>{copy('rule')}</strong>}
+        <div className="review-mode" role="radiogroup" aria-label={copy('rule')}>
+          {choicesFor(stored, chatRolledOut).map(id => (
+            <label key={id} className={`review-mode-option${choice === id ? ' is-active' : ''}`}>
+              <input type="radio" name="send-review-mode" value={id} checked={choice === id}
+                disabled={disabled}
+                onChange={() => onChange(modeFor(id, stored === 'inline'))} />
+              <span>
+                <strong>{copy('rule_' + id)}</strong>
+                <span>{copy(id === 'chat' && !chatRolledOut ? 'inactive' : 'ruleHint_' + id)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {choice === 'dashboard' && <label className="review-mode-option">
+          <input type="checkbox" checked={value === 'inline'} disabled={disabled}
+            onChange={event => onChange(modeFor(choice, event.target.checked))} />
+          <span>{copy('card')}</span>
+        </label>}
+        {lockedNote && <p className="review-mode-note">{lockedNote}</p>}
+        <p className="review-mode-note">{copy('guarantee')}</p>
+      </div>
+    );
+  }
   // 'chat' follows workspaces.chat_send_confirm_enabled, on for every workspace
   // since 2026-10-27 and kept as a kill switch.
   // Still shown when it is the stored value, so the radio never lies.
@@ -3784,6 +3812,8 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
 
       {includeReview && (
         <ReviewModeSelector
+          grouped={inbox.sendingRuleV2}
+          stored={resolveReviewMode(inbox)}
           value={reviewMode}
           onChange={setReviewMode}
           chatRolledOut={chatConfirmRolledOut}
@@ -4405,7 +4435,7 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
             <details className="inbox-sending-details">
               <summary>
                 <span>Signature &amp; sending</span>
-                <span>{t(`approvals.mode.${resolveReviewMode(inbox)}`)}</span>
+                <span>{t(inbox.sendingRuleV2 ? `approvals.mode.rule_${choiceFor(resolveReviewMode(inbox))}` : `approvals.mode.${resolveReviewMode(inbox)}`)}</span>
               </summary>
               <p>Set the sender name and signature, and choose where a prepared send waits for a human decision.</p>
               {!canManageInbox ? (

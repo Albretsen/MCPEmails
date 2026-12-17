@@ -1602,6 +1602,15 @@
       "timePassed": "The scheduled time has passed. Approval queues this email for immediate sending."
     },
     "mode": {
+      "rule": "Sending rule",
+      "rule_dashboard": "Review before sending",
+      "rule_chat": "Confirm in chat",
+      "rule_off": "Send automatically",
+      "card": "Show review card in chat",
+      "ruleHint_dashboard": "Approve in the dashboard while signed in. Cards appear in supported chats.",
+      "ruleHint_chat": "Your assistant asks for a yes in chat. This does not require signed-in approval.",
+      "ruleHint_off": "No routine confirmation. Workspace rules and safety holds still apply.",
+      "inactive": "Saved, but chat confirmation is currently inactive.",
       "label": "Review before sending",
       "off": "Send immediately",
       "offHint": "The assistant sends without asking. The right choice for an inbox you use for low-stakes mail.",
