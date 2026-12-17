@@ -31,7 +31,7 @@ mock.module('@/lib/mobile/auth', { namedExports: {
   mobileContext: async request => {
     assert.equal(request.headers.get('authorization'), 'Bearer ' + token);
     if (revoked) throw Error();
-    return { userId: user.id, sessionId: session, workspaceId: active, fixture };
+    return { userId: user.id, sessionId: session, workspaceId: active, role: 'owner', fixture };
   },
 } });
 mock.module('@/lib/workspace/active', { namedExports: { resolveActiveWorkspaceId: async () => active } });
@@ -266,4 +266,26 @@ test('Safari rejects tampered, framed, expired and retargeted launches before au
   assert.equal((await GET(new NextRequest(link))).cookies.has(pairCookie), false);
   assert.ok(!(await approve()).ok);
   assert.equal(grants.size, 0);
+});
+
+test('Microsoft requires a paired browser and limits the grant to the ordinary Outlook consent flow', async () => {
+  assert.equal((await issue({ target: 'microsoft', workspaceId: workspace })).status, 403);
+  assert.equal((await issue({ target: 'microsoft', workspaceId: null, proof: 'A'.repeat(43) })).status, 403);
+  const { redeem } = await pair('microsoft');
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/auth/outlook?from=mobile');
+  const cookie = browserCookie + '=' + grant.cookies.get(browserCookie).value;
+  for (const [path, accepted] of [
+    ['/auth/outlook?from=mobile', true],
+    ['/auth/outlook/callback?state=' + 's'.repeat(43), true],
+    ['/auth/outlook/callback?state=' + 's'.repeat(43) + '&admin_consent=True', false],
+    ['/auth/outlook?from=mobile&shared=other', false],
+    ['/dashboard/inboxes', false],
+    ['/api/inboxes/imap', false],
+  ]) {
+    const request = new NextRequest(origin + path, { headers: { Cookie: cookie } });
+    await applyBrowserGrant(request);
+    assert.equal(request.cookies.has(cookieName), accepted, path);
+  }
+  assert.equal((await redeem()).cookies.has(browserCookie), false);
 });

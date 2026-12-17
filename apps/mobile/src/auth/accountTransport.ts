@@ -52,12 +52,13 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const method = options?.method ?? 'GET';
   const signal = options?.signal;
   const valid = () => current() && !signal?.aborted;
-  const handoff = path === '/handoff' && method === 'POST';
+  const setup = (path === '/handoff' || path === '/inbox') && method === 'POST';
+  const assistant = path === '/assistant' && method === 'GET';
   const devices = path === '/devices' && (method === 'POST' || method === 'DELETE');
   const recovery = method === 'PATCH' && path === '/settings';
   const attachment = method === 'POST' && path === '/settings/attachment';
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
-  if (!id || !token || !(handoff || devices || recovery || attachment || stream || paths.has(method + ' ' + path)) || !valid())
+  if (!id || !token || !(setup || assistant || devices || recovery || attachment || stream || paths.has(method + ' ' + path)) || !valid())
     throw new Error('Account unavailable');
   if (!await prepareAccount(transport) || !valid()) throw new Error('Account unavailable');
   const url = base + path;

@@ -9,6 +9,7 @@ const project = 'wwsstwvvkjfqmuuasecu';
 const sessionName = 'sb-' + project + '-auth-token';
 const origin = 'https://staging.mcpemails.com';
 export const targets = {
+  microsoft: '/auth/outlook?from=mobile',
   attention: '/dashboard', security: '/dashboard/security', mailbox: '/dashboard/inboxes',
   keys: '/dashboard/keys', members: '/dashboard/members', deleteAccount: '/delete-account',
   gmail: '/dashboard/inboxes?provider=gmail', outlook: '/dashboard/inboxes?provider=outlook',
@@ -33,6 +34,7 @@ export function unseal(raw: string, purpose: 'exchange' | 'browser'): Bridge {
 function accepts(target: Target, path: string) {
   if (path === targets[target].split('?')[0]) return true;
   switch (target) {
+    case 'microsoft': return path === '/auth/outlook/callback';
     case 'keys': return /^\/api\/api-keys(\/|$)/.test(path);
     case 'security': return /^\/api\/security(\/|$)/.test(path);
     case 'deleteAccount': return path === '/api/user/delete-account';
@@ -55,6 +57,12 @@ export async function applyBrowserGrant(request: NextRequest) {
   try {
     const grant = unseal(raw, 'browser');
     const path = request.nextUrl.pathname;
+    if (grant.target === 'microsoft') {
+      const query = request.nextUrl.searchParams;
+      if (request.method !== 'GET' || (path === '/auth/outlook'
+        ? query.size !== 1 || query.get('from') !== 'mobile'
+        : !/^[\w-]{43}$/.test(query.get('state') ?? '') || query.has('admin_consent'))) return;
+    }
     if (request.headers.has('next-action') || !accepts(grant.target, path)) return;
     if (!path.startsWith('/api/') && request.method !== 'GET' && request.method !== 'HEAD') return;
     if (request.method !== 'GET' && request.method !== 'HEAD' && request.headers.get('origin') !== origin) return;

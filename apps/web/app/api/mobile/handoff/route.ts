@@ -5,6 +5,7 @@ import { DIRECT_ORIGIN, directStagingReady } from '@/lib/deploy/direct-staging';
 import { managedStagingReady } from '@/lib/env/app-env';
 import { admit, mobileContext, MobileError } from '@/lib/mobile/auth';
 import { createClient } from '@/lib/supabase/server';
+import { canManageInboxes } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { readBody } from '../settings/handler';
 import { browserCookie, pairCookie, targets, unseal, seal, type Bridge } from '@/lib/mobile/browser';
@@ -74,6 +75,8 @@ export async function POST(request: Request) {
     if (!body || !destination(body.target) ||
         !Object.hasOwn(body, 'workspaceId') || Object.keys(body).some(k => !['workspaceId','target','proof','safari','launch'].includes(k))) throw new MobileError(400);
     if (body.workspaceId !== null && body.workspaceId !== ctx.workspaceId) throw new MobileError(409);
+    if (body.target === 'microsoft' && (!managedStagingReady() || body.workspaceId !== ctx.workspaceId || !canManageInboxes(ctx.role) ||
+        !body.proof || body.safari !== undefined || body.launch !== undefined)) throw new MobileError(403);
     const prefix = [body.target, Date.now() + lifetime, randomBytes(16).toString('base64url')].join('.');
     let context = prefix + '.' + fingerprint(prefix, ctx.userId, ctx.workspaceId);
     if (body.safari !== undefined) {
@@ -106,7 +109,7 @@ export async function POST(request: Request) {
         }
       }
     }
-    if (body.launch && !paired) throw new MobileError(409);
+    if ((body.launch || body.target === 'microsoft') && !paired) throw new MobileError(409);
     return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired }, { headers });
   } catch (error) {
     return Response.json({}, { headers, status: error instanceof MobileError ? error.status : 503 });
@@ -179,9 +182,11 @@ export async function GET(request: NextRequest) {
     const client = await createClient();
     const { data: { user } } = await client.auth.getUser();
     const secret = request.cookies.get(pairCookie)?.value;
-    if (approved || (!user && managedStagingReady() && secret && /^[\w-]{43}$/.test(secret))) {
+    const microsoft = target === 'microsoft';
+    if (approved || ((!user || microsoft) && managedStagingReady() && secret && /^[\w-]{43}$/.test(secret))) {
       const value = approved ?? await grant(grantKey(context, hash(secret!)), null);
       if (value) {
+        approved = value;
         const bridge = unseal(value, 'exchange');
         const expected = fingerprint([target, expires, salt].join('.'), bridge.user, bridge.workspace);
         if (target !== bridge.target || !timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
@@ -209,6 +214,7 @@ export async function GET(request: NextRequest) {
         }
       }
     }
+    if (microsoft && !approved) return refused();
     if (!user) {
       const next = '/api/mobile/handoff?context=' + context;
       return redirect('/login?redirect=' + encodeURIComponent(next));

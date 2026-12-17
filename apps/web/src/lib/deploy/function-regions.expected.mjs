@@ -53,6 +53,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/inboxes/[id]/connection/route.ts': 90, // same detection + relay retry as inboxes/imap, one half
   'app/api/inboxes/app-password/route.ts': 60,
   'app/api/inboxes/fastmail-app-password/route.ts': 60,
+  'app/api/mobile/inbox/route.ts': 90, // shared IMAP and SMTP probes
   'app/api/inboxes/imap/route.ts': 90, // relay retry after direct detection (relay-fallback.ts)
   'app/api/internal/activation-help/dispatch/route.ts': 60,
   'app/api/internal/annual-renewal-reminder/dispatch/route.ts': 60,
@@ -256,10 +257,12 @@ export const ROUTES = [
   ['app/api/kiosk/version/route.ts', 'arn1', '1+', '-'],
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
   // Keep authenticated mobile reads, revision checks and mutations next to the database.
+  ['app/api/mobile/assistant/route.ts', 'arn1', '~', 'Verify assistant connection for mobile setup'],
   ['app/api/mobile/devices/route.ts', 'arn1', '~', 'EU staging only, mobile device registration'],
   ['app/api/mobile/events/route.ts', 'arn1', '~', 'approval version checks during the stream'],
   ['app/api/mobile/handoff/challenge/[challenge]/route.ts', 'arn1', '~', 'Verify staging Safari browser challenge'],
   ['app/api/mobile/handoff/route.ts', 'arn1', '~', 'Verify browser and mobile workspace on staging'],
+  ['app/api/mobile/inbox/route.ts', 'arn1', '~', 'Discover and connect a mailbox in native setup'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],

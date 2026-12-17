@@ -1,7 +1,7 @@
 // Both imports are browser-safe: the connect modal calls into this module on
 // every keystroke-free render, so nothing here may reach for a node builtin.
-import { MAIL_HOST_PRESETS, findMailHostPreset } from '@/lib/email-providers/host-presets';
-import { normalizeAppPassword } from '@/lib/email-providers/imap-presets';
+import { MAIL_HOST_PRESETS, findMailHostPreset } from './host-presets.ts';
+import { normalizeAppPassword } from './imap-presets.ts';
 
 /**
  * What a provider's app-specific password actually is, and what one looks like.

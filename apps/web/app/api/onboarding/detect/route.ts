@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { Resolver } from 'node:dns/promises';
+import { VerifiedInboxRequest } from '@/lib/inboxes/session';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -72,8 +73,8 @@ function respond(detection: InboxDetection): NextResponse {
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = request instanceof VerifiedInboxRequest ? request.account.user :
+    (await (await createClient()).auth.getUser()).data.user;
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized.', error_code: 'session_expired' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
   }
