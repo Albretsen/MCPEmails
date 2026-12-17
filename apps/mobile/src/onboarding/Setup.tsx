@@ -21,6 +21,7 @@ type Props = {
   finish: () => void;
   status: InboxStatus;
   retry: () => void;
+  grouped?: boolean;
   testMode?: boolean;
   openSettings?: (page: 'Approvals' | 'Notifications') => void;
 };
@@ -122,7 +123,7 @@ function AssistantGuide({ assistant, live, open, opening, error }: {
   </>;
 }
 
-export function Setup({ auth, state: { step, assistant }, send, finish, changeAssistant, status, retry, testMode, openSettings }: Props) {
+export function Setup({ auth, state: { step, assistant }, send, finish, changeAssistant, status, retry, grouped, testMode, openSettings }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const [promptError, setPromptError] = useState(false);
@@ -151,7 +152,7 @@ export function Setup({ auth, state: { step, assistant }, send, finish, changeAs
   }
   const title = step === 'mailbox' ? connected ? 'Inbox connected' : 'Connect your inbox'
     : step === 'assistant' ? guide ? assistant === 'Other' ? 'Other assistants' : 'Connect ' + assistant : 'Choose your assistant'
-    : 'Review before sending';
+    : grouped ? 'How should your assistant send?' : 'Review before sending';
   const description = step === 'mailbox'
     ? connected ? 'MCPEmails found a connected inbox on your account.'
       : 'Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.'
@@ -212,8 +213,8 @@ export function Setup({ auth, state: { step, assistant }, send, finish, changeAs
           </View>}
           <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <Text style={[s.label, { color: air.ink }]}>Sending rules</Text>
-            <Text style={[s.instruction, { color: air.body }]}>Choose Dashboard approval to review requests on your phone before your assistant sends email.</Text>
-            <Text style={[s.instruction, { color: air.body }]}>Your existing rules stay in place until you change them.</Text>
+            <Text style={[s.instruction, { color: air.body }]}>Choose {grouped ? 'Review before sending' : 'Dashboard approval'} for your mailbox to review requests on your phone. Open Attention to decide, then check Recent activity for the outcome.</Text>
+            <Text style={[s.instruction, { color: air.body }]}>Your existing rules stay in place until you change them. Phone alerts are optional on each device.</Text>
           </View>
           {live && openSettings ? <>
             <Action secondary label="Review sending rules" testID="setup-open-rules" onPress={() => openSettings('Approvals')} />

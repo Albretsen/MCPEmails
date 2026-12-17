@@ -37,11 +37,14 @@ test('guest, fixture, wrong auth state and untrusted destination cannot initiate
   }
   assert.equal(await openSignupPage(signedIn, open), false);
   assert.equal(await openSetupPage(signedOut, 'mailbox', open), false);
-  for (const key of ['__proto__', 'constructor', 'https://example.invalid', 'mailbox?x=1']) {
+  for (const key of ['usage', 'settings', '__proto__', 'constructor', 'https://example.invalid', 'mailbox?x=1']) {
     assert.equal(await openSetupPage(signedIn, key as SetupDestination, open), false);
   }
   try {
     runtime.__DEV__ = false;
+    assert.equal(await openSetupPage(signedIn, 'Claude', async () => {}), true);
+    assert.equal(await openSignupPage(signedOut, async () => {}), true);
+    process.env.EXPO_PUBLIC_AUTH_ENV = 'production';
     assert.equal(await openSetupPage(signedIn, 'Claude', open), false);
     assert.equal(await openSignupPage(signedOut, open), false);
     runtime.__DEV__ = true;
@@ -64,7 +67,7 @@ test('OS handoff failure is recoverable and exposes no native errors', async () 
 test('account settings use fixed staging pages and never launch from a paired account', async () => {
   const targets: string[] = [];
   const open = async (url: string) => { targets.push(url); };
-  for (const page of ['settings', 'security', 'members', 'usage', 'keys'] as const) {
+  for (const page of ['security', 'members', 'keys'] as const) {
     assert.equal(await openSetupPage({ ...signedIn, automatic: true }, page, open), false);
     assert.equal(await openSetupPage(signedIn, page, open), true);
     assert.equal(targets.pop(), 'https://staging.mcpemails.com/dashboard/' + page);

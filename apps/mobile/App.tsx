@@ -7,7 +7,6 @@ import { AccessibilityInfo, Linking, Platform, StyleSheet, useWindowDimensions, 
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
-import { AttentionNavigation } from './src/attention/Navigation';
 import { destination } from './src/attention/model';
 import { afterAuthentication, previewTarget, type PreviewTarget } from './src/onboarding/entry';
 import { entryStore, FirstRun } from './src/onboarding/FirstRun';
@@ -23,7 +22,6 @@ import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/use
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { useAir } from './src/ui/Air';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
-import { testMode } from './src/ui/testMode';
 import { developmentEntry } from './src/ui/registration';
 import { Session } from './src/ui/Session';
 
@@ -73,13 +71,17 @@ function Arrival({ auth, play, reducedMotion }: {
 
 type Preview = { scenario: PreviewTarget; sequence: number };
 type Entry = { startedAuth: boolean; preview: Preview | null };
-const defaultMode = developmentEntry(testMode, developmentAvailable, automaticOnLaunch);
+const defaultMode = __DEV__
+  ? developmentEntry(require('./src/ui/testMode').testMode, developmentAvailable, automaticOnLaunch)
+  : 'regular';
 const normal: Entry = { startedAuth: true, preview: null };
 
 function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) {
   const [sample, setSample] = useState(false);
   const welcome = preview.scenario === 'welcome';
   const wind = useBreeze(welcome && !sample, useReducedMotion());
+  if (!__DEV__) return null;
+  const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
   if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario} auth={null} exitPreview={exit} />;
   if (sample) return <AttentionNavigation startMailbox auth={null} exitPreview={exit} />;
   return <Breeze.Provider value={wind}>
@@ -170,7 +172,10 @@ function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => v
     };
   }, [auth.environment, auth.userId, newAccount]);
   if (!guide || available === undefined) return <View style={{ flex: 1, backgroundColor: air.paper }} />;
-  if (!available || (!hosted && guide.firstVisit)) return <AttentionNavigation auth={auth} guide={guide} />;
+  if (__DEV__ && (!available || (!hosted && guide.firstVisit))) {
+    const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
+    return <AttentionNavigation auth={auth} guide={guide} />;
+  }
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
     <Dashboard auth={auth} guide={guide} switchAccount={switchAccount} />
   </Account.Provider>;

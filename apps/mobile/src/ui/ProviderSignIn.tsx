@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
 import { openSignupPage } from '../onboarding/services';
-import { testMode } from './testMode';
 import { providerAction, testSignInAction } from './registration';
 import { Action, ErrorText, Page, rounded, useAir } from './Air';
 
@@ -36,7 +35,7 @@ export function ProviderSignIn({
   const navigation = useNavigation();
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
-  const testLogin = auth?.signInDevelopment ?? testSignInAction(testMode, auth, onTestSignIn);
+  const testLogin = auth?.signInDevelopment ?? (__DEV__ ? testSignInAction(require('./testMode').testMode, auth, onTestSignIn) : null);
   const busy = opening || auth?.status === 'submitting';
   const visible = testLogin ? providers : providers.filter(({ id }) => auth?.methods?.[id]);
   const loading = !testLogin && auth?.methods === undefined;

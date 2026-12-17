@@ -1,12 +1,12 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused } from '@react-navigation/native';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Platform, Switch, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { Action, ErrorText } from '../ui/Air';
 import { Page, Row, Section } from './Rows';
 import type { Mailbox, NotificationPreferences, Policy } from './contract';
-import { canSelect, rules, samePreferences, type Store, type Update } from './presentation';
+import { canSelect, choice, groupedRules, ruleOptions, ruleText, samePreferences, type Store, type Update } from './presentation';
 
 type Props = { box: Mailbox; store: Store };
 function Save({ store, box, change, invalid, changed, conflict }: Props & {
@@ -19,18 +19,27 @@ function Save({ store, box, change, invalid, changed, conflict }: Props & {
     : conflict ? 'This setting changed elsewhere. Go back and reopen it to see the latest version.'
     : invalid ?? (status === 'failed' ? 'Couldn’t verify the change. Check your connection and try again.' : undefined);
   async function apply() {
-    if (!focused || store.saving || conflict || invalid || store.stale) return;
+    if (!changed || !focused || store.saving || conflict || invalid || store.stale) return;
     setStatus(null);
     setStatus(await store.save(box.id, change) ? 'saved' : 'failed');
   }
+  // The native confirmation may outlive this screen or an account refresh.
+  const latest = useRef<((policy: Policy) => void) | null>(null);
+  useLayoutEffect(() => {
+    latest.current = policy => {
+      if ('policy' in change && policy === change.policy) void apply();
+    };
+    return () => { latest.current = null; };
+  });
   function submit() {
     if (!('policy' in change)) return void apply();
-    const [title, detail] = rules[change.policy];
+    const policy = change.policy;
+    const [title, detail] = ruleText(policy, groupedRules(store, Platform.OS), store.data.chatEnabled);
     const risky = change.policy === 'off' || change.policy === 'chat';
     Alert.alert('Change the sending rule?', box.email + '\n\n' + title + '\n' + detail +
       (store.preview ? '\n\nOnly this preview changes.' : '\n\nThis affects future sends from this mailbox.'), [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Change rule', style: risky ? 'destructive' : 'default', onPress: () => void apply() },
+      { text: 'Change rule', style: risky ? 'destructive' : 'default', onPress: () => void latest.current?.(policy) },
     ]);
   }
   return <>
@@ -44,21 +53,38 @@ function Save({ store, box, change, invalid, changed, conflict }: Props & {
 }
 
 export function RuleEditor({ box, store }: Props) {
+  const grouped = groupedRules(store, Platform.OS);
+  return <RuleForm key={JSON.stringify([store.data.workspaceId, box.id, grouped])} box={box} store={store} grouped={grouped} />;
+}
+
+function RuleForm({ box, store, grouped }: Props & { grouped: boolean }) {
   const [draft, setDraft] = useState<{ original: Policy; next: Policy } | null>(null);
   const selected = draft?.next ?? box.policy;
   const changed = selected !== box.policy;
+  const select = (next: Policy) => setDraft(next === box.policy ? null : {
+    original: draft && changed ? draft.original : box.policy, next,
+  });
+  const reviewing = choice(selected, grouped) === 'dashboard';
   const edit = store.data.canWrite && box.canEdit;
   return <Page>
     <Section label={box.email} note={edit ? 'Workspace rules can still require approval.' : 'You have read-only access to this rule.'}>
-      {(Object.keys(rules) as Policy[]).map(key => {
-        const [title, detail] = rules[key];
+      {ruleOptions(box.policy, grouped, store.data.chatEnabled).map(key => {
+        const [title, detail] = ruleText(key, grouped, store.data.chatEnabled);
         const enabled = canSelect(store.data, box, key);
-        return <Row key={key} id={'rule-' + key} title={title} detail={key === 'chat' && !store.data.chatEnabled
-          ? 'Unavailable in this workspace.' : detail} selected={selected === key}
+        return <Row key={key} id={'rule-' + key} title={title} detail={!grouped && key === 'chat' && !store.data.chatEnabled
+          ? 'Unavailable in this workspace.' : detail} selected={choice(selected, grouped) === key}
           disabled={!enabled || store.saving || store.stale}
-          onPress={() => setDraft(key === box.policy ? null : { original: box.policy, next: key })} />;
+          onPress={() => {
+            if (choice(selected, grouped) !== key) select(key === 'dashboard' && grouped && box.policy === 'inline' ? 'inline' : key);
+          }} />;
       })}
     </Section>
+    {grouped && reviewing && <Section note="Phone alerts are optional. Turn them on separately in Notifications.">
+      <Row title="Show review card in chat" detail="Available in supported assistants."
+        end={<Switch testID="rule-inline" accessibilityLabel="Show review card in chat"
+          disabled={!edit || store.saving || store.stale} value={selected === 'inline'}
+          onValueChange={on => select(on ? 'inline' : 'dashboard')} />} />
+    </Section>}
     {edit && <Save box={box} store={store} change={{ policy: selected }} changed={changed}
       conflict={changed && (draft?.original !== box.policy || !canSelect(store.data, box, selected))} />}
   </Page>;

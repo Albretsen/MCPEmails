@@ -48,6 +48,7 @@ export type AppData = {
   workspaceId: string;
   mailboxes: Mailbox[];
   attention: AttentionItem[];
+  sendingRuleV2?: unknown; // Optional workspace presentation gates. Validate before use.
   chatEnabled: boolean;
   canWrite: boolean;
   noDelivery?: boolean;

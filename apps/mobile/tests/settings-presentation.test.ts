@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canSelect, health, samePreferences, sampleSettings } from '../src/settings/presentation.ts';
+import { canSelect, choice, groupedRules, ruleOptions, ruleText, health, samePreferences, sampleSettings } from '../src/settings/presentation.ts';
 
 test('preview settings cannot outlive their navigation session', () => {
   const sample = sampleSettings();
@@ -30,4 +30,31 @@ test('notification conflict detection includes details, hours and timezone', () 
     { quietEnd: 5 }, { quietTimezone: 'UTC' }]) {
     assert.equal(samePreferences(current, { ...current, ...change }), false);
   }
+});
+
+test('grouping requires fresh, complete workspace gates on the current platform', () => {
+  const data = sampleSettings();
+  for (const sendingRuleV2 of [undefined, null, false, { ios: true }, { ios: 'true', android: true }]) {
+    for (const platform of ['ios', 'android']) {
+      assert.equal(groupedRules({ data: { ...data, sendingRuleV2 }, stale: false }, platform), false);
+    }
+  }
+  for (const ios of [false, true]) {
+    const store = { data: { ...data, sendingRuleV2: { ios, android: !ios } }, stale: false };
+    assert.equal(groupedRules(store, 'ios'), ios);
+    assert.equal(groupedRules(store, 'android'), !ios);
+    assert.equal(groupedRules(store, 'web'), false);
+    assert.equal(groupedRules({ ...store, stale: true }, ios ? 'ios' : 'android'), false);
+  }
+});
+
+test('review groups both wire modes and a paused chat rule remains visible only when saved', () => {
+  for (const policy of ['dashboard', 'inline', 'chat', 'off'] as const) {
+    assert.equal(choice(policy, false), policy);
+    assert.equal(choice(policy, true), policy === 'inline' ? 'dashboard' : policy);
+    assert.deepEqual(ruleOptions(policy, true, true), ['dashboard', 'chat', 'off']);
+    assert.equal(ruleOptions(policy, true, false).includes('chat'), policy === 'chat');
+    assert.deepEqual(ruleOptions(policy, false, false), ['dashboard', 'inline', 'chat', 'off']);
+  }
+  assert.match(ruleText('chat', true, false)[0], /inactive/);
 });

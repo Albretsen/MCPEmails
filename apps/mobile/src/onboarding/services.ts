@@ -4,12 +4,12 @@ const dashboard = 'https://staging.mcpemails.com/dashboard';
 export const stagingServer = 'https://staging.mcpemails.com/api/mcp';
 const inboxes = dashboard + '/inboxes';
 const destinations = {
+  deleteAccount: 'https://staging.mcpemails.com/delete-account',
+  privacy: 'https://staging.mcpemails.com/privacy',
   attention: dashboard,
-  settings: dashboard + '/settings',
   security: dashboard + '/security',
   keys: dashboard + '/keys',
   members: dashboard + '/members',
-  usage: dashboard + '/usage',
   mailbox: inboxes,
   gmail: inboxes + '?provider=gmail',
   outlook: inboxes + '?provider=outlook',
@@ -34,7 +34,7 @@ async function openExternal(url: string) {
 }
 
 function isStaging(auth: Account) {
-  return __DEV__ && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' && auth?.environment === 'staging' && !auth.automatic;
+  return process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' && auth?.environment === 'staging' && !auth.automatic;
 }
 
 // A true result means the OS accepted the URL. It cannot certify a connection.

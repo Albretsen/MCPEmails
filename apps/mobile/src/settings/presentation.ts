@@ -1,3 +1,4 @@
+import { isRecord } from './contract.ts';
 import type { AppData, Mailbox, NotificationPreferences, Policy } from './contract.ts';
 
 export const rules = {
@@ -6,6 +7,37 @@ export const rules = {
   chat: ['Confirm in chat', 'Your assistant asks first. No separate approval request is created.'],
   off: ['No approval', 'Your assistant can send without asking first.'],
 } satisfies Record<Policy, [string, string]>;
+
+export function groupedRules({ data, stale }: Pick<Store, 'data' | 'stale'>, platform: string) {
+  const flags = data.sendingRuleV2;
+  return !stale && isRecord(flags) && typeof flags.ios === 'boolean' && typeof flags.android === 'boolean'
+    && (platform === 'ios' || platform === 'android') && flags[platform] === true;
+}
+
+export function ruleText(policy: Policy, grouped: boolean, chatEnabled: boolean) {
+  if (!grouped) return rules[policy];
+  switch (policy) {
+    case 'dashboard': return ['Review before sending', 'Approve or reject requests on your phone or in the dashboard.'];
+    case 'inline': return ['Review before sending', 'Also show a review card in supported chats.'];
+    case 'chat': return chatEnabled
+      ? ['Confirm in chat', 'Your assistant asks first. No separate approval is required.']
+      : ['Confirm in chat (inactive)', 'Your workspace paused confirmation. Mail may send without asking.'];
+    case 'off': return ['Send automatically', 'Your assistant can send without asking. Safety checks still apply.'];
+  }
+}
+
+export function policyLabel(store: Store, box: Mailbox, platform: string) {
+  return ruleText(box.policy, groupedRules(store, platform), store.data.chatEnabled)[0];
+}
+
+export function ruleOptions(current: Policy, grouped: boolean, chatEnabled: boolean): Policy[] {
+  if (!grouped) return Object.keys(rules) as Policy[];
+  return chatEnabled || current === 'chat' ? ['dashboard', 'chat', 'off'] : ['dashboard', 'off'];
+}
+
+export function choice(policy: Policy, grouped: boolean) {
+  return grouped && policy === 'inline' ? 'dashboard' : policy;
+}
 
 export type PreferencePage =
   | { name: 'Mailboxes' | 'Approvals' | 'Notifications' }

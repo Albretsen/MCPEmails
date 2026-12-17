@@ -1,4 +1,5 @@
 import type { useAuth } from '../auth/useAuth';
+import { groupedRules } from './presentation';
 import { Setup } from '../onboarding/Setup';
 import { initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
 import type { Guide } from '../onboarding/progress';
@@ -15,7 +16,7 @@ import { StackActions, useNavigationContainerRef, DarkTheme, DefaultTheme, Navig
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import { ActivityIndicator, AppState, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
@@ -231,7 +232,7 @@ export function Dashboard({ auth, guide, switchAccount }: {
           <Text style={{ color: air.blue, fontSize: 17 }}>Finish later</Text>
         </Touch>,
       })}>
-        {({ navigation, route }) => live ? <Setup auth={auth} state={route.params}
+        {({ navigation, route }) => live ? <Setup auth={auth} state={route.params} grouped={groupedRules({ data, stale }, Platform.OS)}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
           changeAssistant={() => navigation.goBack()}
           openSettings={name => navigation.push('Settings', { name })}
