@@ -81,3 +81,21 @@ With permission for production preflight, compare the live ledger and schema wit
 ## Rollback
 
 Stop progression on region mismatch, failed canaries, duplicate side effects or rising errors. If EU processing is required, keep enforcement, pause affected work and restore a verified EU version. Never silently resume non-EU handling. Before any commitment, with approval to revert geography, return enforcement to route first, restore the previous Vault marker (remove only a newly created marker), then prior client and web settings and builds, then previous Edge settings and deployments. Verify aliases, canaries and queues after each step. Preserve additive schema and migration history. Use a reviewed forward fix for schema issues. Reconcile job and webhook IDs before replaying anything. Record the outcome and keep claims paused.
+
+## Publication after verified cutover
+
+Treat publication as a separate, owner-approved step of the EU rollout. A routing release must contain no public changes. Prepare the copy and previews alongside the technical rehearsal. Keep them unpublished until the owner has reviewed the final diff and production evidence matches the claims.
+
+### Homepage design for review
+
+Use the selected first option above the headline, with a decorative EU flag and **EU mailbox processing**. No arrow. Keep the existing headline, CTA and layout experiment unchanged. In the original hero (HeroTextBlock in apps/web/components/marketing/Sections.jsx) use a pale blue pill with a fine blue border. In the Air hero (apps/web/app/lab/air/index.tsx) use a translucent white pill, fine white border and navy type. Match the reviewed desktop and mobile previews. Check contrast, keyboard navigation, wrapping and overflow at 320px. If linked, use a locale-aware link to the exact processing disclosure with visible focus.
+
+US conversion impact is unknown. No geographic suppression or experiment is approved by this guide. Decide US treatment with the owner before publication. If separately approved, compare the EU badge with a privacy-led variant within US traffic, independent of the original versus Air assignment. Use connected mailbox conversion per eligible visitor as the primary outcome. Keep processing disclosures consistent worldwide.
+
+### Copy to reconcile before publication
+
+- Proposed disclosure for the homepage and security page — “MCPEmails runs mailbox operations in the EU. Your email provider, AI assistant and connected services may process data elsewhere. Network gateways and support may also handle data outside the EU.”
+- Privacy review — identify which records are stored in the EU, state where credentials, backups and temporary attachments are held, and distinguish message processing from delivery to selected services. Include any operational exceptions. Verify the wording in apps/web/messages/en/privacy.json, security content and supported translations.
+- DPA review — replace the existing US live-processing statement in apps/web/app/[locale]/dpa/content.mjs only when accurate. Draft for review — “For the hosted service, MCPEmails performs mailbox operations on compute located in the European Union. The subprocessor and transfer provisions continue to apply to network ingress, support and other documented exceptions.” Preserve contracting entities, transfer safeguards and customer instructions. Reconcile the subprocessor table, effective dates and versioned PDF. Retain historical documents. Review contractual notice requirements before setting the effective date.
+
+Before approval, verify all covered mailbox paths including scheduled jobs, attachments and any newer dispatchers actually in the candidate. Record region and failover evidence separately for execution and storage. Check public HTML, translated pages and PDF for contradictory US wording or blanket EU-only promises. If verification fails, keep the badge off and escalate any disclosure mismatch. After approval, publish only the reviewed content in a distinct release and verify both homepage variants, security, privacy and the PDF. On rollback, pause the badge and coordinate disclosures with the owner. Never silently weaken a contractual commitment.
