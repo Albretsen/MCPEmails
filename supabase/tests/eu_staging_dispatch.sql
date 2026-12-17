@@ -5,7 +5,7 @@ SELECT plan(9);
 SELECT is(
   (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.prosrc LIKE '%"x-region":"eu-central-1"%'),
-  9::bigint, 'all nine Edge Function dispatchers include the region policy');
+  10::bigint, 'all ten Edge Function dispatchers include the region policy');
 SELECT is(
   (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.prosrc LIKE '%public._functions_base_url()%'
@@ -42,7 +42,7 @@ SELECT is((SELECT count(*) FROM net.http_request_queue
   WHERE url = 'https://stage-test.invalid/functions/v1/outlook-token-refresh' AND headers->>'x-region' = 'eu-central-1'),
   2::bigint, 'opted-in production pins Frankfurt');
 SELECT is((SELECT count(*) FROM pg_proc WHERE pronamespace='public'::regnamespace
-  AND prosrc LIKE '%mailbox_execution_region%' AND prosecdef), 9::bigint, 'all nine jobs honor opt-in');
+  AND prosrc LIKE '%mailbox_execution_region%' AND prosecdef), 10::bigint, 'all ten jobs honor opt-in');
 DELETE FROM vault.secrets WHERE name = 'mailbox_execution_region';
 SELECT public.invoke_outlook_token_refresh();
 SELECT is((SELECT count(*) FROM net.http_request_queue
