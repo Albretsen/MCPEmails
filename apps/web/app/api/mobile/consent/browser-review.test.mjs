@@ -33,6 +33,17 @@ mock.module('@/lib/analytics/product-funnel', { namedExports: { recordProductFun
 mock.module('@/lib/api-keys/unique-name', { namedExports: {
   getActiveApiKeyNames: async () => [], disambiguateApiKeyName: (_names, name) => name,
 } });
+const cimdId = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
+const cimd = await import('@/lib/oauth/cimd');
+mock.module('@/lib/oauth/cimd', { namedExports: {
+  ...cimd,
+  async resolveCimdClient(id) {
+    assert.equal(id, cimdId);
+    const document = cimd.validateCimdDocument({ client_id: id, redirect_uris: [fields.redirect_uri] }, id);
+    assert.ok(document.ok);
+    return { ok: true, value: { ...document.value, client_name: 'claude.ai', scopes_allowed: [fields.scope] } };
+  },
+} });
 const { seal, browserCookie } = await import('@/lib/mobile/browser');
 const { reviewConsent, offerConsent } = await import('@/lib/mobile/consent');
 const { POST: cancel } = await import('./route.ts');
@@ -59,13 +70,13 @@ test.beforeEach(() => {
 const grant = (options = {}, purpose = 'browser') => browserCookie + '=' + seal({
   user, workspace, session, token: 'fake', expires: Date.now() + 120000, target: 'assistant', ...options,
 }, purpose);
-const open = cookie => reviewConsent(new NextRequest(origin + '/authorize', {
+const open = (cookie, client_id = fields.client_id) => reviewConsent(new NextRequest(origin + '/authorize', {
   headers: { Cookie: cookie },
-}).cookies, offerConsent(fields).digest);
-async function form(cookie) {
-  const account = await open(cookie);
+}).cookies, offerConsent({ ...fields, client_id }).digest, true);
+async function form(cookie, client_id = fields.client_id) {
+  const account = await open(cookie, client_id);
   assert.equal(account.user.id, user);
-  const fixed = { csrf_token: 'csrf', client_id: fields.client_id, redirect_uri: fields.redirect_uri,
+  const fixed = { csrf_token: 'csrf', client_id, redirect_uri: fields.redirect_uri,
     code_challenge: fields.code_challenge, challenge_method: 'S256', resource: fields.resource,
     state: fields.state, identity_scopes: [] };
   return { ...fixed, mobile_review: await account.form(fixed), scopes: [fields.scope], all_inboxes: true };
@@ -99,27 +110,29 @@ test('review cannot be moved, retargeted, used after denial, or submitted with a
   assert.equal(db.table('oauth_auth_codes').length, 0);
 });
 
-test('explicit scoped review to registered callback to real S256 token exchange, in memory only', async () => {
-  const cookie = grant();
-  const body = await form(cookie);
-  assert.equal(db.table('oauth_auth_codes').length, 0);
-  const response = await submit(cookie, body);
-  assert.equal(response.status, 200);
-  const url = new URL((await response.json()).redirect_to);
-  assert.equal(url.origin + url.pathname, fields.redirect_uri);
-  assert.equal(url.searchParams.get('state'), fields.state);
-  assert.equal(url.searchParams.get('iss'), origin);
-  assert.equal((await submit(cookie, body)).status, 403);
-  // FakeSupabase doesn't apply the SQL column default.
-  db.table('oauth_auth_codes')[0].expires_at = new Date(Date.now() + 60000).toISOString();
-  const redeem = proof => exchange(new NextRequest(origin + '/api/oauth/token', {
-    method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: fields.client_id,
-      redirect_uri: fields.redirect_uri, code: url.searchParams.get('code'), code_verifier: proof, resource: fields.resource }),
-  }));
-  assert.equal((await redeem('incorrect')).status, 400);
-  const result = await redeem(verifier);
-  assert.equal(result.status, 200);
-  const data = await result.json();
-  assert.ok(data.access_token && data.refresh_token);
-  assert.equal((await redeem(verifier)).status, 400);
-});
+for (const [kind, client_id] of [['registered', fields.client_id], ['CIMD', cimdId]]) {
+  test(kind + ' client exchanges a scoped approval once with S256, in memory only', async () => {
+    const cookie = grant();
+    const body = await form(cookie, client_id);
+    assert.equal(db.table('oauth_auth_codes').length, 0);
+    const response = await submit(cookie, body);
+    assert.equal(response.status, 200);
+    const url = new URL((await response.json()).redirect_to);
+    assert.equal(url.origin + url.pathname, fields.redirect_uri);
+    assert.equal(url.searchParams.get('state'), fields.state);
+    assert.equal(url.searchParams.get('iss'), origin);
+    assert.equal((await submit(cookie, body)).status, 403);
+    // FakeSupabase doesn't apply the SQL column default.
+    db.table('oauth_auth_codes')[0].expires_at = new Date(Date.now() + 60000).toISOString();
+    const redeem = proof => exchange(new NextRequest(origin + '/api/oauth/token', {
+      method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id,
+        redirect_uri: fields.redirect_uri, code: url.searchParams.get('code'), code_verifier: proof, resource: fields.resource }),
+    }));
+    assert.equal((await redeem('incorrect')).status, 400);
+    const result = await redeem(verifier);
+    assert.equal(result.status, 200);
+    const data = await result.json();
+    assert.ok(data.access_token && data.refresh_token);
+    assert.equal((await redeem(verifier)).status, 400);
+  });
+}
