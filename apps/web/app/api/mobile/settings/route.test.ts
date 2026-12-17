@@ -1,4 +1,5 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
+import { GET as events } from '../events/route.ts';
 import assert from 'node:assert/strict';
 import { POST as register, DELETE as unregister } from '../devices/route.ts';
 import { generateKeyPairSync } from 'node:crypto';
@@ -29,6 +30,19 @@ Object.assign(process.env, {
   VERCEL: '', VERCEL_ENV: '', VERCEL_REGION: '',
 });
 
+const managedOrigin = 'https://wwsstwvvkjfqmuuasecu.supabase.co';
+
+function managed(t: TestContext) {
+  const env = {
+    EU_DIRECT_STAGING: '0', NEXT_PUBLIC_SUPABASE_URL: managedOrigin,
+    SUPABASE_URL: managedOrigin, VERCEL: '1', VERCEL_ENV: 'production', VERCEL_REGION: 'arn1',
+    EMAIL_RECIPIENT_ALLOWLIST: email,
+  };
+  const before = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
+  t.after(() => { Object.assign(process.env, before); });
+  Object.assign(process.env, env);
+}
+
 function request(body?: unknown) {
   return new Request(url, { method: body ? 'PATCH' : 'GET', body: JSON.stringify(body),
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
@@ -37,7 +51,7 @@ function request(body?: unknown) {
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
-  policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
+  managed?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
   worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -56,7 +70,7 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
       writes.push({ fcm: JSON.parse(String(init?.body)).message });
       return Response.json({});
     }
-    assert.equal(u.origin, 'http://backend:8080');
+    assert.equal(u.origin, opts.managed ? managedOrigin : 'http://backend:8080');
     const h = new Headers(init?.headers);
     const name = u.pathname.split('/').pop();
     if (name === 'user' || name === 'get_current_user_sessions') {
@@ -137,6 +151,55 @@ test('anonymous cookie probe is scoped to staging and cannot use a browser sessi
   assert.throws(() => admit('unknown@example.invalid', undefined));
   process.env.APP_ENV = 'production';
   try { assert.equal((await GET(request())).status, 404); } finally { process.env.APP_ENV = 'staging'; }
+});
+
+test('managed staging uses the pinned API for signed-in accounts and leaves push disabled', async t => {
+  managed(t);
+  const writes = backend(t, { managed: true });
+  const probe = await GET(new Request(url));
+  assert.equal(probe.status, 401);
+  assert.equal(probe.headers.get('x-mcpemails-mobile'), 'settings-v1');
+  const response = await GET(request());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.user.id, userId);
+  assert.equal(data.noDelivery, false);
+  const stream = await events(request());
+  assert.equal(stream.status, 200);
+  const reader = stream.body!.getReader();
+  try {
+    assert.equal(new TextDecoder().decode((await reader.read()).value).trim(), 'data: ready');
+  } finally { await reader.cancel(); }
+  assert.equal((await register(request())).status, 404);
+  assert.equal((await unregister(request())).status, 404);
+  assert.equal(writes.length, 0);
+  assert.equal((await policy(request({ mailboxId, policy: 'inline', expectedPolicy: 'dashboard' }))).status, 200);
+  assert.equal(writes.length, 1);
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = '';
+  assert.equal((await GET(request())).status, 403);
+  assert.equal((await events(request())).status, 403);
+});
+
+test('managed staging refuses even a fully marked fixture and a revoked session', async t => {
+  for (const fixture of [true, false]) {
+    await t.test(fixture ? 'fixture' : 'revoked', async sub => {
+      managed(sub);
+      const writes = backend(sub, { managed: true, fixture, revoked: !fixture });
+      assert.equal((await GET(request())).status, fixture ? 403 : 401);
+      assert.equal(writes.length, 0);
+    });
+  }
+});
+
+test('a mixed origin or unverified staging region never receives the bearer', async t => {
+  managed(t);
+  const transport = t.mock.method(globalThis, 'fetch', async () => Response.error());
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://other.invalid';
+  assert.equal((await GET(request())).status, 404);
+  process.env.NEXT_PUBLIC_SUPABASE_URL = managedOrigin;
+  process.env.VERCEL_REGION = 'unknown';
+  assert.equal((await events(request())).status, 404);
+  assert.equal(transport.mock.callCount(), 0);
 });
 
 test('reject revoked sessions', async t => {

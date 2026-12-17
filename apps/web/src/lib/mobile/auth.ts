@@ -1,5 +1,6 @@
 import { createBearerClient } from '@/lib/supabase/bearer';
-import { isStaging, mayUseThisDeployment } from '@/lib/env/app-env';
+import { directStagingReady } from '@/lib/deploy/direct-staging';
+import { managedStagingReady, mayUseThisDeployment } from '@/lib/env/app-env';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { loadActiveWorkspaceId } from '@/lib/workspace/active';
 import { isWorkspaceRole } from '@/lib/workspace/roles';
@@ -25,10 +26,17 @@ export class MobileError extends Error {
 const fixtureEmail = 'mobile@fixture.invalid';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+// Only the direct stack hosts isolated fixtures. Managed staging uses the
+// pinned Stockholm project for regular allowlisted accounts. Check before
+// constructing either a bearer client or the privileged workspace client.
+function requireMobileDeployment() {
+  if (!directStagingReady() && !managedStagingReady()) throw new MobileError(404);
+}
+
 export function admit(email: string, marker: unknown) {
-  if (!isStaging()) throw new MobileError(404);
+  requireMobileDeployment();
   if (email.toLowerCase() === fixtureEmail || marker === 'mobile-v1') {
-    if (email !== fixtureEmail || marker !== 'mobile-v1') throw new MobileError(403);
+    if (!directStagingReady() || email !== fixtureEmail || marker !== 'mobile-v1') throw new MobileError(403);
     return true;
   }
   if (!mayUseThisDeployment(email)) throw new MobileError(403);
@@ -55,7 +63,7 @@ async function verifyFixture(db: MobileContext['db'], userId: string, workspaceI
 // A bearer must belong to a current Auth session. Never accept browser cookies,
 // caller-supplied user IDs or editable user_metadata as an admission signal.
 export async function mobileContext(request: Request): Promise<MobileContext & { sessionId: string }> {
-  if (!isStaging()) throw new MobileError(404);
+  requireMobileDeployment();
   const token = /^Bearer ([a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!token) throw new MobileError(401);
   const auth = createBearerClient(token);
