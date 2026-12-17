@@ -213,8 +213,8 @@ export function vscodeInstallHref(url = MCP_URL, { insiders = false } = {}) {
  * Not in Cursor's or VS Code's docs, so the README test pins them to
  * this file and a change shows up in one place.
  */
-export function cursorWebInstallHref(url = MCP_URL) {
-  return `https://cursor.com/install-mcp?name=${INSTALL_SERVER_ID}&config=${b64(JSON.stringify({ url }))}`;
+export function cursorWebInstallHref(url = MCP_URL, encode = b64) {
+  return `https://cursor.com/install-mcp?name=${INSTALL_SERVER_ID}&config=${encode(JSON.stringify({ url }))}`;
 }
 
 export function vscodeWebInstallHref(url = MCP_URL) {

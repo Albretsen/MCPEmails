@@ -1,6 +1,7 @@
 // Only navigation choices are persisted. Connection and approval status
 // belong to the server, never to the buttons the user has tapped.
-export const assistants = ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Claude Code', 'Codex', 'Gemini CLI', 'Other'] as const;
+export const assistants = ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Claude Code', 'Codex', 'Gemini CLI',
+  'Muse', 'Windsurf', 'Zed', 'Raycast', 'Warp', 'Cline', 'JetBrains', 'API / curl', 'Other'] as const;
 export type Assistant = typeof assistants[number];
 const steps = ['mailbox', 'assistant', 'approvals'] as const;
 export type Step = typeof steps[number];

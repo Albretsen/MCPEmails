@@ -1,18 +1,18 @@
-import { useBrowserLifetime } from './useBrowserLifetime';
+import { Inbox } from './Inbox';
+import { AssistantGuide } from './AssistantGuide';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import { useRef, useState } from 'react';
-import { Image, Platform, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Image, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
-import { Action, rounded } from '../ui/Air';
+import { Action } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import { SetupMark, type MailProvider } from './SetupMark';
 import { SetupArt } from './SetupArt';
 import type { useAuth } from '../auth/useAuth';
 import { assistants, type Assistant, type InboxStatus, type SetupEvent, type SetupState } from './model';
-import { desktopInstructions, instructions, testPrompt } from './instructions';
-import { openSetupPage, stagingServer, type SetupDestination } from './services';
+import { clientIds, displayName, instructions, testPrompt } from './instructions';
 
 type Props = {
   auth: ReturnType<typeof useAuth> | null;
@@ -23,6 +23,7 @@ type Props = {
   status: InboxStatus;
   retry: () => void;
   workspaceId?: string;
+  canConnect?: boolean;
   grouped?: boolean;
   testMode?: boolean;
   openSettings?: (page: 'Approvals' | 'Notifications') => void;
@@ -73,137 +74,63 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
   );
 }
 
-function AssistantGuide({ assistant, live, open, opening, error }: {
-  assistant: Assistant; live: boolean; open: () => void; opening: boolean; error: boolean;
-}) {
-  const air = useAttention();
-  const guide = instructions[assistant];
-  const [preview, setPreview] = useState(false);
-  const [manual, setManual] = useState(false);
-  const [shareFailed, setShareFailed] = useState(false);
-  async function share(message: string) {
-    setShareFailed(false);
-    try { await Share.share({ message }); } catch { setShareFailed(true); }
-  }
-  const value = guide.command ?? stagingServer;
-  return <>
-    {assistant === 'ChatGPT' && live && <>
-      <Action label="Open ChatGPT Plugins on web" testID="setup-open-assistant" busy={opening} onPress={open} />
-      {error && <Text accessibilityRole="alert" style={[s.hint, { color: air.error }]}>Couldn’t open Plugins. Use the instructions below on your computer.</Text>}
-    </>}
-    {assistant === 'Claude' && <>
-      {preview ? <View testID="setup-claude-preview" style={[panel, s.card, { backgroundColor: air.paper }]}>
-        <Text accessibilityRole="header" style={[s.label, { color: air.ink }]}>Connector preview</Text>
-        <Text style={[s.instruction, { color: air.body }]}>Name · MCPEmails</Text>
-        <Text selectable style={[s.code, { color: air.ink }]}>{stagingServer}</Text>
-        <Text style={[s.hint, { color: air.body }]}>Claude would ask you to review these details. No access was granted.</Text>
-      </View> : <Action label={live ? 'Open Claude connector' : 'Preview Claude connector'}
-        testID="setup-open-assistant" busy={opening} onPress={live ? open : () => setPreview(true)} />}
-      {error && <Text accessibilityRole="alert" style={[s.hint, { color: air.error }]}>Couldn’t open Claude. Try again or follow the steps below.</Text>}
-    </>}
-    {assistant === 'Claude' && !error && <Touch accessibilityRole="button" accessibilityState={{ expanded: manual }}
-      testID="setup-manual" style={s.change} onPress={() => setManual(!manual)}>
-      <Text style={[s.label, { color: air.blue }]}>{manual ? 'Hide manual setup' : 'Set up manually'}</Text>
-    </Touch>}
-    {(assistant !== 'Claude' || manual || error) && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
-      {guide.steps.map((line, index) => <View key={line} style={s.line}>
-        <Text style={[s.number, { color: air.blue, backgroundColor: air.wash }]}>{index + 1}</Text>
-        <Text style={[s.grow, s.instruction, { color: air.body }]}>{line}</Text>
-      </View>)}
-      <View style={[s.codePanel, { backgroundColor: air.page }]}>
-        <Text style={[s.caption, { color: air.muted }]}>{guide.command ? assistant === 'Cursor' ? 'Cursor configuration' : 'Terminal command' : 'Staging server URL'}</Text>
-        <Text selectable style={[s.code, { color: air.ink }]}>{value}</Text>
-        <Touch accessibilityRole="button" testID="setup-copy" style={s.change} onPress={() => share(value)}>
-          <Text style={[s.label, { color: air.blue }]}>Copy or share</Text>
-        </Touch>
-      </View>
-    </View>}
-    <Touch accessibilityRole="button" testID="setup-share" style={s.change} onPress={() => share(desktopInstructions(assistant))}>
-        <Text style={[s.label, { color: air.blue }]}>Share desktop instructions</Text>
-    </Touch>
-    {shareFailed && <Text accessibilityRole="alert" style={[s.hint, { color: air.error }]}>Sharing unavailable. Touch and hold text in the setup steps to copy it.</Text>}
-  </>;
-}
-
-export function Setup({ auth, workspaceId, state: { step, assistant }, send, finish, changeAssistant, status, retry, grouped, testMode, openSettings }: Props) {
-  const browserSignal = useBrowserLifetime(auth, workspaceId);
+export function Setup({ auth, workspaceId, canConnect = true, state: { step, assistant }, send, finish, status, retry, grouped, testMode, openSettings }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const [promptError, setPromptError] = useState(false);
   const [provider, choose] = useState<MailProvider>();
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState(false);
-  const pending = useRef(false);
+  const [more, setMore] = useState(false);
   const live = auth?.environment === 'staging' && auth.status === 'signedIn' && !auth.automatic;
-  const guide = step === 'assistant' && assistant ? instructions[assistant] : null;
   const connected = live && status === 'connected';
   const next = () => send({ type: 'next' });
   const skip = () => send({ type: 'skip' });
-  async function open(destination: SetupDestination) {
-    if (!live || pending.current) return;
-    pending.current = true;
-    setError(false);
-    setOpening(true);
-    const accepted = await openSetupPage(auth, destination, undefined, { signal: browserSignal(), workspaceId });
-    if (accepted) retry();
-    pending.current = false;
-    setOpening(false);
-    setError(!accepted);
-  }
-  function handoff(name: MailProvider) {
-    choose(name);
-    if (live) void open(name);
+  if (step === 'assistant' && assistant) return <AssistantGuide key={[auth?.userId, workspaceId, assistant].join('/')} assistant={assistant}
+    auth={live ? auth : null} workspaceId={workspaceId} next={next} />;
+  if (step === 'mailbox' && live && !connected && workspaceId && canConnect) {
+    return <Inbox auth={auth} workspaceId={workspaceId} onConnected={() => { retry(); next(); }}
+      onCancel={skip} cancelLabel="Skip inbox" />;
   }
   const title = step === 'mailbox' ? connected ? 'Inbox connected' : 'Connect your inbox'
-    : step === 'assistant' ? guide ? assistant === 'Other' ? 'Other assistants' : 'Connect ' + assistant : 'Choose your assistant'
+    : step === 'assistant' ? 'Choose your assistant'
     : grouped ? 'How should your assistant send?' : 'Review before sending';
   const description = step === 'mailbox'
     ? connected ? 'MCPEmails found a connected inbox on your account.'
       : 'Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.'
-    : step === 'assistant' ? guide ? !live && assistant === 'Claude' ? 'See what Claude would open or follow the steps on your computer.' : guide.intro : 'Choose where you’ll ask about your email.'
+    : step === 'assistant' ? 'Where do you want to use MCPEmails?'
     : null;
   return (
     <ScrollView style={{ backgroundColor: air.page }}
       contentContainerStyle={[s.page, { paddingBottom: Math.max(16, insets.bottom) + 8 }]}>
-      {!guide && <Illustration step={step} />}
+      <Illustration step={step} />
       <View style={[s.column, { paddingHorizontal: Math.max(space[24], insets.left, insets.right) }]}>
         <View style={s.heading}>
           <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
           {description && <Text style={[s.description, { color: air.body }]}>{description}</Text>}
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>Preview only · No account changes</Text>}
         </View>
-        {step === 'mailbox' && !connected && (provider ? <>
-          <View style={[panel, s.card, { backgroundColor: air.paper }]}>
+        {step === 'mailbox' && !connected && (live ?
+          <Text style={[s.hint, { color: air.body }]}>Ask a workspace owner to connect an inbox.</Text> :
+          provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <View style={[s.line, { alignItems: 'center' }]}>
               <SetupMark name={provider} />
               <Text style={[s.label, s.grow, { color: air.ink }]}>{providers[provider]}</Text>
             </View>
-            <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: error ? air.error : air.body }]}>
-              {!live ? 'Preview only. In the browser, you would confirm your MCPEmails account and follow the provider’s steps. No inbox was connected.'
-                : error ? 'Couldn’t open the browser. Try again or choose another provider.'
-                : status === 'loading' ? 'Checking your account…'
-                : status === 'missing' ? 'No connected inbox found yet. Check that you signed in to the same MCPEmails account in the browser and finished granting access.'
-                : 'We can’t confirm inbox access right now. If you finished in the browser, check again or continue.'}
-            </Text>
-            {live && !error && <Action label="Check again" testID="setup-retry" busy={status === 'loading'} onPress={retry} />}
-            {live && <Action secondary={!error} label="Retry in browser" testID="setup-open-mailbox" busy={opening} onPress={() => handoff(provider)} />}
-            <Action secondary label="Choose another provider" testID="setup-change-provider" disabled={opening}
-              onPress={() => { choose(undefined); setError(false); }} />
-          </View>
-        </> : <>
-          <View style={s.providers}>
+            <Text style={[s.instruction, { color: air.body }]}>Preview only. No inbox was connected.</Text>
+            <Action secondary label="Choose another provider" testID="setup-change-provider" onPress={() => choose(undefined)} />
+          </View> : <View style={s.providers}>
             {(Object.keys(providers) as MailProvider[]).map(name => <Choice key={name} id={'setup-inbox-' + name}
-              mark={name} label={providers[name]} disabled={opening} onPress={() => handoff(name)} />)}
-          </View>
-          {live && (status === 'unknown' || status === 'error') && <Action label="Check existing connection" secondary testID="setup-retry" onPress={retry} />}
-          <Text style={[s.hint, { color: air.body }]}>{live ? 'Opens in your browser. Use the same MCPEmails account, then return here.' : 'Preview only · No inbox will be connected'}</Text>
-        </>)}
-        {step === 'assistant' && !guide && <View style={[panel, { backgroundColor: air.paper }]}>
-          {assistants.map((name, i) => <Choice key={name} mark={name} first={i === 0} label={name === 'Other' ? 'Other MCP assistant' : name}
-            detail={instructions[name].platform} id={'setup-choose-' + name.toLowerCase().replaceAll(' ', '-')}
-            onPress={() => send({ type: 'assistant', assistant: name })} />)}
+              mark={name} label={providers[name]} onPress={() => choose(name)} />)}
+            <Text style={[s.hint, { color: air.body }]}>Preview only · No inbox will be connected</Text>
+          </View>)}
+        {step === 'assistant' && <View style={[panel, { backgroundColor: air.paper }]}>
+          {assistants.filter(name => more || ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Claude Code', 'Codex', 'Gemini CLI'].includes(name))
+            .map((name, i) => <Choice key={name} mark={name} first={i === 0} label={displayName(name)}
+              detail={instructions[name].platform} id={'setup-choose-' + (name === 'API / curl' ? clientIds[name] : name.toLowerCase().replaceAll(' ', '-'))}
+              onPress={() => send({ type: 'assistant', assistant: name })} />)}
+          <Touch accessibilityRole="button" testID="setup-more" style={s.change} accessibilityState={{ expanded: more }} onPress={() => setMore(!more)}>
+            <Text style={[s.label, { color: air.blue }]}>{more ? 'Show fewer' : 'More assistants'}</Text>
+          </Touch>
         </View>}
-        {guide && assistant && <AssistantGuide assistant={assistant} live={live} opening={opening} error={error} open={() => open(assistant === 'ChatGPT' ? 'ChatGPT' : 'Claude')} />}
         {step === 'approvals' && <>
           {assistant && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <Text style={[s.label, { color: air.ink }]}>Check assistant access</Text>
@@ -223,18 +150,15 @@ export function Setup({ auth, workspaceId, state: { step, assistant }, send, fin
           {live && openSettings ? <>
             <Action secondary label="Review sending rules" testID="setup-open-rules" onPress={() => openSettings('Approvals')} />
             <Action secondary label="Phone notifications" testID="setup-open-alerts" onPress={() => openSettings('Notifications')} />
-          </> : live && <Action secondary label="Review sending rules"  testID="setup-open-rules" busy={opening} onPress={() => open('mailbox')} />}
-          {error && <Text accessibilityRole="alert" style={[s.hint, { color: air.error }]}>Couldn’t open your browser. Try again later.</Text>}
+          </> : null}
         </>}
         <View style={s.actions}>
           {step === 'mailbox' && (connected || (!live && provider)
             ? <Action label="Continue" testID="setup-next" onPress={next} />
-            : <Action secondary label={provider && !error ? 'Continue without verification' : 'Skip inbox'}
-                testID="setup-later" disabled={opening} onPress={skip} />)}
-          {step === 'assistant' && (guide ? <>
-            <Action label="Continue" testID="setup-next" disabled={opening} onPress={next} />
-            <Action secondary label="Choose another assistant" testID="setup-change" onPress={changeAssistant} />
-          </> : <Action secondary label="Skip assistant" testID="setup-later" onPress={skip} />)}
+            : <Action secondary label="Skip inbox" testID="setup-later" onPress={skip} />)}
+          {step === 'assistant' && <Touch accessibilityRole="button" testID="setup-later" style={s.change} onPress={skip}>
+            <Text style={[s.label, { color: air.blue }]}>Skip assistant</Text>
+          </Touch>}
           {step === 'approvals' && <Action label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" onPress={finish} />}
         </View>
       </View>
@@ -251,10 +175,7 @@ const s = StyleSheet.create({
   description: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   label: { fontSize: 17, fontWeight: '600' },
   line: { flexDirection: 'row', gap: space[12], alignItems: 'flex-start' },
-  number: { ...rounded, overflow: 'hidden', borderRadius: 14, minWidth: 26, textAlign: 'center', fontSize: 15, lineHeight: 26, fontWeight: '700' },
-  codePanel: { ...rounded, borderRadius: 14, padding: space[12], gap: space[4] },
   caption: { fontSize: 14, fontWeight: '600', lineHeight: 20 },
-  code: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 14, lineHeight: 21 },
   providers: { gap: space[8] },
   provider: { paddingVertical: space[12], minHeight: 64 },
   instruction: { fontSize: 16, lineHeight: 22 },

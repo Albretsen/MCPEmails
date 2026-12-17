@@ -1,6 +1,7 @@
 import type { useAuth } from '../auth/useAuth';
 import { groupedRules } from './presentation';
 import { liveSetup } from '../onboarding/entry';
+import { Inbox } from '../onboarding/Inbox';
 import { Setup } from '../onboarding/Setup';
 import { initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
 import type { Guide } from '../onboarding/progress';
@@ -8,7 +9,7 @@ import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
 import { Reconnect } from './Reconnect';
 import { useApprovalPush } from '../notifications/useApprovalPush';
-import { Feed } from './Feed';
+import { Feed, ItemIcon } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
 import { foregroundArrivals, type reviewRef } from '../notifications/foreground';
@@ -33,7 +34,7 @@ import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { useSettings } from './useSettings';
 
-type Routes = { Setup: SetupState; Activity: undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Inbox: undefined; Setup: SetupState; Activity: undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -137,7 +138,8 @@ export function Dashboard({ auth, guide, switchAccount, onReady }: {
       <Stack.Screen name="Attention" options={{ headerShown: false }}>
         {({ navigation }) => <><Feed {...{ data, refresh, refreshing, stale }}
           settings={() => navigation.navigate('Settings')}
-          connect={live ? () => navigation.push('Setup', initialSetup(true)) : undefined}
+          connect={live && data.canWrite ? () => navigation.push('Inbox') : undefined}
+          setup={live ? () => navigation.push('Setup', { ...initialSetup(true), step: 'assistant' }) : undefined}
           activity={() => navigation.navigate('Activity')}
           open={({ id, revision, createdAt, mailboxId, kind }) => {
             const key = { id, createdAt, mailboxId, kind: 'send' as const };
@@ -162,6 +164,14 @@ export function Dashboard({ auth, guide, switchAccount, onReady }: {
           }}
           act={command => navigation.isFocused() ? state.recover(command) : Promise.resolve(false)} />}
       </Stack.Screen>
+      <Stack.Screen name="Inbox" options={{ title: '', headerStyle: { backgroundColor: air.page } }}>
+        {({ navigation }) => live && data.canWrite ? <Inbox auth={auth} workspaceId={data.workspaceId}
+          onConnected={() => {
+            if (!navigation.isFocused()) return;
+            refresh();
+            navigation.goBack();
+          }} /> : <Page><Section><Row title="Inbox setup unavailable" onPress={navigation.goBack} /></Section></Page>}
+      </Stack.Screen>
       <Stack.Screen name="Setup" listeners={({ route }) => ({
         focus: () => remember(route.params),
       })} options={({ navigation }) => ({
@@ -172,7 +182,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady }: {
           <Text style={{ color: air.blue, fontSize: 17 }}>Finish later</Text>
         </Touch>,
       })}>
-        {({ navigation, route }) => live ? <Setup auth={auth} workspaceId={data.workspaceId} state={route.params} grouped={groupedRules({ data, stale }, Platform.OS)}
+        {({ navigation, route }) => live ? <Setup auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={data.canWrite} grouped={groupedRules({ data, stale }, Platform.OS)}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
           changeAssistant={() => navigation.goBack()}
           openSettings={name => navigation.push('Settings', { name })}
@@ -198,7 +208,8 @@ export function Dashboard({ auth, guide, switchAccount, onReady }: {
               const routes = [...navigation.getState().routes, ...setupRoutes(progress.completed ? initialSetup(true) : progress.setup)];
               navigation.reset({ routes, index: routes.length - 1 });
             },
-            connect: () => navigation.push('Setup', initialSetup(true)),
+            assistant: () => navigation.push('Setup', { ...initialSetup(true), step: 'assistant' }),
+            connect: () => navigation.push('Inbox'),
           } : undefined}
           onExit={signOut} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>

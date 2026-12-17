@@ -37,7 +37,7 @@ type Props = {
   scenarios?: () => void;
   retry?: () => void;
   auth?: ReturnType<typeof useAuth>;
-  setup?: { resumed: boolean; saveFailed: boolean; open: () => void; connect: () => void };
+  setup?: { resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; connect: () => void };
   switchAccount?: () => void;
 };
 
@@ -54,8 +54,12 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         title={labels.profile} detail={preview ? 'Sample account' : labels.detail} />
     </Section>
     {setup && <Section note={setup.saveFailed ? 'Couldn’t save setup progress on this device.' : undefined}>
-      <Row id="settings-setup" title={setup.resumed ? 'Resume setup' : 'Inbox and assistant setup'}
-        icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={setup.open} />
+      {setup.resumed && <Row id="settings-setup" title="Resume setup"
+        icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={setup.open} />}
+      {data.canWrite && <Row id="settings-add-inbox" title="Connect an inbox"
+        icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}
+      <Row id="settings-assistant" title="Connect an AI assistant"
+        icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
     </Section>}
     <Section label="Email" note={preview ? 'Changes stay in this preview until you exit.' :
       data.canWrite ? 'Changes apply to this account.' : 'You have read-only access.'}>
@@ -136,7 +140,7 @@ export function Preferences(props: Props) {
           detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? box.notifications.enabled ? 'On' : 'Off' : health(box.status)].filter(Boolean).join(' · ')} />
       ))}
     </Section> : <Section><Row title="No mailboxes" detail="This account has no mailboxes to manage." /></Section>}
-    {props.setup && !data.mailboxes.some(box => box.status === 'active') && <Section>
+    {props.setup && data.canWrite && !approvals && !alerts && <Section>
       <Row id="settings-connect-inbox" title="Connect an inbox" tone="blue" onPress={props.setup.connect} />
     </Section>}
     {saving && <ActivityIndicator accessibilityLabel="Saving" color={air.blue} />}

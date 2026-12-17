@@ -2,7 +2,11 @@
 
 In a paired development build, open Settings and select **Switch to real sign-in**. Switching signs out the current account and unregisters its phone alerts. Enable approval notifications again for the selected account. Return with **Return to test account** before signing in or switch back from Settings after sign-in. A cold launch defaults to the test account. A previously saved real session can restore after an explicit switch, subject to device lock and session verification.
 
-Real accounts use the hosted dashboard throughout setup. Settings can resume inbox and assistant setup. A mailbox counts as connected only when the refreshed account includes an active mailbox. Assistant authorization and mailbox consent still use browser or provider interfaces. Verify the correct workspace there. A successful link launch cannot prove consent. Advanced settings use browser links. Native settings include approval rules, notification preferences and device lock where available.
+On staging, open **Connect an inbox** or **Connect an AI assistant** in Settings. Both guides run in the app. Microsoft uses system authentication for provider consent. Reconnecting an existing mailbox and advanced account settings still use the dashboard. Verify the correct account and workspace when granting access.
+
+The assistant picker includes every web onboarding choice, Codex and a generic remote MCP guide. Claude opens the [prefilled connector](https://claude.com/docs/connectors/building/directory-vs-custom) through the operating system. If needed, choose Setup details → Open in browser. [Custom ChatGPT servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) use ChatGPT on the web. Share desktop instructions to move commands and installation links to a computer. Never send credentials with the instructions.
+
+Check the connection by asking which inboxes the assistant can access. The open guide only confirms activity after a matching, successful tool call since the guide opened. Launching an app, sharing a link or completing setup does not verify access. The generic guide has no verifiable client identity.
 
 ## Verified on 17 December 2026
 

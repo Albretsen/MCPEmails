@@ -189,3 +189,40 @@ test('iOS cancellation, timeout, invalid challenge or invalidated account never 
   controller.abort();
   assert.equal(await opening, false);
 });
+
+test('Claude uses verified HTTPS app dispatch with identical browser fallback. ChatGPT uses the web plugin page.', async () => {
+  const calls: string[] = [];
+  const open = async (url: string, mode: string) => {
+    calls.push(mode + ' ' + url);
+    if (mode === 'external') throw Error('No handler');
+  };
+  const claude = 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fstaging.mcpemails.com%2Fapi%2Fmcp';
+  assert.ok(await openSetupPage(signedIn, 'Claude', open));
+  assert.deepEqual(calls.splice(0), ['external ' + claude, 'browser ' + claude]);
+  assert.ok(await openSetupPage(signedIn, 'Claude', open, { browserOnly: true }));
+  assert.deepEqual(calls.splice(0), ['browser ' + claude]);
+  assert.ok(await openSetupPage(signedIn, 'ChatGPT', open));
+  assert.deepEqual(calls.splice(0), ['browser https://chatgpt.com/plugins']);
+});
+
+test('Microsoft inbox consent requires a workspace and a paired system auth session', async () => {
+  const modes: string[] = [];
+  const open = async (_url: string, mode: string) => {
+    modes.push(mode);
+    if (mode === 'pair') return 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + proof;
+    if (mode === 'paired') return 'mcpemails-dev://browser/complete';
+  };
+  const options = { workspaceId:'workspace', nonce:async () => state, safari:safariFlow().safari };
+  assert.equal(await openSetupPage(signedIn, 'microsoft', open), false);
+  assert.equal(await openSetupPage(signedIn, 'microsoft', open, {...options, external:true}), false);
+  assert.deepEqual(modes, []);
+  const unpaired = { ...signedIn, async request<T>() {
+    return { paired:false, context:context('microsoft'), workspaceId:'workspace', user:{id:signedIn.userId} } as T;
+  } };
+  assert.equal(await openSetupPage(unpaired, 'microsoft', open, options), false);
+  assert.deepEqual(modes.splice(0), ['pair']);
+  assert.ok(await openSetupPage(signedIn, 'microsoft', open, options));
+  assert.deepEqual(modes, ['pair','paired']);
+  assert.equal(await openSetupPage(signedIn, 'microsoft',
+    (url, mode) => mode === 'paired' ? Promise.resolve(undefined) : open(url, mode), options), false);
+});

@@ -1,14 +1,13 @@
 // Only fixed staging targets. The browser never receives a device token,
 // email, user ID or workspace ID from the app.
-const origin = 'https://staging.mcpemails.com';
-export const stagingServer = origin + '/api/mcp';
+import { assistantLinks, origin } from './assistantLinks.ts';
+export { stagingServer } from './assistantLinks.ts';
 const endpoint = origin + '/api/mobile/handoff';
 const publicTargets = {
   privacy: origin + '/privacy',
-  Claude: 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=' + encodeURIComponent(stagingServer),
-  ChatGPT: 'https://chatgpt.com/plugins',
+  ...assistantLinks,
 };
-const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap'] as const;
+const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft'] as const;
 export type SetupDestination = keyof typeof publicTargets | typeof targets[number];
 type Account = {
   automatic?: boolean; environment: string; status: string; userId: string | null;
@@ -20,7 +19,7 @@ export type SettingsSafari = {
   waitSettingsAsync(ticket: string): Promise<boolean>;
   cancelSettingsAsync(ticket: string): Promise<void>;
 };
-type Options = { signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
+type Options = { browserOnly?: boolean; signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
 type Context = { launch?: string; context: string; user: { id: string }; workspaceId: string; paired: boolean };
 const present: Present = (url, kind) => (require('./browser') as typeof import('./browser')).present(url, kind);
 
@@ -34,12 +33,23 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
   opening = true;
   try {
     if (Object.hasOwn(publicTargets, target)) {
-      await open(publicTargets[target as keyof typeof publicTargets], options.external ? 'external' : 'browser');
+      const url = publicTargets[target as keyof typeof publicTargets];
+      if (target === 'Claude' && !options.browserOnly) {
+        // HTTPS lets the OS dispatch verified universal links. If opening an
+        // app fails, the very same prefilled connector works in Safari.
+        try { await open(url, 'external'); }
+        catch {
+          if (options.signal?.aborted) return false;
+          await open(url, 'browser');
+        }
+      } else await open(url, options.external ? 'external' : 'browser');
       return true;
     }
     if (!targets.some(t => t === target) || !auth.request) return false;
     const current = () => !options.signal?.aborted && options.current?.() !== false;
     const { workspaceId } = options;
+    const provider = target === 'microsoft';
+    if (provider && (options.external || !workspaceId)) return false;
     const request = async (body: Record<string, string | boolean>, controller = new AbortController()) => {
       const timer = setTimeout(() => controller.abort(), 15000);
       try {
@@ -54,7 +64,8 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       } finally { clearTimeout(timer); }
     };
     let proof: string | undefined;
-    const safari = open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
+    // Microsoft returns through the system authentication callback.
+    const safari = provider ? undefined : open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
     if (!current()) return false;
     if (!options.external && workspaceId && safari) {
       const { launch, context } = await request({ safari: true });
@@ -92,8 +103,9 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     }
     if (!current()) return false;
     const result = await request(proof ? { proof } : {});
-    await open(endpoint + '?context=' + result.context, options.external ? 'external' : proof ? 'paired' : 'browser');
-    return true;
+    if (provider && (!proof || result.paired !== true)) return false;
+    const callback = await open(endpoint + '?context=' + result.context, options.external ? 'external' : proof ? 'paired' : 'browser');
+    return !provider || (current() && callback === 'mcpemails-dev://browser/complete');
   } catch {
     return false;
   } finally {
