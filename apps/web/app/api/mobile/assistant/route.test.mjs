@@ -7,29 +7,34 @@ const workspaceId = 'workspace';
 const data = { user: { id: userId }, workspaceId };
 const connectedAt = '2026-03-04T09:10:00.000Z';
 const filters = [];
-let fixture, keys, call, name, failure;
+let fixture, keys, call, name, failure, grants, seen;
 class MobileError extends Error { constructor(status) { super(); this.status = status; } }
 mock.module('@/lib/mobile/auth', { namedExports: {
   MobileError, mobileContext: async req => {
     if (req.headers.get('authorization') !== 'Bearer test') throw new MobileError(401);
-    return { userId, workspaceId, fixture };
+    return { userId, workspaceId, fixture, db: database(true) };
   },
 } });
 mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: token => {
   assert.equal(token, 'test');
+  return database(false);
+} } });
+function database(service) {
   return { from(table) {
+    assert.equal(service, table === 'oauth_refresh_tokens');
     const query = {
       then(resolve) { resolve({ data: {
         workspaces: { onboarding_reset_at: '2026-03-01' }, api_keys: keys, activity_log: call,
-        mcp_client_capabilities: name ? { client_name: name } : null,
+        oauth_refresh_tokens: grants,
+        mcp_client_capabilities: name ? [{ client_name: name, api_key_id: 'private-key', first_seen: seen }] : [],
       }[table], error: failure === table }); },
     };
-    for (const method of ['eq','is','or','in','not','lte','gte','order','limit','select','single','maybeSingle']) {
+    for (const method of ['eq','is','gt','in','not','lte','gte','order','limit','select','single','maybeSingle']) {
       query[method] = (...args) => { filters.push([table, method, ...args]); return query; };
     }
     return query;
   } };
-} } });
+}
 const { GET } = await import('./route.ts');
 const read = (suffix = '') => GET(new Request(origin + suffix, { headers: { authorization: 'Bearer test' } }));
 test.beforeEach(() => {
@@ -39,25 +44,29 @@ test.beforeEach(() => {
   keys = [{ id: 'private-key' }];
   call = { created_at: connectedAt, api_key_id: 'private-key' };
   name = 'Claude Code';
+  seen = connectedAt;
+  grants = [];
 });
 test('only a recent successful tool call scoped to actor, active key, workspace and reset can match', async () => {
   const response = await read();
   assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1');
   assert.match(response.headers.get('cache-control'), /no-store/);
-  assert.deepEqual(await response.json(), { ...data, assistant: { client: 'claude_code', connectedAt } });
+  assert.deepEqual(await response.json(), { ...data, initialized:['claude_code'], assistant: { client: 'claude_code', connectedAt } });
   for (const filter of [
     ['workspaces','eq','id',workspaceId], ['api_keys','eq','created_by',userId],
     ['api_keys','is','kind',null], ['api_keys','is','deleted_at',null],
     ['activity_log','in','api_key_id',['private-key']], ['activity_log','eq','user_id',userId],
     ['activity_log','eq','status','success'], ['activity_log','gte','created_at','2026-03-01'],
     ['activity_log','not','tool_name','like','triage_%'], ['activity_log','order','created_at',{ascending:false}],
-    ['mcp_client_capabilities','eq','api_key_id','private-key'], ['mcp_client_capabilities','lte','first_seen',connectedAt],
+    ['mcp_client_capabilities','in','api_key_id',['private-key']], ['mcp_client_capabilities','gte','last_seen','2026-03-01'],
     ...['api_keys','activity_log','mcp_client_capabilities'].map(table => [table,'eq','workspace_id',workspaceId]),
   ]) assert.ok(filters.some(row => JSON.stringify(row) === JSON.stringify(filter)), JSON.stringify(filter));
 });
-test('missing key or successful call cannot imply connection', async () => {
+test('a key without initialization or a successful call cannot imply connection', async () => {
   call = null;
+  name = null;
   assert.deepEqual(await (await read()).json(), data);
+  filters.length = 0;
   keys = [];
   assert.deepEqual(await (await read()).json(), data);
   assert.ok(!filters.some(([table]) => table === 'mcp_client_capabilities'));
@@ -65,7 +74,7 @@ test('missing key or successful call cannot imply connection', async () => {
 test('map only known client names and never echo handshake text', async () => {
   for (const [input, client] of [['OpenAI Codex CLI','codex'],['ChatGPT','chatgpt'],['tbh','muse'],['untrusted-name','other'],[null,'other']]) {
     name = input;
-    assert.deepEqual(await (await read()).json(), { ...data, assistant: { client, connectedAt } });
+    assert.deepEqual(await (await read()).json(), { ...data, ...(input && {initialized:[client]}), assistant: { client, connectedAt } });
   }
 });
 test('reject untrusted workspace selectors, anonymous requests, fixtures and failed reads', async () => {
@@ -78,4 +87,27 @@ test('reject untrusted workspace selectors, anonymous requests, fixtures and fai
   for (failure of ['workspaces','api_keys','activity_log','mcp_client_capabilities']) {
     assert.equal((await read()).status, 503);
   }
+});
+test('initialization is independent of tool success, never reassign earlier calls to a later client', async () => {
+  seen = '2026-03-04T09:11:00.000Z';
+  assert.deepEqual(await (await read()).json(), { ...data, initialized: ['claude_code'], assistant: { client:'other', connectedAt } });
+  call = null;
+  assert.deepEqual(await (await read()).json(), { ...data, initialized: ['claude_code'] });
+});
+
+test('expired keys require a current refresh grant with the same owner, workspace and key', async () => {
+  keys = [{ id: 'private-key', expires_at: '2020-01-01' }];
+  call = null;
+  assert.deepEqual(await (await read()).json(), data);
+  grants = [{ api_key_id: 'foreign' }];
+  assert.deepEqual(await (await read()).json(), data);
+  grants = [{ api_key_id: 'private-key' }];
+  assert.deepEqual(await (await read()).json(), { ...data, initialized: ['claude_code'] });
+  for (const filter of [
+    ['select','api_key_id'],['eq','user_id',userId],['eq','workspace_id',workspaceId],
+    ['in','api_key_id',['private-key']],['is','revoked_at',null],
+  ]) assert.ok(filters.some(row => JSON.stringify(row) === JSON.stringify(['oauth_refresh_tokens',...filter])));
+  assert.ok(filters.some(([table,method,column]) => table==='oauth_refresh_tokens' && method==='gt' && column==='expires_at'));
+  failure = 'oauth_refresh_tokens';
+  assert.equal((await read()).status, 503);
 });
