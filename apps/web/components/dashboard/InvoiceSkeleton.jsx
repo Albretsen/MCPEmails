@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useLocale } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
+import { LanguageSummary, scanPeriod } from './InvoiceScanDefaults';
 import { invoiceCopy } from './invoice-copy.mjs';
 
 
@@ -111,7 +112,12 @@ export function InvoiceLoadingMeta({ c, plan }) {
   </div>;
 }
 
-function SetupSkeleton({ c, inboxCount }) {
+function SetupSkeleton({ c, dashboardInboxes, locale }) {
+  // Mirror invoice access using the visible dashboard snapshot until GET confirms it.
+  const boxes = dashboardInboxes.filter(box => box.status === 'active' && !box.parked);
+  const inboxCount = boxes.length;
+  const [period] = useState(() => scanPeriod(Date.now()));
+  const names = new Intl.DisplayNames([locale], { type: 'language' });
   return <div className="card inv-onboard inv-placeholder">
     <div className="inv-intro">
       <span className="inv-symbol"><Icon name="invoice" size={22} /></span>
@@ -121,29 +127,30 @@ function SetupSkeleton({ c, inboxCount }) {
     {inboxCount > 0 && <div className="modal-body">
       <fieldset className="inv-options" disabled>
         <legend>{c.inboxes}</legend>
-        {Array.from({ length: inboxCount }, (_, i) =>
-          <label key={i}><input type="checkbox" disabled /><Block width={172} /></label>)}
+        {boxes.map(box =>
+          <label key={box.id}><input type="checkbox" disabled checked={inboxCount === 1} /><bdi>{box.address}</bdi></label>)}
       </fieldset>
       <label>{c.company}<input className="input" disabled placeholder={c.optional} /></label>
       <div>
         <strong>{c.period}</strong>
         <div className="inv-pair">
-          <label>{c.from}<input className="input" type="date" disabled /></label>
-          <label>{c.to}<input className="input" type="date" disabled /></label>
+          <label>{c.from}<input className="input" type="date" value={period.from} disabled /></label>
+          <label>{c.to}<input className="input" type="date" value={period.to} disabled /></label>
         </div>
       </div>
-      <details className="inv-languages" inert><summary>{c.ocrLanguages}</summary></details>
+      <details className="inv-languages" inert><LanguageSummary c={c} names={names}
+        selected={locale === 'en' ? ['en'] : [locale, 'en']} /></details>
       <div className="inv-inline inv-sub"><Icon name="shield" /> {c.safe}</div>
     </div>}
     <div className="modal-foot"><Btn disabled icon={inboxCount ? 'search' : 'plus'}>{inboxCount ? c.scan : c.connect}</Btn></div>
   </div>;
 }
 
-export function InvoiceSkeleton({ c, setup, inboxCount, air = false, plan }) {
+export function InvoiceSkeleton({ c, setup, dashboardInboxes, locale, air = false, plan }) {
   return <div className="page invoices" aria-busy="true" aria-label={c.loading}>
     <div className="inv-main">
       <InvoiceLoadingHeader c={c} setup={setup} passive={!air} />
-      {setup ? <SetupSkeleton c={c} inboxCount={inboxCount} /> : <>
+      {setup ? <SetupSkeleton {...{ c, dashboardInboxes, locale }} /> : <>
         {air && <InvoiceFilters c={c} pending="loading" active={emptyFilters} />}
         <InvoiceLoadingMeta c={c} plan={plan} />
         {air && plan === 'free' && <InvoicePaywall c={c} />}
@@ -156,14 +163,15 @@ export function InvoiceSkeleton({ c, setup, inboxCount, air = false, plan }) {
   </div>;
 }
 
-export default function InvoiceLoading({ invoiceSetup, currentUserId, workspaceId, inboxCount, dashboardLocale, air = true, plan }) {
-  const locale = useLocale();
-  const setup = useInvoiceSetupHint(air && invoiceLayoutKey(currentUserId, workspaceId), inboxCount, invoiceSetup);
-  const c = invoiceCopy(dashboardLocale ?? locale);
+export default function InvoiceLoading({ invoiceSetup, currentUserId, workspaceId, userRole, dashboardInboxes = [], dashboardLocale, air = true, plan }) {
+  const shownLocale = useLocale();
+  const locale = dashboardLocale ?? shownLocale;
+  const setup = useInvoiceSetupHint(['owner', 'admin'].includes(userRole) && invoiceLayoutKey(currentUserId, workspaceId), dashboardInboxes.length, air && invoiceSetup);
+  const c = invoiceCopy(locale);
   // The route boundary has no workspace yet. Render only the shared heading
   // until the dashboard can choose the scan form or results layout.
   if (!workspaceId) return <div className="page invoices" aria-busy="true" aria-label={c.loading}>
     <div className="inv-main"><InvoiceLoadingHeader c={c} setup /></div>
   </div>;
-  return <InvoiceSkeleton c={c} {...{ setup, inboxCount, air, plan }} />;
+  return <InvoiceSkeleton c={c} {...{ setup, dashboardInboxes, locale, air, plan }} />;
 }

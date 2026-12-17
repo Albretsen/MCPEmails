@@ -1816,8 +1816,8 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
         {route === "invoices" && <Suspense fallback={<InvoiceLoading
-          air={airDashboard} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
-          inboxCount={inboxes.length} plan={workspace?.plan} dashboardLocale={appLocale} />}>
+          air={airDashboard} userRole={userRole} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
+          dashboardInboxes={inboxes} plan={workspace?.plan} dashboardLocale={appLocale} />}>
         <InvoicesPanel
           invoiceSetup={invoiceSetup}
           currentUserId={user?.id}
@@ -1827,7 +1827,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
           dashboardLocale={appLocale}
           workspaceId={workspace?.id}
           userRole={userRole}
-          inboxCount={inboxes.length}
+          dashboardInboxes={inboxes}
           onConnect={() => openConnect('other')}
         /></Suspense>}
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}

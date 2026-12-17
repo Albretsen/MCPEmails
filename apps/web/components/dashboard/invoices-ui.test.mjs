@@ -62,7 +62,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
     return Response.json({ ok: true });
   };
   const panel = dashboardLocale => createElement(NextIntlClientProvider, { locale: 'en', timeZone: 'UTC', messages: {} },
-    createElement(InvoicesPanel, { air: delays.air, invoiceSetup: delays.invoiceSetup, currentUserId: delays.userId, plan: data.plan, workspaceId: 'workspace', userRole, inboxCount: data.inboxes.length,
+    createElement(InvoicesPanel, { air: delays.air, invoiceSetup: delays.invoiceSetup, currentUserId: delays.userId, plan: data.plan, workspaceId: 'workspace', userRole, dashboardInboxes: delays.boxes ?? data.inboxes.map(i => ({ id: i.id, address: i.email, status: 'active' })),
       dashboardLocale, onConnect: () => posted.push('connect') }));
   const view = await mount(panel());
   t.after(async () => { await view.unmount(); globalThis.fetch = previous; });
@@ -246,10 +246,42 @@ test('Air opens invoice tools before data and preserves the draft filter and tab
 test('Air shows the setup form before the first response when no collector exists', async t => {
   const initial = Promise.withResolvers();
   const { q } = await render(t, {}, 'owner', { air: true, userId: 'first-visit', invoiceSetup: true, initial: initial.promise });
-  assert.ok(q('.inv-onboard .inv-options'));
+  assert.equal(q('.inv-onboard .inv-options bdi').textContent, box.email);
+  assert.ok(q('.inv-pair input').value);
+  assert.ok(q('.inv-languages summary').textContent.includes('English'));
   assert.equal(q('.inv-list'), null);
   await flush(() => initial.resolve());
   await waitFor(() => q('.inv-onboard form'));
+});
+
+test('refresh previews visible active inboxes and rolling defaults until the server replaces them', async t => {
+  const userId = 'returning-owner';
+  await render(t, {}, 'owner', { userId });
+  const initial = Promise.withResolvers();
+  const boxes = [
+    { id: 'old', address: 'old@example.org', status: 'active' },
+    { id: 'paused', address: 'paused@example.org', status: 'active', parked: true },
+    { id: 'broken', address: 'broken@example.org', status: 'error' },
+  ];
+  const { q, chooseLocale } = await render(t, { settings: { ...defaults, ocrLanguages: ['ja'] } },
+    'owner', { userId, boxes, initial: initial.promise });
+  await chooseLocale('nb');
+  assert.equal(q('.inv-options').querySelectorAll('label').length, 1);
+  assert.equal(q('.inv-options bdi').textContent, boxes[0].address);
+  assert.ok(q('.inv-options input').checked && q('.inv-options input').disabled);
+  assert.ok(q('.inv-onboard button').disabled);
+  const names = new Intl.DisplayNames(['nb'], { type: 'language' });
+  const language = () => q('.inv-languages summary .inv-sub').textContent;
+  assert.ok(language().includes(names.of('nb')));
+  const period = () => [...q('.inv-pair').querySelectorAll('input')].map(input => input.value);
+  const dates = period();
+  assert.equal(Date.parse(dates[1]) - Date.parse(dates[0]), 29 * 86400000);
+  await flush(() => initial.resolve());
+  await waitFor(() => q('.inv-onboard form'));
+  assert.deepEqual(period(), dates);
+  assert.equal(q('.inv-options bdi').textContent, box.email);
+  assert.ok(language().includes(names.of('ja')));
+  assert.equal(q('.inv-onboard button').disabled, false);
 });
 
 test('Air remembers only the setup layout for the same user and workspace', async t => {
