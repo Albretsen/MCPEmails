@@ -29,13 +29,27 @@ type Report = {
 
 async function read(days: number, boardWindow: boolean) {
   try {
-    const { data, error } = await createServiceRoleClient().rpc('air_growth_since', {
+    const client = createServiceRoleClient();
+    const { data, error } = await client.rpc('air_growth_since', {
       // Supabase generates non-null RPC parameters even though this function
       // explicitly accepts SQL NULL to preserve the board exposure rules.
       p_since: boardWindow ? (null as unknown as string) : AIR_RELEASE,
       p_days: days,
     });
-    return error ? null : (data as Report | null);
+    if (error || !data) return null;
+    const report = data as Report;
+    const start = report.homepage_air_night_v1?.started_at;
+    // Preserve the dashboard cutoff. The site RPC otherwise includes returning
+    // browsers first assigned to an older design and seen in the new window.
+    if (!boardWindow && start && Date.parse(start) > Date.parse(AIR_RELEASE)) {
+      const site = await client.rpc('air_growth_since', { p_since: start, p_days: days });
+      if (site.error || !site.data) return { air_dashboard_v1: report.air_dashboard_v1 };
+      return {
+        ...report,
+        homepage_air_night_v1: (site.data as Report).homepage_air_night_v1,
+      };
+    }
+    return report;
   } catch {
     return null;
   }
@@ -183,17 +197,17 @@ export async function AirGrowth({ days, boardWindow }: { days: number; boardWind
             <a href={url + '#air'} aria-current={!boardWindow}>Since Air update</a>
             <a href={url + '&air=window#air'} aria-current={boardWindow}>Last {days} days</a>
           </nav>
-          <span>{boardWindow ? 'Board window' : 'Mobile navigation, demos and Copy URL · ' + utc(AIR_RELEASE) + ' UTC · up to 90 days'}
+          <span>{boardWindow ? 'Board window' : 'Separate site and dashboard start dates · up to 90 days'}
             {asOf && ' · Updated ' + utc(asOf) + ' UTC'}</span>
         </div>
         <p className="gb-big-note">
-          {boardWindow ? 'Includes returning browsers recorded in a new experiment window.' : 'Only first assignments since the update.'}
+          {boardWindow ? 'Includes returning browsers recorded in a new experiment window.' : 'Only first assignments since each update. Returning browsers assigned before the site restart are excluded.'}
           {' '}Gaps are in percentage points (pp). A 95% interval crossing zero leaves the direction uncertain.
           These estimates are snapshots, not a stopping rule.
         </p>
       </div>
       <Panel
-        label={pilot ? 'Homepage pilot' : 'Site journey'}
+        label={pilot ? 'Homepage pilot' : 'Site journey · Standard vs revised Air'}
         test={site}
         enabled={(pilot ? process.env.AIR_HOME_PILOT : process.env.AIR_JOURNEY_RELEASE) === 'enabled'}
         summary={<>

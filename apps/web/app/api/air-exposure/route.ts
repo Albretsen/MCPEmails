@@ -20,6 +20,9 @@ export async function POST(request: Request) {
       'Cache-Control': 'private, no-store', 'Set-Cookie': preferenceCookie(choice === 'accept'),
     } });
   }
+  // A tab opened before the redesign can become visible after the restart.
+  // Ignore its beacon without changing consent or the dashboard experiment.
+  if (url.searchParams.get('revision') !== '2') return new Response(null, { status: 204 });
   const { subject, air } = await journeyDecision();
   const arm = air ? 'air' : 'control';
   if (subject && url.searchParams.get('arm') === arm) {

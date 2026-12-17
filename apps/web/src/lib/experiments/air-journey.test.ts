@@ -39,7 +39,7 @@ const { GET } = await import('../../../app/api/air-preview/route.ts');
 const { POST } = await import('../../../app/api/air-exposure/route.ts');
 const origin = 'https://stage.example';
 const preview = (query: string) => GET(new Request(origin + '/api/air-preview?' + query));
-const expose = (arm: string, from = origin) => POST(new Request(origin + '/api/air-exposure?arm=' + arm, {
+const expose = (arm: string, from = origin) => POST(new Request(origin + '/api/air-exposure?revision=2&arm=' + arm, {
   method: 'POST', headers: { origin: from },
 }));
 
@@ -116,6 +116,10 @@ test('only matching same-origin exposures with a configured experiment reach Gro
   const arm = await airJourney() ? 'air' : 'control';
   await expose(arm === 'air' ? 'control' : 'air');
   assert.equal((await expose(arm, 'https://outside.example')).status, 403);
+  assert.equal(assign.mock.callCount(), 0);
+  await POST(new Request(origin + '/api/air-exposure?arm=' + arm, {
+    method: 'POST', headers: { origin },
+  }));
   assert.equal(assign.mock.callCount(), 0);
   await expose(arm);
   assert.deepEqual(assign.mock.calls[0].arguments, [id, arm, 'unknown', '/other', 'unknown']);
@@ -237,7 +241,7 @@ test('exposure groups retain safe categories without arbitrary URLs or query val
     ['/nb/pricing', 'organic_google', '/pricing', 'organic_google'],
     ['/authorize?token=private', 'anything@example.invalid', '/other', 'unknown'],
   ]) {
-    await POST(new Request(origin + '/api/air-exposure?arm=' + arm, {
+    await POST(new Request(origin + '/api/air-exposure?revision=2&arm=' + arm, {
       method: 'POST', headers: { origin, 'user-agent': 'Mozilla/5.0 (iPhone) Mobile', 'sec-ch-ua-mobile': '?1' },
       body: new URLSearchParams({ landing, source }),
     }));
