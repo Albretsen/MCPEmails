@@ -236,3 +236,56 @@ html[data-theme="dark"] .shell[data-air-dashboard="air"] > :is(.sidebar, .main-c
 @media (max-width: 767px), (pointer: coarse) {
   .shell[data-air-dashboard="air"] .nav .nav-item { min-height: 44px; }
 }
+
+@media (max-width: 767px) {
+  .shell[data-settings-destination] {
+    height: var(--mobile-height, 100dvh);
+    & .page {
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      scroll-padding-block: 12px;
+    }
+    & :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+      font-size: 16px !important; /* Avoid Safari's automatic zoom on focus. */
+      scroll-margin-block: 12px;
+    }
+
+    /* One scroll region includes the title, fields and actions, even with
+       large text or very little height left above the keyboard. */
+    & .scrim:has(> .modal) {
+      top: var(--mobile-top, 0px);
+      height: var(--mobile-height, 100dvh);
+      bottom: auto;
+      padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+    }
+    & .modal {
+      min-width: 0;
+      max-height: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      overflow-wrap: anywhere;
+      scroll-padding-block: 12px;
+    }
+    & .modal > form, & .modal-body {
+      flex: none;
+      min-width: 0;
+      overflow: visible;
+    }
+    & :is(.modal-h, .modal-body, .modal-foot) { padding-inline: 16px; }
+    & .modal-foot { flex-wrap: wrap; }
+    & .modal-foot .btn {
+      flex: 1 1 8rem;
+      height: auto;
+      min-height: 44px;
+      padding-block: 10px;
+      justify-content: center;
+      white-space: normal;
+      line-height: 1.3;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-theme="dark"] .shell[data-settings-destination] .btn-danger:not(:hover) {
+    color: color-mix(in srgb, var(--red-500) 60%, white);
+  }
+}

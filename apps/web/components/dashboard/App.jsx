@@ -9,6 +9,7 @@ import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { useMobileViewport } from '../useMobileViewport';
 import { usePageTheme } from '../usePageTheme';
 import { useTweaks, TweakSection, TweakRadio, TweakToggle, TweaksPanel } from '../tweaks-panel';
 import { Icon, Btn } from '../Primitives';
@@ -240,6 +241,8 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
   // Initial section comes from the URL (resolved server-side by the catch-all
   // route); firstrun still forces the inboxes section for the connect flow.
   const [route, setRouteState] = useState(firstrun ? "inboxes" : initialRoute);
+  const settingsDestination = ['security', 'inboxes', 'keys', 'members'].includes(route);
+  useMobileViewport(settingsDestination);
   // Right after the first paint, fill the cache for every page in the
   // sidebar, so a click renders the page from memory instead of a loading
   // state. Live lists are included for the instant paint: their pages still
@@ -1756,7 +1759,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
   };
 
   return (
-    <div className="shell" data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
+    <div className="shell" data-settings-destination={settingsDestination || undefined} data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
       {setupOpen && setup && !setupMounted && <div className="scrim scrim-setup" aria-hidden="true" data-testid="setup-pending" />}
       {setupOpen && setup && <SetupModal setup={setup} mcpUrl={mcpUrl} flowB={serverWorkspace?.flowB ?? null} onClose={closeSetup} onMounted={onSetupMounted} />}
       <Sidebar

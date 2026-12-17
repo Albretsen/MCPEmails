@@ -1,0 +1,106 @@
+/* On phones each record owns its actions. Preserve a single set of controls
+   and the same permission checks for both dashboard designs. */
+@media (max-width: 767px) {
+  :is(.members-page, .keys-page, .air-keys, .inboxes-page, .air-mailboxes) {
+    overflow-wrap: anywhere;
+    & .btn {
+      max-width: 100%;
+      min-height: 44px;
+      height: auto;
+      white-space: normal;
+      justify-content: center;
+      padding-block: 8px;
+      line-height: 1.35;
+    }
+    & .page-header > .btn { width: 100%; }
+    & .card-h { flex-wrap: wrap; gap: 12px; }
+    & .modal-body > div:last-child { flex-wrap: wrap; }
+  }
+
+  /* Air already lays out its keys as cards. Stack the classic keys and the
+     people, pending invitations and company mailbox tables the same way. */
+  :is(.members-page, .keys-page, .air-keys .webhook-list) .tbl-wrap .tbl {
+    display: block;
+    min-width: 0;
+    & thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    & tbody { display: block; }
+    & tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; }
+    & tr + tr { border-top: 1px solid var(--border-1); }
+    & td { padding: 0; border: 0; white-space: normal !important; }
+    & td[data-label], & td.right, & td.right > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      flex-wrap: wrap;
+    }
+    & td[data-label]::before {
+      content: attr(data-label);
+      font: 500 13px/1.45 var(--font-sans);
+      color: var(--fg-3);
+    }
+    & td.right { justify-content: flex-end; }
+    & td.right:empty { display: none; }
+    & td.right > div { width: 100%; }
+    & td.right > div .btn { flex: 1 1 auto; }
+  }
+
+  .members-page {
+    & :is(input, select) {
+      min-width: 0 !important;
+      max-width: 100%;
+      min-height: 44px;
+      font-size: 16px !important;
+    }
+    & input:focus-visible { outline: 2px solid var(--brand) !important; outline-offset: 2px; }
+    & form > * { flex: 1 1 100% !important; }
+    & :is(button, summary) { min-height: 44px; min-width: 44px; }
+    & :is(li, label, .modal-body > div) { flex-wrap: wrap; }
+    & .avatar { flex-shrink: 0; }
+    & .tbl td:first-child { font-size: 15px; }
+    & .tbl td.right > .btn { margin: 0; }
+    & .tbl .invite-row .btn:first-child { flex: 1 1 auto; }
+  }
+
+  :is(.air-keys, .keys-page) {
+    & .key-list .tbl tbody tr td:first-child { padding-inline-start: 0; }
+    & .tbl-api-keys td:nth-child(2) .mono { white-space: normal; overflow-wrap: anywhere; }
+    & .modal button { min-height: 44px; min-width: 44px; }
+    & .tbl .mono + .btn, & .copy-code + button { min-height: 44px; min-width: 44px; justify-content: center; }
+    & .key-scopes summary { min-height: 44px; padding-block: 12px; }
+    & .key-mailbox > div { white-space: normal !important; font-size: 13px !important; }
+    & .key-permissions label { min-height: 44px; }
+    & .key-config .card-body > div { min-width: 0; }
+  }
+
+  .inboxes-page .approvals-decided tr { display: flex; flex-wrap: wrap; }
+  .inboxes-page .approvals-decided td { min-width: 0; border: 0; }
+  .inboxes-page .inbox-mobile-card-top, .inboxes-page .inbox-mobile-meta { flex-wrap: wrap; }
+  .inboxes-page .inbox-mobile-identity .mono { font-size: 13px; }
+  .inboxes-page .inbox-mobile-actions .btn { flex: 1 1 auto; }
+  .air-mailboxes .mailbox-list td { min-width: 0; }
+  .air-mailboxes .mailbox-list .mailbox-details { white-space: normal; }
+  .scrim.inbox-panel-scrim {
+    top: var(--mobile-top, 0px);
+    bottom: auto;
+    padding: 0;
+  }
+  .inbox-panel-scrim .inbox-panel {
+    height: var(--mobile-height, 100dvh);
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    & .inbox-panel-body {
+      grid-template-columns: minmax(0, 1fr);
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    }
+    & .inbox-panel-close { min-height: 44px; min-width: 44px; margin: 0; }
+    & .inbox-health-actions, & .inbox-section-actions, & .inbox-instructions-actions { flex-wrap: wrap; }
+    & .inbox-health-actions .btn { flex-basis: 120px; }
+    & .inbox-tabs { position: static; flex-wrap: wrap; }
+    & .inbox-tabs button { min-height: 44px; max-width: 100%; }
+    & .inbox-panel-section :is(select, textarea, input:not([type=checkbox],[type=radio])) {
+      max-width: 100%;
+      min-width: 0;
+    }
+  }
+}

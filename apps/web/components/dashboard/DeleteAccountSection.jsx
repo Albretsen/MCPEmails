@@ -100,6 +100,7 @@ export default function DeleteAccountSection({ email, onDeleted }) {
       {/* Confirmation dialog: rendered as a modal overlay */}
       {open && (
         <div
+          className="delete-account-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -195,6 +196,7 @@ export default function DeleteAccountSection({ email, onDeleted }) {
                   id="delete-account-confirm"
                   className="input"
                   type="email"
+                  autoCapitalize="none"
                   autoComplete="off"
                   spellCheck={false}
                   value={confirmValue}
@@ -214,7 +216,7 @@ export default function DeleteAccountSection({ email, onDeleted }) {
               </div>
 
               {error && (
-                <div
+                <div role="alert"
                   style={{
                     fontFamily: 'var(--font-sans)',
                     fontSize: 13,

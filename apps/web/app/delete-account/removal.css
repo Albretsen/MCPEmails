@@ -1,0 +1,45 @@
+@media (max-width: 640px) {
+  html[data-theme="dark"] .account-removal :is(.title, .btn-danger:not(:hover)) {
+    --red-700: color-mix(in srgb, var(--red-500) 60%, white);
+  }
+  .account-removal {
+    overflow-wrap: anywhere;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+  .account-removal h1 { font-size: 1.75rem; line-height: 1.15; margin: 20px 0 12px; }
+  .account-removal p { margin-block: 12px; }
+  .account-removal a:not(.btn) {
+    display: block;
+    min-height: 44px;
+    padding-block: 10px;
+    text-decoration: underline;
+  }
+  .account-removal .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 48px;
+    height: auto;
+    padding: 12px;
+    font-size: 1rem;
+    white-space: normal;
+    line-height: 1.35;
+  }
+  .account-removal .card-h .sub { margin-top: 6px; font-size: .9375rem; }
+  .account-removal .card-h .title { font-size: 1.0625rem !important; }
+
+  /* Keep the entire confirmation scrollable in the space above the keyboard. */
+  .account-removal .delete-account-overlay {
+    top: var(--mobile-top, 0) !important;
+    height: var(--mobile-height, 100dvh);
+    padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+  }
+  .account-removal [role="dialog"] {
+    max-height: 100% !important;
+    overscroll-behavior: contain;
+    scroll-padding-block: 16px;
+  }
+  .account-removal [role="dialog"] .card-h > svg { flex: none; }
+  .account-removal label,
+  .account-removal label span { font-size: .9375rem !important; }
+  .account-removal input { font-size: max(16px, 1rem); min-height: 48px; }
+}

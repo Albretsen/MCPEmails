@@ -37,6 +37,28 @@ export async function generateMetadata({ params }) {
   };
 }
 
+// Keep column associations when rows stack on narrow screens.
+function PolicyTable({ headings, rows }) {
+  return (
+    <TableScroll className="legal-table-wrap">
+      <table className="legal-table" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            {headings.map((heading, i) => <th key={i} role="columnheader" scope="col">{heading}</th>)}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {rows.map((row, i) => (
+            <tr key={i} role="row">
+              {row.map((value, j) => <td key={j} role="cell" data-label={headings[j]}>{value}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
+  );
+}
+
 /* ─── Section data ───────────────────────────────────────────── */
 
 const CONTACT_EMAIL = 'privacy@mcpemails.com';
@@ -73,7 +95,7 @@ export default async function PrivacyPage({ params }) {
     dpa: (c) => <Link href="/dpa">{c}</Link>,
   };
   return (
-    <div className="trust-page">
+    <div className="trust-page privacy-policy">
       <Nav />
 
       {/* Hero */}
@@ -264,26 +286,10 @@ export default async function PrivacyPage({ params }) {
             <LegalSection id="data-retention" title={t('dataRetention.title')}>
               <p>{t('dataRetention.intro')}</p>
 
-              <TableScroll className="legal-table-wrap">
-                <table className="legal-table">
-                  <thead>
-                    <tr>
-                      <th>{t('dataRetention.thCategory')}</th>
-                      <th>{t('dataRetention.thPeriod')}</th>
-                      <th>{t('dataRetention.thReason')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {t.raw('dataRetention.rows').map((row, i) => (
-                      <tr key={i}>
-                        <td>{row.category}</td>
-                        <td>{row.period}</td>
-                        <td>{row.reason}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableScroll>
+              <PolicyTable
+                headings={[t('dataRetention.thCategory'), t('dataRetention.thPeriod'), t('dataRetention.thReason')]}
+                rows={t.raw('dataRetention.rows').map(row => [row.category, row.period, row.reason])}
+              />
 
               <p>{t('dataRetention.outro')}</p>
             </LegalSection>
@@ -294,62 +300,18 @@ export default async function PrivacyPage({ params }) {
               <h4>{t('thirdParties.infraTitle')}</h4>
               <p>{t.rich('thirdParties.infraP', richTags)}</p>
 
-              <TableScroll className="legal-table-wrap">
-                <table className="legal-table">
-                  <thead>
-                    <tr>
-                      <th>{t('thirdParties.thProvider')}</th>
-                      <th>{t('thirdParties.thPurpose')}</th>
-                      <th>{t('thirdParties.thData')}</th>
-                      <th>{t('thirdParties.thLocation')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td><strong>Supabase</strong></td>
-                      <td>{t('thirdParties.supabasePurpose')}</td>
-                      <td>{t('thirdParties.supabaseData')}</td>
-                      <td>{t('thirdParties.supabaseLocation')}</td>
-                    </tr>
-                    <tr>
-                      <td><strong>Vercel</strong></td>
-                      <td>{t('thirdParties.vercelPurpose')}</td>
-                      <td>{t('thirdParties.vercelData')}</td>
-                      <td>{t('thirdParties.vercelLocation')}</td>
-                    </tr>
-                    <tr>
-                      <td><strong>Hetzner</strong></td>
-                      <td>{t('thirdParties.relayPurpose')}</td>
-                      <td>{t('thirdParties.relayData')}</td>
-                      <td>{t('thirdParties.relayLocation')}</td>
-                    </tr>
-                    <tr>
-                      <td><strong>Resend</strong></td>
-                      <td>{t('thirdParties.resendPurpose')}</td>
-                      <td>{t('thirdParties.resendData')}</td>
-                      <td>{t('thirdParties.resendLocation')}</td>
-                    </tr>
-                    <tr>
-                      <td><strong>Migadu</strong></td>
-                      <td>{t('thirdParties.migaduPurpose')}</td>
-                      <td>{t('thirdParties.migaduData')}</td>
-                      <td>{t('thirdParties.migaduLocation')}</td>
-                    </tr>
-                    <tr>
-                      <td><strong>PostHog</strong></td>
-                      <td>{t('thirdParties.posthogPurpose')}</td>
-                      <td>{t('thirdParties.posthogData')}</td>
-                      <td>{t('thirdParties.posthogLocation')}</td>
-                    </tr>
-                    <tr>
-                      <td><strong>Stripe</strong> {t('thirdParties.stripeProvider')}</td>
-                      <td>{t('thirdParties.stripePurpose')}</td>
-                      <td>{t('thirdParties.stripeData')}</td>
-                      <td>{t('thirdParties.stripeLocation')}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </TableScroll>
+              <PolicyTable
+                headings={[t('thirdParties.thProvider'), t('thirdParties.thPurpose'), t('thirdParties.thData'), t('thirdParties.thLocation')]}
+                rows={[
+                  [<strong key="provider">Supabase</strong>, t('thirdParties.supabasePurpose'), t('thirdParties.supabaseData'), t('thirdParties.supabaseLocation')],
+                  [<strong key="provider">Vercel</strong>, t('thirdParties.vercelPurpose'), t('thirdParties.vercelData'), t('thirdParties.vercelLocation')],
+                  [<strong key="provider">Hetzner</strong>, t('thirdParties.relayPurpose'), t('thirdParties.relayData'), t('thirdParties.relayLocation')],
+                  [<strong key="provider">Resend</strong>, t('thirdParties.resendPurpose'), t('thirdParties.resendData'), t('thirdParties.resendLocation')],
+                  [<strong key="provider">Migadu</strong>, t('thirdParties.migaduPurpose'), t('thirdParties.migaduData'), t('thirdParties.migaduLocation')],
+                  [<strong key="provider">PostHog</strong>, t('thirdParties.posthogPurpose'), t('thirdParties.posthogData'), t('thirdParties.posthogLocation')],
+                  [<span key="provider"><strong>Stripe</strong> {t('thirdParties.stripeProvider')}</span>, t('thirdParties.stripePurpose'), t('thirdParties.stripeData'), t('thirdParties.stripeLocation')],
+                ]}
+              />
 
               <h4>{t('thirdParties.emailProvidersTitle')}</h4>
               <p>{t('thirdParties.emailProvidersP')}</p>
@@ -629,6 +591,43 @@ export default async function PrivacyPage({ params }) {
           color: var(--cobalt-600);
           text-decoration: underline;
           text-underline-offset: 2px;
+        }
+
+        @media screen and (max-width: 640px) {
+          .privacy-policy { overflow-wrap: anywhere; }
+          .privacy-policy .pricing-cta-btns .btn {
+            white-space: normal;
+            height: auto;
+            min-height: 48px;
+            line-height: 1.4;
+          }
+          html .privacy-policy .legal-reader table.legal-table { min-width: 0; }
+          .privacy-policy .legal-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+          }
+          .privacy-policy .legal-table,
+          .privacy-policy .legal-table :is(tbody,tr,td) { display: block; }
+          .privacy-policy .legal-table tbody tr { padding: 16px; }
+          .privacy-policy .legal-table tbody tr + tr { border-top: 1px solid var(--border-1); }
+          .privacy-policy .legal-table td {
+            font-size: 1rem;
+            border: 0;
+            padding: 0;
+          }
+          .privacy-policy .legal-table td:first-child { font-weight: 600; }
+          .privacy-policy .legal-table td + td::before {
+            content: attr(data-label);
+            content: attr(data-label) / "";
+            display: block;
+            margin-top: 10px;
+            color: var(--fg-2);
+            font-size: .875rem;
+            font-weight: 600;
+          }
         }
 
         @media (max-width: 640px) {

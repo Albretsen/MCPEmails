@@ -2108,7 +2108,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
     onVisibilityChanged,
   } : null;
   return (
-    <div className={airDashboard ? "page air-mailboxes" : "page"}>
+    <div className={airDashboard ? "page air-mailboxes" : "page inboxes-page"}>
       <PageHeader
         title={t('inboxes.title')}
         sub={
@@ -5129,7 +5129,7 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
                             style={{ accentColor: 'var(--brand)', flexShrink: 0 }}
                           />
                           <ProviderLogo kind={ib.provider} size={18} />
-                          <div style={{ minWidth: 0, flex: 1 }}>
+                          <div className="key-mailbox" style={{ minWidth: 0, flex: 1 }}>
                             <div style={{
                               fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
                               color: 'var(--fg-1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -5489,7 +5489,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
   };
 
   return (
-    <div className={airDashboard ? "page air-keys" : "page"}>
+    <div className={airDashboard ? "page air-keys" : "page keys-page"}>
       <PageHeader
         title={t('apiKeys.title')}
         sub={t('apiKeys.sub')}
@@ -5548,7 +5548,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                       }
                     </div>}
                   </td>
-                  {!airDashboard && <td>
+                  {!airDashboard && <td data-label={t('apiKeys.colAccess')}>
                     {k.inboxIds == null
                       ? <Badge tone="live">{t('apiKeys.accessAll')}</Badge>
                       : <Badge tone="neutral">{t('apiKeys.accessCount', { count: k.inboxIds.length })}</Badge>
@@ -8845,8 +8845,7 @@ function formatSessionAge(iso, t) {
  * Returns a CSS class suffix for the device icon based on OS label.
  */
 function deviceIcon(os) {
-  if (/iphone|ipad/i.test(os)) return 'smartphone';
-  if (/android/i.test(os)) return 'smartphone';
+  if (/iphone|ipad|ios|android/i.test(os)) return 'smartphone';
   if (/windows|macos|linux|chrome os/i.test(os)) return 'monitor';
   return 'globe';
 }
@@ -9045,7 +9044,7 @@ function ActiveSessionsSection() {
       )}
 
       {sessions !== null && sessions.length > 0 && (
-        <div className={airDashboard ? "tbl-wrap session-list" : "tbl-wrap"}>
+        <div className="tbl-wrap session-list">
         <table className="tbl">
           <SessionsHead t={t} />
           <tbody>
@@ -9080,7 +9079,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* IP address */}
-                <td data-label={airDashboard ? t('security.colIp') : undefined}>
+                <td data-label={t('security.colIp')}>
                   <code style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12.5,
                     color: 'var(--fg-3)',
@@ -9090,7 +9089,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* Signed in (created_at) */}
-                <td data-label={airDashboard ? t('security.colSignedIn') : undefined} style={{ whiteSpace: 'nowrap' }}>
+                <td data-label={t('security.colSignedIn')} style={{ whiteSpace: 'nowrap' }}>
                   <span style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
@@ -9100,7 +9099,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* Last active (refreshed_at or updated_at) */}
-                <td data-label={airDashboard ? t('security.colLastActive') : undefined} style={{ whiteSpace: 'nowrap' }}>
+                <td data-label={t('security.colLastActive')} style={{ whiteSpace: 'nowrap' }}>
                   <span style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
@@ -9122,7 +9121,7 @@ function ActiveSessionsSection() {
                         onClick={() => handleRevokeSession(session.id)}
                         disabled={!isFresh || revokingIds.has(session.id) || signingOut}
                       >
-                        {revokingIds.has(session.id) ? 'Revoking…' : 'Revoke'}
+                        {revokingIds.has(session.id) ? t('apiKeys.revokeDialog.revoking') : t('apiKeys.revoke')}
                       </Btn>
                     </div>
                   )}
@@ -9191,7 +9190,7 @@ function AuditTable({ entries }) {
   }
 
   return (
-    <div className="tbl-wrap">
+    <div className="tbl-wrap security-log">
     <table className="tbl">
       <thead>
         <tr>
@@ -9208,7 +9207,7 @@ function AuditTable({ entries }) {
         {entries.map((entry) => (
           <tr key={entry.id}>
             {/* Tool name */}
-            <td>
+            <td data-label={t('security.colTool')}>
               <code
                 className="mono"
                 style={{ color: 'var(--cobalt-700)', fontWeight: 500 }}
@@ -9227,14 +9226,14 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Person the call acted as (activity_log.user_id) */}
-            <td>
+            <td data-label={t('security.colPerson')}>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: entry.person ? 'var(--fg-2)' : 'var(--fg-4)' }}>
                 {entry.person ? personLabel(entry.person, t) : '–'}
               </span>
             </td>
 
             {/* Inbox */}
-            <td>
+            <td data-label={t('security.colInbox')}>
               {entry.inbox ? (
                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
                   {entry.inbox}
@@ -9247,7 +9246,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* API key */}
-            <td>
+            <td data-label={t('security.colApiKey')}>
               {entry.apiKeyName ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', fontWeight: 500 }}>
@@ -9273,7 +9272,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Timestamp (client-only to avoid TZ-driven hydration mismatch) */}
-            <td style={{ whiteSpace: 'nowrap' }}>
+            <td data-label={t('security.colTimestamp')} style={{ whiteSpace: 'nowrap' }}>
               <span
                 suppressHydrationWarning
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-3)' }}
@@ -9283,7 +9282,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Status badge */}
-            <td>
+            <td data-label={t('security.colStatus')}>
               {entry.status === 'success' ? (
                 <Badge tone="live" dot="live">{t('security.statusSuccess')}</Badge>
               ) : entry.status === 'rate_limited' ? (
@@ -9301,7 +9300,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Duration */}
-            <td>
+            <td data-label={t('security.colDuration')}>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-3)' }}>
                 {entry.durationMs != null ? `${entry.durationMs}ms` : '–'}
               </span>
@@ -9390,7 +9389,7 @@ export function SecurityPage({ auditLog, userRole }) {
   const rangeEnd   = Math.min((page + 1) * pageSize, total);
 
   return (
-    <div className={airDashboard ? "page air-security" : "page"}>
+    <div className={airDashboard ? "page air-security" : "page security-page"}>
       <PageHeader
         title={t('security.title')}
         sub={t('security.sub')}
@@ -9424,7 +9423,7 @@ export function SecurityPage({ auditLog, userRole }) {
         </section>
       ) : <AuditTeamChanges />)}
 
-      <div className="card" style={{ marginTop: 14 }} ref={auditRef}
+      <div className="card security-calls" style={{ marginTop: 14 }} ref={auditRef}
         id={airDashboard ? 'security-calls' : undefined}
         role={airDashboard ? 'region' : undefined}
         tabIndex={airDashboard ? -1 : undefined}
@@ -9456,8 +9455,8 @@ export function SecurityPage({ auditLog, userRole }) {
                 icon="chevron"
                 onClick={handlePrev}
                 disabled={page === 0 || loading}
-                className={airDashboard ? 'audit-prev' : undefined}
-                aria-label={airDashboard ? t('security.prevPage') : undefined}
+                className="audit-prev"
+                aria-label={t('security.prevPage')}
                 title={t('security.prevPage')}
               >
                 {''}
@@ -9468,7 +9467,7 @@ export function SecurityPage({ auditLog, userRole }) {
                 icon="chevron"
                 onClick={handleNext}
                 disabled={page >= totalPages - 1 || loading}
-                aria-label={airDashboard ? t('security.nextPage') : undefined}
+                aria-label={t('security.nextPage')}
                 title={t('security.nextPage')}
               >
                 {''}
@@ -9836,7 +9835,7 @@ export function MembersPage({
   };
 
   return (
-    <div className="page">
+    <div className="page members-page">
       <PageHeader
         title={t('members.title')}
         sub={`${members.length === 1 ? t('members.subOne') : t('members.subMany', { count: members.length })}${planLimits?.maxMembers ? t('members.seatLimit', { max: planLimits.maxMembers }) : ''}`}
@@ -9864,6 +9863,7 @@ export function MembersPage({
               <form onSubmit={handleInviteSubmit} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                 <input
                   type="email"
+                  aria-label={t('members.colEmail')}
                   placeholder={t('members.invitePlaceholder')}
                   value={inviteEmail}
                   onChange={e => setInviteEmail(e.target.value)}
@@ -9884,6 +9884,7 @@ export function MembersPage({
                 {teamRolesEnabled && (
                   <select
                     className="input"
+                    aria-label={t('members.colRole')}
                     value={inviteRole}
                     onChange={e => setInviteRole(e.target.value)}
                     disabled={inviting}
@@ -9969,9 +9970,10 @@ export function MembersPage({
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td data-label={t('members.colRole')}>
                       {canChangeRoles && showActions ? (
                         <select
+                          aria-label={t('members.colRole')}
                           value={m.role}
                           onChange={e => handleRoleChange(m.userId, e.target.value)}
                           disabled={changingRole === m.userId}
@@ -9998,7 +10000,7 @@ export function MembersPage({
                         <ReachCell member={m} mailboxAccess={companyAccess} personalCounts={personalCounts} onOpen={setReachMember} />
                       </td>
                     )}
-                    <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
+                    <td data-label={t('members.colJoined')} style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(m.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
                     {canManage && (
@@ -10087,11 +10089,11 @@ export function MembersPage({
                         </div>
                       )}
                     </td>
-                    <td><RoleBadge role={inv.role} /></td>
-                    <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
+                    <td data-label={t('members.colRole')}><RoleBadge role={inv.role} /></td>
+                    <td data-label={t('members.colSent')} style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(inv.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
-                    <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
+                    <td data-label={t('members.colExpires')} style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(inv.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
                     <td className="right" style={{ whiteSpace: 'nowrap' }}>

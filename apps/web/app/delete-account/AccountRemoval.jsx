@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import DeleteAccountSection from '../../components/dashboard/DeleteAccountSection';
+import { useMobileViewport } from '../../components/useMobileViewport';
 import { copy } from './copy.mjs';
 
 export default function AccountRemoval({ email }) {
+  useMobileViewport();
   const locale = useLocale();
   const t = useTranslations('dashboard.settings.deleteAccount');
   const login = useTranslations('auth.login');
@@ -13,7 +15,7 @@ export default function AccountRemoval({ email }) {
   const { instructions, retention, confirmation, disconnect } = copy[locale] ?? copy.en;
 
   return (
-    <main style={{ maxWidth: 680, padding: 'clamp(20px, 6vw, 56px) 20px', margin: 'auto', lineHeight: 1.55 }}>
+    <main className="account-removal" style={{ maxWidth: 680, padding: 'clamp(20px, 6vw, 56px) 20px', margin: 'auto', lineHeight: 1.55 }}>
       <strong>MCPEmails</strong>
       <h1>{t('title')}</h1>
       {closed ? (

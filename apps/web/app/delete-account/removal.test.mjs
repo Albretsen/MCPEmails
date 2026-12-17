@@ -57,3 +57,29 @@ test('only the browser account can confirm, cancel clears the address, refusal s
   assert.equal(container.querySelectorAll('button').length, 0);
   assert.equal(container.querySelector('[role=status] a').getAttribute('href'), 'https://support.apple.com/102571');
 });
+
+test('keyboard resize reveals the confirmation field and allows scrolling away to the buttons', async t => {
+  const original = { innerWidth: window.innerWidth, visualViewport: window.visualViewport };
+  const viewport = Object.assign(new window.EventTarget(), { scale: 1, height: 667, offsetTop: 0 });
+  Object.assign(window, { innerWidth: 375, visualViewport: viewport });
+  t.after(() => Object.assign(window, original));
+  const { container, requests } = await render(t, 'review@example.invalid');
+  await flush(() => container.querySelector('button').click());
+  const field = container.querySelector('input');
+  field.focus();
+  const reveal = t.mock.fn();
+  field.scrollIntoView = reveal;
+  viewport.height = 310;
+  viewport.dispatchEvent(new window.Event('resize'));
+  const style = document.documentElement.style;
+  assert.equal(style.getPropertyValue('--mobile-height'), '310px');
+  assert.equal(reveal.mock.callCount(), 1);
+  viewport.offsetTop = 22;
+  viewport.dispatchEvent(new window.Event('scroll'));
+  assert.equal(style.getPropertyValue('--mobile-top'), '22px');
+  assert.equal(reveal.mock.callCount(), 1);
+  viewport.scale = 2;
+  viewport.dispatchEvent(new window.Event('resize'));
+  assert.equal(style.getPropertyValue('--mobile-height'), '');
+  assert.equal(requests.length, 0);
+});

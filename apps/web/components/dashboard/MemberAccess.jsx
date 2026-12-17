@@ -368,7 +368,7 @@ export function CompanyMailboxesCard({ mailboxAccess, personalCounts, members, o
                 return (
                   <tr key={m.id} data-mailbox={m.id}>
                     <td style={{ fontWeight: 500, color: 'var(--fg-1)' }}>{m.email}{m.pending && <PendingTag />}</td>
-                    <td style={{ fontSize: 13, color: 'var(--fg-2)' }}>{sharedLabel(m, members, t)}</td>
+                    <td data-label={t('members.access.sharedWith')} style={{ fontSize: 13, color: 'var(--fg-2)' }}>{sharedLabel(m, members, t)}</td>
                     <td>
                       <button
                         type="button"

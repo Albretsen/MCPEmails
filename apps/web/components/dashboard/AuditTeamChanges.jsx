@@ -151,20 +151,20 @@ export function AuditTeamChanges() {
         <div style={{ padding: '12px 20px', font: '13px var(--font-sans)', color: 'var(--fg-3)' }}>{t('security.events.empty')}</div>
       )}
       {events && events.length > 0 && (
-        <div className="tbl-wrap">
+        <div className="tbl-wrap security-log">
           <table className="tbl">
             <TeamChangesHead t={t} />
             <tbody>
               {events.map((e) => (
                 <tr key={e.id}>
-                  <td style={{ whiteSpace: 'nowrap', font: '12px var(--font-mono)', color: 'var(--fg-3)' }} suppressHydrationWarning>
+                  <td data-label={t('security.events.colWhen')} style={{ whiteSpace: 'nowrap', font: '12px var(--font-mono)', color: 'var(--fg-3)' }} suppressHydrationWarning>
                     {new Date(e.createdAt).toLocaleString()}
                   </td>
-                  <td style={{ font: '13px var(--font-sans)', color: 'var(--fg-2)' }}>{personLabel(e.actor, t)}</td>
-                  <td style={{ font: '13px var(--font-sans)', color: 'var(--fg-1)' }}>
+                  <td data-label={t('security.colPerson')} style={{ font: '13px var(--font-sans)', color: 'var(--fg-2)' }}>{personLabel(e.actor, t)}</td>
+                  <td data-label={t('security.events.colEvent')} style={{ font: '13px var(--font-sans)', color: 'var(--fg-1)' }}>
                     {AUDIT_EVENT_KINDS.includes(e.kind) ? t(`security.events.kinds.${e.kind}`) : e.kind}
                   </td>
-                  <td style={{ font: '13px var(--font-sans)', color: 'var(--fg-2)' }}>{eventTargetLabel(e, t)}</td>
+                  <td data-label={t('security.events.colTarget')} style={{ font: '13px var(--font-sans)', color: 'var(--fg-2)' }}>{eventTargetLabel(e, t)}</td>
                 </tr>
               ))}
             </tbody>

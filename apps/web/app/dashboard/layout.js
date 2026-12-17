@@ -13,6 +13,7 @@ import '../../styles/air/billing.css';
 import '../../styles/air/overview.css';
 import '../../styles/air/mailboxes.css';
 import '../../styles/air/keys.css';
+import '../../styles/settings-lists.css';
 import AppLocaleProvider from '../../components/i18n/AppLocaleProvider';
 
 /**

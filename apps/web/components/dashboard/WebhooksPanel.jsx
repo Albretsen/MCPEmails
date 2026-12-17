@@ -188,7 +188,7 @@ export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
   };
 
   return (
-    <div className="card" style={{ marginTop: 14 }} data-testid="webhooks-panel">
+    <div className="card webhook-list" style={{ marginTop: 14 }} data-testid="webhooks-panel">
       <div className="card-h">
         <div>
           <div className="title">{t('webhooks.title')}</div>
@@ -383,8 +383,8 @@ function WebhookRow({ endpoint: e, t, status, busy, note, canManage, enabledPlan
           <code className="mono" style={{ wordBreak: 'break-all', fontSize: 12.5 }}>{e.url}</code>
           {note ? <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', marginTop: 4 }} data-testid="webhook-note">{note}</div> : null}
         </td>
-        <td>{status}</td>
-        <td style={{ whiteSpace: 'nowrap', color: 'var(--fg-2)', fontFamily: 'var(--font-sans)', fontSize: 13 }}>
+        <td data-label={t('webhooks.colStatus')}>{status}</td>
+        <td data-label={t('webhooks.colLastDelivered')} style={{ whiteSpace: 'nowrap', color: 'var(--fg-2)', fontFamily: 'var(--font-sans)', fontSize: 13 }}>
           {e.lastSuccessAt ? formatTime(e.lastSuccessAt) : t('webhooks.never')}
         </td>
         <td className="right">
@@ -430,10 +430,10 @@ function WebhookRow({ endpoint: e, t, status, busy, note, canManage, enabledPlan
                 <tbody>
                   {log.map((d) => (
                     <tr key={d.id}>
-                      <td style={{ whiteSpace: 'nowrap' }}>{formatTime(d.lastAttemptAt ?? d.createdAt)}</td>
-                      <td><code className="mono" style={{ fontSize: 12 }}>{d.eventType}</code></td>
-                      <td>{result(d)}</td>
-                      <td>{d.attempt}</td>
+                      <td data-label={t('webhooks.colTime')} style={{ whiteSpace: 'nowrap' }}>{formatTime(d.lastAttemptAt ?? d.createdAt)}</td>
+                      <td data-label={t('webhooks.colEvent')}><code className="mono" style={{ fontSize: 12 }}>{d.eventType}</code></td>
+                      <td data-label={t('webhooks.colResult')}>{result(d)}</td>
+                      <td data-label={t('webhooks.colAttempt')}>{d.attempt}</td>
                     </tr>
                   ))}
                 </tbody>
