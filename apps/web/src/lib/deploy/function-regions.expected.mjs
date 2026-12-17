@@ -64,6 +64,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/internal/account-erasure-notices/dispatch/route.ts': 60,
   'app/api/internal/free-reset-email/dispatch/route.ts': 60,
   'app/api/internal/inbox-alert/dispatch/route.ts': 60,
+  'app/api/internal/mobile-push/route.ts': 60,
   'app/api/internal/outage-watch/route.ts': 60,
   'app/api/internal/legacy-tls/route.ts': 300,
   'app/api/internal/plan-ending-reminder/route.ts': 60,
@@ -239,6 +240,7 @@ export const ROUTES = [
   ['app/api/internal/free-reset-email/dispatch/route.ts', 'arn1', '~8 + 1 per candidate', 'Resend per email, one run a month; caller is the scheduler'],
   ['app/api/internal/legacy-tls/route.ts', 'arn1', '0', 'IMAP/SMTP session to the mail host (WebSocket TLS bridge for the edge functions)'],
   ['app/api/internal/inbox-alert/dispatch/route.ts', 'arn1', '2+', 'Resend per email; caller is the scheduler'],
+  ['app/api/internal/mobile-push/route.ts', 'arn1', '~', 'managed staging only, signed approval push queue drain'],
   ['app/api/internal/outage-watch/route.ts', 'arn1', '0', 'probes Supabase over HTTP (REST, Auth, metrics) next door; Resend on alert; caller is the Vercel scheduler'],
   ['app/api/internal/plan-ending-reminder/route.ts', 'arn1', '~8 per candidate', 'Stripe API (subscription list, one customer read per candidate); caller is the scheduler'],
   ['app/api/internal/forward-notices/dispatch/route.ts', 'arn1', '2+', 'Resend per email; reads send_approvals and members for each notice; caller is the scheduler'],
@@ -256,6 +258,7 @@ export const ROUTES = [
   // Keep authenticated mobile reads, revision checks and mutations next to the database.
   ['app/api/mobile/devices/route.ts', 'arn1', '~', 'EU staging only, mobile device registration'],
   ['app/api/mobile/events/route.ts', 'arn1', '~', 'approval version checks during the stream'],
+  ['app/api/mobile/handoff/route.ts', 'arn1', '~', 'Verify browser and mobile workspace on staging'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],

@@ -2,7 +2,8 @@ import test, { type TestContext } from 'node:test';
 import { GET as events } from '../events/route.ts';
 import assert from 'node:assert/strict';
 import { POST as register, DELETE as unregister } from '../devices/route.ts';
-import { generateKeyPairSync } from 'node:crypto';
+import { POST as wake } from '../../internal/mobile-push/route.ts';
+import { createHmac, generateKeyPairSync } from 'node:crypto';
 import { drain } from '@/lib/mobile/push';
 import { encryptToken, decryptToken } from '@/lib/crypto';
 import { payloads } from '@/lib/mobile/providers';
@@ -153,7 +154,7 @@ test('anonymous cookie probe is scoped to staging and cannot use a browser sessi
   try { assert.equal((await GET(request())).status, 404); } finally { process.env.APP_ENV = 'staging'; }
 });
 
-test('managed staging uses the pinned API for signed-in accounts and leaves push disabled', async t => {
+test('managed staging uses the pinned API for signed-in accounts and leaves push disabled by default', async t => {
   managed(t);
   const writes = backend(t, { managed: true });
   const probe = await GET(new Request(url));
@@ -446,4 +447,53 @@ test('platform rollout and rollback leave the v1 policy and notification prefere
     if (android === undefined) delete process.env.SENDING_RULE_ANDROID;
     else process.env.SENDING_RULE_ANDROID = android;
   }
+});
+
+test('managed device registration and queue wake require explicit Stockholm staging and fresh HMAC', async t => {
+  managed(t);
+  const writes = backend(t, { managed: true, worker: 'edited' });
+  const secret = 's'.repeat(64);
+  const inputs = {
+    MOBILE_APNS_KEY: 'test', MOBILE_APNS_KEY_ID: 'test', MOBILE_APNS_TEAM_ID: 'test',
+    MOBILE_MANAGED_PUSH: 'enabled', MOBILE_PUSH_WAKE_SECRET: secret,
+    MOBILE_FCM_PROJECT_ID: 'mcpemails-staging', MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com',
+    MOBILE_FCM_KEY: 'test', ENCRYPTION_KEY: 'cd'.repeat(32),
+  };
+  const previous = { ...process.env };
+  t.after(() => {
+    for (const key of Object.keys(inputs)) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  });
+  Object.assign(process.env, inputs);
+  const call = (offset = 0, signingKey = secret) => {
+    const timestamp = String(Math.floor(Date.now() / 1000) + offset);
+    return wake(new Request(origin + '/api/internal/mobile-push', {
+      method: 'POST', headers: {
+        'x-mobile-time': timestamp,
+        'x-mobile-signature': createHmac('sha256', signingKey).update('mobile-push:' + timestamp).digest('hex'),
+      },
+    }));
+  };
+  assert.equal((await call(-121)).status, 401);
+  assert.equal((await call(121)).status, 401);
+  assert.equal((await call(0, 'wrong')).status, 401);
+  process.env.VERCEL_REGION = 'fra1';
+  assert.equal((await call()).status, 404);
+  assert.equal((await register(request(device))).status, 404);
+  process.env.VERCEL_REGION = 'arn1';
+  assert.equal(writes.length, 0);
+  const response = await register(request(device));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ready, true);
+  assert.equal((await unregister(request(device))).status, 200);
+  assert.equal((await call()).status, 204);
+  assert.deepEqual(writes.map(w => w.p_operation), ['register','remove','claim','finish','claim']);
+  assert.ok(!JSON.stringify(writes).includes(device.token));
+  process.env.MOBILE_FCM_PROJECT_ID = 'other';
+  const android = await register(request({ ...device, platform: 'android' }));
+  assert.equal((await android.json()).ready, false);
+  process.env.MOBILE_PUSH_WAKE_SECRET = '';
+  assert.equal((await call()).status, 404);
 });

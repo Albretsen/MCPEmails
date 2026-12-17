@@ -1,10 +1,27 @@
 import { createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { directStagingReady } from '@/lib/deploy/direct-staging';
+import { managedStagingReady } from '@/lib/env/app-env';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { mobileContext, MobileError, reviewerContext } from './auth';
 import { loadRevision } from './approvals';
 import { configured, deliver, type Platform, type Review } from './providers';
+
+export function managedPushReady() {
+  return managedStagingReady() && process.env.MOBILE_MANAGED_PUSH === 'enabled'
+    && /^[a-zA-Z0-9_-]{32,128}$/.test(process.env.MOBILE_PUSH_WAKE_SECRET ?? '');
+}
+
+export function pushReady() {
+  return directStagingReady() || managedPushReady();
+}
+
+function available(platform: Platform) {
+  if (!configured(platform)) return false;
+  return platform === 'ios' || directStagingReady() ||
+    (process.env.MOBILE_FCM_PROJECT_ID === 'mcpemails-staging' &&
+      process.env.MOBILE_FCM_EMAIL?.endsWith('@mcpemails-staging.iam.gserviceaccount.com') === true);
+}
 
 type Operation = 'register' | 'remove' | 'claim' | 'verify' | 'finish';
 type PushDB = {
@@ -12,7 +29,7 @@ type PushDB = {
     PromiseLike<{ data: unknown; error: unknown }>;
 };
 async function push<T>(operation: Operation, params: object): Promise<T> {
-  if (!directStagingReady()) throw new MobileError(404);
+  if (!pushReady()) throw new MobileError(404);
   const db = createServiceRoleClient() as unknown as PushDB;
   const result = await db.rpc('mobile_push', { p_operation: operation, p_data: params });
   if (result.error) throw new MobileError(503);
@@ -34,7 +51,7 @@ export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContex
   // A stale snapshot must never enable push in a different workspace.
   if (!remove && workspaceId !== ctx.workspaceId) throw new MobileError(409);
   const params = { installation, user: ctx.userId, session: ctx.sessionId };
-  const ready = configured(platform);
+  const ready = available(platform);
   if (remove) await push('remove', params);
   else if (ready) await push('register', {
     ...params, platform, workspace: ctx.workspaceId,
@@ -47,6 +64,7 @@ export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContex
 type Job = Omit<Review, 'revision'> & { revision: number; job: string; lease: string; platform: Platform; mailbox: string };
 
 async function send(job: Job) {
+  if (!available(job.platform)) return 'skip';
   const db = createServiceRoleClient();
   const { data: { user }, error } = await db.auth.admin.getUserById(job.userId);
   if (error) throw new MobileError(503);
@@ -64,9 +82,10 @@ async function send(job: Job) {
 }
 
 export async function drain() {
-  const platforms = (['ios', 'android'] as const).filter(configured);
-  if (!directStagingReady() || !platforms.length) return;
-  for (let i = 0; i < 20; i++) {
+  const platforms = (['ios', 'android'] as const).filter(available);
+  if (!pushReady() || !platforms.length) return;
+  const deadline = Date.now() + 35_000;
+  for (let i = 0; i < 20 && Date.now() < deadline; i++) {
     const job = await push<Job | null>('claim', { platforms });
     if (!job) break;
     const result = await send(job).catch(error =>
