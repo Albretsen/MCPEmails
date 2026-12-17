@@ -13,7 +13,6 @@
 .journey p {color:var(--body)}
 .guide,.answers,.fares,.directory,.locale {width:min(1050px,90%);margin-inline:auto}
 .guide {display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:6%;padding:var(--space) 0 0}
-.guide img {width:108%;margin-left:-6%;height:auto}
 .guide h2 em {display:block}
 .guide p,.answers p {font-size:17px;line-height:1.6;margin:22px 0}
 .guide>div>p {max-width:48ch}
@@ -74,11 +73,9 @@
 @media(max-width:930px){
   .manifest article {grid-template-columns:1fr 2fr 1fr 126px;gap:14px;padding-inline:0}
   .guide {gap:3%;grid-template-columns: .85fr 1.15fr}
-  .guide img {width:109%;margin-left:-5%}
 }
 @media(max-width:760px){
   .guide {display:block;padding-top:36px}
-  .guide img {display:block;width:68%;max-width:300px;margin:0 auto -4%}
   .journey h2 {font-size:clamp(46px,11vw,64px)}
   .guide h2,.guide>div>p {text-align:center;margin-inline:auto;text-wrap:pretty}
   .guide h2 {text-wrap:balance}
@@ -119,7 +116,17 @@
   & .pager button, & .manifest article:not(:first-child) a:not(:hover) { background: var(--air-wash); }
   & .pager button:hover { border-color: var(--blue); }
   /* Remove the baked-in white paper around the envelope. */
-  & .guide img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
   & .brand img { content: url('/logo-mark-dark.svg'); }
   & .landing::before { opacity: .32; }
 }
+
+.journey .trace {border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,40px);background:color-mix(in srgb,var(--blue) 4%,transparent)}
+.journey .trace figcaption {color:var(--blue);font:550 14px/1.5 Geist,sans-serif}
+.trace ol {margin:24px 0 0;padding:0;list-style:none}
+.trace li {position:relative;padding:0 0 24px 28px;color:var(--body);font:400 16px/1.5 Geist,sans-serif}
+.trace strong {display:block;color:var(--ink);font-weight:550;margin-bottom:3px}
+.trace li::before {content:'';position:absolute;left:0;top:6px;border:2px solid var(--blue);border-radius:50%;width:12px;height:12px}
+.trace li:not(:last-child)::after {content:'';position:absolute;left:5px;top:21px;bottom:-3px;border-left:2px dotted var(--line)}
+.trace li:last-child {padding-bottom:0}
+.trace li:last-child::before {background:var(--blue)}
+@media(max-width:760px){.journey .trace {margin-top:28px;order:2}.journey .guide {display:flex;flex-direction:column;align-items:stretch;gap:0}}

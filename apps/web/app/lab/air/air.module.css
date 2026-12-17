@@ -187,3 +187,15 @@
   & .setup .more { color: var(--air-blue); }
   & :focus-visible { outline-color: var(--air-blue); }
 }
+
+.hero[data-launch=true] h1 {font-size:clamp(48px,6.1vw,94px)}
+.actions {display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}
+.air .docs {font-size:16px;font-weight:550;border:1px solid currentColor;padding:14px 22px;border-radius:48px}
+.air .access {display:inline-block;font-size:14px;font-weight:550;margin-top:6px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){
+  .hero[data-launch=true] h1 {font-size:min(10vw,60px)}
+  .actions {gap:10px}
+  .hero[data-launch=true] .cta,.air .docs {font-size:14px;padding:12px 14px;gap:6px}
+}
+.demo .sample {font-size:14px;font-weight:500;margin:8px 0 6px}
+.air .clientGuide {display:inline-block;font-size:15px;font-weight:550;margin:18px 0 0 42px;text-decoration:underline;text-underline-offset:4px}

@@ -2,7 +2,8 @@
 
 import Wordmark from '../Wordmark';
 import { useState, useEffect, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useAir } from '@/components/AirProvider';
+import { useLocale, useTranslations } from 'next-intl';
 import { trackProductEvent } from '@/lib/analytics.mjs';
 import { createClient } from '@/lib/supabase/client';
 import { readAcquisitionContext } from '../analytics/AcquisitionCapture';
@@ -22,6 +23,8 @@ import { useDocumentTitle } from '../i18n/useDocumentTitle';
 
 export function SignupApp({ pilot = false, redirectTo = null, connectProvider = null, connectClient = null, authorizing = null }) {
   const t = useTranslations('auth');
+  const locale = useLocale();
+  const airEnglish = useAir() && locale === 'en';
   useDocumentTitle(t('signup.title'));
   const SIGNUP_LOADING_MESSAGES = [
     t('signup.loading1'),
@@ -306,6 +309,9 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
                 {authorizing.app ? t('signup.authorizeLead', { app: authorizing.app }) : t('signup.authorizeLeadAny')}
               </p>
             )}
+            {airEnglish && !authorizing && (
+              <p className="sub">One inbox free. Choose what your AI can do when you connect your mailbox.</p>
+            )}
             {socialButtons}
             {serverError && (
               <div
@@ -399,7 +405,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
         {(step === 'form' || step === 'error') && (
           <div className="auth-microcopy">
             <MIcon name="shield" size={13} color="var(--mint-600)" />
-            {t('shared.microcopy')}
+            {airEnglish ? 'You can revoke access from your dashboard.' : t('shared.microcopy')}
           </div>
         )}
       </div>

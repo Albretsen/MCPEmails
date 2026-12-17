@@ -4,13 +4,20 @@ import { ReviewCarousel } from './ReviewCarousel';
 import { routing } from '@/i18n/routing';
 import { guides, resources, steps } from './guide';
 import { Legal } from './Legal';
-import letter from './letter.webp';
 import sky from '../air/sky.webp';
 import s from './journey.module.css';
 
 export function Guide() {
   return <section className={s.guide} id="how">
-    <Image src={letter} alt="" unoptimized />
+    <figure className={s.trace}>
+      <figcaption>Example · Finding an email</figcaption>
+      <ol>
+        <li><strong>You ask Claude</strong>“When did Nina need the quote?”</li>
+        <li><strong>MCPEmails</strong>Checks read access and searches your Sales inbox for Nina’s message.</li>
+        <li><strong>Your mail provider</strong>Returns the matching email to MCPEmails, which passes it to Claude.</li>
+        <li><strong>Claude replies</strong>“Nina needs the quote by noon.”</li>
+      </ol>
+    </figure>
     <div>
       <h2 id="email-mcp-server">What is an <em>email MCP server?</em></h2>
       <p>An email MCP server connects your AI app to your inbox through the Model Context Protocol. MCPEmails works with Gmail, Outlook and any supported IMAP mailbox, including email on your own domain.</p>

@@ -76,35 +76,21 @@ export function Mail() {
 
 export function Permissions() {
   return (
-    <section className={s.permissions}>
+    <section id="permissions" className={s.permissions}>
       <div>
-        <svg
-          viewBox="0 0 160 130"
-          aria-hidden="true"
-          width="135"
-          height="110"
-          fill="none"
-          stroke="currentColor"
-        >
-          <g transform="rotate(-10 65 65)">
-            <circle cx="65" cy="65" r="54" strokeWidth="6" strokeDasharray="1.7 3.6" />
-            <circle cx="65" cy="65" r="47" />
-            <circle cx="65" cy="65" r="41" />
-            <g strokeWidth="2.5">
-              <rect x="45" y="58" width="40" height="30" rx="6" />
-              <path d="M53 58v-7a12 12 0 0 1 24 0v7M65 71v7" />
-            </g>
-            <circle cx="65" cy="71" r="3" fill="currentColor" />
-            {[48, 56, 64, 72].map((y) => (
-              <path key={y} d={`M96 ${y}q15 -8 30 0t30 0`} />
-            ))}
-          </g>
-        </svg>
         <h2>
           Your inbox,
           <br />
           <em>your rules.</em>
         </h2>
+        <figure className={s.policy}>
+          <figcaption>Example · Read-only inbox</figcaption>
+          <dl>
+            <div><dt>Search and read</dt><dd>Allowed</dd></div>
+            <div><dt>Move or delete</dt><dd>Blocked</dd></div>
+            <div><dt>Send replies</dt><dd>Blocked</dd></div>
+          </dl>
+        </figure>
       </div>
       <div className={s.rules}>
         <h3>Start with read-only access</h3>
