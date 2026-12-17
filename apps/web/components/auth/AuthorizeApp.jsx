@@ -5,8 +5,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ConnectorProgress } from './ConnectorProgress';
-import { ClientLogo } from '../onboarding/ClientLogo';
+import { ConnectorProgress, ConnectorMark } from './ConnectorProgress';
+import { connectorBrand } from '@/lib/oauth/connector-brand';
 import { MIcon } from '../MarketingPrimitives';
 import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
@@ -320,7 +320,7 @@ function Switch({ checked, onChange }) {
 
 // ─── Done screen ──────────────────────────────────────────────────────────────
 
-function DoneScreen({ client, destination, canRead }) {
+function DoneScreen({ client, destination, canRead, deferred }) {
   const t = useTranslations('auth.connector');
   const timer = useRef(null);
   const returnToClient = useCallback(() => {
@@ -335,7 +335,7 @@ function DoneScreen({ client, destination, canRead }) {
     <div className="az-success" role="status">
       <div className="ring"><Icon name="check" size={28} color="var(--mint-700)" /></div>
       <h1>{t('approved')}</h1>
-      {canRead && <p>{t('prompt', { app: client.client_name })}</p>}
+      {deferred ? <p>{t('later')}</p> : canRead && <p>{t('prompt', { app: client.client_name })}</p>}
       <button type="button" className="btn btn-primary" onClick={returnToClient}>{t('return', { app: client.client_name })}</button>
     </div>
   );
@@ -521,6 +521,7 @@ export function AuthorizeApp({
   preferStandard = false,
   inboxStep = null,
   connectedOnStep = false,
+  resumeSpecific = false,
   air = false,
   chatEnabled = false,
 }) {
@@ -597,14 +598,13 @@ export function AuthorizeApp({
     setShowCustom(true);
   };
 
-  // Only a single working mailbox can be selected implicitly. Never extend an
-  // explicit selection when a refresh discovers another workspace mailbox.
+  // All is the default. Keep a deliberate switch to Specific across mailbox setup.
   const activeInboxes = inboxes.filter(working);
-  const [allInboxes, setAllInboxes] = useState(false);
+  const [allInboxes, setAllInboxes] = useState(!resumeSpecific);
   const [changes, setGrantedInboxes] = useState(null);
   const grantedInboxes = changes ?? (activeInboxes.length === 1 ? { [activeInboxes[0].id]: true } : {});
   const [destination, setDestination] = useState(null);
-  const clientChip = ['registered', 'verified'].includes(identity?.verification) && chipClientFromUrl(redirectUri);
+  const brand = !identity?.impersonates && !identity?.sharedPlatform && connectorBrand(client.client_id, redirectUri);
 
   const [keyLabel, setKeyLabel] = useState(
     `${client.client_name} · ${new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
@@ -641,7 +641,6 @@ export function AuthorizeApp({
 
   const inboxConnected = () => {
     reportAuthorizeEvent('authorize_inbox_connected', funnelClient);
-    setAllInboxes(false);
     setGrantedInboxes(null);
     setJustConnected(true);
     setStep('review');
@@ -659,6 +658,7 @@ export function AuthorizeApp({
   const selectedInboxIds = activeInboxes.filter(ib => grantedInboxes[ib.id]).map(ib => ib.id);
   const grantCount = allInboxes ? activeInboxes.length : selectedInboxIds.length;
 
+  const deferred = !activeInboxes.length && !justConnected;
   const [drafts, setDrafts] = useState({});
   const [savedModes, setSavedModes] = useState({});
   const [savingId, setSavingId] = useState(null);
@@ -818,7 +818,7 @@ export function AuthorizeApp({
           {step !== 'done' && (
             <div className="az-head">
               <div className="blob">
-                {clientChip ? <ClientLogo client={clientChip} size={36} /> : <ClientMark
+                {brand ? <ConnectorMark brand={brand} size={36} /> : <ClientMark
                   clientId={client.client_id}
                   clientName={client.client_name}
                   logoUrl={client.logo_url}
@@ -833,7 +833,7 @@ export function AuthorizeApp({
           )}
 
           <div style={{ padding: '0 24px' }}>
-            <ConnectorProgress current={step === 'inbox' || !activeInboxes.length ? 1 : 2} complete={step === 'done'} />
+            <ConnectorProgress current={step === 'inbox' ? 1 : 2} deferred={deferred} complete={step === 'done'} />
           </div>
 
           {/* Which account and workspace this connects (MCPE-16). */}
@@ -866,14 +866,14 @@ export function AuthorizeApp({
               <AuthorizeInboxStep
                 client={inboxStep.client}
                 userEmail={inboxStep.userEmail}
-                returnTo={inboxStep.returnTo}
+                returnTo={allInboxes ? inboxStep.returnTo : inboxStep.returnTo + '&specific=1'}
                 onConnected={inboxConnected}
                 onProof={() => setInboxProofShown(true)}
               />
               {!inboxProofShown && (
                 <div style={{ marginTop: 16, textAlign: 'center' }}>
                   <button type="button" className="btn btn-ghost" onClick={skipInboxStep} data-testid="az-skip-inbox">
-                    {t('authorize.skipConnectLater')}
+                    {t(allInboxes ? 'authorize.skipConnectLater' : 'connector.review')}
                   </button>
                 </div>
               )}
@@ -1019,7 +1019,6 @@ export function AuthorizeApp({
                       type="radio"
                       name="az-inbox-mode"
                       checked={allInboxes}
-                      disabled={!activeInboxes.length}
                       onChange={() => setAllInboxes(true)}
                       style={{ marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
                     />
@@ -1056,6 +1055,12 @@ export function AuthorizeApp({
                     </div>
                   </label>
                 </div>
+
+                {allInboxes && deferred && (
+                  <p data-testid="az-deferred" style={{ fontSize: 14, color: 'var(--fg-2)' }}>
+                    {t('connector.later')}
+                  </p>
+                )}
 
                 {/* Inbox checklist (specific mode only) */}
                 {!allInboxes && (
@@ -1177,7 +1182,7 @@ export function AuthorizeApp({
                   variant="primary"
                   icon="shield"
                   onClick={handleAllow}
-                  disabled={!!savingId || unsaved || grantCount === 0 || selectedScopes.length === 0}
+                  disabled={!!savingId || unsaved || (!allInboxes && grantCount === 0) || selectedScopes.length === 0}
                 >
                   {t('authorize.allowAccess')}
                 </Btn>
@@ -1204,7 +1209,7 @@ export function AuthorizeApp({
 
           {/* ── Done step ──────────────────────────────────────────────── */}
           {step === 'done' && (
-            <DoneScreen client={client} destination={destination} canRead={!!enabledScopes['read:email']} />
+            <DoneScreen client={client} destination={destination} deferred={deferred} canRead={!!enabledScopes['read:email']} />
           )}
 
           {/* ── Error step ─────────────────────────────────────────────── */}

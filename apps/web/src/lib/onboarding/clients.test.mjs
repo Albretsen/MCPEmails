@@ -1,8 +1,8 @@
 import test from 'node:test';
+import { connectorEntry, connectorBrand } from '../oauth/connector-brand.ts';
 import assert from 'node:assert/strict';
 
 import {
-  authorizeSignupContext,
   CHIP_CLIENTS,
   CHIP_CLIENT_LABELS,
   PRIMARY_CHIP_CLIENTS,
@@ -45,7 +45,7 @@ test('inference order: param, stored, OAuth client, acquisition, referrer, Claud
 test('Muse signup intent, OAuth callback, and handshakes keep the same chip', () => {
   assert.deepEqual(inferOnboardingClient({ param: 'muse' }), { client: 'muse', source: 'param' });
   const callback = 'https://agent.meta.ai/api/hatch/oauth/callback';
-  assert.deepEqual(authorizeSignupContext('/authorize?redirect_uri=' + encodeURIComponent(callback)), { app: 'Muse' });
+  assert.deepEqual(connectorEntry('/authorize?redirect_uri=' + encodeURIComponent(callback)), { app: 'Muse', logo: 'muse' });
   assert.equal(chipClientFromUrl('https://agent.meta.ai.example.org/'), null);
   assert.equal(chipClientFromHandshakeName('tbh'), 'muse');
   assert.equal(chipClientFromHandshakeName('Muse Code'), 'muse');
@@ -101,10 +101,33 @@ test('?client= is carried like ?provider=, shape-checked only', () => {
 
 test('the signup page names the AI app that sent the visitor from /authorize', () => {
   const claude = '/authorize?client_id=' + encodeURIComponent('https://claude.ai/oauth/mcp-oauth-client-metadata') + '&redirect_uri=' + encodeURIComponent('https://claude.ai/api/mcp/auth_callback');
-  assert.deepEqual(authorizeSignupContext(claude), { app: 'Claude' });
+  assert.deepEqual(connectorEntry(claude), { app: 'Claude', logo: 'claude' });
   const chatgpt = '/authorize?client_id=' + encodeURIComponent('https://chatgpt.com/oauth/abc/client.json') + '&redirect_uri=' + encodeURIComponent('https://chatgpt.com/connector/oauth/abc');
-  assert.deepEqual(authorizeSignupContext(chatgpt), { app: 'ChatGPT' });
-  assert.deepEqual(authorizeSignupContext('/authorize?client_id=dyn_123&redirect_uri=' + encodeURIComponent('https://example.org/cb')), { app: null });
-  assert.equal(authorizeSignupContext('/dashboard'), null);
-  assert.equal(authorizeSignupContext(null), null);
+  assert.deepEqual(connectorEntry(chatgpt), { app: 'ChatGPT', logo: 'chatgpt' });
+  assert.deepEqual(connectorEntry('/authorize?client_id=dyn_123&redirect_uri=' + encodeURIComponent('https://example.org/cb')), { app: null, logo: null });
+  assert.equal(connectorEntry('/dashboard'), null);
+  assert.equal(connectorEntry(null), null);
+});
+
+test('sign-in and consent share destination-based branding, without trusting names', () => {
+  for (const [uri, app, logo] of [
+    ['https://grok.com/callback', 'Grok', 'grok'],
+    ['https://callback.mistral.ai/cb', 'Mistral AI', 'mistral'],
+    ['https://www.perplexity.ai/rest/connections/oauth_callback', 'Perplexity', 'perplexity'],
+    ['https://gemini.google.com/callback', 'Gemini', 'gemini'],
+    ['https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-123-mcpemails_com', 'Google', 'google'],
+    ['https://app.notion.com/workflows/mcp/oauth/callback', 'Notion', null],
+    ['cursor://mcp/callback', 'Cursor', 'cursor'],
+    ['vscode://vscode.github-authentication/did-authenticate', 'VS Code', 'vscode'],
+  ]) {
+    const path = '/authorize?' + new URLSearchParams({ client_id: 'dyn_test', redirect_uri: uri });
+    assert.deepEqual(connectorEntry(path), { app, logo });
+    assert.deepEqual(connectorBrand('dyn_test', uri), { app, logo });
+  }
+  for (const uri of ['https://grok.com.example.org/cb', 'https://oauth-redirect.googleusercontent.com/r/other',
+    'https://www.perplexity.ai/rest/connections/oauth_callback?other=1', 'http://localhost:5100/cb']) {
+    assert.equal(connectorBrand('dyn_test', uri), null);
+  }
+  assert.equal(connectorBrand('claude-desktop', 'http://localhost:10101/oauth/callback').app, 'Claude Desktop');
+  assert.equal(connectorBrand('https://chatgpt.com/oauth/codex/client.json', 'http://localhost:10101/callback').app, 'Codex');
 });

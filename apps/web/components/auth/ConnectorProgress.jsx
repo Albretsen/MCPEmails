@@ -2,9 +2,22 @@
 
 import { useTranslations } from 'next-intl';
 import { ClientLogo } from '../onboarding/ClientLogo';
-import { authorizeSignupContext, chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
+import { connectorEntry } from '@/lib/oauth/connector-brand';
+import { GoogleIcon } from './AuthShared';
 
-export function ConnectorProgress({ current, complete = false }) {
+export function ConnectorMark({ brand, size = 40 }) {
+  if (brand.logo && brand.logo !== 'google') return <ClientLogo client={brand.logo} size={size} />;
+  return (
+    <span className="onb-logo" aria-hidden="true" style={{
+      width: size, height: size, background: 'var(--bg-surface)', borderRadius: 10,
+      border: '1px solid var(--border-1)', color: 'var(--fg-1)',
+    }}>
+      {brand.logo === 'google' ? <GoogleIcon /> : brand.app[0]}
+    </span>
+  );
+}
+
+export function ConnectorProgress({ current, complete = false, deferred = false }) {
   const t = useTranslations('auth.connector');
   return (
     <ol style={{ display: 'flex', gap: 8, listStyle: 'none', padding: 0, margin: '12px 0 18px' }}>
@@ -14,7 +27,7 @@ export function ConnectorProgress({ current, complete = false }) {
           borderTop: '3px solid ' + (i <= current ? 'var(--brand)' : 'var(--border-1)'),
           color: i === current ? 'var(--fg-1)' : 'var(--fg-2)', fontWeight: current === i ? 650 : 450,
         }}>
-          {complete || i < current ? '✓' : i + 1} {t(key)}
+          {(complete || i < current) && !(deferred && i === 1) ? '✓' : i + 1} {t(key)}
         </li>
       ))}
     </ol>
@@ -22,17 +35,14 @@ export function ConnectorProgress({ current, complete = false }) {
 }
 
 export function ConnectorEntry({ redirectTo }) {
-  const context = authorizeSignupContext(redirectTo);
+  const context = connectorEntry(redirectTo);
   if (!context) return null;
-  const callback = new URL(redirectTo, 'https://mcpemails.com').searchParams.get('redirect_uri');
-  // Use a bundled mark only for a recognized callback, never a supplied image.
-  const client = chipClientFromUrl(callback);
   return (
     <div style={{ padding: '0 10px' }}>
-      {client && (
+      {context.app && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'center', fontSize: 18, fontWeight: 600 }}>
-          <ClientLogo client={client} size={40} />
-          {context.app}
+          <ConnectorMark brand={context} />
+          <span style={{ overflowWrap: 'anywhere' }}>{context.app}</span>
           <span aria-hidden="true" style={{ color: 'var(--fg-3)' }}>↔</span>
           <img src="/favicon.svg" width="40" height="40" alt="MCPEmails" />
         </div>

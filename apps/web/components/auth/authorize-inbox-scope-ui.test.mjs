@@ -56,7 +56,7 @@ test('one active inbox: Specific starts ticked, says 1 of 1, and Allow posts onl
   const { container } = await render(t, [
     { id: 'ib-1', email_address: 'a@acme.test', provider: 'imap', status: 'active' },
   ]);
-  assert.equal(footer(container), 'Granting access to 1 of 1 inbox');
+  assert.equal(footer(container), 'Granting access to all inboxes');
 
   await chooseSpecific(container);
   assert.equal(container.querySelector('.az-inbox-grid input[type="checkbox"]').checked, true);
@@ -160,10 +160,12 @@ test('rollback renders the original inline option and grouped read-only access n
   assert.equal(container.querySelector('.az-mode-actions'), null);
 });
 
-test('multiple working inboxes require a deliberate choice', async t => {
+test('multiple inboxes default to All and allow an explicit subset', async t => {
   const { container } = await render(t, ['one', 'two'].map(id => ({
     id, email_address: id + '@example.test', status: 'active', provider: 'imap',
   })));
+  assert.equal(allowButton(container).disabled, false);
+  await chooseSpecific(container);
   assert.equal(allowButton(container).disabled, true);
   container.querySelector('.az-inbox-grid input').click();
   await flush();
@@ -171,4 +173,11 @@ test('multiple working inboxes require a deliberate choice', async t => {
   container.querySelector('input[name="az-inbox-mode"]').click();
   await flush();
   assert.equal(footer(container), 'Granting access to all inboxes');
+});
+
+test('a Microsoft round trip preserves an explicit Specific choice', async t => {
+  const { container } = await render(t, [
+    { id: 'new', email_address: 'new@example.test', provider: 'outlook', status: 'active' },
+  ], { resumeSpecific: true, connectedOnStep: true });
+  assert.equal(footer(container), 'Granting access to 1 of 1 inbox');
 });

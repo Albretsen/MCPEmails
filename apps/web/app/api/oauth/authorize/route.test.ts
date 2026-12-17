@@ -200,12 +200,17 @@ test('confidential client: a sent code_challenge is kept (S256)', async () => {
   assert.equal(code.code_challenge_method, 'S256');
 });
 
-test('an empty workspace cannot authorize all or selected inboxes', async () => {
+test('All includes future mailboxes even when the workspace is empty', async () => {
   db.table('inboxes').splice(0);
-  for (const params of [{}, { all_inboxes: false, inbox_ids: ['missing'] }]) {
-    const res = await POST(consent(ALL, params));
-    assert.equal(res.status, 409);
-  }
+  assert.equal((await POST(consent(ALL))).status, 200);
+  assert.equal(db.table('oauth_auth_codes')[0].inbox_ids, null);
+  assert.equal(db.table('oauth_consents')[0].inbox_ids, null);
+});
+
+test('Specific never silently grants all when no inbox is available', async () => {
+  db.table('inboxes').splice(0);
+  assert.equal((await POST(consent(ALL, { all_inboxes: false, inbox_ids: [] }))).status, 400);
+  assert.equal((await POST(consent(ALL, { all_inboxes: false, inbox_ids: ['missing'] }))).status, 409);
   assert.deepEqual(codeScopes(), []);
   assert.deepEqual(consentScopes(), []);
 });

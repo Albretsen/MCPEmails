@@ -109,11 +109,14 @@ test('inbox step first; skip reports authorize_skipped and shows the permissions
 
   // Specific inboxes -> "Connect an inbox" returns to the step, OAuth intact.
   const specific = [...container.querySelectorAll('input[name="az-inbox-mode"]')][1];
-  assert.equal(specific.checked, true);
-  assert.equal(container.querySelector('input[name="az-inbox-mode"]').disabled, true);
-  assert.equal(container.querySelector('.az-foot .btn-primary').disabled, true);
+  assert.equal(specific.checked, false);
+  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, true);
+  assert.equal(container.querySelector('.az-foot .btn-primary').disabled, false);
+  assert.ok(container.querySelector('[data-testid="az-deferred"]'));
+  assert.match(container.querySelector('[aria-current="step"]').textContent, /Permissions/);
   specific.click();
   await flush();
+  assert.equal(container.querySelector('.az-foot .btn-primary').disabled, true);
   container.querySelector('[data-testid="az-back-to-inbox-step"]').click();
   await flush();
   assert.ok(container.querySelector('[data-testid="az-inbox-stage"]'));
@@ -126,6 +129,7 @@ test('connecting on the step reports authorize_inbox_connected and says so on th
   container.querySelector('[data-testid="stub-inbox-step"]').click();
   await flush();
   assert.ok(container.querySelector('[data-testid="az-inbox-connected"]'));
+  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, true);
   assert.deepEqual(events.map((e) => e.stage), ['authorize_inbox_step_viewed', 'authorize_inbox_connected']);
 });
 

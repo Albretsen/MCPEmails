@@ -97,3 +97,15 @@ test('Allow follows the redirect_to the server built, unchanged', async (t) => {
   await waitFor(() => left.length === 1, { message: 'navigation' });
   assert.equal(left[0], redirectTo);
 });
+
+test('deferred All approval suggests adding mail, never a read of an empty workspace', async t => {
+  const redirectTo = REDIRECT + '?code=demo';
+  answer(t, 200, { redirect_to: redirectTo });
+  const container = await render(t, { inboxes: [] });
+  await click(container, 'Allow access');
+  await waitFor(() => container.textContent.includes('Access approved'));
+  assert.match(container.textContent, /Add one in your dashboard/);
+  assert.doesNotMatch(container.textContent, /three latest emails/);
+  await click(container, 'Return to Cursor');
+  assert.deepEqual(left, [redirectTo]);
+});

@@ -8,7 +8,7 @@ import {
   clientIntentShape,
   connectIntentSlugShape,
 } from '@/lib/connect/intent-carry.mjs';
-import { authorizeSignupContext } from '@/lib/onboarding/clients.mjs';
+import { connectorEntry } from '@/lib/oauth/connector-brand';
 import { authPageMetadata } from '@/i18n/auth-page-metadata';
 
 /** Title and description in the language the visitor was reading (`?lang=`), else English. */
@@ -45,7 +45,7 @@ export default async function SignupPage({ searchParams }) {
 
   // Sent here by an AI app's connect flow (/authorize): say which app, from
   // its OAuth redirect_uri or client_id, so the page is not a dead end.
-  const authorizing = authorizeSignupContext(safeRedirect);
+  const authorizing = connectorEntry(safeRedirect);
 
   return <SignupApp pilot={process.env.AIR_HOME_PILOT === 'enabled' || process.env.AIR_JOURNEY_RELEASE === 'enabled'} redirectTo={safeRedirect} connectProvider={connectProvider} connectClient={connectClient} authorizing={authorizing} />;
 }

@@ -513,6 +513,7 @@ export default async function AuthorizePage({ searchParams }) {
         // Where a Microsoft sign-in started on the step comes back to.
         returnTo: authorizeReturnPath(params),
       } : null}
+      resumeSpecific={params.specific === '1' && params.connected === 'outlook'}
       connectedOnStep={params.connected === 'outlook' && hasActiveInbox}
     />
   );
