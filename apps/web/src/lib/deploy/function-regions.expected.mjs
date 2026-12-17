@@ -281,6 +281,7 @@ export const ROUTES = [
   ['app/api/seasonal-offer/route.ts', 'arn1', '0', 'Stripe API x0-4 in the Black Week window (cached 60 s), none outside it'],
   ['app/api/security/audit-log/route.ts', 'arn1', '3-50', 'CSV export pages up to 50k rows'],
   ['app/api/security/sessions/route.ts', 'arn1', '9', '-'],
+  ['app/api/signature-logo/[file]/route.ts', 'arn1', '0', 'One private Storage read for an explicitly shared staging logo'],
   ['app/api/sso/connection/route.ts', 'arn1', '~6', 'Supabase Management API x1-2 (PUT only)'],
   ['app/api/sso/domains/[id]/route.ts', 'arn1', '~6', '-'],
   ['app/api/sso/domains/[id]/verify/route.ts', 'arn1', '~7', 'DNS TXT lookup'],
