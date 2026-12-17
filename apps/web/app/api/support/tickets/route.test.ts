@@ -152,7 +152,7 @@ test('every method but POST is 405 with Allow: POST', async () => {
   }
 });
 
-test('signed in: 201 with ref, row stored with context, both emails sent and recorded', async () => {
+test('signed in: 201 with ref, row stored with context, only the support inbox is notified', async () => {
   viewer = SIGNED_IN;
   const res = await call('POST', ticketBody({ email: 'ignored@example.com' }), { 'x-forwarded-for': '203.0.113.9' });
   assert.equal(res.status, 201);
@@ -186,15 +186,12 @@ test('signed in: 201 with ref, row stored with context, both emails sent and rec
     code: 'auth_failed',
   });
   assert.equal(typeof row.notified_at, 'string');
-  assert.equal(typeof row.confirmation_sent_at, 'string');
+  assert.equal(row.confirmation_sent_at, null);
 
-  assert.equal(sends.length, 2);
+  assert.equal(sends.length, 1);
   const toSupport = sends.find((s) => s.payload.to === 'support@mcpemails.com')!;
-  const toCustomer = sends.find((s) => s.payload.to === 'staff@mcpemails.com')!;
   assert.equal(toSupport.payload.replyTo, 'staff@mcpemails.com');
   assert.equal(toSupport.payload.subject, '[MCPE-1001] Connecting a mailbox: Yahoo will not connect');
-  assert.equal(toCustomer.payload.replyTo, 'support@mcpemails.com');
-  assert.equal(JSON.stringify(toCustomer.payload).includes('MSGMARK-route'), false);
   assert.equal(toSupport.opts.idempotencyKey, 'support-production-ticket-MCPE-1001');
 });
 
@@ -207,6 +204,9 @@ test('signed out: email from the body, no context, no user', async () => {
   const res = await call('POST', ticketBody({ email: 'Visitor@Example.com' }));
   assert.equal(res.status, 201);
   const row = tickets[0];
+  assert.equal(sends.length, 1);
+  assert.equal(sends[0].payload.to, 'support@mcpemails.com');
+  assert.equal(sends[0].payload.replyTo, 'visitor@example.com');
   assert.equal(row.email, 'visitor@example.com');
   assert.equal(row.user_id, null);
   assert.equal(row.workspace_id, null);

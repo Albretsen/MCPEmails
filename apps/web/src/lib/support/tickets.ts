@@ -1,12 +1,9 @@
 /**
  * Ticket submission: validate, rate-limit, store, then send.
  *
- * ROW FIRST, THEN SEND. The row is the ticket; the emails are notifications
- * about it. If the insert fails the visitor gets a 500 and nothing is sent
- * (we have nothing to point a ref at). If a send fails the visitor still gets
- * their 201 and ref: the row is in `support_tickets` with `notified_at` or
- * `confirmation_sent_at` left NULL, which is the query that finds tickets
- * whose emails never went out.
+ * Store before notifying support. If delivery fails the customer still gets
+ * the reference, and notified_at stays null so we can find missed tickets.
+ * Pelset handles customer acknowledgements.
  *
  * Everything with I/O is injected (`TicketDeps`) so the whole flow, status
  * codes included, is testable without a network; the route wires the real
@@ -38,14 +35,13 @@ export interface TicketStore extends TicketCounter {
     source: string;
     ip_hash: string | null;
   }): Promise<StoredTicket | null>;
-  markSent(id: string, fields: { notified_at?: string; confirmation_sent_at?: string }): Promise<void>;
+  markSent(id: string, fields: { notified_at: string }): Promise<void>;
 }
 
 export interface TicketDeps {
   store: TicketStore;
   loadContext(userId: string): Promise<TicketContext>;
   sendTicket(input: TicketEmailInput): Promise<boolean>;
-  sendConfirmation(input: { ref: string; email: string }): Promise<boolean>;
   now(): number;
 }
 
@@ -112,17 +108,11 @@ export async function submitSupportTicket(
     source: ticket.source,
     context,
   };
-  const [notified, confirmed] = await Promise.all([
-    deps.sendTicket(emailInput).catch(() => false),
-    deps.sendConfirmation({ ref: stored.ref, email: ticket.email }).catch(() => false),
-  ]);
-
-  const sentAt = new Date(deps.now()).toISOString();
-  const fields: { notified_at?: string; confirmation_sent_at?: string } = {};
-  if (notified) fields.notified_at = sentAt;
-  if (confirmed) fields.confirmation_sent_at = sentAt;
-  if (!notified) console.error(`[support] ${stored.ref} stored but the support notification was not sent`);
-  if (fields.notified_at || fields.confirmation_sent_at) {
+  const notified = await deps.sendTicket(emailInput).catch(() => false);
+  if (!notified) {
+    console.error(`[support] ${stored.ref} stored but the support notification was not sent`);
+  } else {
+    const fields = { notified_at: new Date(deps.now()).toISOString() };
     await deps.store.markSent(stored.id, fields).catch((err: unknown) => {
       console.error('[support] markSent failed:', err instanceof Error ? err.message : String(err));
     });
