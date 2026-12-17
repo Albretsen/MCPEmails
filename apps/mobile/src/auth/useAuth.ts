@@ -4,7 +4,7 @@ import { AppState, NativeModules, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as Local from 'expo-local-authentication';
 import { fetch as nativeFetch } from 'expo/fetch';
-import { deployed, hosted } from './accountTransport';
+import { hosted } from './accountTransport';
 import type { Options } from './fixtureClient';
 import { createSession, type Provider } from './session';
 import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
@@ -43,6 +43,8 @@ async function verify() {
 
 const loopback = !!developmentTools?.loopbackBundle(NativeModules.SourceCode?.getConstants?.().scriptURL ?? NativeModules.SourceCode?.scriptURL);
 export const developmentAvailable = !!developmentTools?.canUseFixture(__DEV__, process.env.EXPO_PUBLIC_AUTH_ENV, Platform.OS)
+  && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging'
+  && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com'
   && (loopback || process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled');
 export const automaticOnLaunch = developmentAvailable && loopback;
 if (developmentAvailable && !loopback && process.env.EXPO_PUBLIC_TEST_SIGN_IN !== "disabled") developmentTools?.prepareDevice(nativeFetch);
@@ -53,10 +55,6 @@ function regularRequest<T>(path: string, options?: Options) {
   return regular.account((id, token, current) => hosted<T>(nativeFetch, id, token, current, path, options,
     () => { void regular.signOut(); }));
 }
-
-const apiAvailable = (signal: AbortSignal) => environment === 'staging'
-  ? deployed(nativeFetch, signal) : Promise.resolve(false);
-const localAvailable = async () => true;
 
 type Biometric = 'Face ID' | 'Touch ID' | 'Biometrics' | null;
 async function detect(): Promise<Biometric> {
@@ -119,7 +117,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   }
   return {
     ...state, environment, automatic: !!local,
-    request: local?.request ?? regularRequest, accountAvailable: local ? localAvailable : apiAvailable, methods, biometric,
+    request: local?.request ?? regularRequest, methods, biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',
     signInDevelopment: local?.controller.signInDevelopment,

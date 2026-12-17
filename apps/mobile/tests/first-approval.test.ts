@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { afterAuthentication } from '../src/onboarding/entry.ts';
+import { afterAuthentication, liveSetup, localAttention } from '../src/onboarding/entry.ts';
 import { liveInboxStatus, reduceSetup } from '../src/onboarding/model.ts';
 import { transientGuide } from '../src/onboarding/progress.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
@@ -65,4 +65,20 @@ test('only explicit policy writes send the four existing wire values and rollbac
     assert.equal(data.mailboxes[0].policy, policy);
     assert.equal(groupedRules({ data, stale: false }, 'ios'), false);
   }
+});
+
+test('first and returning staging users need their own live snapshot for setup', () => {
+  const auth = { environment: 'staging', automatic: false, userId: id };
+  const snapshot = { ...account, noDelivery: false };
+  for (const development of [true, false]) {
+    assert.equal(localAttention(development, auth.environment), false);
+    assert.equal(localAttention(development, 'fixture'), development);
+  }
+  assert.equal(liveSetup(auth, snapshot), true);
+  assert.equal(liveSetup(auth, account), false);
+  assert.equal(liveSetup(auth, { ...snapshot, noDelivery: undefined }), false);
+  assert.equal(liveSetup({ ...auth, automatic: true }, snapshot), false);
+  assert.equal(liveSetup({ ...auth, userId: mailboxId }, snapshot), false);
+  assert.equal(liveSetup({ ...auth, environment: 'fixture' }, snapshot), false);
+  assert.equal(liveSetup({ ...auth, userId: null }, snapshot), false);
 });

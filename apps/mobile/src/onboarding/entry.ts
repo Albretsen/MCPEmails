@@ -63,3 +63,18 @@ export function afterAuthentication(guide: Guide, newAccount: boolean): Guide {
   if (!guide.firstVisit || newAccount) return guide;
   return { ...guide, firstVisit: false };
 }
+
+// Both managed and direct staging use Dashboard. Its transport performs
+// the anonymous deployment probe before attaching a bearer on either host.
+// Only standalone development accounts use the local navigation stack.
+export function localAttention(development: boolean, environment: string) {
+  return development && environment === 'fixture';
+}
+
+export function liveSetup(
+  auth: { environment: string; automatic: boolean; userId: string | null },
+  snapshot: { noDelivery?: boolean; user: { id: string } },
+) {
+  return auth.environment === 'staging' && !auth.automatic && snapshot.noDelivery === false &&
+    !!auth.userId && snapshot.user.id === auth.userId;
+}

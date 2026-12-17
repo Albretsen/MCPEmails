@@ -1,5 +1,6 @@
 import type { useAuth } from '../auth/useAuth';
 import { groupedRules } from './presentation';
+import { liveSetup } from '../onboarding/entry';
 import { Setup } from '../onboarding/Setup';
 import { initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
 import type { Guide } from '../onboarding/progress';
@@ -184,7 +185,7 @@ export function Dashboard({ auth, guide, switchAccount }: {
   const target = !stale && resolveReview(notice, data);
   const row = target && data.attention.find(item => item.id === target.id);
   const rich = row && data.mailboxes.find(box => box.id === row.mailboxId)?.notifications.payloadMode === 'rich';
-  const live = !auth.automatic && data.noDelivery === false && auth.environment === 'staging' && data.user.id === auth.userId;
+  const live = liveSetup(auth, data);
   const start = live && guide.firstVisit && !guide.progress.completed;
   return <NavigationContainer initialState={start ? {
     routes: [{ name: 'Attention' }, ...setupRoutes(guide.progress.setup)],

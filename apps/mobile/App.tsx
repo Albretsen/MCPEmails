@@ -8,7 +8,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
 import { destination } from './src/attention/model';
-import { afterAuthentication, previewTarget, type PreviewTarget } from './src/onboarding/entry';
+import { afterAuthentication, localAttention, previewTarget, type PreviewTarget } from './src/onboarding/entry';
 import { entryStore, FirstRun } from './src/onboarding/FirstRun';
 import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
@@ -143,18 +143,6 @@ const loadGuide = createGuideStore({
 function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => void }) {
   const [newAccount] = useState(auth.newAccount);
   const air = useAir();
-  const hosted = auth.environment === 'staging' && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging';
-  const [available, setAvailable] = useState<boolean | undefined>(hosted || undefined);
-  useEffect(() => {
-    if (hosted) return;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => { controller.abort(); setAvailable(false); }, 3500);
-    void auth.accountAvailable(controller.signal).catch(() => false).then(result => {
-      clearTimeout(timeout);
-      if (!controller.signal.aborted) setAvailable(result);
-    });
-    return () => { controller.abort(); clearTimeout(timeout); };
-  }, [auth.accountAvailable, hosted]);
   const [guide, setGuide] = useState<Guide>();
   useEffect(() => {
     let current = true;
@@ -171,8 +159,8 @@ function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => v
       clearTimeout(timeout);
     };
   }, [auth.environment, auth.userId, newAccount]);
-  if (!guide || available === undefined) return <View style={{ flex: 1, backgroundColor: air.paper }} />;
-  if (__DEV__ && (!available || (!hosted && guide.firstVisit))) {
+  if (!guide) return <View style={{ flex: 1, backgroundColor: air.paper }} />;
+  if (__DEV__ && localAttention(__DEV__, auth.environment)) {
     const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
     return <AttentionNavigation auth={auth} guide={guide} />;
   }
