@@ -19,6 +19,7 @@ test('relay identifiers stay in account details and never become names or worksp
       profile: 'Apple account', detail: email, workspace: 'Personal workspace',
     });
   }
+  assert.equal(accountLabels({ user: { ...user, email: 'z81abcde20@private.icloud.com' } }).profile, 'Apple account');
   assert.deepEqual(accountLabels({ user: { ...user, displayName: 'Jean' }, workspaceName: 'Editorial' }), {
     profile: 'Jean', detail: email, workspace: 'Editorial',
   });
