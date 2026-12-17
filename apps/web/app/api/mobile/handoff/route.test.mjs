@@ -158,3 +158,86 @@ test('only the paired surface gets a nonrenewable internal session, revoked or w
   revoked = true;
   assert.equal(await read('/dashboard/inboxes'), undefined);
 });
+
+async function safari() {
+  const body = { target: 'mailbox', workspaceId: workspace };
+  const { launch, context } = await (await issue({ ...body, safari: true })).json();
+  const link = endpoint + '?launch=' + launch;
+  const start = await GET(new NextRequest(link));
+  const secret = start.cookies.get(pairCookie).value;
+  const headers = { Cookie: pairCookie + '=' + secret };
+  const challenge = start.headers.get('location');
+  const prefix = endpoint + '?challenge=' + launch + '.';
+  assert.ok(challenge.startsWith(prefix));
+  const proof = challenge.slice(prefix.length);
+  assert.match(proof, /^[\w-]{43}$/);
+  const page = await GET(new NextRequest(challenge, { headers }));
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  const wait = endpoint + '?wait=' + launch;
+  assert.ok(html.includes('url=/api/mobile/handoff?wait=' + launch));
+  assert.ok(!html.includes('<script'));
+  for (const response of [page, start]) {
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  }
+  for (const value of [secret, user.id, workspace, token, session]) assert.ok(!(html + challenge + link).includes(value));
+  const redeem = (extra = {}) => GET(new NextRequest(wait, { headers, ...extra }));
+  return { link, challenge, wait, launch, headers, context, redeem, approve: (more = {}) => issue({ ...body, launch, proof, ...more }) };
+}
+
+test('Safari waits for app approval and consumes the scoped grant exactly once in that same browser', async () => {
+  const { redeem, approve, challenge, wait, headers, context } = await safari();
+  const pending = redeem();
+  const response = await (await approve()).json();
+  assert.equal(response.paired, true);
+  assert.equal(response.context, context);
+  for (const url of [challenge, wait]) {
+    const missing = await GET(new NextRequest(url));
+    assert.match(missing.headers.get('location'), /auth\/error/);
+  }
+  const legacy = await GET(new NextRequest(endpoint + '?context=' + context, { headers }));
+  assert.equal(legacy.cookies.has(browserCookie), false);
+  const result = await pending;
+  assert.equal(result.headers.get('location'), origin + '/dashboard/inboxes');
+  assert.ok(result.cookies.has(browserCookie));
+  assert.equal(result.cookies.get(pairCookie).maxAge, 0);
+  assert.equal(grants.size, 0);
+  assert.equal((await redeem({ signal: AbortSignal.abort() })).cookies.has(browserCookie), false);
+});
+
+test('Safari refuses cross-account, revoked, stale-cookie and changed-workspace sessions', async () => {
+  for (const mode of ['user', 'revoked', 'workspace', 'stale', 'existing']) {
+    browser = null;
+    revoked = false;
+    active = workspace;
+    const { approve, redeem, headers } = await safari();
+    assert.ok((await approve()).ok);
+    if (mode === 'user') browser = { ...user, id: 'another' };
+    if (mode === 'revoked') revoked = true;
+    if (mode === 'workspace') { browser = user; active = 'another'; }
+    if (mode === 'stale') headers.Cookie += '; ' + cookieName + '=stale';
+    if (mode === 'existing') browser = user;
+    const result = await redeem();
+    assert.equal(result.cookies.has(browserCookie), false);
+    assert.equal(result.headers.get('location'), origin +
+      (mode === 'existing' ? '/dashboard/inboxes' : '/auth/error?reason=mobile_context'));
+  }
+});
+
+test('Safari rejects tampered, framed, expired and retargeted launches before authorizing', async t => {
+  const { approve, link, launch } = await safari();
+  assert.ok(!(await approve({ target: 'keys' })).ok);
+  assert.ok(!(await approve({ workspaceId: 'other' })).ok);
+  assert.ok(!(await approve({ launch: launch.replace('mailbox', 'keys') })).ok);
+  const framed = await GET(new NextRequest(link, { headers: { 'Sec-Fetch-Dest': 'iframe' } }));
+  assert.equal(framed.cookies.has(pairCookie), false);
+  assert.equal((await GET(new NextRequest(link.replace('mailbox', 'keys')))).cookies.has(pairCookie), false);
+  const future = Date.now() + 61000;
+  t.mock.method(Date, 'now', () => future);
+  assert.equal((await GET(new NextRequest(link))).cookies.has(pairCookie), false);
+  assert.ok(!(await approve()).ok);
+  assert.equal(grants.size, 0);
+});

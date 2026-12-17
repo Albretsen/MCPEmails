@@ -116,3 +116,76 @@ test('a second tap cannot present another native auth controller while pairing',
   finish();
   assert.equal(await first, false);
 });
+
+function safariFlow() {
+  const calls: string[] = [];
+  const launch = context('mailbox') + '.' + state;
+  const actor = {
+    ...signedIn,
+    async request<T>(path: string, options: { body: unknown }) {
+      const body = options.body as { safari?: boolean };
+      calls.push(body.safari ? 'start' : 'authorize');
+      assert.deepEqual(body, { target: 'mailbox', workspaceId: 'workspace', ...(body.safari ? { safari: true } : { proof, launch }) });
+      return { ...await signedIn.request<object>(path, options), launch } as T;
+    },
+  };
+  let dismiss!: (result: boolean) => void;
+  const dismissed = new Promise<boolean>(resolve => { dismiss = resolve; });
+  const safari = {
+    async openSettingsAsync(value: string) {
+      assert.equal(value, launch);
+      calls.push('Safari');
+      return proof;
+    },
+    async waitSettingsAsync(value: string) {
+      assert.equal(value, launch);
+      calls.push('wait');
+      return dismissed;
+    },
+    async cancelSettingsAsync(value: string) {
+      assert.equal(value, launch);
+      dismiss(false);
+    },
+  };
+  return { calls, actor, safari, dismiss };
+}
+
+test('iOS opens one Safari view, approves the native challenge and waits for dismissal', async () => {
+  const { calls, actor, safari, dismiss } = safariFlow();
+  const opening = openSetupPage(actor, 'mailbox', async () => assert.fail(), { workspaceId: 'workspace', safari });
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, ['start', 'Safari', 'wait', 'authorize']);
+  assert.equal(await openSetupPage(actor, 'keys', async () => assert.fail()), false);
+  dismiss(true);
+  assert.equal(await opening, true);
+  const modes: string[] = [];
+  assert.equal(await openSetupPage(signedIn, 'keys', async (_, kind) => { modes.push(kind); },
+    { workspaceId: 'workspace', safari, external: true }), true);
+  assert.equal(await openSetupPage(signedIn, 'keys', async (_, kind) => { modes.push(kind); },
+    { workspaceId: 'workspace', safari: null }), true);
+  assert.deepEqual(modes, ['external', 'browser']);
+});
+
+test('iOS cancellation, timeout, invalid challenge or invalidated account never open another view', async () => {
+  for (const challenge of ['', proof + '&next=other', proof]) {
+    const { calls, actor, safari } = safariFlow();
+    const controller = new AbortController();
+    safari.openSettingsAsync = async () => {
+      if (challenge === proof) controller.abort();
+      return challenge;
+    };
+    const result = await openSetupPage(actor, 'mailbox', async () => assert.fail(), {
+      workspaceId: 'workspace', safari, signal: controller.signal,
+    });
+    assert.equal(result, false);
+    assert.deepEqual(calls, ['start']);
+  }
+  const { actor, safari } = safariFlow();
+  const controller = new AbortController();
+  const opening = openSetupPage(actor, 'mailbox', async () => assert.fail(), {
+    workspaceId: 'workspace', safari, signal: controller.signal,
+  });
+  await new Promise<void>(resolve => setImmediate(resolve));
+  controller.abort();
+  assert.equal(await opening, false);
+});

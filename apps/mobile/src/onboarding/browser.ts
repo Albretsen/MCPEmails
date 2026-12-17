@@ -1,7 +1,15 @@
-import { AppState, Linking } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
+import type { SettingsSafari } from './services';
+import { AppState, Linking, Platform } from 'react-native';
 import * as Browser from 'expo-web-browser';
 import * as Crypto from 'expo-crypto';
 import { fromByteArray } from 'base64-js';
+
+// undefined keeps Android on its existing system auth flow. If the native
+// delegate is unavailable, use a normal browser with account verification.
+const native = Platform.OS === 'ios' ? requireOptionalNativeModule<SettingsSafari>('AirPreview') : null;
+export const safari = Platform.OS !== 'ios' ? undefined :
+  process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'wwsstwvvkjfqmuuasecu' && native?.openSettingsAsync ? native : null;
 
 // Keep native imports static. Importing the whole React Native namespace
 // dynamically can evaluate unrelated TurboModule getters on first tap.

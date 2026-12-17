@@ -15,8 +15,13 @@ type Account = {
   request?: <T>(path: string, options: { method: 'POST'; body: unknown; signal: AbortSignal }) => Promise<T>;
 } | null;
 type Present = (url: string, kind: 'pair' | 'paired' | 'browser' | 'external') => Promise<string | void>;
-type Options = { workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
-type Context = { context: string; user: { id: string }; workspaceId: string; paired: boolean };
+export type SettingsSafari = {
+  openSettingsAsync(ticket: string): Promise<string>;
+  waitSettingsAsync(ticket: string): Promise<boolean>;
+  cancelSettingsAsync(ticket: string): Promise<void>;
+};
+type Options = { signal?: AbortSignal; safari?: SettingsSafari | null; workspaceId?: string; external?: boolean; nonce?: () => Promise<string>; current?: () => boolean };
+type Context = { launch?: string; context: string; user: { id: string }; workspaceId: string; paired: boolean };
 const present: Present = (url, kind) => (require('./browser') as typeof import('./browser')).present(url, kind);
 
 function isStaging(auth: Account) {
@@ -33,10 +38,50 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       return true;
     }
     if (!targets.some(t => t === target) || !auth.request) return false;
-    const current = () => options.current?.() !== false;
+    const current = () => !options.signal?.aborted && options.current?.() !== false;
     const { workspaceId } = options;
+    const request = async (body: Record<string, string | boolean>, controller = new AbortController()) => {
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const result = await auth.request!<Context>('/handoff', {
+          method: 'POST', body: { target, workspaceId: workspaceId ?? null, ...body }, signal: controller.signal,
+        });
+        if (controller.signal.aborted || !current() || result.user.id !== auth.userId ||
+            (workspaceId && result.workspaceId !== workspaceId) || !result.context.startsWith(target + '.') ||
+            !/^[A-Za-z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}$/.test(result.context) ||
+            (result.paired && !body.proof)) throw Error('Invalid browser context');
+        return result;
+      } finally { clearTimeout(timer); }
+    };
     let proof: string | undefined;
-    if (!options.external && workspaceId) {
+    const safari = open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
+    if (!current()) return false;
+    if (!options.external && workspaceId && safari) {
+      const { launch, context } = await request({ safari: true });
+      if (!launch?.startsWith(context + '.') || !/^[\w-]{43}$/.test(launch.slice(context.length + 1))) return false;
+      const controller = new AbortController();
+      const cancel = () => {
+        controller.abort();
+        void safari.cancelSettingsAsync(launch).catch(() => {});
+      };
+      options.signal?.addEventListener('abort', cancel);
+      try {
+        const challenge = await safari.openSettingsAsync(launch);
+        if (!current() || !/^[\w-]{43}$/.test(challenge)) return false;
+        const closed = safari.waitSettingsAsync(launch).finally(() => controller.abort());
+        const approved = await Promise.race([
+          request({ launch, proof: challenge }, controller),
+          closed.then(() => null),
+        ]);
+        if (!approved?.paired || approved.context !== context) return false;
+        return await closed;
+      } finally {
+        options.signal?.removeEventListener('abort', cancel);
+        controller.abort();
+        await safari.cancelSettingsAsync(launch);
+      }
+    }
+    if (!options.external && workspaceId && safari === undefined) {
       const state = await (options.nonce ?? (require('./browser') as typeof import('./browser')).nonce)();
       if (!current() || !/^[\w-]{43}$/.test(state)) return false;
       const callback = await open(endpoint + '?pair=' + state, 'pair');
@@ -46,17 +91,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       proof = callback.slice(prefix.length);
     }
     if (!current()) return false;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-    let result: Context;
-    try {
-      result = await auth.request<Context>('/handoff', {
-        method: 'POST', body: { target, workspaceId: workspaceId ?? null, ...(proof ? { proof } : {}) }, signal: controller.signal,
-      });
-    } finally { clearTimeout(timer); }
-    if (!current() || result.user.id !== auth.userId || (workspaceId && result.workspaceId !== workspaceId)
-        || !result.context.startsWith(target + '.') || !/^[A-Za-z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}$/.test(result.context)
-        || (result.paired && !proof)) return false;
+    const result = await request(proof ? { proof } : {});
     await open(endpoint + '?context=' + result.context, options.external ? 'external' : proof ? 'paired' : 'browser');
     return true;
   } catch {

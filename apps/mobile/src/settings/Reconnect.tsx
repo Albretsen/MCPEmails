@@ -1,3 +1,4 @@
+import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
@@ -11,6 +12,7 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
   auth?: ReturnType<typeof useAuth>; box: Mailbox; item: AttentionItem; data: AppData; stale: boolean; saving: boolean;
   refresh: () => void; back: () => void; recover: (change: RecoveryCommand) => Promise<boolean>;
 }) {
+  const browserSignal = useBrowserLifetime(auth, data.workspaceId);
   const air = useAttention();
   const [error, setError] = useState(false);
   async function connect() {
@@ -20,7 +22,7 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
       else setError(true);
       return;
     }
-    if (!await openSetupPage(auth ?? null, 'mailbox', undefined, { workspaceId: data.workspaceId })) setError(true);
+    if (!await openSetupPage(auth ?? null, 'mailbox', undefined, { signal: browserSignal(), workspaceId: data.workspaceId })) setError(true);
     else refresh();
   }
   return <Page refresh={refresh}>

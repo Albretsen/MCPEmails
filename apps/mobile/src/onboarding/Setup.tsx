@@ -1,3 +1,4 @@
+import { useBrowserLifetime } from './useBrowserLifetime';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
@@ -125,6 +126,7 @@ function AssistantGuide({ assistant, live, open, opening, error }: {
 }
 
 export function Setup({ auth, workspaceId, state: { step, assistant }, send, finish, changeAssistant, status, retry, grouped, testMode, openSettings }: Props) {
+  const browserSignal = useBrowserLifetime(auth, workspaceId);
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const [promptError, setPromptError] = useState(false);
@@ -142,7 +144,7 @@ export function Setup({ auth, workspaceId, state: { step, assistant }, send, fin
     pending.current = true;
     setError(false);
     setOpening(true);
-    const accepted = await openSetupPage(auth, destination, undefined, { workspaceId });
+    const accepted = await openSetupPage(auth, destination, undefined, { signal: browserSignal(), workspaceId });
     if (accepted) retry();
     pending.current = false;
     setOpening(false);

@@ -4,8 +4,23 @@ import UIKit
 
 // Only the temporary copy made by the system picker can be presented.
 public final class AirPreviewModule: Module {
+  private let settings = SettingsBrowser()
+
   public func definition() -> ModuleDefinition {
     Name("AirPreview")
+
+    OnAppEntersBackground { [weak self] in
+      self?.settings.background()
+    }
+    AsyncFunction("openSettingsAsync") { (ticket: String, promise: Promise) in
+      self.settings.open(ticket, from: self.appContext?.utilities?.currentViewController(), promise: promise)
+    }.runOnQueue(.main)
+    AsyncFunction("waitSettingsAsync") { (ticket: String, promise: Promise) in
+      self.settings.wait(ticket, promise: promise)
+    }.runOnQueue(.main)
+    AsyncFunction("cancelSettingsAsync") { (ticket: String) in
+      self.settings.cancel(ticket)
+    }.runOnQueue(.main)
 
     AsyncFunction("previewAsync") { (uri: String, _: String) -> Bool in
       guard let presenter = self.appContext?.utilities?.currentViewController(),

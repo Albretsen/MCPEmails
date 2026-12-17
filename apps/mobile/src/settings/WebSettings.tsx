@@ -1,3 +1,4 @@
+import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { useState } from 'react';
 import { Switch } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -6,13 +7,14 @@ import { openSetupPage, type SetupDestination } from '../onboarding/services';
 import { Mark, Row, Section } from './Rows';
 
 export function WebSettings({ auth, workspaceId, refresh }: { auth: ReturnType<typeof useAuth>; workspaceId?: string; refresh?: () => void }) {
+  const browserSignal = useBrowserLifetime(auth, workspaceId);
   const navigation = useNavigation();
   const [external, setExternal] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   async function launch(target: SetupDestination) {
     setPending(true);
-    const accepted = await openSetupPage(auth, target, undefined, { workspaceId, external, current: navigation.isFocused });
+    const accepted = await openSetupPage(auth, target, undefined, { signal: browserSignal(), workspaceId, external, current: navigation.isFocused });
     if (accepted) refresh?.();
     setError(!accepted);
     setPending(false);

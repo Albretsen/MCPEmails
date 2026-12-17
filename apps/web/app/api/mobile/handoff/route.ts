@@ -10,7 +10,7 @@ import { browserCookie, pairCookie, targets, unseal, seal, type Bridge } from '@
 import { createServiceRoleClient } from '@/lib/supabase/service';
 
 const headers = {
-  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", 'X-Frame-Options': 'DENY',
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'X-Frame-Options': 'DENY',
   'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
   'X-MCPEmails-Mobile': 'settings-v1', 'X-Robots-Tag': 'noindex',
 };
@@ -47,16 +47,45 @@ async function grant(key: string, value: string | null) {
   return result.data;
 }
 
+// The launch ticket identifies an authenticated request, never a grant.
+// Verify it before doing any waiting or database work for a browser.
+function ticket(context: string) {
+  return context + '.' + fingerprint('safari-launch-v1', context, '');
+}
+function verifyTicket(value: unknown) {
+  if (!managedStagingReady() || typeof value !== 'string' ||
+      !/^[a-zA-Z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}\.[\w-]{43}$/.test(value)) throw new MobileError(400);
+  const context = value.slice(0, -44);
+  const [target, deadline] = context.split('.');
+  const age = Date.now() + lifetime - Number(deadline);
+  if (!destination(target) || age < -5000 || age > 60000 ||
+      !timingSafeEqual(Buffer.from(value), Buffer.from(ticket(context)))) throw new MobileError(403);
+  return context;
+}
+
 export async function POST(request: Request) {
   try {
     const ctx = await mobileContext(request);
     if (ctx.fixture) throw new MobileError(403);
     const body = await readBody(request, 512) as Record<string, unknown>;
     if (!body || !destination(body.target) ||
-        !Object.hasOwn(body, 'workspaceId') || Object.keys(body).some(k => !['workspaceId','target','proof'].includes(k))) throw new MobileError(400);
+        !Object.hasOwn(body, 'workspaceId') || Object.keys(body).some(k => !['workspaceId','target','proof','safari','launch'].includes(k))) throw new MobileError(400);
     if (body.workspaceId !== null && body.workspaceId !== ctx.workspaceId) throw new MobileError(409);
     const prefix = [body.target, Date.now() + lifetime, randomBytes(16).toString('base64url')].join('.');
-    const context = prefix + '.' + fingerprint(prefix, ctx.userId, ctx.workspaceId);
+    let context = prefix + '.' + fingerprint(prefix, ctx.userId, ctx.workspaceId);
+    if (body.safari !== undefined) {
+      if (body.safari !== true || !managedStagingReady() || body.launch !== undefined || body.proof !== undefined ||
+          !body.workspaceId) throw new MobileError(400);
+      return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired: false,
+        launch: ticket(context) }, { headers });
+    }
+    if (body.launch !== undefined) {
+      context = verifyTicket(body.launch);
+      const signedPrefix = context.slice(0, -44);
+      if (!body.proof || !context.startsWith(body.target + '.') ||
+          !timingSafeEqual(Buffer.from(context.slice(-43)), Buffer.from(fingerprint(signedPrefix, ctx.userId, ctx.workspaceId))))
+        throw new MobileError(403);
+    }
     let paired = false;
     if (body.proof !== undefined) {
       if (typeof body.proof !== 'string' || !/^[\w-]{43}$/.test(body.proof) || !body.workspaceId)
@@ -69,10 +98,12 @@ export async function POST(request: Request) {
         if (Number.isSafeInteger(expires) && expires > Date.now() + 120000) {
           const bridge: Bridge = { target: body.target, user: ctx.userId, workspace: ctx.workspaceId,
             session: ctx.sessionId, token, expires };
-          paired = await grant(grantKey(context, body.proof), seal(bridge, 'exchange')) === 'ok';
+          const key = grantKey(body.launch ? 'safari.' + context : context, body.proof);
+          paired = await grant(key, seal(bridge, 'exchange')) === 'ok';
         }
       }
     }
+    if (body.launch && !paired) throw new MobileError(409);
     return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired }, { headers });
   } catch (error) {
     return Response.json({}, { headers, status: error instanceof MobileError ? error.status : 503 });
@@ -100,31 +131,65 @@ export async function GET(request: NextRequest) {
       reply.cookies.set(pairCookie, secret, { ...cookie, maxAge: 90 });
       return reply;
     }
-    const context = params.get('context') ?? '';
+    let context = params.get('context') ?? '';
+    let approved: string | null = null;
+    if (params.has('launch') || params.has('challenge') || params.has('wait')) {
+      const launch = params.get('launch') ?? params.get('challenge')?.slice(0, -44) ?? params.get('wait');
+      context = verifyTicket(launch);
+      const secret = params.has('launch') ? randomBytes(32).toString('base64url') : request.cookies.get(pairCookie)?.value;
+      if (!secret || !/^[\w-]{43}$/.test(secret)) return refused();
+      const proof = hash('safari.' + secret + ':' + context);
+      if (params.has('launch')) {
+        const reply = redirect('/api/mobile/handoff?challenge=' + launch + '.' + proof);
+        reply.cookies.set(pairCookie, secret, { ...cookie, maxAge: 60 });
+        return reply;
+      }
+      if (params.has('challenge')) {
+        if (params.get('challenge') !== launch + '.' + proof) return refused();
+        // Complete the initial navigation so Safari can notify its delegate
+        // before waiting for app approval. No page scripts, analytics or embeds.
+        const next = '/api/mobile/handoff?wait=' + launch;
+        return new Response('<!doctype html><html lang="en"><meta charset="utf-8">' +
+          '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+          '<meta http-equiv="refresh" content="0;url=' + next + '"><title>MCPEmails</title>Opening MCPEmails…</html>',
+          { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
+      }
+      const key = grantKey('safari.' + context, proof);
+      const deadline = Date.now() + 14000;
+      for (const delay of [0, 250, 500, 750, 1000, 1500, 2000, 2500, 3000]) {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        if (request.signal.aborted || Date.now() > deadline) return refused();
+        approved = await grant(key, null);
+        if (approved) break;
+      }
+      if (!approved) return refused();
+    }
     const [target, expires, salt, digest] = context.split('.');
     if (!destination(target) || !/^[a-zA-Z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}$/.test(context) ||
         Number(expires) <= Date.now() || Number(expires) > Date.now() + lifetime) return refused();
     const client = await createClient();
     const { data: { user } } = await client.auth.getUser();
-    if (!user) {
-      const secret = request.cookies.get(pairCookie)?.value;
-      if (managedStagingReady() && secret && /^[\w-]{43}$/.test(secret)) {
-        const value = await grant(grantKey(context, hash(secret)), null);
-        if (value) {
-          const bridge = unseal(value, 'exchange');
-          const expected = fingerprint([target, expires, salt].join('.'), bridge.user, bridge.workspace);
-          if (target !== bridge.target || !timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
+    const secret = request.cookies.get(pairCookie)?.value;
+    if (approved || (!user && managedStagingReady() && secret && /^[\w-]{43}$/.test(secret))) {
+      const value = approved ?? await grant(grantKey(context, hash(secret!)), null);
+      if (value) {
+        const bridge = unseal(value, 'exchange');
+        const expected = fingerprint([target, expires, salt].join('.'), bridge.user, bridge.workspace);
+        if (target !== bridge.target || !timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
+        const check = await mobileContext(new Request(DIRECT_ORIGIN, {
+          headers: { Authorization: 'Bearer ' + bridge.token },
+        }));
+        if (check.fixture || check.userId !== bridge.user || check.workspaceId !== bridge.workspace ||
+            check.sessionId !== bridge.session) return refused();
+        // If already signed into the site, continue with the full independent
+        // session and workspace checks below. Never overwrite a web login.
+        if (!user) {
           if (request.cookies.getAll().some(c => /^sb-.*-auth-token(\.\d+)?$/.test(c.name))) return refused();
           const previous = request.cookies.get(browserCookie)?.value;
           if (previous) {
             const prior = unseal(previous, 'browser');
             if (prior.user !== bridge.user || prior.workspace !== bridge.workspace) return refused();
           }
-          const check = await mobileContext(new Request(DIRECT_ORIGIN, {
-            headers: { Authorization: 'Bearer ' + bridge.token },
-          }));
-          if (check.fixture || check.userId !== bridge.user || check.workspaceId !== bridge.workspace ||
-              check.sessionId !== bridge.session) return refused();
           const reply = redirect(targets[target]);
           const maxAge = Math.floor((bridge.expires - Date.now()) / 1000);
           const sealed = seal(bridge, 'browser');
@@ -134,6 +199,8 @@ export async function GET(request: NextRequest) {
           return reply;
         }
       }
+    }
+    if (!user) {
       const next = '/api/mobile/handoff?context=' + context;
       return redirect('/login?redirect=' + encodeURIComponent(next));
     }
@@ -149,7 +216,9 @@ export async function GET(request: NextRequest) {
     if (!workspace || Number(expires) <= Date.now()) return refused();
     const expected = fingerprint([target, expires, salt].join('.'), user.id, workspace);
     if (!timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
-    return redirect(targets[target]);
+    const reply = redirect(targets[target]);
+    if (approved) reply.cookies.set(pairCookie, '', { ...cookie, maxAge: 0 });
+    return reply;
   } catch {
     return refused();
   }
