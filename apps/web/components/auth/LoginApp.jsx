@@ -60,6 +60,8 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
       : null;
   }
 
+  const fromConnector = getSafeRedirect()?.startsWith('/authorize?');
+
   function signupHref() {
     const redirect = getSafeRedirect();
     return withConnectIntent(
@@ -289,9 +291,9 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
-        <a className="auth-back" href="/">
+        <a className="auth-back" href={fromConnector ? signupHref() : "/"}>
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
-          {t('shared.backToHome')}
+          {t(fromConnector ? 'signup.title' : 'shared.backToHome')}
         </a>
 
         <div className="auth-brand">

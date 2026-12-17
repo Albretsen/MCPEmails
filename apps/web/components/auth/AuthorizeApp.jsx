@@ -213,7 +213,7 @@ function PresetCards({ presets, mode, recommendedMode, onSelect, roleLimited = f
 
 // ─── Permission row ───────────────────────────────────────────────────────────
 
-function PermRow({ icon, title, desc, enabled, onToggle, required, destructive }) {
+function PermRow({ icon, title, example, enabled, onToggle, required, destructive }) {
   const t = useTranslations('auth');
   return (
     <div className={'az-perm' + (destructive ? ' is-destructive' : '')}>
@@ -227,7 +227,7 @@ function PermRow({ icon, title, desc, enabled, onToggle, required, destructive }
             </span>
           )}
         </div>
-        <div className="pd">{desc}</div>
+        {example && <div className="pd">{example}</div>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', marginLeft: 12 }}>
         {required ? (
@@ -238,7 +238,7 @@ function PermRow({ icon, title, desc, enabled, onToggle, required, destructive }
             <Icon name="shield" size={11} color="var(--mint-600)" />{t('authorize.required')}
           </span>
         ) : (
-          <Switch checked={enabled} onChange={onToggle} />
+          <Switch label={title} checked={enabled} onChange={onToggle} />
         )}
       </div>
     </div>
@@ -290,11 +290,12 @@ function InboxToggle({ inbox, checked, onChange }) {
 
 // ─── Switch ───────────────────────────────────────────────────────────────────
 
-function Switch({ checked, onChange }) {
+function Switch({ label, checked, onChange }) {
   return (
     <button
       type="button"
       onClick={() => onChange(!checked)}
+      aria-label={label}
       aria-pressed={checked}
       style={{
         width: 44, height: 44, border: 'none', padding: 0, cursor: 'pointer',
@@ -323,19 +324,46 @@ function Switch({ checked, onChange }) {
 function DoneScreen({ client, destination, canRead, deferred }) {
   const t = useTranslations('auth.connector');
   const timer = useRef(null);
+  const [copied, setCopied] = useState(false);
+  const [manualCopy, setManualCopy] = useState(false);
+  const prompt = t('firstRequest');
+  async function copyPrompt() {
+    clearTimeout(timer.current);
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+    } catch {
+      setManualCopy(true);
+    }
+  }
   const returnToClient = useCallback(() => {
     clearTimeout(timer.current);
     leaveForClient(destination);
   }, [destination]);
   useEffect(() => {
-    timer.current = setTimeout(returnToClient, 2800);
+    const phone = window.matchMedia?.('(max-width: 640px)').matches;
+    timer.current = setTimeout(returnToClient, phone ? 10000 : 2800);
     return () => clearTimeout(timer.current);
   }, [returnToClient]);
   return (
     <div className="az-success" role="status">
       <div className="ring"><Icon name="check" size={28} color="var(--mint-700)" /></div>
       <h1>{t('approved')}</h1>
-      {deferred ? <p>{t('later')}</p> : canRead && <p>{t('prompt', { app: client.client_name })}</p>}
+      {deferred ? (
+        <>
+          <p>{t('deferredDone', { app: client.client_name })}</p>
+          <a className="btn btn-secondary" href="/dashboard/inboxes" target="_blank" rel="noopener noreferrer"
+            onClick={() => clearTimeout(timer.current)}>{t('addInbox')} ↗</a>
+        </>
+      ) : canRead && (
+        <>
+          <p>{t('prompt', { app: client.client_name })}</p>
+          {manualCopy ? <textarea aria-label={t('copy')} readOnly value={prompt} onFocus={e => e.target.select()} /> :
+            <button type="button" className="btn btn-secondary" onClick={copyPrompt}>
+              {copied ? t('copied') : t('copy')}
+            </button>}
+        </>
+      )}
       <button type="button" className="btn btn-primary" onClick={returnToClient}>{t('return', { app: client.client_name })}</button>
     </div>
   );
@@ -660,6 +688,12 @@ export function AuthorizeApp({
     reportAuthorizeEvent('authorize_skipped', funnelClient);
     setStep('review');
   };
+  const [retryToken, setRetryToken] = useState(null);
+  // Rendering with the new server token is the point at which a retry is safe.
+  if (retryToken && csrfToken !== retryToken) {
+    setRetryToken(null);
+    setStep('review');
+  }
   const [errorMsg, setErrorMsg] = useState('');
 
   const selectedScopes = requestedScopes.filter((s) => enabledScopes[s.scope]);
@@ -868,9 +902,9 @@ export function AuthorizeApp({
           {/* ── Inbox step (new onboarding flow, no mailbox yet) ───────── */}
           {step === 'inbox' && inboxStep && (
             <div className="az-body" data-testid="az-inbox-stage">
-              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--fg-2)', margin: '0 0 8px' }}>
+              {!inboxProofShown && <p className="az-inbox-intro">
                 {t('authorize.inboxStepLead', { clientName: client.client_name })}
-              </p>
+              </p>}
               <AuthorizeInboxStep
                 client={inboxStep.client}
                 userEmail={inboxStep.userEmail}
@@ -917,7 +951,6 @@ export function AuthorizeApp({
                 {/* Where the authorization code will be sent */}
                 {identity && <DestinationPanel identity={identity} />}
 
-                {!air && clientBadge}
 
                 {/* Pre-approved notice */}
                 {preApproved && (
@@ -975,13 +1008,17 @@ export function AuthorizeApp({
                             key={s.scope}
                             icon={s.icon || 'key'}
                             title={s.title || s.scope}
-                            desc={s.desc || ''}
+                            example={s.example}
                             enabled={enabledScopes[s.scope] ?? false}
                             onToggle={(v) => toggleScope(s.scope, v)}
                             required={s.required ?? false}
                             destructive={s.destructive ?? false}
                           />
                         ))}
+                        <details className="az-tools">
+                          <summary>{t('connector.tools')}</summary>
+                          {requestedScopes.map(s => <p key={s.scope}><strong>{s.title || s.scope}</strong> {s.desc}</p>)}
+                        </details>
                       </div>
                     )}
                   </>
@@ -1101,14 +1138,14 @@ export function AuthorizeApp({
                       {!roleLimited && inboxStep && (
                         <button type="button" className="btn btn-primary" onClick={() => setStep('inbox')}
                           data-testid="az-back-to-inbox-step">
-                          {t('authorize.connectInbox')}
+                          <span aria-hidden="true">←</span> {t('authorize.connectInbox')}
                         </button>
                       )}
                     </div>
                   )
                 )}
 
-                {air ? <>
+                {air && <>
                   {canSend ? visibleInboxes.length > 0 && (
                     <section className="az-sending">
                       <h2>{t(visibleInboxes[0].sendingRuleV2 ? 'authorize.sending.rule' : 'authorize.sending.title')}</h2>
@@ -1163,12 +1200,12 @@ export function AuthorizeApp({
                       })}
                     </section>
                   ) : <p className="az-readonly">{t('authorize.sending.none')}</p>}
-                  <details className="az-advanced">
-                    <summary>{t('authorize.sending.advanced')}</summary>
-                    {clientBadge}
-                    {nameField}
-                  </details>
-                </> : nameField}
+                </>}
+                <details className="az-advanced">
+                  <summary>{t('authorize.sending.advanced')}</summary>
+                  {clientBadge}
+                  {nameField}
+                </details>
               </div>
 
               <div className="az-foot">
@@ -1184,6 +1221,11 @@ export function AuthorizeApp({
                       strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                     })
                   ) : null}
+                  {!allInboxes && grantCount === 1 && (
+                    <strong style={{ display: 'block', overflowWrap: 'anywhere' }}>
+                      {' '}{activeInboxes.find(ib => grantedInboxes[ib.id])?.email_address}
+                    </strong>
+                  )}
                 </div>
                 <Btn variant="ghost" onClick={handleDeny}>{t('authorize.deny')}</Btn>
                 <Btn
@@ -1240,10 +1282,8 @@ export function AuthorizeApp({
                 {errorMsg || t('authorize.failedGeneric')}
               </p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-                {/* Reload rather than resubmit: the CSRF token is single-use, so any
-                    submit that reached the server spent it, and a resubmit of
-                    this page would be refused again. A reload issues a new one. */}
-                <Btn variant="ghost" onClick={() => window.location.reload()}>{t('authorize.tryAgain')}</Btn>
+                {/* Refresh the single-use token without discarding the user's narrower selection. */}
+                <Btn variant="ghost" onClick={() => { setRetryToken(csrfToken); router.refresh(); }}>{t('authorize.tryAgain')}</Btn>
                 <Btn variant="secondary" onClick={handleDeny}>{t('authorize.cancel')}</Btn>
               </div>
             </div>

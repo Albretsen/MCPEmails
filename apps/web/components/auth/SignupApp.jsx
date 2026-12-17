@@ -237,6 +237,12 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
 
   function handleRetry() { setServerError(''); setStep('form'); }
 
+  const signInLink = (
+    <div className="auth-footer">
+      {t('signup.haveAccountPrefix')}<a href={withConnectIntent(getSafeRedirect() ? `/login?redirect=${encodeURIComponent(getSafeRedirect())}` : '/login', connectProvider)}>{t('signup.signIn')}</a>
+    </div>
+  );
+
   const anyBusy = step === 'submitting' || socialLoading !== null;
 
   // One box for all three ways in. It sits just above the submit button, the
@@ -315,6 +321,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
             {airEnglish && !authorizing && (
               <p className="sub">One inbox free. Choose what your AI can do when you connect your mailbox.</p>
             )}
+            {authorizing && <div className="connector-signin">{signInLink}</div>}
             {socialButtons}
             {serverError && (
               <div
@@ -364,9 +371,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
                 })}
               </p>
             </form>
-            <div className="auth-footer">
-              {t('signup.haveAccountPrefix')}<a href={withConnectIntent(getSafeRedirect() ? `/login?redirect=${encodeURIComponent(getSafeRedirect())}` : '/login', connectProvider)}>{t('signup.signIn')}</a>
-            </div>
+            {!authorizing && signInLink}
           </div>
         )}
 

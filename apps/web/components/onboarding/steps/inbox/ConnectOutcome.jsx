@@ -42,15 +42,15 @@ export function ProofCard({ address, proof, readOnly, onContinue }) {
           <>
             <p className="onb-muted" data-testid="onb-proof-count">{t('proof.count', { count: Number(proof.count) || 0 })}</p>
             {subjects.length > 0 && (
-              <>
-                <p className="onb-proof-label">{t('proof.newest')}</p>
+              <details>
+                <summary className="onb-proof-label">{t('proof.newest')}</summary>
                 <ol className="onb-proof-subjects">
                   {subjects.map((subject, i) => (
                     <li key={i}>{subject || t('proof.noSubject')}</li>
                   ))}
                 </ol>
                 <p className="onb-hint">{t('proof.private')}</p>
-              </>
+              </details>
             )}
           </>
         ) : (
@@ -81,7 +81,7 @@ export function SuccessMark({ size = 22 }) {
  * A5 on failure: the classifier's one-line fix, its links, and the named
  * fallbacks. The address stays in the field, so a retry is one paste.
  */
-export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null }) {
+export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null }) {
   const t = useTranslations('onboarding.steps.inbox');
   const provider = failure.provider || t(`kinds.${kind}`);
 
@@ -96,7 +96,7 @@ export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOn
   }) ?? `mailto:${SUPPORT_EMAIL}`;
 
   return (
-    <div className="onb-failure" role="alert" data-testid="onb-failure" data-message={failure.message}>
+    <div ref={panelRef} tabIndex={-1} className="onb-failure" role="alert" data-testid="onb-failure" data-message={failure.message}>
       <p className="onb-fail">{t(`fail.${failure.message}`, { provider })}</p>
       {failure.links.length > 0 && (
         <ul className="onb-fix-links">
@@ -116,7 +116,7 @@ export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOn
         </ul>
       )}
       {failure.message === 'sessionExpired' && (
-        <p><a className="onb-ext-link" href={`/login?redirect=${encodeURIComponent('/onboarding')}`}>{t('fail.signIn')}</a></p>
+        <p><a className="onb-ext-link" href={`/login?redirect=${encodeURIComponent(returnTo?.startsWith('/authorize?') ? returnTo : '/onboarding')}`}>{t('fail.signIn')}</a></p>
       )}
       {failure.passwordProblem && <p className="onb-hint">{t('fail.kept')}</p>}
       <div className="onb-actions">

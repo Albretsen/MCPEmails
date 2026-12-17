@@ -221,3 +221,14 @@ Deno.test("follow_up_radar: the base text until visible, reminder_list first onc
   assert(visibleText.includes("Start with reminder_list"));
   assert(!/—/.test(visibleText), "no em dashes in copy");
 });
+
+Deno.test("first read prompt requires read access and offers setup for an empty account", async () => {
+  const request = { jsonrpc: "2.0" as const, id: 1, method: "prompts/get", params: { name: "latest_email_subjects" } };
+  const denied = await handlePromptsGet(request, 1, oauthKey(["send:email"]));
+  assert("error" in denied);
+  const allowed = await handlePromptsGet(request, 1, oauthKey(["read:email"])) as {
+    result: { messages: Array<{ content: { text: string } }> };
+  };
+  const text = allowed.result.messages[0].content.text;
+  assert(text.includes("three latest emails") && text.includes("setup link") && text.includes("metadata"));
+});

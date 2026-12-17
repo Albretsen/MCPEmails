@@ -104,8 +104,25 @@ test('deferred All approval suggests adding mail, never a read of an empty works
   const container = await render(t, { inboxes: [] });
   await click(container, 'Allow access');
   await waitFor(() => container.textContent.includes('Access approved'));
-  assert.match(container.textContent, /Add one in your dashboard/);
+  assert.match(container.textContent, /Add an inbox/);
   assert.doesNotMatch(container.textContent, /three latest emails/);
   await click(container, 'Return to Cursor');
   assert.deepEqual(left, [redirectTo]);
+});
+
+test('a connected reader can copy a request and return manually', async t => {
+  const target = REDIRECT + '?code=reader';
+  answer(t, 200, { redirect_to: target });
+  let copied;
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async value => { copied = value; } } });
+  t.after(() => { if (previous) Object.defineProperty(navigator, 'clipboard', previous); else delete navigator.clipboard; });
+  const container = await render(t);
+  await click(container, 'Allow access');
+  await waitFor(() => container.textContent.includes('Copy prompt'));
+  await click(container, 'Copy prompt');
+  assert.equal(copied, auth.connector.firstRequest);
+  assert.ok(container.textContent.includes('Copied'));
+  await click(container, 'Return to Cursor');
+  assert.deepEqual(left, [target]);
 });

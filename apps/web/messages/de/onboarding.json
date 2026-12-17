@@ -43,13 +43,14 @@
         "imap": "Andere (IMAP)"
       },
       "gmail": {
+        "why": "Die Anmeldung bei MCPEmails gewährt keinen Gmail-Zugriff. Verwende ein Google-App-Passwort.",
         "step1Title": "Bestätigung in zwei Schritten aktivieren.",
         "step1Body": "Schon aktiv? Dann überspringen.",
         "step1Link": "Bestätigung in zwei Schritten öffnen",
         "step2Title": "App-Passwort erstellen.",
         "step2Body": "Gib MCPEmails ein und wähle Erstellen.",
         "step2Link": "App-Passwort erstellen",
-        "step3Title": "Füge die 16 Buchstaben unten ein.",
+        "step3Title": "Kehre zu diesem Tab zurück und füge die 16 Buchstaben ein.",
         "missingTitle": "Keine Seite für App-Passwörter?",
         "missingBody": "Dafür gibt es drei Gründe: Die Bestätigung in zwei Schritten ist aus (Schritt 1), ein Admin Ihrer Firma oder Schule hat App-Passwörter abgeschaltet, oder das Konto nutzt das Erweiterte Sicherheitsprogramm oder nur Sicherheitsschlüssel.",
         "workspace": "Dieses Konto wird von Ihrem Unternehmen verwaltet. Meldet Schritt 2, dass die Einstellung nicht verfügbar ist, muss Ihr Admin die Bestätigung in zwei Schritten und App-Passwörter erlauben."

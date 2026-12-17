@@ -60,7 +60,7 @@ test('one active inbox: Specific starts ticked, says 1 of 1, and Allow posts onl
 
   await chooseSpecific(container);
   assert.equal(container.querySelector('.az-inbox-grid input[type="checkbox"]').checked, true);
-  assert.equal(footer(container), 'Granting access to 1 of 1 inbox');
+  assert.equal(footer(container), 'Granting access to 1 of 1 inbox a@acme.test');
 
   let body = null;
   const realFetch = globalThis.fetch;
@@ -87,7 +87,7 @@ test('an inbox in error starts unticked in Specific mode', async (t) => {
   await chooseSpecific(container);
   const boxes = [...container.querySelectorAll('.az-inbox-grid input[type="checkbox"]')].map((b) => b.checked);
   assert.deepEqual(boxes, [true, false]);
-  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes');
+  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes a@acme.test');
 });
 
 const airOptions = {
@@ -169,7 +169,7 @@ test('multiple inboxes default to All and allow an explicit subset', async t => 
   assert.equal(allowButton(container).disabled, true);
   container.querySelector('.az-inbox-grid input').click();
   await flush();
-  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes');
+  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes one@example.test');
   container.querySelector('input[name="az-inbox-mode"]').click();
   await flush();
   assert.equal(footer(container), 'Granting access to all inboxes');
@@ -179,5 +179,5 @@ test('a Microsoft round trip preserves an explicit Specific choice', async t => 
   const { container } = await render(t, [
     { id: 'new', email_address: 'new@example.test', provider: 'outlook', status: 'active' },
   ], { resumeSpecific: true, connectedOnStep: true });
-  assert.equal(footer(container), 'Granting access to 1 of 1 inbox');
+  assert.equal(footer(container), 'Granting access to 1 of 1 inbox new@example.test');
 });

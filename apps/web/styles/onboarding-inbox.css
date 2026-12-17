@@ -108,3 +108,21 @@
   .onb-server-row { flex-direction: column; gap: 0; }
   .onb-server-port { width: 100%; }
 }
+
+.onb-gmail-intro { margin: 0 0 12px; font-size: 14px; color: var(--fg-2); }
+.az-onb .onb-ext-link { white-space: normal; }
+.az-onb a[data-link="app_passwords"] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--cobalt-50);
+  color: var(--brand);
+  border-radius: 8px;
+  gap: 6px;
+  font-weight: 600;
+}
+.onb-proof summary { cursor: pointer; padding-block: 10px; }
+.onb-failure:focus { outline: 2px solid var(--brand); }

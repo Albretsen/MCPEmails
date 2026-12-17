@@ -241,3 +241,16 @@ test('onProof fires once the inbox connects (a chat link skips straight to "Go b
   await waitFor(() => proofs === 1, { message: 'onProof', timeout: 6000 });
   assert.equal(proofs, 1);
 });
+
+test('session expiry returns to the same connector and Specific choice', async t => {
+  stubFetch(t, { '/api/inboxes/app-password': () => ({ status: 401, json: { error_code: 'session_expired' } }) });
+  const returnTo = '/authorize?client_id=claude-ai-web&state=a%2Bb&specific=1';
+  const view = await render(t, { returnTo });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
+  await waitFor(() => q(view, '[data-testid="onb-password"]'));
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'abcdefghijklmnop');
+  await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  await waitFor(() => q(view, '[data-testid="onb-failure"]'));
+  assert.equal(q(view, '.onb-failure a').getAttribute('href'), '/login?redirect=' + encodeURIComponent(returnTo));
+  assert.equal(document.activeElement, q(view, '.onb-failure'));
+});

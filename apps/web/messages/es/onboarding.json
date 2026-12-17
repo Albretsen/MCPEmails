@@ -43,13 +43,14 @@
         "imap": "Otro (IMAP)"
       },
       "gmail": {
+        "why": "Iniciar sesión en MCPEmails no da acceso a Gmail. Usa una contraseña de aplicación de Google.",
         "step1Title": "Activa la verificación en dos pasos.",
         "step1Body": "¿Ya está activada? Sáltate este paso.",
         "step1Link": "Abrir la verificación en dos pasos",
         "step2Title": "Crea una contraseña de aplicación.",
         "step2Body": "Ponle el nombre MCPEmails y elige Crear.",
         "step2Link": "Crear contraseña de aplicación",
-        "step3Title": "Pega las 16 letras a continuación.",
+        "step3Title": "Vuelve a esta pestaña y pega las 16 letras.",
         "missingTitle": "¿No aparece la página de contraseñas de aplicación?",
         "missingBody": "Hay tres motivos posibles: la verificación en dos pasos está desactivada (paso 1), un administrador del trabajo o del centro educativo ha desactivado las contraseñas de aplicación, o la cuenta usa la Protección Avanzada o solo llaves de seguridad.",
         "workspace": "Tu empresa gestiona esta cuenta. Si el paso 2 dice que el ajuste no está disponible, tu administrador debe permitir la verificación en dos pasos y las contraseñas de aplicación."

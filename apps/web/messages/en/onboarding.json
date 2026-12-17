@@ -43,13 +43,14 @@
         "imap": "Other (IMAP)"
       },
       "gmail": {
+        "why": "Signing in to MCPEmails does not give it access to Gmail. Use a Google app password.",
         "step1Title": "Turn on 2-Step Verification.",
         "step1Body": "Already on? Skip this.",
         "step1Link": "Open 2-Step Verification",
         "step2Title": "Create an app password.",
         "step2Body": "Name it MCPEmails and choose Create.",
         "step2Link": "Create app password",
-        "step3Title": "Paste the 16 letters below.",
+        "step3Title": "Return to this tab and paste the 16 letters.",
         "missingTitle": "No App passwords page?",
         "missingBody": "One of three things: 2-Step Verification is off (step 1), a work or school admin has turned app passwords off, or the account uses Advanced Protection or security keys only.",
         "workspace": "Your company manages this account. If step 2 says the setting is not available, your admin must allow 2-Step Verification and app passwords."

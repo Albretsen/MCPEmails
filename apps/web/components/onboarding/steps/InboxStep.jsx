@@ -147,6 +147,15 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const selectedRef = useRef(new Set());
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
+  const failureRef = useRef(null);
+  useEffect(() => {
+    if (!failure || phase !== 'form') return;
+    const panel = failureRef.current;
+    if (!panel) return;
+    const target = failure.passwordProblem ? passwordRef.current : panel;
+    target?.focus({ preventScroll: true });
+    panel.scrollIntoView?.({ block: 'center' });
+  }, [failure, phase]);
 
   // The Microsoft sign-in came back with a refusal or a cancel.
   useEffect(() => {
@@ -279,7 +288,6 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
       setFailures((n) => n + 1);
       if (described.passwordProblem) setPassword('');
       setPhase('form');
-      setTimeout(() => (described.passwordProblem ? passwordRef.current : emailRef.current)?.focus(), 0);
       return;
     }
 
@@ -436,7 +444,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 autoComplete="off"
                 spellCheck={false}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => { setPassword(e.target.value); if (failure?.passwordProblem) setFailure(null); }}
+                aria-invalid={failure?.passwordProblem || undefined}
                 aria-describedby="onb-secret-hint"
                 data-testid="onb-password"
               />
@@ -475,6 +484,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
 
             {failure && (
               <FailurePanel
+                panelRef={failureRef}
+                returnTo={returnTo}
                 failure={failure}
                 failures={failures}
                 kind={kind}

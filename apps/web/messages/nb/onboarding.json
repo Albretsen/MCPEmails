@@ -43,13 +43,14 @@
         "imap": "Annen (IMAP)"
       },
       "gmail": {
+        "why": "Innlogging i MCPEmails gir ikke tilgang til Gmail. Bruk et app-passord fra Google.",
         "step1Title": "Slå på totrinnsbekreftelse.",
         "step1Body": "Allerede på? Hopp over dette.",
         "step1Link": "Åpne totrinnsbekreftelse",
         "step2Title": "Lag et app-passord.",
         "step2Body": "Gi det navnet MCPEmails og velg Opprett.",
         "step2Link": "Lag app-passord",
-        "step3Title": "Lim inn de 16 bokstavene nedenfor.",
+        "step3Title": "Gå tilbake til denne fanen og lim inn de 16 bokstavene.",
         "missingTitle": "Finner du ikke siden for app-passord?",
         "missingBody": "Det er én av tre ting: totrinnsbekreftelse er av (steg 1), en administrator på jobb eller skole har slått av app-passord, eller kontoen bruker Avansert beskyttelse eller bare sikkerhetsnøkler.",
         "workspace": "Denne kontoen styres av bedriften din. Hvis steg 2 sier at innstillingen ikke er tilgjengelig, må administratoren tillate totrinnsbekreftelse og app-passord."

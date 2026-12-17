@@ -71,24 +71,24 @@ const VALID_SCOPES = new Set([
 // Scope assignments did not change when the read/write split shipped
 // (2026-09-09), only the tool names the actions live under.
 const SCOPE_META = {
-  'read:email':      { icon: 'inbox',  title: 'Read your inbox',           desc: 'inbox_list, email_read (list/read/search), folder_list, signature_get.', required: false, destructive: false },
-  'search:email':    { icon: 'search', title: 'Search your emails',        desc: 'email_read with action search (advanced search across your messages).', required: false, destructive: false },
+  'read:email':      { icon: 'inbox',  title: 'Read your inbox', example: 'Open messages and list folders.',           desc: 'inbox_list, email_read (list/read/search), folder_list, signature_get.', required: false, destructive: false },
+  'search:email':    { icon: 'search', title: 'Search your emails', example: 'Find messages by sender or topic.',        desc: 'email_read with action search (advanced search across your messages).', required: false, destructive: false },
   // email_organize's flag and archive actions are manage:folders, not
   // send:email. They were remapped in the 2026-07-28 scope bugfix and this
   // line still claimed them for two months afterwards. What send:email really
   // grants is mail leaving the mailbox, plus the From-line identity that
   // signature_set writes.
-  'send:email':      { icon: 'mail',   title: 'Send email on your behalf',  desc: 'email_compose (send/reply/forward), draft (send), signature_set.', required: false, destructive: false },
-  'manage:folders':  { icon: 'menu',   title: 'Manage folders & labels',    desc: 'folder (create/rename/delete), email_organize (move, copy, flag, archive), email_search_and_move, save to a connected Google Drive or OneDrive.', required: false, destructive: false },
-  'delete:email':    { icon: 'trash',  title: 'Delete emails',              desc: 'email_delete (delete and bulk-delete messages).', required: false, destructive: true },
-  'manage:drafts':   { icon: 'copy',   title: 'Manage drafts',              desc: 'draft_list, draft (create/reply/update/delete). Sending a draft also needs send:email.', required: false, destructive: false },
-  'manage:contacts': { icon: 'users',  title: 'Manage contacts',            desc: 'Find people in recent mail. For address books you separately enable for editing, request contact changes that require your approval.', required: false, destructive: false },
-  'schedule:email':  { icon: 'bell',   title: 'Schedule emails',            desc: 'schedule_list, schedule (create/cancel).', required: false, destructive: false },
+  'send:email':      { icon: 'mail',   title: 'Send email on your behalf', example: 'Send, reply, forward or edit your signature.',  desc: 'email_compose (send/reply/forward), draft (send), signature_set.', required: false, destructive: false },
+  'manage:folders':  { icon: 'menu',   title: 'Manage folders & labels', example: 'Move mail, delete folders or save to connected drives.',    desc: 'folder (create/rename/delete), email_organize (move, copy, flag, archive), email_search_and_move, save to a connected Google Drive or OneDrive.', required: false, destructive: false },
+  'delete:email':    { icon: 'trash',  title: 'Delete emails', example: 'Delete individual messages or many at once.',              desc: 'email_delete (delete and bulk-delete messages).', required: false, destructive: true },
+  'manage:drafts':   { icon: 'copy',   title: 'Manage drafts', example: 'Write or delete drafts without sending.',              desc: 'draft_list, draft (create/reply/update/delete). Sending a draft also needs send:email.', required: false, destructive: false },
+  'manage:contacts': { icon: 'users',  title: 'Manage contacts', example: 'Find people and propose edits for approval.',            desc: 'Find people in recent mail. For address books you separately enable for editing, request contact changes that require your approval.', required: false, destructive: false },
+  'schedule:email':  { icon: 'bell',   title: 'Schedule emails', example: 'Schedule or cancel future sends.',            desc: 'schedule_list, schedule (create/cancel).', required: false, destructive: false },
   // Not marked destructive: an automation can never delete mail, and the two
   // actions that leave the mailbox (forward, draft_reply) are approval-gated or
   // produce a draft. It is still a standing, unattended capability rather than
   // a one-off call, which is what the description has to make plain.
-  'manage:automations': { icon: 'zap', title: 'Run scheduled automations', desc: 'automation_read (list/get/runs/preview), automation (create/update/enable/disable/delete): rules that sort mail on a schedule with nobody watching. Never deletes; forwarding needs approval.', required: false, destructive: false },
+  'manage:automations': { icon: 'zap', title: 'Run scheduled automations', example: 'Sort mail unattended. Forwarding requires approval.', desc: 'automation_read (list/get/runs/preview), automation (create/update/enable/disable/delete): rules that sort mail on a schedule with nobody watching. Never deletes; forwarding needs approval.', required: false, destructive: false },
 };
 
 export default async function AuthorizePage({ searchParams }) {
@@ -513,7 +513,7 @@ export default async function AuthorizePage({ searchParams }) {
         // Where a Microsoft sign-in started on the step comes back to.
         returnTo: authorizeReturnPath(params),
       } : null}
-      resumeSpecific={params.specific === '1' && params.connected === 'outlook'}
+      resumeSpecific={params.specific === '1'}
       connectedOnStep={params.connected === 'outlook' && hasActiveInbox}
     />
   );

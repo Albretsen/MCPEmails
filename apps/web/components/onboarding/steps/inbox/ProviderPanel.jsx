@@ -30,8 +30,11 @@ export function ProviderPanel({ kind, label, email, settings, funnelProvider, on
   if (kind === 'gmail' || kind === 'google_workspace') {
     return (
       <div className="onb-provider" data-kind={kind}>
+        {returnTo && <p className="onb-gmail-intro">{t('gmail.why')}</p>}
         <ol className="onb-checklist">
-          <li><strong>{t('gmail.step1Title')}</strong> {t('gmail.step1Body')} {ext('two_step', links.two_step, t('gmail.step1Link'))}</li>
+          <li>{returnTo ? ext('two_step', links.two_step, t('gmail.step1Title')) : (
+            <><strong>{t('gmail.step1Title')}</strong> {ext('two_step', links.two_step, t('gmail.step1Link'))}</>
+          )} {t('gmail.step1Body')}</li>
           <li><strong>{t('gmail.step2Title')}</strong> {t('gmail.step2Body')} {ext('app_passwords', links.app_passwords, t('gmail.step2Link'))}</li>
           <li><strong>{t('gmail.step3Title')}</strong></li>
         </ol>

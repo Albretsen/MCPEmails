@@ -793,3 +793,32 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
     & .az-foot .btn { min-height: 48px; padding: 8px; }
   }
 }
+
+.connector-signin .auth-footer {
+  margin: -6px 0 14px;
+  text-align: start;
+  font-size: 14px;
+}
+.connector-signin a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; }
+.az-inbox-intro { font-size: 14px; color: var(--fg-2); margin: 0 0 8px; }
+.az-card :is(.az-advanced, .az-tools) summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--brand);
+  font-size: 14px;
+}
+.az-tools { padding-inline: 12px; font-size: 13px; overflow-wrap: anywhere; }
+.az-success :is(.btn, textarea) { margin-top: 12px; min-height: 44px; max-width: 100%; }
+.az-success textarea { width: 100%; padding: 10px; font: inherit; }
+@media (max-width: 640px) {
+  .auth-shell:has(.connector-progress) .az-perms .az-perm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+  }
+  .az-perms .az-perm .pico { display: none; }
+  .az-perms .az-perm .pd { font-size: 13px; line-height: 1.35; }
+  .az-success .btn { width: 100%; justify-content: center; }
+  .az-onb .onb-panel > .onb-muted { display: none; }
+}

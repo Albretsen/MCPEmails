@@ -43,13 +43,14 @@
         "imap": "其他（IMAP）"
       },
       "gmail": {
+        "why": "登录 MCPEmails 并不会授予 Gmail 访问权限。请使用 Google 应用专用密码。",
         "step1Title": "开启两步验证。",
         "step1Body": "已经开启？跳过此步。",
         "step1Link": "打开两步验证",
         "step2Title": "创建应用专用密码。",
         "step2Body": "命名为 MCPEmails 并选择创建。",
         "step2Link": "创建应用专用密码",
-        "step3Title": "在下方粘贴这 16 个字母。",
+        "step3Title": "返回此标签页并粘贴这 16 个字母。",
         "missingTitle": "找不到应用专用密码页面？",
         "missingBody": "原因有三种：两步验证未开启（第 1 步），工作或学校的管理员关闭了应用专用密码，或者该帐号使用了高级保护或仅使用安全密钥。",
         "workspace": "此帐号由你的公司管理。如果第 2 步提示该设置不可用，需要管理员允许两步验证和应用专用密码。"
