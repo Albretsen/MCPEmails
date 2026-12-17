@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0.28" y2="1">
+      <stop stop-color="#498BFF"/>
+      <stop offset=".58" stop-color="#2547E5"/>
+      <stop offset="1" stop-color="#1632BB"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#FFF"/>
+      <stop offset="1" stop-color="#D5E5FF"/>
+    </linearGradient>
+    <linearGradient id="mint" x2=".25" y2="1">
+      <stop stop-color="#5DF6C4"/>
+      <stop offset="1" stop-color="#1FCB8B"/>
+    </linearGradient>
+    <mask id="space">
+      <rect width="1024" height="1024" fill="#FFF"/>
+      <circle cx="765" cy="295" r="137" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <g mask="url(#space)" stroke-width="62" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="207" y="323" width="610" height="420" rx="79" stroke="url(#paper)"/>
+    <path d="M232 351 484 535 Q512 555 540 535 L775 364" stroke="#FFF"/>
+  </g>
+  <circle cx="765" cy="295" r="97" fill="url(#mint)"/>
+</svg>

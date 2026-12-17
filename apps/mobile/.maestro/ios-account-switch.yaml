@@ -1,0 +1,26 @@
+# Only run on the paired development account. Switching signs out and clears phone alerts.
+appId: com.mcpemails.staging
+---
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: switch-account
+- tapOn:
+    id: switch-account
+- extendedWaitUntil:
+    visible:
+      id: return-test-account
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: google-sign-in
+    timeout: 15000
+- assertVisible:
+    id: password-sign-in
+- tapOn:
+    id: return-test-account
+- extendedWaitUntil:
+    visible:
+      id: open-settings
+    timeout: 20000

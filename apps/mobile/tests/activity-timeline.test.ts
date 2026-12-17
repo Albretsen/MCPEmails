@@ -1,0 +1,59 @@
+import { strict as assert } from 'node:assert';
+import test from 'node:test';
+import { dayName, permitted, scheduleIssue, stillCurrent, timeline } from '../src/activity/timeline.ts';
+import type { ActivityCommand, ActivityEntry } from '../src/settings/contract.ts';
+
+const iso = (day: number) => new Date(2030, 0, day, 10).toISOString();
+const scheduled: ActivityEntry = {
+  id: 'a', mailboxId: 'm', version: 'first', kind: 'send', status: 'scheduled',
+  createdAt: iso(1), updatedAt: iso(3), sendAt: iso(6), subject: 'Example', recipients: [], canManage: true,
+};
+const failed: ActivityEntry = { ...scheduled, status: 'failed', canRetry: true };
+const command: ActivityCommand = {
+  id: 'a', mailboxId: 'm', version: 'first', createdAt: iso(1), action: 'cancel',
+};
+
+test('recent activity is newest first and scheduled mail is soonest first without changing the source', () => {
+  const soon = { ...scheduled, id: 'b', updatedAt: iso(2), sendAt: iso(5) };
+  const approval = { ...scheduled, id: 'c', kind: 'approval', status: 'approved', updatedAt: iso(4) } as const;
+  const rows = [scheduled, soon, approval];
+  const ids = (groups: ReturnType<typeof timeline>) => groups.flatMap(g => g.data.map(item => item.id));
+  assert.deepEqual(ids(timeline(rows, 'All')), ['c', 'a', 'b']);
+  assert.deepEqual(ids(timeline(rows, 'Scheduled')), ['b', 'a']);
+  assert.deepEqual(ids(timeline(rows, 'Decisions')), ['c']);
+  assert.deepEqual(ids(timeline(rows, 'Failed')), []);
+  assert.deepEqual(ids(timeline([failed], 'Failed')), ['a']);
+  assert.deepEqual(rows, [scheduled, soon, approval]);
+});
+
+test('groups local days across year boundaries', () => {
+  const now = new Date(2030, 0, 1, 1);
+  assert.equal(dayName(new Date(2029, 11, 31).getTime(), now), 'Yesterday');
+  assert.equal(dayName(new Date(2030, 0, 1).getTime(), now), 'Today');
+  assert.equal(dayName(new Date(2030, 0, 2).getTime(), now), 'Tomorrow');
+});
+
+test('future date limits apply at confirmation and equivalent instants are unchanged', () => {
+  const now = Date.now();
+  const at = (delta: number) => new Date(now + delta).toISOString();
+  assert.ok(scheduleIssue('invalid', undefined, now));
+  assert.ok(scheduleIssue(at(59999), undefined, now));
+  assert.equal(scheduleIssue(at(60000), undefined, now), undefined);
+  assert.ok(scheduleIssue(at(120000), at(120000).replace('Z', '+00:00'), now));
+  assert.ok(scheduleIssue(at(366 * 86400000), undefined, now));
+  assert.equal(stillCurrent(scheduled, { ...command, action: 'reschedule', sendAt: at(400) }), false);
+});
+
+test('stale or unauthorized confirmations are rejected even if the same id reappears', () => {
+  assert.ok(stillCurrent(scheduled, command));
+  for (const patch of [{ mailboxId: 'x' }, { version: 'second' }, { createdAt: iso(2) }, { canManage: false },
+    { kind: 'approval' as const }, { status: 'sent' as const }, { status: 'sending' as const }]) {
+    assert.equal(stillCurrent({ ...scheduled, ...patch }, command), false);
+  }
+  assert.equal(stillCurrent(undefined, command), false);
+  assert.ok(permitted(failed, 'cancel'));
+  assert.ok(permitted(failed, 'retry'));
+  assert.equal(permitted(failed, 'reschedule'), false);
+  assert.equal(permitted({ ...failed, canRetry: false }, 'retry'), false);
+  assert.equal(permitted({ ...scheduled, canRetry: true }, 'retry'), false);
+});

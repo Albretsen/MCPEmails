@@ -1,0 +1,65 @@
+import { previewScenario, type Scenario } from '../attention/model.ts';
+import { initialSetup } from './model.ts';
+import type { Guide } from './progress.ts';
+
+export type PreviewTarget = Scenario | 'welcome';
+export type Intent = 'existing' | 'new';
+export type Entry = 'Welcome' | 'SignIn';
+
+// This hint chooses the signed-out screen only. It never determines whether
+// an authenticated account receives setup.
+export function firstScreen(saved: Entry, realEntry?: Intent) {
+  return realEntry === 'new' ? 'Register' : realEntry === 'existing' ? 'SignIn' : saved;
+}
+
+// A canceled email signup must leave no password form behind the providers.
+// Reuse the original sign-in screen when registration started there.
+export function signInTransition(history: readonly string[]) {
+  if (history.includes('SignIn')) return 'pop';
+  return history.at(-1) === 'Credentials' ? 'replace' : 'push';
+}
+
+export function previewTarget(url: string | null, development: boolean): PreviewTarget | null {
+  if (development && url && /^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
+    return 'welcome';
+  }
+  return previewScenario(url, development);
+}
+
+// Signed-out routing is device-wide but isolated by environment. It stores
+// no account identifier and never represents successful authentication.
+export function createEntryStore(storage: {
+  get: (key: string) => Promise<string | null>;
+  set: (key: string, value: string) => Promise<void>;
+}) {
+  const key = (environment: string) => 'mcpemails.' + environment + '.first-run.v1';
+  let writing = Promise.resolve();
+  return {
+    async read(environment: string): Promise<Entry> {
+      try {
+        await writing;
+        const value = await storage.get(key(environment));
+        // A browser launch is not a signup. Discard legacy pending markers.
+        return value === null ? 'Welcome' : 'SignIn';
+      } catch {
+        return 'SignIn';
+      }
+    },
+    remember(environment: string) {
+      writing = writing.then(() => storage.set(key(environment), 'returning'))
+        .catch(() => {});
+      return writing;
+    },
+  };
+}
+
+export function newMailboxDemo() {
+  return initialSetup();
+}
+
+// Existing accounts, including first mobile sign-ins, always land on Attention.
+// Their optional setup progress remains available under Settings.
+export function afterAuthentication(guide: Guide, newAccount: boolean): Guide {
+  if (!guide.firstVisit || newAccount) return guide;
+  return { ...guide, firstVisit: false };
+}

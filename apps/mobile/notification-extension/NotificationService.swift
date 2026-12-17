@@ -1,0 +1,197 @@
+import Foundation
+
+// The push carries only a reference. All display fields come from the currently
+// authorized snapshot. Keep the exact version and attachment metadata in memory
+// for equality checks, never in delivered notification content.
+struct NotificationPreview: Equatable, Sendable {
+  let sender: String
+  let to, cc, bcc: [String]
+  let subject, body: String
+  let attachmentCount: Int
+  let sendAt: Date?
+  let noDelivery: Bool
+  fileprivate let reference: [String: String]
+  fileprivate let mailboxId: String
+  fileprivate let draft: Message
+}
+
+fileprivate struct Message: Decodable, Equatable, Sendable {
+  struct Attachment: Decodable, Equatable, Sendable {
+    let id, name, mime: String
+    let size: Int
+  }
+  let subject, body: String
+  let to, cc, bcc: [String]
+  let attachments: [Attachment]
+  let sendAt: String?
+
+  // A missing sendAt must never be interpreted as explicit "send now".
+  enum Keys: String, CodingKey { case sendAt }
+  struct Wire: Decodable {
+    let value: Message
+    init(from decoder: Decoder) throws {
+      let keys = try decoder.container(keyedBy: Keys.self)
+      guard keys.contains(.sendAt) else { throw Unavailable() }
+      value = try Message(from: decoder)
+    }
+  }
+}
+
+private struct Unavailable: Error {}
+private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+  func urlSession(_ session: URLSession, task: URLSessionTask,
+                  willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                  completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+    completionHandler(nil)
+  }
+}
+
+private struct Snapshot: Decodable {
+  struct User: Decodable { let id: String }
+  struct Box: Decodable {
+    struct Preferences: Decodable { let payloadMode: String }
+    let id, email, status: String
+    let notifications: Preferences
+  }
+  struct Item: Decodable {
+    let id, kind, mailboxId, createdAt, subject: String
+    let recipients: [String]
+    let revision: Int
+    let canDecide: Bool?
+    let draft: Message.Wire?
+  }
+  struct Outcome: Decodable {
+    let kind, id, status, mailboxId, createdAt, version: String
+  }
+  let user: User
+  let workspaceId: String
+  let mailboxes: [Box]
+  let attention: [Item]
+  let activity: [Outcome]?
+  let noDelivery, canWrite: Bool
+}
+
+enum NotificationService {
+  private static func instant(_ raw: String) -> Date? {
+    let parser = ISO8601DateFormatter()
+    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    if let result = parser.date(from: raw) { return result }
+    parser.formatOptions = [.withInternetDateTime]
+    return parser.date(from: raw)
+  }
+
+  private static func authorized(_ ref: [String: String]) throws -> ApprovalGrant {
+    try Task.checkCancellation()
+    guard ref.count == 5, let grant = ApprovalGrant.read(), grant.expiresAt > Date().timeIntervalSince1970,
+          ref["userId"] == grant.userId, ref["workspaceId"] == grant.workspaceId,
+          UUID(uuidString: grant.userId) != nil, UUID(uuidString: grant.workspaceId) != nil,
+          let id = ref["id"], UUID(uuidString: id) != nil,
+          let created = ref["createdAt"], instant(created) != nil,
+          let raw = ref["revision"], let revision = Int(raw), revision > 0, String(revision) == raw,
+          !grant.token.isEmpty, !grant.token.contains(where: { $0.isWhitespace || $0.isNewline })
+    else { throw Unavailable() }
+    return grant
+  }
+
+  private struct Decision: Encodable {
+    let id, mailboxId, createdAt, action: String
+    let revision: Int
+  }
+
+  private static func request(_ ref: [String: String], grant: ApprovalGrant,
+                              decision: Decision? = nil) async throws -> Snapshot {
+    let base = "https://staging.mcpemails.com/api/mobile/settings"
+    let url = URL(string: decision == nil ? base : base + "/approval")!
+    let config = URLSessionConfiguration.ephemeral
+    config.urlCache = nil
+    config.httpCookieStorage = nil
+    config.httpShouldSetCookies = false
+    config.urlCredentialStorage = nil
+    config.requestCachePolicy = .reloadIgnoringLocalCacheData
+    config.timeoutIntervalForRequest = 4
+    config.timeoutIntervalForResource = 5
+    config.waitsForConnectivity = false
+    #if NOTIFICATION_SERVICE_TESTS
+    config.protocolClasses = [StubTransport.self]
+    #endif
+    let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+    defer { session.invalidateAndCancel() }
+    var request = URLRequest(url: url)
+    request.httpShouldHandleCookies = false
+    request.setValue("Bearer " + grant.token, forHTTPHeaderField: "Authorization")
+    request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    if let decision {
+      request.httpMethod = "PATCH"
+      request.httpBody = try JSONEncoder().encode(decision)
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    }
+    guard try authorized(ref) == grant else { throw Unavailable() }
+    let (bytes, response) = try await session.bytes(for: request)
+    guard let http = response as? HTTPURLResponse, http.url == url, http.statusCode == 200,
+          http.mimeType == "application/json",
+          http.value(forHTTPHeaderField: "x-mcpemails-mobile") == "settings-v1",
+          http.expectedContentLength <= 4_194_304 else { throw Unavailable() }
+    var body = Data()
+    for try await byte in bytes {
+      guard body.count < 4_194_304 else { throw Unavailable() }
+      body.append(byte)
+    }
+    let snapshot = try JSONDecoder().decode(Snapshot.self, from: body)
+    guard snapshot.user.id == grant.userId, snapshot.workspaceId == grant.workspaceId,
+          snapshot.canWrite, try authorized(ref) == grant else { throw Unavailable() }
+    return snapshot
+  }
+
+  private static func line(_ s: String) -> Bool {
+    !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && s.utf16.count <= 1000 &&
+      s.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
+  }
+
+  private static func load(_ ref: [String: String], grant: ApprovalGrant) async throws -> NotificationPreview {
+    let snapshot = try await request(ref, grant: grant)
+    let items = snapshot.attention.filter { $0.id == ref["id"] }
+    guard items.count == 1, let item = items.first, item.kind == "approval", item.canDecide == true,
+          item.createdAt == ref["createdAt"], String(item.revision) == ref["revision"],
+          UUID(uuidString: item.mailboxId) != nil, let draft = item.draft?.value else { throw Unavailable() }
+    let boxes = snapshot.mailboxes.filter { $0.id == item.mailboxId }
+    let addresses = draft.to + draft.cc + draft.bcc
+    guard boxes.count == 1, let box = boxes.first, box.status == "active", line(box.email),
+          box.notifications.payloadMode == "rich",
+          line(draft.subject), item.subject == draft.subject, item.recipients == draft.to,
+          !draft.to.isEmpty, addresses.count <= 50,
+          addresses.allSatisfy({ line($0) && $0.contains("@") && !$0.contains(where: { $0.isWhitespace }) }),
+          !draft.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          draft.body.utf16.count <= 20000, !draft.body.contains("\0"),
+          draft.attachments.count <= 10, draft.attachments.allSatisfy({
+            line($0.id) && line($0.name) && line($0.mime) && (1...5_242_880).contains($0.size)
+          }), Set(draft.attachments.map(\.id)).count == draft.attachments.count,
+          draft.attachments.reduce(0, { $0 + $1.size }) <= 5_242_880 else { throw Unavailable() }
+    let sendAt = draft.sendAt.flatMap(instant)
+    guard draft.sendAt == nil || (sendAt.map { $0 > Date() } ?? false),
+          try authorized(ref) == grant else { throw Unavailable() }
+    return NotificationPreview(sender: box.email, to: draft.to, cc: draft.cc, bcc: draft.bcc,
+      subject: draft.subject, body: draft.body, attachmentCount: draft.attachments.count,
+      sendAt: sendAt, noDelivery: snapshot.noDelivery, reference: ref, mailboxId: box.id, draft: draft)
+  }
+
+  static func preview(_ reference: [String: String]) async throws -> NotificationPreview {
+    try await load(reference, grant: authorized(reference))
+  }
+
+  static func decide(_ reference: [String: String], preview: NotificationPreview, approve: Bool) async throws {
+    let grant = try authorized(reference)
+    guard preview.reference == reference, let id = reference["id"], let created = reference["createdAt"],
+          let revision = Int(reference["revision"] ?? ""),
+          try await load(reference, grant: grant) == preview else { throw Unavailable() }
+    let decision = Decision(id: id, mailboxId: preview.mailboxId, createdAt: created,
+                            action: approve ? "approve" : "reject", revision: revision)
+    let result = try await request(reference, grant: grant, decision: decision)
+    let matches = result.activity?.filter { $0.kind == "approval" && $0.id == id }
+    guard result.noDelivery == preview.noDelivery, !result.attention.contains(where: { $0.id == id }),
+          matches?.count == 1, let outcome = matches?.first, outcome.createdAt == created,
+          outcome.mailboxId == preview.mailboxId, outcome.version == reference["revision"],
+          outcome.status == (approve ? "approved" : "rejected"),
+          try authorized(reference) == grant else { throw Unavailable() }
+  }
+}

@@ -1,0 +1,92 @@
+# Open mcpemails-dev://preview/attention in the running Android development build first.
+# Only for the unprovisioned ARM64 AOSP guest emulator with the simulation prompt.
+# Leave the desktop sample trigger idle during this flow.
+appId: com.mcpemails.mobile.dev
+---
+- assertVisible:
+    id: open-scenarios
+- tapOn:
+    id: open-scenarios
+- tapOn:
+    id: scenario-populated
+- assertVisible:
+    id: attention-design
+- tapOn:
+    id: open-settings
+- assertVisible:
+    id: exit-preview
+- back
+- tapOn:
+    id: open-recent
+- assertVisible: ".*Cover proofs.*"
+- back
+- tapOn:
+    id: attention-booking
+- tapOn:
+    id: simulate-resolution
+- assertNotVisible:
+    id: attention-booking
+- tapOn:
+    id: open-recent
+- assertVisible: ".*Studio booking.*"
+- back
+- tapOn:
+    id: attention-studio
+- tapOn:
+    id: simulate-resolution
+# The scheduled draft must not be treated as an immediate send.
+- tapOn:
+    id: attention-print
+- assertVisible: ".*Approve schedule.*"
+- tapOn:
+    id: approve-draft
+- tapOn: "(?i)Simulate verification"
+- assertVisible:
+    id: attention-design
+- assertNotVisible:
+    id: attention-print
+- tapOn:
+    id: attention-design
+- assertVisible:
+    id: edit-draft
+- tapOn:
+    id: approve-draft
+- tapOn: "(?i)Simulate verification"
+- assertVisible: "You’re all caught up"
+# A local arrival requires no companion service. Reject from its expanded preview.
+- tapOn:
+    id: open-scenarios
+- tapOn:
+    id: scenario-walkthrough
+- assertVisible: "You’re all caught up"
+- extendedWaitUntil:
+    visible:
+      id: expand-notification
+    timeout: 12000
+- tapOn:
+    id: expand-notification
+- assertVisible:
+    id: notification-review
+- tapOn:
+    id: notification-reject
+- tapOn: "(?i)Simulate verification"
+- assertVisible: "You’re all caught up"
+- tapOn:
+    id: open-scenarios
+- tapOn:
+    id: scenario-offline
+- assertVisible: "You’re offline"
+- tapOn:
+    id: retry-attention
+- extendedWaitUntil:
+    visible:
+      id: attention-design
+    timeout: 10000
+- tapOn:
+    id: open-settings
+- tapOn:
+    id: preview-scenarios
+- tapOn:
+    id: scenario-populated
+- assertVisible:
+    id: attention-booking

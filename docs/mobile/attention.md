@@ -1,0 +1,40 @@
+# Checkpoint 2 · Attention
+
+The standalone developer preview uses four fictional items and local recent activity. Signed-in accounts never enter this preview automatically. The [account summary](setup-backend.md#mobile-account-summary) uses a separate navigation stack. The welcome demonstration cannot schedule an approval in either home screen. Only a genuine signed-in session has account, biometric and sign-out controls. The preview instead has **Settings → Exit preview**. The **Preview** menu at the top of Home is also available from Settings.
+
+## Try it
+
+On the prepared Mac, run `apps/mobile/scripts/preview-attention-ios.sh` from the checkout root. It verifies the staging development project, reuses or starts its local Metro server, and opens the installed simulator app. Use `SIMULATOR_UDID` to target another simulator with the same build. A new installation first needs the development build connected to this checkout as described in [native setup](native.md). No account is required to view the examples.
+
+From the sign-in screen choose **Preview with sample data**. Open a failed send or disconnected mailbox and choose **Simulate resolution**. Approval rows now open the [Checkpoint 3 review](README.md#checkpoint-3--approval-walkthrough). It moves into **Recent activity**. Resolve all four to reach **You’re all caught up**. Pull to refresh preserves local changes. Choose **Preview → Needs attention** to start over. Nothing sends email, reconnects a mailbox or records a real decision.
+
+The launcher takes an optional scenario argument. Development builds accept the same names as exact URL suffixes.
+
+| Scenario | Result |
+| --- | --- |
+| `walkthrough` | Start with an empty list. A fictional request arrives automatically after 3.5 seconds. |
+| `populated` | Reset to two approval requests, one failed send and one disconnected mailbox |
+| `clear` | All caught up, with recent activity |
+| `loading` | Brief simulated loading followed by the example list |
+| `offline` | Simulated loss of connectivity with retry |
+| `error` | Simulated service failure with retry |
+
+iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
+
+## Session boundaries
+
+A cold preview renders without starting the authentication controller. Opening a preview from a running app keeps any real session’s background and expiry checks mounted. Guest screens receive no account object. Entering preview locks an already protected session, including during a pending refresh. Exiting returns to the current account gate, never a fabricated success. Preview links cannot interrupt a submitted sign-in, device unlock or sign-out. Cold restoration and device unlock skip the flight and sound. A fresh login mounts Home immediately and plays the existing arrival once, respecting Reduce Motion.
+
+Example changes are in memory and reset when the navigation tree remounts, a scenario is chosen or a preview URL opens. Review, editing and the in-app notification use sample data. No mail is delivered.
+
+## Verification
+
+Run `npm test` and `npm run typecheck` in apps/mobile. The attention tests cover URL restrictions, scenario resets, retry, stale completions, idempotent resolution, activity, refresh, login routing and the lock during a pending renewal. They use an isolated in-memory session and no provider calls. On each native target also check the signed-out preview link, scenario sheet, back gestures, resolving the last item, recent activity, preview exit, both appearances and keyboard accessibility. Keep actual sign-in and biometric verification separate from guest navigation evidence.
+
+For an isolated server check, use the [local fixture](backend.md) and run `node --experimental-strip-types --test tests/auth.integration.ts`. This exercises the session controller and route selection with a real localhost password grant and token rotation. Storage and device verification are in memory. It does not render React Native views or authenticate biometrics.
+
+## Native review on 2026-12-15
+
+- On iPhone 17, the walkthrough used native simulator controls after Maestro stalled on a sheet interaction. The revised iOS flow passed syntax validation only.
+- On Pixel 9, all 29 Maestro steps passed. For a running Android development build, open `mcpemails-dev://preview/attention`. From a stopped build, first connect the development client to Metro on port 8087, then open the preview.
+- Both native targets were checked in light and dark appearances. Verify tactile feedback on physical hardware. A full development reload can restore the app's regular signed-in session. Relaunch the sample preview and confirm Settings offers **Exit preview** before sharing captures.

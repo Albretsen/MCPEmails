@@ -1,0 +1,41 @@
+name: mcpemails-mobile-auth
+services:
+  database:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_PASSWORD: ${MOBILE_DB_PASSWORD:?Run tests/auth-local.sh}
+    volumes:
+      - authdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 2s
+      timeout: 2s
+      retries: 12
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.189.0
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:55471:9999"
+    environment:
+      API_EXTERNAL_URL: http://127.0.0.1:55471
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      GOTRUE_SITE_URL: http://127.0.0.1:55471
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://postgres:${MOBILE_DB_PASSWORD}@database:5432/postgres?sslmode=disable&search_path=auth,public
+      GOTRUE_JWT_SECRET: ${MOBILE_SIGNING_KEY:?Run tests/auth-local.sh}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: true
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 10
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: true
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_MAILER_AUTOCONFIRM: true
+      GOTRUE_SMTP_HOST: 127.0.0.1
+      GOTRUE_SMTP_PORT: 1
+      GOTRUE_LOG_LEVEL: error
+volumes:
+  authdata:

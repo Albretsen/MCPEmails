@@ -1,0 +1,178 @@
+import { AccountAccessLost } from '../auth/accountTransport';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { subscribe } from '../auth/events';
+import type { Access } from '../auth/Account';
+import { AppState } from 'react-native';
+import { createSettingsClient } from './client';
+import { canAct, confirmed } from './approval';
+import { canRecover, recovered } from './recovery';
+import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
+import { canSelect, samePreferences, type Update } from './presentation';
+
+type Request = Access['request'];
+
+// One in-flight read, superseded by saves and
+// invalidated immediately when the app leaves the foreground.
+export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>) {
+  const [client] = useState(() => createSettingsClient(request));
+  const [data, setData] = useState<AppData>();
+  const [stale, setStale] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const current = useRef<AppData | undefined>(undefined);
+  const active = useRef(false);
+  const checkAlert = useRef(false);
+  const resumed = useRef<AbortController | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const visible = useRef(true);
+  const failures = useRef(0);
+  const connected = useRef(false);
+  const dirty = useRef(false);
+  const writing = useRef(false);
+
+  const run = useCallback(async function sync(write?: ApprovalChange | RecoveryCommand | { id: string; update: Update }, manual = false): Promise<boolean> {
+    if (!active.current || writing.current) return false;
+    clearTimeout(timer.current);
+    dirty.current = false;
+    const checkAfterRead = checkAlert.current;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const { signal } = controller;
+    const timeout = setTimeout(() => controller.abort(), write ? 35000 : 12000);
+    writing.current = !!write;
+    setSaving(!!write);
+    setRefreshing(manual);
+
+    try {
+      const value = write && 'action' in write ? 'version' in write
+        ? await client.recover(write, signal) : await client.changeApproval(write, signal)
+        : write ? 'policy' in write.update
+        ? await client.setPolicy(write.id, write.update.policy, signal)
+        : await client.setNotifications(write.id, write.update.notifications, signal)
+        : await client.load(signal);
+      if (signal.aborted || pending.current !== controller) return false;
+      if (JSON.stringify(current.current) !== JSON.stringify(value)) {
+        current.current = value;
+        setData(value);
+      }
+      failures.current = 0;
+      setStale(false);
+      if (!write) {
+        if (checkAfterRead && resumed.current && !resumed.current.signal.aborted) {
+          checkAlert.current = false;
+          void onResume(value, resumed.current.signal);
+        }
+        return true;
+      }
+      if ('action' in write) return 'version' in write ? recovered(value, write) : confirmed(value, write);
+      const box = value.mailboxes.find(item => item.id === write.id);
+      return !!box && ('policy' in write.update ? box.policy === write.update.policy
+        : samePreferences(box.notifications, write.update.notifications));
+    } catch (error) {
+      if (pending.current === controller) {
+        if (error instanceof AccountAccessLost) {
+          resumed.current?.abort();
+          current.current = undefined;
+          setData(undefined);
+        }
+        setStale(true);
+        failures.current += 1;
+      }
+      return false;
+    } finally {
+      clearTimeout(timeout);
+      if (pending.current === controller) {
+        pending.current = null;
+        writing.current = false;
+        setSaving(false);
+        setRefreshing(false);
+        const delay = Math.max(connected.current && !failures.current ? 30000 : visible.current ? 1500 : 15000, failures.current
+          ? Math.min(30000, 2500 * 2 ** Math.min(4, failures.current)) : 0);
+        if (active.current) timer.current = setTimeout(() => void sync(), dirty.current && !failures.current ? 0 : delay);
+      }
+    }
+  }, [client, onResume]);
+
+  useEffect(() => {
+    let disconnect: (() => void) | undefined;
+    function invalidate() {
+      if (!active.current) return;
+      if (pending.current) dirty.current = true;
+      else void run();
+    }
+    function stop() {
+      disconnect?.();
+      disconnect = undefined;
+      connected.current = false;
+      active.current = false;
+      resumed.current?.abort();
+      clearTimeout(timer.current);
+      pending.current?.abort();
+      pending.current = null;
+      writing.current = false;
+    }
+    function resume() {
+      if (active.current) return;
+      active.current = true;
+      resumed.current?.abort();
+      resumed.current = new AbortController();
+      checkAlert.current = true;
+      void run();
+      disconnect = subscribe(
+        (signal, onEvent) => request('/events', { signal, onEvent }),
+        invalidate,
+        online => {
+          const lost = connected.current && !online;
+          connected.current = online;
+          if (lost) invalidate();
+        },
+      );
+    }
+    if (AppState.currentState === 'active') resume();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') resume();
+      else stop();
+    });
+    return () => { stop(); listener.remove(); };
+  }, [run, request]);
+
+  // Native response events can arrive after the app has already resumed.
+  // Require a read started after the signal, without interrupting a write.
+  const checkReview = useCallback(() => {
+    if (!active.current) return;
+    checkAlert.current = true;
+    if (pending.current) dirty.current = true;
+    else void run();
+  }, [run]);
+
+  function setAttentionVisible(next: boolean) {
+    if (visible.current === next) return;
+    visible.current = next;
+    if (next) void run();
+  }
+
+  function save(id: string, update: Update) {
+    const value = current.current;
+    const box = value?.mailboxes.find(item => item.id === id);
+    if (!value?.canWrite || !box || stale || ('policy' in update && !canSelect(value, box, update.policy))) {
+      return Promise.resolve(false);
+    }
+    return run({ id, update });
+  }
+
+  function act(change: ApprovalChange) {
+    const value = current.current;
+    if (!value || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
+    return run(change);
+  }
+
+  function recover(command: RecoveryCommand) {
+    const value = current.current;
+    if (!value || stale || failures.current || !canRecover(value, command)) return Promise.resolve(false);
+    return run(command);
+  }
+
+  return { act, recover, checkReview, data, stale, saving, refreshing, save, setAttentionVisible, refresh: () => { void run(undefined, true); } };
+}

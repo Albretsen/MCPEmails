@@ -1,0 +1,199 @@
+import type { EditAttachment } from './attachmentProtocol';
+import { Touch, space } from '../ui/Touch';
+import { SymbolView } from 'expo-symbols';
+import { type ReactNode, useState } from 'react';
+import {
+  AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform,
+  ScrollView, StyleSheet, Text, TextInput, View,
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { feedback, panel, useAttention } from '../attention/theme';
+import { senders, validateDraft, type Draft } from './fixture';
+import { addresses, normalizeRecipients } from './addressUtils';
+import { Recipients } from './Recipients';
+import { Schedule } from './Schedule';
+import { FileContents, Files } from './Files';
+import type { LocalFiles } from './localFiles';
+
+type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string };
+
+function Sheet({ title, children, close, save, status }: SheetProps) {
+  const air = useAttention();
+  return (
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+      <SafeAreaProvider>
+        <SafeAreaView style={[s.fill, { backgroundColor: air.page }]}>
+          <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+            <View style={[s.top, { borderBottomColor: air.line }]}>
+              {!save && <View style={s.action} />}
+              {save && (
+                <Touch accessibilityRole="button" testID="cancel-draft" onPress={close} style={s.action}>
+                  <Text style={[s.control, { color: air.blue }]}>Cancel</Text>
+                </Touch>
+              )}
+              <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{status ?? title}</Text>
+              <Touch accessibilityRole="button" testID={save ? 'save-draft' : 'close-attachment'}
+                disabled={!!status} onPress={save ?? close} style={s.action}>
+                <Text style={[s.control, { color: air.blue, fontWeight: '600' }]}>{save ? 'Save' : 'Done'}</Text>
+              </Touch>
+            </View>
+            <ScrollView pointerEvents={status === 'Saving…' ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
+              keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+              {children}
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </Modal>
+  );
+}
+
+type AttachmentProps = { name: string; local: LocalFiles; close: () => void };
+
+export function Attachment({ name, local, close }: AttachmentProps) {
+  return (
+    <Sheet title="Attachment" close={close}>
+      <FileContents name={name} asset={local.find(name)} />
+    </Sheet>
+  );
+}
+
+type EditorProps = {
+  draft: Draft;
+  local: LocalFiles;
+  simulation: boolean;
+  live?: { saving: boolean; stale: boolean; recipientDomain?: string; save: (draft: Draft, files?: EditAttachment[]) => Promise<boolean> };
+  cancel: () => void;
+  save: (draft: Draft) => void;
+};
+
+export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
+  const air = useAttention();
+  const [focused, setFocused] = useState<'title' | 'summary'>();
+  const [next, setNext] = useState(draft);
+  const [initial] = useState(draft);
+  const [file, setFile] = useState<string>();
+
+  const [encoding, setEncoding] = useState(false);
+
+  function dismiss() {
+    if (live?.saving || encoding) return;
+    if (next === initial) return cancel();
+    Alert.alert('Discard changes?', 'Your previous draft will be kept.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: cancel },
+    ]);
+  }
+  async function commit() {
+    if (live?.saving || live?.stale || local.busy || encoding) return;
+    Keyboard.dismiss();
+    const normalized = {
+      ...next,
+      recipient: normalizeRecipients(next.recipient),
+      cc: normalizeRecipients(next.cc),
+      bcc: normalizeRecipients(next.bcc),
+    };
+    const message = validateDraft(normalized);
+    if (message) return Alert.alert('Check your draft', message);
+    if (live) {
+      if (normalized.title.length > 1000 || normalized.summary.length > 20000) {
+        return Alert.alert('Shorten your draft', 'Use up to 1,000 characters for the subject and 20,000 for the message.');
+      }
+      const recipients = [normalized.recipient, normalized.cc, normalized.bcc].flatMap(addresses);
+      if (recipients.length > 50) return Alert.alert('Check recipients', 'Use up to 50 addresses in total.');
+      const domain = live.recipientDomain;
+      if (domain && recipients.some(address => !address.endsWith('@' + domain))) {
+        return Alert.alert('Check recipients', 'Use only @' + domain + ' addresses in this workspace.');
+      }
+      let attachments;
+      if (local.remote) {
+        setEncoding(true);
+        try { attachments = await local.prepare(next.attachments); }
+        catch {
+          return Alert.alert('Check attachments', 'Use up to 10 non-empty files with unique names, 5 MB total.');
+        } finally { setEncoding(false); }
+      }
+      if (!await live.save(normalized, attachments)) {
+        Alert.alert('Couldn’t verify your changes', 'Review the latest draft before trying again.');
+        return;
+      }
+    } else save(normalized);
+    feedback();
+    AccessibilityInfo.announceForAccessibility('Draft updated. Review your changes before approving.');
+  }
+  return (
+    <Sheet status={live?.saving || encoding ? 'Saving…' : live?.stale ? 'Reconnecting…' : undefined} title="Edit draft" close={dismiss} save={commit}>
+      {live ? <Text style={[s.label, { color: air.body }]}>From {draft.mailbox}</Text> :
+      <Options title="From" choices={senders} selected={[next.mailbox]} prefix="sender"
+        choose={mailbox => setNext({ ...next, mailbox })} />}
+      {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>Use @{live.recipientDomain} addresses</Text>}
+      <Recipients domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation} />
+      <View style={[panel, { backgroundColor: air.paper }]}>
+        {(['title', 'summary'] as const).map(key => {
+          const label = key === 'title' ? 'Subject' : 'Message';
+          return (
+            <View key={key} style={[s.field, { borderTopColor: air.line, borderTopWidth: key === 'title' ? 0 : StyleSheet.hairlineWidth }]}>
+              <Text style={[s.label, { color: focused === key ? air.blue : air.muted }]}>{label}</Text>
+              <TextInput selectionColor={air.blue} onFocus={() => setFocused(key)}
+                onBlur={() => setFocused(active => active === key ? undefined : active)}
+                accessibilityLabel={label} testID={'draft-' + key}
+                value={next[key]} onChangeText={text => setNext(current => ({ ...current, [key]: text }))}
+                style={[s.input, { color: air.ink, minHeight: key === 'summary' ? 112 : 44 }]}
+                textAlignVertical={key === 'summary' ? 'top' : 'center'}
+                autoCapitalize="sentences" autoComplete="off" multiline={key !== 'title'} scrollEnabled={false} />
+            </View>
+          );
+        })}
+      </View>
+      {(!live || local.remote) && <Files local={local} names={next.attachments} show={setFile}
+        setNames={attachments => setNext(current => ({ ...current, attachments }))} />}
+      <Schedule value={next.scheduled} onChange={scheduled => setNext(current => ({ ...current, scheduled }))} />
+      {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
+    </Sheet>
+  );
+}
+
+type OptionsProps = {
+  title: string; choices: string[]; prefix: string;
+  selected: string[]; choose: (choice: string) => void;
+};
+
+function Options({ title, choices, selected, choose, prefix }: OptionsProps) {
+  const air = useAttention();
+  return (
+    <View style={s.options}>
+      <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>{title}</Text>
+      <View style={[panel, { backgroundColor: air.paper }]}>
+        {choices.map((choice, index) => {
+          const checked = selected.includes(choice);
+          return (
+            <Touch key={choice} testID={prefix + '-' + index}
+              accessibilityRole="radio" accessibilityState={{ checked }}
+              onPress={() => { feedback(); choose(choice); }}
+              style={[s.option, { borderTopColor: air.line, borderTopWidth: index ? StyleSheet.hairlineWidth : 0 }]}>
+              <Text style={[s.control, s.fill, { color: air.ink }]}>{choice}</Text>
+              <SymbolView size={20} tintColor={checked ? air.blue : air.muted}
+                name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
+                  : { ios: 'circle', android: 'radio_button_unchecked' }} />
+            </Touch>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  fill: { flex: 1 },
+  top: { paddingHorizontal: space[12], minHeight: 60, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  title: { fontSize: 17, fontWeight: '600', flex: 1, textAlign: 'center' },
+  action: { minHeight: 44, minWidth: 70, maxWidth: '32%', paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
+  control: { fontSize: 17 },
+  scroll: { padding: space[20], gap: space[20], width: '100%', maxWidth: 600, alignSelf: 'center' },
+  options: { gap: space[8] },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: space[16], paddingVertical: space[12] },
+  section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
+  field: { paddingHorizontal: space[16], paddingTop: space[12] },
+  label: { fontSize: 14, fontWeight: '500' },
+  input: { fontSize: 17, lineHeight: 23, paddingHorizontal: 0, paddingVertical: space[8] },
+});

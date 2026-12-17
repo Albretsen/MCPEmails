@@ -1,0 +1,154 @@
+import { validFiles, type EditAttachment, type AttachmentInfo } from '../approval/attachmentProtocol.ts';
+import { validEmail } from '../approval/addressUtils.ts';
+
+// Shared wire format. Deliberately excludes credentials and raw provider errors.
+export const policies = ['off', 'chat', 'inline', 'dashboard'] as const;
+export type Policy = typeof policies[number];
+export type NotificationPreferences = {
+  enabled: boolean;
+  payloadMode: 'rich' | 'private';
+  quietStart: number | null;
+  quietEnd: number | null;
+  quietTimezone: string | null;
+};
+export type Mailbox = {
+  id: string; email: string; displayName?: string; provider: string; status: string;
+  canEdit: boolean; policy: Policy; notifications: NotificationPreferences;
+};
+export type DraftFields = {
+  subject: string; body: string; to: string[]; cc: string[]; bcc: string[]; sendAt: string | null;
+};
+export type ApprovalDraft = DraftFields & { editable?: boolean; attachments?: AttachmentInfo[] };
+export type ApprovalEdit = DraftFields & { attachments?: EditAttachment[] };
+export type ApprovalChange = {
+  id: string; mailboxId: string; revision: number; createdAt: string;
+  action: 'edit' | 'approve' | 'reject'; draft?: ApprovalEdit;
+};
+export type AttentionItem = {
+  draft?: ApprovalDraft; canDecide?: boolean;
+  id: string; mailboxId: string; kind: 'approval' | 'failed' | 'disconnected';
+  subject: string; createdAt: string; recipients: string[]; revision: number;
+};
+export type ActivityEntry = {
+  id: string; mailboxId: string; kind: 'approval' | 'send';
+  status: 'approved' | 'sent' | 'scheduled' | 'rejected' | 'expired' | 'failed' | 'cancelled' | 'sending';
+  createdAt: string; updatedAt: string; version: string; subject: string; recipients: string[];
+  actor?: string; body?: string; cc?: string[]; bcc?: string[]; sendAt?: string;
+  reason?: string; canManage?: boolean; canRetry?: boolean; attachmentNames?: string[];
+};
+export type ActivityCommand = {
+  action: 'reschedule' | 'cancel' | 'retry'; id: string; mailboxId: string;
+  createdAt: string; version: string; sendAt?: string;
+};
+export type RecoveryCommand = ActivityCommand | { action: 'reconnect'; mailboxId: string; version: string };
+export type AppData = {
+  activity?: ActivityEntry[];
+  user: { id: string; email: string; displayName?: string };
+  workspaceName?: string;
+  workspaceId: string;
+  mailboxes: Mailbox[];
+  attention: AttentionItem[];
+  chatEnabled: boolean;
+  canWrite: boolean;
+  noDelivery?: boolean;
+  recipientDomain?: string;
+};
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+export function isId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+export function isPolicy(value: unknown): value is Policy {
+  return policies.some(mode => mode === value);
+}
+function minutes(value: unknown) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 1440;
+}
+export function validPreferences(p: unknown): p is NotificationPreferences {
+  if (!isRecord(p) || Object.keys(p).length !== 5 || typeof p.enabled !== 'boolean' ||
+      (p.payloadMode !== 'private' && p.payloadMode !== 'rich')) return false;
+  const { quietStart, quietEnd, quietTimezone } = p;
+  if (quietStart === null && quietEnd === null && quietTimezone === null) return true;
+  if (!minutes(quietStart) || !minutes(quietEnd) || typeof quietTimezone !== 'string' ||
+      !/^[a-zA-Z0-9_+./-]{1,64}$/.test(quietTimezone)) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: quietTimezone });
+    return true;
+  } catch { return false; }
+}
+
+const line = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && v.length <= 1000 && !/[\x00-\x1F\x7F]/.test(v);
+function timestamp(value: unknown): value is string {
+  return line(value) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(value)
+    && Number.isFinite(Date.parse(value));
+}
+
+function validDraft(d: unknown, edit: boolean) {
+  if (!isRecord(d)) return false;
+  const optional = Number('attachments' in d) + Number('editable' in d);
+  if (('editable' in d && (edit || typeof d.editable !== 'boolean')) ||
+      ('attachments' in d && !validFiles(d.attachments, edit)) || Object.keys(d).length !== 6 + optional || !line(d.subject) ||
+      typeof d.body !== 'string' || !d.body.trim() || d.body.length > 20000 || d.body.includes('\0') ||
+      !(d.sendAt === null || timestamp(d.sendAt))) return false;
+  const lists = [d.to, d.cc, d.bcc];
+  if (!Array.isArray(d.to) || !d.to.length || !lists.every(Array.isArray)) return false;
+  const all = lists.flat();
+  return all.length <= 50 && all.every(a => line(a) && validEmail(a));
+}
+
+export function isApprovalDraft(d: unknown): d is ApprovalDraft {
+  return validDraft(d, false);
+}
+
+export function isApprovalChange(c: unknown): c is ApprovalChange {
+  if (!isRecord(c) || !isId(c.id) || !isId(c.mailboxId) || !timestamp(c.createdAt) ||
+      typeof c.revision !== 'number' || !Number.isSafeInteger(c.revision) || c.revision < 0) return false;
+  return c.action === 'edit'
+    ? Object.keys(c).length === 6 && validDraft(c.draft, true)
+    : Object.keys(c).length === 5 && (c.action === 'approve' || c.action === 'reject');
+}
+
+function validMailbox(m: unknown): m is Mailbox {
+  return isRecord(m) && isId(m.id) && line(m.email) && (!m.displayName || line(m.displayName)) && line(m.provider) && line(m.status) &&
+    typeof m.canEdit === 'boolean' && isPolicy(m.policy) && validPreferences(m.notifications);
+}
+function validItem(item: unknown): item is AttentionItem {
+  return isRecord(item) && isId(item.id) && isId(item.mailboxId) &&
+    (item.kind === 'approval' || item.kind === 'failed' || item.kind === 'disconnected') &&
+    line(item.subject) && line(item.createdAt) && Number.isFinite(Date.parse(item.createdAt)) &&
+    Array.isArray(item.recipients) && item.recipients.every(line) &&
+    (item.canDecide === undefined || typeof item.canDecide === 'boolean') &&
+    (item.draft === undefined || (item.kind === 'approval' && isApprovalDraft(item.draft) &&
+      item.draft.subject === item.subject && JSON.stringify(item.draft.to) === JSON.stringify(item.recipients))) &&
+    typeof item.revision === 'number' && Number.isSafeInteger(item.revision) && item.revision >= 0;
+}
+function validEntry(row: unknown): row is ActivityEntry {
+  if (!isRecord(row) || !isId(row.id) || !isId(row.mailboxId) || !line(row.version) ||
+      !timestamp(row.createdAt) || !timestamp(row.updatedAt) || !line(row.subject) ||
+      !line(row.status) || !['approved', 'sent', 'scheduled', 'rejected', 'expired', 'failed', 'cancelled', 'sending'].includes(row.status) ||
+      (row.kind !== 'send' && row.kind !== 'approval')) return false;
+  const lines = (v: unknown) => Array.isArray(v) && v.every(line);
+  return lines(row.recipients) && [row.cc, row.bcc, row.attachmentNames].every(v => v === undefined || lines(v)) &&
+    [row.actor, row.reason].every(v => v === undefined || line(v)) &&
+    [row.canManage, row.canRetry].every(v => v === undefined || typeof v === 'boolean') &&
+    (row.sendAt === undefined || timestamp(row.sendAt)) &&
+    (row.body === undefined || (typeof row.body === 'string' && row.body.length <= 20000 && !row.body.includes('\0')));
+}
+
+export function isAppData(d: unknown): d is AppData {
+  if (!isRecord(d) || !isRecord(d.user) || !isId(d.user.id) || !line(d.user.email) || !isId(d.workspaceId) ||
+      (d.user.displayName !== undefined && !line(d.user.displayName)) || (d.workspaceName !== undefined && !line(d.workspaceName)) ||
+      typeof d.chatEnabled !== 'boolean' || typeof d.canWrite !== 'boolean' ||
+      !Array.isArray(d.mailboxes) || !d.mailboxes.every(validMailbox) ||
+      !Array.isArray(d.attention) || !d.attention.every(validItem)) return false;
+  if (d.recipientDomain !== undefined && !line(d.recipientDomain)) return false;
+  if ((d.noDelivery !== undefined || d.attention.some(item => item.draft)) && typeof d.noDelivery !== 'boolean') return false;
+  const ids = new Set(d.mailboxes.map(m => m.id));
+  if (d.activity !== undefined && (!Array.isArray(d.activity) || !d.activity.every(validEntry) ||
+      !d.activity.every(entry => ids.has(entry.mailboxId)) ||
+      new Set(d.activity.map(entry => entry.kind + entry.id)).size !== d.activity.length)) return false;
+  return ids.size === d.mailboxes.length && d.attention.every(item => ids.has(item.mailboxId)) &&
+    new Set(d.attention.map(item => item.id)).size === d.attention.length;
+}

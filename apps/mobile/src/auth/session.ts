@@ -1,0 +1,266 @@
+import type { ReadSummary } from '../attention/account.ts';
+import { AuthError, InvalidSession, type Session, type localAuth } from './api.ts';
+
+export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean };
+export type Provider = 'google' | 'github' | 'apple';
+type Method = Provider | 'password' | 'development';
+type State = {
+  submittingMethod: Method | null;
+  status: 'restoring' | 'signedOut' | 'submitting' | 'locked' | 'unlocking' | 'signedIn' | 'offline' | 'signingOut';
+  userId: string | null;
+  email: string | null;
+  error: string | null;
+  lockEnabled: boolean;
+  freshSignIn: boolean;
+  newAccount: boolean;
+};
+export type SessionStatus = State['status'];
+export type Device = {
+  load(): Promise<Saved | null>;
+  save(session: Saved): Promise<void>;
+  remove(): Promise<void>;
+  verify(): Promise<boolean>;
+};
+
+const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, freshSignIn: false, newAccount: false };
+const unavailable = 'Can’t reach the server. Check your connection and try again.';
+const storageError = 'Secure storage is unavailable. Unlock your device and try again.';
+
+export function createSession(api: typeof localAuth, device: Device, read?: ReadSummary, bootstrap?: () => Promise<Session>) {
+  // A provisioned account can wait for an explicit button tap without opening
+  // a personal session. Automatic launch still calls retry() for quiet restore.
+  let state: State = bootstrap ? { ...initial, status: 'signedOut' } : initial;
+  let active: Session | null = null;
+  let busy = false;
+  let relock = false;
+  let logout: { done: Promise<void>; resolve: () => void; access?: string } | null = null;
+  let graceAllowed = false;
+  let backgroundAt: number | null = null;
+  const listeners = new Set<() => void>();
+  function update(status: State['status'], error: string | null = null, lock = state.lockEnabled,
+    submittingMethod: Method | null = null) {
+    // Once sign-out is requested no earlier operation can expose the account.
+    if (logout && status !== 'signingOut') return;
+    // Only interactive authentication transitions directly from submitting.
+    // This event never enters storage, even if the app closes before consumption.
+    const freshSignIn = state.status === 'submitting' && status === 'signedIn' && backgroundAt === null;
+    const account = status === 'signedIn' ? active : null;
+    state = { status, submittingMethod, error, freshSignIn, lockEnabled: lock,
+      newAccount: state.status === 'submitting' && account?.newAccount === true,
+      email: account?.email ?? null, userId: account?.id ?? null };
+    listeners.forEach(listener => listener());
+  }
+
+  // All secure-store and token rotation operations share a single writer.
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    busy = true;
+    relock = false;
+    try {
+      await action();
+    } catch {
+      active = null;
+      update('offline', storageError);
+    } finally {
+      if (logout) await finishLogout(logout);
+      else busy = false;
+    }
+  }
+
+  async function finishLogout(request: NonNullable<typeof logout>) {
+    const access = active?.access ?? request.access;
+    active = null;
+    let removed = false;
+    let message = access ? null : 'Signed out on this device.';
+    try {
+      await device.remove();
+      removed = true;
+      if (access) await api.revoke(access);
+    } catch {
+      message = 'Signed out on this device. Server sign-out could not be confirmed.';
+    } finally {
+      logout = null;
+      busy = false;
+      if (removed) update('signedOut', message, false);
+      else update('offline', storageError);
+      request.resolve();
+    }
+  }
+
+  function signOut() {
+    if (logout) return logout.done;
+    let resolve!: () => void;
+    const done = new Promise<void>(complete => { resolve = complete; });
+    logout = { done, resolve, access: active?.access };
+    update('signingOut');
+    // A pending writer drains this request before releasing the lock.
+    if (!busy) {
+      busy = true;
+      void finishLogout(logout);
+    }
+    return done;
+  }
+
+  async function persist(session: Session, lock: boolean) {
+    if (logout) {
+      active = session;
+      return;
+    }
+    await device.save({ id: session.id, refresh: session.refresh, lock });
+    const locked = lock && (relock || backgroundAt !== null);
+    active = locked ? null : session;
+    update(locked ? 'locked' : 'signedIn', null, lock);
+  }
+
+  async function restore(allowUnlock = false) {
+    const saved = await device.load();
+    if (!saved && bootstrap) {
+      try {
+        await persist(await bootstrap(), false);
+      } catch {
+        active = null;
+        update('offline', 'Couldn’t open the account. Check your connection and try again.');
+      }
+      return;
+    }
+    if (!saved) return update('signedOut', null, false);
+    if (saved.lock) {
+      if (!allowUnlock || backgroundAt !== null) return update('locked', null, true);
+      update('unlocking', null, true);
+      if (!await device.verify()) return update('locked', 'Unlock to continue or sign out.');
+    }
+    update('restoring', null, saved.lock);
+    return rotate(saved);
+  }
+
+  async function rotate(saved: Saved) {
+    let session: Session;
+    try {
+      session = await api.refresh(saved.refresh);
+      if (session.id !== saved.id) throw new InvalidSession('Account changed. Please sign in again.');
+    } catch (error) {
+      active = null;
+      if (error instanceof InvalidSession) {
+        await device.remove();
+        return update('signedOut', error.message, false);
+      }
+      return update('offline', error instanceof AuthError ? error.message : unavailable);
+    }
+    await persist(session, saved.lock);
+  }
+
+  function authenticate(method: Method, start: () => Promise<Session | null>) {
+    return run(async () => {
+      if (state.status !== 'signedOut') return;
+      update('submitting', null, false, method);
+      let session: Session | null;
+      try {
+        session = await start();
+        if (!session) return update('signedOut');
+      } catch (error) {
+        return update('signedOut', error instanceof AuthError ? error.message : unavailable);
+      }
+      await persist(session, false);
+    });
+  }
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    snapshot: () => state,
+    publishApproval(userId: string, _workspaceId: string, write: (token: string) => boolean) {
+      if (!active || logout || backgroundAt !== null || active.expiresAt <= Date.now() ||
+          state.status !== 'signedIn' || state.lockEnabled || userId !== active.id) return false;
+      return write(active.access);
+    },
+    async account<T>(send: (id: string, token: string, current: () => boolean) => Promise<T>) {
+      const snapshot = active;
+      const current = () => !!snapshot && active === snapshot && !logout && backgroundAt === null &&
+        snapshot.expiresAt > Date.now() && state.status === 'signedIn';
+      if (!snapshot || !current()) throw new Error('Session unavailable');
+      const data = await send(snapshot.id, snapshot.access, current);
+      if (!current()) throw new Error('Session changed');
+      return data;
+    },
+    async attention(signal: AbortSignal) {
+      if (!read) return null;
+      const current = active;
+      const usable = () => current && current === active && !logout && backgroundAt === null &&
+        !signal.aborted && current.expiresAt > Date.now() && state.status === 'signedIn';
+      if (!current || !usable()) throw new Error('Session unavailable');
+      const summary = await read(current.id, current.access, signal, () => !!usable());
+      if (!usable()) throw new Error('Session changed');
+      return summary;
+    },
+    lockForPreview() {
+      if (state.status !== 'signedIn' || !state.lockEnabled) return;
+      // Lock synchronously, even if a rotation is writing to secure storage.
+      // The pending writer can still persist its new token but cannot reopen.
+      relock = true;
+      graceAllowed = false;
+      active = null;
+      update('locked');
+    },
+    consumeFreshSignIn() {
+      if (!state.freshSignIn) return false;
+      update('signedIn');
+      return true;
+    },
+    retry: () => run(() => {
+      update('restoring');
+      return restore();
+    }),
+    signInDevelopment: () => bootstrap ? authenticate('development', bootstrap) : Promise.resolve(),
+    signIn: (email: string, password: string) => authenticate('password', () => api.authenticate(false, email, password)),
+    signUp: (email: string, password: string) => authenticate('password', () => api.authenticate(true, email, password)),
+    signInWithProvider: (provider: Provider, start: () => Promise<Session | null>) =>
+      authenticate(provider, start),
+    clearError: () => { if (state.error) update(state.status); },
+    unlock: () => run(() => restore(true)),
+    setLockEnabled: (enabled: boolean) => run(async () => {
+      if (state.status !== 'signedIn' || !active || state.lockEnabled === enabled) return;
+      if (!await device.verify()) {
+        return update(state.status, 'Device authentication was canceled or unavailable.');
+      }
+      if (!active || state.status !== 'signedIn') return;
+      await persist(active, enabled);
+    }),
+    signOut,
+    background(now: number) {
+      if (backgroundAt !== null) return;
+      backgroundAt = now;
+      graceAllowed = state.status === 'signedIn' && !busy;
+      if (state.status === 'signedIn' && state.lockEnabled) update('locked');
+      else if (state.freshSignIn) update('signedIn');
+    },
+    foreground(now: number) {
+      if (backgroundAt === null) return;
+      const away = now - backgroundAt;
+      backgroundAt = null;
+      if (busy) {
+        // Even a writer paused inside secure storage must honor a long absence.
+        if (away < 0 || away >= 60_000) relock = true;
+        return;
+      }
+      if (!active || !['signedIn', 'locked'].includes(state.status)) return;
+      if (!graceAllowed || away < 0 || away >= 60_000 || now >= active.expiresAt - 60_000) {
+        active = null;
+        if (state.lockEnabled) update('locked');
+        else {
+          update('restoring');
+          return run(() => restore());
+        }
+      } else {
+        update('signedIn');
+      }
+    },
+    checkExpiry(now: number) {
+      if (backgroundAt !== null || !active || state.status !== 'signedIn' || now < active.expiresAt - 60_000) return;
+      // A foreground session already passed its device gate.
+      const saved = { id: active.id, refresh: active.refresh, lock: state.lockEnabled };
+      return run(() => rotate(saved));
+    },
+  };
+}

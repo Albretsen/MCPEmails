@@ -1,0 +1,89 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { Children, Fragment, type ReactNode } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { feedback, panel, useAttention } from '../attention/theme';
+import { Touch, space } from '../ui/Touch';
+
+type Symbol = SymbolViewProps['name'];
+export function Mark({ name, tone = 'blue' }: { name: Symbol; tone?: 'blue' | 'green' | 'amber' | 'error' }) {
+  const air = useAttention();
+  return (
+    <View style={[s.mark, { backgroundColor: tone === 'error' ? air.errorWash : tone === 'amber' ? air.amberWash : air.wash }]}>
+      <SymbolView accessible={false} name={name} size={20} tintColor={air[tone]} />
+    </View>
+  );
+}
+
+export function Page({ children, refresh, refreshing = false, id }: {
+  children: ReactNode; refresh?: () => void; refreshing?: boolean; id?: string;
+}) {
+  const air = useAttention();
+  const inset = useSafeAreaInsets();
+  return (
+    <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
+      refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} /> : undefined}
+      contentContainerStyle={[s.page, { paddingHorizontal: Math.max(space[20], inset.left, inset.right), paddingBottom: inset.bottom + 28 }]}>
+      {children}
+    </ScrollView>
+  );
+}
+
+export function Section({ children, label, note }: { children: ReactNode; label?: string; note?: string }) {
+  const air = useAttention();
+  return <View style={{ gap: space[8] }}>
+    {label && <Text accessibilityRole="header" style={[s.label, { color: air.body }]}>{label}</Text>}
+    <View style={[panel, { backgroundColor: air.paper }]}>
+      {Children.toArray(children).map((node, i) => (
+        <Fragment key={i}>
+          {i > 0 && <View style={[s.divider, { backgroundColor: air.line }]} />}
+          {node}
+        </Fragment>
+      ))}
+    </View>
+    {note && <Text style={[s.note, { color: air.muted }]}>{note}</Text>}
+  </View>;
+}
+
+type RowProps = {
+  title: string; detail?: string; id?: string; icon?: ReactNode; end?: ReactNode;
+  onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
+};
+
+export function Row({ title, detail, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
+  const air = useAttention();
+  const content = <>
+    {icon}
+    <View style={s.text}>
+      <Text style={[s.title, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
+      {detail && <Text style={[s.detail, { color: air.muted }]}>{detail}</Text>}
+    </View>
+    {end ?? (selected ? <SymbolView accessible={false} name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
+      : onPress && selected === undefined ? <SymbolView accessible={false} name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
+        : null)}
+  </>;
+  return onPress ? (
+    <Touch testID={id} disabled={disabled} accessibilityRole="button" accessibilityState={{ selected, disabled }}
+      onPress={() => { feedback(); onPress(); }} style={s.row}>{content}</Touch>
+  ) : <View testID={id} style={s.row} accessible={!end}>{content}</View>;
+}
+
+export function Finish({ id, label, action, danger }: { id: string; label: string; action: () => void; danger?: boolean }) {
+  const air = useAttention();
+  return <Touch testID={id} accessibilityRole="button" onPress={action}
+    style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
+    <Text style={[s.title, { color: danger ? air.error : air.blue }]}>{label}</Text>
+  </Touch>;
+}
+
+const s = StyleSheet.create({
+  page: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
+  mark: { width: 36, height: 36, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
+  note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: 14, paddingHorizontal: space[16], minHeight: 54 },
+  text: { flex: 1, gap: 3 },
+  title: { fontSize: 17, fontWeight: '500', letterSpacing: -.25 },
+  detail: { fontSize: 15, lineHeight: 20 },
+});

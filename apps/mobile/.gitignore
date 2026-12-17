@@ -1,0 +1,7 @@
+/ios/
+/android/
+/.expo/
+/dist/
+.env*
+!.env.example
+*.tsbuildinfo

@@ -1,0 +1,201 @@
+import { Touch, space } from './Touch';
+import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator, Image, Keyboard, Platform, StyleSheet,
+  Text, useColorScheme, useWindowDimensions, View,
+} from 'react-native';
+import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
+import type { Clock } from './Breeze';
+import { CloudSky, DepartingSky } from './CloudSky';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+// Keep pills and circles circular. Other surfaces share Apple's continuous curve.
+export const rounded = { borderCurve: 'continuous', borderRadius: 18 } as const;
+
+// apps/web/styles/air/{foundation,auth}.css and the Air homepage's dark sky.
+// The cloud layers come from app/lab/air/sky.webp and the marks from public/logo-mark*.svg.
+const day = {
+  dark: false, ink: '#0b2445', body: '#455670', blue: '#2143c8',
+  line: '#dbe5f2', wash: '#edf3ff', paper: '#ffffff', error: '#af2435',
+};
+// The light sign-in sky needs stronger secondary ink than the white session page.
+const skyDay = { ...day, body: '#284767', blue: '#133ba7' };
+const SkyContext = createContext(false);
+const night = {
+  dark: true, ink: '#eff5ff', body: '#becde3', blue: '#a6c3ff',
+  line: '#52698a', wash: '#1d3050', paper: '#111d33', error: '#ffb1b8',
+};
+
+export function useAir() {
+  const sky = useContext(SkyContext);
+  return useColorScheme() === 'dark' ? night : sky ? skyDay : day;
+}
+
+export function Page({ children, environment, welcome = false, registration = false, arrival, form = false, appleNeedsSetup = false, testLogin = false, openPreview }: {
+  testLogin?: boolean;
+  openPreview?: () => void;
+  form?: boolean;
+  appleNeedsSetup?: boolean;
+  arrival?: Clock | null;
+  welcome?: boolean;
+  registration?: boolean;
+  children: ReactNode;
+  environment: 'fixture' | 'staging' | 'sample';
+}) {
+  const air = useAir();
+  const insets = useSafeAreaInsets();
+  const navigation = useContext(NavigationContext);
+  const route = useContext(NavigationRouteContext);
+  const insetFlight = route?.name === 'Register' || (route?.name === 'SignIn' && navigation?.canGoBack());
+  const { width, height } = useWindowDimensions();
+  const compact = height < 730;
+  const showBrand = !form;
+  const overSky = arrival === undefined;
+  const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) : compact ? .31 : .36;
+  const artHeight = Math.min(400, Math.max(160, height * skyFraction));
+  const departure = useContext(DepartingSky);
+  useLayoutEffect(() => {
+    if (!departure || !navigation || !overSky) return;
+    const remember = () => { departure.current = { height: artHeight, inset: !!insetFlight }; };
+    if (navigation.isFocused()) remember();
+    return navigation.addListener('focus', remember);
+  }, [departure, navigation, overSky, artHeight, insetFlight]);
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  const formHeight = useRef(0);
+  const scroll = useAnimatedRef<Animated.ScrollView>();
+  const offset = useScrollOffset(scroll);
+  useEffect(() => {
+    if (!form) return;
+    // Bring both fields and the action into view even when the OS considers
+    // the first field sufficiently visible above the software keyboard.
+    const show = Keyboard.addListener('keyboardDidShow', event => {
+      if (!navigation?.isFocused()) return;
+      if (Platform.OS === 'android') setKeyboardInset(event.endCoordinates.height);
+      const keyboardTop = event.endCoordinates.screenY;
+      requestAnimationFrame(() => scroll.current?.measureInWindow((_x, top) => {
+        const bottom = top + artHeight + 24 + formHeight.current;
+        scroll.current?.scrollTo({ y: Math.max(0, bottom + 16 - keyboardTop) });
+      }));
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardInset(0);
+      scroll.current?.scrollTo({ y: 0 });
+    });
+    return () => { show.remove(); hide.remove(); };
+  }, [artHeight, form, navigation, scroll]);
+  return (
+    <Animated.ScrollView
+      ref={scroll}
+      style={{ backgroundColor: air.paper }}
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 12 + keyboardInset }}
+      automaticallyAdjustKeyboardInsets={form}
+      contentInsetAdjustmentBehavior="never"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+        <CloudSky width={width} canvas={height} height={artHeight} dark={air.dark} clock={arrival} offset={offset} insetFlight={insetFlight} />
+      </View>
+      <View style={[styles.column, {
+        gap: welcome ? 10 : 16,
+        // Keep the wordmark below the upper bank through takeoff.
+        marginTop: artHeight + 24,
+        paddingHorizontal: Math.max(24, insets.left, insets.right),
+      }]}>
+        {showBrand && <View accessible accessibilityRole="header" accessibilityLabel="MCPEmails" style={styles.brand}>
+          <Image source={air.dark ? require('./mark-dark.png') : require('./mark.png')} style={styles.mark} />
+          <Text style={[styles.name, { color: air.ink }]}>MCPEmails</Text>
+        </View>}
+        <SkyContext.Provider value={overSky}>
+          {form ? (
+            <View onLayout={event => { formHeight.current = event.nativeEvent.layout.height; }} style={styles.form}>
+              {children}
+            </View>
+          ) : children}
+        </SkyContext.Provider>
+        <View style={styles.footer}>
+          {!testLogin && openPreview && (
+            <Touch testID="preview-entry" accessibilityRole="button" onPress={openPreview} style={styles.preview}>
+              <Text style={{ textAlign: 'center', fontSize: 15, fontWeight: '600', color: air.dark ? air.blue : skyDay.blue }}>Preview with sample data</Text>
+            </Touch>
+          )}
+          {!testLogin && <Text style={[styles.note, { color: !air.dark && overSky ? skyDay.body : air.body }]}>
+            {environment === 'sample' ? 'Preview only · No account changes'
+              : environment === 'fixture' ? 'Local test · Use only @example.com accounts'
+              : appleNeedsSetup ? 'Staging · Apple sign-in needs setup' : 'MCPEmails · Staging'}
+          </Text>}
+        </View>
+      </View>
+    </Animated.ScrollView>
+  );
+}
+
+export function Heading({ title, detail }: { title: string; detail?: string | null }) {
+  const air = useAir();
+  return (
+    <View style={styles.intro}>
+      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{title}</Text>
+      {detail && <Text style={[styles.detail, { color: air.body }]}>{detail}</Text>}
+    </View>
+  );
+}
+
+export function ErrorText({ message }: { message?: string | null }) {
+  const air = useAir();
+  return message ? (
+    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: air.error, fontSize: 16 }}>
+      {message}
+    </Text>
+  ) : null;
+}
+
+type ActionProps = {
+  label: string;
+  testID: string;
+  onPress: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+  secondary?: boolean;
+};
+
+export function Action({ label, testID, onPress, busy, disabled, secondary }: ActionProps) {
+  const air = useAir();
+  const color = secondary ? air.blue : '#fff';
+  return (
+    <Touch
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy, disabled: disabled || busy }}
+      testID={testID}
+      disabled={disabled || busy}
+      onPress={onPress}
+      style={[styles.button, disabled && !busy && styles.disabled]}
+    >
+      {!secondary && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
+      {busy && <ActivityIndicator color={color} />}
+      <Text style={[styles.action, { color }]}>{label}</Text>
+    </Touch>
+  );
+}
+
+const styles = StyleSheet.create({
+  column: { width: '100%', maxWidth: 480, alignSelf: 'center', flexGrow: 1, gap: space[16] },
+  form: { gap: space[20] },
+  brand: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7 },
+  mark: { width: 42, height: 42 },
+  name: { fontSize: 26, letterSpacing: -1.25, fontWeight: '700', flexShrink: 1 },
+  intro: { alignItems: 'center', gap: space[8], marginBottom: space[8] },
+  title: { fontSize: 34, letterSpacing: -1.35, fontWeight: '700', textAlign: 'center' },
+  detail: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
+  button: {
+    minHeight: 52, borderRadius: 100, overflow: 'hidden', paddingVertical: space[12], paddingHorizontal: space[20],
+    flexDirection: 'row', gap: space[8], justifyContent: 'center', alignItems: 'center',
+  },
+  disabled: { opacity: .56 },
+  action: { fontSize: 17, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
+  footer: { marginTop: 'auto', alignItems: 'center', paddingTop: space[12] },
+  preview: { minHeight: space[48], justifyContent: 'center', alignItems: 'center' },
+  note: { fontSize: 13, textAlign: 'center' },
+});

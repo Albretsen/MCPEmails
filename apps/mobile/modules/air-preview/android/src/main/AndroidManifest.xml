@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <application>
+    <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+    <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+    <service android:name=".ApprovalMessagingService" android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+    <activity android:name=".ApprovalReviewActivity"
+      android:exported="false" android:noHistory="true"
+      android:theme="@android:style/Theme.NoDisplay" />
+    <activity
+      android:name="expo.modules.airpreview.PdfPreviewActivity"
+      android:exported="false"
+      android:noHistory="true"
+      android:theme="@android:style/Theme.Material.NoActionBar"/>
+    <provider
+      android:name="expo.modules.airpreview.PreviewProvider"
+      android:authorities="${applicationId}.airpreview"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/air_preview_paths"/>
+    </provider>
+  </application>
+</manifest>

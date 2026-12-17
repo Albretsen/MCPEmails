@@ -1,0 +1,74 @@
+# Signed-out iOS dev client, fixture-only Metro 8091 and local GoTrue.
+appId: com.mcpemails.staging
+env:
+  FIXTURE: "com.mcpemails.staging://?__expo_url=http%3A%2F%2F127.0.0.1%3A8091&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
+---
+- openLink: "${FIXTURE}"
+- extendedWaitUntil:
+    visible:
+      id: "welcome-sign-in|create-account"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: welcome-sign-in
+    commands:
+      - tapOn:
+          id: welcome-sign-in
+- assertVisible: "Local test · Use only @example.com accounts"
+- tapOn:
+    id: create-account
+- waitForAnimationToEnd
+- tapOn:
+    id: email
+- inputText: "air${Date.now()}@example.com"
+- tapOn:
+    id: password
+- inputRandomText:
+    length: 14
+- pressKey: Enter
+- tapOn:
+    text: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: setup-later
+    timeout: 20000
+- assertVisible: "Connect your inbox"
+- tapOn:
+    id: setup-later
+- tapOn:
+    id: setup-choose-chatgpt
+- scrollUntilVisible:
+    element:
+      id: setup-next
+    direction: DOWN
+- tapOn:
+    id: setup-next
+- scrollUntilVisible:
+    element:
+      id: setup-finish
+    direction: DOWN
+- tapOn:
+    id: setup-finish
+- assertVisible:
+    id: open-settings
+- assertNotVisible:
+    id: open-scenarios
+- stopApp
+- openLink: "${FIXTURE}"
+- extendedWaitUntil:
+    visible:
+      id: open-settings
+    timeout: 30000
+- assertNotVisible:
+    id: setup-later
+- tapOn:
+    id: open-settings
+- assertVisible: "Revisit setup"
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible:
+      id: submit
+    timeout: 15000

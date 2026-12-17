@@ -1,0 +1,74 @@
+# Signed-out Android dev client, fixture-only Metro 8091 and local GoTrue.
+# Reverse tcp:8091 and tcp:55471 on the target emulator before running.
+appId: com.mcpemails.mobile.dev
+env:
+  FIXTURE: "exp+mcpemails-mobile://?__expo_url=http%3A%2F%2F127.0.0.1%3A8091&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"
+---
+- openLink: "${FIXTURE}"
+- extendedWaitUntil:
+    visible:
+      id: "welcome-sign-in|create-account"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: welcome-sign-in
+    commands:
+      - tapOn:
+          id: welcome-sign-in
+- assertVisible: "Local test · Use only @example.com accounts"
+- tapOn:
+    id: submit
+- assertVisible: "Enter a valid email address."
+- tapOn:
+    id: create-account
+- assertVisible: ".*@example.com.*"
+- tapOn:
+    id: email
+- inputText: "pixel${Date.now()}@example.com"
+- pressKey: Enter
+- inputRandomText:
+    length: 16
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: setup-later
+    timeout: 20000
+- assertVisible: "Connect your inbox"
+- tapOn:
+    id: setup-later
+- tapOn:
+    id: setup-choose-chatgpt
+- scrollUntilVisible:
+    element:
+      id: setup-next
+    direction: DOWN
+- tapOn:
+    id: setup-next
+- scrollUntilVisible:
+    element:
+      id: setup-finish
+    direction: DOWN
+- tapOn:
+    id: setup-finish
+- assertVisible:
+    id: open-settings
+- assertNotVisible:
+    id: open-scenarios
+- stopApp
+- openLink: "${FIXTURE}"
+- extendedWaitUntil:
+    visible:
+      id: open-settings
+    timeout: 30000
+- assertNotVisible:
+    id: setup-later
+- tapOn:
+    id: open-settings
+- assertVisible: "Revisit setup"
+- tapOn:
+    id: sign-out
+- extendedWaitUntil:
+    visible:
+      id: submit
+    timeout: 15000

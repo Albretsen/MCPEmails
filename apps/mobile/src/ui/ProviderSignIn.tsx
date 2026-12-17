@@ -1,0 +1,152 @@
+import { Touch, space } from './Touch';
+import { useNavigation } from '@react-navigation/native';
+import { useState } from 'react';
+import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
+import type { useAuth } from '../auth/useAuth';
+import { openSignupPage } from '../onboarding/services';
+import { testMode } from './testMode';
+import { providerAction, testSignInAction } from './registration';
+import { Action, ErrorText, Page, rounded, useAir } from './Air';
+
+// Apple REST /appleid/button/logo (size=56, scale=3, color=white, border=false,
+// border_radius=0), developers.google.com/static/identity/images/g-logo.png,
+// and the official GitHub Invertocat Black Clearspace asset.
+const apple = { id: 'apple', name: 'Apple', image: require('./apple.png') } as const;
+const google = { id: 'google', name: 'Google', image: require('./google.png') } as const;
+const github = { id: 'github', name: 'GitHub', image: require('./github.png') } as const;
+const providers = Platform.OS === 'ios' ? [apple, google, github] : [google, github];
+
+type Props = {
+  auth: ReturnType<typeof useAuth> | null;
+  openPreview?: () => void;
+  onTestSignIn?: () => void;
+  openPassword?: () => void;
+  registration?: boolean;
+  openRegistration?: () => void;
+  onSignIn?: () => void;
+  onBrowserRegistration?: () => void;
+  backToTest?: () => void;
+  onPreviewRegistration?: () => void;
+};
+
+export function ProviderSignIn({
+  auth, onTestSignIn, backToTest, openPassword, openPreview, registration, openRegistration, onSignIn, onBrowserRegistration, onPreviewRegistration,
+}: Props) {
+  const air = useAir();
+  const navigation = useNavigation();
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const testLogin = auth?.signInDevelopment ?? testSignInAction(testMode, auth, onTestSignIn);
+  const busy = opening || auth?.status === 'submitting';
+  const visible = testLogin ? providers : providers.filter(({ id }) => auth?.methods?.[id]);
+  const loading = !testLogin && auth?.methods === undefined;
+  const canRegister = !!testLogin || auth?.methods?.signup === true;
+
+  async function registerByEmail() {
+    if (busy || !auth || !registration) return;
+    auth.clearError();
+    setFailed(false);
+    setOpening(true);
+    const opened = await openSignupPage(auth);
+    setOpening(false);
+    if (!navigation.isFocused()) return;
+    if (opened) (onBrowserRegistration ?? onSignIn)?.();
+    else setFailed(true);
+  }
+
+  return (
+    <Page openPreview={testLogin || busy ? undefined : openPreview}
+      testLogin={!!testLogin} welcome registration={registration} environment={auth?.environment ?? 'sample'}>
+      {registration ? (
+        <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>Create your account</Text>
+      ) : (
+        <Text style={[styles.promise, { color: air.ink }]}>
+          {'Your assistant drafts the email.\nYou decide what gets sent.'}
+        </Text>
+      )}
+      {!auth && !testLogin ? (
+        <View style={styles.actions}>
+          <Text style={[styles.promise, { color: air.body }]}>This preview uses sample data.</Text>
+          {onPreviewRegistration && <Action label="Try sample setup" testID="register-preview" onPress={onPreviewRegistration} />}
+        </View>
+      ) : <View style={[styles.actions, registration && styles.registration]}>
+        {loading && <ActivityIndicator accessibilityLabel="Checking sign-in methods" color={air.blue} />}
+        {!testLogin && auth && !loading && !visible.length && !auth.methods?.email && (
+          <>
+            <ErrorText message="Can’t load sign-in options. Check your connection and try again." />
+            <Action label="Try again" testID="retry-provider-options" onPress={auth.retryMethods} />
+          </>
+        )}
+        {!registration && !!visible.length && (
+          <Text accessibilityRole="header" style={[styles.cue, { color: air.ink }]}>
+            Sign in with
+          </Text>
+        )}
+        {!!visible.length && <View style={styles.providers}>
+          {visible.map(({ id, image, name }) => {
+            const start = testLogin ?? providerAction(auth, id);
+            const pending = auth?.submittingMethod === id;
+            return (
+              <Touch
+                key={id}
+                accessibilityRole="button"
+                accessibilityLabel={registration ? `Continue with ${name}` : `Sign in with ${name}`}
+                accessibilityState={{ busy: pending, disabled: busy || !start }}
+                disabled={busy || !start}
+                onPress={() => { setFailed(false); void start?.(); }}
+                style={styles.target}
+                testID={`${id}-sign-in`}
+              >
+                {pending
+                  ? <ActivityIndicator color="#133ba7" />
+                  : <Image accessible={false} source={image} resizeMode="contain" style={styles[id]} />}
+                <View pointerEvents="none" style={styles.outline} />
+              </Touch>
+            );
+          })}
+        </View>}
+        <ErrorText message={failed ? 'Couldn’t open the sign-up page. Try again.' : auth?.error} />
+        {registration ? (
+          <>
+            {(testLogin || (canRegister && auth?.methods?.email)) && (
+              <Action label={opening ? 'Opening…' : testLogin ? 'Sign up with email' : 'Sign up with email in browser'}
+                testID="register-email" secondary disabled={busy} busy={opening} onPress={testLogin ?? registerByEmail} />
+            )}
+            {onSignIn && (
+              <Action label="Already have an account? Sign in" testID="register-sign-in"
+                disabled={busy} secondary onPress={() => { auth?.clearError(); onSignIn(); }} />
+            )}
+          </>
+        ) : (
+          <>
+          {(testLogin || auth?.methods?.email) && <Action label="Use password" testID="password-sign-in" disabled={busy || (!testLogin && (!auth || !openPassword))}
+            secondary onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })} />}
+          {canRegister && openRegistration && (
+            <Action label="Create account" testID="sign-in-register" secondary disabled={busy} onPress={openRegistration} />
+          )}
+          {backToTest && <Action label="Return to test account" testID="return-test-account"
+            secondary disabled={busy} onPress={backToTest} />}
+          </>
+        )}
+      </View>}
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Keep the controls together with the introduction. Extra space belongs below them.
+  promise: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
+  actions: { gap: space[12], paddingTop: space[32] },
+  registration: { paddingTop: space[20], gap: space[12] },
+  title: { marginTop: space[12], textAlign: 'center', fontSize: 28, letterSpacing: -.8, fontWeight: '700' },
+  cue: { fontSize: 15, fontWeight: '500', textAlign: 'center' },
+  providers: { flexDirection: 'row', justifyContent: 'center', gap: space[16], flexWrap: 'wrap' },
+  target: {
+    ...rounded, width: 56, height: 56, overflow: 'hidden', backgroundColor: '#fff',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  outline: { ...StyleSheet.absoluteFill, ...rounded, borderWidth: StyleSheet.hairlineWidth, borderColor: '#747775' },
+  apple: { width: 56, height: 56 },
+  google: { width: 25, height: 25 },
+  github: { width: 35, height: 35 },
+});

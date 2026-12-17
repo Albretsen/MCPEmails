@@ -1,0 +1,44 @@
+# Checkpoint 5.5 · Hosted staging integration
+
+## Run on a development device
+
+Use Node 24 in `apps/mobile`. Configure the private, ignored `.env.local` with `EXPO_PUBLIC_AUTH_ENV=staging`, `EXPO_PUBLIC_STAGING_PROJECT_REF=eustaging`, `EXPO_PUBLIC_SUPABASE_URL=https://staging.mcpemails.com`, the matching public anonymous key as `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `EXPO_PUBLIC_PAIRED_FIXTURE=enabled`. Restart Metro or rebuild the embedded bundle after changing public configuration. Keep all passwords and session grants out of the bundle.
+
+Install the Debug build. On the trusted Mac that holds the private fixture identity, provision each installation once. Use a connected, unlocked iPhone UDID, a booted iOS Simulator UUID or an Android emulator serial. The script checks the staging origin, grant, workspace and no-delivery settings response before transferring a rotating refresh grant to the app's private cache.
+
+```sh
+node scripts/verify-staging.mjs
+node --experimental-strip-types scripts/pair-iphone.ts "$DEVICE_UDID"
+```
+
+Open the app to move the grant into device secure storage and remove the transfer file. An embedded iPhone build needs no Metro, SSH tunnel or local API. For simulator development run `scripts/preview-ios.sh`. Android emulator development needs only `adb reverse tcp:8087 tcp:8087` for Metro. Loopback builds open Attention automatically. In button mode the standard sign-in and registration controls open the paired account without a social login. Sign-out preserves the development pairing. Revoke its session before transferring the device. Repeat provisioning if the grant is lost or revoked.
+
+Set `EXPO_PUBLIC_TEST_SIGN_IN=disabled` and omit the pairing flag for ordinary staging sign-in. Never include development pairing in a distributed build. The older loopback helper remains available for unpaired local development and does not support hosted attachments.
+
+## What reaches the server
+
+The staging backend uses a bearer token, an active Auth session and the user's default workspace. A browser's selected workspace can differ. Both clients use the same settings, approval, attachment and event routes. The server checks visibility and permission on each request. Decisions must match the displayed mailbox, creation time and revision. Unsupported message formats are read-only. Reviewers can attach up to ten files totaling 5 MiB on editable drafts. The app downloads preview content on demand.
+
+The dedicated account has no mail credentials. It accepts only synthetic recipients under `fixture.invalid`. Edits persist on staging. A decision records the outcome without entering the dispatcher. Ordinary authorized accounts use the existing approval decision flow, which can deliver mail. Never run these destructive test scenarios on an ordinary account.
+
+## Repeating the live test
+
+Set `MOBILE_FIXTURE_CLI` to the absolute path of `scripts/mobile-fixture/run.py` in the operator checkout. Its README covers adding seed modules. Keep the private identity file outside both repositories.
+
+Run `python3 "$MOBILE_FIXTURE_CLI" reset` for the original four inboxes, three approvals, a failed scheduled send and a disconnected mailbox. Reset preserves the identity and workspace. To expand the scenario, add a numbered SQL module and matching invariants in the fixture tools, then extend the mobile data contract and tests.
+
+1. Leave Attention open on both simulators with the same test account. Run `python3 "$MOBILE_FIXTURE_CLI" arrival` on the computer. Look for **New artwork ready for review** at the top without touching either screen. Repeating the command replaces that extra row.
+2. Change Studio’s sending rule and Projects’ browser notification details. Reopen the account and confirm both values. Run reset again, then `python3 "$MOBILE_FIXTURE_CLI" check`.
+3. Open one request on both devices. Edit its Cc and schedule on one phone. A stale decision from the other must be refused. Approve or reject the current revision and verify removal in a new session. Reset again.
+4. Separately test offline behavior and session expiry. A failed read should offer a retry and prevent edits until refreshed.
+5. Add a text file, save the draft, and verify a second session can preview the saved bytes. Confirm that a stale revision cannot retrieve them. Race two decisions and check that only one succeeds.
+
+The foreground event stream carries only change hints. The app fetches a new authorized snapshot on connection, change or resume. It reconciles every 30 seconds while connected. Disconnected polling waits 1.5 seconds on Attention and 15 seconds elsewhere, with backoff on failure. Backgrounding cancels the stream and requests. This does not provide background push notifications.
+
+## Verification on 2026-12-16
+
+EU staging served backend revision `a03e6476f`. With the Mac helper stopped, a signed embedded iPhone build launched and validated an authenticated, writable, no-delivery snapshot. The physical-device check ended at that snapshot. Interactive approval tests ran on iPhone 17 Simulator and a Pixel 9 emulator.
+
+A computer inserted an isolated approval while both Attention screens stayed open. The first captured frames showing it were approximately 1.15 seconds after the database creation timestamp on iOS and 0.97 seconds on Android. These are single-run observations including capture time. iOS approved a request and scheduled another. Android edited a subject, added Cc and uploaded a text file. iOS opened the saved text and stopped displaying it after rejection on Android. Both screens returned to the three original approvals after reset.
+
+Separate authenticated HTTP sessions confirmed settings persistence, encrypted attachment round-trip, rejection of stale reads and decisions, and one accepted decision plus one conflict for competing requests. No dispatch was queued. Ordinary provider sign-in, delivery through a real mailbox, assistant-originated requests and physical push delivery were outside this fixture test.

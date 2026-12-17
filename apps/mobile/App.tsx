@@ -1,0 +1,278 @@
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import * as Capture from 'expo-screen-capture';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
+import { AttentionNavigation } from './src/attention/Navigation';
+import { destination } from './src/attention/model';
+import { afterAuthentication, previewTarget, type PreviewTarget } from './src/onboarding/entry';
+import { entryStore, FirstRun } from './src/onboarding/FirstRun';
+import { ArrivalCheck, useArrival } from './src/ui/Arrival';
+import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
+import { useAttention } from './src/attention/theme';
+import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useSuccessSounds } from './src/audio/useSuccessSounds';
+import { Account } from './src/auth/Account';
+import { Dashboard } from './src/settings/Dashboard';
+import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
+import { Breeze, useBreeze } from './src/ui/Breeze';
+import { useAir } from './src/ui/Air';
+import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
+import { testMode } from './src/ui/testMode';
+import { developmentEntry } from './src/ui/registration';
+import { Session } from './src/ui/Session';
+
+type Auth = ReturnType<typeof useAuth>;
+
+// Mount the destination immediately. The opaque sky consumes a touch to
+// dismiss it, so the same tap cannot trigger an unseen action underneath.
+function Arrival({ auth, play, reducedMotion }: {
+  auth: Auth | null; play: () => () => void; reducedMotion: boolean;
+}) {
+  const air = useAttention();
+  const departure = useContext(DepartingSky);
+  const [source] = useState(() => departure?.current);
+  const { width, height } = useWindowDimensions();
+  const [dismissed, setDismissed] = useState(false);
+  const clock = useArrival(auth, reducedMotion, play, dismissed);
+  const offset = useSharedValue(0);
+  const [finished, setFinished] = useState(false);
+  const fade = useAnimatedStyle(() => ({
+    opacity: fadeOut(clock?.value ?? arrival.end, arrival.reveal, arrival.end),
+    pointerEvents: skyPointerEvents(clock?.value ?? arrival.end),
+  }));
+  const check = useAnimatedStyle(() => ({
+    opacity: fadeOut(clock?.value ?? arrival.end, 950, arrival.clearCheck),
+  }));
+  useAnimatedReaction(
+    () => clock !== null && clock.value >= arrival.end,
+    done => { if (done) scheduleOnRN(setFinished, true); },
+  );
+  if (dismissed || finished || !clock || reducedMotion) return null;
+  const artHeight = source?.height ?? Math.min(400, Math.max(160, height * (height < 730 ? .31 : .36)));
+  return (
+    <Animated.View
+      onTouchStart={() => setDismissed(true)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={[StyleSheet.absoluteFill, {
+        backgroundColor: air.page, justifyContent: 'center', overflow: 'hidden', zIndex: 1,
+      }, fade]}
+    >
+      <CloudSky width={width} height={artHeight} canvas={height} clock={clock}
+        dark={air.dark} offset={offset} insetFlight={source?.inset} />
+      <Animated.View style={check}>
+        <ArrivalCheck takeoff clock={clock} dark={air.dark} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+type Preview = { scenario: PreviewTarget; sequence: number };
+type Entry = { startedAuth: boolean; preview: Preview | null };
+const defaultMode = developmentEntry(testMode, developmentAvailable, automaticOnLaunch);
+const normal: Entry = { startedAuth: true, preview: null };
+
+function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) {
+  const [sample, setSample] = useState(false);
+  const welcome = preview.scenario === 'welcome';
+  const wind = useBreeze(welcome && !sample, useReducedMotion());
+  if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario} auth={null} exitPreview={exit} />;
+  if (sample) return <AttentionNavigation startMailbox auth={null} exitPreview={exit} />;
+  return <Breeze.Provider value={wind}>
+    <FirstRun auth={null} onExit={exit} onSample={() => setSample(true)}
+      onTestSignIn={defaultMode === 'regular' ? undefined : exit} />
+  </Breeze.Provider>;
+}
+
+// A cold preview has no authentication effects. A warm preview preserves
+// the mounted session controller so its lock and expiry checks still run.
+function EntryPoint() {
+  const [mode, setMode] = useState<typeof defaultMode>(defaultMode);
+  const [entry, setEntry] = useState<Entry | null>(__DEV__ ? null : normal);
+  const open = useCallback((scenario: PreviewTarget) => {
+    if (!__DEV__) return;
+    setEntry(previous => ({
+      startedAuth: previous?.startedAuth ?? false,
+      preview: { scenario, sequence: (previous?.preview?.sequence ?? 0) + 1 },
+    }));
+  }, []);
+  useEffect(() => {
+    if (!__DEV__) return;
+    let received = false;
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      const scenario = previewTarget(url ?? null, __DEV__);
+      if (scenario) {
+        received = true;
+        open(scenario);
+      }
+    });
+    void Linking.getInitialURL().catch(() => null).then(url => {
+      if (received) return;
+      const scenario = previewTarget(url ?? null, __DEV__);
+      if (scenario) open(scenario);
+      else setEntry(normal);
+    });
+    return () => { received = true; subscription.remove(); };
+  }, [open]);
+  const exit = useCallback(() => setEntry(normal), []);
+  if (!entry) return null;
+  if (!entry.startedAuth && entry.preview) {
+    return <PreviewHome key={entry.preview.sequence} preview={entry.preview} exit={exit} />;
+  }
+  return <AppContent key={mode} mode={mode} preview={entry.preview} exit={exit}
+    changeMode={defaultMode === 'regular' ? undefined :
+      () => setMode(mode === 'regular' ? defaultMode : 'regular')} />;
+}
+
+const loadGuide = createGuideStore({
+  digest: scope => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, scope),
+  get: key => SecureStore.getItemAsync(key),
+  set: (key, value) => SecureStore.setItemAsync(key, value, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  }),
+});
+
+// Keep the arrival overlay mounted independently while we select the first route.
+// A lock, logout or user switch unmounts this scope and drops late reads.
+function SignedIn({ auth, switchAccount }: { auth: Auth; switchAccount?: () => void }) {
+  const [newAccount] = useState(auth.newAccount);
+  const air = useAir();
+  const hosted = auth.environment === 'staging' && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging';
+  const [available, setAvailable] = useState<boolean | undefined>(hosted || undefined);
+  useEffect(() => {
+    if (hosted) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => { controller.abort(); setAvailable(false); }, 3500);
+    void auth.accountAvailable(controller.signal).catch(() => false).then(result => {
+      clearTimeout(timeout);
+      if (!controller.signal.aborted) setAvailable(result);
+    });
+    return () => { controller.abort(); clearTimeout(timeout); };
+  }, [auth.accountAvailable, hosted]);
+  const [guide, setGuide] = useState<Guide>();
+  useEffect(() => {
+    let current = true;
+    const timeout = setTimeout(() => {
+      current = false;
+      setGuide(transientGuide());
+    }, 1600);
+    void loadGuide(auth.environment, auth.userId).then(result => {
+      if (current) setGuide(afterAuthentication(result, newAccount));
+      clearTimeout(timeout);
+    });
+    return () => {
+      current = false;
+      clearTimeout(timeout);
+    };
+  }, [auth.environment, auth.userId, newAccount]);
+  if (!guide || available === undefined) return <View style={{ flex: 1, backgroundColor: air.paper }} />;
+  if (!available || (!hosted && guide.firstVisit)) return <AttentionNavigation auth={auth} guide={guide} />;
+  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
+    <Dashboard auth={auth} guide={guide} switchAccount={switchAccount} />
+  </Account.Provider>;
+}
+
+function useSystemMotionPreference() {
+  const [reducedMotion, setReducedMotion] = useState(true);
+  useEffect(() => {
+    let initial = true;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', reduced => {
+      initial = false;
+      setReducedMotion(reduced);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then(reduced => {
+      if (initial) setReducedMotion(reduced);
+    }, () => {});
+    return () => { initial = false; subscription.remove(); };
+  }, []);
+  return reducedMotion;
+}
+
+function AppContent({ preview, exit, mode, changeMode }: {
+  preview: Preview | null; exit: () => void; mode: typeof defaultMode; changeMode?: () => void;
+}) {
+  const auth = useAuth(mode);
+  const switching = useRef(false);
+  const switchAccount = !changeMode ? undefined : async () => {
+    if (switching.current || (auth.status !== 'signedIn' && auth.status !== 'signedOut')) return;
+    switching.current = true;
+    try {
+      if (!auth.signedOut()) await auth.signOut();
+      // Never leave an account mounted in memory if secure removal failed.
+      if (auth.signedOut()) changeMode();
+    } finally { switching.current = false; }
+  };
+  const play = useSuccessSounds();
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (auth.status === 'signedIn' || auth.status === 'locked' || auth.status === 'signingOut') {
+      if (!auth.automatic) void entryStore.remember(auth.environment);
+    }
+  }, [auth.environment, auth.status, auth.automatic]);
+  const screen = destination(auth.status, Boolean(preview), __DEV__);
+  useEffect(() => {
+    if (!preview) return;
+    if (screen !== 'preview') {
+      // Drop the request rather than deferring it until login completes.
+      exit();
+      return;
+    }
+    if (auth.freshSignIn) auth.consumeFreshSignIn();
+    // A guest must not exit into a previously unlocked protected account.
+    auth.lockForPreview();
+  }, [preview, screen, exit, auth.status, auth.freshSignIn, auth.lockEnabled, auth.consumeFreshSignIn, auth.lockForPreview]);
+  useEffect(() => {
+    if (!preview && auth.error && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(auth.error);
+  }, [auth.error, preview]);
+
+  const signIn = screen === 'signIn';
+  const providerOpen = auth.submittingMethod != null && auth.submittingMethod !== 'password' &&
+    auth.submittingMethod !== 'development';
+  const wind = useBreeze(!preview && signIn && !providerOpen, reducedMotion);
+  if (screen === 'preview' && preview) return <PreviewHome key={preview.sequence} preview={preview} exit={exit} />;
+  if (screen === 'home') {
+    return (
+      <Breeze.Provider value={wind}>
+        <SignedIn key={auth.environment + ':' + auth.userId} auth={auth} switchAccount={switchAccount} />
+        <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />
+      </Breeze.Provider>
+    );
+  }
+  if (!signIn) {
+    return (
+      <Breeze.Provider value={wind}>
+        <Session key={auth.status} auth={auth} reducedMotion={reducedMotion} play={play} />
+      </Breeze.Provider>
+    );
+  }
+  return (
+    <Breeze.Provider value={wind}>
+      <FirstRun auth={auth} realEntry={auth.automatic || changeMode ? 'existing' : undefined}
+        backToTest={mode === 'regular' ? switchAccount : undefined} />
+    </Breeze.Provider>
+  );
+}
+
+export default function App() {
+  const departure = useRef<SkyLayout | null>(null);
+  const reducedMotion = useSystemMotionPreference();
+  // Even a cold guest preview can display a file selected on this device.
+  useEffect(() => {
+    if (Platform.OS === 'ios') void Capture.enableAppSwitcherProtectionAsync(1);
+    else if (Platform.OS === 'android' && Number(Platform.Version) < 33) void Capture.preventScreenCaptureAsync('app');
+  }, []);
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="auto" />
+      <ReducedMotion.Provider value={reducedMotion}>
+        <DepartingSky.Provider value={departure}>
+          <EntryPoint />
+        </DepartingSky.Provider>
+      </ReducedMotion.Provider>
+    </SafeAreaProvider>
+  );
+}

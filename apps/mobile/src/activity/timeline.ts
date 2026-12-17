@@ -1,0 +1,61 @@
+import type { ActivityCommand, ActivityEntry } from '../settings/contract.ts';
+
+export const filters = ['All', 'Scheduled', 'Decisions', 'Failed'] as const;
+export type Filter = typeof filters[number];
+
+export function stamp(entry: ActivityEntry, filter: Filter) {
+  return filter === 'Scheduled' && entry.sendAt ? entry.sendAt : entry.updatedAt;
+}
+
+export function timeline(rows: ActivityEntry[], filter: Filter) {
+  const matches = rows.filter(row => {
+    switch (filter) {
+      case 'Scheduled': return row.status === 'scheduled';
+      case 'Decisions': return row.kind === 'approval';
+      case 'Failed': return row.status === 'failed';
+      default: return true;
+    }
+  });
+  const direction = filter === 'Scheduled' ? 1 : -1;
+  matches.sort((a, b) => direction * (Date.parse(stamp(a, filter)) - Date.parse(stamp(b, filter))));
+  const days = new Map<number, ActivityEntry[]>();
+  for (const row of matches) {
+    const day = new Date(stamp(row, filter)).setHours(0, 0, 0, 0);
+    if (!days.has(day)) days.set(day, []);
+    days.get(day)!.push(row);
+  }
+  return Array.from(days, ([day, data]) => ({ day, key: String(day), data }));
+}
+
+export function dayName(day: number, now = new Date()) {
+  const midnight = new Date(now);
+  const date = midnight.getDate();
+  if (day === midnight.setHours(0, 0, 0, 0)) return 'Today';
+  if (day === midnight.setDate(date - 1)) return 'Yesterday';
+  if (day === midnight.setDate(midnight.getDate() + 2)) return 'Tomorrow';
+  return new Date(day).toLocaleDateString(undefined, {
+    weekday: 'short', month: 'short', day: 'numeric',
+    year: new Date(day).getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  });
+}
+
+export function scheduleIssue(sendAt: string, original?: string, now = Date.now()) {
+  const time = Date.parse(sendAt);
+  if (!Number.isFinite(time) || time < now + 60_000) return 'Choose a time at least one minute from now.';
+  if (time > now + 365 * 86400000) return 'Choose a time within the next 365 days.';
+  if (original && time === Date.parse(original)) return 'Choose a different date or time.';
+}
+
+export function permitted(row: ActivityEntry, action: ActivityCommand['action']) {
+  if (row.kind !== 'send') return false;
+  if (action === 'retry') return row.status === 'failed' && row.canRetry === true;
+  if (!row.canManage) return false;
+  return row.status === 'scheduled' || (row.status === 'failed' && action === 'cancel');
+}
+
+// Recheck the version captured when the confirmation opened, including after device authentication.
+export function stillCurrent(row: ActivityEntry | undefined, command: ActivityCommand) {
+  return !!row && row.id === command.id && row.mailboxId === command.mailboxId &&
+    row.version === command.version && row.createdAt === command.createdAt && permitted(row, command.action) &&
+    (command.action === 'reschedule' ? !!command.sendAt && !scheduleIssue(command.sendAt, row.sendAt) : !command.sendAt);
+}

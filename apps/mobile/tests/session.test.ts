@@ -1,0 +1,409 @@
+/// <reference types="node" />
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSession, type Saved } from '../src/auth/session.ts';
+import { InvalidSession, localAuth } from '../src/auth/api.ts';
+
+const hour = 3600_000;
+const account = { id: '1', email: 'test@example.com', refresh: 'one', access: 'short', expiresAt: hour };
+
+function setup(lock = false) {
+  const f = {
+    saved: { id: account.id, refresh: account.refresh, lock } as Saved | null,
+    verified: true, rotations: 0, offline: false, revoked: false,
+    api: {
+      async authenticate() { return account; },
+      async refresh(token: string) {
+        f.rotations++;
+        if (f.offline) throw new Error();
+        if (f.revoked) throw new InvalidSession('Expired');
+        return { ...account, refresh: token + 'x' };
+      },
+      async revoke() {
+        if (f.offline) throw new Error();
+        f.revoked = true;
+      },
+    },
+    device: {
+      async load() { return f.saved; },
+      async save(value: Saved) { f.saved = value; },
+      async remove() { f.saved = null; },
+      async verify() { return f.verified; },
+    },
+  };
+  return Object.assign(f, { controller: createSession(f.api, f.device) });
+}
+
+test('first launch, signup, one secure record, cold restore and local sign-out', async () => {
+  const f = setup();
+  f.saved = null;
+  const c = f.controller;
+  await c.retry();
+  assert.equal(c.snapshot().status, 'signedOut');
+  await c.signUp(account.email, 'discarded');
+  assert.deepEqual(f.saved, { id: '1', refresh: 'one', lock: false });
+  const next = createSession(f.api, f.device);
+  await next.retry();
+  assert.equal(next.snapshot().email, account.email);
+  assert.equal(next.snapshot().userId, account.id);
+  assert.equal(f.rotations, 1);
+  await next.signOut();
+  assert.equal(f.saved, null);
+  assert.equal(f.revoked, true);
+  assert.equal(next.snapshot().email, null);
+  assert.equal(next.snapshot().userId, null);
+});
+
+test('local gate precedes rotation, cancellation remains locked, duplicate unlock rotates once', async () => {
+  const f = setup(true);
+  const c = f.controller;
+  await c.retry();
+  assert.equal(c.snapshot().status, 'locked');
+  f.verified = false;
+  await c.unlock();
+  assert.equal(c.snapshot().email, null);
+  assert.equal(c.snapshot().userId, null);
+  assert.equal(f.rotations, 0);
+  f.verified = true;
+  await Promise.all([c.unlock(), c.unlock()]);
+  assert.equal(f.rotations, 1);
+  assert.equal(c.snapshot().email, account.email);
+  assert.equal(c.snapshot().userId, account.id);
+});
+
+test('brief absence tolerates context switching, long absence locks without bypass', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  await c.setLockEnabled(true);
+  c.background(1);
+  assert.equal(c.snapshot().email, null);
+  await c.foreground(500);
+  assert.equal(c.snapshot().email, account.email);
+  c.background(1000);
+  await c.foreground(61_000);
+  c.background(62_000);
+  await c.foreground(62_001);
+  assert.equal(c.snapshot().status, 'locked');
+  assert.equal(c.snapshot().email, null);
+  await c.unlock();
+  assert.equal(c.snapshot().status, 'signedIn');
+});
+
+test('offline restoration preserves token for retry, revocation clears it at renewal', async () => {
+  const f = setup();
+  f.offline = true;
+  const c = f.controller;
+  await c.retry();
+  assert.equal(c.snapshot().status, 'offline');
+  assert.equal(c.snapshot().email, null);
+  assert.ok(f.saved);
+  f.offline = false;
+  await c.retry();
+  assert.equal(c.snapshot().status, 'signedIn');
+  f.revoked = true;
+  await c.checkExpiry(hour - 60_000);
+  assert.equal(c.snapshot().status, 'signedOut');
+  assert.equal(f.saved, null);
+});
+
+test('offline logout always removes local record and reports incomplete revocation', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  f.offline = true;
+  await c.signOut();
+  assert.equal(f.saved, null);
+  assert.ok(c.snapshot().error);
+});
+
+test('wrong identity and failed secure storage never show a session', async () => {
+  const f = setup();
+  f.saved!.id = 'other';
+  await f.controller.retry();
+  assert.equal(f.saved, null);
+  f.device.save = async () => { throw new Error(); };
+  await f.controller.signIn(account.email, 'discarded');
+  assert.equal(f.controller.snapshot().email, null);
+  assert.equal(f.controller.snapshot().status, 'offline');
+});
+
+test('development transport refuses non-fixture addresses before any request', async () => {
+  await assert.rejects(localAuth.authenticate(false, 'other@example.org', ''), /@example.com/);
+});
+
+function pause() {
+  let resume!: () => void;
+  const waiting = new Promise<void>(resolve => { resume = resolve; });
+  return { waiting, resume };
+}
+
+test('late refresh cannot reveal a locked account after a long background interval', async () => {
+  const f = setup(true);
+  const c = f.controller;
+  await c.unlock();
+  const gate = pause();
+  const refresh = f.api.refresh;
+  f.api.refresh = async token => {
+    await gate.waiting;
+    return refresh(token);
+  };
+  const pending = c.checkExpiry(hour);
+  c.background(hour);
+  await c.foreground(hour + 60_001);
+  gate.resume();
+  await pending;
+  assert.equal(c.snapshot().status, 'locked');
+  assert.equal(c.snapshot().email, null);
+  assert.equal(f.saved?.refresh, 'onexx');
+  f.verified = false;
+  await c.unlock();
+  assert.equal(c.snapshot().status, 'locked');
+  f.verified = true;
+  await c.unlock();
+  assert.equal(c.snapshot().email, account.email);
+});
+
+for (const failed of [false, true]) {
+  test('sign-out wins over a pending ' + (failed ? 'failed' : 'successful') + ' refresh', async () => {
+    const f = setup();
+    const c = f.controller;
+    await c.retry();
+    const gate = pause();
+    const refresh = f.api.refresh;
+    f.api.refresh = async token => {
+      await gate.waiting;
+      if (failed) throw new Error();
+      return refresh(token);
+    };
+    const pending = c.checkExpiry(hour);
+    const statuses: string[] = [];
+    c.subscribe(() => statuses.push(c.snapshot().status));
+    const done = c.signOut();
+    assert.equal(c.snapshot().status, 'signingOut');
+    assert.equal(c.snapshot().email, null);
+    assert.equal(c.signOut(), done);
+    gate.resume();
+    await Promise.all([pending, done]);
+    assert.deepEqual(statuses, ['signingOut', 'signedOut']);
+    assert.equal(f.saved, null);
+    assert.equal(f.revoked, true);
+  });
+}
+
+test('sign-out while saving a rotated token waits for storage then removes the record', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  const gate = pause();
+  const started = pause();
+  f.device.save = async saved => {
+    started.resume();
+    await gate.waiting;
+    f.saved = saved;
+  };
+  const pending = c.checkExpiry(hour);
+  await started.waiting;
+  const done = c.signOut();
+  gate.resume();
+  await Promise.all([pending, done]);
+  assert.equal(f.saved, null);
+  assert.equal(c.snapshot().status, 'signedOut');
+  await c.retry();
+  assert.equal(c.snapshot().status, 'signedOut');
+});
+
+test('awaiting sign-out releases the writer for immediate account switching', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  await c.signOut();
+  f.api.authenticate = async () => ({ ...account, email: 'switch@example.com', id: '2' });
+  await c.signIn('switch@example.com', 'discarded');
+  assert.equal(c.snapshot().email, 'switch@example.com');
+  assert.equal(f.saved?.id, '2');
+});
+
+test('cancelled provider login returns to sign-in with no record or error', async () => {
+  const f = setup();
+  f.saved = null;
+  await f.controller.retry();
+  const pending = f.controller.signInWithProvider('google', async () => null);
+  assert.equal(f.controller.snapshot().status, 'submitting');
+  await pending;
+  assert.equal(f.controller.snapshot().status, 'signedOut');
+  assert.equal(f.controller.snapshot().error, null);
+  assert.equal(f.saved, null);
+});
+
+test('interactive sign-in emits one consumable success per password or provider login', async () => {
+  const f = setup();
+  const c = f.controller;
+  f.saved = null;
+  await c.retry();
+  for (const submit of [
+    () => c.signIn(account.email, 'discarded'),
+    () => c.signInWithProvider('google', async () => account),
+  ]) {
+    await submit();
+    assert.equal(c.snapshot().freshSignIn, true);
+    assert.equal(c.consumeFreshSignIn(), true);
+    assert.equal(c.consumeFreshSignIn(), false);
+    assert.equal(c.snapshot().freshSignIn, false);
+    assert.equal(c.snapshot().email, account.email);
+    await c.signOut();
+  }
+});
+
+test('restoration, device unlock, lock preference and renewal never emit a sign-in event', async () => {
+  const c = setup(true).controller;
+  const events: string[] = [];
+  c.subscribe(() => {
+    if (c.snapshot().freshSignIn) events.push(c.snapshot().status);
+  });
+  await c.retry();
+  await c.unlock();
+  await c.checkExpiry(hour);
+  await c.setLockEnabled(false);
+  await c.retry();
+  assert.equal(c.snapshot().status, 'signedIn');
+  assert.deepEqual(events, []);
+});
+
+test('backgrounding discards unconsumed events, including a late login result', async () => {
+  const f = setup();
+  const c = f.controller;
+  f.saved = null;
+  await c.retry();
+  await c.signIn(account.email, 'discarded');
+  assert.equal(c.snapshot().freshSignIn, true);
+  c.background(10);
+  assert.equal(c.consumeFreshSignIn(), false);
+  await c.foreground(20);
+  assert.equal(c.consumeFreshSignIn(), false);
+  await c.signOut();
+  const pending = c.signInWithProvider('google', async () => account);
+  c.background(30);
+  await pending;
+  assert.equal(c.consumeFreshSignIn(), false);
+});
+
+test('one provider owns submission until cancellation, failure or success', async () => {
+  const f = setup();
+  f.saved = null;
+  const c = f.controller;
+  await c.retry();
+  const gate = pause();
+  const pending = c.signInWithProvider('github', async () => {
+    await gate.waiting;
+    return null;
+  });
+  await c.signInWithProvider('apple', async () => account);
+  c.clearError();
+  assert.equal(c.snapshot().submittingMethod, 'github');
+  gate.resume();
+  await pending;
+  assert.equal(c.snapshot().submittingMethod, null);
+  assert.equal(c.snapshot().error, null);
+  assert.equal(f.saved, null);
+
+  const failed = c.signInWithProvider('apple', async () => { throw new InvalidSession('Denied'); });
+  assert.equal(c.snapshot().submittingMethod, 'apple');
+  await failed;
+  assert.equal(c.snapshot().submittingMethod, null);
+  assert.equal(c.snapshot().error, 'Denied');
+  assert.equal(c.snapshot().freshSignIn, false);
+
+  const login = c.signInWithProvider('github', async () => account);
+  assert.equal(c.snapshot().submittingMethod, 'github');
+  await login;
+  assert.equal(c.snapshot().submittingMethod, null);
+  assert.equal(c.consumeFreshSignIn(), true);
+  assert.equal(c.consumeFreshSignIn(), false);
+});
+
+test('fresh account cue is private to interactive sign-in and never saved or restored', async () => {
+  const f = setup();
+  f.saved = null;
+  await f.controller.retry();
+  await f.controller.signInWithProvider('google', async () => ({ ...account, newAccount: true }));
+  assert.equal(f.controller.snapshot().newAccount, true);
+  assert.deepEqual(f.saved, { id: account.id, refresh: account.refresh, lock: false });
+  f.controller.consumeFreshSignIn();
+  assert.equal(f.controller.snapshot().newAccount, false);
+  const next = createSession(f.api, f.device);
+  await next.retry();
+  assert.equal(next.snapshot().newAccount, false);
+});
+
+test('account cue is visible at the first signed-in snapshot and cleared on immediate sign-out', async () => {
+  const f = setup();
+  f.saved = null;
+  await f.controller.retry();
+  const seen: boolean[] = [];
+  const remove = f.controller.subscribe(() => {
+    if (f.controller.snapshot().status === 'signedIn') seen.push(f.controller.snapshot().newAccount);
+  });
+  await f.controller.signInWithProvider('apple', async () => ({ ...account, newAccount: true }));
+  assert.deepEqual(seen, [true]);
+  await f.controller.signOut();
+  assert.equal(f.controller.snapshot().newAccount, false);
+  await f.controller.signIn(account.email, 'test');
+  assert.deepEqual(seen, [true, false]);
+  remove();
+});
+
+test('a paired login tap submits once and produces the normal one-shot arrival event', async () => {
+  const f = setup();
+  f.saved = null;
+  let starts = 0;
+  const c = createSession(f.api, f.device, undefined, async () => { starts++; return account; });
+  assert.equal(c.snapshot().status, 'signedOut');
+  const tap = c.signInDevelopment();
+  assert.equal(c.snapshot().status, 'submitting');
+  assert.equal(c.snapshot().submittingMethod, 'development');
+  await Promise.all([tap, c.signInDevelopment()]);
+  assert.equal(starts, 1);
+  assert.equal(c.snapshot().status, 'signedIn');
+  assert.equal(c.consumeFreshSignIn(), true);
+  assert.equal(c.consumeFreshSignIn(), false);
+  await c.retry();
+  assert.equal(c.consumeFreshSignIn(), false);
+  await c.signOut();
+  await c.signInDevelopment();
+  assert.equal(c.consumeFreshSignIn(), true);
+});
+
+test('automatic development startup stays quiet and regular sessions cannot use the shortcut', async () => {
+  const f = setup();
+  f.saved = null;
+  await f.controller.retry();
+  await f.controller.signInDevelopment();
+  assert.equal(f.controller.snapshot().status, 'signedOut');
+  const c = createSession(f.api, f.device, undefined, async () => account);
+  await c.retry();
+  assert.equal(c.snapshot().status, 'signedIn');
+  assert.equal(c.consumeFreshSignIn(), false);
+});
+
+test('failed or backgrounded paired logins do not celebrate', async () => {
+  const f = setup();
+  f.saved = null;
+  let fail = true;
+  const c = createSession(f.api, f.device, undefined, async () => {
+    if (fail) throw new Error('private');
+    return account;
+  });
+  await c.signInDevelopment();
+  assert.equal(c.snapshot().status, 'signedOut');
+  assert.notEqual(c.snapshot().error, 'private');
+  assert.equal(c.consumeFreshSignIn(), false);
+  fail = false;
+  const tap = c.signInDevelopment();
+  c.background(1);
+  await tap;
+  assert.equal(c.snapshot().status, 'signedIn');
+  assert.equal(c.consumeFreshSignIn(), false);
+  await c.foreground(2);
+  assert.equal(c.consumeFreshSignIn(), false);
+});

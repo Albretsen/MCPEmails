@@ -1,0 +1,93 @@
+import { readerEnabled, readSummary, type ReadSummary } from '../attention/account';
+import * as Apple from 'expo-apple-authentication';
+import { Platform } from 'react-native';
+import { appleSignIn } from './apple';
+import * as Browser from 'expo-web-browser';
+import * as Crypto from 'expo-crypto';
+import { fetch as nativeFetch } from 'expo/fetch';
+import { fromByteArray } from 'base64-js';
+import { AuthError } from './api';
+import { assertPinnedProject, callback, oauthUrl, stagingAuth } from './staging';
+
+export const environment = process.env.EXPO_PUBLIC_AUTH_ENV === 'fixture' ? 'fixture' : 'staging';
+const config = __DEV__ && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' ? {
+  project: process.env.EXPO_PUBLIC_STAGING_PROJECT_REF,
+  url: process.env.EXPO_PUBLIC_SUPABASE_URL,
+  key: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+} : {};
+
+export const storageKey = environment === 'fixture'
+  ? 'mcpemails.local.session.v1'
+  : 'mcpemails.staging.' + (config.project ?? 'unconfigured') + '.session.v1';
+
+function verifyProject() {
+  return assertPinnedProject(config.project, value =>
+    Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value));
+}
+
+// The staging reader probes route availability before using a session.
+export const attentionReader: ReadSummary | undefined =
+  readerEnabled(__DEV__, process.env.EXPO_PUBLIC_AUTH_ENV, process.env.EXPO_PUBLIC_MOBILE_ATTENTION)
+    ? async (id, token, signal, isCurrent) => {
+        await verifyProject();
+        return readSummary(nativeFetch, id, token, signal, isCurrent);
+      }
+    : undefined;
+
+export const staging = stagingAuth(config, async (url, options) => {
+  await verifyProject();
+  return nativeFetch(url, options);
+});
+
+function base64url(value: string) {
+  return value.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function random() {
+  return base64url(fromByteArray(await Crypto.getRandomBytesAsync(32)));
+}
+
+export async function signInMethods() {
+  await verifyProject();
+  const methods = await staging.methods();
+  return {
+    ...methods,
+    apple: methods.apple && Platform.OS === 'ios' && await Apple.isAvailableAsync().catch(() => false),
+  };
+}
+
+export async function appleAvailable() {
+  return environment === 'staging' && Platform.OS === 'ios' && await Apple.isAvailableAsync()
+    && await staging.appleEnabled();
+}
+
+export function apple() {
+  return appleSignIn({
+    enabled: appleAvailable,
+    random,
+    digest: nonce => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce, {
+      encoding: Crypto.CryptoEncoding.HEX,
+    }),
+    authorize: options => Apple.signInAsync({
+      ...options,
+      requestedScopes: [Apple.AppleAuthenticationScope.EMAIL],
+    }),
+    exchange: staging.exchangeApple,
+  });
+}
+
+export async function oauth(provider: 'google' | 'github') {
+  // One verifier per attempt. It never leaves memory except for the TLS code
+  // exchange. A cold start or unsolicited deep link cannot resume an attempt.
+  await verifyProject();
+  const verifier = await random();
+  const challenge = base64url(await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 },
+  ));
+  const result = await Browser.openAuthSessionAsync(oauthUrl(config, provider, challenge), callback, {
+    preferEphemeralSession: true,
+  });
+  if (result.type === 'cancel' || result.type === 'dismiss') return null;
+  if (result.type !== 'success') throw new AuthError('Couldn’t open sign-in. Try again.');
+  return staging.exchange(provider, result.url, verifier);
+}

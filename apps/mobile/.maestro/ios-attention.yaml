@@ -1,0 +1,90 @@
+# Open the staging development build via scripts/preview-attention-ios.sh first.
+# Use guest mode only. Select the sample prompt without requesting Face ID.
+# Leave the desktop sample trigger idle during this flow.
+appId: com.mcpemails.staging
+---
+- assertVisible:
+    id: open-scenarios
+- openLink: "com.mcpemails.staging://preview/attention/populated"
+- assertVisible:
+    id: attention-design
+- tapOn:
+    id: open-settings
+- assertVisible:
+    id: exit-preview
+- tapOn:
+    id: BackButton
+- tapOn:
+    id: open-recent
+- assertVisible: ".*Cover proofs.*"
+- tapOn:
+    id: BackButton
+- tapOn:
+    id: attention-booking
+- tapOn:
+    id: simulate-resolution
+- assertNotVisible:
+    id: attention-booking
+- tapOn:
+    id: open-recent
+- assertVisible: ".*Studio booking.*"
+- tapOn:
+    id: BackButton
+- tapOn:
+    id: attention-studio
+- tapOn:
+    id: simulate-resolution
+# The scheduled draft must not be treated as an immediate send.
+- tapOn:
+    id: attention-print
+- assertVisible: ".*Approve schedule.*"
+- tapOn:
+    id: approve-draft
+- tapOn: "Simulate verification"
+- assertVisible:
+    id: attention-design
+- assertNotVisible:
+    id: attention-print
+- tapOn:
+    id: attention-design
+- assertVisible:
+    id: edit-draft
+- tapOn:
+    id: approve-draft
+- tapOn: "Simulate verification"
+- assertVisible: "You’re all caught up"
+# A local arrival requires no companion service. Reject from its expanded preview.
+- tapOn:
+    id: open-scenarios
+- tapOn:
+    id: scenario-walkthrough
+- assertVisible: "You’re all caught up"
+- extendedWaitUntil:
+    visible:
+      id: expand-notification
+    timeout: 12000
+- tapOn:
+    id: expand-notification
+- assertVisible:
+    id: notification-review
+- tapOn:
+    id: notification-reject
+- tapOn: "Simulate verification"
+- assertVisible: "You’re all caught up"
+- openLink: "com.mcpemails.staging://preview/attention/offline"
+- assertVisible: "You’re offline"
+- tapOn:
+    id: retry-attention
+- extendedWaitUntil:
+    visible:
+      id: attention-design
+    timeout: 10000
+- tapOn:
+    id: open-settings
+- assertVisible:
+    id: exit-preview
+- tapOn:
+    id: BackButton
+- openLink: "com.mcpemails.staging://preview/attention/populated"
+- assertVisible:
+    id: attention-booking

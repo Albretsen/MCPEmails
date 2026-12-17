@@ -1,0 +1,138 @@
+import { bindApprovalSession, disconnectPush } from '../notifications/useApprovalPush';
+import { pairedLogin, prepareDevice } from './deviceFixture';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AppState, NativeModules, Platform } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import * as Local from 'expo-local-authentication';
+import { fetch as nativeFetch } from 'expo/fetch';
+import { deployed, developmentLogin, hosted } from './accountTransport';
+import { canUseFixture, loopbackBundle, type Options } from './fixtureClient';
+import { localAuth } from './api';
+import { createSession, type Provider } from './session';
+import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
+
+const regular = createSession(environment === 'fixture' ? localAuth : staging, {
+  async load() {
+    if (!__DEV__) throw new Error('Local authentication requires a development build');
+    const value = await SecureStore.getItemAsync(key);
+    if (value === null) return null;
+    const saved = JSON.parse(value);
+    if (typeof saved.id !== 'string' || typeof saved.refresh !== 'string' || typeof saved.lock !== 'boolean') {
+      throw new Error('Invalid local session');
+    }
+    return saved;
+  },
+  save: saved => SecureStore.setItemAsync(key, JSON.stringify(saved), {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  }),
+  remove: () => SecureStore.deleteItemAsync(key),
+  verify,
+}, attentionReader);
+
+async function verify() {
+  try {
+    const result = await Local.authenticateAsync({
+      promptMessage: 'Unlock MCPEmails',
+      disableDeviceFallback: false,
+      biometricsSecurityLevel: 'strong',
+    });
+    return result.success;
+  } catch {
+    return false;
+  }
+}
+
+const loopback = loopbackBundle(NativeModules.SourceCode?.getConstants?.().scriptURL ?? NativeModules.SourceCode?.scriptURL);
+export const developmentAvailable = canUseFixture(__DEV__, process.env.EXPO_PUBLIC_AUTH_ENV, Platform.OS)
+  && (loopback || process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled');
+export const automaticOnLaunch = developmentAvailable && loopback;
+if (developmentAvailable && !loopback && process.env.EXPO_PUBLIC_TEST_SIGN_IN !== "disabled") prepareDevice(nativeFetch);
+const development = developmentAvailable
+  ? developmentLogin(nativeFetch, verify, process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled' ? pairedLogin : undefined) : null;
+
+function regularRequest<T>(path: string, options?: Options) {
+  return regular.account((id, token, current) => hosted<T>(nativeFetch, id, token, current, path, options,
+    () => { void regular.signOut(); }));
+}
+
+const apiAvailable = (signal: AbortSignal) => environment === 'staging' && __DEV__
+  ? deployed(nativeFetch, signal) : Promise.resolve(false);
+const localAvailable = async () => true;
+
+type Biometric = 'Face ID' | 'Touch ID' | 'Biometrics' | null;
+async function detect(): Promise<Biometric> {
+  if (await Local.getEnrolledLevelAsync() < Local.SecurityLevel.BIOMETRIC_STRONG) return null;
+  if (Platform.OS !== 'ios') return 'Biometrics';
+  const types = await Local.supportedAuthenticationTypesAsync();
+  return types.includes(Local.AuthenticationType.FACIAL_RECOGNITION) ? 'Face ID' : 'Touch ID';
+}
+
+export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
+  const local = mode === 'regular' ? null : development;
+  const session = local?.controller ?? regular;
+  const state = useSyncExternalStore(session.subscribe, session.snapshot);
+  useEffect(() => bindApprovalSession(session, local?.request ?? regularRequest,
+    local?.publishApproval ?? regular.publishApproval), [session, local]);
+  const [biometric, setBiometric] = useState<Biometric>(null);
+  useEffect(() => {
+    const check = () => { void detect().then(setBiometric, () => setBiometric(null)); };
+    check();
+    // Button mode waits for interactive authentication, never an implicit restore.
+    if (mode !== 'buttons') void session.retry();
+    const sub = AppState.addEventListener('change', next => {
+      if (next === 'background') session.background(Date.now());
+      if (next === 'active') {
+        check();
+        void session.foreground(Date.now());
+      }
+    });
+    const timer = setInterval(() => void session.checkExpiry(Date.now()), 30_000);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
+  }, [session, mode]);
+  const { signIn, signUp, retry, unlock, signOut, setLockEnabled, clearError } = session;
+  const [methods, setMethods] = useState<Awaited<ReturnType<typeof signInMethods>> | null>();
+  const [attempt, retryMethods] = useState(0);
+  useEffect(() => {
+    if (local || state.status !== 'signedOut' || environment !== 'staging') return;
+    let generation = 0;
+    function refresh() {
+      const ticket = ++generation;
+      const current = () => ticket === generation && session.snapshot().status === 'signedOut';
+      void signInMethods().then(
+        available => { if (current()) setMethods(available); },
+        () => { if (current()) setMethods(null); },
+      );
+    }
+    const subscription = AppState.addEventListener('change', next => {
+      if (next === 'active') refresh();
+      else generation++;
+    });
+    if (AppState.currentState === 'active' || AppState.currentState == null) refresh();
+    return () => { generation++; subscription.remove(); };
+  }, [state.status, local, session, attempt]);
+
+  async function providerLogin(provider: Provider) {
+    if (environment !== 'staging' || !methods?.[provider]) return;
+    await session.signInWithProvider(provider, provider === 'apple' ? apple : () => oauth(provider));
+  }
+  return {
+    ...state, environment, automatic: !!local,
+    request: local?.request ?? regularRequest, accountAvailable: local ? localAvailable : apiAvailable, methods, biometric,
+    retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
+    signedOut: () => session.snapshot().status === 'signedOut',
+    signInDevelopment: local?.controller.signInDevelopment,
+    consumeFreshSignIn: session.consumeFreshSignIn,
+    attention: session.attention,
+    lockForPreview: session.lockForPreview,
+    signInWithGoogle: () => providerLogin('google'),
+    signInWithGitHub: () => providerLogin('github'),
+    signInWithApple: () => providerLogin('apple'),
+    signIn, signUp, retry, unlock, signOut: async () => {
+      await disconnectPush(state.userId ?? undefined, local?.request ?? regularRequest);
+      await signOut();
+    }, setLockEnabled, clearError,
+  } as const;
+}

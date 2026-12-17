@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["AirPreviewModule", "ReviewResponseModule"], "appDelegateSubscribers": ["ReviewNotificationSubscriber"] },
+  "android": { "modules": ["expo.modules.airpreview.AirPreviewModule", "expo.modules.airpreview.ReviewResponseModule"] }
+}

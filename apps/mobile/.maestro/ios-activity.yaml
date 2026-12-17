@@ -1,0 +1,34 @@
+# Start on the staging Attention screen after adding the scheduled example.
+appId: com.mcpemails.staging
+---
+- extendedWaitUntil:
+    visible:
+      id: open-activity
+    timeout: 25000
+- tapOn:
+    id: open-activity
+- assertVisible:
+    id: activity-list
+- tapOn:
+    id: activity-filter-scheduled
+- tapOn:
+    id: activity-send-7ed2d976-b821-4ff5-90e8-5c6b88ad08a6
+- assertVisible:
+    id: activity-detail
+- tapOn:
+    id: activity-reschedule
+- assertVisible:
+    id: activity-date
+- assertVisible:
+    id: activity-time
+- scrollUntilVisible:
+    element:
+      id: activity-close-time
+    direction: DOWN
+- tapOn:
+    id: activity-close-time
+- tapOn:
+    id: activity-cancel
+- tapOn: Go back
+- assertVisible:
+    id: activity-reschedule

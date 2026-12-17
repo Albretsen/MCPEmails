@@ -1,0 +1,352 @@
+import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@react-navigation/native';
+import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { notificationAsync, NotificationFeedbackType } from 'expo-haptics';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type Dispatch } from 'react';
+import { Alert, AppState, Platform, Pressable, Text, View } from 'react-native';
+import { Notification } from '../approval/Notification';
+import { Review } from '../approval/Review';
+import { draftFor, senders, validateDraft, type Draft } from '../approval/fixture';
+import { publishPreviewDecision, subscribeToPreviewRequests } from '../approval/transport';
+import type { useAuth } from '../auth/useAuth';
+import type { Summary } from './account';
+import type { Guide } from '../onboarding/progress';
+import { Setup } from '../onboarding/Setup';
+import { Preferences, useSampleSettings } from '../settings/Preferences';
+import type { PreferencePage } from '../settings/presentation';
+import { inboxStatus, initialSetup, reduceSetup, setupPages, type SetupState } from '../onboarding/model';
+import { Action } from '../ui/Air';
+import { Home, AccountHome } from './Home';
+import {
+  currentItem, reduceAttention, sample, type AttentionAction, type AttentionItem, type AttentionState, type Scenario,
+} from './model';
+import { Detail, Recent, Scenarios, Settings } from './Secondary';
+import { DecisionToast } from './DecisionToast';
+import { useAttention } from './theme';
+
+type Routes = {
+  Home: undefined;
+  Detail: { item: AttentionItem };
+  Recent: undefined;
+  Settings: PreferencePage | undefined;
+  Scenarios: undefined;
+  Setup: SetupState;
+};
+const Stack = createNativeStackNavigator<Routes>();
+
+function setupStack(progress: SetupState) {
+  const steps = setupPages(progress);
+  return {
+    index: steps.length,
+    routes: [{ name: 'Home' as const }, ...steps.map(params => ({ name: 'Setup' as const, params }))],
+  };
+}
+
+type Props =
+  | { auth: null; startMailbox: true; onTestComplete?: () => void; guide?: never; scenario?: never; exitPreview: () => void }
+  | { auth: null; startMailbox?: false; onTestComplete?: never; guide?: never; scenario: Scenario; exitPreview: () => void }
+  | { auth: ReturnType<typeof useAuth>; guide: Guide; startMailbox?: never; onTestComplete?: never; scenario?: never; exitPreview?: never };
+
+type Decide = (item: AttentionItem, decision: 'approved' | 'rejected', draft?: Draft) => Promise<boolean>;
+
+function Inbox({ state, navigation, dispatch, decide, simulation }: {
+  state: AttentionState;
+  navigation: NativeStackNavigationProp<Routes, 'Home'>;
+  dispatch: Dispatch<AttentionAction>;
+  decide: Decide;
+  simulation: boolean;
+}) {
+  const focused = useIsFocused();
+  const notice = state.items.find(row => row.revision === state.notification);
+  function openItem(item: AttentionItem) {
+    if (!navigation.isFocused()) return;
+    dispatch({ type: 'dismiss', revision: item.revision });
+    navigation.navigate('Detail', { item });
+  }
+  return (
+    <>
+      <Home state={state} openItem={openItem}
+        openRecent={() => navigation.navigate('Recent')}
+        openSettings={() => navigation.navigate('Settings')}
+        openScenarios={() => navigation.navigate('Scenarios')}
+        refresh={() => dispatch({ type: 'refresh' })}
+        retry={() => dispatch({ type: 'retry' })} />
+      {focused && notice && (
+        <Notification key={notice.revision} item={notice} simulation={simulation}
+          onDismiss={() => dispatch({ type: 'dismiss', revision: notice.revision })}
+          onReview={() => openItem(notice)}
+          onDecision={decision => navigation.isFocused() ? decide(notice, decision) : Promise.resolve(false)} />
+      )}
+      {focused && state.receipt && !notice && (
+        <DecisionToast key={state.generation + '-' + state.recent.length}
+          message={state.receipt} activity={state.recent[0]} dispatch={dispatch} />
+      )}
+    </>
+  );
+}
+
+function Handled({ close }: { close: () => void }) {
+  const air = useAttention();
+  return (
+    <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center', gap: 12 }}>
+      <Text accessibilityRole="header" accessibilityLiveRegion="polite"
+        style={{ color: air.ink, textAlign: 'center', fontSize: 22, fontWeight: '600' }}>This request was already handled</Text>
+      <Action label="Back to Attention" testID="close-handled" secondary onPress={close} />
+    </View>
+  );
+}
+
+export function AttentionNavigation({ auth, scenario, exitPreview, guide, startMailbox, onTestComplete }: Props) {
+  const air = useAttention();
+  const base = air.dark ? DarkTheme : DefaultTheme;
+  if (!auth && !startMailbox && __DEV__) return <FixtureNavigation scenario={scenario} exitPreview={exitPreview} />;
+  return <AccountNavigation {...{ auth, guide, exitPreview, air, base, onTestComplete }} />;
+}
+
+function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exitPreview: () => void }) {
+  const air = useAttention();
+  const base = air.dark ? DarkTheme : DefaultTheme;
+  const [state, dispatch] = useReducer(reduceAttention, scenario ?? 'populated', value => sample(value));
+  const settings = useSampleSettings();
+  const { generation, walkthrough, desktop } = state;
+  const simulation = true;
+  const latest = useRef<AttentionState | null>(state);
+  const pending = useRef(new Set<number>());
+  useLayoutEffect(() => {
+    latest.current = state;
+    return () => { latest.current = null; };
+  }, [state]);
+  useEffect(() => {
+    if (!state.refreshing && state.scenario !== 'loading') return;
+    const timer = setTimeout(() => dispatch({ type: 'ready' }), state.refreshing ? 650 : 2100);
+    return () => clearTimeout(timer);
+  }, [state.refreshing, state.scenario, generation]);
+  useEffect(() => {
+    if (!walkthrough) return;
+    const timer = setTimeout(() => dispatch({ type: 'incoming', generation }), 3500);
+    return () => clearTimeout(timer);
+  }, [walkthrough, generation]);
+  useEffect(() => {
+    if (!simulation || !desktop) return;
+    return subscribeToPreviewRequests(
+      eventId => dispatch({ type: 'incoming', eventId, generation }),
+      (eventId, decision) => dispatch({ type: 'peer', eventId, decision, generation }),
+    );
+  }, [simulation, desktop, generation]);
+
+  // Recheck the captured revision after device verification and after a
+  // computer acknowledgement. Only opaque fixture IDs and outcomes leave here.
+  const decide: Decide = async (target, choice, edited) => {
+    const item = latest.current && currentItem(latest.current, target);
+    if (!item || item.kind !== 'approval' || pending.current.has(item.revision)) return false;
+    const draft = choice === 'approved' ? edited ?? draftFor(item) : undefined;
+    if (draft) {
+      const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : 'Choose an available sender.';
+      if (issue) {
+        Alert.alert('Check the sample draft', issue);
+        return false;
+      }
+    }
+    const decision = draft?.scheduled ? 'scheduled' : choice;
+    pending.current.add(item.revision);
+    try {
+      if (item.eventId) {
+        if (!simulation || !await publishPreviewDecision(item.eventId, decision)) return false;
+      }
+      if (!latest.current || !currentItem(latest.current, item)) return false;
+      dispatch({ type: 'decide', target: item, decision, edited: draft });
+      void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
+      return true;
+    } catch {
+      if (latest.current && currentItem(latest.current, item)) {
+        Alert.alert('Decision not confirmed', 'Check the connection to the sample computer and try again.');
+      }
+      return false;
+    } finally {
+      pending.current.delete(item.revision);
+    }
+  };
+
+  return (
+    <NavigationContainer theme={{
+      ...base, colors: { ...base.colors, background: air.page, primary: air.blue,
+        text: air.ink, card: air.page, border: air.line },
+    }}>
+      <Stack.Navigator screenOptions={{
+        headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
+        headerTintColor: air.blue, headerTitleStyle: { color: air.ink },
+      }}>
+        <Stack.Screen name="Home" options={{ headerShown: false }}>
+          {({ navigation }) => <Inbox {...{ navigation, state, dispatch, decide, simulation }} />}
+        </Stack.Screen>
+        <Stack.Screen name="Detail" options={({ route }) => ({
+          title: route.params.item.kind === 'approval' ? 'Review draft'
+            : route.params.item.kind === 'failed' ? 'Failed send' : 'Mailbox connection',
+        })}>
+          {({ navigation, route }) => {
+            const item = currentItem(state, route.params.item);
+            if (!item) return <Handled close={navigation.goBack} />;
+            if (item.kind === 'approval') return (
+              <Review item={item} simulation={simulation} onDecision={async (decision, draft) => {
+                if (!navigation.isFocused()) return false;
+                const accepted = await decide(item, decision, draft);
+                if (accepted && navigation.isFocused()) navigation.goBack();
+                return accepted;
+              }} />
+            );
+            return <Detail item={item} resolve={() => {
+              if (!navigation.isFocused()) return;
+              dispatch({ type: 'resolve', target: item });
+              navigation.goBack();
+            }} />;
+          }}
+        </Stack.Screen>
+        <Stack.Screen name="Recent" options={{ title: 'Recent activity' }}>
+          {() => <Recent recent={state.recent} />}
+        </Stack.Screen>
+        <Stack.Screen name="Settings" options={({ route }) => ({ title: route.params?.name ?? 'Settings' })}>
+          {({ navigation, route }) => (
+            <Preferences page={route.params} store={settings} open={page => navigation.push('Settings', page)}
+              onExit={exitPreview} scenarios={() => navigation.navigate('Scenarios')} />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="Scenarios" options={{
+          title: 'Preview', presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
+          sheetGrabberVisible: true, sheetAllowedDetents: [.8, 1],
+        }}>
+          {({ navigation }) => (
+            <Scenarios scenario={state.walkthrough ? 'walkthrough' : state.scenario} close={() => navigation.goBack()}
+              select={next => {
+                dispatch({ type: 'select', scenario: next });
+                navigation.popToTop();
+              }}
+            />
+          )}
+        </Stack.Screen>
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+// This stack has no routes to fictional items, preview activity, or timed
+// notifications. Even a restored app or an unavailable server stays here.
+function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete }: {
+  auth: ReturnType<typeof useAuth> | null;
+  guide?: Guide;
+  onTestComplete?: () => void;
+  exitPreview?: () => void;
+  air: ReturnType<typeof useAttention>;
+  base: typeof DefaultTheme;
+}) {
+  const [setup, setSetup] = useState(() => guide?.progress.setup ?? initialSetup());
+  const [completed, setCompleted] = useState(guide?.progress.completed ?? false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  useEffect(() => {
+    if (!guide) return;
+    if (!guide.firstVisit && setup === guide.progress.setup && completed === guide.progress.completed) return;
+    let active = true;
+    void guide.save({ setup, completed }).then(saved => {
+      if (active) setSaveFailed(!saved);
+    });
+    return () => { active = false; };
+  }, [setup, completed, guide]);
+  const completeTest = __DEV__ && !auth ? onTestComplete : undefined;
+  function leaveSetup(navigation: NativeStackNavigationProp<Routes, 'Setup'>, finish: boolean) {
+    if (!navigation.isFocused()) return;
+    if (completeTest) return completeTest();
+    if (finish) {
+      if (guide) setCompleted(true);
+      else setSetup(initialSetup());
+    }
+    navigation.popToTop();
+  }
+
+  const [snapshot, setSnapshot] = useState<Summary | 'loading' | 'error' | 'unknown'>('unknown');
+  const [attempt, setAttempt] = useState(0);
+  const refresh = () => setAttempt(n => n + 1);
+  const read = auth?.attention;
+  useEffect(() => {
+    if (!read) return;
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => {
+      controller.abort();
+      if (active) setSnapshot('error');
+    }, 10000);
+    setSnapshot('loading');
+    void read(controller.signal).then(result => {
+      if (active && !controller.signal.aborted) setSnapshot(result ?? 'unknown');
+    }, () => {
+      if (active) setSnapshot('error');
+    }).finally(() => clearTimeout(timer));
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') setAttempt(n => n + 1);
+      else if (state === 'background') {
+        controller.abort();
+        clearTimeout(timer);
+        setSnapshot('unknown');
+      }
+    });
+    return () => { active = false; clearTimeout(timer); controller.abort(); sub.remove(); };
+  }, [attempt, read]);
+
+  function openSetup(navigation: NativeStackNavigationProp<Routes>, mailbox = false) {
+    if (!navigation.isFocused()) return;
+    const progress = mailbox || completed ? initialSetup(!!auth) : setup;
+    setSetup(progress);
+    setCompleted(false);
+    navigation.reset(setupStack(progress));
+  }
+
+  return (
+    <NavigationContainer initialState={!auth || guide?.firstVisit ? setupStack(setup) : undefined} theme={{
+      ...base, colors: { ...base.colors, background: air.page, primary: air.blue, text: air.ink, card: air.page, border: air.line },
+    }}>
+      <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
+        headerTintColor: air.blue, headerTitleStyle: { color: air.ink } }}>
+        <Stack.Screen name="Home" options={{ headerShown: false }} listeners={completeTest ? { focus: completeTest } : undefined}>
+          {({ navigation }) => <AccountHome auth={auth} snapshot={snapshot} retry={refresh}
+            openMailbox={() => openSetup(navigation, true)}
+            resumeSetup={!completed && setup.step !== 'mailbox' ? () => openSetup(navigation) : undefined}
+            openSettings={() => navigation.navigate('Settings')} exitPreview={exitPreview} />}
+        </Stack.Screen>
+        <Stack.Screen name="Settings">
+          {({ navigation }) => (
+            <Settings auth={auth} summary={typeof snapshot === 'object' ? snapshot : undefined} setup={guide ? {
+              label: completed ? 'Revisit setup' : setup.step === 'mailbox' ? 'Set up your account' : 'Resume setup',
+              saveFailed,
+              open: () => openSetup(navigation),
+            } : undefined} exitPreview={exitPreview ?? navigation.goBack} />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="Setup"
+          listeners={({ route }) => ({
+            focus: () => setSetup(route.params),
+          })}
+          options={({ navigation, route }) => ({
+            title: '', headerStyle: { backgroundColor: air.page },
+            headerBackVisible: route.params.step !== 'mailbox',
+            headerRight: () => route.params.step === 'approvals' ? null : (
+              <Pressable testID="setup-skip" accessibilityRole="button"
+                style={{ minHeight: Platform.OS === 'ios' ? 44 : 48, paddingHorizontal: Platform.OS === 'ios' ? 12 : 8, justifyContent: 'center' }}
+                onPress={() => leaveSetup(navigation, false)}>
+                <Text style={{ color: air.blue, fontSize: 17 }}>{guide ? 'Finish later' : 'Exit setup'}</Text>
+              </Pressable>
+            ),
+          })}>
+          {({ navigation, route }) => (
+            <Setup auth={auth} testMode={!!completeTest} state={route.params}
+              changeAssistant={() => navigation.goBack()}
+              send={event => {
+                if (!navigation.isFocused()) return;
+                const next = reduceSetup(route.params, event);
+                if (next !== route.params) navigation.push('Setup', next);
+              }}
+              finish={() => leaveSetup(navigation, true)}
+              status={inboxStatus(snapshot)} retry={refresh}
+            />
+          )}
+        </Stack.Screen>
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}

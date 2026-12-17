@@ -1,0 +1,26 @@
+# Start the Android development client first. Only the fictional demo is used.
+appId: com.mcpemails.mobile.dev
+---
+- openLink: "mcpemails-dev://preview/welcome"
+- assertVisible:
+    id: welcome-register
+- tapOn:
+    id: welcome-start
+- assertVisible:
+    id: demo-skip
+- tapOn:
+    id: demo-reply
+- tapOn:
+    id: demo-review
+- assertVisible:
+    id: demo-approve
+- back
+- tapOn:
+    id: demo-review
+- tapOn:
+    id: demo-approve
+- assertVisible: "Sample approved. No email was sent."
+- assertVisible:
+    id: demo-register
+- assertVisible:
+    id: demo-sign-in

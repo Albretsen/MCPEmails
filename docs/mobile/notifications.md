@@ -1,0 +1,62 @@
+# Native approval notifications
+
+On EU staging, [foreground delivery](realtime.md) works independently of OS opt-in. Expand an eligible iPhone notification to see the authorized draft and act directly. Review opens the app. Android retains in-app confirmation. See the [operations checklist](operations.md#expanded-approval-notifications-on-iphone) for signing, fallback behavior and release tests.
+
+## Shared contract
+
+- Register each installation with the signed-in reviewer and current workspace. Rotate tokens and unregister on sign-out or account change. Dispatch only to eligible reviewers after commit. Send a generic alert with opaque request and revision identifiers. Keep addresses, message text, attachments, secrets and approval links out of push payloads and logs.
+- Offer **Approve & send** or **Approve schedule**, **Reject**, and **Review** only when the device can present the authorized revision. Expanded content should show sender, recipients, subject, short preview, attachment count and scheduled time, subject to preview settings and server redaction. If protected data is unavailable or the draft is redacted, show a generic alert and open authenticated Review.
+- Bind each action to the original account, request, revision and decision. The server must atomically recheck reviewer and sender permissions, pending state, expiry and revision, and deduplicate retries. Never silently approve a newer draft. Refresh or remove stale alerts and show the authoritative status. On cancellation, offline failure or missing credentials, leave the decision unconfirmed and require an explicit retry.
+
+## iOS
+
+1. [Ask permission](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications) during opt-in. At launch [register categories and actions](https://developer.apple.com/documentation/usernotifications/declaring-your-actionable-notification-types) for immediate and scheduled approvals. Match APNs `aps.category` to the registered identifier. Use [`authenticationRequired`](https://developer.apple.com/documentation/usernotifications/unnotificationactionoptions/authenticationrequired) on both decisions. Give Review the foreground option and require authentication before exposing details. Route [notification responses](https://developer.apple.com/documentation/usernotifications/handling-notifications-and-notification-related-actions) through the same guarded decision handler, including cold launches.
+2. Use a generic [hidden-preview placeholder](https://developer.apple.com/documentation/usernotifications/unnotificationcategory/hiddenpreviewsbodyplaceholder). Keep titles generic. For long-press detail, add a [notification content extension](https://developer.apple.com/documentation/usernotificationsui/customizing-the-appearance-of-notifications) matching the categories. A separate [service extension](https://developer.apple.com/documentation/usernotifications/modifying-content-in-newly-delivered-notifications) can prepare authorized content before delivery if needed. Timeout or inaccessible protected storage must leave the original generic, review-only alert intact.
+
+## Android
+
+1. Create an approvals channel and request [notification permission on Android 13+](https://developer.android.com/develop/ui/compose/notifications/notification-permission). Build the notification in native code from the FCM event. Use [expanded text](https://developer.android.com/develop/ui/compose/notifications/expanded), private visibility and a [generic public version](https://developer.android.com/reference/android/app/Notification.Builder#setPublicVersion(android.app.Notification)) without decision actions. Honor OS and channel visibility settings.
+2. Give each [action](https://developer.android.com/develop/ui/compose/notifications/create-notification) a distinct immutable, explicit `PendingIntent` scoped to its request, revision and action. Direct Review to an activity. On API 31+ set [`setAuthenticationRequired(true)`](https://developer.android.com/reference/android/app/Notification.Action.Builder#setAuthenticationRequired(boolean)) on decisions. This requires an unlocked device, without forcing fresh authentication on an already unlocked phone. On older Android versions route through foreground authentication before deciding. Respect the app lock on every path.
+
+## Physical release checks
+
+Use sandbox APNs and test FCM builds with authorized fictional data and outbound sending disabled. On real iPhone and Android hardware, exercise foreground, background and cold launch, locked and unlocked, previews hidden and visible, permission denied, and biometric or passcode cancellation. Include Android below and above API 31 where supported. Verify expanded details, scheduled wording and each action. Repeat with an edited draft, revoked access, account switch, expired request, duplicate event, network loss and simultaneous decisions. Record sanitized timestamps and server outcomes. Require zero sensitive details on hidden previews and at most one accepted decision per revision.
+
+## Checkpoint 6 · Staging implementation
+
+### In the app
+
+Open Attention on a signed-in device and use [Trigger approval](https://staging.mcpemails.com/admin/growth/test-account) from the operator account on a computer. The panel inserts a pending approval. The same authorized snapshot and revision checks drive every foreground alert, independent of phone notification permission. First load, resume, backfilled history, resets and edits are silent. A repeated trigger replaces the request with a new creation timestamp. Each new incarnation can alert once. Multiple arrivals in one snapshot show one banner for the newest actionable request.
+
+Tap to open the draft. Hold to review in a sheet, with the same confirmation and authorization checks as the full screen. Dismiss with the close button or wait for the banner to leave. The subject is shown only when the mailbox preference allows rich content. The list remains authoritative.
+
+### Outside the app
+
+Settings → Notifications → Approval requests controls registration for the current account and workspace. Browser new mail settings are independent. The device only requests permission during opt-in. Device registration uses the authenticated staging API. The server stores encrypted tokens bound to a session and installation. Token renewal, opt-out and sign-out use the same credentials. An unavailable provider never reports a successful setup.
+
+New pending rows enqueue jobs for registered devices inside the approval transaction. The worker can process only committed jobs. It rechecks the session, account, workspace, mailbox visibility, decision permissions, expiry and revision. See the staging backend's `scripts/mobile-fixture/README.md` for installation and provider configuration. The panel's simulated approvals never enqueue mail.
+
+Build iOS with `MOBILE_APNS_ENV=development` and a provisioning profile with sandbox push enabled. Build Android with `MOBILE_GOOGLE_SERVICES_FILE` pointing to the staging Firebase client configuration and use a device with Play Services. Regenerate native configuration using Expo prebuild without cleaning hand-edited projects, then rebuild. Never put provider signing secrets in the app.
+
+Both OS notifications use generic copy and an opaque review reference containing only userId, workspaceId, id, createdAt and revision as strings. iOS uses category `MCP_APPROVAL_REVIEW_V1` and Android uses a data-only message. An authenticated foreground read verifies the exact pending request before opening. No mail content goes to either provider. Review opens the current draft. Android actions open confirmation in the authenticated app. On iPhone, the extension offers authenticated decisions when the complete, current draft fits, has no attachments and the mailbox permits details. Otherwise Review remains available. A signed-in user must have opted into phone alerts, have an unexpired access grant and have app lock disabled. The system must permit previews and the device must be unlocked to access shared data. The **Show message details** preference applies independently of web push subscriptions.
+
+### Verification
+
+On 2026-12-16 a live staging arrival showed an in-app banner with Attention open on iPhone 17 Simulator and the Android emulator. Repeating the trigger with the same ID showed another banner. On iOS tap opened the expected draft and long press opened its review sheet. On Android a tap while viewing Settings opened the expected draft with notification permission off. A rollback-only staging database test with a temporary device verified enqueue, exclusive claim, eligibility, cancellation and reset suppression. This did not contact a push provider.
+
+The signed staging iPhone app and its profile both had the development push entitlement. The build installed, launched and confirmed its hosted staging session on the phone. On iOS Simulator, a simulated OS alert targeting a real staging request opened the matching review from the background and a cold launch. The new app icon appeared on the Home Screen and alert. EU staging revision 94ba4eb8c passed release checks. Its device endpoint rejected an incorrect workspace, reported the missing provider configuration and left no token stored. Triggering the panel's arrival operation after deployment showed the foreground banner with Attention open. Physical background delivery still requires provider credentials.
+
+
+### EU staging delivery, 2026-12-16
+
+Apple sandbox credentials are scoped to com.mcpemails.staging. The mcpemails-staging Firebase sender has only cloudmessaging.messages.create. Server credentials live outside the repository. Never export them into Expo or a client bundle. This Mac’s staging build uses the private Android client configuration and development APNs entitlement.
+
+Before the content extension was added, a single panel arrival reached iPhone 17 Simulator through APNs and the Google APIs Android 36 emulator through FCM, both backgrounded. The Android Reject… action opened the revision-specific sheet. On iOS a separately injected simulator alert verified the expanded Approve… action. After both cancellations the hosted approval was still pending. The signed update launched on the physical iPhone with a verified hosted staging session. Check notification permission and verify background delivery separately on physical hardware.
+
+### Direct iPhone decisions, 16 December 2026
+
+With EU staging revision `44adc9558`, separate panel arrivals reached the backgrounded iPhone 17 simulator via sandbox APNs. Long press exposed the full synthetic draft, Approve, Reject and Review. Tapping Approve on one arrival and Reject on another dismissed the alert and kept iOS Settings in front. An independent hosted settings read after each action found the matching revision in Activity and no pending row. The test account cannot send mail.
+
+The signed build with the embedded content extension installed on the physical iPhone and confirmed its hosted session. Lock-screen decisions on physical hardware still need a hands-on test. Keep Android on the authenticated confirmation flow.
+
+A third live arrival with Show message details disabled showed only generic copy and Review. Review opened the matching draft in the app and left the request pending. Details were re-enabled on the first synthetic mailbox for hands-on testing.
