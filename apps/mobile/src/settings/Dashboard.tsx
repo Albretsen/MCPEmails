@@ -131,6 +131,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady }: {
   const [arrivals] = useState(foregroundArrivals);
   const [notice, setNotice] = useState<ReturnType<typeof reviewRef>>();
   const dismissNotice = useCallback(() => setNotice(undefined), []);
+  const dismissCurrent = useCallback(() => setNotice(old => old === notice ? undefined : old), [notice]);
   const pendingReview = useRef<{ target: Routes['Request']; signal: AbortSignal } | null>(null);
   const openPending = useCallback(() => {
     const pending = pendingReview.current;
@@ -344,10 +345,13 @@ export function Dashboard({ auth, guide, switchAccount, onReady }: {
         }}
       </Stack.Screen>
     </Stack.Navigator>
-    {target && row && row.draft && data.canWrite && (row.canDecide ?? data.noDelivery) &&
-      <ForegroundBanner key={row.id + row.createdAt} subject={rich ? row.subject : undefined}
-        dismiss={dismissNotice} review={(sheet) => {
-          dismissNotice();
+    {!stale && data.canWrite && AppState.currentState === 'active' &&
+      <ForegroundBanner key={data.user.id + '/' + data.workspaceId}
+        current={target && row && row.draft && (row.canDecide ?? data.noDelivery)
+          ? { key: row.id + '/' + row.createdAt, subject: rich ? row.subject : undefined } : undefined}
+        dismiss={dismissCurrent} review={(sheet) => {
+          if (!target) return;
+          dismissCurrent();
           if (navigationRef.isReady() && AppState.currentState === 'active')
             navigationRef.dispatch(StackActions.push('Request', { ...target, sheet }));
         }} />}

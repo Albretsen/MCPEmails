@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { bannerFrame, finishBanner } from '../src/notifications/bannerTransition.ts';
 import { foregroundArrivals } from '../src/notifications/foreground.ts';
 import { resolveReview } from '../src/notifications/review.ts';
 import type { AttentionItem } from '../src/settings/contract.ts';
@@ -62,4 +63,31 @@ test('a resolved approval loses its banner on the first snapshot without it and 
   assert.equal(resolveReview(ref, empty), undefined);
   assert.equal(next(empty, false, now), undefined);
   assert.equal(next(live, false, now), undefined);
+});
+
+test('timeout, manual dismissal and remote resolution keep an inert card until exit completes', () => {
+  const card = { key: 'first', subject: 'Example' };
+  assert.deepEqual(bannerFrame(undefined, card, false), { shown: card, leaving: false });
+  const exit = bannerFrame(card, undefined, false);
+  assert.deepEqual(exit, { shown: card, leaving: true });
+  const done = finishBanner(exit.shown, card.key);
+  assert.deepEqual(bannerFrame(done, undefined, false), { shown: undefined, leaving: false });
+});
+
+test('replacement waits for the old exit, coalesces bursts and ignores stale completions', () => {
+  const first = { key: 'first' }, second = { key: 'second' }, last = { key: 'last' };
+  const exit = bannerFrame(first, second, false);
+  assert.deepEqual(exit, { shown: first, leaving: true });
+  assert.deepEqual(bannerFrame(exit.shown, last, false), exit);
+  const done = finishBanner(exit.shown, first.key);
+  assert.deepEqual(bannerFrame(done, last, false), { shown: last, leaving: false });
+  assert.equal(finishBanner(last, first.key), last);
+});
+
+test('reduced motion dismisses or replaces immediately and privacy changes update in place', () => {
+  const rich = { key: 'first', subject: 'Example' };
+  const generic = { key: 'first' }, next = { key: 'second' };
+  assert.deepEqual(bannerFrame(rich, generic, false), { shown: generic, leaving: false });
+  assert.deepEqual(bannerFrame(rich, next, true), { shown: next, leaving: false });
+  assert.deepEqual(bannerFrame(rich, undefined, true), { shown: undefined, leaving: false });
 });

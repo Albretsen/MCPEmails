@@ -1,24 +1,59 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import Animated, { Easing, FadeInUp, ReduceMotion } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { bannerFrame, finishBanner, type Banner } from './bannerTransition';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch } from '../ui/Touch';
 import { useReducedMotion } from '../ui/Motion';
 
-const enter = FadeInUp.duration(245).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
+type Actions = { dismiss: () => void; review: (sheet: boolean) => void };
 
-export function ForegroundBanner({ subject, dismiss, review }: {
-  subject?: string; dismiss: () => void; review: (sheet: boolean) => void;
+// Keep the outgoing card mounted through its last frame. A newer arrival can
+// replace the pending one without restarting the exit or leaving stacked cards.
+export function ForegroundBanner({ current, dismiss, review }: Actions & { current?: Banner }) {
+  const reduced = useReducedMotion();
+  const [previous, setPrevious] = useState(current);
+  const { shown, leaving } = bannerFrame(previous, current, reduced);
+  useLayoutEffect(() => { setPrevious(shown); }, [shown]);
+  const finished = useCallback((key: string) => setPrevious(old => finishBanner(old, key)), []);
+  return shown ? <Card key={shown.key} banner={shown} leaving={leaving} finished={finished}
+    dismiss={dismiss} review={review} /> : null;
+}
+
+function Card({ banner, leaving, finished, dismiss, review }: Actions & {
+  banner: Banner; leaving: boolean; finished: (key: string) => void;
 }) {
+  const { key, subject } = banner;
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
+  const progress = useSharedValue(reduced ? 1 : 0);
+  const motion = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: -22 * (1 - progress.value) }],
+  }));
+  useLayoutEffect(() => {
+    if (reduced) progress.value = 1;
+    else if (leaving) {
+      progress.value = withTiming(0, { duration: 170, easing: Easing.in(Easing.quad) }, done => {
+        if (done) scheduleOnRN(finished, key);
+      });
+    } else {
+      progress.value = withTiming(1, { duration: 210, easing: Easing.out(Easing.cubic) });
+    }
+    return () => cancelAnimation(progress);
+  }, [finished, key, leaving, progress, reduced]);
+
   const title = 'New approval request';
   useEffect(() => {
     feedback();
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(title);
+  }, []);
+  useEffect(() => {
+    if (leaving) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = (ms: number) => {
@@ -30,13 +65,14 @@ export function ForegroundBanner({ subject, dismiss, review }: {
       void AccessibilityInfo.isScreenReaderEnabled().then(on => schedule(on ? 15000 : 6500), () => schedule(6500));
     }
     return () => { live = false; clearTimeout(timer); };
-  }, [dismiss]);
+  }, [dismiss, leaving]);
   return (
-    <Animated.View entering={reduced ? undefined : enter}
-      style={[s.outer, { top: inset.top + 8, maxWidth: 540, paddingHorizontal: Math.max(inset.left, inset.right, 12) }]}>
+    <Animated.View pointerEvents={leaving ? 'none' : 'auto'} accessibilityElementsHidden={leaving}
+      importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
+      style={[s.outer, motion, { top: inset.top + 8, maxWidth: 540, paddingHorizontal: Math.max(inset.left, inset.right, 12) }]}>
       <View style={[s.shadow, { backgroundColor: air.paper, borderCurve: panel.borderCurve }]}>
         <View style={[panel, s.card, { backgroundColor: air.paper, borderColor: air.line }]}>
-          <Touch accessibilityRole="button" testID="approval-notification" accessibilityLiveRegion="polite"
+          <Touch disabled={leaving} accessibilityRole="button" testID="approval-notification" accessibilityLiveRegion="polite"
             accessibilityHint="Opens the request for review" onPress={() => review(false)}
             onLongPress={() => { feedback(); review(true); }} onAccessibilityEscape={dismiss} style={s.open}>
             <View style={[s.icon, { backgroundColor: air.wash }]}>
@@ -47,7 +83,7 @@ export function ForegroundBanner({ subject, dismiss, review }: {
               <Text numberOfLines={1} style={[s.subject, { color: air.body }]}>{subject || 'Tap to review'}</Text>
             </View>
           </Touch>
-          <Touch accessibilityRole="button" testID="dismiss-notification" accessibilityLabel="Dismiss notification"
+          <Touch disabled={leaving} accessibilityRole="button" testID="dismiss-notification" accessibilityLabel="Dismiss notification"
             onPress={dismiss} style={s.close}>
             <SymbolView name={{ ios: 'xmark.circle.fill', android: 'close' }} size={22} tintColor={air.muted} />
           </Touch>
