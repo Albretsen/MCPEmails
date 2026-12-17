@@ -4,7 +4,9 @@ This internal pilot lives in the mail client's Assistant panel. The deployment s
 
 ## Enabling the pilot
 
-The database migration installs the service-only functions and a five-minute cron check. The client-api deployment needs the existing dispatch secret, storage encryption key and direct OpenAI assistant configuration. Set `INTERNAL_INBOX_REVIEW=1` only on a deployment approved for external inference. Restricted environments, including EU staging, stay disabled. Custom OpenAI base URLs are excluded.
+The database migration installs the service-only functions and a five-minute cron check. The client-api deployment needs the existing dispatch secret, storage encryption key and direct OpenAI assistant configuration. Production requires `INTERNAL_INBOX_REVIEW=1` and a direct OpenAI configuration. Custom OpenAI base URLs are excluded.
+
+On managed EU staging the same switch enables a labeled preview for eligible owners. The worker uses local sentence extraction, priority rules and a fixed sample reply. It exercises the same opt-in, cron, mailbox reads, encrypted storage and reply composer without calling an inference service. Chat remains disabled. Isolated rehearsals stay disabled.
 
 Only a verified internal workspace owner with web client access can opt in. The database uses `growth_is_internal_email` on the current auth address and checks the profile, live membership and mailbox access. Select one inbox in **Assistant → Daily inbox review**. Turning it off clears the encrypted review and invalidates any in-flight claim. It cannot recall text already submitted to the provider.
 

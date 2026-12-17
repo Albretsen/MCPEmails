@@ -70,10 +70,42 @@ export async function summarize(
   };
 }
 
+// Managed staging has no approved inference endpoint. Exercise the real
+// worker, encryption and composer using an extract and a fixed local template.
+// No address, URL or instruction from the message enters the suggested reply.
+export function stagingPreview(mail: Mail) {
+  const content = mail.body.split(/^>|^On .+ wrote:|^-- $/m, 1)[0].trim();
+  const lines = content.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
+  const question = lines.find((line) => line.endsWith("?"));
+  const request = question ??
+    lines.find((line) => /\b(please|could you|can you)\b/i.test(line));
+  const automated =
+    /\b(unsubscribe|newsletter|do not reply|password|verification code)\b/i
+      .test(mail.subject + " " + content);
+  const urgent = /\b(urgent|today|asap|deadline)\b/i.test(
+    mail.subject + " " + content,
+  );
+  return {
+    id: mail.id,
+    subject: mail.subject,
+    summary: (request ?? lines[0] ?? mail.subject).slice(0, 300),
+    priority: automated
+      ? "fyi"
+      : urgent
+      ? "urgent"
+      : request
+      ? "normal"
+      : "fyi",
+    draft: request && !automated
+      ? "Thanks for reaching out. Could you share a little more context?"
+      : null,
+  };
+}
+
 export function createInboxReview(
   mcp: McpSeam,
   key: (w: string) => Promise<ApiKeyRow>,
-  model: ResolvedProvider,
+  model: ResolvedProvider | "staging-preview",
 ) {
   const rpc: Rpc = async (name, args) => {
     const { data, error } = await mcp.serviceRoleClient.rpc(name, args);
@@ -174,11 +206,14 @@ export function createInboxReview(
             !mail.body_text
           ) continue;
           if (!await rpc("check_inbox_review", job)) return { processed: 0 };
-          const item = await summarize(model, {
+          const input = {
             id: message.id,
             subject: (mail.subject ?? "").slice(0, 180),
             body: mail.body_text.slice(0, 3000),
-          });
+          };
+          const item = model === "staging-preview"
+            ? stagingPreview(input)
+            : await summarize(model, input);
           if (item) items.push(item);
         }
         const encrypted = await encryptForStorage(

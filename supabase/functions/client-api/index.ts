@@ -118,16 +118,20 @@ async function start(): Promise<Started> {
   // the tool layer already uses for inbox credentials.
   const watchLog = (event: string, fields: Record<string, unknown>) => console.log(`[client-api] ${event}`, fields);
   let review;
-  if (!policy.restricted && Deno.env.get("INTERNAL_INBOX_REVIEW") === "1" &&
+  if (Deno.env.get("INTERNAL_INBOX_REVIEW") === "1" &&
       /^[a-f0-9]{64}$/i.test(Deno.env.get("ENCRYPTION_KEY") ?? "")) {
-    try {
-      const model = resolveProvider((name) => Deno.env.get(name));
-      // Consent names OpenAI. Never silently route scheduled mail to a proxy or a different vendor.
-      if (model.provider.name === "openai" && !Deno.env.get("OPENAI_BASE_URL")) {
-        review = createInboxReview(mcp, (id) => store.ensureWebClientKey(id), model);
+    if (policy.managed) {
+      review = createInboxReview(mcp, (id) => store.ensureWebClientKey(id), "staging-preview");
+    } else if (!policy.restricted) {
+      try {
+        const model = resolveProvider((name) => Deno.env.get(name));
+        // Consent names OpenAI. Never silently route scheduled mail to a proxy or a different vendor.
+        if (model.provider.name === "openai" && !Deno.env.get("OPENAI_BASE_URL")) {
+          review = createInboxReview(mcp, (id) => store.ensureWebClientKey(id), model);
+        }
+      } catch {
+        console.warn("[client-api] review_provider_unavailable");
       }
-    } catch {
-      console.warn("[client-api] review_provider_unavailable");
     }
   }
   const webhooks: WebhookDeps = {

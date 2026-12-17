@@ -1,82 +1,139 @@
-import { useEffect, useState } from "react";
-import { getMailApi, type Inbox, type InboxReview, makeKey } from "../../api";
+import { useEffect, useRef, useState } from "react";
+import { ApiError, getMailApi, type Inbox, type InboxReview, makeKey } from "../../api";
 import { useSessionStore } from "../../auth/session-store";
 import { keys } from "../../data/keys";
 import { startReply } from "../../data/mail-actions";
 import { queryClient } from "../../data/query-client";
 import { useComposeStore } from "../../state/compose-store";
+import { useUiStore } from "../../state/ui-store";
 import { Button } from "../../ui";
 import s from "./Assistant.module.css";
 
-export function DailyReview() {
+export function DailyReview({ preview = false }: { preview?: boolean }) {
   const session = useSessionStore((state) => state.fromCache ? null : state.session);
   if (!session?.inbox_review) return null;
-  return <Review key={session.user.id + session.workspace_id} inboxes={session.inboxes} />;
+  return <Review key={session.user.id + session.workspace_id} inboxes={session.inboxes} preview={preview} />;
 }
 
-function Review({ inboxes }: { inboxes: Inbox[] }) {
+function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
   const [review, setReview] = useState<InboxReview>();
   const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+  const [denied, setDenied] = useState(false);
+  const version = useRef(0);
+  const pending = useRef(false);
   const composing = useComposeStore((state) => !!state.compose);
   const api = getMailApi();
+
   useEffect(() => {
-    let active = true;
-    const refresh = () => {
-      api.inboxReview?.().then((result) => {
-        if (active) setReview(result);
-      }).catch(() => { if (active) setReview(undefined); });
+    if (denied) return;
+    const refresh = async () => {
+      if (pending.current) return;
+      const request = ++version.current;
+      try {
+        const result = await api.inboxReview?.();
+        if (request === version.current) {
+          setReview(result);
+          setError("");
+        }
+      } catch (e) {
+        if (request !== version.current) return;
+        setReview(undefined);
+        if (e instanceof ApiError && [401, 403, 404].includes(e.status)) setDenied(true);
+        else setError("Could not load the review.");
+      }
     };
-    refresh();
+    void refresh();
     const timer = window.setInterval(refresh, 300000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [api]);
-  if (!review) return null;
+    return () => { version.current++; window.clearInterval(timer); };
+  }, [api, denied, reload]);
+
+  if (denied) return null;
+  if (!review) return (
+    <div className={s.review} role="status">
+      {error || "Loading review…"} {error && <Button onClick={() => setReload((n) => n + 1)}>Retry</Button>}
+    </div>
+  );
+
   const id = review.inbox_id;
   const eligible = inboxes.filter((i) => i.access === "send" && i.status === "ok");
-  const selected = eligible.find((inbox) => inbox.inbox_id === choice)?.inbox_id ?? eligible[0]?.inbox_id;
-  async function act(work: () => Promise<void>) {
+  const selected = eligible.find((i) => i.inbox_id === choice)?.inbox_id ?? "";
+  const inbox = inboxes.find((i) => i.inbox_id === id);
+  const rank = { urgent: 0, normal: 1, fyi: 2 };
+  const items = review.items?.slice().sort((a, b) => rank[a.priority] - rank[b.priority]);
+
+  async function save(target: string | null) {
+    pending.current = true;
+    version.current++;
     setBusy(true);
-    setError(false);
-    try { await work(); } catch { setError(true); } finally { setBusy(false); }
+    setError("");
+    try {
+      setReview(await api.inboxReview!({ inbox_id: target }));
+      setChoice("");
+    } catch {
+      setError("Could not save your settings. Try again.");
+    } finally { pending.current = false; setBusy(false); }
   }
+
+  async function openReply(inboxId: string, item: NonNullable<InboxReview["items"]>[number]) {
+    pending.current = true;
+    version.current++;
+    setBusy(true);
+    setError("");
+    try {
+      const request = version.current;
+      const detail = await api.readMessage(inboxId, item.id, { include_html: false });
+      const key = makeKey(inboxId, item.id);
+      if (version.current !== request || detail.key !== key || detail.subject.slice(0, 180) !== item.subject ||
+          getMailApi() !== api || useComposeStore.getState().compose) throw new Error();
+      queryClient.setQueryData(keys.message(key), detail);
+      startReply(key, "reply", item.draft ?? "");
+      if (useComposeStore.getState().compose?.replyTo !== key) throw new Error();
+      useUiStore.getState().setChatFull(false);
+    } catch {
+      setError("Could not open this message. It may have moved.");
+    } finally { pending.current = false; setBusy(false); }
+  }
+
   return (
-    <details className={s.review}>
-      <summary>Daily inbox review · {id ? review.items ? review.items.length + " reviewed" : "On" : "Off"}</summary>
+    <details className={preview ? s.preview : s.review} open={preview || undefined}>
+      <summary>Daily inbox review · {id ? items ? items.length + " reviewed" : "On" : "Off"}</summary>
+      {preview && <p className={s.previewNote}>Staging uses local excerpts and sample replies. No mail goes to an AI provider.</p>}
       {id ? <>
-        <p>{inboxes.find((i) => i.inbox_id === id)?.email_address} · Daily from 07:00 UTC</p>
-        <Button size="sm" disabled={busy} onClick={() => void act(async () => setReview(await api.inboxReview!({ inbox_id: null })))}>
-          Turn off and clear review
-        </Button>
-        <p>{review.published_at ? new Date(review.published_at).toLocaleString() : "Waiting for the first review."}</p>
-        {review.items?.map((item) => (
+        <p>{inbox?.email_address ?? "Inbox unavailable"} · Daily from 07:00 UTC</p>
+        <div className={s.reviewActions}>
+          <Button disabled={busy} onClick={() => setReload((n) => n + 1)}>Refresh</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => void save(null)}>Turn off and clear review</Button>
+        </div>
+        <p role="status">{review.published_at ? "Last reviewed " + new Date(review.published_at).toLocaleString() : "Waiting for the first review."}</p>
+        {items?.length === 0 && <p>No new unread messages to review.</p>}
+        {items?.map((item) => (
           <article key={item.id}>
-            <strong>{item.priority.toUpperCase()} · {item.subject}</strong>
+            <strong>{item.priority.toUpperCase()} · {item.subject || "(no subject)"}</strong>
             <p>{item.summary}</p>
             {item.draft && <>
-              <p>{item.draft}</p>
-              <Button size="sm" disabled={busy || composing} onClick={() => void act(async () => {
-                const detail = await api.readMessage(id, item.id, { include_html: false });
-                const key = makeKey(id, item.id);
-                if (detail.key !== key || detail.subject.slice(0, 180) !== item.subject ||
-                    getMailApi() !== api || useComposeStore.getState().compose) throw new Error();
-                queryClient.setQueryData(keys.message(key), detail);
-                startReply(key, "reply", item.draft ?? "");
-              })}>Review reply</Button>
+              <div className={s.draft}><strong>Suggested reply</strong><p>{item.draft}</p></div>
+              <Button variant="primary" disabled={busy || composing} onClick={() => void openReply(id, item)}>Review reply</Button>
             </>}
           </article>
         ))}
       </> : <>
-        <p>Daily from 07:00 UTC, share the subjects and up to 3,000 text characters each from the three newest unread emails received in the past day with OpenAI. Summaries and suggested replies stay encrypted here for up to 48 hours. Nothing sends automatically.</p>
-        <select aria-label="Inbox for daily review" value={selected ?? ""} onChange={(e) => setChoice(e.target.value)}>
-          {eligible.map((i) => <option key={i.inbox_id} value={i.inbox_id}>{i.email_address}</option>)}
-        </select>{" "}
-        <Button size="sm" disabled={busy || !selected} onClick={() => void act(async () => setReview(await api.inboxReview!({ inbox_id: selected! })))}>
-          Turn on
-        </Button>
+        <p>Starting at 07:00 UTC each day, review up to three unread emails from the past day. Nothing sends automatically.</p>
+        {!preview && <p>OpenAI receives each subject and up to 3,000 characters of message text.</p>}
+        <p>Summaries and suggested replies stay encrypted here for up to 48 hours.</p>
+        {eligible.length ? <>
+          <label>Inbox for daily review
+            <select value={selected} disabled={busy} onChange={(e) => setChoice(e.target.value)}>
+              <option value="">Choose an inbox</option>
+              {eligible.map((i) => <option key={i.inbox_id} value={i.inbox_id}>{i.email_address}</option>)}
+            </select>
+          </label>
+          <Button variant="primary" disabled={busy || !selected} onClick={() => void save(selected)}>Turn on</Button>
+        </> : <p role="status">Connect an inbox you can send from to turn on reviews.</p>}
       </>}
-      {error && <p role="alert">Could not complete that action. Try again.</p>}
+      {error && <p role="alert">{error}</p>}
     </details>
   );
 }

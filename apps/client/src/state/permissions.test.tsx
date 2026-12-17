@@ -243,6 +243,47 @@ it("only a fresh eligible session shows the review, and opening a draft only fil
   }
 });
 
+it("staging review requires an explicit available mailbox and can clear an empty review", async () => {
+  const api = getMailApi();
+  const load = vi.fn(async (setting?: { inbox_id: string | null }) => ({
+    inbox_id: setting?.inbox_id ?? null, items: [],
+  }));
+  api.inboxReview = load;
+  signInAs("owner", { a: "send", b: "send", c: "read" });
+  const session = useSessionStore.getState().session!;
+  const inboxes = session.inboxes.map((i) => ({ ...i, email_address: i.inbox_id + "@example.invalid", status: "ok" as const }));
+  const update = (rows: typeof inboxes) => useSessionStore.setState({ session: { ...session, inbox_review: true, inboxes: rows } });
+  update(inboxes);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<DailyReview preview />));
+    expect(host.textContent).toContain("No mail goes to an AI provider");
+    expect(host.textContent).not.toContain("OpenAI");
+    const select = host.querySelector("select")!;
+    const enable = host.querySelector("button")!;
+    expect(enable.disabled).toBe(true);
+    expect([...select.options].map((o) => o.value)).toEqual(["", "a", "b"]);
+    const choose = (value: string) => act(async () => {
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await choose("a");
+    await act(async () => update(inboxes.slice(1)));
+    expect(enable.disabled).toBe(true);
+    await choose("b");
+    await act(async () => enable.click());
+    expect(load).toHaveBeenLastCalledWith({ inbox_id: "b" });
+    expect(host.textContent).toContain("No new unread");
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Turn off"))!.click());
+    expect(load).toHaveBeenLastCalledWith({ inbox_id: null });
+    await act(async () => update([]));
+    expect(host.textContent).toContain("Connect an inbox");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 describe("rendered controls", () => {
   let host: HTMLDivElement;
   let root: Root;

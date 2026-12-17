@@ -905,7 +905,13 @@
 
 .review {
   flex: none;
-  max-height: 50%;
+  max-height: 60%;
+}
+.preview {
+  flex: 1;
+  min-height: 0;
+}
+.review, .preview {
   overflow: auto;
   overflow-wrap: anywhere;
   padding: 10px 14px;
@@ -914,19 +920,49 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.review summary {
+.review summary, .preview summary {
+  color: var(--fg-1);
+  font-size: 14px;
+  padding-block: 6px;
   cursor: pointer;
   font-weight: 600;
 }
-.review select {
-  max-width: 100%;
+.review select, .preview select {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin: 6px 0 12px;
+  border: 1px solid var(--border-1);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--fg-1);
+  padding: 6px;
+  font: inherit;
+  font-size: 16px;
 }
-.review article {
+.review article, .preview article {
   border-top: 1px solid var(--border-1);
   margin-top: 12px;
   padding-top: 12px;
 }
-.review p {
+.review p, .preview p {
   white-space: pre-wrap;
   margin: 8px 0;
+}
+.previewNote, .draft {
+  padding: 10px 12px;
+  background: var(--ink-25);
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.reviewActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.reviewDock, .preview button, .review button {
+  min-height: 40px;
+}
+.reviewDock {
+  margin: 8px 12px;
 }
