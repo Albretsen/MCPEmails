@@ -58,11 +58,13 @@ appId: com.mcpemails.staging
     id: open-scenarios
 - tapOn:
     id: scenario-walkthrough
-- assertVisible: "You’re all caught up"
+# The arrival may already be visible by the time the scenario transition settles.
 - extendedWaitUntil:
     visible:
       id: expand-notification
     timeout: 12000
+- assertVisible:
+    id: attention-design
 - tapOn:
     id: expand-notification
 - assertVisible:
