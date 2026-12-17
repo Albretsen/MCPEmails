@@ -1,4 +1,4 @@
-import { isStaging } from '@/lib/env/app-env';
+import { limitedStagingFeatures } from '@/lib/env/app-env';
 import { randomBytes } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -36,7 +36,7 @@ function appUrl(): string {
 
 /** GET /auth/cloud-storage/<provider>: store a state nonce and send the person to the provider. */
 export async function startCloudStorageConnect(provider: CloudProvider): Promise<NextResponse> {
-  if (isStaging()) return NextResponse.json({ error: 'Cloud exports are disabled on EU staging.' }, { status: 403 });
+  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Cloud exports are disabled on EU staging.' }, { status: 403 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -142,7 +142,7 @@ async function accountEmail(provider: CloudProvider, accessToken: string): Promi
  * Called first thing by /auth/gmail/callback and /auth/outlook/callback.
  */
 export async function handleCloudStorageCallback(request: NextRequest, provider: CloudProvider): Promise<NextResponse> {
-  if (isStaging()) return NextResponse.json({ error: 'Cloud exports are disabled on EU staging.' }, { status: 403 });
+  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Cloud exports are disabled on EU staging.' }, { status: 403 });
   const params = new URL(request.url).searchParams;
   const state = params.get('state');
   const code = params.get('code');

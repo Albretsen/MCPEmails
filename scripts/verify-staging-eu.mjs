@@ -93,17 +93,17 @@ function call(key, name, args = {}) {
   return rpc(key, name, { name, arguments: args });
 }
 
-async function checkRestrictions(key) {
-  for (const [method, path] of [['GET', 'test'], ['POST', 'dispatch']]) {
+async function checkFeatures(key) {
+  for (const [method, path] of [['POST', 'test'], ['POST', 'dispatch']]) {
     const url = `https://${STAGING_SUPABASE_REF}.supabase.co/functions/v1/client-api/push/${path}`;
-    const { response, region } = await request('Unavailable push ' + path, url, {
+    const { response, region } = await request('Unauthenticated push ' + path, url, {
       method, headers: { 'x-region': eu },
     });
-    check(region === eu && response.status === 404, 'Push endpoint unexpectedly available');
+    check(region === eu && response.status === 401, 'Expected push authentication challenge');
   }
-  checkListing(await rpc(key, 'Restricted tools/list'));
+  checkListing(await rpc(key, 'Managed tools/list'));
   for (const [client, expected] of [['mcpemails-conformance', 'email_compose'], ['openai-mcp', 'email_send']]) {
-    const tools = await rpc(key, 'Restricted tools/list ' + client, undefined, client);
+    const tools = await rpc(key, 'Managed tools/list ' + client, undefined, client);
     checkListing(tools);
     check(tools.some(tool => tool.name === expected), 'Expected ' + expected + ' in ' + client + ' listing');
   }
@@ -111,13 +111,9 @@ async function checkRestrictions(key) {
 
 function checkListing(tools) {
   check(Array.isArray(tools) && tools.some(tool => tool.name === 'inbox_list'), 'Missing standard mailbox tools');
-  check(!tools.some(tool => ['email_save_to_cloud', 'draft_upload_link'].includes(tool.name)), 'Export tool advertised');
-  for (const tool of tools) {
-    const input = JSON.stringify(tool.inputSchema ?? {});
-    check(!input.includes('"upload_id"') && !input.includes('"upload_link"') && !input.includes('"x-mcp-file"'), 'Upload input available');
-    check(!Object.hasOwn(tool.inputSchema?.properties ?? {}, 'files') &&
-      !Object.hasOwn(tool._meta ?? {}, 'openai/fileParams'), 'External shared file input available');
-  }
+  const schemas = JSON.stringify(tools.map(tool => tool.inputSchema));
+  check(schemas.includes('upload_id') || schemas.includes('upload_link') ||
+    tools.some(tool => tool.name === 'draft_upload_link'), 'Missing attachment inputs');
 }
 
 async function verify() {
@@ -135,7 +131,7 @@ async function verify() {
   }
   const env = readEnvFile(DEFAULT_STAGING_ENV);
   check(env.SUPABASE_PROJECT_REF === STAGING_SUPABASE_REF && env.STAGING_API_KEY_PRO, 'Missing staging seed configuration');
-  await checkRestrictions(env.STAGING_API_KEY_PRO);
+  await checkFeatures(env.STAGING_API_KEY_PRO);
   const { inboxes } = await call(env.STAGING_API_KEY_PRO, 'inbox_list');
   const inbox = inboxes?.find(item => item.email_address === 'staging-b@mcpemails.com');
   check(inbox?.inbox_id, 'Missing synthetic inbox');

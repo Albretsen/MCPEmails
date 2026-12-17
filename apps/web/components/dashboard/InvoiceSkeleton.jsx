@@ -1,5 +1,6 @@
 'use client';
 
+import { limitedStagingFeatures } from './limited-staging';
 import { useState, useSyncExternalStore } from 'react';
 import { useLocale } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
@@ -7,7 +8,7 @@ import { LanguageSummary, scanPeriod } from './InvoiceScanDefaults';
 import { invoiceCopy } from './invoice-copy.mjs';
 
 export const stagingNote = 'Invoice delivery and cloud export are disabled on EU staging.';
-const staging = process.env.NEXT_PUBLIC_APP_ENV === 'staging';
+const staging = limitedStagingFeatures();
 
 // Only remember the layout in this tab, never document or mailbox data.
 export const invoiceLayoutKey = (userId, workspaceId) =>

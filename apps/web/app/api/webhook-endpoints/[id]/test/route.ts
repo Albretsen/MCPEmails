@@ -1,4 +1,4 @@
-import { isStaging } from '@/lib/env/app-env';
+import { limitedStagingFeatures } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -25,7 +25,7 @@ import { EVENT_ID_HEADER, EVENT_TYPE_HEADER, SIGNATURE_HEADER, newEventId, signa
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(_request: NextRequest, { params }: Params): Promise<NextResponse> {
-  if (isStaging()) return NextResponse.json({ error: 'Webhooks are disabled on EU staging.' }, { status: 403 });
+  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Webhooks are disabled on EU staging.' }, { status: 403 });
   const { id } = await params;
   if (!isUuid(id)) return NextResponse.json({ error: 'Webhook not found.' }, { status: 404 });
 

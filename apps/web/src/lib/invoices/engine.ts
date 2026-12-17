@@ -1,4 +1,4 @@
-import { isStaging } from '../env/app-env.ts';
+import { limitedStagingFeatures } from '../env/app-env.ts';
 import { mailEdgeFetch, mailEdgeHeaders } from '../deploy/mail-edge.ts';
 import type { OcrLanguage } from './policy.ts';
 import { extractOcrFields } from './ocr.ts';
@@ -59,7 +59,7 @@ export async function readInvoice(ctx: InvoiceContext, source: InvoiceSource, ti
 }
 
 export async function deliverInvoice(ctx: InvoiceContext, source: InvoiceSource, destination: InvoiceDestination, manual = false, expectedStorage?: string, revision?: string): Promise<void> {
-  if (isStaging()) throw new Error('invoice_delivery_disabled_on_staging');
+  if (limitedStagingFeatures()) throw new Error('invoice_delivery_disabled_on_staging');
   const response = await request(ctx, { operation: 'deliver', source: reference(source), destination, manual, expectedStorage, revision });
   if (response.status !== 204) throw new Error('invoice_delivery_unconfirmed');
 }

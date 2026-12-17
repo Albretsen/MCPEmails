@@ -11,7 +11,7 @@ export const STAGING_ORIGIN = "https://staging.mcpemails.com";
 // markers during a restore must not turn this project into production.
 export const STAGING_PROJECT = "https://wwsstwvvkjfqmuuasecu.supabase.co";
 
-export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string, direct = false, attachments = false) {
+export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string, direct = false, attachments = false, managedFeatures = false) {
   const origin = appUrl?.trim().replace(/\/+$/, "");
   const stagingEnv = appEnv?.trim().toLowerCase() === "staging";
   const stagingProject = projectUrl?.trim().replace(/\/+$/, "") === STAGING_PROJECT;
@@ -21,11 +21,15 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
   const staging = direct || gateway || stagingEnv || origin === STAGING_ORIGIN || stagingProject;
   const directReady = direct && isolated && gateway && region === undefined &&
     appEnv === "staging" && appUrl === STAGING_ORIGIN;
+  const hosted = !direct && stagingEnv && stagingProject && origin === STAGING_ORIGIN && region === STAGING_REGION;
+  // The deployment opt-in only affects feature availability. Never relax the
+  // runtime check, diagnostic redaction or isolation of a private rehearsal.
+  const managed = managedFeatures && hosted && !isolated;
   return {
     staging,
-    // A storage deployment must be separately verified before opt-in. This
-    // does not enable third-party links, cloud export, signature images or push.
-    storedAttachments: (!staging && !isolated) || (directReady && attachments),
+    managed,
+    limitedFeatures: (staging || isolated) && !managed,
+    storedAttachments: managed || (!staging && !isolated) || (directReady && attachments),
     signedTarget(url: string, path: string): string {
       if (!directReady) return url;
       const target = new URL(url);
@@ -39,7 +43,7 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
     // It can opt into the same feature restrictions, never out of staging.
     restricted: staging || isolated,
     // Refuse conflicting configuration rather than linking to production.
-    allowed: directReady || !staging || (!direct && stagingEnv && stagingProject && origin === STAGING_ORIGIN && region === STAGING_REGION),
+    allowed: directReady || !staging || hosted,
     // Links used by browsers cannot set x-region.
     downloadUrl(url: string): string {
       if (directReady && url.startsWith(projectUrl + "/functions/v1/mcp-server/download-link/")) {
@@ -56,7 +60,7 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
 export const policy = stagingPolicy(
   Deno.env.get("APP_ENV"), Deno.env.get("APP_URL"), Deno.env.get("SB_REGION"),
   Deno.env.get("MCP_EU_CORE") === "1", Deno.env.get("SUPABASE_URL"), Deno.env.get("MCP_EU_DIRECT") === "1",
-  Deno.env.get("MCP_EU_ATTACHMENTS") === "1",
+  Deno.env.get("MCP_EU_ATTACHMENTS") === "1", Deno.env.get("MCP_EU_MANAGED_FEATURES") === "1",
 );
 if (policy.restricted) restrictDiagnostics(console);
 

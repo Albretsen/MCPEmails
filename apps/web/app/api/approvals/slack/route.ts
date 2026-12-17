@@ -1,4 +1,4 @@
-import { isStaging } from '@/lib/env/app-env';
+import { limitedStagingFeatures } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -77,7 +77,7 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function PUT(request: NextRequest): Promise<NextResponse> {
-  if (isStaging()) return NextResponse.json({ error: 'Slack approvals are disabled on EU staging.' }, { status: 403 });
+  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Slack approvals are disabled on EU staging.' }, { status: 403 });
   if (!isSameOrigin(request) || !isJsonRequest(request)) {
     return NextResponse.json({ error: 'Bad request.' }, { status: 403 });
   }

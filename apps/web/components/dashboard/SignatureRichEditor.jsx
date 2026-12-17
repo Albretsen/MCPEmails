@@ -39,6 +39,7 @@
 // it out of SSR under Next 16 / React 19.
 // ---------------------------------------------------------------------------
 
+import { limitedStagingFeatures } from './limited-staging';
 import {
   useEditor,
   EditorContent,
@@ -203,7 +204,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
         autolink: true,
         HTMLAttributes: { rel: 'noopener noreferrer' },
       }),
-      ...(process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? [] : [Image.configure({ inline: false, allowBase64: false })]),
+      ...(limitedStagingFeatures() ? [] : [Image.configure({ inline: false, allowBase64: false })]),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       TextStyle,
       Color,
@@ -538,8 +539,8 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
             <span className="sig-tb-sep" aria-hidden />
 
             <ToolbarButton
-              title={process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? 'Images are disabled on EU staging' : 'Insert image'}
-              disabled={process.env.NEXT_PUBLIC_APP_ENV === 'staging' || disabled || uploading}
+              title={limitedStagingFeatures() ? 'Images are disabled on EU staging' : 'Insert image'}
+              disabled={limitedStagingFeatures() || disabled || uploading}
               onClick={onPickImage}
             >
               {uploading ? '…' : '🖼'}

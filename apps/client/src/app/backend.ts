@@ -28,7 +28,7 @@ import {
   useSessionStore,
   writeIdentity,
 } from "../auth";
-import { config, EU_STAGING } from "../config";
+import { config, DIRECT_STAGING } from "../config";
 import { findRow, refreshLists } from "../data/cache";
 import { keys } from "../data/keys";
 import { flushPendingSends, mailActions } from "../data/mail-actions";
@@ -375,7 +375,7 @@ export function installHttpBackend(): HttpMailApi {
   const mail = new HttpMailApi({ client });
   api = mail;
   mail.onSession(applySession);
-  if (!EU_STAGING) {
+  if (!DIRECT_STAGING) {
     const pushClient = client;
     push = createPushController({
       platform: getPlatform,

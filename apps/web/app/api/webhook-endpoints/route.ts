@@ -1,4 +1,4 @@
-import { isStaging } from '@/lib/env/app-env';
+import { limitedStagingFeatures } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -79,7 +79,7 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  if (isStaging()) return NextResponse.json({ error: 'Webhooks are disabled on EU staging.' }, { status: 403 });
+  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Webhooks are disabled on EU staging.' }, { status: 403 });
   const supabase = await createClient();
   const access = await resolveWebhookAccess(supabase, { manage: true });
   if (!access.ok) return NextResponse.json(access.body, { status: access.status });

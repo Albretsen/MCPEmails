@@ -1,5 +1,6 @@
 'use client';
 
+import { limitedStagingFeatures } from './limited-staging';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -379,7 +380,7 @@ export function ApprovalsPanel({ userRole, ruleFilter = null, onClearRuleFilter 
           <div className="card approvals-settings-list">
             <ApprovalWindowSetting />
             <FanoutLimitSetting />
-            {process.env.NEXT_PUBLIC_APP_ENV === 'staging' ? <p>Slack delivery is disabled on EU staging.</p> : <SlackApprovalsSetting />}
+            {limitedStagingFeatures() ? <p>Slack delivery is disabled on EU staging.</p> : <SlackApprovalsSetting />}
           </div>
         </StableBlock>
       </section>

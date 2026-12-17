@@ -1,4 +1,4 @@
-import { isStaging } from '@/lib/env/app-env';
+import { limitedStagingFeatures } from '@/lib/env/app-env';
 import { randomInt, randomUUID } from 'node:crypto';
 import { after, NextRequest, NextResponse } from 'next/server';
 import { invoiceCsv, invoiceFilter, recurring } from '@/lib/invoices/bookkeeping';
@@ -270,7 +270,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
     requireInput(body && typeof body.action === 'string');
     const action = body.action;
-    if (isStaging() && !['scan', 'skip', 'zip', 'pause'].includes(action)) {
+    if (limitedStagingFeatures() && !['scan', 'skip', 'zip', 'pause'].includes(action)) {
       return json({ error: 'Invoice delivery and exports are disabled on EU staging.' }, 403);
     }
     const row = await collector(c, ['scan', 'save', 'requestCode'].includes(action));
