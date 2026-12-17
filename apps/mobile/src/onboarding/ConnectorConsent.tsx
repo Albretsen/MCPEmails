@@ -1,7 +1,7 @@
 import * as Local from 'expo-local-authentication';
 import * as Browser from 'expo-web-browser';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { AppState, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Access } from '../auth/Account';
 import { decisionForeground } from '../approval/foreground';
 import { panel, useAttention } from '../attention/theme';
@@ -20,12 +20,14 @@ export function ConnectorConsent({ link: { ticket, close }, request, userId, wor
   Scope & { link: ConsentLink; request: Access['request']; userId: string; workspaceId: string }) {
   const [state, setState] = useState<State>('checking');
   const [trusted, setTrusted] = useState<Vendor>();
+  const [resume, setResume] = useState<string>();
   const confirm = useRef<() => void>(() => {});
   const cancel = useRef(close);
   useLayoutEffect(() => {
     // A fresh request never inherits the previous name, controls or approval.
     setState('checking');
     setTrusted(undefined);
+    setResume(undefined);
     confirm.current = () => {};
     let presenting = false;
     let started = false;
@@ -69,9 +71,10 @@ export function ConnectorConsent({ link: { ticket, close }, request, userId, wor
           if (signal.aborted) return;
           confirm.current = () => {};
           setState('verifying');
-          void prepared.confirm().then(() => {
+          void prepared.confirm().then(url => {
             if (signal.aborted) return;
             clearTimeout(timer);
+            setResume(url);
             setState('done');
           }, () => {
             if (!signal.aborted) setState('failed');
@@ -88,36 +91,46 @@ export function ConnectorConsent({ link: { ticket, close }, request, userId, wor
     return () => { clearTimeout(timer); listener.remove(); stop(); };
   }, [request, ticket, close, userId, workspaceId]);
   return <ConsentSheet state={state} vendor={trusted} email={email} workspace={workspace}
+    open={resume ? () => {
+      if (AppState.currentState === 'background') return;
+      void Linking.openURL(resume).catch(() => setResume(undefined));
+    } : undefined}
     close={() => cancel.current()} confirm={() => confirm.current()} />;
 }
 
-export function ConsentSheet({ state, vendor, email, workspace, close, confirm }:
-  Scope & { state: State; vendor?: Vendor; close: () => void; confirm: () => void }) {
+export function ConsentSheet({ state, vendor, email, workspace, close, confirm, open }:
+  Scope & { state: State; vendor?: Vendor; close: () => void; confirm: () => void; open?: () => void }) {
   const air = useAttention();
   const name = vendor && names[vendor];
   const confirming = state === 'confirm' || state === 'verifying';
   const heading = state === 'checking' ? 'Checking request…' : state === 'failed' ? 'Couldn’t verify this request' :
-    state === 'done' ? 'Return to your browser' : 'Sign in for ' + name + '?';
+    state === 'done' ? 'Review permissions' : 'Connect ' + name + '?';
   return <Modal visible transparent animationType="none" onRequestClose={close}>
     <ScrollView style={s.backdrop} contentContainerStyle={s.container} contentInsetAdjustmentBehavior="automatic">
       <View accessibilityViewIsModal style={[panel, s.card, { backgroundColor: air.paper }]}>
         {name && <SetupMark name={name} large />}
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[s.heading, { color: air.ink }]}>{heading}</Text>
         {confirming && name && <>
-          <Text style={[s.copy, { color: air.body }]}>Continue only if you started this connection in your own {name} account.</Text>
+          <Text style={[s.copy, { color: air.body }]}>Only continue if you started this in your own {name} account.</Text>
           <View style={[panel, s.identity, { backgroundColor: air.page }]}>
             <Text style={[s.caption, { color: air.muted }]}>MCPEmails account</Text>
             <Text style={[s.value, { color: air.ink }]}>{email}</Text>
             <Text style={[s.caption, { color: air.muted, marginTop: 9 }]}>Workspace</Text>
             <Text style={[s.value, { color: air.ink }]}>{workspace}</Text>
           </View>
-          <Text style={[s.copy, { color: air.body }]}>Verify on this device, then review permissions in the original browser. This step gives {name} no inbox access.</Text>
-          <Action label="Verify and continue" testID="consent-verify" busy={state === 'verifying'} onPress={confirm} />
+          <Text style={[s.copy, { color: air.body }]}>You’ll choose what {name} can access after you verify.</Text>
+          <Action label="Confirm account" testID="consent-verify" busy={state === 'verifying'} onPress={confirm} />
         </>}
-        {state === 'done' && <Text style={[s.copy, { color: air.body }]}>In the tab where you started, choose Review permissions to decide what {name} can access.</Text>}
-        {state === 'failed' && <Text style={[s.copy, { color: air.body }]}>Return to the original browser and start again. Make sure you’re using the same account and device.</Text>}
+        {state === 'done' && <>
+          <Text style={[s.copy, { color: air.body }]}>Switch back to {name} or the tab where you started. Permissions will open automatically.</Text>
+          {open && <>
+            <Text style={[s.copy, { color: air.body }]}>Can’t find the tab? Open permissions in your browser.</Text>
+            <Action label="Open permissions" testID="consent-resume" onPress={open} />
+          </>}
+        </>}
+        {state === 'failed' && <Text style={[s.copy, { color: air.body }]}>Start again in the browser where you opened this connection. Use a regular tab on this iPhone.</Text>}
         <Touch testID="consent-close" accessibilityRole="button" style={s.close} onPress={close}>
-          <Text style={[s.value, { color: air.blue }]}>{confirming || state === 'checking' ? 'Cancel' : 'Done'}</Text>
+          <Text style={[s.value, { color: air.blue }]}>{confirming || state === 'checking' ? 'Cancel' : 'Close'}</Text>
         </Touch>
       </View>
     </ScrollView>

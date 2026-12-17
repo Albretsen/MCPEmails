@@ -65,7 +65,7 @@ function cookieOf(response) {
 const cookies = cookie => new NextRequest(root + '/authorize', { headers: { Cookie: cookie } }).cookies;
 async function start(fields = params) {
   const { intent, digest, client } = offerConsent(fields);
-  const result = await post({ action: 'start', intent }, browser());
+  const result = await post({ action: 'start', intent, path: '/authorize?' + new URLSearchParams(fields) }, browser());
   const { ticket } = await result.json();
   const cookie = cookieOf(result);
   const nonce = random();
@@ -157,4 +157,43 @@ test('a form alone cannot authenticate, and no field can retarget the exact OAut
   await assert.rejects(submitConsent(cookies(secret + '; sb-other-auth-token=other'), body));
   assert.equal((await submitConsent(cookies(secret), body)).user.id, actor.userId);
   await assert.rejects(submitConsent(cookies(secret), body));
+});
+
+test('app fallback is bound to the original browser and validated request, never a redirect supplied by the app', async () => {
+  const { intent } = offerConsent(params);
+  const path = '/authorize?' + new URLSearchParams(params);
+  for (const target of ['https://other.example/', '/dashboard', path + '&next=other',
+    path + '&client_id=other', path.replace('original-request', 'other')]) {
+    assert.ok(!(await post({ action: 'start', intent, path: target }, browser())).ok);
+  }
+  const { cookie, submit, ticket, digest } = await claim();
+  assert.ok(!cookie.includes('original-request'));
+  const { resume } = await (await post(submit)).json();
+  assert.match(resume, /^[\w-]{43}$/);
+  const reopen = (value, code = resume, extra = {}) => GET(new NextRequest(endpoint + '?resume=' + code,
+    { headers: { Cookie: value, ...extra } }));
+  for (const denied of [await reopen(''), await reopen(cookie, random()), await reopen(cookie, resume + '&next=other'),
+    await reopen(cookie, resume, { 'sec-purpose': 'prefetch' }), await reopen(cookie + '; sb-other-auth-token=other')]) {
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get('location'), null);
+  }
+  const review = await reopen(cookie);
+  assert.equal(review.status, 303);
+  assert.equal(review.headers.get('location'), root + path);
+  assert.equal((await reopen(cookie)).status, 403);
+  assert.equal((await post({ action: 'review', ticket }, browser(cookie))).status, 409);
+  const account = await reviewConsent(cookies(cookieOf(review)), digest);
+  assert.equal(account.user.id, actor.userId);
+});
+
+test('both paths compete for just one review, original-tab-only clients remain supported', async () => {
+  const { cookie, submit, ticket } = await claim();
+  const { resume } = await (await post(submit)).json();
+  const replies = await Promise.all([
+    post({ action: 'review', ticket }, browser(cookie)),
+    GET(new NextRequest(endpoint + '?resume=' + resume, { headers: { Cookie: cookie } })),
+  ]);
+  assert.equal(replies.filter(r => r.ok || r.status === 303).length, 1);
+  const { intent } = offerConsent(params);
+  assert.ok((await post({ action: 'start', intent }, browser())).ok);
 });

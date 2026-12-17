@@ -18,7 +18,7 @@ type Cookies = { getAll(): { name: string; value: string }[] };
 export function browserSecret(cookies: Cookies) {
   const entries = cookies.getAll();
   if (entries.some(c => /^sb-.*-auth-token(\.\d+)?$/.test(c.name))) throw new MobileError(403);
-  const secret = entries.find(c => c.name === consentCookie)?.value;
+  const secret = entries.find(c => c.name === consentCookie)?.value.split('.')[0];
   return validRandom(secret) ? secret : null;
 }
 
@@ -65,6 +65,36 @@ export function verify(value: unknown, kind: 'intent' | 'ticket', secret?: strin
 export function begin(intent: unknown, secret: string) {
   const { client, digest } = verify(intent, 'intent');
   return sign('ticket', client, mac('cookie', secret), digest);
+}
+
+// Only the original HttpOnly cookie carries the encrypted request. The
+// app can reopen a review, but cannot supply its fields or a destination.
+export function resumeCode(ticket: string) { return mac('resume', ticket); }
+function reviewPath(path: unknown, digest: string) {
+  if (typeof path !== 'string' || !path.startsWith('/authorize?') || path.length > 2450) throw new MobileError(400);
+  const query = new URLSearchParams(path.slice('/authorize?'.length));
+  const fields = Object.fromEntries(query);
+  const allowed = ['client_id', 'redirect_uri', 'state', 'scope', 'code_challenge', 'code_challenge_method', 'resource'];
+  if (query.size !== Object.keys(fields).length || Object.keys(fields).some(k => !allowed.includes(k)) ||
+      offerConsent(fields)?.digest !== digest) throw new MobileError(403);
+  return '/authorize?' + query.toString();
+}
+
+export function rememberRequest(secret: string, ticket: string, path: unknown) {
+  if (path === undefined) return secret; // Original-tab-only clients.
+  const { digest } = verify(ticket, 'ticket', secret);
+  const canonical = reviewPath(path, digest);
+  return secret + '.' + encryptToken(JSON.stringify({ ticket, path: canonical }));
+}
+
+export function recoverRequest(cookies: Cookies, code: unknown) {
+  const secret = browserSecret(cookies);
+  const encrypted = cookies.getAll().find(c => c.name === consentCookie)?.value.split('.')[1];
+  if (!secret || !encrypted || !validRandom(code)) throw new MobileError(403);
+  const record = JSON.parse(decryptToken(encrypted));
+  const { ticket, digest } = verify(record.ticket, 'ticket', secret);
+  if (!equal(code, resumeCode(ticket))) throw new MobileError(403);
+  return { ticket, digest, path: reviewPath(record.path, digest) };
 }
 
 type RecordDB = {

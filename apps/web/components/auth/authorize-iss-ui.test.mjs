@@ -126,3 +126,38 @@ test('a connected reader can copy a request and return manually', async t => {
   await click(container, 'Return to Cursor');
   assert.deepEqual(left, [target]);
 });
+
+test('the originating tab automatically opens review exactly once when foregrounded', async t => {
+  const { MobileConsent } = await import('./MobileConsent.jsx');
+  const ticket = 'claude.1900000000000' + ('.' + 'A'.repeat(43)).repeat(3);
+  const path = '/authorize?state=existing';
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/api/mobile/consent');
+    calls.push(JSON.parse(options.body));
+    return Response.json(calls.length === 1 ? { ticket } : { ready: true });
+  };
+  const view = await mount(createElement(MobileConsent, { client: 'claude', intent: 'signed', fallback: '/signup', path }));
+  t.after(async () => { globalThis.fetch = realFetch; await view.unmount(); left.length = 0; });
+  await click(view.container, 'Continue in MCPEmails');
+  assert.deepEqual(left, ['mcpemails-dev://consent/start?ticket=' + ticket]);
+  await flush(() => {
+    document.dispatchEvent(new window.Event('visibilitychange'));
+    window.dispatchEvent(new window.Event('focus'));
+    window.dispatchEvent(new window.Event('pageshow'));
+  });
+  await flush(() => window.dispatchEvent(new window.Event('focus')));
+  assert.deepEqual(calls, [{ action: 'start', intent: 'signed', path }, { action: 'review', ticket }]);
+  assert.equal(left[1], path);
+});
+
+test('paired review requires Allow, then follows the registered vendor immediately without a second screen', async t => {
+  const redirectUri = 'https://claude.ai/api/mcp/auth_callback';
+  const target = redirectUri + '?code=example&state=st&iss=' + encodeURIComponent(ISSUER);
+  answer(t, 200, { redirect_to: target });
+  const container = await render(t, { mobileReview: 'paired', redirectUri });
+  assert.deepEqual(left, []);
+  await click(container, 'Allow access');
+  assert.deepEqual(left, [target]);
+});

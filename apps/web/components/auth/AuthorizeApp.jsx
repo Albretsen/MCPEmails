@@ -321,7 +321,8 @@ function Switch({ label, checked, onChange }) {
 
 // ─── Done screen ──────────────────────────────────────────────────────────────
 
-function DoneScreen({ client, destination, canRead, deferred }) {
+function DoneScreen({ client, destination, canRead, deferred, immediate }) {
+  const returned = useRef(false);
   const t = useTranslations('auth.connector');
   const timer = useRef(null);
   const [copied, setCopied] = useState(false);
@@ -341,10 +342,18 @@ function DoneScreen({ client, destination, canRead, deferred }) {
     leaveForClient(destination);
   }, [destination]);
   useEffect(() => {
+    // Hand the original in-app browser back to its vendor promptly after Allow.
+    if (immediate) {
+      if (!returned.current) {
+        returned.current = true;
+        returnToClient();
+      }
+      return;
+    }
     const phone = window.matchMedia?.('(max-width: 640px)').matches;
     timer.current = setTimeout(returnToClient, phone ? 10000 : 2800);
     return () => clearTimeout(timer.current);
-  }, [returnToClient]);
+  }, [returnToClient, immediate]);
   return (
     <div className="az-success" role="status">
       <div className="ring"><Icon name="check" size={28} color="var(--mint-700)" /></div>
@@ -1268,7 +1277,7 @@ export function AuthorizeApp({
 
           {/* ── Done step ──────────────────────────────────────────────── */}
           {step === 'done' && (
-            <DoneScreen client={client} destination={destination} deferred={deferred} canRead={!!enabledScopes['read:email']} />
+            <DoneScreen immediate={!!mobileReview} client={client} destination={destination} deferred={deferred} canRead={!!enabledScopes['read:email']} />
           )}
 
           {/* ── Error step ─────────────────────────────────────────────── */}

@@ -73,7 +73,14 @@ export async function prepareConsent(ticket: Ticket, {
       if (!fresh() || !callback?.startsWith(prefix)) throw fail();
       const proof = callback.slice(prefix.length);
       if (proof.length !== 43 || !part.test(proof) || !await foreground(fresh) || !fresh()) throw fail();
-      if ((await post({ proof })).paired !== true) throw fail();
+      const receipt = await post({ proof });
+      if (receipt.paired !== true) throw fail();
+      // Never navigate to a server-provided URL. A resume handle alone has
+      // no authority without the originating browser's signed-request cookie.
+      const code = receipt.resume;
+      if (typeof code === 'string' && code.length === 43 && part.test(code)) {
+        return server + '?resume=' + code;
+      }
     },
   };
 }

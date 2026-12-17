@@ -300,7 +300,7 @@ export default async function AuthorizePage({ searchParams }) {
       mobile = await reviewConsent(await cookies(), offer.digest).catch(() => null);
       if (!mobile) {
         const returnTo = authorizeReturnPath(params, { [SIGNUP_ENTRY_PARAM]: SIGNUP_ENTRY_VALUE });
-        return <MobileConsent intent={offer.intent} client={offer.client}
+        return <MobileConsent intent={offer.intent} client={offer.client} path={authorizeReturnPath(params)}
           fallback={`/signup?redirect=${encodeURIComponent(returnTo)}`} />;
       }
       user = mobile.user;

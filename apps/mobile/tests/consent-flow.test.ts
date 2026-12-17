@@ -110,3 +110,14 @@ test('system callback and server receipt must match the exact app request', asyn
     await assert.rejects((await prepareConsent(ticket,f.deps)).confirm());
   }
 });
+
+test('only a fresh, correctly paired handle can reopen the pinned permissions page', async () => {
+  const code = token('r');
+  for (const resume of [code, 'https://elsewhere.invalid', code+'?redirect=bad', code+'\n', '', null]) {
+    const f = fixture();
+    Object.assign(f.after, { resume });
+    const prepared = await prepareConsent(ticket, f.deps);
+    assert.equal(await prepared.confirm(), resume === code ?
+      'https://staging.mcpemails.com/api/mobile/consent?resume=' + code : undefined);
+  }
+});
