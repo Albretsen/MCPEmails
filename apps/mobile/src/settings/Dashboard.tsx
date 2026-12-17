@@ -1,6 +1,8 @@
 import type { useAuth } from '../auth/useAuth';
 import { groupedRules } from './presentation';
 import { liveSetup } from '../onboarding/entry';
+import { ConnectorConsent } from '../onboarding/ConnectorConsent';
+import type { ConsentLink } from '../onboarding/useConsentLink';
 import { Inbox } from '../onboarding/Inbox';
 import { Setup } from '../onboarding/Setup';
 import { initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
@@ -42,7 +44,8 @@ const alerts = requireOptionalNativeModule<{
 }>('ReviewResponse');
 const Stack = createNativeStackNavigator<Routes>();
 
-export function Dashboard({ auth, guide, switchAccount, onReady }: {
+export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
+  consent?: ConsentLink;
   onReady: () => void;
   auth: ReturnType<typeof useAuth>; guide: Guide; switchAccount?: () => void;
 }) {
@@ -288,6 +291,10 @@ export function Dashboard({ auth, guide, switchAccount, onReady }: {
         }}
       </Stack.Screen>
     </Stack.Navigator>
+    {live && !stale && consent && <ConnectorConsent
+      key={data.user.id + '/' + data.workspaceId}
+      link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
+      email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
     {!stale && data.canWrite && AppState.currentState === 'active' &&
       <ForegroundBanner key={data.user.id + '/' + data.workspaceId}
         current={target && row && row.draft && (row.canDecide ?? data.noDelivery)

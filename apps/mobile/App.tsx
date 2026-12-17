@@ -17,6 +17,7 @@ import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
+import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { Dashboard } from './src/settings/Dashboard';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
@@ -140,7 +141,7 @@ const loadGuide = createGuideStore({
 
 // Select the first route under the moving sky before starting the arrival.
 // A lock, logout or user switch unmounts this scope and drops late reads.
-function SignedIn({ auth, switchAccount, onReady }: { auth: Auth; switchAccount?: () => void; onReady: () => void }) {
+function SignedIn({ auth, switchAccount, onReady, consent }: { auth: Auth; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void }) {
   const [newAccount] = useState(auth.newAccount);
   const [guide, setGuide] = useState<Guide>();
   useEffect(() => {
@@ -167,7 +168,7 @@ function SignedIn({ auth, switchAccount, onReady }: { auth: Auth; switchAccount?
     return <AttentionNavigation auth={auth} guide={guide} />;
   }
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
-    <Dashboard onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
+    <Dashboard consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
   </Account.Provider>;
 }
 
@@ -191,6 +192,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
   preview: Preview | null; exit: () => void; mode: typeof defaultMode; changeMode?: () => void;
 }) {
   const auth = useAuth(mode);
+  const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
   const switchAccount = !changeMode ? undefined : async () => {
     if (switching.current || (auth.status !== 'signedIn' && auth.status !== 'signedOut')) return;
@@ -248,7 +250,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     <Breeze.Provider value={wind}>
       <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
         accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
-        {home ? <SignedIn key={target} auth={auth} switchAccount={switchAccount} onReady={onReady} />
+        {home ? <SignedIn consent={consent} key={target} auth={auth} switchAccount={switchAccount} onReady={onReady} />
           : signIn ? <FirstRun onReady={onReady} auth={auth}
             realEntry={leaving || auth.automatic || changeMode ? 'existing' : undefined}
             backToTest={mode === 'regular' ? switchAccount : undefined} />
