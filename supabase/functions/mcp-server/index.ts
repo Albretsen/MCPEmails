@@ -24727,23 +24727,44 @@ async function subscriptionScanContextFor(
 // ---------------------------------------------------------------------------
 
 /**
- * `workspaces.subscription_cleanup_enabled`: OUR rollout gate (seeded by
+ * Active owner subscription AND the workspace rollout gate (seeded by
  * 20261024210000). Fails to "off" on any error, and is always off in
  * introspection mode, which has no database.
  */
-async function workspaceSubscriptionCleanupEnabled(workspaceId: string): Promise<boolean> {
+async function workspaceSubscriptionCleanupEnabled(workspaceId: string, actor: { created_by?: string | null } | "follow_up"): Promise<boolean> {
   if (INTROSPECTION_ONLY) return false;
   try {
     const { data, error } = await supabase
       .from("workspaces")
-      .select("subscription_cleanup_enabled")
+      .select("subscription_cleanup_enabled, owner_id, plan, deleted_at")
       .eq("id", workspaceId)
       .maybeSingle();
     if (error) {
       console.warn("[mcp-server] subscription_rollout_read_failed", { workspace_id: workspaceId, error: error.message });
       return false;
     }
-    return (data as { subscription_cleanup_enabled?: unknown } | null)?.subscription_cleanup_enabled === true;
+    // A workspace plan alone can outlive payment. Passes, referrals and
+    // comped access do not establish an active subscription.
+    const paidPlans = ["personal", "solo", "pro", "enterprise"];
+    if (data?.subscription_cleanup_enabled !== true || data.deleted_at != null ||
+      !data.owner_id || !paidPlans.includes(data.plan)) return false;
+    // A shared workspace must not extend the pilot to members or legacy
+    // keys without an issuer. Cron has no caller and still checks the owner.
+    if (actor !== "follow_up" && actor.created_by !== data.owner_id) return false;
+    const identity = await supabase.rpc("cleanup_internal_owner", {
+      p_workspace_id: workspaceId, p_owner_id: data.owner_id,
+    });
+    if (identity.error || identity.data !== true) return false;
+    const { data: billing, error: billingError } = await supabase
+      .from("user_billing")
+      .select("plan, stripe_subscription_id, subscription_status, current_period_end, paused_from")
+      .eq("user_id", data.owner_id)
+      .maybeSingle();
+    const now = Date.now();
+    return !billingError && billing?.subscription_status === "active" &&
+      paidPlans.includes(billing.plan) && !!billing.stripe_subscription_id &&
+      Date.parse(billing.current_period_end) > now &&
+      (billing.paused_from == null || Date.parse(billing.paused_from) > now);
   } catch (err) {
     console.warn("[mcp-server] subscription_rollout_read_failed", {
       workspace_id: workspaceId,
@@ -24776,7 +24797,7 @@ function subscriptionDepsFor(apiKey: ApiKeyRow): SubscriptionDeps {
     decrypt: decryptStoredToken,
     digest: idempotencyDigest,
     appUrl: APP_URL,
-    workspaceEnabled: workspaceSubscriptionCleanupEnabled,
+    workspaceEnabled: (id) => workspaceSubscriptionCleanupEnabled(id, apiKey),
     async resolveInbox(args) {
       const resolved = await resolveInboxArg(args, apiKey);
       if (!resolved.ok) {
@@ -24855,7 +24876,9 @@ async function handleSubscriptionFollowUp(): Promise<Response> {
       store: supabaseSubscriptionStore(supabase),
       async search(inboxId, fromAddress, sinceIso) {
         const row = await loadInboxRowForTriage(inboxId);
-        if (!row) throw new Error("inbox_unavailable");
+        if (!row || !(await workspaceSubscriptionCleanupEnabled(row.workspace_id, "follow_up"))) {
+          throw new Error("inbox_unavailable");
+        }
         let timer: ReturnType<typeof setTimeout> | undefined;
         try {
           const result = await Promise.race([
@@ -37766,7 +37789,7 @@ async function handleToolsList(
   // until then tools/list makes no extra read.
   const [perOperation, subscriptions, proAccess] = await Promise.all([
     isOpenAiClientKey(apiKey),
-    workspaceSubscriptionCleanupEnabled(apiKey.workspace_id),
+    workspaceSubscriptionCleanupEnabled(apiKey.workspace_id, apiKey),
     // Always read since cross-inbox search (a Pro VALUE, inbox_id "all") has
     // listing changes of its own; memoised, so one read per request.
     proFeatureAccess(apiKey),
@@ -38653,7 +38676,7 @@ async function handleToolsCall(
         available_tools: await (async () => {
           const listed = subscriptionToolsVisible(
             toolsForListing(apiKey, await isOpenAiClientKey(apiKey)),
-            await workspaceSubscriptionCleanupEnabled(apiKey.workspace_id),
+            await workspaceSubscriptionCleanupEnabled(apiKey.workspace_id, apiKey),
           );
           return hasProFeatureSurface() ? hideProFeaturesFromListing(listed, await proFeatureAccess(apiKey)) : listed;
         })().then((tools) => tools.map((t) => t.name)),

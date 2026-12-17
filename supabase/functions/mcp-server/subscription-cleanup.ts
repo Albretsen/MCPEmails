@@ -437,7 +437,7 @@ export interface SubscriptionDeps {
   /** Canonical app origin, no trailing slash. */
   appUrl: string;
   now?(): number;
-  /** `workspaces.subscription_cleanup_enabled`. Fails closed. */
+  /** Workspace rollout and active paid subscription. Fails closed. */
   workspaceEnabled(workspaceId: string): Promise<boolean>;
   /** resolveInboxArg with the tool's own refusal shape. */
   resolveInbox(args: Record<string, unknown>): Promise<InboxLookup>;
@@ -830,8 +830,8 @@ async function scanInner(
 
   const meta = { window_days: days, scanned: scan.scanned, truncated: scan.truncated };
   const structured = envelope(deps, "pending", planBlock(planId, expiresAt, inbox, meta, senders), {
-    can_decide: true,
-    reason: null,
+    can_decide: caller.scopes.includes("manage:folders"),
+    reason: caller.scopes.includes("manage:folders") ? null : "viewer_role",
   });
 
   return {
@@ -916,7 +916,7 @@ function scanText(
   );
   lines.push(
     "",
-    "Nothing has been changed. Without the card, call subscriptions_cleanup with this plan_id and the " +
+    "Nothing has been changed. Without the card, first get explicit user approval for the senders and any archiving. Then call subscriptions_cleanup with approved: true, this plan_id and the " +
       "sender_keys the user chose, copied exactly as quoted above" +
       (senders.length > 0 ? ` (for example ${JSON.stringify(senders.slice(0, 2).map((s) => s.sender_key))})` : "") +
       ". Display names, addresses and domains are not sender_keys, and only keys from this plan are " +
@@ -945,6 +945,7 @@ interface CleanupArgs {
   planId: string;
   senderKeys: string[];
   backlog: "archive" | "keep";
+  approved: boolean;
   continueBacklog: boolean;
 }
 
@@ -1061,6 +1062,7 @@ function parseCleanupArgs(rawArgs: unknown): CleanupArgs | string {
     planId,
     senderKeys: [...new Set(keys as string[])],
     backlog,
+    approved: args.approved === true,
     continueBacklog: cont,
   };
 }
@@ -1108,6 +1110,13 @@ async function cleanupInner(
   const parsed = parseCleanupArgs(rawArgs);
   if (typeof parsed === "string") return invalidArgs(deps, `subscriptions_cleanup: ${parsed}`);
 
+  if (!parsed.approved) {
+    return textResult(
+      "Ask the user to approve the selected senders and any archiving before cleanup. Nothing was changed.",
+      "approval_required",
+    );
+  }
+
   const row = await deps.store.loadPlan(parsed.planId, caller.workspace_id);
   if (!row) return planNotFound(deps);
   if (caller.inbox_ids !== null && !caller.inbox_ids.includes(row.inbox_id)) return planNotFound(deps);
@@ -1142,7 +1151,7 @@ async function cleanupInner(
   if (row.used_at) return await replayOrRecover(deps, caller, row, inbox, byKey, senders, meta, at, parsed);
 
   const expiresMs = Date.parse(row.expires_at);
-  if (Number.isFinite(expiresMs) && expiresMs <= at) {
+  if (!Number.isFinite(expiresMs) || expiresMs <= at) {
     return envelopeFailure(
       deps,
       "expired",
@@ -2198,6 +2207,10 @@ export const SUBSCRIPTION_TOOL_DEFINITIONS: SubscriptionToolDefinition[] = [
       type: "object",
       properties: {
         plan_id: { type: "string", format: "uuid", description: "The plan_id from subscriptions_scan." },
+        approved: {
+          type: "boolean",
+          description: "Set true only after the user explicitly approves these senders and any archiving.",
+        },
         sender_keys: {
           type: "array",
           items: { type: "string" },
@@ -2217,7 +2230,7 @@ export const SUBSCRIPTION_TOOL_DEFINITIONS: SubscriptionToolDefinition[] = [
           description: "true = only continue archiving for a plan that already ran.",
         },
       },
-      required: ["plan_id", "sender_keys"],
+      required: ["plan_id", "sender_keys", "approved"],
       additionalProperties: false,
     },
     outputSchema: SUBSCRIPTION_OUTPUT_SCHEMA,

@@ -232,7 +232,7 @@ async function main() {
     expect("counts and read share", /212 messages, 2% read/.test(c.text()), true);
     expect("unsafe sender says why and what ticking does", /Not safe to unsubscribe \(in Junk\): archive only\./.test(c.text()), true);
     expect("says nothing is sent", /Nothing is sent from your address/.test(c.text()), true);
-    expect("backlog defaults to archive", c.root.querySelector("select")?.value, "archive");
+    expect("backlog defaults to keep", c.root.querySelector("select")?.value, "keep");
     expect("no truncation line", /Only the newest/.test(c.text()), false);
     c.done();
   }
@@ -265,7 +265,7 @@ async function main() {
     c.boxes()[0].click(); // untick Example News
     c.boxes()[2].click(); // tick Weekly Digest
     const sel = c.root.querySelector("select");
-    sel.value = "keep";
+    sel.value = "archive";
     sel.dispatchEvent(new c.w.Event("change", { bubbles: true }));
     await settle();
     c.btn(/^Clean up/).click();
@@ -274,8 +274,9 @@ async function main() {
     expect("to subscriptions_cleanup", c.calls[0]?.name, "subscriptions_cleanup");
     expectJson("plan id, ticked keys in plan order, chosen backlog", c.calls[0]?.args, {
       plan_id: PLAN,
+      approved: true,
       sender_keys: ["from:offers@shop.example.com", "from:digest@example.com"],
-      backlog: "keep",
+      backlog: "archive",
     });
     const line = c.contexts().at(-1) ?? "";
     expect("model hears counts", /Requested 1, drafts saved for the user to send \(not sent\) 1/.test(line), true);
@@ -346,6 +347,7 @@ async function main() {
     expect("two calls in all (double click guarded)", c.calls.length, 2);
     expectJson("continue sends the plan and no sender keys", c.calls[1]?.args, {
       plan_id: PLAN,
+      approved: true,
       sender_keys: [],
       backlog: "archive",
       continue: true,

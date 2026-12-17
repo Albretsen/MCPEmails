@@ -106,7 +106,7 @@ function Picker(props: Props) {
   const [ticked, setTicked] = useState<Set<string>>(
     () => new Set(senders.filter((s) => s.suggested === true).map((s) => s.sender_key)),
   );
-  const [backlog, setBacklog] = useState<Backlog>("archive");
+  const [backlog, setBacklog] = useState<Backlog>("keep");
 
   const pending = env.state === "pending";
   const expiry = relativeExpiry(sub.expires_at);
@@ -215,7 +215,7 @@ function Picker(props: Props) {
       </label>
 
       <Line>
-        Nothing is sent from your address. Senders that only take an email get a draft for you to send yourself.
+        Clean up requests one-click unsubscribes for selected senders. You send email drafts or open links yourself. Nothing is sent from your address.
       </Line>
 
       {blocked && <Notice tone="warning">{blocked}</Notice>}
