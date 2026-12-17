@@ -1,18 +1,27 @@
 import { useState } from 'react';
+import { Switch } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import type { useAuth } from '../auth/useAuth';
 import { openSetupPage, type SetupDestination } from '../onboarding/services';
 import { Mark, Row, Section } from './Rows';
 
 export function WebSettings({ auth, workspaceId, refresh }: { auth: ReturnType<typeof useAuth>; workspaceId?: string; refresh?: () => void }) {
+  const navigation = useNavigation();
+  const [external, setExternal] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   async function launch(target: SetupDestination) {
     setPending(true);
-    setError(!await openSetupPage(auth, target));
+    const accepted = await openSetupPage(auth, target, undefined, { workspaceId, external, current: navigation.isFocused });
+    if (accepted) refresh?.();
+    setError(!accepted);
     setPending(false);
   }
-  return <Section label="On the web" note={error ? 'Couldn’t open your browser. Try again.' :
-    'Check the account in your browser before confirming changes. Deleting it closes all workspaces you own.'}>
+  return <Section label="On the web" note={error ? 'Browser closed or unavailable. Try again or switch browsers.' :
+    'Deleting your account closes all workspaces you own.'}>
+    <Row title="Use external browser" detail={external ? 'Use the same account and workspace as on your phone.' : 'Open here with your account. Close the browser to return.'}
+      end={<Switch testID="web-external" accessibilityLabel="Use external browser" disabled={pending}
+        value={external} onValueChange={setExternal} />} />
     {([['security', 'Security and sessions'], ['mailbox', 'Manage inboxes'], ['keys', 'API keys'],
       ['members', 'Workspace members'], ['privacy', 'Privacy policy']] as const).map(([key, title]) =>
       <Row key={key} id={'web-' + key} title={title} disabled={pending}

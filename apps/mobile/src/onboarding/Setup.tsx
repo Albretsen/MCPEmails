@@ -21,6 +21,7 @@ type Props = {
   finish: () => void;
   status: InboxStatus;
   retry: () => void;
+  workspaceId?: string;
   grouped?: boolean;
   testMode?: boolean;
   openSettings?: (page: 'Approvals' | 'Notifications') => void;
@@ -123,7 +124,7 @@ function AssistantGuide({ assistant, live, open, opening, error }: {
   </>;
 }
 
-export function Setup({ auth, state: { step, assistant }, send, finish, changeAssistant, status, retry, grouped, testMode, openSettings }: Props) {
+export function Setup({ auth, workspaceId, state: { step, assistant }, send, finish, changeAssistant, status, retry, grouped, testMode, openSettings }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const [promptError, setPromptError] = useState(false);
@@ -141,7 +142,8 @@ export function Setup({ auth, state: { step, assistant }, send, finish, changeAs
     pending.current = true;
     setError(false);
     setOpening(true);
-    const accepted = await openSetupPage(auth, destination);
+    const accepted = await openSetupPage(auth, destination, undefined, { workspaceId });
+    if (accepted) retry();
     pending.current = false;
     setOpening(false);
     setError(!accepted);

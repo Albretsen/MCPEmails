@@ -8,7 +8,11 @@ test('deletion and privacy use fixed, credential-free links for live staging acc
   process.env.EXPO_PUBLIC_AUTH_ENV = 'staging';
   const urls: string[] = [];
   const open = async (url: string) => { urls.push(url); };
-  const account = { environment: 'staging', userId: 'private-id', status: 'signedIn' };
+  const context = 'deleteAccount.1900000000000.' + 'r'.repeat(22) + '.' + 'h'.repeat(43);
+  const account = {
+    environment: 'staging', userId: 'private-id', status: 'signedIn',
+    async request<T>() { return { context, user: { id: 'private-id' }, workspaceId: 'workspace', paired: false } as T; },
+  };
   for (const destination of ['privacy', 'deleteAccount'] as const) {
     assert.equal(await openSetupPage(account, destination, open), true);
     for (const invalid of [{ automatic: true }, { environment: 'fixture' }, { userId: null }, { status: 'signedOut' }]) {
@@ -18,5 +22,5 @@ test('deletion and privacy use fixed, credential-free links for live staging acc
   for (const destination of ['settings', 'usage', 'billing', 'pricing']) {
     assert.equal(await openSetupPage(account, destination as SetupDestination, open), false);
   }
-  assert.deepEqual(urls, ['https://staging.mcpemails.com/privacy', 'https://staging.mcpemails.com/delete-account']);
+  assert.deepEqual(urls, ['https://staging.mcpemails.com/privacy', 'https://staging.mcpemails.com/api/mobile/handoff?context=' + context]);
 });

@@ -7,7 +7,19 @@ import { openSetupPage, openSignupPage, type SetupDestination } from '../src/onb
 const runtime = globalThis as typeof globalThis & { __DEV__: boolean };
 runtime.__DEV__ = true;
 process.env.EXPO_PUBLIC_AUTH_ENV = 'staging';
-const signedIn = { environment: 'staging', status: 'signedIn', userId: 'account-secret' };
+const state = 'N'.repeat(43);
+const proof = 'P'.repeat(43);
+const endpoint = 'https://staging.mcpemails.com/api/mobile/handoff';
+const context = (target: string) => target + '.1900000000000.' + 'r'.repeat(22) + '.' + 'h'.repeat(43);
+const signedIn = {
+  environment: 'staging', status: 'signedIn', userId: 'account-secret',
+  async request<T>(path: string, opts: { body: unknown }) {
+    assert.equal(path, '/handoff');
+    const payload = opts.body as { target: string; workspaceId: string | null; proof?: string };
+    if (payload.proof) assert.equal(payload.proof, proof);
+    return { context: context(payload.target), user: { id: 'account-secret' }, workspaceId: 'workspace', paired: !!payload.proof } as T;
+  },
+};
 const signedOut = { environment: 'staging', status: 'signedOut', userId: null };
 
 test('handoff has fixed targets without any user information, production servers or credentials', async () => {
@@ -18,9 +30,7 @@ test('handoff has fixed targets without any user information, production servers
   }
   assert.equal(await openSignupPage(signedOut, open), true);
   assert.deepEqual(urls, [
-    'https://staging.mcpemails.com/dashboard/inboxes',
-    'https://staging.mcpemails.com/dashboard',
-    ...['gmail', 'outlook', 'icloud', 'imap'].map(slug => 'https://staging.mcpemails.com/dashboard/inboxes?provider=' + slug),
+    ...['mailbox', 'attention', 'gmail', 'outlook', 'icloud', 'imap'].map(target => endpoint + '?context=' + context(target)),
     'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fstaging.mcpemails.com%2Fapi%2Fmcp',
     'https://chatgpt.com/plugins',
     'https://staging.mcpemails.com/signup',
@@ -70,7 +80,39 @@ test('account settings use fixed staging pages and never launch from a paired ac
   for (const page of ['security', 'members', 'keys'] as const) {
     assert.equal(await openSetupPage({ ...signedIn, automatic: true }, page, open), false);
     assert.equal(await openSetupPage(signedIn, page, open), true);
-    assert.equal(targets.pop(), 'https://staging.mcpemails.com/dashboard/' + page);
+    assert.equal(targets.pop(), endpoint + '?context=' + context(page));
     assert.equal(targets.length, 0);
   }
+});
+
+test('system browser pairing pins callback, workspace, state, opening mode and signed-in identity', async () => {
+  const options = { workspaceId: 'workspace', nonce: async () => state };
+  const opened: string[] = [];
+  const valid = 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + proof;
+  const browser = async (url: string, mode: string) => {
+    opened.push(mode + ' ' + url);
+    if (mode === 'pair') return valid;
+  };
+  assert.equal(await openSetupPage(signedIn, 'security', browser, options), true);
+  assert.deepEqual(opened.splice(0), ['pair ' + endpoint + '?pair=' + state, 'paired ' + endpoint + '?context=' + context('security')]);
+  assert.equal(await openSetupPage(signedIn, 'keys', browser, { ...options, external: true }), true);
+  assert.deepEqual(opened.splice(0), ['external ' + endpoint + '?context=' + context('keys')]);
+  for (const bad of [undefined, valid + '&next=evil', valid.replace(state, proof), valid.replace('browser/paired', 'auth/callback')]) {
+    let calls = 0;
+    assert.equal(await openSetupPage(signedIn, 'security', async () => { calls++; return bad; }, options), false);
+    assert.equal(calls, 1);
+  }
+  assert.equal(await openSetupPage(signedIn, 'security', browser, { ...options, workspaceId: 'other' }), false);
+  assert.equal(await openSetupPage({ ...signedIn, userId: 'other' }, 'security', browser, options), false);
+  assert.equal(await openSetupPage(signedIn, 'security', browser, { ...options, current: () => false }), false);
+  assert.deepEqual(opened, Array(2).fill('pair ' + endpoint + '?pair=' + state));
+});
+
+test('a second tap cannot present another native auth controller while pairing', async () => {
+  let finish!: () => void;
+  const waiting = new Promise<void>(resolve => { finish = resolve; });
+  const first = openSetupPage(signedIn, 'mailbox', async () => waiting, { workspaceId: 'workspace', nonce: async () => state });
+  assert.equal(await openSetupPage(signedIn, 'keys', async () => assert.fail()), false);
+  finish();
+  assert.equal(await first, false);
 });

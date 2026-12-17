@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Linking, Text } from 'react-native';
+import { Text } from 'react-native';
+import type { useAuth } from '../auth/useAuth';
+import { openSetupPage } from '../onboarding/services';
 import { useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
 import type { AppData, AttentionItem, Mailbox, RecoveryCommand } from './contract';
 import { Mark, Page, Row, Section } from './Rows';
 
-export function Reconnect({ box, item, data, stale, saving, refresh, back, recover }: {
-  box: Mailbox; item: AttentionItem; data: AppData; stale: boolean; saving: boolean;
+export function Reconnect({ auth, box, item, data, stale, saving, refresh, back, recover }: {
+  auth?: ReturnType<typeof useAuth>; box: Mailbox; item: AttentionItem; data: AppData; stale: boolean; saving: boolean;
   refresh: () => void; back: () => void; recover: (change: RecoveryCommand) => Promise<boolean>;
 }) {
   const air = useAttention();
@@ -18,14 +20,13 @@ export function Reconnect({ box, item, data, stale, saving, refresh, back, recov
       else setError(true);
       return;
     }
-    try {
-      await Linking.openURL('https://staging.mcpemails.com/dashboard/inboxes');
-    } catch { setError(true); }
+    if (!await openSetupPage(auth ?? null, 'mailbox', undefined, { workspaceId: data.workspaceId })) setError(true);
+    else refresh();
   }
   return <Page refresh={refresh}>
     <Section label="Mailbox disconnected" note={data.noDelivery
       ? 'Restore this test mailbox without connecting a real email account.'
-      : 'Sign in to the same workspace in your browser. Choose this address and select Reconnect. Return here when you’re done.'}>
+      : 'Choose this address in your browser and select Reconnect. Close the browser when you’re done.'}>
       <Row title={box.email} detail={box.provider} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
     </Section>
     {error && <Text accessibilityRole="alert" style={{ color: air.error }}>Couldn’t reconnect. Check the mailbox and try again.</Text>}

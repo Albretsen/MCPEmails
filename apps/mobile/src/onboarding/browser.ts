@@ -1,0 +1,40 @@
+import { AppState, Linking } from 'react-native';
+import * as Browser from 'expo-web-browser';
+import * as Crypto from 'expo-crypto';
+import { fromByteArray } from 'base64-js';
+
+// Keep native imports static. Importing the whole React Native namespace
+// dynamically can evaluate unrelated TurboModule getters on first tap.
+export async function nonce() {
+  return fromByteArray(await Crypto.getRandomBytesAsync(32))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// Wait until the system auth sheet has dismissed and the app is interactive
+// before presenting a second view controller or issuing a session request.
+async function foreground() {
+  const deadline = Date.now() + 3000;
+  do {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    if (AppState.currentState === 'active') return;
+  } while (Date.now() < deadline);
+  throw Error('Browser unavailable');
+}
+
+export async function present(url: string, kind: 'pair' | 'paired' | 'browser' | 'external') {
+  await foreground();
+  if (kind === 'external') {
+    await Linking.openURL(url);
+    return;
+  }
+  if (kind === 'browser') {
+    const result = await Browser.openBrowserAsync(url, { showTitle: true });
+    if (result.type === 'locked') throw Error('Browser unavailable');
+    return;
+  }
+  const result = await Browser.openAuthSessionAsync(url,
+    kind === 'pair' ? 'mcpemails-dev://browser/paired' : 'mcpemails-dev://browser/complete',
+    { preferEphemeralSession: false, showTitle: true });
+  await foreground();
+  return result.type === 'success' ? result.url : undefined;
+}
