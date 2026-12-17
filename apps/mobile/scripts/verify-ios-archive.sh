@@ -5,6 +5,17 @@ cd "$(dirname "$0")/.."
 out=${1:?Supply the absolute directory containing Staging.xcarchive}
 app="$out/Staging.xcarchive/Products/Applications/MCPEmails.app"
 codesign --verify --deep --strict "$app"
+provider='ios/Pods/Target Support Files/Pods-MCPEmails/ExpoModulesProvider.swift'
+if [[ -f "$out/ExpoModulesProvider.swift" ]]; then
+  provider="$out/ExpoModulesProvider.swift"
+fi
+bash scripts/check-ios-provider.sh "$provider"
+# Swift class names survive release stripping as runtime metadata. Check the
+# actual executable too, in case the local provider came from another build.
+LC_ALL=C grep -aFq 'HapticsModule' "$app/MCPEmails" || { echo 'Archived HapticsModule missing' >&2; exit 1; }
+if [[ "$provider" != "$out/ExpoModulesProvider.swift" ]]; then
+  cp "$provider" "$out/ExpoModulesProvider.swift"
+fi
 codesign -d --entitlements - --xml "$app" > "$out/entitlements.plist"
 [[ $(plutil -extract CFBundleIdentifier raw "$app/Info.plist") == com.mcpemails.staging ]] || exit 1
 extension="$app/PlugIns/MCPEmailsReview.appex"
