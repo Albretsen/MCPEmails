@@ -41,7 +41,12 @@ function Field({ label, id, value, set, disabled, type, submit }: {
   </View>;
 }
 
-export function Inbox({ auth, workspaceId, initialEmail, onConnected, onCancel, cancelLabel = 'Cancel', simulate }: Props) {
+// Discard every field and pending request if an account or workspace changes.
+export function Inbox(props: Props) {
+  return <InboxForm key={props.auth.userId + '/' + props.workspaceId} {...props} />;
+}
+
+function InboxForm({ auth, workspaceId, initialEmail, onConnected, onCancel, cancelLabel = 'Cancel', simulate }: Props) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const [email, setEmail] = useState(initialEmail ?? '');

@@ -313,3 +313,28 @@ test('cold boot and the first concurrent reads share an anonymous probe and rech
   await assert.rejects(second, /unavailable/);
   assert.deepEqual([probes, sent], [1, 1]);
 });
+
+test('native setup endpoints accept only pinned hosted requests with a matching user', async () => {
+  const seen: string[] = [];
+  let id = account.userId;
+  const transport: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    assert.equal(url.origin, 'https://staging.mcpemails.com');
+    assert.equal(init?.redirect, 'error');
+    assert.equal(init?.credentials, 'omit');
+    const probe = url.pathname === '/api/mobile/settings';
+    if (!probe) seen.push(init?.method + ' ' + url.pathname);
+    const reply = response(url.href, { user: { id } }, probe ? 401 : 200);
+    reply.headers.set('x-mcpemails-mobile', 'settings-v1');
+    return reply;
+  };
+  for (const [path, method] of [['/assistant', 'GET'], ['/inbox', 'POST'], ['/consent', 'POST']] as const) {
+    const run = (verb: 'GET' | 'POST') => hosted(transport, account.userId, 'local', () => true, path, { method: verb });
+    await assert.rejects(run(method === 'GET' ? 'POST' : 'GET'));
+    await run(method);
+    id = 'different';
+    await assert.rejects(run(method));
+    id = account.userId;
+    assert.deepEqual(seen.splice(0), Array(2).fill(method + ' /api/mobile' + path));
+  }
+});

@@ -52,7 +52,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const method = options?.method ?? 'GET';
   const signal = options?.signal;
   const valid = () => current() && !signal?.aborted;
-  const setup = (path === '/handoff' || path === '/inbox') && method === 'POST';
+  const setup = (path === '/handoff' || path === '/inbox' || path === '/consent') && method === 'POST';
   const assistant = path === '/assistant' && method === 'GET';
   const devices = path === '/devices' && (method === 'POST' || method === 'DELETE');
   const recovery = method === 'PATCH' && path === '/settings';
