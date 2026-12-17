@@ -171,3 +171,15 @@ test('stale review and malformed import alerts give different recovery steps',as
   await view.update(h(Directory,{...props,status:'invalidVcf'}));
   assert.match(message(),/UTF-8 vCard/);
 });
+
+test('a multi-key import counts once, without merging unrelated books or ambiguous contacts',async()=>{
+  const {directoryRows}=await import('./directory.mjs');
+  const rows=[{name:'Eli',email:'a@example.invalid'},{name:'Eli',email:'b@example.invalid'}];
+  const read={id:'a',group:'same',rows};
+  const write={id:'b',group:'same',rows:rows.map(r=>({...r,editable:true}))};
+  const other={id:'c',rows};
+  assert.deepEqual(directoryRows([read,write,other],'',''),[...write.rows,...rows]);
+  assert.deepEqual(directoryRows([read,write],'','read'),rows);
+  assert.deepEqual(directoryRows([read,write],'a',''),rows);
+  assert.deepEqual(directoryRows([{...read,error:true,rows:[]},write],'',''),write.rows);
+});

@@ -80,7 +80,7 @@ async function loadBook(id, query = '') {
       if (seen.has(key)) duplicates.add(key);
       seen.add(key);
     }
-    return {directory, partial: !!result.partial || rows.length !== result.rows.length,
+    return {directory, group:credentials.directoryGroup, partial: !!result.partial || rows.length !== result.rows.length,
       rows: rows.map(({name,email,saved}) => ({name,email,
         editable: editable && saved !== false && !duplicates.has(email.toLowerCase())}))};
   } catch { return {error:true,rows:[]}; }

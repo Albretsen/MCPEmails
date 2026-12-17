@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useMemo } from 'react';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { Icon } from '../../../components/Primitives';
 import { loadBooks, changeContact } from './directory-actions';
-import { cards, filterRows } from './directory.mjs';
+import { cards, filterRows, directoryRows } from './directory.mjs';
 import { directoryCopy } from './directory-copy.mjs';
 import {RefreshButton} from '../AccessFeedback';
 import Access, {AccessUpdates,BookName,Mark} from './Access.jsx';
@@ -160,7 +160,7 @@ export default function Directory(initial) {
     (el.isConnected?el:page.current.querySelector('.book-toolbar input'))?.focus({preventScroll:true});
   },[modal]);
 
-  const rows=useMemo(()=>(data??[]).flatMap(result=>result.rows),[data]);
+  const rows=useMemo(()=>directoryRows(data ?? [],book,access),[data,book,access]);
   const matches=useMemo(()=>filterRows(rows,query,book,access).sort((a,b)=>
     (reverse?-1:1)*(a.name || a.email).localeCompare(b.name || b.email,locale)),[rows,query,book,access,reverse,locale]);
   const picked=matches.filter(row=>selected.has(row.id));
@@ -210,6 +210,8 @@ export default function Directory(initial) {
       const i=matches.findIndex(r=>r.id===targets[0].id);
       focusAfter.current=list[i+1] || list[i-1];
     }
+    // Other grants on the same provider account may still show the old record.
+    if (data?.some(source=>source.group && data.some(other=>other!==source && other.group===source.group))) reload();
     setNotice(t.done);
     close();
   }

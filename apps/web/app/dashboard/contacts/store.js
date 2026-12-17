@@ -20,8 +20,10 @@ const cookie = provider => '__Host-contacts-' + provider;
 export async function save(ctx, key, label, provider, credentials) {
   if (!ctx?.rollout.contact(provider) || !mayConnect(ctx, key, label, provider)) return false;
   if (credentials.write && !mayWrite(ctx,key,provider)) return false;
+  // This opaque ID groups copies for display only. Authorization stays per key.
+  const saved = key.includes(',') ? {...credentials,directoryGroup:randomBytes(16).toString('hex')} : credentials;
   const rows = grantRows(ctx,key,provider,label,credentials.write === true,
-    () => encryptToken(JSON.stringify(credentials)));
+    () => encryptToken(JSON.stringify(saved)));
   if (!rows.length) return false;
   // One atomic insert. Each key retains independent revocation and review binding.
   const { error } = await ctx.db.from('address_book_connections').insert(rows);
@@ -82,7 +84,7 @@ export async function switchAccess(ctx,id,revision,mode) {
   }
   if (book.provider === 'graph' && credentials.subject) {
     return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),
-      {id,revision,proof:{kind:'subject',id:credentials.subject},reauthorize});
+      {id,revision,directoryGroup:credentials.directoryGroup,proof:{kind:'subject',id:credentials.subject},reauthorize});
   }
   const saveRotation = async refresh => {
     const secret = encryptToken(JSON.stringify({...credentials,refresh}));
@@ -94,7 +96,7 @@ export async function switchAccess(ctx,id,revision,mode) {
     {env:key=>process.env[key],endpoint:outlookTokenEndpoint()});
   const proof = await accountProof(book.provider,token);
   if (!proof) return null;
-  return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),{id,revision,proof,reauthorize});
+  return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),{id,revision,proof,reauthorize,directoryGroup:credentials.directoryGroup});
 }
 
 export async function contactCallback(request, provider) {
@@ -134,7 +136,8 @@ export async function contactCallback(request, provider) {
     if (!validGrant(provider,token,pending.options)) throw new Error();
     const credentials = {...pending.options,refresh:token.refresh_token};
     if (pending.replacement) {
-      const {id,revision,proof} = pending.replacement;
+      const {id,revision,proof,directoryGroup} = pending.replacement;
+      if (directoryGroup) credentials.directoryGroup = directoryGroup;
       const current = await accountProof(provider,token.access_token,proof.kind);
       if (!current || current.kind !== proof.kind || current.id !== proof.id) throw new Error();
       const book = {id,provider,api_key_id:pending.key,grant_revision:revision};
