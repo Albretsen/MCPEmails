@@ -186,6 +186,10 @@ async function safari() {
   const css = html.match(/<style>([\s\S]+?)<\/style>/)[1];
   assert.match(css, /prefers-color-scheme:dark/);
   assert.match(css, /system-ui/);
+  assert.match(html, /<title>MCPEmails<\/title>/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(css, /animation:reveal .18s .45s/);
+  assert.match(css, /clip-path:inset\(50%\)/);
   assert.doesNotMatch(css, /url\(|@import/i);
   const digest = createHash('sha256').update(css).digest('base64');
   const policy = page.headers.get('content-security-policy');
