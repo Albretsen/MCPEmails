@@ -146,6 +146,10 @@ Deno.test("Google calendar: expanded event pages retain occurrence ids and calen
     assertEquals(events[1].start, "2027-03-27T23:00:00Z");
     assertEquals(events[1].end, "2027-03-28T22:00:00Z");
     assert(events[1].all_day && !events[1].busy);
+    assertEquals(events[1].all_day_dates, {
+      start: "2027-03-28",
+      end: "2027-03-29",
+    });
     assert(events[2].invitation && !events[2].busy);
     for (const r of requests) {
       const url = new URL(r.url);

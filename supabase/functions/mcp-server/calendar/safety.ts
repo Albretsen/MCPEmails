@@ -90,6 +90,7 @@ export function eventSnapshot(e?: Entry) {
     start: e.start,
     end: e.end,
     allDay: e.all_day,
+    allDayDates: e.all_day_dates,
     location: e.location,
     description: e.description,
     join: e.join_url,

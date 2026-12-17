@@ -69,6 +69,7 @@ export type Entry = {
   response?: string;
   schedule_status?: string;
   all_day?: boolean;
+  all_day_dates?: { start: string; end: string };
 };
 export type Provider = {
   list(): Promise<

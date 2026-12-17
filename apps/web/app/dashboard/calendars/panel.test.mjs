@@ -588,3 +588,18 @@ test('address book reauthorization appears only with server permission and submi
   assert.deepEqual([...button().form.elements].map(e=>[e.name,e.value]),
     [['book','b'],['revision','v'],['access','reauthorize']]);
 });
+
+test('Google cancellation shows the original all-day dates even when UTC starts the previous evening',async t=>{
+  const {default:Review}=await import('./Review.jsx');
+  const {calendarCopy}=await import('./copy.mjs');
+  const plan={calendar:'Team',action:'cancel',args:{},before:{
+    all_day:true,start:'2027-04-01T22:00:00Z',end:'2027-04-02T22:00:00Z',
+    all_day_dates:{start:'2027-04-02',end:'2027-04-03'},
+  }};
+  const view=await mount(h(Review,{target:connection,locale:'en',keyLabel:'QA',t:calendarCopy('en'),review:{id:'cancel',plan}}));
+  t.after(view.unmount);
+  const summary=view.container.querySelector('dl').textContent;
+  assert.match(summary,/2027-04-02/);
+  assert.match(summary,/2027-04-03/);
+  assert.doesNotMatch(summary,/Apr 1|GMT/);
+});

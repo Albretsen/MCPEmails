@@ -13,7 +13,10 @@ function Submit({action, children}) {
 function Details({data, locale, fields, scope, zone}) {
   function display(key, value) {
     if (typeof value === 'boolean') return value ? '✓' : '–';
-    if (key === 'start' || key === 'end') return formatReviewTime(value, zone, locale);
+    if (key === 'start' || key === 'end') {
+      const localDate = data.all_day && data.all_day_dates?.[key];
+      return formatReviewTime(localDate || value, zone, locale);
+    }
     if (Array.isArray(value)) return value.join('\n') || fields.empty;
     if (typeof value === 'object') return JSON.stringify(value, null, 2);
     if (['frequency', 'response', 'conference'].includes(key) && Object.hasOwn(fields, value)) return fields[value];

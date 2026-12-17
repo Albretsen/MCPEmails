@@ -117,6 +117,10 @@ function entry(event: Event, zone: string): Entry {
       event.transparency !== "transparent" &&
       self?.responseStatus !== "declined",
     all_day: !!event.start.date,
+    // Keep Google's local dates for review. Availability still needs instants.
+    all_day_dates: event.start.date && event.end.date
+      ? { start: event.start.date, end: event.end.date }
+      : undefined,
     attendees: (event.attendees ?? []).flatMap((a) =>
       a.self || !a.email ? [] : [a.email]
     ),
