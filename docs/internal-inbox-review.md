@@ -17,3 +17,5 @@ The worker has read scopes only. It saves one encrypted review with priorities, 
 ## Operations
 
 Unset the switch to stop processing and hide the panel. This preserves opt-ins. To end the pilot permanently, clear the service-only inbox_reviews rows as well. Monitor dispatch response codes, attempts, publication times and provider token usage. Keep subjects, prompts, summaries, draft text and secrets out of logs.
+
+OWED: 2026-12-19 Check eligible opt-ins, daily claims, successful reviews, dispatch errors and aggregate token usage. Verify zero external enrollments and zero automated sends.

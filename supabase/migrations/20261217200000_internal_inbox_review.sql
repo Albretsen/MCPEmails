@@ -25,6 +25,10 @@ returns boolean language sql stable security definer set search_path = '' as $$
       and m.role='owner' and a.deleted_at is null and a.email_confirmed_at is not null
       and (a.banned_until is null or a.banned_until <= now())
       and public.growth_is_internal_email(a.email)
+      -- Reporting also recognizes plus aliases. Require an exact entry or
+      -- an owned domain for this unattended capability.
+      and (lower(a.email) = any(public.internal_account_emails())
+        or lower(a.email) like '%@mcpemails.com' or lower(a.email) like '%@mcpemails.dev')
       and lower(profile.email)=lower(a.email)
       and (i is null or exists (
         select 1 from public.inboxes b where b.id=i and b.workspace_id=w
