@@ -257,7 +257,7 @@ test('session expiry returns to the same connector and Specific choice', async t
 
 const { MobileSetup } = await import('../../app/onboarding/mobile/[task]/MobileSetup.jsx');
 async function mobileSetup(t, props) {
-  const view = await mount(createElement(OnboardingLocaleProvider, null, createElement(MobileSetup, props)));
+  const view = await mount(createElement(OnboardingLocaleProvider, null, createElement(MobileSetup, { scheme: 'mcpemails-dev', server: 'https://staging.mcpemails.com/api/mcp', ...props })));
   t.after(() => view.unmount());
   return view;
 }
@@ -304,6 +304,20 @@ test('the paired assistant page leaves both new and existing Claude setup under 
   await flush(() => q(view, '[data-testid="choose-codex"]').click());
   assert.match(text(view), /codex mcp add .*https:\/\/staging\.mcpemails\.com\/api\/mcp/);
   assert.deepEqual(calls, []);
+});
+
+test('production assistant setup uses only the production MCP server', async t => {
+  const scroll = window.scrollTo;
+  window.scrollTo = () => {};
+  t.after(() => { window.scrollTo = scroll; });
+  const server = 'https://mcpemails.com/api/mcp';
+  const view = await mobileSetup(t, { task: 'assistant', server, scheme: 'mcpemails' });
+  await flush(() => q(view, '[data-testid="choose-claude"]').click());
+  assert.equal(new URL(q(view, '[data-testid="add-claude"]').href).searchParams.get('connectorUrl'), server);
+  assert.doesNotMatch(text(view), /staging\.mcpemails/);
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-codex"]').click());
+  assert.ok(text(view).includes(server));
 });
 
 test('paired Safari shows a return hint beside the action only after choosing an assistant', async t => {
