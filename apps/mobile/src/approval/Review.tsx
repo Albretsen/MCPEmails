@@ -106,7 +106,8 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
     if (problem) return Alert.alert('Check your draft', problem);
     if (live && protection) {
       const confirm = () => {
-        void verify(approving ? approval : 'Reject this draft', () => onDecision(decision), protection.verify);
+        void verify(approving ? approval : 'Reject this draft', () => onDecision(decision),
+          protection.verify, protection.confirm && (!approving || selection !== 'APPROVE'));
       };
       if (!approving || !protection.confirm || selection === 'APPROVE') return confirm();
       Alert.alert(approval + '?', draft.title + '\n\nTo ' + draft.recipient +

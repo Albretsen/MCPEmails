@@ -1,3 +1,5 @@
+import { decisionForeground } from './foreground';
+import { createVerification } from './verification';
 import * as Local from 'expo-local-authentication';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AppState, Platform } from 'react-native';
@@ -19,95 +21,55 @@ function chooseMethod(prompt: string) {
   });
 }
 
-// Face ID can resolve before iOS restores focus and resumes account writes.
-async function waitForForeground() {
-  if (AppState.currentState !== 'inactive') return;
-  await new Promise<void>(resolve => {
-    const finish = () => {
-      clearTimeout(timeout);
-      subscription.remove();
-      resolve();
-    };
-    const timeout = setTimeout(finish, 2000);
-    const subscription = AppState.addEventListener('change', state => {
-      if (state !== 'inactive') finish();
-    });
-  });
-}
-
 export function useVerification({ id, revision, simulation }: Request) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const mounted = useRef(false);
-  const pending = useRef<symbol | null>(null);
-  const submitted = useRef(false);
+  const gate = useRef<ReturnType<typeof createVerification> | null>(null);
 
   useLayoutEffect(() => {
-    mounted.current = true;
     setError(null);
     setBusy(false);
+    const attempt = createVerification(decisionForeground, result => {
+      setBusy(result === 'busy');
+      setError({
+        busy: null, done: null,
+        incomplete: 'Verification incomplete. No decision was made.',
+        interrupted: 'Verification interrupted. No decision was made.',
+        uncertain: 'Check Attention for the latest decision before retrying.',
+        failed: 'Couldn’t confirm this decision. Check Attention for the latest status.',
+      }[result]);
+    });
+    gate.current = attempt;
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'background' && pending.current) {
-        pending.current = null;
-        setBusy(false);
-        setError(submitted.current ? 'Check Attention for the latest decision before retrying.' :
-          'Verification interrupted. No decision was made.');
-      }
+      if (state === 'background') attempt.interrupt();
     });
     return () => {
-      mounted.current = false;
-      pending.current = null;
+      attempt.dispose();
+      gate.current = null;
       listener.remove();
     };
   }, [id, revision, simulation]);
 
-  async function verify(prompt: string, action: () => Promise<boolean> | void, requireVerification = true) {
-    if (!mounted.current || pending.current || AppState.currentState !== 'active') return;
-    const token = Symbol();
-    pending.current = token;
-    submitted.current = false;
-    setError(null);
-    setBusy(true);
-    let verified = !requireVerification;
-    if (requireVerification) try {
+  function verify(prompt: string, action: () => Promise<boolean> | void, requireVerification = true, afterAlert = false) {
+    const attempt = gate.current;
+    if (!attempt || AppState.currentState === 'background') return;
+    // RCTAlertManager invokes onPress before hiding the alert window. Give
+    // UIKit time to dismiss it, then check native foreground before Face ID.
+    const dismiss = () => new Promise<void>(resolve => setTimeout(resolve, 350));
+    async function authenticate(current: () => boolean) {
       const demo = __DEV__ && simulation && (Platform.OS === 'ios' ||
         (Platform.OS === 'android' && Platform.constants.Fingerprint.startsWith('Android/sdk_phone64_arm64/emu64a:')
           && await Local.getEnrolledLevelAsync() === Local.SecurityLevel.NONE));
-      if (pending.current !== token) return;
+      if (!current()) return false;
       const method = demo ? await chooseMethod(prompt) : 'device';
-      if (pending.current !== token) return;
-      verified = method === 'simulate' || method === 'device' && (await Local.authenticateAsync({
+      if (demo && Platform.OS === 'ios' && method === 'device') await dismiss();
+      if (!current()) return false;
+      return method === 'simulate' || method === 'device' && (await Local.authenticateAsync({
         promptMessage: prompt, biometricsSecurityLevel: 'strong', disableDeviceFallback: false,
       })).success;
-    } catch {
-      verified = false;
     }
-    if (pending.current !== token) return;
-    if (!verified) {
-      pending.current = null;
-      setBusy(false);
-      setError('Verification incomplete. No decision was made.');
-      return;
-    }
-    await waitForForeground();
-    if (pending.current !== token) return;
-    if (AppState.currentState !== 'active') {
-      pending.current = null;
-      setBusy(false);
-      setError('Verification interrupted. Try again.');
-      return;
-    }
-    submitted.current = true;
-    let accepted = false;
-    try {
-      accepted = (await action()) !== false;
-    } catch {
-      // The sample transport may be unavailable, including while reconnecting.
-    }
-    if (pending.current !== token) return;
-    pending.current = null;
-    setBusy(false);
-    if (!accepted) setError('Couldn’t confirm this decision. Check Attention for the latest status.');
+    return attempt.verify(requireVerification ? authenticate : undefined, action,
+      requireVerification && afterAlert && Platform.OS === 'ios' ? dismiss : undefined);
   }
 
   return { verify, busy, error };

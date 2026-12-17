@@ -1,3 +1,4 @@
+import { decisionForeground } from '../approval/foreground';
 import { AccountAccessLost } from '../auth/accountTransport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { subscribe } from '../auth/events';
@@ -33,9 +34,21 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const dirty = useRef(false);
   const writing = useRef(false);
 
-  const run = useCallback(async function sync(write?: ApprovalChange | RecoveryCommand | { id: string; update: Update }, manual = false): Promise<boolean> {
-    if (!active.current || writing.current ||
-        (write && (needsRefresh.current || AppState.currentState !== 'active'))) return false;
+  const run = useCallback(async function sync(
+    write?: ApprovalChange | RecoveryCommand | { id: string; update: Update },
+    manual = false,
+    focused?: () => boolean,
+  ): Promise<boolean> {
+    if (write && 'action' in write && (write.action === 'approve' || write.action === 'reject')) {
+      // Face ID can leave the JS event cache inactive. Read UIKit again at the
+      // write boundary and re-check focus, session and revision after the await.
+      const session = resumed.current;
+      if (!session || !focused) return false;
+      const valid = () => !session.signal.aborted && session === resumed.current && focused();
+      if (!await decisionForeground(valid) || !valid() || !current.current ||
+          failures.current || !canAct(current.current, write)) return false;
+    } else if (write && AppState.currentState !== 'active') return false;
+    if (!active.current || writing.current || (write && needsRefresh.current)) return false;
     clearTimeout(timer.current);
     dirty.current = false;
     const checkAfterRead = checkAlert.current;
@@ -174,10 +187,10 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run({ id, update });
   }
 
-  function act(change: ApprovalChange) {
+  function act(change: ApprovalChange, focused?: () => boolean) {
     const value = current.current;
     if (!value || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
-    return run(change);
+    return run(change, false, focused);
   }
 
   function recover(command: RecoveryCommand) {
