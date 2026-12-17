@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getRoute, navigate, subscribeRoute } from "../app/router";
+import { currentOverlay, getRoute, navigate, subscribeRoute } from "../app/router";
 import { type FolderRef, type MailboxScope, type MessageKey, sameFolderRef } from "../api/types";
 import { useUiStore } from "./ui-store";
 
@@ -85,7 +85,10 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
     if (key) {
       // Phone: list -> reader pushes a history entry so Back returns to the list.
       // Desktop (and reader -> reader on phone): replace, so j/k does not flood history.
-      navigate({ messageKey: key, compose: false }, { replace: !phone || prev != null });
+      // When leaving full-screen chat for a reply, reuse its history entry.
+      // Otherwise closing chat pops the new reader or Back reopens the overlay.
+      const leavingChat = phone && !ui.chatFull && currentOverlay() === "chat";
+      navigate({ messageKey: key, compose: false }, { replace: !phone || prev != null || leavingChat });
       if (phone) ui.setScreen("reader");
     } else {
       navigate({ messageKey: null }, { replace: true });

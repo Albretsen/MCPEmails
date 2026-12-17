@@ -5,6 +5,7 @@ import { keys } from "../../data/keys";
 import { startReply } from "../../data/mail-actions";
 import { queryClient } from "../../data/query-client";
 import { useComposeStore } from "../../state/compose-store";
+import { useSelectionStore } from "../../state/selection-store";
 import { useUiStore } from "../../state/ui-store";
 import { Button } from "../../ui";
 import s from "./Assistant.module.css";
@@ -92,6 +93,7 @@ function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
       startReply(key, "reply", item.draft ?? "");
       if (useComposeStore.getState().compose?.replyTo !== key) throw new Error();
       useUiStore.getState().setChatFull(false);
+      useSelectionStore.getState().select(key);
     } catch {
       setError("Could not open this message. It may have moved.");
     } finally { pending.current = false; setBusy(false); }
