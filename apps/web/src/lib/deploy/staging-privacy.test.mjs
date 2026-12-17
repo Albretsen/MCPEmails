@@ -111,3 +111,11 @@ test('the German browser project uses its own HTTPS and WebSocket origin only', 
   assert.match(csp, /connect-src 'self' wss:\/\/staging\.mcpemails\.com;/);
   assert.doesNotMatch(csp, /supabase\.co|https:\/\//);
 });
+
+test('managed staging enables external domain lookup only on the public lookup page', async t => {
+  environment(t, { APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging',
+    NEXT_PUBLIC_APP_URL: 'https://staging.mcpemails.com', NEXT_PUBLIC_SUPABASE_URL: 'https://' + project });
+  assert.equal(stagingLookupNotice('en'), null);
+  assert.match(await buildContentSecurityPolicy('proof', '/tools/email-settings-lookup'), /cloudflare-dns.*thunderbird/);
+  assert.doesNotMatch(await buildContentSecurityPolicy('proof', '/dashboard'), /cloudflare-dns|thunderbird/);
+});
