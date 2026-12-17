@@ -6,11 +6,12 @@ import { emptyFeed } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
+import { useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { useAttention } from '../attention/theme';
-import { Action } from '../ui/Air';
+import { Action, ActionFootprint } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import type { AppData, AttentionItem } from './contract';
 import { Mark, Row, Section } from './Rows';
@@ -19,6 +20,17 @@ export function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
   return kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
     : kind === 'failed' ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="error" />
       : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
+}
+
+function AssistantSkeleton() {
+  const air = useAttention();
+  const [visible, show] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => show(true), 200);
+    return () => clearTimeout(timer);
+  }, []);
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Checking assistant connection"
+    testID="assistant-loading" style={[StyleSheet.absoluteFill, { borderRadius: 100, backgroundColor: air.line, opacity: visible ? .65 : 0 }]} />;
 }
 
 export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth }: {
@@ -34,6 +46,8 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
   const empty = emptyFeed(data.mailboxes);
   const check = !stale && !data.attention.length && empty.connected && setup;
   const assistant = useAssistantStatus(check ? assistantAuth : undefined, data.workspaceId, 'home');
+  const showSetup = assistant.status ? needsAssistant(assistant.status) :
+    assistant.hint === undefined ? undefined : !assistant.hint;
   const pull = usePullRefresh(() => { assistant.retry(); refresh(); }, refreshing);
   const blocks = [
     ['For approval', data.attention.filter(item => item.kind === 'approval')],
@@ -77,12 +91,18 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
               <Text style={[s.help, { color: air.body }]}>Review drafts from your assistant here before they’re sent.</Text>
               <Action label="Connect an inbox" testID="connect-inbox" busy={opening} onPress={connect} />
             </>}
-            {empty.connected && setup && needsAssistant(assistant.status) &&
-              <Action label="Connect an assistant" testID="connect-assistant" busy={opening} onPress={setup} />}
             {data.activity && (empty.connected || data.activity.length > 0) && <Touch testID="open-activity" accessibilityRole="button" onPress={activity}
               style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ color: air.blue, fontSize: 17, fontWeight: '600' }}>Recent activity</Text>
             </Touch>}
+            {empty.connected && setup && <View style={s.assistantSlot}>
+              <ActionFootprint label="Connect an assistant" />
+              {showSetup || (showSetup === undefined && assistant.unavailable) ?
+                <View style={StyleSheet.absoluteFill}>
+                  {showSetup ? <Action label="Connect an assistant" testID="connect-assistant" busy={opening} onPress={setup} /> :
+                    <Action secondary testID="retry-assistant" label="Retry check" onPress={assistant.retry} />}
+                </View> : showSetup === undefined && <AssistantSkeleton />}
+            </View>}
           </View>}
           {!!data.attention.length && data.activity && <Section>
             <Row id="open-activity" title="Recent activity" onPress={activity}
@@ -100,6 +120,9 @@ const s = StyleSheet.create({
   caption: { fontSize: 15, lineHeight: 21 },
   title: { fontSize: 36, fontWeight: '700', letterSpacing: -1.1 },
   help: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 296, marginBottom: 8 },
-  clear: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space[16], paddingBottom: 84 },
+  clear: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[16], paddingBottom: 84 },
+  // Keep the title and activity shortcut anchored. The last slot flows
+  // into the bottom margin when an assistant is already connected.
+  assistantSlot: { maxWidth: '100%' },
   gear: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

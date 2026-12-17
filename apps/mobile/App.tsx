@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
@@ -18,6 +18,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
+import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
+import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { Dashboard } from './src/settings/Dashboard';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
@@ -131,6 +133,16 @@ function EntryPoint() {
       () => setMode(mode === 'regular' ? defaultMode : 'regular')} />;
 }
 
+const hintKey = 'mcpemails.assistant.v1';
+const hints = assistantHints({
+  digest: value => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value),
+  get: () => SecureStore.getItemAsync(hintKey),
+  set: value => SecureStore.setItemAsync(hintKey, value, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  }),
+  remove: () => SecureStore.deleteItemAsync(hintKey),
+});
+
 const loadGuide = createGuideStore({
   digest: scope => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, scope),
   get: key => SecureStore.getItemAsync(key),
@@ -143,6 +155,18 @@ const loadGuide = createGuideStore({
 // A lock, logout or user switch unmounts this scope and drops late reads.
 function SignedIn({ auth, switchAccount, onReady, consent }: { auth: Auth; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void }) {
   const [newAccount] = useState(auth.newAccount);
+  const [assistant] = useState(() => auth.environment === 'staging' && !auth.automatic && auth.userId
+    ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints) : null);
+  useEffect(() => {
+    if (!assistant) return;
+    // Race guide selection and the initial Settings load. Neither awaits us.
+    void assistant.hydrate();
+    if (AppState.currentState === 'active') void assistant.refresh();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background') assistant.cancel();
+    });
+    return () => { subscription.remove(); assistant.reset(); };
+  }, [assistant]);
   const [guide, setGuide] = useState<Guide>();
   useEffect(() => {
     let current = true;
@@ -168,7 +192,9 @@ function SignedIn({ auth, switchAccount, onReady, consent }: { auth: Auth; conse
     return <AttentionNavigation auth={auth} guide={guide} />;
   }
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
-    <Dashboard consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
+    <AssistantCache.Provider value={assistant}>
+      <Dashboard consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
+    </AssistantCache.Provider>
   </Account.Provider>;
 }
 
@@ -192,6 +218,9 @@ function AppContent({ preview, exit, mode, changeMode }: {
   preview: Preview | null; exit: () => void; mode: typeof defaultMode; changeMode?: () => void;
 }) {
   const auth = useAuth(mode);
+  useEffect(() => {
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') void hints.clear();
+  }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
   const switchAccount = !changeMode ? undefined : async () => {

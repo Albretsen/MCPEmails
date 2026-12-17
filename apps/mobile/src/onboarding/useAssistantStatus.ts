@@ -1,57 +1,36 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { decisionForeground } from '../approval/foreground';
 import type { useAuth } from '../auth/useAuth';
-import { readAssistant, type AssistantStatus } from './assistantStatus';
+import { assistantView, type createAssistantCache } from './assistantCache';
+
+export const AssistantCache = createContext<ReturnType<typeof createAssistantCache> | null>(null);
+const empty = () => undefined;
+const subscribe = () => empty;
 
 export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | undefined,
   workspaceId: string | undefined, screen: 'home' | 'guide') {
   const focused = useIsFocused();
-  const [revision, bump] = useState(0);
-  const [snapshot, set] = useState<{ owner: string; status?: AssistantStatus }>();
-  const owner = auth?.status === 'signedIn' && auth.userId && workspaceId ? auth.userId + '/' + workspaceId : '';
+  const session = useContext(AssistantCache);
+  const cache = auth?.status === 'signedIn' && auth.userId && workspaceId &&
+    session?.userId === auth.userId && session.environment === auth.environment ? session : null;
+  const snapshot = useSyncExternalStore(cache?.subscribe ?? subscribe, cache?.snapshot ?? empty);
+  const view = assistantView(snapshot, workspaceId);
+
   useEffect(() => {
-    if (!owner || !focused || !auth || !workspaceId) { set(undefined); return; }
-    const account = auth;
-    const workspace = workspaceId;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let current: AbortController | undefined;
-    function stop() {
-      clearTimeout(timer);
-      current?.abort();
-      current = undefined;
+    if (!focused || !cache || !workspaceId) return;
+    let current = true;
+    async function check(force: boolean) {
+      if (await decisionForeground(() => current).catch(() => false) && current)
+        void cache?.refresh(workspaceId, force);
     }
-    async function check() {
-      stop();
-      const attempt = new AbortController();
-      current = attempt;
-      // After device verification the JS state can remain inactive even
-      // when UIKit is active. Recheck on screen focus and after the sheet.
-      const active = await decisionForeground(() => current === attempt).catch(() => false);
-      if (current !== attempt) return;
-      if (!active) { set(previous => previous?.owner === owner ? previous : { owner }); return; }
-      const timeout = setTimeout(() => attempt.abort(), 10000);
-      try {
-        const status = await readAssistant(account, workspace, attempt.signal);
-        if (current === attempt && !attempt.signal.aborted) set({ owner, status });
-      } catch {
-        if (current === attempt) set({ owner });
-      } finally { clearTimeout(timeout); }
-      if (current === attempt) timer = setTimeout(check, screen === 'guide' ? 7000 : 45000);
-    }
-    void check();
+    void check(false);
+    const timer = setInterval(() => void check(true), screen === 'guide' ? 7000 : 45000);
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'active') void check();
-      else {
-        stop();
-        // Keep the last checked layout through the system sheet. Opening
-        // the browser proves nothing about the connection.
-        if (state === 'inactive') void check();
-      }
+      if (state === 'active') void check(true);
     });
-    return () => { stop(); listener.remove(); };
-  }, [auth?.request, owner, workspaceId, focused, screen, revision]);
-  const result = focused && snapshot?.owner === owner ? snapshot : undefined;
-  return { status: result?.status, unavailable: !!result && !result.status, retry: () => bump(n => n + 1) };
+    return () => { current = false; clearInterval(timer); listener.remove(); };
+  }, [cache, workspaceId, focused, screen, view.mismatch]);
+  return { ...view, retry: () => { void cache?.refresh(workspaceId, true); } };
 }

@@ -161,6 +161,15 @@ type ActionProps = {
   secondary?: boolean;
 };
 
+// A loading or optional action should reserve the real text layout, not
+// a fixed height that breaks when accessibility text wraps.
+export function ActionFootprint({ label }: { label: string }) {
+  return <View pointerEvents="none" accessible={false} accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants" style={[styles.button, { opacity: 0 }]}>
+    <Text style={styles.action}>{label}</Text>
+  </View>;
+}
+
 export function Action({ label, testID, onPress, busy, disabled, secondary }: ActionProps) {
   const air = useAir();
   const color = secondary ? air.blue : '#fff';
