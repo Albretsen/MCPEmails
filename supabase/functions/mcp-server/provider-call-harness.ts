@@ -176,6 +176,14 @@ function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Respon
     return sleep(0).then(() => {
       w.activity++;
       w.dbAnswered++;
+      // Opt in to INSERT ... RETURNING with server-generated fields. Other
+      // suites intentionally exercise the no-row response.
+      if (method === "POST" && target === "send_approvals" && w.dbRows["insert:send_approvals"]) {
+        return json(w.dbRows["insert:send_approvals"].map((fields) => ({
+          ...body as Record<string, unknown>,
+          ...fields as Record<string, unknown>,
+        })));
+      }
       return answerDb(w, method, target, wantsObject, url.search);
     });
   }
