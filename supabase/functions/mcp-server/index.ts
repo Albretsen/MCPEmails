@@ -22468,7 +22468,7 @@ interface QueuedApproval {
   id: string;
   /** The authenticated page a human approves at. No token — see below. */
   reviewUrl: string;
-  /** The inbox's `send_review_mode`: 'off' | 'inline' | 'dashboard'. */
+  /** Only an explicit 'inline' permits the review card on this send. */
   reviewMode: string;
   /** Set when the fan-out brake held it, not the inbox's review setting. */
   brakeHold?: BrakeHold;
@@ -23458,7 +23458,7 @@ async function findPendingHeldSend(
  * useless without an authenticated session and an owner/admin role, so it is
  * safe for the model to hold. Do not sign it.
  *
- * This object is now the MODEL-VISIBLE half only. `heldSendResult` merges the
+ * This object is the entire dashboard result. For inline, `heldSendResult` merges the
  * review card's `outbound_review` envelope over these keys for
  * `structuredContent`, and that envelope does carry the body, which is why the
  * two channels are written separately there instead of through `jsonOk`. The
@@ -23603,6 +23603,11 @@ async function heldSendResult(
   extra: Record<string, unknown> = {},
 ): Promise<{ content: { type: string; text: string }[]; structuredContent: Record<string, unknown> }> {
   const payload = pendingApprovalPayload(approval, inboxId, noun, extra);
+
+  // Hosts cache the same tool listing across inboxes. Decide per held send,
+  // before decrypting the stored message or exposing it to the chat widget.
+  // A legacy row, failed mode lookup or safety hold cannot opt into a card.
+  if (approval.reviewMode !== "inline") return heldSendToolResult(payload, null);
 
   let envelope: Record<string, unknown> | null = null;
   try {
