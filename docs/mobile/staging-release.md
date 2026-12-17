@@ -39,11 +39,12 @@ launcher supplies the matching value. A mixed profile fails the build.
 The app checks the session through the EU staging proxy before admission.
 No automatic switch between direct and managed Auth is supported.
 
-The managed build validates the staging-only native inputs but omits Firebase
-configuration, the APNs entitlement and the iPhone review extension. Push and
-device pairing are unavailable on this route. Test on a clean install to
-avoid carrying over sandbox push state. Treat signed managed verification
-and direct push verification as separate results.
+Both builds use sandbox APNs, the same signed review extension and the
+staging Firebase project. Supply the staging push inputs even when building
+only one platform. Each profile stores its own opt-in registration. Use a
+clean device when switching profiles and verify each delivery path separately.
+The managed server requires [explicit push activation](operations.md#managed-staging-push).
+The paired development fixture is limited to the direct profile.
 
 ## Build and inspect
 
@@ -58,7 +59,7 @@ bash scripts/staging-release.sh android "$HOME/MobileEvidence/android-$MOBILE_BU
 
 The export checks both optimized Hermes bundles for the pinned API, anonymous
 key and forbidden development markers. Native builds additionally verify the
-signed archive or APK. The direct iOS development archive uses sandbox APNs. Neither
+signed archive or APK. Each iOS development archive uses sandbox APNs. Neither
 artifact is for store submission. Confirm hardware behavior using the
 [operations checklist](operations.md) and record the exact commit, versions,
 artifact SHA-256 and tested devices outside Git.
@@ -72,12 +73,15 @@ membership tables. It cannot reach a hosted database.
 lab=$(mktemp -d)
 npm install --prefix "$lab" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
 node scripts/mobile-fixture/rehearse-push.mjs "$lab"
+node scripts/mobile-fixture/rehearse-managed-push.mjs "$lab"
 ```
 
-This runs the staging push installation twice, checks service-only access,
+The direct rehearsal runs the staging push installation twice, checks service-only access,
 detects an overdue exhausted lease in a synthetic transaction, rolls back a
 permission regression and confirms worker recovery. It does not exercise
 hosted monitoring, deployment failover, provider delivery or production migrations.
+The managed rehearsal tests both project pins, service-only access, session
+revocation and isolated device replacement using stubbed cron, HMAC and HTTP services.
 
 Production remains blocked. These builds use staging identifiers, callback,
 API, Auth, Keychain group, Firebase project and sandbox APNs exclusively.
