@@ -5,7 +5,7 @@ import { detectionForChoice, isMicrosoftKind, panelLinks } from '../../../web/sr
 import { appPasswordFormatWarning, takesAppPassword } from '../../../web/src/lib/onboarding/app-password-format';
 import type { useAuth } from '../auth/useAuth';
 import { panel, useAttention } from '../attention/theme';
-import { LinearGradient } from 'expo-linear-gradient';
+import { SetupSky } from './SetupSky';
 import { SymbolView } from 'expo-symbols';
 import { AuthNotice } from '../ui/AuthNotice';
 import { Action, rounded } from '../ui/Air';
@@ -146,9 +146,9 @@ function InboxForm({ auth, workspaceId, initialEmail, onConnected, onCancel, can
   };
   const label = !provider ? 'Continue' : microsoft ? 'Continue with Microsoft' : 'Connect inbox';
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: air.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SetupSky />
     <ScrollView ref={screen} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
       contentContainerStyle={[s.page, { paddingBottom: inset.bottom + 24, paddingHorizontal: Math.max(24, inset.left, inset.right) }]}>
-      <LinearGradient pointerEvents="none" colors={[air.sky, air.page]} style={s.sky} />
       <View style={s.column}>
         <View style={s.hero} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={[s.tile, { backgroundColor: air.paper }]}>
@@ -234,7 +234,6 @@ function InboxForm({ auth, workspaceId, initialEmail, onConnected, onCancel, can
 const s = StyleSheet.create({
   page: { paddingTop: 24, flexGrow: 1 },
   column: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: 16 },
-  sky: { ...StyleSheet.absoluteFill, height: 235 },
   hero: { flexDirection: 'row', gap: 16, justifyContent: 'center', alignItems: 'center' },
   tile: { ...rounded, width: 76, height: 76, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
     shadowColor: '#164882', shadowOpacity: .1, shadowOffset: { width: 0, height: 5 }, shadowRadius: 12, elevation: 2 },

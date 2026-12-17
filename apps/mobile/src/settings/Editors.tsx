@@ -34,13 +34,7 @@ function Save({ store, box, change, invalid, changed, conflict }: Props & {
   function submit() {
     if (!('policy' in change)) return void apply();
     const policy = change.policy;
-    const [title, detail] = ruleText(policy, groupedRules(store, Platform.OS), store.data.chatEnabled);
-    const risky = change.policy === 'off' || change.policy === 'chat';
-    Alert.alert('Change the sending rule?', box.email + '\n\n' + title + '\n' + detail +
-      (store.preview ? '\n\nOnly this preview changes.' : '\n\nThis affects future sends from this mailbox.'), [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Change rule', style: risky ? 'destructive' : 'default', onPress: () => void latest.current?.(policy) },
-    ]);
+    confirmRule(box, store, policy, () => latest.current?.(policy));
   }
   return <>
     <ErrorText message={error} />
@@ -64,10 +58,31 @@ function RuleForm({ box, store, grouped }: Props & { grouped: boolean }) {
   const select = (next: Policy) => setDraft(next === box.policy ? null : {
     original: draft && changed ? draft.original : box.policy, next,
   });
-  const reviewing = choice(selected, grouped) === 'dashboard';
   const edit = store.data.canWrite && box.canEdit;
   return <Page>
-    <Section label={box.email} note={edit ? 'Workspace rules can still require approval.' : 'You have read-only access to this rule.'}>
+    <RuleChoices {...{ box, store, grouped, selected, select }} showLabel />
+    {edit && <Save box={box} store={store} change={{ policy: selected, expectedPolicy: box.policy }} changed={changed}
+      conflict={changed && (draft?.original !== box.policy || !canSelect(store.data, box, selected))} />}
+  </Page>;
+}
+
+export function confirmRule(box: Mailbox, store: Store, policy: Policy, confirm: () => void) {
+  const [title, detail] = ruleText(policy, groupedRules(store, Platform.OS), store.data.chatEnabled);
+  const risky = policy === 'off' || policy === 'chat';
+  Alert.alert('Change the sending rule?', box.email + '\n\n' + title + '\n' + detail +
+    (store.preview ? '\n\nOnly this preview changes.' : '\n\nThis affects future sends from this mailbox.'), [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Change rule', style: risky ? 'destructive' : 'default', onPress: confirm },
+  ]);
+}
+
+export function RuleChoices({ box, store, grouped, selected, select, showLabel }: Props & {
+  grouped: boolean; selected: Policy; select: (next: Policy) => void; showLabel?: boolean;
+}) {
+  const reviewing = choice(selected, grouped) === 'dashboard';
+  const edit = store.data.canWrite && box.canEdit;
+  return <>
+    <Section label={showLabel ? box.email : undefined} note={edit && !showLabel ? undefined : edit ? 'Workspace rules can still require approval.' : 'You have read-only access to this rule.'}>
       {ruleOptions(box.policy, grouped, store.data.chatEnabled).map(key => {
         const [title, detail] = ruleText(key, grouped, store.data.chatEnabled);
         const enabled = canSelect(store.data, box, key);
@@ -79,15 +94,13 @@ function RuleForm({ box, store, grouped }: Props & { grouped: boolean }) {
           }} />;
       })}
     </Section>
-    {grouped && reviewing && <Section note="Phone alerts are optional. Turn them on separately in Notifications.">
+    {grouped && reviewing && <Section note={showLabel ? 'Phone alerts are optional. Turn them on separately in Notifications.' : undefined}>
       <Row title="Show review card in chat" detail="Available in supported assistants."
         end={<Switch testID="rule-inline" accessibilityLabel="Show review card in chat"
           disabled={!edit || store.saving || store.stale} value={selected === 'inline'}
           onValueChange={on => select(on ? 'inline' : 'dashboard')} />} />
     </Section>}
-    {edit && <Save box={box} store={store} change={{ policy: selected, expectedPolicy: box.policy }} changed={changed}
-      conflict={changed && (draft?.original !== box.policy || !canSelect(store.data, box, selected))} />}
-  </Page>;
+  </>;
 }
 
 function Time({ value, label, disabled, onChange }: {

@@ -1,3 +1,7 @@
+import { SetupRules } from './SetupRules';
+import { Mark, Row, Section } from '../settings/Rows';
+import type { Store } from '../settings/presentation';
+import { AuthNotice } from '../ui/AuthNotice';
 import { Inbox } from './Inbox';
 import { AssistantGuide } from './AssistantGuide';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,6 +29,7 @@ type Props = {
   workspaceId?: string;
   canConnect?: boolean;
   grouped?: boolean;
+  store?: Store;
   testMode?: boolean;
   openSettings?: (page: 'Approvals' | 'Notifications') => void;
 };
@@ -74,7 +79,7 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
   );
 }
 
-export function Setup({ auth, workspaceId, canConnect = true, state: { step, assistant }, send, finish, status, retry, grouped, testMode, openSettings }: Props) {
+export function Setup({ auth, store, workspaceId, canConnect = true, state: { step, assistant }, send, finish, status, retry, grouped, testMode, openSettings }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const [promptError, setPromptError] = useState(false);
@@ -90,9 +95,11 @@ export function Setup({ auth, workspaceId, canConnect = true, state: { step, ass
     return <Inbox auth={auth} workspaceId={workspaceId} onConnected={() => { retry(); next(); }}
       onCancel={skip} cancelLabel="Skip inbox" />;
   }
+  const current = live && store && !store.preview && store.data.workspaceId === workspaceId &&
+    store.data.user.id === auth.userId ? store : null;
   const title = step === 'mailbox' ? connected ? 'Inbox connected' : 'Connect your inbox'
     : step === 'assistant' ? 'Choose your assistant'
-    : grouped ? 'How should your assistant send?' : 'Review before sending';
+    : current ? 'Sending rules' : grouped ? 'How should your assistant send?' : 'Review before sending';
   const description = step === 'mailbox'
     ? connected ? 'MCPEmails found a connected inbox on your account.'
       : 'Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.'
@@ -102,7 +109,7 @@ export function Setup({ auth, workspaceId, canConnect = true, state: { step, ass
     <ScrollView style={{ backgroundColor: air.page }}
       contentContainerStyle={[s.page, { paddingBottom: Math.max(16, insets.bottom) + 8 }]}>
       <Illustration step={step} />
-      <View style={[s.column, { paddingHorizontal: Math.max(space[24], insets.left, insets.right) }]}>
+      <View style={[s.column, step === 'approvals' && current && { gap: 12 }, { paddingHorizontal: Math.max(space[24], insets.left, insets.right) }]}>
         <View style={s.heading}>
           <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
           {description && <Text style={[s.description, { color: air.body }]}>{description}</Text>}
@@ -131,7 +138,18 @@ export function Setup({ auth, workspaceId, canConnect = true, state: { step, ass
             <Text style={[s.label, { color: air.blue }]}>{more ? 'Show fewer' : 'More assistants'}</Text>
           </Touch>
         </View>}
-        {step === 'approvals' && <>
+        {step === 'approvals' && current && <>
+          <SetupRules store={current} status={status} retry={retry} />
+          {(openSettings || assistant) && <Section>
+            {openSettings && <Row id="setup-open-alerts" title="Phone notifications"
+              icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} onPress={() => openSettings('Notifications')} />}
+            {assistant && <Row id="setup-share-prompt" title="Share a test prompt"
+              icon={<Mark name={{ ios: 'square.and.arrow.up', android: 'share' }} />}
+              onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }} />}
+          </Section>}
+          {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{testPrompt}</Text>}
+        </>}
+        {step === 'approvals' && !current && <>
           {assistant && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <Text style={[s.label, { color: air.ink }]}>Check assistant access</Text>
             <Text style={[s.instruction, { color: air.body }]}>Ask {assistant === 'Other' ? 'your assistant' : assistant} after connecting your inbox.</Text>
@@ -140,17 +158,13 @@ export function Setup({ auth, workspaceId, canConnect = true, state: { step, ass
               onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }}>
               <Text style={[s.label, { color: air.blue }]}>Copy or share prompt</Text>
             </Touch>
-            {promptError && <Text accessibilityRole="alert" style={{ color: air.error }}>Touch and hold the prompt to copy it.</Text>}
+            {promptError && <AuthNotice message="Touch and hold the prompt to copy it." dismiss={() => setPromptError(false)} />}
           </View>}
           <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <Text style={[s.label, { color: air.ink }]}>Sending rules</Text>
             <Text style={[s.instruction, { color: air.body }]}>Choose {grouped ? 'Review before sending' : 'Dashboard approval'} for your mailbox to review requests on your phone. Open Attention to decide, then check Recent activity for the outcome.</Text>
             <Text style={[s.instruction, { color: air.body }]}>Your existing rules stay in place until you change them. Phone alerts are optional on each device.</Text>
           </View>
-          {live && openSettings ? <>
-            <Action secondary label="Review sending rules" testID="setup-open-rules" onPress={() => openSettings('Approvals')} />
-            <Action secondary label="Phone notifications" testID="setup-open-alerts" onPress={() => openSettings('Notifications')} />
-          </> : null}
         </>}
         <View style={s.actions}>
           {step === 'mailbox' && (connected || (!live && provider)
@@ -159,7 +173,7 @@ export function Setup({ auth, workspaceId, canConnect = true, state: { step, ass
           {step === 'assistant' && <Touch accessibilityRole="button" testID="setup-later" style={s.change} onPress={skip}>
             <Text style={[s.label, { color: air.blue }]}>Skip assistant</Text>
           </Touch>}
-          {step === 'approvals' && <Action label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" onPress={finish} />}
+          {step === 'approvals' && <Action label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving} onPress={finish} />}
         </View>
       </View>
     </ScrollView>
