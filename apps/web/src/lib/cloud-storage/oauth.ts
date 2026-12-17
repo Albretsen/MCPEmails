@@ -1,3 +1,4 @@
+import { claimCallback, rememberSuccess } from './callback-state';
 import { limitedStagingFeatures } from '@/lib/env/app-env';
 import { randomBytes } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -157,23 +158,19 @@ export async function handleCloudStorageCallback(request: NextRequest, provider:
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return back({ error: 'session_expired' });
 
-  const { data: oauthState } = await supabase
-    .from('oauth_states')
-    .select('*')
-    .eq('state', state ?? '')
-    .eq('provider', provider)
-    .gt('expires_at', new Date().toISOString())
-    .maybeSingle();
-  if (!oauthState) return back({ error: 'invalid_state' });
-  if (oauthState.user_id !== user.id) return back({ error: 'invalid_state' });
-  // Single use, before anything else.
-  await supabase.from('oauth_states').delete().eq('id', oauthState.id);
+  const workspaceId = await resolveActiveWorkspaceId(supabase, user.id);
+  if (!workspaceId || !state) return back({ error: 'invalid_state' });
+  const redirectUri = cloudRedirectUri(provider, appUrl());
+  const oauthState = { user_id: user.id, workspace_id: workspaceId, provider, state, redirect_uri: redirectUri };
+  const claim = await claimCallback(supabase, oauthState, providerError ? null : code);
+  if (!claim) return back({ error: 'invalid_state' });
+  if ('replay' in claim) {
+    // Let Settings render the current connection, including a later disconnect.
+    return back({});
+  }
 
   if (providerError) return back({ error: providerError === 'access_denied' ? 'cancelled' : 'oauth_error' });
   if (!code) return back({ error: 'oauth_error' });
-
-  const redirectUri = cloudRedirectUri(provider, appUrl());
-  if (oauthState.redirect_uri !== redirectUri) return back({ error: 'invalid_state' });
 
   let tokens: ExchangedTokens;
   try {
@@ -219,6 +216,8 @@ export async function handleCloudStorageCallback(request: NextRequest, provider:
     });
     return back({ error: 'save_failed' });
   }
+  // A failed receipt write must not undo a successful connection.
+  await rememberSuccess(supabase, oauthState, code, claim.expires).catch(() => {});
   return back({ connected: provider });
 }
 

@@ -11,7 +11,7 @@ export const STAGING_ORIGIN = "https://staging.mcpemails.com";
 // markers during a restore must not turn this project into production.
 export const STAGING_PROJECT = "https://wwsstwvvkjfqmuuasecu.supabase.co";
 
-export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string, direct = false, attachments = false, managedFeatures = false) {
+export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string, isolated = false, projectUrl?: string, direct = false, attachments = false, managedFeatures = false, productionMode?: string) {
   const origin = appUrl?.trim().replace(/\/+$/, "");
   const stagingEnv = appEnv?.trim().toLowerCase() === "staging";
   const stagingProject = projectUrl?.trim().replace(/\/+$/, "") === STAGING_PROJECT;
@@ -22,11 +22,19 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
   const directReady = direct && isolated && gateway && region === undefined &&
     appEnv === "staging" && appUrl === STAGING_ORIGIN;
   const hosted = !direct && stagingEnv && stagingProject && origin === STAGING_ORIGIN && region === STAGING_REGION;
+  // Route links and subrequests first. Enable enforcement only after clients
+  // and scheduled senders have moved. Never grant staging capabilities here.
+  const production = !staging && !isolated && origin === "https://mcpemails.com" &&
+    projectUrl?.replace(/\/+$/, "") === "https://swvaxorwumispmjaaszb.supabase.co";
+  const routeEU = production && (productionMode === "route" || productionMode === "enforce");
+  const productionAllowed = !productionMode ||
+    (routeEU && (productionMode === "route" || region === STAGING_REGION));
   // The deployment opt-in only affects feature availability. Never relax the
   // runtime check, diagnostic redaction or isolation of a private rehearsal.
   const managed = managedFeatures && hosted && !isolated;
   return {
     staging,
+    pinEU: staging || routeEU,
     managed,
     limitedFeatures: (staging || isolated) && !managed,
     storedAttachments: managed || (!staging && !isolated) || (directReady && attachments),
@@ -43,13 +51,13 @@ export function stagingPolicy(appEnv?: string, appUrl?: string, region?: string,
     // It can opt into the same feature restrictions, never out of staging.
     restricted: staging || isolated,
     // Refuse conflicting configuration rather than linking to production.
-    allowed: directReady || !staging || hosted,
+    allowed: staging ? directReady || hosted : productionAllowed,
     // Links used by browsers cannot set x-region.
     downloadUrl(url: string): string {
       if (directReady && url.startsWith(projectUrl + "/functions/v1/mcp-server/download-link/")) {
         return STAGING_ORIGIN + url.slice(projectUrl.length);
       }
-      if (!staging || directReady) return url;
+      if ((!staging && !routeEU) || directReady) return url;
       const target = new URL(url);
       target.searchParams.set("forceFunctionRegion", STAGING_REGION);
       return target.href;
@@ -61,6 +69,7 @@ export const policy = stagingPolicy(
   Deno.env.get("APP_ENV"), Deno.env.get("APP_URL"), Deno.env.get("SB_REGION"),
   Deno.env.get("MCP_EU_CORE") === "1", Deno.env.get("SUPABASE_URL"), Deno.env.get("MCP_EU_DIRECT") === "1",
   Deno.env.get("MCP_EU_ATTACHMENTS") === "1", Deno.env.get("MCP_EU_MANAGED_FEATURES") === "1",
+  Deno.env.get("MCP_EU_ROUTING"),
 );
 if (policy.restricted) restrictDiagnostics(console);
 

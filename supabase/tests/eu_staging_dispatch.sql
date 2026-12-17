@@ -1,6 +1,6 @@
 -- pg_net sends on commit. Everything below is rolled back.
 BEGIN;
-SELECT plan(5);
+SELECT plan(9);
 
 SELECT is(
   (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -29,6 +29,25 @@ SELECT public.invoke_outlook_token_refresh();
 SELECT is((SELECT count(*) FROM net.http_request_queue
   WHERE url = 'https://stage-test.invalid/functions/v1/outlook-token-refresh' AND NOT headers ? 'x-region'),
   1::bigint, 'outside staging uses the original invocation policy');
+
+DELETE FROM vault.secrets WHERE name IN ('app_base_url', 'mailbox_execution_region');
+SELECT vault.create_secret('https://mcpemails.com', 'app_base_url');
+SELECT public.invoke_outlook_token_refresh();
+SELECT is((SELECT count(*) FROM net.http_request_queue
+  WHERE url = 'https://stage-test.invalid/functions/v1/outlook-token-refresh' AND NOT headers ? 'x-region'),
+  2::bigint, 'production is unchanged before opt-in');
+SELECT vault.create_secret('eu-central-1', 'mailbox_execution_region');
+SELECT public.invoke_outlook_token_refresh();
+SELECT is((SELECT count(*) FROM net.http_request_queue
+  WHERE url = 'https://stage-test.invalid/functions/v1/outlook-token-refresh' AND headers->>'x-region' = 'eu-central-1'),
+  2::bigint, 'opted-in production pins Frankfurt');
+SELECT is((SELECT count(*) FROM pg_proc WHERE pronamespace='public'::regnamespace
+  AND prosrc LIKE '%mailbox_execution_region%' AND prosecdef), 9::bigint, 'all nine jobs honor opt-in');
+DELETE FROM vault.secrets WHERE name = 'mailbox_execution_region';
+SELECT public.invoke_outlook_token_refresh();
+SELECT is((SELECT count(*) FROM net.http_request_queue
+  WHERE url = 'https://stage-test.invalid/functions/v1/outlook-token-refresh' AND NOT headers ? 'x-region'),
+  3::bigint, 'rollback restores the original policy');
 
 SELECT * FROM finish();
 ROLLBACK;

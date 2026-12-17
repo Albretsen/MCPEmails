@@ -27,6 +27,7 @@ export interface ConfigEnv {
   VITE_API_BASE?: string;
   VITE_USE_MOCK?: string;
   VITE_EU_DIRECT?: string;
+  VITE_MCP_EU_ROUTING?: string;
 }
 
 const trim = (s: string | undefined): string => (s ?? "").trim().replace(/\/+$/, "");
@@ -47,7 +48,11 @@ export const DIRECT_STAGING = import.meta.env.VITE_EU_DIRECT === "1";
 
 // The HTTP, SSE and WebSocket transports all use the same region. WebSocket
 // handshakes cannot set arbitrary request headers in the browser.
-export function apiUrl(url: string, pin = EU_STAGING && !DIRECT_STAGING): string {
+export function pinMailRegion(env: ConfigEnv): boolean {
+  return staging(env) ? env.VITE_EU_DIRECT !== "1" : env.VITE_MCP_EU_ROUTING === "1";
+}
+
+export function apiUrl(url: string, pin = pinMailRegion(import.meta.env)): string {
   if (!pin) return url;
   const target = new URL(url);
   target.searchParams.set("forceFunctionRegion", "eu-central-1");
@@ -68,7 +73,11 @@ export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
     : staging(env) && supabaseUrl !== STAGING_PROJECT) {
     return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
   }
-  const apiBase = (!staging(env) && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
+  const euProduction = !staging(env) && env.VITE_MCP_EU_ROUTING === "1";
+  if (euProduction && (supabaseUrl !== "https://swvaxorwumispmjaaszb.supabase.co" || direct || useMock)) {
+    return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
+  }
+  const apiBase = (!staging(env) && !euProduction && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
   return { supabaseUrl, supabaseAnonKey, apiBase, useMock, misconfigured: !useMock && !hasEnv };
 }
 

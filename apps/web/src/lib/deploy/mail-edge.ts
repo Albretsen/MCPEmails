@@ -5,7 +5,7 @@ export function mailEdgeHeaders(key: string, environment = process.env.APP_ENV):
   return {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${key}`,
-    ...(environment === 'staging' ? { 'x-region': 'eu-central-1' } : {}),
+    ...(environment === 'staging' || process.env.MCP_EU_ROUTING === '1' ? { 'x-region': 'eu-central-1' } : {}),
   };
 }
 

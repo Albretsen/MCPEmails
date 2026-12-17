@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiUrl, resolveConfig, resolveOrigins } from "./config";
+import { apiUrl, pinMailRegion, resolveConfig, resolveOrigins } from "./config";
 
 describe("resolveOrigins", () => {
   it("defaults to production", () => {
@@ -55,5 +55,23 @@ it("routes the German client only to its own gateway, with no fallback to hosted
   for (const change of [{ VITE_SUPABASE_URL: "https://wwsstwvvkjfqmuuasecu.supabase.co" },
     { VITE_APP_ORIGIN: "" }, { VITE_WEB_APP_URL: "" }, { VITE_EU_DIRECT: "" }, { VITE_USE_MOCK: "1" }]) {
     expect(resolveConfig({ ...direct, ...change }).misconfigured).toBe(true);
+  }
+});
+
+it("pins production HTTP and sockets only on opt-in and ignores stale API overrides", () => {
+  const env = {
+    VITE_SUPABASE_URL: "https://swvaxorwumispmjaaszb.supabase.co",
+    VITE_SUPABASE_ANON_KEY: "test",
+    VITE_API_BASE: "https://other.invalid",
+    VITE_MCP_EU_ROUTING: "1",
+  };
+  expect(pinMailRegion({})).toBe(false);
+  expect(pinMailRegion(env)).toBe(true);
+  expect(resolveConfig(env).apiBase).toBe(env.VITE_SUPABASE_URL + "/functions/v1/client-api");
+  expect(resolveConfig({ ...env, VITE_SUPABASE_URL: "https://other.invalid" }).misconfigured).toBe(true);
+  for (const scheme of ["https", "wss"]) {
+    const u = new URL(apiUrl(scheme + "://example.org/stream?forceFunctionRegion=us-east-1&x=1", pinMailRegion(env)));
+    expect(u.searchParams.getAll("forceFunctionRegion")).toEqual(["eu-central-1"]);
+    expect(u.searchParams.get("x")).toBe("1");
   }
 });

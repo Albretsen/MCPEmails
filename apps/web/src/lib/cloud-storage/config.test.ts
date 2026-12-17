@@ -123,3 +123,54 @@ test('the return from the connect flow is read from the settings URL', () => {
   );
   assert.equal(cloudReturnStatus(''), null);
 });
+
+import { claimCallback, rememberSuccess } from './callback-state.ts';
+
+test('concurrent cloud returns redeem once and only the exact successful callback can resume', async () => {
+  const prior = process.env.ENCRYPTION_KEY;
+  process.env.ENCRYPTION_KEY = 'a'.repeat(64);
+  try {
+    const attempt = { provider: 'onedrive', state: 'cs.' + 'x'.repeat(43),
+      workspace_id: 'space', user_id: 'user', redirect_uri: 'https://example.test/auth/outlook/callback' };
+    const expires_at = new Date(Date.now() + 600_000).toISOString();
+    const rows: Record<string, string>[] = [{ ...attempt, expires_at }];
+    const db = { from() {
+      let remove = false;
+      let fields: Record<string, string> = {};
+      let after = '';
+      return {
+        delete() { remove = true; return this; },
+        select() { return this; },
+        insert(row: Record<string, string>) { rows.push(row); },
+        match(input: Record<string, string>) { fields = input; return this; },
+        gt(_key: string, date: string) { after = date; return this; },
+        maybeSingle() {
+          const row = rows.find(r => r.expires_at > after && Object.entries(fields).every(([k,v]) => r[k] === v));
+          if (row && remove) rows.splice(rows.indexOf(row), 1);
+          return { data: row ?? null };
+        },
+      };
+    } } as unknown as Parameters<typeof claimCallback>[0];
+    const [first, second] = await Promise.all([1,2].map(async () => {
+      const result = await claimCallback(db, attempt, 'secret-code');
+      if (result?.expires) await rememberSuccess(db, attempt, 'secret-code', result.expires);
+      return result;
+    }));
+    assert.deepEqual(first, { expires: expires_at });
+    assert.deepEqual(second, { replay: true });
+    assert.equal(rows.length, 1);
+    assert.ok(!rows[0].state.includes('secret-code') && !rows[0].state.startsWith('cs.'));
+    assert.ok(Date.parse(rows[0].expires_at) <= Date.now() + 120_000);
+    assert.equal(await claimCallback(db, attempt, null), null);
+    assert.equal(await claimCallback(db, { ...attempt, state: rows[0].state }, 'secret-code'), null);
+    await Promise.all([{ user_id: 'other' }, { workspace_id: 'other' }, { provider: 'google_drive' },
+      { redirect_uri: 'https://elsewhere.invalid' }, {}].map(async diff => {
+      assert.equal(await claimCallback(db, { ...attempt, ...diff }, Object.keys(diff).length ? 'secret-code' : 'different'), null);
+    }));
+    rows[0].expires_at = new Date(0).toISOString();
+    assert.equal(await claimCallback(db, attempt, 'secret-code'), null);
+  } finally {
+    if (prior === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = prior;
+  }
+});

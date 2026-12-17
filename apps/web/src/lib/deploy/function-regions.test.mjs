@@ -377,7 +377,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
   const require = createRequire(import.meta.url);
   const configPath = path.join(WEB_ROOT, 'next.config.js');
   const load = async (edgeUrl, env = {}) => {
-    const keys = ['CI', 'VERCEL', 'VERCEL_GIT_COMMIT_REF', 'APP_ENV', 'NEXT_PUBLIC_APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EDGE_URL', 'EU_SELF_HOSTED', 'EU_DIRECT_STAGING', 'VERCEL_ENV', 'VERCEL_REGION', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'];
+    const keys = ['MCP_EU_ROUTING', 'CI', 'VERCEL', 'VERCEL_GIT_COMMIT_REF', 'APP_ENV', 'NEXT_PUBLIC_APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EDGE_URL', 'EU_SELF_HOSTED', 'EU_DIRECT_STAGING', 'VERCEL_ENV', 'VERCEL_REGION', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'];
     const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
     for (const key of keys) delete process.env[key];
     Object.assign(process.env, env);
@@ -454,6 +454,13 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     }]);
     assert.equal(hosted.rewrites.beforeFiles[0].destination, approved + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1');
   }
+  const live = { MCP_EU_ROUTING: '1', NEXT_PUBLIC_APP_URL: 'https://mcpemails.com',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' };
+  const pinned = (await load(stale, live)).rewrites.beforeFiles;
+  assert.equal(pinned.length, 1);
+  assert.equal(pinned[0].destination, live.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1');
+  assert.deepEqual(pinned[0].missing, [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }]);
+  await assert.rejects(() => load(stale, { ...live, NEXT_PUBLIC_SUPABASE_URL: 'https://other.invalid' }), /MCP_EU_ROUTING/);
   const staging = await load(stale, env);
   assert.deepEqual(staging.rewrites.beforeFiles, [{
     source: '/api/mcp',
@@ -481,5 +488,16 @@ test('all web calls to the mail function pin Frankfurt on staging', () => {
   assert.ok(callers.length >= 4);
   for (const file of callers) {
     assert.match(readSource(file), /headers: mailEdgeHeaders\(/, file);
+  }
+});
+
+test('production server requests pin Frankfurt on opt-in', () => {
+  const old = process.env.MCP_EU_ROUTING;
+  try {
+    process.env.MCP_EU_ROUTING = '1';
+    assert.equal(mailEdgeHeaders('test', 'production')['x-region'], 'eu-central-1');
+  } finally {
+    if (old === undefined) delete process.env.MCP_EU_ROUTING;
+    else process.env.MCP_EU_ROUTING = old;
   }
 });

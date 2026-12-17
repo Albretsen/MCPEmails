@@ -19452,11 +19452,11 @@ function attachmentExtractDeps() {
   const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
   // Never forward staging attachments or the service key to an override host.
   const ownReader = supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null;
-  const url = override === "local" || (policy.restricted && !policy.staging) ? null : policy.staging ? ownReader : override || ownReader;
+  const url = override === "local" || (policy.restricted && !policy.staging) ? null : policy.pinEU ? ownReader : override || ownReader;
   return {
     url,
     serviceKey: supabaseServiceKey,
-    region: policy.staging ? STAGING_REGION : undefined,
+    region: policy.pinEU ? STAGING_REGION : undefined,
     // In-process pdf.js, only on the local path. The specifier is a variable
     // on purpose: a literal would make the bundler pull pdf.js into this
     // function. Where the runtime cannot load it, PDFs return outcome "failed".

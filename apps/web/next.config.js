@@ -160,7 +160,14 @@ if (staging && process.env.VERCEL && (process.env.APP_ENV !== 'staging' ||
     process.env.NEXT_PUBLIC_APP_ENV !== 'staging')) {
   throw new Error('Vercel staging requires both APP_ENV and NEXT_PUBLIC_APP_ENV set to staging');
 }
-const MCP_EDGE_URL = staging
+// Explicit opt-in on the hosted production project. Do not inherit a legacy
+// MCP_EDGE_URL override when routing production mail to Frankfurt.
+const euProduction = process.env.MCP_EU_ROUTING === '1';
+if (euProduction && (staging || project !== 'https://swvaxorwumispmjaaszb.supabase.co' ||
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') !== 'https://mcpemails.com')) {
+  throw new Error('MCP_EU_ROUTING requires the hosted production project and origin');
+}
+const MCP_EDGE_URL = staging || euProduction
   ? `${project}/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1`
   : process.env.MCP_EDGE_URL ||
     'https://swvaxorwumispmjaaszb.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
@@ -365,7 +372,7 @@ const nextConfig = {
     return {
       // A caller-supplied routing control must miss the rewrite entirely.
       // The API catch-all returns 404 without forwarding the request.
-      beforeFiles: staging
+      beforeFiles: staging || euProduction
         ? [{
             source: '/api/mcp',
             missing: [
@@ -373,13 +380,13 @@ const nextConfig = {
               { type: 'query', key: 'forceFunctionRegion' },
             ],
             destination: MCP_EDGE_URL,
-          }, {
+          }, ...(staging ? [{
             // Keep the original lab URL and analytics exclusions while using
             // the marketing layout for the English homepage sections.
             source: '/lab/air-final',
             has: [{ type: 'query', key: 'layout', value: 'launch' }],
             destination: '/en/lab/air-final',
-          }]
+          }] : [])]
         : [{ source: '/api/mcp', destination: MCP_EDGE_URL }],
       afterFiles: [],
       fallback: [],

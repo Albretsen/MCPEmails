@@ -126,3 +126,24 @@ Deno.test("managed features require the exact staging runtime and keep diagnosti
     assertEquals([blocked.managed, blocked.storedAttachments, blocked.limitedFeatures], [false, false, true]);
   }
 });
+
+Deno.test("production mail routing can be rehearsed before enforcing Frankfurt", () => {
+  const project = "https://swvaxorwumispmjaaszb.supabase.co";
+  const prod = (mode?: string, region?: string, url = project) =>
+    stagingPolicy("production", "https://mcpemails.com", region, false, url, false, false, false, mode);
+  const link = project + "/functions/v1/mcp-server/download-link/example";
+  assertEquals(prod(undefined, "us-east-1").downloadUrl(link), link);
+  assertEquals(prod("route", "us-east-1").allowed, true);
+  assertEquals(prod("route").downloadUrl(link), link + "?forceFunctionRegion=eu-central-1");
+  for (const region of [undefined, "", "us-east-1", "eu-west-2", "eu-north-1"]) {
+    assertEquals(prod("enforce", region).allowed, false);
+  }
+  const live = prod("enforce", STAGING_REGION);
+  assertEquals(live.allowed, true);
+  assertEquals(live.pinEU, true);
+  assertEquals(live.staging, false);
+  assertEquals(live.limitedFeatures, false);
+  assertEquals(prod("typo", STAGING_REGION).allowed, false);
+  assertEquals(prod("enforce", STAGING_REGION, project + ".invalid").allowed, false);
+  assertEquals(prod("route", "us-east-1", STAGING_PROJECT).allowed, false);
+});

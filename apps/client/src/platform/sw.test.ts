@@ -353,6 +353,16 @@ describe("service worker: clicking a notification", () => {
 describe("service worker: the browser rotated the subscription", () => {
   const config = { [SW_CONFIG_URL]: { apiBase: "https://project.supabase.co/functions/v1/client-api", vapidPublicKey: "BPublicKey" } };
 
+  it("uses the production region for background requests after opt-in", async () => {
+    const apiBase = "https://swvaxorwumispmjaaszb.supabase.co/functions/v1/client-api";
+    const w = worker({ origin: "https://app.mcpemails.com", store: { [SW_CONFIG_URL]: { apiBase, pinEU: true } } });
+    await w.dispatch("pushsubscriptionchange", {
+      oldSubscription: sub("https://fcm.googleapis.com/fcm/send/old", "old-auth"),
+      newSubscription: sub("https://fcm.googleapis.com/fcm/send/new", "new-auth"),
+    });
+    expect(w.fetched.map(r => r.url)).toEqual([`${apiBase}/push/resubscribe?forceFunctionRegion=eu-central-1`]);
+  });
+
   it("only renews staging subscriptions on the approved Frankfurt endpoint", async () => {
     for (const ref of ["abcdefghijklmnopqrst", "swvaxorwumispmjaaszb", "wwsstwvvkjfqmuuasecu"]) {
       const apiBase = `https://${ref}.supabase.co/functions/v1/client-api`;

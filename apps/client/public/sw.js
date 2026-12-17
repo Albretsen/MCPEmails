@@ -321,7 +321,8 @@ async function onSubscriptionChange(event) {
   try {
     const staging = self.location.origin === "https://app-staging.mcpemails.com";
     if (staging && config.apiBase !== "https://wwsstwvvkjfqmuuasecu.supabase.co/functions/v1/client-api") return;
-    const region = staging ? "?forceFunctionRegion=eu-central-1" : "";
+    if (!staging && config.pinEU && config.apiBase !== "https://swvaxorwumispmjaaszb.supabase.co/functions/v1/client-api") return;
+    const region = staging || config.pinEU ? "?forceFunctionRegion=eu-central-1" : "";
     await fetch(`${config.apiBase}/push/resubscribe${region}`, {
       redirect: "error",
       method: "POST",
