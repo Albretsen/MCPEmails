@@ -43,6 +43,7 @@ export async function present(url: string, kind: 'pair' | 'paired' | 'browser' |
   const result = await Browser.openAuthSessionAsync(url,
     kind === 'pair' ? 'mcpemails-dev://browser/paired' : 'mcpemails-dev://browser/complete',
     { preferEphemeralSession: false, showTitle: true });
+  if (result.type !== 'success') return;
   await foreground();
-  return result.type === 'success' ? result.url : undefined;
+  return result.url;
 }

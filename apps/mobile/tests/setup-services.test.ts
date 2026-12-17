@@ -307,3 +307,20 @@ test('setup falls back to a fixed vendor link on unavailability, never after can
   assert.equal(await openSetupPage(cancelled, 'Claude', open, { ...options, signal: controller.signal }), false);
   assert.equal(calls.length, 0);
 });
+
+test('abandoning setup is a dismissal, never a retry or vendor launch', async () => {
+  const options = { workspaceId: 'workspace', nonce: async () => state };
+  let dismissed = false;
+  const calls: string[] = [];
+  const open = async (_url: string, mode: string) => { calls.push(mode); };
+  const onDismiss = () => { dismissed = true; };
+  assert.equal(await openSetupPage(signedIn, 'assistant', open, { ...options, onDismiss }), false);
+  assert.ok(dismissed);
+  assert.deepEqual(calls, ['pair']);
+  dismissed = false;
+  const { actor, safari } = safariFlow('inbox');
+  safari.openSettingsAsync = async () => '';
+  assert.equal(await openSetupPage(actor, 'inbox', open, { ...options, safari, onDismiss }), false);
+  assert.ok(dismissed);
+  assert.deepEqual(calls, ['pair']);
+});

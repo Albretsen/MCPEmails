@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, AppState } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
 import { useBrowserLifetime } from './useBrowserLifetime';
 import { openSetupPage } from './services';
@@ -14,6 +14,16 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
   const presenting = useRef(false);
   const [attempt, setAttempt] = useState<string>();
   const owner = auth.userId + '/' + workspaceId;
+  const returning = useRef(false);
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active' && returning.current) {
+        returning.current = false;
+        setAttempt(owner);
+      }
+    });
+    return () => { returning.current = false; listener.remove(); };
+  }, [owner]);
 
   function start(target: BrowserStep, focused: () => boolean, sameBrowser = false) {
     const signal = signalForAccount();
@@ -29,7 +39,10 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
       presenting.current = false;
       setPending(undefined);
       if (!current() || dismissed) return;
-      if (target === 'assistant') setAttempt(owner);
+      if (target === 'assistant') {
+        if (opened && !sameBrowser) returning.current = true;
+        else setAttempt(owner);
+      }
       // The external browser refreshes through the foreground listeners
       // on return. Avoid an intermediate read as the phone switches apps.
       if (opened && (target === 'inbox' || sameBrowser)) refresh();

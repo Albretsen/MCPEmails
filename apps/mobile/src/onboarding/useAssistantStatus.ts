@@ -30,7 +30,7 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
       // when UIKit is active. Recheck on screen focus and after the sheet.
       const active = await decisionForeground(() => current === attempt).catch(() => false);
       if (current !== attempt) return;
-      if (!active) { set({ owner }); return; }
+      if (!active) { set(previous => previous?.owner === owner ? previous : { owner }); return; }
       const timeout = setTimeout(() => attempt.abort(), 10000);
       try {
         const status = await readAssistant(account, workspace, attempt.signal);

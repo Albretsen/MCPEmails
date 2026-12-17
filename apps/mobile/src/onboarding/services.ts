@@ -111,16 +111,19 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         const challenge = await safari.openSettingsAsync(launch);
         if (!challenge) { options.onDismiss?.(); return false; }
         if (!current() || !/^[\w-]{43}$/.test(challenge)) return false;
-        const closed = safari.waitSettingsAsync(launch).finally(() => controller.abort());
+        let authorized = false;
+        const closed = safari.waitSettingsAsync(launch).then(finished => {
+          if (!finished || !authorized) options.onDismiss?.();
+          controller.abort();
+          return finished;
+        });
         const approved = await Promise.race([
           request({ launch, proof: challenge }, controller),
           closed.then(() => null),
         ]);
-        if (!approved) { options.onDismiss?.(); return false; }
-        if (!approved.paired || approved.context !== context) return false;
-        const finished = await closed;
-        if (!finished) options.onDismiss?.();
-        return finished;
+        if (!approved?.paired || approved.context !== context) return false;
+        authorized = true;
+        return await closed;
       } finally {
         options.signal?.removeEventListener('abort', cancel);
         controller.abort();
