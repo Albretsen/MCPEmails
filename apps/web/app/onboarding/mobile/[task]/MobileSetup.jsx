@@ -14,6 +14,11 @@ const clients = { ...CHIP_CLIENT_LABELS, codex: 'Codex', other: 'Other MCP assis
 const primary = ['claude', 'chatgpt', 'cursor', 'vscode', 'claude_code', 'codex', 'gemini'];
 const connectors = 'https://claude.ai/settings/connectors';
 
+function Logo({ client, size }) {
+  if (client !== 'codex' && client !== 'other') return <ClientLogo client={client} size={size} />;
+  return <span aria-hidden="true" className="setup-icon" style={{ width: size, height: size }}>{client === 'codex' ? '>_' : '•••'}</span>;
+}
+
 function Guide({ client, back }) {
   const name = clients[client];
   const action = getInstallAction(client, { mcpUrl: server });
@@ -24,7 +29,7 @@ function Guide({ client, back }) {
   const command = action?.command ?? snippet?.text ?? desktop ?? server;
   return <>
     <button className="setup-back" type="button" onClick={back}>‹ All assistants</button>
-    <ClientLogo client={client} size={54} />
+    <Logo client={client} size={54} />
     <h1>Connect {name}</h1>
     {client === 'claude' ? <>
       <p>Open Claude in this browser. The MCPEmails server address is filled in for you.</p>
@@ -67,7 +72,7 @@ function Assistant() {
   if (client) return <Guide client={client} back={() => choose(null)} />;
   const item = id => <button key={id} type="button" data-testid={'choose-' + id}
     onClick={() => { choose(id); window.scrollTo(0, 0); }}>
-    <ClientLogo client={id} size={36} />{clients[id]}<span aria-hidden="true">›</span>
+    <Logo client={id} size={36} />{clients[id]}<span aria-hidden="true">›</span>
   </button>;
   return <>
     <h1>Choose your assistant</h1>

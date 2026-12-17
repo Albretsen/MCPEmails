@@ -32,7 +32,7 @@
 .mobile-setup .setup-back { color: #2349d9; padding: 0; margin: -12px 0 12px; }
 .mobile-setup ol { padding-left: 22px; }
 .mobile-setup li { padding: 4px 0; }
-.mobile-setup .btn { min-height: 48px; width: 100%; white-space: normal; font-size: 16px; border-radius: 15px; }
+.mobile-setup .btn { display: flex; justify-content: center; align-items: center; min-height: 48px; width: 100%; white-space: normal; font-size: 16px; border-radius: 15px; }
 .mobile-setup .btn-primary { background: #2449e7; color: white; }
 .mobile-setup .setup-return, .mobile-setup .setup-existing a { display: flex; align-items: center; font-weight: 600; min-height: 44px; color: #2349d9; }
 .mobile-setup .setup-return { justify-content: center; margin-top: 18px; }
@@ -44,3 +44,9 @@
 .mobile-setup .onb-chip-btn, .mobile-setup .onb-link-btn { min-height: 44px; }
 .mobile-setup .onb-server-row, .mobile-setup .onb-secret { min-width: 0; }
 .mobile-setup .onb-ext-link { white-space: normal; }
+
+.mobile-setup .onb-form #onb-mailbox-address { font-size: 16px; }
+.mobile-setup .setup-icon {
+  display: inline-grid; place-items: center; color: white; font: 600 16px ui-monospace, monospace;
+  background: #315598; border-radius: 10px; flex-shrink: 0;
+}
