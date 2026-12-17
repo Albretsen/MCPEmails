@@ -1,8 +1,9 @@
+import { localAuth } from '../src/auth/localAuth.ts';
 /// <reference types="node" />
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSession, type Saved } from '../src/auth/session.ts';
-import { InvalidSession, localAuth } from '../src/auth/api.ts';
+import { InvalidSession } from '../src/auth/api.ts';
 
 const hour = 3600_000;
 const account = { id: '1', email: 'test@example.com', refresh: 'one', access: 'short', expiresAt: hour };

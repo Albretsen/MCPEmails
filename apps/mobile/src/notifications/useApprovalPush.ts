@@ -16,7 +16,7 @@ const native = requireOptionalNativeModule<GrantStore & {
 }>('ReviewResponse');
 
 const grants = approvalGrants(
-  __DEV__ && Platform.OS === 'ios' && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
+  (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-release') && Platform.OS === 'ios' && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
     process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging' &&
     process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com' ? native : null,
   () => AppState.currentState === 'active',

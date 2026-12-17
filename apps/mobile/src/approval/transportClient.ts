@@ -1,3 +1,4 @@
+export { port } from './transportProtocol.ts';
 import { decodeSnapshot, host, ids, isDecision, path, protocol, type Device, type PreviewDecision } from './transportProtocol.ts';
 
 type Pending = {

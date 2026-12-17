@@ -1,6 +1,8 @@
 import { AppState, Platform } from 'react-native';
-import { connectPreview } from './transportClient';
-import { port, type PreviewDecision } from './transportProtocol';
+import type { connectPreview } from './transportClient';
+import type { PreviewDecision } from './transportProtocol';
+
+const preview: typeof import('./transportClient') | null = __DEV__ ? require('./transportClient') : null;
 
 export type { PreviewDecision } from './transportProtocol';
 
@@ -11,8 +13,8 @@ export function subscribeToPreviewRequests(
   onRequest: (id: string) => void,
   onDecision?: (id: string, decision: PreviewDecision) => void,
 ) {
-  if (!__DEV__ || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return () => {};
-  const client = connectPreview(Platform.OS, port, onRequest, onDecision);
+  if (!preview || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return () => {};
+  const client = preview.connectPreview(Platform.OS, preview.port, onRequest, onDecision);
   current = client;
   const update = (state: string) => { if (state !== 'inactive') client.setActive(state === 'active'); };
   const subscription = AppState.addEventListener('change', update);

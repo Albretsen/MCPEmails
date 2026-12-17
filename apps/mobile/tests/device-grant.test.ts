@@ -86,7 +86,7 @@ test('a paired grant rejects another user, a different workspace and a delivery-
 });
 
 test('paired extension publishes the real access grant only for the paired workspace', async () => {
-  const { developmentLogin } = await import('../src/auth/accountTransport.ts');
+  const { developmentLogin } = await import('../src/auth/developmentLogin.ts');
   const { mock } = endpoint();
   const local = developmentLogin(mock, async () => true, (transport, ended) =>
     deviceGrant(transport, provision, async () => {}, ended));

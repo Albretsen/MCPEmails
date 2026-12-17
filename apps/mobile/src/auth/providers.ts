@@ -9,8 +9,12 @@ import { fromByteArray } from 'base64-js';
 import { AuthError } from './api';
 import { assertPinnedProject, callback, oauthUrl, stagingAuth } from './staging';
 
-export const environment = process.env.EXPO_PUBLIC_AUTH_ENV === 'fixture' ? 'fixture' : 'staging';
-const config = __DEV__ && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' ? {
+const mode = process.env.EXPO_PUBLIC_AUTH_ENV;
+export const environment = __DEV__ && mode === 'fixture' ? 'fixture'
+  : mode === 'staging' && (__DEV__ || (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-release'
+    && process.env.EXPO_PUBLIC_STAGING_PROJECT_REF === 'eustaging'
+    && process.env.EXPO_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com')) ? 'staging' : 'unconfigured';
+const config = environment === 'staging' ? {
   project: process.env.EXPO_PUBLIC_STAGING_PROJECT_REF,
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,
   key: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,

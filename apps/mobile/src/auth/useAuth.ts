@@ -1,19 +1,18 @@
 import { bindApprovalSession, disconnectPush } from '../notifications/useApprovalPush';
-import { pairedLogin, prepareDevice } from './deviceFixture';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as Local from 'expo-local-authentication';
 import { fetch as nativeFetch } from 'expo/fetch';
-import { deployed, developmentLogin, hosted } from './accountTransport';
-import { canUseFixture, loopbackBundle, type Options } from './fixtureClient';
-import { localAuth } from './api';
+import { deployed, hosted } from './accountTransport';
+import type { Options } from './fixtureClient';
 import { createSession, type Provider } from './session';
 import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
 
-const regular = createSession(environment === 'fixture' ? localAuth : staging, {
+const developmentTools: typeof import('./development') | null = __DEV__ ? require('./development') : null;
+const regular = createSession(developmentTools && environment === 'fixture' ? developmentTools.localAuth : staging, {
   async load() {
-    if (!__DEV__) throw new Error('Local authentication requires a development build');
+    if (environment === 'unconfigured') throw new Error('Authentication requires a configured build');
     const value = await SecureStore.getItemAsync(key);
     if (value === null) return null;
     const saved = JSON.parse(value);
@@ -42,20 +41,20 @@ async function verify() {
   }
 }
 
-const loopback = loopbackBundle(NativeModules.SourceCode?.getConstants?.().scriptURL ?? NativeModules.SourceCode?.scriptURL);
-export const developmentAvailable = canUseFixture(__DEV__, process.env.EXPO_PUBLIC_AUTH_ENV, Platform.OS)
+const loopback = !!developmentTools?.loopbackBundle(NativeModules.SourceCode?.getConstants?.().scriptURL ?? NativeModules.SourceCode?.scriptURL);
+export const developmentAvailable = !!developmentTools?.canUseFixture(__DEV__, process.env.EXPO_PUBLIC_AUTH_ENV, Platform.OS)
   && (loopback || process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled');
 export const automaticOnLaunch = developmentAvailable && loopback;
-if (developmentAvailable && !loopback && process.env.EXPO_PUBLIC_TEST_SIGN_IN !== "disabled") prepareDevice(nativeFetch);
-const development = developmentAvailable
-  ? developmentLogin(nativeFetch, verify, process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled' ? pairedLogin : undefined) : null;
+if (developmentAvailable && !loopback && process.env.EXPO_PUBLIC_TEST_SIGN_IN !== "disabled") developmentTools?.prepareDevice(nativeFetch);
+const development = developmentAvailable && developmentTools
+  ? developmentTools.developmentLogin(nativeFetch, verify, process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled' ? developmentTools.pairedLogin : undefined) : null;
 
 function regularRequest<T>(path: string, options?: Options) {
   return regular.account((id, token, current) => hosted<T>(nativeFetch, id, token, current, path, options,
     () => { void regular.signOut(); }));
 }
 
-const apiAvailable = (signal: AbortSignal) => environment === 'staging' && __DEV__
+const apiAvailable = (signal: AbortSignal) => environment === 'staging'
   ? deployed(nativeFetch, signal) : Promise.resolve(false);
 const localAvailable = async () => true;
 

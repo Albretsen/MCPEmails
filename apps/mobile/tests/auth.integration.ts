@@ -1,9 +1,10 @@
+import { localAuth } from '../src/auth/localAuth.ts';
 /// <reference types="node" />
 // Explicit opt-in. Run only with our isolated GoTrue container on localhost.
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { localAuth, InvalidSession, AuthError } from '../src/auth/api.ts';
+import { InvalidSession, AuthError } from '../src/auth/api.ts';
 import { createSession, type Saved } from '../src/auth/session.ts';
 import { destination } from '../src/attention/model.ts';
 

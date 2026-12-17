@@ -1,7 +1,8 @@
+import { paths } from './accountTransport.ts';
+
 // No credentials or hosted tokens in the app. This capability is only valid
 // for the Mac helper's fixed, synthetic fixture and these exact operations.
 const loopback = 'http://127.0.0.1:55473';
-export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval']);
 
 // Simulators and adb reverse load Metro via loopback. A LAN or bundled
 // physical-device build should never try to reach a helper on the phone.

@@ -3,7 +3,8 @@ import { request } from 'node:http';
 import test from 'node:test';
 import { loginFixture, type FixtureSession } from '../scripts/fixture-auth.ts';
 import { fixtureServer } from '../scripts/staging-fixture.ts';
-import { developmentLogin, hosted } from '../src/auth/accountTransport.ts';
+import { developmentLogin } from '../src/auth/developmentLogin.ts';
+import { hosted } from '../src/auth/accountTransport.ts';
 import { canUseFixture, loopbackBundle, openFixture } from '../src/auth/fixtureClient.ts';
 
 const jwt = (payload: object) => 'mock.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.test';

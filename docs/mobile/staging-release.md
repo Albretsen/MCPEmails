@@ -1,0 +1,67 @@
+# EU staging release rehearsal
+
+Use a fresh checkout for each native target. Run `npm ci` at the root, then
+`cd apps/mobile`. The script refuses existing native projects so that a stale
+Firebase client or entitlement cannot survive regeneration. Configure the SDK
+and toolchain as described in [native setup](native.md). Keep all signing
+material and evidence outside the checkout.
+
+## Inputs
+
+Supply the following from a private staging environment. The build ignores
+dotenv files. Use a positive integer build number of at most nine digits.
+
+- Set `MOBILE_BUILD_NUMBER`, `EXPO_PUBLIC_AUTH_ENV=staging`,
+  `EXPO_PUBLIC_STAGING_PROJECT_REF=eustaging` and
+  `EXPO_PUBLIC_SUPABASE_URL=https://staging.mcpemails.com`.
+- Supply the EU staging anonymous JWT as `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+  Set `MOBILE_APNS_ENV=development` and point `MOBILE_GOOGLE_SERVICES_FILE`
+  at the private absolute path of the staging Firebase file. Both platform
+  pins are checked even when exporting one platform.
+- Leave pairing, fixture CLI and legacy attention flags unset. The launcher
+  sets both build profile variables to `staging-release` and disables test login.
+- For iOS set `MOBILE_APPLE_TEAM` and prepare cached Apple Development profiles
+  for both identifiers and the shared review group. No portal updates are requested.
+- For Android set `ANDROID_HOME`, `MOBILE_STAGING_KEYSTORE` (absolute path),
+  `MOBILE_STAGING_ALIAS`, `MOBILE_STORE_PASSWORD`, `MOBILE_KEY_PASSWORD` and the
+  independently verified lowercase SHA-256 signing digest without separators
+  in `MOBILE_CERT_SHA256`. Use a dedicated staging key.
+
+## Build and inspect
+
+Choose an unused output directory for each run. Retain only outputs from a
+successful command. Treat every partial archive or APK as unverified.
+
+```sh
+bash scripts/staging-release.sh export "$HOME/MobileEvidence/exports-$MOBILE_BUILD_NUMBER"
+bash scripts/staging-release.sh ios "$HOME/MobileEvidence/ios-$MOBILE_BUILD_NUMBER"
+bash scripts/staging-release.sh android "$HOME/MobileEvidence/android-$MOBILE_BUILD_NUMBER"
+```
+
+The export checks both optimized Hermes bundles for the pinned API, anonymous
+key and forbidden development markers. Native builds additionally verify the
+signed archive or APK. An iOS development archive uses sandbox APNs. Neither
+artifact is for store submission. Confirm hardware behavior using the
+[operations checklist](operations.md) and record the exact commit, versions,
+artifact SHA-256 and tested devices outside Git.
+
+## Rehearse queue changes
+
+From the root use a disposable in-memory database with stub Auth, approval and
+membership tables. It cannot reach a hosted database.
+
+```sh
+lab=$(mktemp -d)
+npm install --prefix "$lab" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+node scripts/mobile-fixture/rehearse-push.mjs "$lab"
+```
+
+This runs the staging push installation twice, checks service-only access,
+detects an overdue exhausted lease in a synthetic transaction, rolls back a
+permission regression and confirms worker recovery. It does not exercise
+hosted monitoring, deployment failover, provider delivery or production migrations.
+
+Production remains blocked. These builds use staging identifiers, callback,
+API, Auth, Keychain group, Firebase project and sandbox APNs exclusively.
+Production admission, schema, push workers and separate provider credentials
+require an independently reviewed rollout and owner authorization.

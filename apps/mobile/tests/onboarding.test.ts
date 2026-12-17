@@ -1,9 +1,9 @@
+import { localAuth } from '../src/auth/localAuth.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { backTo, initialSetup, reduceSetup, setupHistory, assistants } from '../src/onboarding/model.ts';
 import { readerEnabled, readSummary, summaryEndpoint } from '../src/attention/account.ts';
 import { createSession } from '../src/auth/session.ts';
-import { localAuth } from '../src/auth/api.ts';
 
 test('mailbox and assistant can be deferred, no sample decision is scheduled', () => {
   const assistant = reduceSetup(initialSetup(true), {type: 'skip'});

@@ -1,5 +1,6 @@
 import type { ReadSummary } from '../attention/account.ts';
-import { AuthError, InvalidSession, type Session, type localAuth } from './api.ts';
+import { AuthError, InvalidSession, type Session } from './api.ts';
+import type { localAuth } from './localAuth.ts';
 
 export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean };
 export type Provider = 'google' | 'github' | 'apple';

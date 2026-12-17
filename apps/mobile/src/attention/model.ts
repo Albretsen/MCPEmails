@@ -1,5 +1,6 @@
 import { tomorrowAtNine } from '../approval/scheduleUtils.ts';
-import { ids, type PreviewDecision } from '../approval/transportProtocol.ts';
+import { ids } from '../approval/sampleIds.ts';
+import type { PreviewDecision } from '../approval/transportProtocol.ts';
 import type { SessionStatus } from '../auth/session.ts';
 
 // Attention is a local, disposable demonstration. Never hydrate it from a

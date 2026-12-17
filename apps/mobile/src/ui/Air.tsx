@@ -42,7 +42,7 @@ export function Page({ children, environment, welcome = false, registration = fa
   welcome?: boolean;
   registration?: boolean;
   children: ReactNode;
-  environment: 'fixture' | 'staging' | 'sample';
+  environment: 'unconfigured' | 'fixture' | 'staging' | 'sample';
 }) {
   const air = useAir();
   const insets = useSafeAreaInsets();
@@ -122,7 +122,7 @@ export function Page({ children, environment, welcome = false, registration = fa
             </Touch>
           )}
           {!testLogin && <Text style={[styles.note, { color: !air.dark && overSky ? skyDay.body : air.body }]}>
-            {environment === 'sample' ? 'Preview only · No account changes'
+            {environment === 'unconfigured' ? 'Sign-in is unavailable in this build' : environment === 'sample' ? 'Preview only · No account changes'
               : environment === 'fixture' ? 'Local test · Use only @example.com accounts'
               : appleNeedsSetup ? 'Staging · Apple sign-in needs setup' : 'MCPEmails · Staging'}
           </Text>}
