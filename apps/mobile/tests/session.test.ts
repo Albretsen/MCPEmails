@@ -53,6 +53,40 @@ test('first launch, signup, one secure record, cold restore and local sign-out',
   assert.equal(f.revoked, true);
   assert.equal(next.snapshot().email, null);
   assert.equal(next.snapshot().userId, null);
+  assert.equal(next.snapshot().error, null);
+});
+
+test('signing out from the lock screen is silent even after cancelled verification', async () => {
+  const f = setup(true);
+  const c = f.controller;
+  await c.retry();
+  f.verified = false;
+  await c.unlock();
+  assert.ok(c.snapshot().error);
+  const messages: string[] = [];
+  c.subscribe(() => { const { error } = c.snapshot(); if (error) messages.push(error); });
+  await c.signOut();
+  assert.equal(c.snapshot().status, 'signedOut');
+  assert.deepEqual(messages, []);
+  assert.equal(f.saved, null);
+  assert.equal(f.rotations, 0);
+  assert.equal(f.revoked, false);
+});
+
+test('failed secure removal keeps the user on a recoverable screen until sign-out succeeds', async () => {
+  const f = setup(true);
+  await f.controller.retry();
+  const remove = f.device.remove;
+  f.device.remove = async () => { throw Error('internal'); };
+  await f.controller.signOut();
+  assert.equal(f.controller.snapshot().status, 'offline');
+  assert.match(f.controller.snapshot().error ?? '', /Unlock your device/);
+  assert.ok(f.saved);
+  f.device.remove = remove;
+  await f.controller.signOut();
+  assert.equal(f.controller.snapshot().status, 'signedOut');
+  assert.equal(f.controller.snapshot().error, null);
+  assert.equal(f.saved, null);
 });
 
 test('local gate precedes rotation, cancellation remains locked, duplicate unlock rotates once', async () => {

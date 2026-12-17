@@ -21,6 +21,10 @@ env:
     id: submit
 - assertVisible: "Enter a valid email address."
 - tapOn:
+    id: dismiss-auth-notice
+- assertNotVisible:
+    id: auth-notice
+- tapOn:
     id: create-account
 - assertVisible: ".*@example.com.*"
 - tapOn:
@@ -72,3 +76,5 @@ env:
     visible:
       id: submit
     timeout: 15000
+- assertNotVisible:
+    id: auth-notice

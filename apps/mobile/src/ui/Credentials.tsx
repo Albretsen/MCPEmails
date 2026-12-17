@@ -2,10 +2,12 @@ import { Touch, space } from './Touch';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, AppState, Keyboard, StyleSheet, Text, TextInput, View,
+  AppState, Keyboard, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
-import { Action, ErrorText, Heading, Page, rounded, useAir } from './Air';
+import { useIsFocused } from '@react-navigation/native';
+import { AuthNotice } from './AuthNotice';
+import { Action, Heading, Page, rounded, useAir } from './Air';
 
 type Props = {
   auth: ReturnType<typeof useAuth>;
@@ -30,6 +32,7 @@ function CredentialsForm({
   auth, openRegistration, openPreview, registration: create, onSignIn, afterBrowserSignup,
 }: Props) {
   const air = useAir();
+  const focused = useIsFocused();
   const staging = auth.environment === 'staging';
   const registration = !staging && (create ?? !openRegistration);
   const busy = auth.status === 'submitting';
@@ -63,7 +66,6 @@ function CredentialsForm({
       : registration && password.length < 8 ? 'Choose a password with at least 8 characters.' : '';
     if (problem) {
       setInvalid(problem);
-      AccessibilityInfo.announceForAccessibility(problem);
       return;
     }
     if (registration) auth.signUp(address, password);
@@ -150,7 +152,7 @@ function CredentialsForm({
           </Touch>
         </View>
       </View>
-      <ErrorText message={invalid || auth.error} />
+      {focused && !busy && <AuthNotice message={invalid || auth.error} dismiss={clearError} />}
       <Action
         label={registration ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}
         onPress={submit}

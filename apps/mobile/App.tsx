@@ -221,8 +221,11 @@ function AppContent({ preview, exit, mode, changeMode }: {
     auth.lockForPreview();
   }, [preview, screen, exit, auth.status, auth.freshSignIn, auth.lockEnabled, auth.consumeFreshSignIn, auth.lockForPreview]);
   useEffect(() => {
-    if (!preview && auth.error && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(auth.error);
-  }, [auth.error, preview]);
+    // AuthNotice announces sign-in errors only on the focused screen.
+    if (!preview && auth.status === 'signedIn' && auth.error && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(auth.error);
+    }
+  }, [auth.status, auth.error, preview]);
 
   const signIn = screen === 'signIn';
   const providerOpen = auth.submittingMethod != null && auth.submittingMethod !== 'password' &&

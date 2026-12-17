@@ -2,7 +2,8 @@ import { useContext, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from 'react-native-reanimated';
 import type { useAuth } from '../auth/useAuth';
-import { Action, ErrorText, Page, useAir } from './Air';
+import { AuthNotice } from './AuthNotice';
+import { Action, Page, useAir } from './Air';
 import { DepartingSky } from './CloudSky';
 import { useScreenWind } from './Breeze';
 import { useReducedMotion } from './Motion';
@@ -55,8 +56,8 @@ export function Session({ auth }: { auth: Auth }) {
   const offline = auth.status === 'offline';
   return <Page testLogin={auth.automatic} environment={auth.environment} welcome>
     <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={s.actions}>
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{offline ? 'Can’t connect' : 'Welcome back'}</Text>
-      <ErrorText message={auth.error} />
+      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{offline ? 'Couldn’t open your account' : 'Welcome back'}</Text>
+      <AuthNotice message={auth.error} dismiss={offline ? undefined : auth.clearError} />
       <Action testID={offline ? 'retry' : 'unlock'}
         label={offline ? 'Try again' : auth.biometric ? 'Unlock with ' + auth.biometric : 'Unlock'}
         onPress={offline ? auth.retry : auth.unlock} disabled={unlocking} />

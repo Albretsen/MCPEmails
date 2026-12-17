@@ -1,11 +1,12 @@
 import { Touch, space } from './Touch';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
 import { openSignupPage } from '../onboarding/services';
 import { providerAction, testSignInAction } from './registration';
-import { Action, ErrorText, Page, rounded, useAir } from './Air';
+import { AuthNotice } from './AuthNotice';
+import { Action, Page, rounded, useAir } from './Air';
 
 // Apple REST /appleid/button/logo (size=56, scale=3, color=white, border=false,
 // border_radius=0), developers.google.com/static/identity/images/g-logo.png,
@@ -33,12 +34,14 @@ export function ProviderSignIn({
 }: Props) {
   const air = useAir();
   const navigation = useNavigation();
+  const focused = useIsFocused();
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
   const testLogin = auth?.signInDevelopment ?? (__DEV__ ? testSignInAction(require('./testMode').testMode, auth, onTestSignIn) : null);
   const busy = opening || auth?.status === 'submitting';
   const visible = testLogin ? providers : providers.filter(({ id }) => auth?.methods?.[id]);
   const loading = !testLogin && auth?.methods === undefined;
+  const unavailable = !testLogin && auth && !loading && !visible.length && !auth.methods?.email;
   const canRegister = !!testLogin || auth?.methods?.signup === true;
 
   async function registerByEmail() {
@@ -70,9 +73,9 @@ export function ProviderSignIn({
         </View>
       ) : <View style={[styles.actions, registration && styles.registration]}>
         {loading && <ActivityIndicator accessibilityLabel="Checking sign-in methods" color={air.blue} />}
-        {!testLogin && auth && !loading && !visible.length && !auth.methods?.email && (
+        {unavailable && (
           <>
-            <ErrorText message="Can’t load sign-in options. Check your connection and try again." />
+            {focused && <AuthNotice message="Can’t load sign-in options. Check your connection and try again." />}
             <Action label="Try again" testID="retry-provider-options" onPress={auth.retryMethods} />
           </>
         )}
@@ -104,7 +107,9 @@ export function ProviderSignIn({
             );
           })}
         </View>}
-        <ErrorText message={failed ? 'Couldn’t open the sign-up page. Try again.' : auth?.error} />
+        {focused && !unavailable && !busy && !loading && <AuthNotice
+          message={failed ? 'Couldn’t open the sign-up page. Try again.' : auth?.error}
+          dismiss={() => { setFailed(false); auth?.clearError(); }} />}
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (

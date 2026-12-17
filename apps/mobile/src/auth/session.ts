@@ -88,14 +88,15 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     const access = active?.access ?? request.access;
     active = null;
     let removed = false;
-    let message = access ? null : 'Signed out on this device.';
+    // A locked account has no bearer. Local removal is the expected outcome.
+    let message: string | null = null;
     try {
       await remove();
       removed = true;
       await request.cleanup;
       if (access) await api.revoke(access);
     } catch {
-      message = 'Signed out on this device. Server sign-out could not be confirmed.';
+      message = 'We couldn’t confirm sign-out with the server. Check your active sessions in Security.';
     } finally {
       logout = null;
       busy = false;
