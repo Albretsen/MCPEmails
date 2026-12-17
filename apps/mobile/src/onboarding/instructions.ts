@@ -1,14 +1,8 @@
-import type { Assistant } from './model';
+import { clientIds, type Assistant } from './model.ts';
 import { chatGPT, commands, desktopLink, stagingServer } from './assistantLinks.ts';
 import { usesApiKey } from '../../../web/src/lib/onboarding/connect-steps.mjs';
 
-// The IDs also identify clients in web onboarding and verified tool activity.
-export const clientIds = {
-  Claude: 'claude', ChatGPT: 'chatgpt', Cursor: 'cursor', 'VS Code': 'vscode',
-  'Claude Code': 'claude_code', Codex: 'codex', 'Gemini CLI': 'gemini', Muse: 'muse',
-  Windsurf: 'windsurf', Zed: 'zed', Raycast: 'raycast', Warp: 'warp', Cline: 'cline',
-  JetBrains: 'jetbrains', 'API / curl': 'curl', Other: 'other',
-} as const satisfies Record<Assistant, string>;
+export { clientIds };
 
 export function initializedClient(assistant: Assistant, initialized?: readonly string[]) {
   return assistant !== 'Other' && !!initialized?.includes(clientIds[assistant]);

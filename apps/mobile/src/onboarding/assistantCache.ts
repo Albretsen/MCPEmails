@@ -1,5 +1,5 @@
 import { AccountAccessLost } from '../auth/accountTransport.ts';
-import { AssistantScopeChanged, needsAssistant, readAssistantSnapshot, canonicalTime, type Milestone, type AssistantStatus } from './assistantStatus.ts';
+import { AssistantScopeChanged, connectedAssistant, type AssistantResult, needsAssistant, readAssistantSnapshot, canonicalTime, type Milestone, type AssistantStatus } from './assistantStatus.ts';
 
 type Auth = Parameters<typeof readAssistantSnapshot>[0] & { environment: string };
 type Hint = { workspaceId: string; connected: boolean; expires: number };
@@ -47,6 +47,10 @@ export function assistantView(snapshot: Snapshot | undefined, workspaceId?: stri
 // One encrypted device-local record. A different owner displaces it. Queue
 // deletion after pending writes, including a logout during a background read.
 export function assistantHints(storage: Storage) {
+  // A lock can unmount the app during browser sign-in. Keep only the
+  // pending negative baseline in memory until the next verified read.
+  let returning: { owner: string; expires: number; baseline: Milestone } | undefined;
+  const owner = (auth: Auth, workspace: string) => JSON.stringify([auth.environment, auth.userId, workspace]);
   let pending = Promise.resolve();
   function enqueue<T>(task: () => Promise<T>) {
     const result = pending.then(task).catch(() => undefined);
@@ -70,7 +74,13 @@ export function assistantHints(storage: Storage) {
     remember: (auth: Auth, workspaceId: string, milestone: Milestone) => enqueue(async () => {
       if (storage.setCompletion) await storage.setCompletion(await key(auth, workspaceId), JSON.stringify(milestone));
     }),
-    clear: () => enqueue(storage.remove),
+    started(auth: Auth, workspace: string, baseline?: Milestone) {
+      if (baseline && !baseline.completed) returning = { owner: owner(auth, workspace), expires: Date.now() + 300000, baseline };
+    },
+    baseline(auth: Auth, workspace: string) {
+      if (returning?.owner === owner(auth, workspace) && returning.expires > Date.now()) return returning.baseline;
+    },
+    clear: () => { returning = undefined; return enqueue(storage.remove); },
     read: (auth: Auth) => enqueue(async (): Promise<Hint | undefined> => {
       const raw = await storage.get();
       if (!raw) return;
@@ -98,7 +108,7 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
   let generation = 0;
   let active: AbortController | undefined;
   let setup: { workspaceId: string; completed: boolean } | undefined;
-  let success = false;
+  let success: ReturnType<typeof connectedAssistant>;
   let receipt: { workspaceId: string; promise: Promise<Milestone | undefined> } | undefined;
   const listeners = new Set<() => void>();
   function restore(workspaceId: string) {
@@ -130,7 +140,7 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
     cancel();
     checked = 0;
     setup = undefined;
-    success = false;
+    success = undefined;
     receipt = undefined;
     publish({});
   }
@@ -162,7 +172,8 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
       const result = await readAssistantSnapshot(auth, request.signal);
       if (active !== request) return;
       if (workspaceId && result.workspaceId !== workspaceId) throw new AssistantScopeChanged();
-      const previous = snapshot.workspaceId === result.workspaceId ? snapshot.milestone : undefined;
+      const previous = (snapshot.workspaceId === result.workspaceId ? snapshot.milestone : undefined)
+        ?? hints?.baseline(auth, result.workspaceId);
       const saved = await restore(result.workspaceId);
       if (active !== request) return;
       const prior = advanceMilestone(saved, previous);
@@ -172,12 +183,12 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
         receipt = { workspaceId: result.workspaceId, promise: Promise.resolve(milestone) };
         void hints?.remember(auth, result.workspaceId, milestone);
       }
-      // Only a transition seen in this unlocked session earns feedback.
+      // Only a live transition from a known incomplete setup earns feedback.
       // No connection IDs, browser attempts or success events are persisted.
-      const live = !needsAssistant(result.status);
+      const live = connectedAssistant(result.status);
       if (previous?.completed === false && !prior?.completed && milestone?.completed &&
-          previous.resetAt === milestone.resetAt && live) success = true;
-      if (!milestone?.completed || !live) success = false;
+          previous.resetAt === milestone.resetAt && live) success = live;
+      if (!milestone?.completed || !live) success = undefined;
       active = undefined;
       checked = Date.now();
       generation++;
@@ -196,28 +207,35 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
   return {
     userId: auth.userId, environment: auth.environment, refresh, reset, cancel, hydrate,
     beginSetup(workspaceId: string) {
-      setup = { workspaceId, completed: snapshot.workspaceId === workspaceId && !!snapshot.milestone?.completed };
+      const baseline = snapshot.workspaceId === workspaceId ? snapshot.milestone : undefined;
+      hints?.started(auth, workspaceId, baseline);
+      setup = { workspaceId, completed: !!baseline?.completed };
     },
-    endSetup(workspaceId: string, verified = false) {
+    endSetup(workspaceId: string, verified?: AssistantResult) {
       if (setup?.workspaceId !== workspaceId) return;
-      // A verified fresh attempt can finish before the launch prefetch.
-      // Without a known reset date, leave persistence to the next GET.
-      if (verified && !setup.completed && (!snapshot.workspaceId || snapshot.workspaceId === workspaceId)) success = true;
+      const first = !setup.completed;
       setup = undefined;
-      // The browser monitor already validated the exact attempt against
-      // GET /assistant. Retire the CTA before the sheet finishes closing.
-      if (verified && snapshot.workspaceId === workspaceId && snapshot.milestone?.completed === false) {
-        success = true;
-        const milestone = { ...snapshot.milestone, completed: true };
+      // The monitor already checked this receipt against the exact launch.
+      // Carry only the status into the UI, never the attempt or credential ID.
+      if (verified?.workspaceId === workspaceId && verified.milestone?.completed &&
+          verified.connection?.attempt && (!snapshot.workspaceId || snapshot.workspaceId === workspaceId) &&
+          advanceMilestone(snapshot.milestone, verified.milestone)?.resetAt === verified.milestone.resetAt) {
+        cancel();
+        generation++;
+        const { milestone, status } = verified;
+        if (first) success = connectedAssistant(status);
         receipt = { workspaceId, promise: Promise.resolve(milestone) };
         void hints?.remember(auth, workspaceId, milestone);
-        publish({ ...snapshot, milestone });
+        const hint = { workspaceId, connected: true, expires: Date.now() + lifetime };
+        void hints?.write(auth, hint);
+        publish({ workspaceId, milestone, status, hint });
       } else if (success) listeners.forEach(notify => notify());
     },
     takeSuccess() {
       if (!success || setup) return false;
-      success = false;
-      return true;
+      const name = success;
+      success = undefined;
+      return name;
     },
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     snapshot: () => snapshot,

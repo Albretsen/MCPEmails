@@ -3,6 +3,14 @@
 export const assistants = ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Claude Code', 'Codex', 'Gemini CLI',
   'Muse', 'Windsurf', 'Zed', 'Raycast', 'Warp', 'Cline', 'JetBrains', 'API / curl', 'Other'] as const;
 export type Assistant = typeof assistants[number];
+// The IDs also identify clients in web onboarding and verified tool activity.
+export const clientIds = {
+  Claude: 'claude', ChatGPT: 'chatgpt', Cursor: 'cursor', 'VS Code': 'vscode',
+  'Claude Code': 'claude_code', Codex: 'codex', 'Gemini CLI': 'gemini', Muse: 'muse',
+  Windsurf: 'windsurf', Zed: 'zed', Raycast: 'raycast', Warp: 'warp', Cline: 'cline',
+  JetBrains: 'jetbrains', 'API / curl': 'curl', Other: 'other',
+} as const satisfies Record<Assistant, string>;
+
 const steps = ['mailbox', 'assistant', 'approvals'] as const;
 export type Step = typeof steps[number];
 

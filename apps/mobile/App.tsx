@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
+import { SymbolView } from 'expo-symbols';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -18,6 +19,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
+import { decisionForeground } from './src/approval/foreground';
+import { connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { Dashboard } from './src/settings/Dashboard';
@@ -162,44 +165,53 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
   const air = useAttention();
   const reduced = useReducedMotion();
   const { bottom } = useSafeAreaInsets();
-  const [visible, show] = useState(false);
+  const [label, show] = useState<string>();
   useEffect(() => {
+    let current = true;
+    let timer: ReturnType<typeof setTimeout>;
     function present() {
-      if (AppState.currentState === 'active' && cache.takeSuccess()) show(true);
+      // The native sheet begins dismissing before its promise resolves.
+      // Wait until it clears and verify the app is actually foregrounded.
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        if (!await decisionForeground(() => current).catch(() => false) || !current) return;
+        const name = cache.takeSuccess();
+        if (name) show(connectionLabel(name));
+      }, 450);
     }
     const unsubscribe = cache.subscribe(present);
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') present();
-      if (state === 'background') show(false);
+      if (state === 'background') { clearTimeout(timer); show(undefined); }
     });
     present();
-    return () => { unsubscribe(); subscription.remove(); };
+    return () => { current = false; clearTimeout(timer); unsubscribe(); subscription.remove(); };
   }, [cache]);
-  const label = 'Assistant connected';
   useEffect(() => {
-    if (!visible) return;
+    if (!label) return;
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(label);
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = (ms: number) => {
-      if (active) timer = setTimeout(() => show(false), Math.max(2200, ms));
+      if (active) timer = setTimeout(() => show(undefined), Math.max(4000, ms));
     };
-    if (Platform.OS === 'android') void AccessibilityInfo.getRecommendedTimeoutMillis(2200).then(schedule, () => schedule(2200));
-    else void AccessibilityInfo.isScreenReaderEnabled().then(on => schedule(on ? 4500 : 2200), () => schedule(2200));
+    if (Platform.OS === 'android') void AccessibilityInfo.getRecommendedTimeoutMillis(4000).then(schedule, () => schedule(4000));
+    else void AccessibilityInfo.isScreenReaderEnabled().then(on => schedule(on ? 6500 : 4000), () => schedule(4000));
     return () => { active = false; clearTimeout(timer); };
-  }, [visible]);
-  if (!visible) return null;
+  }, [label]);
+  if (!label) return null;
   return <Animated.View pointerEvents="none" entering={reduced ? undefined : welcomeAssistant}
     exiting={reduced ? undefined : settleAssistant} style={{ position: 'absolute', alignSelf: 'center',
-      bottom: bottom + 22, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
+      flexDirection: 'row', alignItems: 'center', gap: 8, bottom: bottom + 22, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
+    <SymbolView accessible={false} name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tintColor={air.paper} size={22} />
     <Text testID="assistant-connected" accessibilityLiveRegion="polite"
-      style={{ fontSize: 16, fontWeight: '600', color: air.paper, textAlign: 'center' }}>{label}</Text>
+      style={{ flexShrink: 1, fontSize: 16, fontWeight: '600', color: air.paper, textAlign: 'center' }}>{label}</Text>
   </Animated.View>;
 }
 
 // Select the first route under the moving sky before starting the arrival.
 // A lock, logout or user switch unmounts this scope and drops late reads.
-function SignedIn({ auth, switchAccount, onReady, consent }: { auth: Auth; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void }) {
+function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void }) {
   const [newAccount] = useState(auth.newAccount);
   const [assistant] = useState(() => auth.environment === 'staging' && !auth.automatic && auth.userId
     ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints) : null);
@@ -240,7 +252,7 @@ function SignedIn({ auth, switchAccount, onReady, consent }: { auth: Auth; conse
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
     <AssistantCache.Provider value={assistant}>
       <Dashboard consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
-      {assistant && <AssistantNotice cache={assistant} />}
+      {ready && assistant && <AssistantNotice cache={assistant} />}
     </AssistantCache.Provider>
   </Account.Provider>;
 }
@@ -326,7 +338,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     <Breeze.Provider value={wind}>
       <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
         accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
-        {home ? <SignedIn consent={consent} key={target} auth={auth} switchAccount={switchAccount} onReady={onReady} />
+        {home ? <SignedIn ready={!covered} consent={consent} key={target} auth={auth} switchAccount={switchAccount} onReady={onReady} />
           : signIn ? <FirstRun onReady={onReady} auth={auth}
             realEntry={leaving || auth.automatic || changeMode ? 'existing' : undefined}
             backToTest={mode === 'regular' ? switchAccount : undefined} />

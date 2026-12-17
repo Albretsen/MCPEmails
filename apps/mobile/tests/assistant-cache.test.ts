@@ -129,6 +129,8 @@ const verified = {
   connection: { id: 'i'.repeat(43), client: 'claude', connectedAt: '2026-12-17T10:00:00.000Z', attempt: 'p'.repeat(43) },
 };
 
+const receipt = { ...verified, status: { connected: true, connectedClient: 'claude', initialized: [] } };
+
 test('completion waits for sheet dismissal, survives revocation and logout, and only a newer reset restores setup', async () => {
   const { hints, completions } = device();
   let response: unknown = initial;
@@ -139,8 +141,8 @@ test('completion waits for sheet dismissal, survives revocation and logout, and 
   response = verified;
   await cache.refresh(workspaceId, true);
   assert.equal(cache.takeSuccess(), false);
-  cache.endSetup(workspaceId, true);
-  assert.equal(cache.takeSuccess(), true);
+  cache.endSetup(workspaceId, receipt);
+  assert.equal(cache.takeSuccess(), 'Claude');
   assert.equal(cache.takeSuccess(), false);
   response = initial;
   await cache.refresh(workspaceId, true);
@@ -165,7 +167,7 @@ test('completion waits for sheet dismissal, survives revocation and logout, and 
   response = { ...empty, milestone: { completed: true, resetAt },
     assistant: { client: 'claude', connectedAt: '2026-12-17T11:01:00.000Z' } };
   await cold.refresh(workspaceId, true);
-  assert.equal(cold.takeSuccess(), true);
+  assert.equal(cold.takeSuccess(), 'Claude');
   await cold.refresh(workspaceId, true);
   assert.equal(cold.takeSuccess(), false);
 });
@@ -178,9 +180,9 @@ test('verified dismissal immediately retires setup and refresh supersedes an in-
   cache.beginSetup(workspaceId);
   response = pending.promise;
   const old = cache.refresh(workspaceId, true);
-  cache.endSetup(workspaceId, true);
+  cache.endSetup(workspaceId, receipt);
   assert.equal(cache.snapshot().milestone?.completed, true);
-  assert.equal(cache.takeSuccess(), true);
+  assert.equal(cache.takeSuccess(), 'Claude');
   response = verified;
   await cache.refresh(workspaceId, true);
   pending.resolve(initial);
@@ -195,12 +197,46 @@ test('verified dismissal immediately retires setup and refresh supersedes an in-
 test('only a fresh verified setup earns feedback before launch prefetch returns', async () => {
   const cache = createAssistantCache(account(async () => verified));
   cache.beginSetup(workspaceId);
-  cache.endSetup(workspaceId, true);
-  assert.equal(cache.takeSuccess(), true);
-  cache.endSetup(workspaceId, true);
+  cache.endSetup(workspaceId, receipt);
+  assert.equal(cache.takeSuccess(), 'Claude');
+  cache.endSetup(workspaceId, receipt);
   await cache.refresh(workspaceId);
   assert.equal(cache.takeSuccess(), false);
   cache.beginSetup(workspaceId);
-  cache.endSetup(workspaceId, true);
+  cache.endSetup(workspaceId, receipt);
   assert.equal(cache.takeSuccess(), false);
+});
+
+test('existing verified account shows Claude in Settings, without replaying feedback or exposing the receipt', async () => {
+  let response: unknown = { ...verified, initialized: ['chatgpt'] };
+  const cache = createAssistantCache(account(async () => response));
+  await cache.refresh(workspaceId);
+  assert.equal(cache.takeSuccess(), false);
+  const view = assistantView(cache.snapshot(), workspaceId);
+  assert.equal(view.status?.connectedClient, 'claude');
+  assert.equal(assistantView(cache.snapshot(), 'unrelated').status, undefined);
+  assert.ok(!JSON.stringify(cache.snapshot()).includes(verified.connection.id));
+  assert.ok(!JSON.stringify(cache.snapshot()).includes(verified.connection.attempt));
+  response = { ...empty, milestone: verified.milestone };
+  await cache.refresh(workspaceId, true);
+  assert.equal(cache.snapshot().milestone?.completed, true);
+  assert.equal(cache.snapshot().status?.connectedClient, undefined);
+  assert.equal(cache.takeSuccess(), false);
+});
+
+test('a lock during browser setup keeps only the incomplete baseline and needs fresh proof on unlock', async () => {
+  let response: unknown = initial;
+  const auth = account(async () => response);
+  const { hints } = device();
+  const cache = createAssistantCache(auth, hints);
+  await cache.refresh(workspaceId);
+  cache.beginSetup(workspaceId);
+  cache.reset();
+  response = verified;
+  const unlocked = createAssistantCache(auth, hints);
+  await unlocked.refresh(workspaceId);
+  assert.equal(unlocked.takeSuccess(), 'Claude');
+  unlocked.reset();
+  await unlocked.refresh(workspaceId);
+  assert.equal(unlocked.takeSuccess(), false);
 });

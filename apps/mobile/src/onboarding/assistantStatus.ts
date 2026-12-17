@@ -1,9 +1,11 @@
+import { assistants, clientIds, type Assistant } from './model.ts';
 import type { Access } from '../auth/Account';
 import { isRecord } from '../settings/contract.ts';
 
 export type AssistantStatus = {
   initialized: string[];
   connected?: boolean;
+  connectedClient?: string;
   assistant?: { client: string; connectedAt: string };
 };
 
@@ -12,8 +14,20 @@ export function needsAssistant(status?: AssistantStatus) {
   return !!status && !status.connected && !status.initialized.length && !status.assistant;
 }
 
-const clients = new Set(['claude', 'chatgpt', 'claude_code', 'cursor', 'vscode', 'muse', 'cline', 'windsurf',
-  'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'curl', 'codex', 'other']);
+const clients = new Set<string>(Object.values(clientIds));
+
+// Prefer an active redemption over activity on unrelated credentials. If
+// the redemption is unattributed, do not guess a name from another key.
+export function connectedAssistant(status?: AssistantStatus) {
+  if (!status || needsAssistant(status)) return;
+  const id = status.connected ? status.connectedClient : status.assistant?.client ??
+    (status.initialized.length === 1 ? status.initialized[0] : undefined);
+  return assistants.find(name => clientIds[name] === id) ?? 'Other';
+}
+
+export function connectionLabel(name: Assistant) {
+  return (name === 'Other' ? 'Assistant' : name) + ' connected';
+}
 
 export type Milestone = { completed: boolean; resetAt: string | null };
 export type Connection = { id: string; client: string; connectedAt: string; attempt?: string };
@@ -68,6 +82,7 @@ export async function readAssistantSnapshot(
         (snapshot.milestone.resetAt && Date.parse(row.connectedAt) < Date.parse(snapshot.milestone.resetAt)) ||
         (Object.hasOwn(row, 'attempt') && !opaque(row.attempt))) throw failure();
     snapshot.status.connected = true;
+    snapshot.status.connectedClient = row.client;
     snapshot.connection = { id: row.id, client: row.client, connectedAt: row.connectedAt,
       ...(opaque(row.attempt) && { attempt: row.attempt }) };
   }

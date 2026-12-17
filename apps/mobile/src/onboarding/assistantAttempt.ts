@@ -1,5 +1,5 @@
 import { AccountAccessLost } from '../auth/accountTransport.ts';
-import { AssistantScopeChanged, readAssistantSnapshot } from './assistantStatus.ts';
+import { AssistantScopeChanged, readAssistantSnapshot, type AssistantResult } from './assistantStatus.ts';
 
 function delay(ms: number, signal: AbortSignal) {
   return new Promise<void>(resolve => {
@@ -24,6 +24,7 @@ export async function verifyAssistantAttempt(
   active: () => boolean | Promise<boolean>,
   until: number,
   wait = delay,
+  confirmed?: (result: AssistantResult) => void,
 ) {
   if (!workspaceId || !/^[\w-]{43}$/.test(attempt)) return false;
   for (let i = 0; i < 64 && !signal.aborted && Date.now() < until; i++) {
@@ -41,7 +42,10 @@ export async function verifyAssistantAttempt(
       const result = await readAssistantSnapshot(auth, request.signal);
       if (result.workspaceId !== workspaceId || signal.aborted) return false;
       if (!result.milestone?.completed || result.connection?.attempt !== attempt || request.signal.aborted) continue;
-      if (await active() && !signal.aborted && !request.signal.aborted && Date.now() < until) return true;
+      if (await active() && !signal.aborted && !request.signal.aborted && Date.now() < until) {
+        confirmed?.(result);
+        return true;
+      }
     } catch (error) {
       if (error instanceof AssistantScopeChanged || error instanceof AccountAccessLost) return false;
       // A temporary failure leaves the browser open, including on timeout.

@@ -47,3 +47,18 @@ test('only accepts scoped, validated connection receipts after reset', async () 
     { completed: true, resetAt: '2026-12-17T10:00:00.000Z' },
   ]) await assert.rejects(probe({ ...result, milestone }));
 });
+
+test('status labels use active evidence and never infer a vendor from a separate key or bare milestone', async () => {
+  const { connectedAssistant, connectionLabel } = await import('../src/onboarding/assistantStatus.ts');
+  assert.equal(connectedAssistant(undefined), undefined);
+  const milestone = { completed: true, resetAt: null };
+  assert.equal(connectedAssistant(await probe({ user, workspaceId, milestone })), undefined);
+  assert.equal(connectedAssistant(await probe({ user, workspaceId, initialized: ['claude'] })), 'Claude');
+  assert.equal(connectedAssistant(await probe({ user, workspaceId, assistant })), 'Claude Code');
+  const status = await probe({ user, workspaceId, milestone, initialized: ['chatgpt'],
+    connection: { ...assistant, id: 'a'.repeat(43), client: 'claude' } });
+  assert.equal(connectedAssistant(status), 'Claude');
+  assert.equal(connectionLabel(connectedAssistant(status)!), 'Claude connected');
+  assert.equal(connectedAssistant({ ...status, connectedClient: 'other' }), 'Other');
+  assert.equal(connectionLabel('Other'), 'Assistant connected');
+});

@@ -345,7 +345,8 @@ function assistantSheet(results: unknown[], receipt = attempt) {
     workspaceId: 'workspace', signal: lifetime.signal,
     safari: { ...safari, async cancelSettingsAsync(value) { calls.push('close'); await cancel(value); } },
     verifyAssistant: (id, signal, until) => verifyAssistantAttempt(status, 'workspace', id, signal,
-      () => true, until, async () => { if (!results.length) throw Error('stop after samples'); }),
+      () => true, until, async () => { if (!results.length) throw Error('stop after samples'); },
+      result => calls.push(result.status.connectedClient ?? 'unattributed')),
     onVerified: () => calls.push('verified'),
     onDismiss: () => calls.push('dismissed'),
   });
@@ -359,7 +360,7 @@ test('assistant sheet closes exactly its own launch after an attributed verified
     confirmed,
   ]);
   assert.ok(await opening);
-  assert.deepEqual(calls, ['start','Safari','wait','authorize','read','read','read','verified','close']);
+  assert.deepEqual(calls, ['start','Safari','wait','authorize','read','read','read','claude','verified','close']);
 });
 
 test('existing connections, unrelated activity and stale or invalid receipts leave the sheet open', async () => {

@@ -4,6 +4,7 @@ import type { useAuth } from '../auth/useAuth';
 import { decisionForeground } from '../approval/foreground';
 import { useBrowserLifetime } from './useBrowserLifetime';
 import { AssistantCache } from './useAssistantStatus';
+import type { AssistantResult } from './assistantStatus';
 import { verifyAssistantAttempt } from './assistantAttempt';
 import { openSetupPage } from './services';
 
@@ -41,18 +42,19 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
       const assistant = target === 'assistant';
       let dismissed = false;
       let verified = false;
+      let receipt: AssistantResult | undefined;
       if (assistant) cache?.beginSetup(workspaceId);
       const opened = await openSetupPage(auth, target, undefined, {
         signal, workspaceId, current, externalAssistant, onDismiss: () => { dismissed = true; },
         verifyAssistant: (id, cancel, until) => verifyAssistantAttempt(auth, workspaceId, id, cancel,
-          () => decisionForeground(() => !cancel.aborted && current()).catch(() => false), until),
+          () => decisionForeground(() => !cancel.aborted && current()).catch(() => false), until, undefined, result => { receipt = result; }),
         onVerified: () => { verified = true; },
       });
       presenting.current = false;
       setPending(undefined);
       if (signal?.aborted) return;
       if (assistant) {
-        cache?.endSetup(workspaceId, verified);
+        cache?.endSetup(workspaceId, verified ? receipt : undefined);
         setAttempt(verified ? undefined : owner);
       }
       const update = () => {
