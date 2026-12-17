@@ -1,3 +1,6 @@
+import { accountLabels } from './identity';
+import { emptyFeed } from './feedState';
+import { usePullRefresh } from './usePullRefresh';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -9,33 +12,37 @@ import { Touch, space } from '../ui/Touch';
 import type { AppData, AttentionItem } from './contract';
 import { Mark, Row, Section } from './Rows';
 
-function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
+export function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
   return kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
     : kind === 'failed' ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="error" />
       : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
 }
 
-export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect }: {
+export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup }: {
+  setup?: () => void;
   connect?: () => void;
   data: AppData; settings: () => void; activity: () => void; open: (item: AttentionItem) => void;
   refresh: () => void; refreshing: boolean; stale: boolean;
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
+  const pull = usePullRefresh(refresh, refreshing);
+  const empty = emptyFeed(data.mailboxes);
   const blocks = [
     ['For approval', data.attention.filter(item => item.kind === 'approval')],
     ['Needs a fix', data.attention.filter(item => item.kind !== 'approval')],
   ] as const;
   return (
     <SkyScrollView testID="home"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
+      refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
       contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: inset.bottom + 20 }}>
       <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
         colors={[air.sky, air.page]} />
       <View style={[s.content, { paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>
         <View style={s.head}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[s.caption, { color: air.body }]}>{data.workspaceName ?? data.user.email}{data.noDelivery ? ' · Staging' : ''}</Text>
+            <Text style={[s.caption, { color: air.body }]}>{accountLabels(data).workspace}{data.noDelivery ? ' · Staging' : ''}</Text>
             <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: air.ink }]}>Attention</Text>
           </View>
           <Touch testID="open-settings" accessibilityLabel="Settings" accessibilityRole="button"
@@ -55,12 +62,17 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
             })}
           </Section> : null)}
           {!data.attention.length && <View style={s.clear}>
-            <SymbolView name={{ ios: 'checkmark.circle', android: 'check_circle' }} size={48} tintColor={air.blue} />
-            <Text accessibilityRole="header" style={[s.title, { fontSize: 25, color: air.ink }]}>
-              {data.mailboxes.length ? 'You’re all caught up' : 'No connected inbox'}
+            <SymbolView accessible={false} name={empty.icon} size={48} tintColor={air.blue} />
+            <Text accessibilityRole="header" style={[s.title, { fontSize: 25, textAlign: 'center', color: air.ink }]}>
+              {empty.title}
             </Text>
-            {!data.mailboxes.length && connect && <Action label="Connect an inbox" testID="connect-inbox" onPress={connect} />}
-            {data.activity && <Touch testID="open-activity" accessibilityRole="button" onPress={activity}
+            {!empty.connected && connect && <>
+              <Text style={[s.help, { color: air.body }]}>Review drafts from your assistant here before they’re sent.</Text>
+              <Action label="Connect an inbox" testID="connect-inbox" onPress={connect} />
+            </>}
+            {empty.connected && setup && !data.activity?.length &&
+              <Action label="Connect an assistant" testID="connect-assistant" onPress={setup} />}
+            {data.activity && (empty.connected || data.activity.length > 0) && <Touch testID="open-activity" accessibilityRole="button" onPress={activity}
               style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ color: air.blue, fontSize: 17, fontWeight: '600' }}>Recent activity</Text>
             </Touch>}
@@ -80,6 +92,7 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', gap: space[12], alignItems: 'center' },
   caption: { fontSize: 15, lineHeight: 21 },
   title: { fontSize: 36, fontWeight: '700', letterSpacing: -1.1 },
-  clear: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space[16], paddingBottom: 110 },
+  help: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 296, marginBottom: 8 },
+  clear: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space[16], paddingBottom: 84 },
   gear: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,3 +1,4 @@
+import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -58,6 +59,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale }: {
   const inset = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('All');
+  const pull = usePullRefresh(refresh, refreshing);
   const groups = useMemo(() => timeline(data.activity ?? [], filter), [data.activity, filter]);
   const [title, detail] = !data.activity || stale
     ? ['Activity unavailable', 'Pull down to check again.'] : empty[filter];
@@ -66,7 +68,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale }: {
     style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
     contentContainerStyle={[s.page, { paddingHorizontal: Math.max(20, inset.left, inset.right), paddingBottom: inset.bottom + 28 }]}
     keyExtractor={entry => [entry.kind, entry.id, entry.createdAt].join('/')}
-    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} />}
+    refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
     ListHeaderComponent={<>
       <View style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
         {filters.map(label => {
