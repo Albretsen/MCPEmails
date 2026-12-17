@@ -47,9 +47,7 @@ case "$target" in
     signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
     MOBILE_STORE_PASSWORD="$store_password" MOBILE_KEY_PASSWORD="$key_password" "$signer" sign --ks "$MOBILE_STAGING_KEYSTORE" --ks-key-alias "$MOBILE_STAGING_ALIAS" \
       --ks-pass env:MOBILE_STORE_PASSWORD --key-pass env:MOBILE_KEY_PASSWORD --out "$out/Staging.apk" "$apk"
-    "$signer" verify --print-certs "$out/Staging.apk" > "$out/signer.txt"
-    grep -Fxq "Signer #1 certificate SHA-256 digest: $MOBILE_CERT_SHA256" "$out/signer.txt"
-    unzip -p "$out/Staging.apk" assets/index.android.bundle | node scripts/check-bundle.mjs /dev/stdin
+    bash scripts/verify-android-apk.sh "$out"
     ;;
   *) exit 1 ;;
 esac

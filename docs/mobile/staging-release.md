@@ -83,3 +83,15 @@ Production remains blocked. These builds use staging identifiers, callback,
 API, Auth, Keychain group, Firebase project and sandbox APNs exclusively.
 Production admission, schema, push workers and separate provider credentials
 require an independently reviewed rollout and owner authorization.
+
+## Verify an existing build
+
+Use the same public Auth environment, profile, and build number. For Android,
+supply `ANDROID_HOME` and the independently trusted `MOBILE_CERT_SHA256`.
+Neither verifier requires signing passwords. Use the directory containing
+`Staging.apk` or `Staging.xcarchive`, respectively.
+
+```sh
+bash scripts/verify-android-apk.sh "$HOME/MobileEvidence/android-$MOBILE_BUILD_NUMBER"
+bash scripts/verify-ios-archive.sh "$HOME/MobileEvidence/ios-$MOBILE_BUILD_NUMBER"
+```
