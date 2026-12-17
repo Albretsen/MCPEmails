@@ -87,6 +87,7 @@
  */
 
 import https from 'node:https';
+import { getCache } from '@vercel/functions';
 import { guardHttpHost } from '@/lib/email/host-guard';
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -393,6 +394,14 @@ export function cimdDisplayHost(clientId: string): string {
 
 /** Whole-exchange deadline, connect through last byte. */
 const FETCH_TIMEOUT_MS = 3_000;
+const CLAUDE_CLIENT = 'https://claude.ai/oauth/mcp-oauth-client-metadata';
+
+/** Only the exact verified vendor endpoint gets a targeted retry message. */
+export function isClaudeMetadataUnavailable(clientId: unknown, result: CimdResult<unknown>): boolean {
+  return clientId === CLAUDE_CLIENT && !result.ok &&
+    (result.code === 'fetch_failed' || result.code === 'host_not_allowed');
+}
+
 /** Body cap, enforced while streaming rather than after the fact. */
 const MAX_BODY_BYTES = 64 * 1024;
 /** At most one hop, and only to the same origin. */
@@ -411,11 +420,14 @@ interface RawResponse {
  * with the deadline and the size cap both enforced here rather than by a
  * caller that might forget.
  */
-function requestOnce(url: URL, address: string, family: 4 | 6): Promise<RawResponse> {
+function requestOnce(url: URL, address: string, family: 4 | 6, timeout: number): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       {
         protocol: 'https:',
+        // Reused sockets skip lookup. Every attempt must dial the address
+        // returned by this attempt's host guard, including after a reset.
+        agent: false,
         hostname: url.hostname,
         port: 443,
         path: `${url.pathname}${url.search}`,
@@ -467,8 +479,8 @@ function requestOnce(url: URL, address: string, family: 4 | 6): Promise<RawRespo
 
     // Two timers on purpose: `setTimeout` catches an idle socket, the hard
     // deadline catches a server that dribbles bytes forever under the cap.
-    const deadline = setTimeout(() => req.destroy(new Error('cimd_deadline')), FETCH_TIMEOUT_MS);
-    req.setTimeout(FETCH_TIMEOUT_MS, () => req.destroy(new Error('cimd_timeout')));
+    const deadline = setTimeout(() => req.destroy(new Error('cimd_deadline')), timeout);
+    req.setTimeout(timeout, () => req.destroy(new Error('cimd_timeout')));
     req.on('error', reject);
     req.on('close', () => clearTimeout(deadline));
     req.end();
@@ -480,17 +492,38 @@ function requestOnce(url: URL, address: string, family: 4 | 6): Promise<RawRespo
  * following at most one same-origin redirect.
  */
 async function fetchDocumentBody(url: URL): Promise<CimdResult<string>> {
+  const claude = url.href === CLAUDE_CLIENT;
+  const deadline = performance.now() + FETCH_TIMEOUT_MS;
+  const remaining = () => Math.ceil(deadline - performance.now());
   let current = url;
+  let retried = false;
+  const failed = (reason: string) => {
+    if (claude) console.warn('oauth_cimd_claude_unavailable', { reason, retried });
+    return fail<string>('fetch_failed');
+  };
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const guard = await guardHttpHost(current.hostname);
-    if (!guard.ok) return fail('host_not_allowed');
-
     let res: RawResponse;
-    try {
-      res = await requestOnce(current, guard.address, guard.family);
-    } catch {
-      return fail('fetch_failed');
+    for (;;) {
+      const budget = remaining();
+      if (budget <= 0) return failed('deadline');
+      const guard = await bounded(guardHttpHost(current.hostname), budget);
+      if (!guard?.ok) return fail('host_not_allowed');
+      const left = remaining();
+      if (left <= 0) return failed('deadline');
+      const retry = claude && !retried && left >= 500;
+      try {
+        res = await requestOnce(current, guard.address, guard.family, retry ? Math.ceil(left / 2) : left);
+        if (!retry || ![502, 503, 504].includes(res.status)) break;
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        const transient = ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH'].includes(code ?? '')
+          || (error instanceof Error && ['cimd_deadline', 'cimd_timeout'].includes(error.message));
+        if (!retry || !transient) return failed(transient ? 'network' : 'transport');
+      }
+      // Only a fixed public endpoint gets a second attempt. Check all DNS
+      // answers again and share the original deadline and redirect budget.
+      retried = true;
     }
 
     if (res.status >= 300 && res.status < 400 && res.location) {
@@ -509,7 +542,7 @@ async function fetchDocumentBody(url: URL): Promise<CimdResult<string>> {
       continue;
     }
 
-    if (res.status !== 200) return fail('fetch_failed');
+    if (res.status !== 200) return failed('http_' + res.status);
     return { ok: true, value: res.body };
   }
 
@@ -538,22 +571,83 @@ const cache = new Map<string, CacheEntry>();
 function cacheGet(key: string): CimdResult<CimdDocument> | null {
   const hit = cache.get(key);
   if (!hit) return null;
-  const ttl = hit.result.ok ? SUCCESS_TTL_MS : FAILURE_TTL_MS;
-  if (Date.now() - hit.at > ttl) {
+  const shortFailure = key === CLAUDE_CLIENT && !hit.result.ok && hit.result.code === 'fetch_failed';
+  const ttl = hit.result.ok ? SUCCESS_TTL_MS : shortFailure ? 3_000 : FAILURE_TTL_MS;
+  const age = Date.now() - hit.at;
+  if (age < 0 || age >= ttl) {
     cache.delete(key);
     return null;
   }
   return hit.result;
 }
 
-function cacheSet(key: string, result: CimdResult<CimdDocument>): void {
+function cacheSet(key: string, result: CimdResult<CimdDocument>, at = Date.now()): void {
   // Insertion-ordered Map, so the first key is the oldest. Evicting one per
   // write is enough to hold the ceiling without a sweep.
   if (cache.size >= MAX_CACHE_ENTRIES) {
     const oldest = cache.keys().next();
     if (!oldest.done) cache.delete(oldest.value);
   }
-  cache.set(key, { at: Date.now(), result });
+  cache.set(key, { at, result });
+}
+
+// GET /authorize and POST /api/oauth/authorize can be on separate instances.
+// Store only the public, validated document for this exact fixed client. Never
+// key the shared cache from caller input or extend freshness on a cache hit.
+const shared = getCache({ namespace: 'oauth-cimd-v1' });
+const sharedKey = 'claude-connector';
+let pendingClaude: Promise<CimdResult<CimdDocument>> | undefined;
+
+async function bounded<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([work, new Promise<undefined>(resolve => {
+      timer = setTimeout(() => resolve(undefined), ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function loadDocument(url: URL, normalized: string): Promise<CimdResult<CimdDocument>> {
+  const claude = url.href === CLAUDE_CLIENT;
+  if (claude) {
+    try {
+      const hit = await bounded(shared.get(sharedKey), 150) as { at?: number; doc?: unknown } | undefined;
+      const now = Date.now();
+      if (typeof hit?.at === 'number' && Number.isSafeInteger(hit.at) && hit.at <= now && now - hit.at < SUCCESS_TTL_MS) {
+        const checked = validateCimdDocument(hit.doc, normalized);
+        if (checked.ok) {
+          cacheSet(normalized, checked, hit.at);
+          return checked;
+        }
+      }
+    } catch { /* A cache outage must not prevent a pinned HTTPS lookup. */ }
+  }
+  const body = await fetchDocumentBody(url);
+  let doc: CimdResult<CimdDocument>;
+  if (!body.ok) doc = body;
+  else {
+    try {
+      // Self-reference, allowed auth methods and redirects are checked before
+      // any result is shared. The response body and optional fields stay local.
+      doc = validateCimdDocument(JSON.parse(body.value), normalized);
+    } catch { doc = fail('not_json'); }
+  }
+  const at = Date.now();
+  cacheSet(normalized, doc, at);
+  if (claude && doc.ok) {
+    try {
+      await bounded(shared.set(sharedKey, { at, doc: doc.value }, {
+        ttl: SUCCESS_TTL_MS / 1000, name: 'Claude OAuth metadata',
+      }), 150);
+    } catch { /* The validated result is still available locally. */ }
+  }
+  return doc;
+}
+
+function resolveDocument(url: URL, normalized: string): Promise<CimdResult<CimdDocument>> {
+  if (url.href !== CLAUDE_CLIENT) return loadDocument(url, normalized);
+  // Bound the in-flight map to exactly one known endpoint.
+  return pendingClaude ??= loadDocument(url, normalized).finally(() => { pendingClaude = undefined; });
 }
 
 /** Test seam. Not called in production. */
@@ -619,27 +713,7 @@ export async function resolveCimdClient(rawClientId: unknown): Promise<CimdResul
 
   const { url, normalized } = parsed.value;
 
-  let doc = cacheGet(normalized);
-  if (!doc) {
-    const body = await fetchDocumentBody(url);
-    if (!body.ok) {
-      doc = { ok: false, code: body.code, message: body.message };
-    } else {
-      let json: unknown;
-      try {
-        json = JSON.parse(body.value);
-      } catch {
-        // No content-type check anywhere in this path on purpose: the document
-        // has to be JSON that names its own URL to get past validation, which
-        // is a far stronger test than any header, and a content-type rule is
-        // exactly the kind of strictness that breaks a real client we cannot
-        // test against before shipping.
-        json = null;
-      }
-      doc = json === null ? fail<CimdDocument>('not_json') : validateCimdDocument(json, normalized);
-    }
-    cacheSet(normalized, doc);
-  }
+  const doc = cacheGet(normalized) ?? await resolveDocument(url, normalized);
 
   if (!doc.ok) return { ok: false, code: doc.code, message: doc.message };
 
