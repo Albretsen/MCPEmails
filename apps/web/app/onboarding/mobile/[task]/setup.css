@@ -14,7 +14,7 @@
   overflow-wrap: anywhere;
 }
 .mobile-setup .setup-sheet { max-width: 490px; margin: auto; }
-.mobile-setup .setup-brand { display: flex; gap: 8px; align-items: center; font-weight: 700; margin-bottom: 22px; }
+.mobile-setup .setup-brand { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 700; margin-bottom: 22px; }
 .mobile-setup h1 { font-size: clamp(24px,7vw,30px); letter-spacing: -.035em; line-height: 1.15; margin: 12px 0; }
 .mobile-setup p { margin: 8px 0 14px; color: #405976; }
 .mobile-setup .setup-options, .mobile-setup .setup-existing, .mobile-setup .onb-form {
@@ -51,3 +51,11 @@
   background: #315598; border-radius: 10px; flex-shrink: 0;
 }
 .mobile-setup .setup-manual summary { cursor: pointer; min-height: 44px; font-weight: 600; padding: 10px 0; }
+
+/* Replace the shared fixed staging ribbon only while the inline label is present.
+   This keeps Safari's keyboard and toolbar from lifting it over account fields. */
+body:has(.mobile-setup .setup-stage) div[role="note"][aria-label="Staging environment"] { display: none; }
+.mobile-setup .setup-stage {
+  margin-left: auto; border-radius: 7px; padding: 3px 8px; background: #ffe4e2; color: #a1222b;
+  font: 700 11px/16px system-ui, sans-serif; letter-spacing: .08em;
+}

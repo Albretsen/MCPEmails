@@ -12,7 +12,11 @@ import { CHIP_CLIENT_LABELS } from '@/lib/onboarding/clients.mjs';
 const server = 'https://staging.mcpemails.com/api/mcp';
 const clients = { ...CHIP_CLIENT_LABELS, codex: 'Codex', other: 'Other MCP assistant' };
 const primary = ['claude', 'chatgpt', 'cursor', 'vscode', 'claude_code', 'codex', 'gemini'];
-const connectors = 'https://claude.ai/settings/connectors';
+// Tapping Claude's registered Universal Link can open a stale session in its
+// native app. Use a same-origin document for prefill, without a launch ticket.
+// The unprefilled web URL takes existing users directly to their connectors.
+const addClaude = '/api/mobile/consent/launch#Claude';
+const connectors = 'https://claude.ai/customize/connectors';
 
 function Logo({ client, size }) {
   if (client !== 'codex' && client !== 'other') return <ClientLogo client={client} size={size} />;
@@ -25,7 +29,7 @@ function Guide({ client, back }) {
   const chat = customChatGPTSetup(client, server, 'en');
   const snippet = configSnippet(client, server);
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
-  const link = client === 'claude' ? action.href : chat?.href ?? openClientHref(client);
+  const link = client === 'claude' ? addClaude : chat?.href ?? openClientHref(client);
   const command = action?.command ?? snippet?.text ?? desktop ?? server;
   const copy = <CopyField label={desktop ? 'Installation link' : action?.command ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
     value={command} multiline={!!snippet} testId="setup-copy" />;
@@ -95,12 +99,15 @@ export function MobileSetup({ task, returned, safari }) {
   const [done, setDone] = useState(false);
   return <main className="onb-root mobile-setup" data-testid={'mobile-' + task}>
     <div className="setup-sheet">
-      <div className="setup-brand"><img src="/logo-mark.svg" width="36" height="36" alt="" /> MCPEmails</div>
+      <div className="setup-brand">
+        <img src="/logo-mark.svg" width="36" height="36" alt="" /> MCPEmails
+        <span className="setup-stage" role="note" aria-label="Staging environment">STAGING</span>
+      </div>
       {task === 'assistant' ? <Assistant /> : done || returned ? <>
         <h1>{done ? 'Inbox connected' : 'Back from Microsoft'}</h1>
         <p>Return to MCPEmails to check the connection and continue setup.</p>
       </> : <InboxStep step="inbox" returnTo="/onboarding/mobile/inbox" onProof={() => setDone(true)} />}
-      {safari ? <p className="setup-hint">Tap <strong>Done</strong> in Safari to return to MCPEmails.</p>
+      {safari ? <p className="setup-hint">Close this window to return to MCPEmails.</p>
         : <a className="setup-return" href="mcpemails-dev://browser/complete">Return to MCPEmails</a>}
     </div>
   </main>;

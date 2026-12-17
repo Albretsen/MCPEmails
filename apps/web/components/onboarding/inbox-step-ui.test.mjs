@@ -269,7 +269,8 @@ test('the paired inbox page opens the web form directly and Safari has a single 
     } } }),
   });
   const view = await mobileSetup(t, { task: 'inbox', safari: true });
-  assert.ok(text(view).includes('Done in Safari'));
+  assert.ok(text(view).includes('Close this window to return to MCPEmails.'));
+  assert.notEqual(document.activeElement, q(view, '[data-testid="onb-email"]'));
   assert.equal(q(view, 'a[href^="mcpemails-dev:"]'), null);
   assert.equal(q(view, '[data-testid="onb-use-signup"]'), null);
   await typeInto(q(view, '[data-testid="onb-email"]'), 'demo@example.invalid');
@@ -287,9 +288,10 @@ test('the paired assistant page leaves both new and existing Claude setup under 
   assert.equal(q(view, 'a[href*="claude.ai"]'), null);
   await flush(() => q(view, '[data-testid="choose-claude"]').click());
   const install = q(view, '[data-testid="add-claude"]');
-  assert.equal(new URL(install.href).searchParams.get('connectorUrl'), 'https://staging.mcpemails.com/api/mcp');
+  assert.equal(install.getAttribute('href'), '/api/mobile/consent/launch#Claude');
+  assert.ok(q(view, '.setup-manual').textContent.includes('https://staging.mcpemails.com/api/mcp'));
   assert.equal(install.target, '');
-  assert.equal(q(view, '[data-testid="existing-claude"]').href, 'https://claude.ai/settings/connectors');
+  assert.equal(q(view, '[data-testid="existing-claude"]').href, 'https://claude.ai/customize/connectors');
   assert.equal(q(view, '.setup-manual').open, false);
   await flush(() => q(view, '.setup-back').click());
   await flush(() => q(view, '[data-testid="choose-codex"]').click());

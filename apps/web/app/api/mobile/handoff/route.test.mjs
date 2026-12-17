@@ -381,3 +381,25 @@ test('Outlook may return to the fixed mobile inbox only', async () => {
   for (const path of ['//example.org','/onboarding/mobile/assistant','/onboarding/mobile/inbox?redirect=other'])
     assert.equal(target(value(path)), '/onboarding');
 });
+
+test('ticketless same-tab Claude prefill replaces the browser document and clears any old launch hint', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { GET: launch } = await import('../consent/launch/route.ts');
+  const pathname = '/api/mobile/consent/launch';
+  const response = launch(new Request(origin + pathname));
+  assert.equal(response.status, 200);
+  const script = (await response.text()).match(/<script>([\s\S]+?)<\/script>/)[1];
+  const writes = [];
+  const destinations = [];
+  runInNewContext(script, {
+    history: { replaceState() {} },
+    location: { pathname, hash: '#Claude', replace: url => destinations.push(url) },
+    sessionStorage: { removeItem: name => writes.push(name), setItem: () => writes.push('unexpected ticket') },
+  }, { timeout: 1000 });
+  assert.deepEqual(writes, ['mcpe.assistantLaunch']);
+  assert.equal(destinations.length, 1);
+  const next = new URL(destinations[0]);
+  assert.equal(next.origin + next.pathname, 'https://claude.ai/customize/connectors');
+  assert.equal(next.searchParams.get('connectorUrl'), origin + '/api/mcp');
+  assert.equal(next.searchParams.get('modal'), 'add-custom-connector');
+});
