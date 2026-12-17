@@ -19,7 +19,8 @@ export function DailyReview({ preview = false }: { preview?: boolean }) {
 function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
   const [review, setReview] = useState<InboxReview>();
   const [choice, setChoice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<"save" | "refresh" | { reply: string } | null>(null);
+  const busy = action !== null;
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [denied, setDenied] = useState(false);
@@ -36,11 +37,13 @@ function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
       try {
         const result = await api.inboxReview?.();
         if (request === version.current) {
+          setAction(null);
           setReview(result);
           setError("");
         }
       } catch (e) {
         if (request !== version.current) return;
+        setAction(null);
         setReview(undefined);
         if (e instanceof ApiError && [401, 403, 404].includes(e.status)) setDenied(true);
         else setError("Could not load the review.");
@@ -51,10 +54,16 @@ function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
     return () => { version.current++; window.clearInterval(timer); };
   }, [api, denied, reload]);
 
+  function reloadReview() {
+    setError("");
+    setAction("refresh");
+    setReload((n) => n + 1);
+  }
+
   if (denied) return null;
   if (!review) return (
     <div className={s.review} role="status">
-      {error || "Loading review…"} {error && <Button onClick={() => setReload((n) => n + 1)}>Retry</Button>}
+      {error || "Loading review…"} {error && <Button onClick={reloadReview}>Retry</Button>}
     </div>
   );
 
@@ -68,20 +77,20 @@ function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
   async function save(target: string | null) {
     pending.current = true;
     version.current++;
-    setBusy(true);
+    setAction("save");
     setError("");
     try {
       setReview(await api.inboxReview!({ inbox_id: target }));
       setChoice("");
     } catch {
       setError("Could not save your settings. Try again.");
-    } finally { pending.current = false; setBusy(false); }
+    } finally { pending.current = false; setAction(null); }
   }
 
   async function openReply(inboxId: string, item: NonNullable<InboxReview["items"]>[number]) {
     pending.current = true;
     version.current++;
-    setBusy(true);
+    setAction({ reply: item.id });
     setError("");
     try {
       const request = version.current;
@@ -96,7 +105,7 @@ function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
       useSelectionStore.getState().select(key);
     } catch {
       setError("Could not open this message. It may have moved.");
-    } finally { pending.current = false; setBusy(false); }
+    } finally { pending.current = false; setAction(null); }
   }
 
   return (
@@ -106,18 +115,21 @@ function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
       {id ? <>
         <p>{inbox?.email_address ?? "Inbox unavailable"} · Daily from 07:00 UTC</p>
         <div className={s.reviewActions}>
-          <Button disabled={busy} onClick={() => setReload((n) => n + 1)}>Refresh</Button>
-          <Button variant="ghost" disabled={busy} onClick={() => void save(null)}>Turn off and clear review</Button>
+          <Button disabled={busy} onClick={reloadReview}>{action === "refresh" ? "Refreshing…" : "Refresh"}</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => void save(null)}>{action === "save" ? "Clearing…" : "Turn off and clear review"}</Button>
         </div>
         <p role="status">{review.published_at ? "Last reviewed " + new Date(review.published_at).toLocaleString() : "Waiting for the first review."}</p>
         {items?.length === 0 && <p>No new unread messages to review.</p>}
+        {composing && items?.some((item) => item.draft) && <p role="status">Finish your open draft before reviewing another reply.</p>}
         {items?.map((item) => (
           <article key={item.id}>
             <strong>{item.priority.toUpperCase()} · {item.subject || "(no subject)"}</strong>
             <p>{item.summary}</p>
             {item.draft && <>
               <div className={s.draft}><strong>Suggested reply</strong><p>{item.draft}</p></div>
-              <Button variant="primary" disabled={busy || composing} onClick={() => void openReply(id, item)}>Review reply</Button>
+              <Button variant="primary" disabled={busy || composing} onClick={() => void openReply(id, item)}>
+                <span aria-live="polite">{action && typeof action === "object" && action.reply === item.id ? "Opening reply…" : "Review reply"}</span>
+              </Button>
             </>}
           </article>
         ))}
@@ -132,7 +144,7 @@ function Review({ inboxes, preview }: { inboxes: Inbox[]; preview: boolean }) {
               {eligible.map((i) => <option key={i.inbox_id} value={i.inbox_id}>{i.email_address}</option>)}
             </select>
           </label>
-          <Button variant="primary" disabled={busy || !selected} onClick={() => void save(selected)}>Turn on</Button>
+          <Button variant="primary" disabled={busy || !selected} onClick={() => void save(selected)}>{action === "save" ? "Turning on…" : "Turn on"}</Button>
         </> : <p role="status">Connect an inbox you can send from to turn on reviews.</p>}
       </>}
       {error && <p role="alert">{error}</p>}

@@ -235,7 +235,17 @@ it("only a fresh eligible session shows the review, and opening a draft only fil
     useSelectionStore.setState({ selectedKey: null });
     pushOverlay("chat");
     const open = [...host.querySelectorAll("button")].find((button) => button.textContent === "Review reply")!;
+    const original = api.readMessage.bind(api);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    vi.spyOn(api, "readMessage").mockImplementationOnce(async (...args) => {
+      await gate;
+      return original(...args);
+    });
     await act(async () => open.click());
+    expect(open.disabled).toBe(true);
+    expect(open.textContent).toContain("Opening reply");
+    release();
     await settle();
     const compose = useComposeStore.getState().compose;
     expect(compose?.replyTo).toBe(row.key);
