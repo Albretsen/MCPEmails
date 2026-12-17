@@ -31,6 +31,7 @@ function userClient() {
       b.eq = (c: string, v: unknown) => (filters.push((r) => r[c] === v), b);
       b.is = (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), b);
       b.in = () => b;
+      b.limit = async () => ({ data: table === 'inboxes' ? [{ id: 'active' }] : [], error: null });
       b.not = () => b;
       // The consent POST also reads the caller's role (role cap, u08). This suite
       // is about redirect schemes, so the caller is a plain owner of w1.

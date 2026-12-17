@@ -156,13 +156,13 @@ test('LEGIT: ChatGPT on chatgpt.com keeps its name and is Verified', async (t) =
   assert.equal(q(container, 'az-destination-badge').textContent, 'Verified');
 });
 
-test('the mark without a logo shows the client name\'s first letter, not the D of every dyn_ client_id', async (t) => {
-  for (const [clientName, redirectUri, letter] of [
-    ['Claude', 'https://claude.ai/api/mcp/auth_callback', 'C'],
-    ['ChatGPT', 'https://chatgpt.com/connector_platform_oauth_redirect', 'C'],
+test('verified Claude and ChatGPT callbacks use bundled logos', async (t) => {
+  for (const [clientName, redirectUri] of [
+    ['Claude', 'https://claude.ai/api/mcp/auth_callback'],
+    ['ChatGPT', 'https://chatgpt.com/connector_platform_oauth_redirect'],
   ]) {
     const { container } = await render(t, propsFor({ clientId: 'dyn_0123456789abcdef01234567', clientName, redirectUri }));
-    assert.equal(container.querySelector('.az-head svg text').textContent, letter);
+    assert.ok(container.querySelector('.az-head .onb-logo svg path'));
   }
 });
 
@@ -344,8 +344,8 @@ test('Allow follows a native redirect_to whose state holds a URL (no false "not 
   const { container } = await render(t, props);
   await flush(() => button(container, 'Allow access').click());
   // Navigation is not implemented in jsdom; what matters is that the screen
-  // went to "granting" and never to the error step.
-  await waitFor(() => container.textContent.includes('Issuing token for Cursor'), { message: 'granting step' });
+  // went to "done" and never to the error step.
+  await waitFor(() => container.textContent.includes('Access approved'), { message: 'approved step' });
   await flush(() => new Promise((r) => setTimeout(r, 20)));
   assert.ok(!container.textContent.includes('Authorization failed'));
 });

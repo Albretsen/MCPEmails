@@ -378,31 +378,25 @@ export default async function AuthorizePage({ searchParams }) {
     }));
   }
 
-  // ── 7d. Connector-first: inbox step inside consent, Standard default ───────
-  //    A consent that is connector-first (no mailbox yet, or a workspace under
-  //    a day old, which covers the return from connecting one) on claude.ai
-  //    opens on Standard (owner decision F3, every user). A workspace in the
-  //    new onboarding flow (v1: internal accounts) with no mailbox first sees
-  //    the inbox step, then this permissions card; a viewer cannot connect a
-  //    mailbox, so never. Everyone else keeps today's screen.
+  // Mailbox setup is required for consent, independently of dashboard experiments.
+  const hasActiveInbox = inboxes.some(inbox => inbox.status === 'active');
   const youngWorkspace = isYoungWorkspace(workspace?.created_at, ENROLL_WINDOW_MS);
   const connectorFirst = Boolean(workspace) && (inboxes.length === 0 || youngWorkspace);
   const preferStandard = connectorFirst && identifyClaudeAiClient(resolvedRedirectUri);
   const chipClient = chipClientFromUrl(resolvedRedirectUri);
 
-  let inboxStepFlow = false;
+  // Keep enrolling new workspaces for subsequent dashboard visits.
   if (workspace && !roleLimited && (inboxes.length === 0 || params.connected === 'outlook')) {
     try {
-      const variant = await getOnboardingVariant(workspace.id, {
+      await getOnboardingVariant(workspace.id, {
         ownerEmail: workspace.owner_id === user.id ? (user.email ?? null) : null,
         workspaceCreatedAt: workspace.created_at ?? null,
       });
-      inboxStepFlow = variant.flow === 'new';
     } catch (error) {
       console.error('[authorize] onboarding variant failed', error instanceof Error ? error.message : String(error));
     }
   }
-  const showInboxStep = inboxStepFlow && inboxes.length === 0;
+  const showInboxStep = Boolean(workspace) && !roleLimited && !hasActiveInbox;
 
   if (workspace) {
     const workspaceId = workspace.id;
@@ -417,7 +411,7 @@ export default async function AuthorizePage({ searchParams }) {
       after(() => recordAuthorizeFunnelOnce(db(), { workspaceId, stage: 'authorize_signup_redirect', client: chipClient }));
     }
     // Back from a Microsoft mailbox sign-in started on the inbox step.
-    if (inboxStepFlow && params.connected === 'outlook' && inboxes.length > 0) {
+    if (params.connected === 'outlook' && hasActiveInbox) {
       after(() => recordAuthorizeFunnelOnce(db(), { workspaceId, stage: 'authorize_inbox_connected', client: chipClient }));
     }
   }
@@ -519,7 +513,7 @@ export default async function AuthorizePage({ searchParams }) {
         // Where a Microsoft sign-in started on the step comes back to.
         returnTo: authorizeReturnPath(params),
       } : null}
-      connectedOnStep={inboxStepFlow && params.connected === 'outlook' && inboxes.length > 0}
+      connectedOnStep={params.connected === 'outlook' && hasActiveInbox}
     />
   );
 }

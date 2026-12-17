@@ -319,19 +319,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (!approvedScopes.includes(scope)) approvedScopes.push(scope);
   }
 
-  // ── Inbox ownership validation ────────────────────────────────────────────
-  if (requestedInboxIds.length > 0) {
-    const { data: ownedInboxes } = await supabase
-      .from('inboxes')
-      .select('id')
-      .eq('workspace_id', workspaceId)
-      .in('id', requestedInboxIds)
-      .is('deleted_at', null);
-
-    const ownedIds = new Set((ownedInboxes ?? []).map((r: { id: string }) => r.id));
-    if (requestedInboxIds.some((id) => !ownedIds.has(id))) {
-      return NextResponse.json({ error: 'One or more inboxes do not belong to your workspace.' }, { status: 400 });
-    }
+  // Recheck availability at grant time, including explicit future-inbox access.
+  const active = supabase.from('inboxes').select('id')
+    .eq('workspace_id', workspaceId).eq('status', 'active').is('deleted_at', null);
+  const { data: available, error: inboxError } = await (wantsAllInboxes
+    ? active.limit(1)
+    : active.in('id', requestedInboxIds));
+  if (inboxError) {
+    return NextResponse.json({ error: 'Could not verify inbox access.' }, { status: 503 });
+  }
+  const activeIds = new Set((available ?? []).map(row => row.id));
+  if (!activeIds.size || (!wantsAllInboxes && requestedInboxIds.some(id => !activeIds.has(id)))) {
+    return NextResponse.json({ code: 'inbox_required', error: 'Connect an active inbox first.' }, { status: 409 });
   }
 
   // ── Generate and store auth code ──────────────────────────────────────────

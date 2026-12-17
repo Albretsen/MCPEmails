@@ -47,9 +47,9 @@
         "step1Body": "Já está ativa? Pule esta etapa.",
         "step1Link": "Abrir Verificação em duas etapas",
         "step2Title": "Crie uma senha de app.",
-        "step2Body": "Digite MCPEmails como nome e pressione Criar. O Google mostra as 16 letras uma única vez, então copie antes de fechar a página.",
+        "step2Body": "Use o nome MCPEmails e selecione Criar.",
         "step2Link": "Criar senha de app",
-        "step3Title": "Cole abaixo.",
+        "step3Title": "Cole as 16 letras abaixo.",
         "missingTitle": "Não aparece a página Senhas de app?",
         "missingBody": "Pode ser uma de três coisas: a Verificação em duas etapas está desativada (etapa 1), um administrador da empresa ou escola desativou as senhas de app, ou a conta usa Proteção avançada ou apenas chaves de segurança.",
         "workspace": "Sua empresa gerencia esta conta. Se a etapa 2 disser que a configuração não está disponível, seu administrador precisa liberar a Verificação em duas etapas e as senhas de app."

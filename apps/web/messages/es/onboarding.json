@@ -47,9 +47,9 @@
         "step1Body": "¿Ya está activada? Sáltate este paso.",
         "step1Link": "Abrir la verificación en dos pasos",
         "step2Title": "Crea una contraseña de aplicación.",
-        "step2Body": "Escribe MCPEmails como nombre y pulsa Crear. Google muestra las 16 letras una sola vez, así que cópialas antes de cerrar la página.",
+        "step2Body": "Ponle el nombre MCPEmails y elige Crear.",
         "step2Link": "Crear contraseña de aplicación",
-        "step3Title": "Pégala abajo.",
+        "step3Title": "Pega las 16 letras a continuación.",
         "missingTitle": "¿No aparece la página de contraseñas de aplicación?",
         "missingBody": "Hay tres motivos posibles: la verificación en dos pasos está desactivada (paso 1), un administrador del trabajo o del centro educativo ha desactivado las contraseñas de aplicación, o la cuenta usa la Protección Avanzada o solo llaves de seguridad.",
         "workspace": "Tu empresa gestiona esta cuenta. Si el paso 2 dice que el ajuste no está disponible, tu administrador debe permitir la verificación en dos pasos y las contraseñas de aplicación."

@@ -47,9 +47,9 @@
         "step1Body": "Déjà activée ? Passez cette étape.",
         "step1Link": "Ouvrir la validation en deux étapes",
         "step2Title": "Créez un mot de passe d'application.",
-        "step2Body": "Saisissez MCPEmails comme nom et cliquez sur Créer. Google n'affiche les 16 lettres qu'une seule fois : copiez-les avant de fermer la page.",
+        "step2Body": "Nommez-le MCPEmails et choisissez Créer.",
         "step2Link": "Créer un mot de passe d'application",
-        "step3Title": "Collez-le ci-dessous.",
+        "step3Title": "Collez les 16 lettres ci-dessous.",
         "missingTitle": "Pas de page Mots de passe des applications ?",
         "missingBody": "Il y a trois raisons possibles : la validation en deux étapes est désactivée (étape 1), un administrateur professionnel ou scolaire a désactivé les mots de passe d'application, ou le compte utilise la Protection avancée ou uniquement des clés de sécurité.",
         "workspace": "Ce compte est géré par votre entreprise. Si l'étape 2 indique que le paramètre n'est pas disponible, votre administrateur doit autoriser la validation en deux étapes et les mots de passe d'application."

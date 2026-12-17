@@ -47,9 +47,9 @@
         "step1Body": "Schon aktiv? Dann überspringen.",
         "step1Link": "Bestätigung in zwei Schritten öffnen",
         "step2Title": "App-Passwort erstellen.",
-        "step2Body": "Geben Sie MCPEmails als Namen ein und klicken Sie auf Erstellen. Google zeigt die 16 Buchstaben nur einmal an. Kopieren Sie sie also, bevor Sie die Seite schließen.",
+        "step2Body": "Gib MCPEmails ein und wähle Erstellen.",
         "step2Link": "App-Passwort erstellen",
-        "step3Title": "Unten einfügen.",
+        "step3Title": "Füge die 16 Buchstaben unten ein.",
         "missingTitle": "Keine Seite für App-Passwörter?",
         "missingBody": "Dafür gibt es drei Gründe: Die Bestätigung in zwei Schritten ist aus (Schritt 1), ein Admin Ihrer Firma oder Schule hat App-Passwörter abgeschaltet, oder das Konto nutzt das Erweiterte Sicherheitsprogramm oder nur Sicherheitsschlüssel.",
         "workspace": "Dieses Konto wird von Ihrem Unternehmen verwaltet. Meldet Schritt 2, dass die Einstellung nicht verfügbar ist, muss Ihr Admin die Bestätigung in zwei Schritten und App-Passwörter erlauben."

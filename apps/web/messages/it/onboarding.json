@@ -47,9 +47,9 @@
         "step1Body": "È già attiva? Salta questo passaggio.",
         "step1Link": "Apri la verifica in due passaggi",
         "step2Title": "Crea una password per le app.",
-        "step2Body": "Scrivi MCPEmails come nome e premi Crea. Google mostra le 16 lettere una sola volta: copiale prima di chiudere la pagina.",
+        "step2Body": "Chiamala MCPEmails e scegli Crea.",
         "step2Link": "Crea password per le app",
-        "step3Title": "Incollala qui sotto.",
+        "step3Title": "Incolla qui sotto le 16 lettere.",
         "missingTitle": "Non trovi la pagina Password per le app?",
         "missingBody": "I motivi possibili sono tre: la verifica in due passaggi è disattivata (passaggio 1), un amministratore del lavoro o della scuola ha disattivato le password per le app, oppure l'account usa la Protezione avanzata o solo token di sicurezza.",
         "workspace": "Questo account è gestito dalla tua azienda. Se al passaggio 2 l'impostazione risulta non disponibile, il tuo amministratore deve consentire la verifica in due passaggi e le password per le app."

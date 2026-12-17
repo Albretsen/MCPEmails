@@ -1,5 +1,7 @@
 'use client';
 
+import { ConnectorEntry } from './ConnectorProgress';
+
 import Wordmark from '../Wordmark';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -295,6 +297,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
         <div className="auth-brand">
           <Wordmark />
         </div>
+        <ConnectorEntry redirectTo={redirectTo} />
 
         {/* ── Full-page loading (password submit or magic link sending) ──── */}
         {isSubmitting && (

@@ -1,5 +1,7 @@
 'use client';
 
+import { ConnectorEntry } from './ConnectorProgress';
+
 import Wordmark from '../Wordmark';
 import { useState, useEffect, useRef } from 'react';
 import { useAir } from '@/components/AirProvider';
@@ -299,6 +301,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
         <div className="auth-brand">
           <Wordmark />
         </div>
+        <ConnectorEntry redirectTo={redirectTo} />
 
         {/* ── Form ──────────────────────────────────────────────────── */}
         {(step === 'form' || step === 'error') && (

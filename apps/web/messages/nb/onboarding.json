@@ -47,9 +47,9 @@
         "step1Body": "Allerede på? Hopp over dette.",
         "step1Link": "Åpne totrinnsbekreftelse",
         "step2Title": "Lag et app-passord.",
-        "step2Body": "Skriv MCPEmails som navn og trykk Opprett. Google viser de 16 bokstavene bare én gang, så kopier dem før du lukker siden.",
+        "step2Body": "Gi det navnet MCPEmails og velg Opprett.",
         "step2Link": "Lag app-passord",
-        "step3Title": "Lim det inn nedenfor.",
+        "step3Title": "Lim inn de 16 bokstavene nedenfor.",
         "missingTitle": "Finner du ikke siden for app-passord?",
         "missingBody": "Det er én av tre ting: totrinnsbekreftelse er av (steg 1), en administrator på jobb eller skole har slått av app-passord, eller kontoen bruker Avansert beskyttelse eller bare sikkerhetsnøkler.",
         "workspace": "Denne kontoen styres av bedriften din. Hvis steg 2 sier at innstillingen ikke er tilgjengelig, må administratoren tillate totrinnsbekreftelse og app-passord."

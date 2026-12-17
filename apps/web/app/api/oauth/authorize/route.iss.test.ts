@@ -35,6 +35,7 @@ let db: FakeSupabase;
 
 beforeEach(() => {
   db = new FakeSupabase();
+  db.seed('inboxes', [{ id: 'active', workspace_id: WS, status: 'active', deleted_at: null }]);
   db.seed('oauth_clients', [{
     client_id: CLIENT, client_name: 'Test Client', redirect_uris: REDIRECTS, scopes_allowed: ['read:email'], deactivated_at: null,
   }]);

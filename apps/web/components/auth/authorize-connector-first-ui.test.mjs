@@ -109,6 +109,9 @@ test('inbox step first; skip reports authorize_skipped and shows the permissions
 
   // Specific inboxes -> "Connect an inbox" returns to the step, OAuth intact.
   const specific = [...container.querySelectorAll('input[name="az-inbox-mode"]')][1];
+  assert.equal(specific.checked, true);
+  assert.equal(container.querySelector('input[name="az-inbox-mode"]').disabled, true);
+  assert.equal(container.querySelector('.az-foot .btn-primary').disabled, true);
   specific.click();
   await flush();
   container.querySelector('[data-testid="az-back-to-inbox-step"]').click();

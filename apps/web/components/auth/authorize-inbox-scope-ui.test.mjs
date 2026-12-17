@@ -56,7 +56,7 @@ test('one active inbox: Specific starts ticked, says 1 of 1, and Allow posts onl
   const { container } = await render(t, [
     { id: 'ib-1', email_address: 'a@acme.test', provider: 'imap', status: 'active' },
   ]);
-  assert.equal(footer(container), 'Granting access to all inboxes');
+  assert.equal(footer(container), 'Granting access to 1 of 1 inbox');
 
   await chooseSpecific(container);
   assert.equal(container.querySelector('.az-inbox-grid input[type="checkbox"]').checked, true);
@@ -158,4 +158,17 @@ test('rollback renders the original inline option and grouped read-only access n
   const card = container.querySelector('.az-mode input[type=checkbox]');
   assert.ok(card.checked && card.disabled);
   assert.equal(container.querySelector('.az-mode-actions'), null);
+});
+
+test('multiple working inboxes require a deliberate choice', async t => {
+  const { container } = await render(t, ['one', 'two'].map(id => ({
+    id, email_address: id + '@example.test', status: 'active', provider: 'imap',
+  })));
+  assert.equal(allowButton(container).disabled, true);
+  container.querySelector('.az-inbox-grid input').click();
+  await flush();
+  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes');
+  container.querySelector('input[name="az-inbox-mode"]').click();
+  await flush();
+  assert.equal(footer(container), 'Granting access to all inboxes');
 });

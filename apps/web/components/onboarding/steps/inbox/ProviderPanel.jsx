@@ -36,10 +36,10 @@ export function ProviderPanel({ kind, label, email, settings, funnelProvider, on
           <li><strong>{t('gmail.step3Title')}</strong></li>
         </ol>
         {kind === 'google_workspace' && <p className="onb-note">{t('gmail.workspace')}</p>}
-        <div className="onb-note" data-testid="onb-gmail-missing">
-          <strong>{t('gmail.missingTitle')}</strong> {t('gmail.missingBody')}{' '}
+        <details className="onb-note" data-testid="onb-gmail-missing">
+          <summary style={{ cursor: 'pointer' }}>{t('gmail.missingTitle')}</summary> {t('gmail.missingBody')}{' '}
           <button type="button" className="onb-link-btn" onClick={onDifferentInbox}>{t('fail.different')}</button>
-        </div>
+        </details>
       </div>
     );
   }

@@ -2585,3 +2585,12 @@ input.switch:disabled { opacity: 0.55; }
   .inbox-tabs { margin: 14px -18px 0; padding: 0 18px; }
   .inbox-panel-body { padding: 20px 18px 32px; }
 }
+
+/* Connector marks also render outside the onboarding layout. */
+.auth-shell .onb-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.auth-shell .az-success .btn { margin-top: 18px; }

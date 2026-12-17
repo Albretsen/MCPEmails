@@ -47,9 +47,9 @@
         "step1Body": "Already on? Skip this.",
         "step1Link": "Open 2-Step Verification",
         "step2Title": "Create an app password.",
-        "step2Body": "Type MCPEmails as the name and press Create. Google shows 16 letters once, so copy them before you close the page.",
+        "step2Body": "Name it MCPEmails and choose Create.",
         "step2Link": "Create app password",
-        "step3Title": "Paste it below.",
+        "step3Title": "Paste the 16 letters below.",
         "missingTitle": "No App passwords page?",
         "missingBody": "One of three things: 2-Step Verification is off (step 1), a work or school admin has turned app passwords off, or the account uses Advanced Protection or security keys only.",
         "workspace": "Your company manages this account. If step 2 says the setting is not available, your admin must allow 2-Step Verification and app passwords."
