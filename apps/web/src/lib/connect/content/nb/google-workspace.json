@@ -18,13 +18,13 @@
   },
   "meta": {
     "title": "Koble Google Workspace-e-post til Claude og ChatGPT",
-    "description": "Koble Google Workspace-postkasser på eget domene til Claude, ChatGPT og Cursor. App-passord over IMAP, og administratorinnstillingene som avgjør det."
+    "description": "Koble Gmail på jobb til Claude og ChatGPT med et Google-app-passord. Sjekk administratorinnstillingene og se hvordan du bruker aliaser og separate innbokser."
   },
   "hero": {
     "eyebrow": "Google Workspace + AI",
-    "titleLine1": "Koble Google Workspace til Claude,",
-    "titleLine2": "og ChatGPT, Cursor og enhver MCP-klient",
-    "lead": "Gi AI-agenten din firmapostkassene som ligger i Google Workspace på ditt eget domene: din egen, salg@, support@ og resten. Den leser, søker, sender, svarer, planlegger og organiserer e-post over IMAP med et app-passord, og de samme postkassene fungerer i alle MCP-klienter, ikke bare én.",
+    "titleLine1": "Koble Google Workspace-e-post",
+    "titleLine2": "til Claude og ChatGPT",
+    "lead": "Finn ubesvarte salgshenvendelser eller lag svarutkast i Gmail på jobb. Koble til hver Google Workspace-postkasse med et eget app-passord. Administratoren må tillate IMAP og app-passord.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Kobles til med et Google-app-passord",
     "meta2": "E-post hentes direkte, lagres aldri",

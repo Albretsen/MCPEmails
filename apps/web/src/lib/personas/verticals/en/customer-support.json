@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "AI for Customer Support Email in ChatGPT and Claude",
+    "description": "Triage customer support email, find unanswered requests and draft replies in the original thread. Review each response before sending it from support@."
+  },
+  "hero": {
+    "eyebrow": "For customer support",
+    "titleLine1": "Draft support replies",
+    "titleLine2": "from the full email thread",
+    "lead": "A customer writes again after three days. Before asking them to repeat themselves, use Claude or ChatGPT to read the earlier exchange, find what you promised and prepare the next reply in support@.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Try the prompts"
+  },
+  "pains": {
+    "eyebrow": "How it works",
+    "title": "Work through the oldest unanswered requests",
+    "sub": "Use the mailbox your customers already write to. Keep your help desk open for ticket status and ownership.",
+    "items": [
+      {
+        "tag": "Queue",
+        "h": "Find conversations waiting on you",
+        "p": "Ask for recent threads whose last message came from a customer. Check Sent for replies made outside the thread. A notification or automatic reply can make a conversation look resolved."
+      },
+      {
+        "tag": "Context",
+        "h": "Pull out the outstanding question",
+        "p": "Read the first request and the latest follow-up together. Check what the customer already supplied, including screenshots, before asking for more information."
+      },
+      {
+        "tag": "Reply",
+        "h": "Draft the smallest useful next step",
+        "p": "Save a reply on the original thread. Have the responsible teammate verify the policy, order status and any promised deadline before sending."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Examples",
+    "title": "Take a case from inbox to draft",
+    "sub": "Replace the sample names with your own. Start with one mailbox in Claude or ChatGPT.",
+    "prompts": [
+      "In support@, list customer threads from the past two days that appear to be waiting for us. Put the oldest first and flag uncertain cases.",
+      "Read the damaged parcel thread for order 482. What evidence has the customer already sent? Quote our most recent promise.",
+      "Draft a reply acknowledging the photo and asking for the missing item number. Leave out refund dates and save it for review."
+    ],
+    "guide": {
+      "href": "/blog/approve-ai-agent-email-sends",
+      "label": "Require approval for AI email replies"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permissions",
+    "title": "Decide who can reply to customers",
+    "sub": "Choose how much access to give your AI assistant before connecting it to live mail.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begin with read access",
+        "p": "Use a read-only connection for searches and summaries. Add draft access when you want replies saved in the mailbox."
+      },
+      {
+        "icon": "shield",
+        "h": "Review outgoing replies",
+        "p": "If you enable sending, turn on approval for the mailbox. Review the recipients and message in MCPEmails before releasing a send from your AI assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Share selected mailboxes",
+        "p": "Business gives each teammate a separate login. Set who can use a shared mailbox and who can send from it. Check access with a test message before inviting the rest of the team."
+      },
+      {
+        "icon": "server",
+        "h": "Check your AI settings",
+        "p": "Messages you ask for pass to your AI client. Review its data settings and your workplace policy before using sensitive email."
+      }
+    ],
+    "link": "How MCPEmails handles email data"
+  },
+  "providers": {
+    "eyebrow": "Setup",
+    "title": "Start with your support address",
+    "sub": "Choose the service that hosts your mail. A Microsoft 365 administrator may need to approve access. If you only know the address, start with the custom domain guide.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Custom domain",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Compare provider connections"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Before you connect",
+    "items": [
+      {
+        "q": "Will the assistant answer customers automatically?",
+        "a": "These examples run when you ask. Grant only the permissions you need. Keep sending disabled if your team wants to review drafts in its usual email app."
+      },
+      {
+        "q": "Can my team use the same support address?",
+        "a": "Yes. On Business, connect a supported mailbox and grant access to selected teammates. Check that support@ has its own inbox before sharing it."
+      },
+      {
+        "q": "Can it close a ticket or issue a refund?",
+        "a": "MCPEmails works with email. Use the help desk to close a ticket and the payment system to confirm a refund before mentioning it to a customer."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Try one unanswered request",
+    "sub": "Connect one mailbox free. For several support agents, compare Business permissions and pricing.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Compare plans",
+    "secondaryPath": "/pricing"
+  }
+}

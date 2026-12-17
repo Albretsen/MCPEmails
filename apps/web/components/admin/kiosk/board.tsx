@@ -59,10 +59,12 @@ import type {
 } from '@/lib/analytics/growth-types';
 import {
   fetchCashCollected,
+  fetchAlbrTicker,
   fetchCheckoutFunnel,
   fetchRecurringRevenue,
   valuationMultiple,
 } from '@/lib/analytics/kiosk-revenue';
+import { AlbrTile } from './AlbrTile';
 import type { CashCollected } from '@/lib/analytics/kiosk-revenue';
 import { planSplit, valuationFromArr, type RevenueSummary } from '@/lib/analytics/revenue-math';
 import { fetchRecentIncidents } from '@/lib/analytics/kiosk-health';
@@ -185,7 +187,7 @@ async function PulseBoard({ days }: { days: number }) {
 
   const [
     people, signups, daily, lifecycle, counts, funnel, bands,
-    gmail, pace, usage, recurring, checkout, cash,
+    albr, pace, usage, recurring, checkout, cash,
   ] = await Promise.all([
     fetchPeopleCounts(peopleDays(days)),
     fetchUserSignupDays(DAILY_DAYS),
@@ -194,7 +196,7 @@ async function PulseBoard({ days }: { days: number }) {
     fetchRevenueCounts(),
     fetchActivationFunnel(FUNNEL_DAYS),
     fetchEngagementBands(activity),
-    fetchGmailCapSummary(),
+    fetchAlbrTicker(),
     fetchSignupPace(PACE_HISTORY_DAYS + 1),
     fetchUsageVolume(activity),
     fetchRecurringRevenue(days),
@@ -247,8 +249,10 @@ async function PulseBoard({ days }: { days: number }) {
 
       {/* ---- Row 4: the supporting strip ---- */}
 
-      {gmail.ok ? <GmailTile summary={gmail.data} /> : (
-        <TileError label="Gmail OAuth headroom" message={gmail.error} span={3} className="kiosk-strip" />
+      {/* ALBR (2026-12-16) took the Gmail OAuth headroom slot on the home view.
+          That tile still lives on the capacity board and the gmail-cap panel. */}
+      {albr.ok && albr.data ? <AlbrTile ticker={albr.data} /> : (
+        <TileError label="ALBR" message={albr.ok ? 'no paying subscriptions yet' : albr.error} span={3} className="kiosk-strip" />
       )}
 
       {/* LIVE, not 28 days. The tile that used to be here divided 28 days of

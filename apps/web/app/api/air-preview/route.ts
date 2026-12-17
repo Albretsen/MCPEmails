@@ -1,6 +1,6 @@
 import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { isStaging } from '@/lib/env/app-env';
-import { DASHBOARD_KEY, JOURNEY_KEY } from '@/lib/experiments/air-journey';
+import { DASHBOARD_KEY, PREVIEW_KEY } from '@/lib/experiments/air-journey';
 
 export function GET(request: Request) {
   if (!isStaging()) return new Response(null, { status: 404 });
@@ -15,7 +15,7 @@ export function GET(request: Request) {
   }
 
   const headers = new Headers({ Location: target.href, 'Cache-Control': 'private, no-store' });
-  for (const [param, key] of [['journey', JOURNEY_KEY], ['dashboard', DASHBOARD_KEY]]) {
+  for (const [param, key] of [['journey', PREVIEW_KEY], ['dashboard', DASHBOARD_KEY]]) {
     const arm = url.searchParams.get(param);
     if (arm === null) continue;
     if (arm !== 'air' && arm !== 'control' && arm !== 'reset') {

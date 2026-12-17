@@ -17,14 +17,14 @@
     "status": "active"
   },
   "meta": {
-    "title": "Connecter Google Workspace à Claude, ChatGPT et MCP",
-    "description": "Connectez les boîtes Google Workspace de votre domaine à Claude, ChatGPT, Cursor et tout client MCP : mot de passe d'application en IMAP et réglages admin."
+    "title": "Connectez Google Workspace à Claude et ChatGPT",
+    "description": "Connectez Gmail au travail à Claude et ChatGPT avec un mot de passe d'application. Vérifiez les réglages et gérez les alias et les boîtes distinctes."
   },
   "hero": {
     "eyebrow": "Google Workspace + IA",
-    "titleLine1": "Connectez Google Workspace à Claude,",
-    "titleLine2": "à ChatGPT, Cursor, tout client MCP",
-    "lead": "Donnez à votre agent IA les boîtes de l'entreprise hébergées chez Google Workspace sur votre propre domaine : la vôtre, ventes@, support@ et les autres. Il lit, recherche, envoie, répond, planifie et organise le courrier en IMAP avec un mot de passe d'application, et les mêmes boîtes fonctionnent dans tous les clients MCP, pas un seul.",
+    "titleLine1": "Connectez votre messagerie Google Workspace",
+    "titleLine2": "à Claude et ChatGPT",
+    "lead": "Repérez les demandes commerciales sans réponse ou préparez des brouillons dans Gmail. Connectez chaque boîte Google Workspace avec son propre mot de passe d'application. Votre administrateur doit autoriser IMAP et les mots de passe d'application.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Connexion avec un mot de passe d'application Google",
     "meta2": "E-mails récupérés en direct, jamais stockés",

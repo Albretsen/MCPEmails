@@ -238,6 +238,12 @@ import t225 from './can-grok-read-my-email/de';
 import t226 from './shared-inbox-chatgpt-claude/nb';
 import t227 from './shared-inbox-chatgpt-claude/es';
 import t228 from './shared-inbox-chatgpt-claude/fr';
+import t229 from './multiple-microsoft-365-accounts-in-claude/nb';
+import t230 from './multiple-microsoft-365-accounts-in-claude/es';
+import t231 from './multiple-microsoft-365-accounts-in-claude/fr';
+import t232 from './approve-ai-agent-email-sends/nb';
+import t233 from './approve-ai-agent-email-sends/es';
+import t234 from './approve-ai-agent-email-sends/fr';
 
 const TRANSLATIONS = {
   '7-things-ai-agent-can-do-with-inbox-access': { es: t0, fr: t1, nb: t2, zh: t3 },
@@ -282,6 +288,8 @@ const TRANSLATIONS = {
   'connect-any-email-to-claude-and-chatgpt': { nb: t205, es: t206, fr: t207, de: t208 },
   'can-chatgpt-read-my-email': { nb: t218, es: t219, fr: t220, de: t221 },
   'can-grok-read-my-email': { nb: t222, es: t223, fr: t224, de: t225 },
+  'multiple-microsoft-365-accounts-in-claude': { nb: t229, es: t230, fr: t231 },
+  'approve-ai-agent-email-sends': { nb: t232, es: t233, fr: t234 },
   'shared-inbox-chatgpt-claude': { nb: t226, es: t227, fr: t228 },
 };
 

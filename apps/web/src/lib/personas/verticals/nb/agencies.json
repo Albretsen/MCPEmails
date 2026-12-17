@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "KI for byråer med flere kundeinnbokser",
+    "description": "Bruk Claude eller ChatGPT til å finne godkjenninger og skrive utkast i riktig kundepostkasse. Sjekk avsenderadressen før du sender."
+  },
+  "hero": {
+    "eyebrow": "For byråer og konsulenter",
+    "titleLine1": "Flere kundeinnbokser",
+    "titleLine2": "i Claude eller ChatGPT",
+    "lead": "Én kunde venter på ny skisse. En annen godkjente kampanjen på fredag. Finn beslutningen i riktig tråd og lagre svaret med rett avsender.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Prøv spørsmålene"
+  },
+  "pains": {
+    "eyebrow": "Slik gjør du det",
+    "title": "Fra oppdrag til godkjenning",
+    "sub": "Bruk bare postkasser du har tillatelse til å åpne. Start en ny samtale når du bytter kunde.",
+    "items": [
+      {
+        "tag": "Oppdrag",
+        "h": "Hva ble avtalt?",
+        "p": "Søk etter prosjektet i kundens postkasse. Be om leveranser, datoer og avsendere. Les originalen før du tolker et forslag som en bestilling."
+      },
+      {
+        "tag": "Korrektur",
+        "h": "Finn siste versjon",
+        "p": "Se etter svar på siste utkast. Skill godkjenninger fra spørsmål og be om avklaring på det som gjenstår."
+      },
+      {
+        "tag": "Avsender",
+        "h": "Sjekk hvem som står bak svaret",
+        "p": "Åpne utkastet i riktig postkasse. Kontroller avsender, signatur, mottakere og vedlegg. Krev godkjenning når du sender via KI."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Eksempler",
+    "title": "Forbered kundemøtet",
+    "sub": "Bytt ut navnene i eksemplene. Start med én postkasse i Claude eller ChatGPT.",
+    "prompts": [
+      "Finn ukens e-poster om bryggelanseringen bare i studio@example.com. Vis hver beslutning med dato, emne og avsender.",
+      "Hvilke endringer kom etter andre korrektur? Siter ønskene og marker det som strider mot avtalen.",
+      "Lag et utkast i korrekturtråden der du ber om godkjenning av versjon tre. Vis avsender og mottakere. Ikke send."
+    ],
+    "guide": {
+      "href": "/blog/ai-email-for-agencies-and-client-work",
+      "label": "Slik setter du opp kundepostkasser"
+    }
+  },
+  "safety": {
+    "eyebrow": "Tilganger",
+    "title": "Hold kundetilgangene adskilt",
+    "sub": "Velg hvilke rettigheter KI-assistenten skal ha før du gir den tilgang til e-posten din.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begynn med lesetilgang",
+        "p": "Med lesetilgang kan du søke og få sammendrag. Gi tilgang til utkast når du vil lagre svar i postkassen."
+      },
+      {
+        "icon": "shield",
+        "h": "Sjekk svar før de sendes",
+        "p": "Hvis du tillater sending, kan du kreve godkjenning for postkassen. Sjekk mottakerne og innholdet i MCPEmails før du godkjenner en e-post fra KI-assistenten."
+      },
+      {
+        "icon": "inbox",
+        "h": "Del utvalgte postkasser",
+        "p": "Med Business har hver kollega sin egen innlogging. Velg hvem som får bruke og sende fra en felles postkasse. Test tilgangene før du inviterer resten av teamet."
+      },
+      {
+        "icon": "server",
+        "h": "Sjekk KI-innstillingene",
+        "p": "E-postene du ber om, går til KI-klienten din. Sjekk hvordan den behandler data, og hva arbeidsgiveren tillater, før du bruker sensitiv e-post."
+      }
+    ],
+    "link": "Slik behandler MCPEmails e-post"
+  },
+  "providers": {
+    "eyebrow": "Oppsett",
+    "title": "Koble til adresser kunden har godkjent",
+    "sub": "Velg leverandøren som drifter e-posten. I Microsoft 365 må kanskje en administrator godkjenne tilgangen. Vet du bare adressen, kan du starte med veiledningen for eget domene.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Eget domene",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Se hvordan du kobler til hver leverandør"
+  },
+  "faq": {
+    "eyebrow": "Vanlige spørsmål",
+    "title": "Før du kobler til",
+    "items": [
+      {
+        "q": "Kan jeg kombinere Google Workspace og IMAP?",
+        "a": "Ja, med tillatelse og støttet tilkobling for hver postkasse. Et alias i samme innboks gir ingen egen postkasse."
+      },
+      {
+        "q": "Er det nok å nevne kunden i spørsmålet?",
+        "a": "Nei. Begrens tilgangen til postkassene og bruk separate miljøer der kundeavtalen krever det."
+      },
+      {
+        "q": "Hva passer for en selvstendig konsulent?",
+        "a": "Personal gir én bruker opptil tre innbokser. Pro gir opptil ti og søk på tvers. Velg Business for flere brukere."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Finn siste godkjenning før møtet",
+    "sub": "Prøv én innboks gratis. Sammenlign abonnementer når du får flere kunder eller kollegaer.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Sammenlign abonnementer",
+    "secondaryPath": "/pricing"
+  }
+}

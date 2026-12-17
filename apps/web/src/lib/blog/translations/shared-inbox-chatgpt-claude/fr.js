@@ -23,6 +23,8 @@ Demandez à la personne qui administre votre messagerie de vérifier le type d�
 4. Dans Membres, ouvrez support@ parmi les boîtes de l’entreprise. Limitez le partage aux personnes choisies et enregistrez avant d’inviter vos collègues. Accordez **Peut lire** à l’équipe du matin pour les recherches et les brouillons, et **Peut envoyer** à la responsable. Enregistrez et demandez à chacun de connecter son propre compte.
 5. Activez la [validation avant envoi](/blog/approve-ai-agent-email-sends) pour support@ si le propriétaire ou un administrateur doit vérifier les réponses.
 
+Au [service client](/for/customer-support), décidez qui traite les remboursements lors de la relève. Pour une [boutique en ligne](/for/ecommerce), recherchez le numéro de commande pour vérifier si un remboursement a déjà été promis.
+
 ## Tester le passage de relais
 
 Placez un message intitulé « Remboursement 482 » dans support@ et un autre dans une boîte privée. Ouvrez une nouvelle conversation avec le compte du matin.

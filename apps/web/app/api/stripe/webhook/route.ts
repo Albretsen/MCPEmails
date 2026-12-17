@@ -176,6 +176,7 @@ import {
   cancellationAction,
   cancellationSource,
   hasCancellationSeries,
+  hasOpenCancellationSeriesElsewhere,
   isGrandfathered,
   queueCancellationSequence,
   queueDunningSequence,
@@ -1588,6 +1589,18 @@ async function maybeQueueCancellation(
 
     const item = basePlanItem(subscription.items.data);
     const periodEnd = item?.current_period_end ?? subscription.cancel_at ?? null;
+
+    // A booked cancel that Stripe carried to a new period end (a plan change
+    // under "switch to Free") already has its series: do not queue another.
+    if (
+      periodEnd != null &&
+      (await hasOpenCancellationSeriesElsewhere(db, customerId, subscription.id, periodEnd))
+    ) {
+      console.log(
+        `[stripe-webhook] cancellation for ${customerId}: moved cancel on ${subscription.id}; series already open, nothing queued.`,
+      );
+      return;
+    }
 
     const payload: LifecyclePayload = {
       planId,

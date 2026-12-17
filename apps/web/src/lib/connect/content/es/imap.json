@@ -16,21 +16,21 @@
   },
   "meta": {
     "title": "Conecta cualquier buzón IMAP a Claude, Cursor y clientes MCP",
-    "description": "Conecta cualquier buzón IMAP de empresa a Claude, Cursor y clientes MCP. Indica servidor y contraseña: IMAP en el 993 o 143 y SMTP en el 465 o 587, detectados."
+    "description": "Conecta el correo de tu empresa a Claude y ChatGPT con un servidor MCP para IMAP. Busca en varios buzones, prepara borradores y revisa envíos. Un buzón gratis."
   },
   "hero": {
     "eyebrow": "IMAP + IA",
     "titleLine1": "El servidor MCP IMAP para cualquier buzón,",
     "titleLine2": "en Claude, Cursor, ChatGPT y cualquier cliente MCP",
-    "lead": "Conecta todos los buzones de tu empresa, los aloje quien los aloje: info@, sales@, invoices@ y el tuyo. Tu agente de IA lee, busca, envía, responde, programa y organiza ese correo por IMAP y SMTP estándar, y los mismos buzones funcionan en todos los clientes MCP, no solo en uno.",
+    "lead": "Conecta los buzones IMAP de tu empresa aunque ventas@ y soporte@ usen distintos proveedores. Pregunta al agente de IA en Claude, ChatGPT o Cursor qué clientes esperan respuesta y prepara borradores desde el buzón correcto.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Cualquier servidor IMAP, sin configurar OAuth",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",
-    "answer": "Claude no tiene un cliente IMAP propio. MCPEmails es un servidor MCP IMAP alojado que inicia sesión en tu servidor de correo por IMAP y SMTP con la dirección, el servidor y la contraseña que ya te dio tu proveedor, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Funciona cualquier servidor que hable IMAP, las direcciones genéricas de una empresa se conectan igual que una personal, y una bandeja es gratis."
+    "answer": "MCPEmails usa IMAP para leer y organizar el correo y SMTP para enviarlo. Introduce la dirección completa y la contraseña del buzón o de aplicación. Si varias direcciones son alias del mismo buzón, conéctalo una sola vez y verifica las demás en Enviar como."
   },
   "persona": {
     "intro": "¿Gestionas varios buzones de empresa?",
-    "label": "Mira cómo una sola persona trabaja todas las direcciones de la empresa desde un agente",
+    "label": "Gestiona el correo de tu empresa por tu cuenta o en equipo",
     "href": "/for/business"
   },
   "method": {

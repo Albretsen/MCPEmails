@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "Assistant e-mail IA pour équipes et boîtes partagées",
+    "description": "Utilisez une boîte partagée dans Claude ou ChatGPT. Donnez un compte à chacun, limitez les envois depuis support@ et vérifiez les réponses avant envoi."
+  },
+  "hero": {
+    "eyebrow": "Boîte partagée dans Claude et ChatGPT",
+    "titleLine1": "Un assistant e-mail IA",
+    "titleLine2": "pour votre équipe",
+    "lead": "L’équipe du matin prépare les brouillons et son responsable les vérifie. Avec MCPEmails Business, chacun utilise son propre compte pour accéder à la boîte commune et conserve ses messages privés.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Essayer les exemples"
+  },
+  "pains": {
+    "eyebrow": "Mode d’emploi",
+    "title": "Qui peut répondre depuis support@ ?",
+    "sub": "Réglez les droits sur une boîte de test avant la première invitation.",
+    "items": [
+      {
+        "tag": "Boîte",
+        "h": "Vérifiez où arrivent les messages",
+        "p": "Écrivez à support@. Si cet alias mène à votre boîte personnelle, vous risquez de partager des messages privés. Demandez une boîte avec ses propres identifiants."
+      },
+      {
+        "tag": "Accès",
+        "h": "Choisissez les personnes autorisées",
+        "p": "Partez d’un espace vide. Partagez la boîte avec l’entreprise, puis réservez son accès à certaines personnes avant de les inviter. Au départ, tout membre de l’espace peut envoyer des messages."
+      },
+      {
+        "tag": "Relève",
+        "h": "Testez la rédaction et l’envoi",
+        "p": "Demandez à un collègue ayant accès en lecture de créer un brouillon. Le responsable autorisé à envoyer vérifiera l’expéditeur et les éventuelles réponses déjà envoyées."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Exemples",
+    "title": "Simulez une relève",
+    "sub": "Adaptez les noms à votre activité. Commencez par une seule boîte dans Claude ou ChatGPT.",
+    "prompts": [
+      "Retrouve les messages sur le remboursement 482 dans support@. Résume la demande du client et nos engagements.",
+      "Prépare un brouillon demandant la date de commande. Montre-moi l’expéditeur et les destinataires sans rien envoyer.",
+      "Liste les échanges du jour où le client a écrit en dernier. Indique l’heure et les suites promises."
+    ],
+    "guide": {
+      "href": "/blog/shared-inbox-chatgpt-claude",
+      "label": "Configurer une boîte partagée dans ChatGPT ou Claude"
+    }
+  },
+  "safety": {
+    "eyebrow": "Autorisations",
+    "title": "Adaptez les droits à chaque rôle",
+    "sub": "Choisissez les droits de votre assistant IA avant de lui donner accès à vos e-mails.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Commencez en lecture seule",
+        "p": "La lecture seule permet de chercher et de résumer les messages. Autorisez les brouillons pour enregistrer les réponses dans votre boîte."
+      },
+      {
+        "icon": "shield",
+        "h": "Relisez les réponses",
+        "p": "Si vous autorisez les envois, activez la validation pour cette boîte. Vérifiez les destinataires et le texte dans MCPEmails avant de valider un envoi de votre assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Partagez les boîtes utiles",
+        "p": "Avec Business, chacun a son propre compte. Choisissez qui peut consulter une boîte partagée et qui peut l’utiliser pour envoyer des messages. Testez ces droits avant d’inviter le reste de l’équipe."
+      },
+      {
+        "icon": "server",
+        "h": "Vérifiez les réglages de votre IA",
+        "p": "Votre outil d’IA reçoit les messages demandés. Avant de traiter des e-mails sensibles, vérifiez ses paramètres de confidentialité et les règles de votre entreprise."
+      }
+    ],
+    "link": "Comment MCPEmails traite vos e-mails"
+  },
+  "providers": {
+    "eyebrow": "Configuration",
+    "title": "Connectez la boîte commune",
+    "sub": "Choisissez votre hébergeur de messagerie. Microsoft 365 peut exiger l’accord d’un administrateur. Si vous ne connaissez que l’adresse, consultez le guide des domaines personnalisés.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Domaine personnalisé",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Voir la procédure par fournisseur"
+  },
+  "faq": {
+    "eyebrow": "Questions fréquentes",
+    "title": "Avant de connecter votre boîte",
+    "items": [
+      {
+        "q": "Faut-il Business pour plusieurs adresses ?",
+        "a": "Une personne peut gérer plusieurs boîtes avec Personal ou Pro. Choisissez Business pour donner des accès individuels à une même boîte."
+      },
+      {
+        "q": "Est-ce que cela évite les réponses en double ?",
+        "a": "Non. Désignez la personne qui répond, vérifiez le fil et gardez votre outil de support pour attribuer les demandes."
+      },
+      {
+        "q": "Puis-je connecter une boîte Microsoft 365 déléguée ?",
+        "a": "Il faut ici une boîte compatible avec ses propres identifiants. Voir un dossier partagé dans Outlook ne suffit pas. Consultez votre administrateur."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Testez votre première relève",
+    "sub": "Essayez une boîte gratuitement en solo. Business permet de partager des boîtes avec un compte par personne.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Comparer les offres",
+    "secondaryPath": "/pricing"
+  }
+}

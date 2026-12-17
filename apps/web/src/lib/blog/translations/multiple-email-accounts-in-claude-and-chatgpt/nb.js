@@ -55,6 +55,8 @@ Claudes Free-abonnement tillater én egendefinert kobling, mens Pro og Max ikke 
 
 Alle postkassene du har koblet til, er nå tilgjengelige. [Claude-guiden](/blog/connect-claude-to-email) har detaljene.
 
+Har du to jobbkontoer? [Koble flere Microsoft 365-kontoer til Claude](/blog/multiple-microsoft-365-accounts-in-claude) og test hver adresse for seg.
+
 ## Legg den til i ChatGPT
 
 **Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, klikker **Install plugin** og deretter **Connect**, og logger inn hos MCPEmails. Om en plugin kan installeres, avhenger av ChatGPT-abonnement, arbeidsområde, rolle og region. Kan du ikke installere den, legger du til en egendefinert MCP-server med stegene under.

@@ -29,6 +29,7 @@
  * helper dispatches every growth function.
  */
 
+import { cache } from 'react';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { after } from 'next/server';
 import { trackGrowthLoad } from '@/lib/analytics/growth-refresh';
@@ -216,12 +217,17 @@ async function callRpc<T>(fn: RpcName, args: RpcArgs): Promise<T[]> {
   return (Array.isArray(data) ? data : [data]) as T[];
 }
 
+// unstable_cache persists settled results. Coalesce concurrent cold reads as
+// well, using primitive arguments so equivalent objects share a React cache key.
+const cachedRpc = cache((fn: RpcName, tag: string, serialized: string) =>
+  cachedSection([fn, serialized], tag, () => callRpc<unknown>(fn, JSON.parse(serialized))));
+
 function rpcRows<T>(
   fn: RpcName,
   tag: string,
   args: RpcArgs = {},
 ): Promise<GrowthResult<T[]>> {
-  return cachedSection<T[]>([fn, JSON.stringify(args)], tag, () => callRpc<T>(fn, args));
+  return cachedRpc(fn, tag, JSON.stringify(args)) as Promise<GrowthResult<T[]>>;
 }
 
 /** For the RPCs that are defined to return exactly one summary row. */

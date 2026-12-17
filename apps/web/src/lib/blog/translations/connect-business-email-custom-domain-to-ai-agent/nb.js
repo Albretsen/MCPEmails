@@ -83,6 +83,14 @@ Gi MCPEmails fire ting per protokoll: vert, port, sikkerhetsmodus og hele adress
 
 Sending forhandler om én ting til som du aldri ser. Exchange-liknende verter annonserer **LOGIN** uten PLAIN, så MCPEmails leser hva serveren tilbyr, prøver PLAIN først når begge finnes, og faller tilbake på LOGIN. En avvist mekanisme rapporteres aldri som feil passord.
 
+## Håndter sales@, support@ og info@ med KI
+
+Send en testmelding med ulikt emne til hver adresse. Havner alle tre i samme innboks, sjekk om Til-feltet fortsatt viser riktig adresse. Koble til innboksen én gang. Har postkassene hver sin innlogging, kobler du dem til hver for seg før du setter opp [ChatGPT](/blog/connect-chatgpt-to-email) eller [Claude](/blog/connect-claude-to-email).
+
+> Grupper gårsdagens post etter sales@, support@ og info@. Skill nye forespørsler fra uløste problemer og generelle spørsmål. Vis postkasse, opprinnelig mottaker og emne. Merk usikre treff. Ikke send eller flytt noe.
+
+Sjekk testmeldingene og se etter duplikater før du svarer. Videresending gir ingen rett til å sende fra den opprinnelige adressen. Les om [flere firmakontoer](/for/business) og [delte postkasser](/blog/shared-inbox-chatgpt-claude).
+
 ## Sett avsendernavnet før agenten svarer
 
 Alt agenten din sender bygger From-headeren fra ett felt: visningsnavnet på postkassen, foran adressen din. La det stå tomt, og e-posten går ut med bare adressen.

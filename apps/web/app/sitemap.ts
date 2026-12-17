@@ -11,7 +11,7 @@ import {
   clientGuideLocales,
 } from '@/lib/connect/client-guides.mjs';
 import { clientHubLocales } from '@/lib/clients/content.mjs';
-import { VERTICALS, VERTICAL_LOCALES, VERTICAL_SLUGS, verticalPath } from '@/lib/personas/verticals.mjs';
+import { VERTICALS, VERTICAL_SLUGS, verticalPath } from '@/lib/personas/verticals.mjs';
 import { getAllPosts, getPostLocales } from '@/lib/blog/posts';
 import { blogPostLanguageAlternates } from '@/lib/blog/seo.mjs';
 import { PATH as COMPARE_PATH, PAGE_UPDATED as COMPARE_UPDATED } from '@/lib/compare/email-mcp-servers.mjs';
@@ -63,7 +63,7 @@ const MARKETING_PAGES: {
   { path: '/trust', lastModified: '2026-12-08', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/about', lastModified: '2026-08-29', changeFrequency: 'yearly', priority: 0.5 },
   { path: '/for/founders', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.8 },
-  { path: '/for/business', lastModified: '2026-09-20', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/for/business', lastModified: '2026-12-15', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/connect', lastModified: '2026-09-26', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/blog', lastModified: '2026-08-02', changeFrequency: 'weekly', priority: 0.7 },
   // Bump lastModified whenever a changelog entry is added.
@@ -202,7 +202,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       path: verticalPath(slug),
       lastModified: VERTICALS[slug].lastModified,
       priority: 0.7,
-      locales: VERTICAL_LOCALES,
+      locales: VERTICALS[slug].locales,
     })),
     { path: INVOICE_PATH, lastModified: INVOICE_UPDATED, priority: 0.9, locales: INVOICE_LOCALES },
     // The free IMAP/SMTP settings lookup. No zh content file (zh is frozen).

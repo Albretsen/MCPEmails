@@ -356,3 +356,15 @@ test('cookieless subject id is stable per day, rotates daily, and needs a secret
   assert.equal(clientIp(h), '203.0.113.7');
   assert.equal(expireLegacySubjectCookie('mx_subject', true), 'mx_subject=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure');
 });
+
+test('Air homepage pins render either choice without a trackable subject', async () => {
+  const { homeDecision } = await import('./home-decision.ts');
+  const subject = 'a'.repeat(32);
+  for (const arm of ['air', 'control']) {
+    assert.deepEqual(homeDecision(subject, arm), { arm, subject: null });
+    assert.deepEqual(homeDecision(null, arm), { arm, subject: null });
+  }
+  assert.equal(homeDecision(subject)?.subject, subject);
+  assert.deepEqual(homeDecision(subject, 'stale'), homeDecision(subject));
+  assert.equal(homeDecision(null), null);
+});

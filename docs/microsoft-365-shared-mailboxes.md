@@ -55,3 +55,10 @@ Items and the approval log. Never use customer messages for these tests.
 
 See Microsoft's [shared mail access guide](https://learn.microsoft.com/en-us/graph/outlook-share-messages-folders)
 and [delegated sending guide](https://learn.microsoft.com/en-us/graph/outlook-send-mail-from-other-user).
+
+When changing permissions, wait for Exchange to apply the change before testing
+again. If both grants are effective, [Send As takes precedence](https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/manage-permissions-for-recipients).
+
+OWED: 2026-12-21 — Review aggregate Outlook connection successes and validation
+failures, refresh failures, Graph access denials and approved send failures.
+Compare with the week before release and verify mailbox isolation with fixtures.

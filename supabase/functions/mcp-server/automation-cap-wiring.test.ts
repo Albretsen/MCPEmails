@@ -49,6 +49,8 @@ interface Call {
 }
 
 interface World {
+  chatClient?: string;
+  chatArm?: "control" | "short" | "unavailable";
   savingsArm?: "control" | "savings" | "unavailable";
   allowance: Row;
   rules: Row[];
@@ -160,6 +162,16 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     const first = !w.paywallReached;
     w.paywallReached = true;
     return json(first);
+  }
+  if (w.chatArm) {
+    if (target === "experiments") return one({
+      key: "chatgpt_cap_clarity", status: "running",
+      variants: [{ id: "control", weight: 50 }, { id: "short", weight: 50 }],
+    });
+    if (target === "usage_limit_events") return json(w.limitEvents);
+    if (target === "experiment_assignments") return one({ variant_id: w.chatArm });
+    if (target === "rpc/experiment_assign") return w.chatArm === "unavailable"
+      ? new Response(null, { status: 400 }) : json(w.chatArm);
   }
   if (target === "usage_limit_events" && method === "GET") {
     const since = filterValue(query, "occurred_at", "gte");
@@ -391,7 +403,9 @@ function toolCall(w: World, env: Record<string, string | null> = {}): Promise<Ro
           jsonrpc: "2.0",
           id: 1,
           method: "tools/call",
-          params: { name: "signature_get", arguments: { inbox_id: INBOX } },
+          params: { name: "signature_get", arguments: { inbox_id: INBOX },
+            ...(w.chatClient ? { _meta: { "io.modelcontextprotocol/clientInfo": { name: w.chatClient } } } : {}),
+          },
         }),
       }),
     );
@@ -687,4 +701,28 @@ Deno.test("Free cap savings respect stored assignment and keep checkout monthly"
       assertEquals(text.includes("/u/"), env === CHECKOUT_ON);
     }
   }
+});
+
+Deno.test("ChatGPT cap clarity uses a stored workspace arm and excludes Codex and previous hits", async () => {
+  for (const chatClient of ["openai-mcp", "openai-mcp (ChatGPT)", "openai-mcp (Codex)", "openai-mcp (Agent Builder)"]) {
+    for (const chatArm of ["short", "control", "unavailable"] as const) {
+      const w = world({ chatClient, chatArm });
+      const eligible = chatClient === "openai-mcp" || chatClient.endsWith("(ChatGPT)");
+      const body = await toolCall(w, CHECKOUT_ON);
+      assert(refused(body));
+      const text = JSON.stringify(body.result);
+      assertEquals(count(w, "RPC experiment_assign"), eligible ? 1 : 0);
+      assertEquals(count(w, "RPC checkout_link_issue"), 0);
+      assert(!/checkout_url|upgrade_url|Personal|\$9/.test(text));
+      assert(text.includes("/dashboard/usage") && text.includes("/pricing"));
+      assertEquals(text.includes("2026-11-01 00:00 UTC"), eligible && chatArm === "short");
+      if (eligible && chatArm === "short") {
+        assert(JSON.stringify((await toolCall(w, CHECKOUT_ON)).result).includes("00:00 UTC"));
+        assertEquals(count(w, "RPC experiment_assign"), 1);
+      }
+    }
+  }
+  const repeat = world({ chatClient: "openai-mcp", chatArm: "unavailable", limitEvents: [{}] });
+  assert(refused(await toolCall(repeat)));
+  assertEquals(count(repeat, "RPC experiment_assign"), 0);
 });

@@ -249,3 +249,12 @@ export function buildUsageLimitText(
     `normal use. If this workspace has a legitimate reason to run above it, the owner can contact ` +
     `${USAGE_LIMIT_SUPPORT_EMAIL} to have it raised. The current count is at ${appOrigin}/dashboard/usage.`;
 }
+
+/** A factual directory refusal. No offer, checkout or instructions to the host. */
+export function shortChatGptRefusal(used: number, cap: number, periodEnd: string, origin: string): string {
+  const reset = new Date(periodEnd).toISOString().slice(0, 16).replace("T", " ");
+  return `This email action was not completed. You've used ${used} of ${cap} monthly email actions.\n\n` +
+    `Your allowance resets on ${reset} UTC. Retrying before then won't work with your current allowance.\n\n` +
+    `You can still list inboxes and check your usage at ${origin}/dashboard/usage.\n` +
+    `Plan information: ${plansInfoUrl(origin)}`;
+}

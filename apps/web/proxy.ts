@@ -4,6 +4,7 @@ import { signedInDashboardRedirect, updateSession } from '@/lib/supabase/middlew
 import { isSignedInHomeCandidate } from '@/lib/home-redirect';
 import { isKioskPath, kioskUrlRedirect, refreshKioskCookie } from '@/lib/admin/kiosk-cookie';
 import { buildContentSecurityPolicy, generateNonce } from '@/lib/csp';
+import { AIR_COOKIE, automaticAirCookie } from '@/lib/experiments/air-preference';
 import { SUBJECT_COOKIE, SUBJECT_HEADER } from '@/lib/experiments/constants';
 import { cookielessSubjectId, expireLegacySubjectCookie } from '@/lib/experiments/cookieless-subject';
 import { routing } from '@/i18n/routing';
@@ -74,10 +75,14 @@ const MARKETING_PATHS = new Set([
   '/for/business',
   '/invoice-collection',
   ...GUIDE_ROUTES.map(({ path }) => path),
-  // Use-case pages per profession (src/lib/personas/verticals.mjs). English
-  // only; the route redirects other locales.
+  // Keep in sync with src/lib/personas/verticals.mjs (verticals.test.mjs).
   '/for/law-firms',
   '/for/real-estate',
+  '/for/teams',
+  '/for/agencies',
+  '/for/customer-support',
+  '/for/ecommerce',
+  '/for/accountants',
   // The developer landing page. Its guide lives under /docs/, which the
   // prefix rule below already covers.
   '/developers',
@@ -327,7 +332,15 @@ async function handleRequest(request: NextRequest) {
     }
   }
 
+  // Forward the same signed value to the first render and the browser.
+  // The render still checks the live experiment and excludes signed-in traffic.
+  const path = request.nextUrl.pathname;
+  const airCookie = isLocalizedRoute(path) || path === '/signup' || path === '/login'
+    ? automaticAirCookie(request.method, request.headers, request.cookies.get(AIR_COOKIE)?.value)
+    : null;
+  if (airCookie) request.cookies.set(AIR_COOKIE, airCookie.split(';')[0].split('=')[1]);
   const response = await routeRequest(request);
+  if (airCookie && response.status === 200) response.headers.append('set-cookie', airCookie);
 
   // The policy the browser enforces. It has to carry the same nonce as the
   // markup that was just rendered, which is why this header cannot live in

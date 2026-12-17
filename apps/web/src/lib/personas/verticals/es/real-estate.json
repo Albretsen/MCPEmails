@@ -1,21 +1,21 @@
 {
   "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
   "meta": {
-    "title": "IA y correo para agentes inmobiliarios: Claude y ChatGPT",
-    "description": "Claude o ChatGPT trabajan en tu bandeja real: responden a compradores, reclaman documentos y programan seguimientos. Los envíos pueden esperar tu aprobación."
+    "title": "Asistente de correo con IA para agentes inmobiliarios",
+    "description": "Busca consultas pendientes, prepara respuestas sobre visitas y escribe al banco desde el buzón de la agencia con Claude o ChatGPT."
   },
   "hero": {
     "eyebrow": "Para agentes inmobiliarios y agencias",
-    "titleLine1": "Responde a cada consulta desde la bandeja",
-    "titleLine2": "que ya usas",
-    "lead": "Un agente vive en el correo: contactos de los portales, solicitudes de visita, novedades del banco, el informe de tasación, el comprador que escribió a las 11 de la noche. MCPEmails conecta tu buzón real con Claude, ChatGPT o cualquier cliente MCP, para que tu asistente encuentre quién sigue esperando, redacte la respuesta con tu estilo y deje preparado el seguimiento. Tú eliges si puede enviar, y cada mensaje puede esperar tu aprobación.",
+    "titleLine1": "Correo con IA para",
+    "titleLine2": "agentes inmobiliarios",
+    "lead": "Antes de la próxima visita, pregunta a Claude o ChatGPT qué compradores siguen esperando. Busca la dirección en el buzón de la agencia, guarda un borrador en el hilo y revisa los destinatarios antes de enviarlo.",
     "ctaPrimary": "Conecta tu bandeja gratis",
-    "ctaSecondary": "Mira lo que hace"
+    "ctaSecondary": "Prueba los ejemplos"
   },
   "pains": {
     "eyebrow": "El trabajo",
-    "title": "Responder el primero, y una docena de hilos por operación",
-    "sub": "El primer agente que responde suele quedarse con el cliente, y cada operación pasa por un montón de correos de personas que necesitan algo antes del viernes.",
+    "title": "De la primera consulta a la firma",
+    "sub": "Un comprador pide una visita y el banco espera documentos de otra operación. Busca un inmueble cada vez para no mezclar los detalles.",
     "items": [
       {
         "tag": "Contactos",
@@ -78,7 +78,7 @@
   "providers": {
     "eyebrow": "Cualquier proveedor",
     "title": "Dirección personal, dirección de la agencia, o las dos",
-    "sub": "Conecta el buzón de la agencia y el tuyo uno junto al otro, y cada petición indica sobre cuál actúa. Cualquier buzón con IMAP y SMTP se conecta con su dirección y su contraseña. Microsoft 365 se conecta iniciando sesión con Microsoft, y puede que el administrador de TI de la agencia tenga que aprobar MCPEmails una vez. Gmail y Google Workspace se conectan con una contraseña de aplicación de Google.",
+    "sub": "Empieza con una dirección autorizada de la agencia. Consulta la guía del proveedor para conocer las restricciones de Google Workspace o la aprobación del administrador de Microsoft 365. Personal y Pro admiten varias direcciones por agente.",
     "ctas": [
       { "label": "Conectar Gmail o Google Workspace", "href": "/connect/gmail" },
       { "label": "Conectar Microsoft 365", "href": "/connect/office365" },
@@ -114,8 +114,9 @@
   },
   "ctaBand": {
     "title": "Descubre quién sigue esperando una respuesta",
-    "sub": "Conecta un buzón gratis, sin tarjeta, y hazle esa pregunta a tu asistente.",
+    "sub": "Conecta un buzón gratis. Compara planes si gestionas varias direcciones o trabajas con un coordinador.",
     "ctaPrimary": "Conecta tu bandeja gratis",
-    "ctaSecondary": "Lee la documentación"
+    "ctaSecondary": "Comparar planes",
+    "secondaryPath": "/pricing"
   }
 }

@@ -10,6 +10,16 @@ Deux surfaces OpenAI sont concernées, et elles s'authentifient différemment. C
 
 **Accéder à :** [Configuration ChatGPT](#étape-2-ajouter-le-connecteur-dans-chatgpt) · [OpenAI Codex](#openai-codex-dans-le-terminal) · [Dépannage](#dépannage)
 
+## Connecter sa messagerie professionnelle à ChatGPT
+
+Vérifiez les applications autorisées par votre entreprise. Si une application de messagerie approuvée est déjà disponible dans ChatGPT, testez-la avec un message fictif. Pour une adresse hébergée ailleurs que chez Google ou Microsoft, [identifiez votre hébergeur](/connect/custom-domain), connectez la boîte de réception à l’étape 1 et suivez les instructions de l’étape 2.
+
+Limitez l’accès à un seul compte professionnel. Envoyez-vous un message depuis le webmail et remplacez l’exemple par votre adresse.
+
+> Cherche « Commande test 218 » uniquement dans commandes@example.com. Indique l’expéditeur, la date et l’objet. Ne modifie rien.
+
+Si commandes@ transfère les messages vers votre boîte personnelle, sa connexion risque d’exposer d’autres e-mails. Demandez une boîte dédiée avant de [partager les demandes](/for/customer-support).
+
 ## Ce dont vous avez besoin
 
 - **Un abonnement ChatGPT payant, sur le web.** La [page d'aide d'OpenAI sur les serveurs MCP personnalisés](https://help.openai.com/en/articles/12584461) les propose pour les espaces de travail Business et Enterprise/Edu sur chatgpt.com, avec les outils de lecture et de récupération seulement sur Pro ; elle ne mentionne ni Go ni Plus. Impossible d'en ajouter un depuis l'app mobile. Sur Business et Enterprise, un administrateur ou propriétaire l'ajoute et le publie pour l'espace de travail.

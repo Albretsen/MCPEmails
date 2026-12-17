@@ -173,12 +173,12 @@
     "test:mobile-panel": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/admin/growth/test-account/action/route.test.mjs src/lib/mobile/panel.test.mjs",
     "test:mobile-api": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/api/mobile/settings/route.test.ts src/lib/mobile/events.test.ts src/lib/mobile/approvals.test.ts",
     "check:built-output": "node --test --test-concurrency=1 scripts/built-output/visible-text.check.mjs scripts/built-output/fonts.check.mjs scripts/built-output/fonts-self-hosted.check.mjs scripts/built-output/message-payload.check.mjs scripts/built-output/client-first.check.mjs",
-    "test:revenue": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/analytics/home-growth.test.ts src/lib/analytics/revenue-math.test.ts src/lib/analytics/internal-accounts.test.ts src/lib/analytics/cash-math.test.ts src/lib/analytics/base-plan-item.test.ts src/lib/analytics/fx.test.ts src/lib/billing/dunning-stats.test.ts",
+    "test:revenue": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/analytics/revenue-math.test.ts src/lib/analytics/albr-ticker.test.ts src/lib/analytics/internal-accounts.test.ts src/lib/analytics/cash-math.test.ts src/lib/analytics/base-plan-item.test.ts src/lib/analytics/subscription-history.test.ts src/lib/analytics/fx.test.ts src/lib/billing/dunning-stats.test.ts",
     "test:retention": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/analytics/retention.test.ts",
     "test:kiosk": "node --test --experimental-strip-types components/admin/kiosk/shared.test.ts components/admin/kiosk/flash-value.test.ts components/admin/kiosk/crash-reload.test.ts",
     "test:i18n-de": "node --test src/lib/i18n/german-parity.test.mjs",
     "test:locale-labels": "node --test src/lib/i18n/locale-labels.test.mjs",
-    "test:experiments": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/experiments/experiments.test.ts && node --test --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/experiments/air-journey.test.ts",
+    "test:experiments": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/experiments/experiments.test.ts src/lib/analytics/home-growth.test.ts && node --test --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/experiments/air-journey.test.ts",
     "test:draft-editor": "node --test --experimental-strip-types src/lib/drafts/editor-preference.test.ts",
     "test:draft-editor-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/draft-editor-ui.test.mjs",
     "test:inbox-check-role-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-check-role-ui.test.mjs",
@@ -274,7 +274,8 @@
     "test:automations-routes": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/api/automations/routes.test.ts",
     "test:approvals-waiting-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/approvals-waiting-ui.test.mjs",
     "test:forward-notices": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/forward-notices.test.ts",
-    "test:no-approval": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/no-approval.test.ts app/api/no-approval-rules/routes.test.ts"
+    "test:no-approval": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/no-approval.test.ts app/api/no-approval-rules/routes.test.ts",
+    "test:air-consent": "node --test --import ./scripts/register-dom-tests.mjs src/components/AirConsent.test.mjs"
   },
   "dependencies": {
     "@hyzyla/pdfium": "3.0.1",

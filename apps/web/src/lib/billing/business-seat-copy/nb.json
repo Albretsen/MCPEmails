@@ -41,10 +41,10 @@
   },
   "forBusiness": {
     "hero": {
-      "eyebrow": "For et lite firma og de som håndterer e-posten",
-      "titleLine1": "Din egen postkasse er privat,",
-      "titleLine2": "firmaets adresser er felles",
-      "lead": "Hver person kobler til sin egen postkasse, og den forblir privat for dem. info@, salg@ og support@ kobles til én gang og deles med hele firmaet. AI-en hver person bruker, ser bare det den personen har lov til å se, og administratorer bestemmer reglene for hva som sendes ut. Én person som håndterer alle adressene alene, er også dekket."
+      "eyebrow": "AI-assistent for små bedrifter",
+      "titleLine1": "Håndter bedriftens e-post",
+      "titleLine2": "med ChatGPT og Claude",
+      "lead": "Håndter dine egne innbokser eller del salg@ og support@ med teamet. Hver AI-assistent får bare tilgang til postkassene brukeren har tilgang til. Private innbokser forblir private, og administratorer kan kontrollere utgående e-post."
     },
     "team": {
       "eyebrow": "For et team",

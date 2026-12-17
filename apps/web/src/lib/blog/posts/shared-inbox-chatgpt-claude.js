@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'An AI assistant sorting incoming email for review',
   authorId: 'asgeir',
   publishedAt: '2026-12-13T00:00:00.000Z',
-  updatedAt: '2026-12-13T00:00:00.000Z',
+  updatedAt: '2026-12-15T00:00:00.000Z',
   tags: ['Teams', 'IMAP', 'ChatGPT', 'Claude'],
   featured: false,
   content: `Two people answer support@. The morning shift sorts refund requests and prepares replies. The afternoon lead checks the orders and sends the answers. With MCPEmails Business, each person can use ChatGPT or Claude with their own login. Only the lead needs permission to send from support@.
@@ -29,6 +29,8 @@ Ask your mail administrator where a message to support@ lands.
 3. In Inboxes, open support@. Under **Who can use it**, choose **Company-wide**. Everyone in the workspace can initially send from it. Start in an empty workspace if existing members should never have that access.
 4. In Members, open **Company mailboxes**, select support@ and set **Shared with** to **Chosen people only**. Save the restriction before inviting colleagues. Give the morning shift **Can read** for searches and drafts, and the lead **Can send**. Save and have each person connect their own account.
 5. If an owner or admin needs to check outgoing replies, enable [send review](/blog/approve-ai-agent-email-sends) for support@.
+
+For [customer support teams](/for/customer-support), decide who handles a refund that arrives just before a shift change. An [ecommerce team](/for/ecommerce) can use the order number to find the original request and check whether anyone has already promised a refund.
 
 ## Try a shift handover
 

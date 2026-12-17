@@ -1,23 +1,33 @@
-# Air homepage pilot
+# Air release candidate
 
-Status is **off**. The lab remains a separate staging-only, non-indexed preview. The public experiment renders at the existing English homepage URL. All translated routes retain the original page. No visitor is sent to a lab URL.
+Hold for explicit approval. No automatic reset. The migrations alone do not restart the site test.
 
-## Before release
+## Assignment and measurement
 
-- Approve the final design, write and review the localized versions, and verify each locale's visible content, offers, translated links, canonical, alternates and structured data. Keep those pages on the original until separately enabled.
-- Port the homepage changes onto current main. Preserve its cookieless proxy and memory-only analytics. Do not promote the full staging branch. Apply the reviewed homepage_air_pilot migration through the normal production migration process. It inserts a draft only.
-- In a non-production rehearsal with a dedicated experiment secret and test Stripe account, compare both arms at /. Verify HTTP 200, one H1 and JSON-LD graph, no robots exclusion on the indexable build, identical canonical and alternate URLs, pricing and checkout in each currency and billing mode. Verify no shared caching of different assignments. Exclude lab controls and lab routing. Confirm reduced motion.
-- Check password and OAuth signup, including direct checkout and onboarding. Confirm one visible assignment per daily subject, a new owner's workspace link, a successful real mailbox action, and one matching paid test subscription on the growth board. Check assignment failures and unmatched Stripe data. Never seed artificial assignments into the production test.
-- Save a fresh Search Console homepage baseline and deployment rollback target. Verify EXPERIMENT_SUBJECT_SECRET is available server-side. An absent secret serves the original without measuring.
+Norwegian connections receive Air on both surfaces while running. They do not enroll, create an Air cookie or change an existing assignment. Prior assignments and workspace-level activity remain in the report. The split below applies elsewhere.
 
-## After explicit launch approval
+- The public journey reuses homepage_air_night_v1. Eligible HTML visits automatically receive a signed first-party preference for 30 days. Turning off AIR_JOURNEY_RELEASE stops issuance. Half see Original and half see Air. Clearing cookies, changing browsers or withdrawing ends that continuity. A decline saves only the word declined. Visitors who decline see Original and are excluded from both arms. Change the choice at /privacy#air-consent. Signed-in visitors without a choice are not prompted. The redesigned homepage is English only.
+- Dashboard air_dashboard_v1 uses a separate 50/50 hash of the workspace ID. Everyone in that workspace gets the same dashboard across devices. Dashboard exposure begins on a signed-in dashboard render. Preview pins are staging only. Keep the experiment keys, order, weights and the site name “Air · Site journey” fixed.
+- Keep existing URLs, canonical tags and alternates. See [Google’s website testing guidance](https://developers.google.com/search/docs/crawling-indexing/website-testing).
 
-Set the server environment variable AIR_HOME_PILOT to enabled and deploy with homepage_air_v1 still draft. Verify no traffic. Start that experiment in Growth → Experiments only with Original 90 and Air 10. Two independent gates are required. Keep the weights fixed. Draft, conclusion, invalid configuration and lookup failures serve the original. A concluded winner needs a separate deliberate release.
+## Launch after approval
 
-Both variants use the same URL and metadata. No crawler-specific targeting, redirects or experiment noindex. Follow [Google's website testing guidance](https://developers.google.com/search/docs/crawling-indexing/website-testing). Review at 24 hours, seven days and 28 days. End the pilot once sufficient evidence is available. Remove the experiment code when the decision is final.
+1. Verify the target database and deployment revision. Apply 20261215142000_air_dashboard_experiment.sql then 20261215143000_air_growth.sql through the normal migration process. Confirm the dashboard is a fresh draft and Growth can read both tests. Check the preview on staging with overrides cleared.
+2. Pause the homepage pilot in Growth → Experiments. Leave both tests in draft with control then air, 50 each, and no winner. Disable AIR_HOME_PILOT. Deploy the candidate with AIR_JOURNEY_RELEASE=enabled and AIR_DASHBOARD_RELEASE=enabled. Verify EXPERIMENT_SUBJECT_SECRET is set and consistent across instances. Drain all previous pilot writers and wait at least 30 seconds for cached decisions to expire. Confirm Original on both surfaces before cutover.
+3. With psql connected to the verified target, run the following once. It archives only the pilot definition and assignments in the restricted air_pilot_archive schema, clears only pilot assignments and starts both tests atomically. Shared signup links and unrelated experiments remain intact. On failure inspect the guard conditions before proceeding. Do not bypass the replay guard.
 
-## Readout and rollback
+    psql -X -v ON_ERROR_STOP=1 -v approve_air=reset-air-and-start -f scripts/releases/air-cutover.sql
 
-The board uses estimated daily visitors with visible pages. IDs change at UTC midnight and shared networks can merge browsers. Same-day signups only. Revenue follows the linked owner's current subscription, normalized to net monthly USD using Growth's Stripe data. It excludes canceled, paused, internal and fully discounted subscriptions. This measures current new MRR, not frozen first invoices. Activation counts the first successful action on a real inbox within seven days of signup. Review mature cohorts before interpreting lift. The initial 10% is for detecting regressions and may have too few paid accounts to decide a winner.
+4. Allow cache expiry. Check decline, acceptance, repeat navigation and withdrawal with a clean browser. Check a signed-in workspace on two devices. Verify /admin/growth#air shows both tests running, a fresh start time, new assignments and recent exposure times. A new run starts empty. Watch for missing traffic, persistent imbalance, database errors and unavailable Stripe matches. Review archive retention separately.
 
-Return the experiment to draft for unexpected indexing, checkout, exposure or attribution problems. Allow 30 seconds for experiment cache expiry. Disable AIR_HOME_PILOT and redeploy or restore the previous deployment if necessary. Check / and translated routes again. Preserve assignments for analysis.
+## Review and rollback
+
+Site signup attribution lasts 30 days from first exposure. Check activation within seven days of signup and current monthly revenue per 1,000 participating browsers. Dashboard activity measures successful inbox actions in the first 24 hours and days 2–7. Only completed dashboard intervals enter those rates. Compare mature cohorts and review both tests separately.
+
+Pause either experiment independently in Growth and allow 30 seconds for caches. Verify Original on that surface. Keep the site flag enabled while paused to allow withdrawal. For emergency rollback disable the affected release flag, keep the legacy pilot off on every revision and retain assignments. Never repeat the reset to resume a test.
+
+## Updating the Growth comparison
+
+AIR_RELEASE is the December 16 dashboard cutoff and the minimum site cutoff. For the revised site, record the previous report and advance only the site started_at after verifying both designs on production. Keep assignments, signup links and prior window exposures intact. Never reuse the pilot cutover. The default Growth view filters first assignments separately for each experiment. The board window includes returning browsers seen in the current window. Verify both views and check for stable assignment, missing dimensions, imbalanced traffic and missing signup links.
+
+For revision 2, compare signup per newly assigned browser across the entire public journey. Treat landing, device and source as exploratory. Aim for at least 3,300 browsers per arm and two full weeks before evaluating a three percentage point change at the previous 23% baseline. Report incomplete follow-up separately. Allow 30 days for attributed signup and another seven for activation before final cohort conclusions. Do not restart the dashboard.

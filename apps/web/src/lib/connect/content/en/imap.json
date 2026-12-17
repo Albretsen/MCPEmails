@@ -16,21 +16,21 @@
   },
   "meta": {
     "title": "IMAP MCP Server: Connect Any Mailbox to Claude",
-    "description": "IMAP MCP server for any mailbox: connect your company's IMAP mail to Claude, Cursor and ChatGPT with host and password. Ports and TLS are detected for you."
+    "description": "Connect business email to Claude and ChatGPT with a hosted IMAP MCP server. Search multiple inboxes, draft replies and review sends. One mailbox free."
   },
   "hero": {
     "eyebrow": "IMAP + AI",
     "titleLine1": "The IMAP MCP server for any mailbox,",
     "titleLine2": "in Claude, Cursor, ChatGPT and any MCP client",
-    "lead": "Connect every mailbox your company runs, whoever hosts it: info@, sales@, invoices@ and your own. Your AI agent reads, searches, sends, replies, schedules and organizes that mail over plain IMAP and SMTP, and the same mailboxes work in every MCP client, not just one.",
+    "lead": "Connect every mailbox your company runs over IMAP, even if different hosts handle sales@ and support@. Ask your AI agent in Claude, ChatGPT or Cursor which customers are waiting, then draft replies from the right inbox.",
     "meta0": "1 inbox free, forever",
     "meta1": "Any IMAP host, no OAuth setup",
     "meta2": "Email fetched live, never stored",
-    "answer": "Claude has no IMAP client of its own. MCPEmails is a hosted IMAP MCP server that logs in to your mail server over IMAP and SMTP with the address, host and password your provider already gave you, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Any host that speaks IMAP works, a company's role addresses connect the same way as a personal one, and one inbox is free."
+    "answer": "MCPEmails connects to your mail host over IMAP to read and organize mail and over SMTP to send it. Enter the full email address and the mailbox or app password for each inbox. If several addresses are aliases for the same inbox, connect that mailbox once. You can verify additional sender addresses under Send As."
   },
   "persona": {
     "intro": "Running several company mailboxes?",
-    "label": "See how one person works every company address from one agent",
+    "label": "Manage business email on your own or with a team",
     "href": "/for/business"
   },
   "method": {

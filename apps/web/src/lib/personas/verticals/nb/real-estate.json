@@ -1,21 +1,21 @@
 {
   "_rules": "Every claim here must be backed by code or an existing page: approval hold, scheduled send, follow-up reminders, triage automations (no delete, no LLM), several mailboxes on one login, sender name and signature per mailbox. No claims about MLS, CRM or portal integrations we do not have. Prompts use example.com style names only.",
   "meta": {
-    "title": "AI og e-post for eiendomsmeglere: Claude og ChatGPT",
-    "description": "La Claude eller ChatGPT jobbe i innboksen din: svar interessenter, purr på dokumenter og planlegg oppfølging. Sendinger kan vente på din godkjenning."
+    "title": "KI-assistent for e-post til eiendomsmeglere",
+    "description": "Bruk Claude eller ChatGPT til å finne ubesvarte henvendelser, klargjøre svar om visninger og følge opp banken fra meglerkontorets innboks."
   },
   "hero": {
     "eyebrow": "For eiendomsmeglere og meglerkontorer",
-    "titleLine1": "Svar på alle henvendelser fra innboksen",
-    "titleLine2": "du allerede bruker",
-    "lead": "Meglere lever i e-post: henvendelser fra boligportalene, visningspåmeldinger, beskjeder fra banken, tilstandsrapporten, interessenten som skrev klokken 23. MCPEmails kobler den virkelige postkassen din til Claude, ChatGPT eller en annen MCP-klient, slik at assistenten kan finne hvem som fortsatt venter, skrive svaret slik du ville skrevet det og sette opp oppfølgingen. Du velger om den får sende, og hver melding kan vente på din godkjenning.",
+    "titleLine1": "KI for e-post til",
+    "titleLine2": "eiendomsmeglere",
+    "lead": "Spør Claude eller ChatGPT før neste visning hvilke interessenter som venter på svar. Søk på boligens adresse i kontorets innboks, lagre et utkast i tråden og sjekk mottakerne før du sender.",
     "ctaPrimary": "Koble til innboksen gratis",
-    "ctaSecondary": "Se hva den gjør"
+    "ctaSecondary": "Prøv spørsmålene"
   },
   "pains": {
     "eyebrow": "Hverdagen",
-    "title": "Raskt svar til interessenten, og et titalls tråder per salg",
-    "sub": "Megleren som svarer først, får ofte kunden, og hvert salg går gjennom en bunke e-poster fra folk som alle trenger noe innen fredag.",
+    "title": "Fra første henvendelse til overtakelse",
+    "sub": "En interessent vil på visning mens banken venter på dokumenter i en annen sak. Søk på én bolig om gangen for å holde sakene fra hverandre.",
     "items": [
       {
         "tag": "Henvendelser",
@@ -78,7 +78,7 @@
   "providers": {
     "eyebrow": "Alle leverandører",
     "title": "Privat adresse, meglerkontorets adresse, eller begge",
-    "sub": "Koble til meglerkontorets postkasse og din egen side om side, så oppgir hver forespørsel hvilken den gjelder. Alle postkasser som støtter IMAP og SMTP, kobles til med adresse og passord. Microsoft 365 kobles til ved å logge inn med Microsoft, og da kan det hende meglerkontorets IT-administrator må godkjenne MCPEmails én gang. Gmail og Google Workspace kobles til med et app-passord fra Google.",
+    "sub": "Start med én godkjent adresse fra meglerkontoret. Sjekk leverandørens veiledning for krav i Google Workspace og administratorgodkjenning i Microsoft 365. Personal og Pro støtter flere adresser for én megler.",
     "ctas": [
       { "label": "Koble til Gmail eller Google Workspace", "href": "/connect/gmail" },
       { "label": "Koble til Microsoft 365", "href": "/connect/office365" },
@@ -114,8 +114,9 @@
   },
   "ctaBand": {
     "title": "Finn ut hvem som fortsatt venter på svar",
-    "sub": "Koble til én postkasse gratis, uten betalingskort, og still assistenten det spørsmålet.",
+    "sub": "Koble til én innboks gratis. Sammenlign abonnementer hvis du har flere adresser eller jobber med en koordinator.",
     "ctaPrimary": "Koble til innboksen gratis",
-    "ctaSecondary": "Les dokumentasjonen"
+    "ctaSecondary": "Sammenlign abonnementer",
+    "secondaryPath": "/pricing"
   }
 }

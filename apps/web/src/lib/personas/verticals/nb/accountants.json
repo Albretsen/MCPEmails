@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "KI-assistent for e-post til regnskapsførere",
+    "description": "Finn fakturaer, se etter vedlegg og klargjør purringer i Claude eller ChatGPT. Kontroller e-postene før månedsavslutning."
+  },
+  "hero": {
+    "eyebrow": "For regnskapsførere",
+    "titleLine1": "Finn fakturaene",
+    "titleLine2": "før månedsavslutning",
+    "lead": "Ta utgangspunkt i fakturaene du venter på. Be Claude eller ChatGPT søke i riktig kundepostkasse. Sjekk originalene og lag et utkast om det du fortsatt mangler.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Prøv spørsmålene"
+  },
+  "pains": {
+    "eyebrow": "Slik gjør du det",
+    "title": "Lag en mangelliste for én kunde",
+    "sub": "Bruk leverandørlisten fra regnskapet. Assistenten kan søke i e-posten, men trenger deg for å sammenligne med regnskapet.",
+    "items": [
+      {
+        "tag": "Søk",
+        "h": "Sjekk leverandør og periode",
+        "p": "Søk etter avsender, fakturanummer og dato. Ta med de første dagene i neste måned. Sammenlign fakturadato og e-postdato."
+      },
+      {
+        "tag": "Kontroll",
+        "h": "Skill vedlegg fra lenker",
+        "p": "Be om emne, avsender og filnavn. Åpne originalene for å skille fakturaer fra kontoutdrag, kreditnotaer og kopier. Hent dokumenter fra portaler som vanlig."
+      },
+      {
+        "tag": "Forespørsel",
+        "h": "Be bare om manglende bilag",
+        "p": "Sammenlign med regnskapet. Lag ett utkast per kunde basert på bekreftede mangler. Sjekk adresser og bilagsreferanser før sending."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Eksempler",
+    "title": "Gjør klar novemberregnskapet",
+    "sub": "Bytt ut navnene i eksemplene. Start med én postkasse i Claude eller ChatGPT.",
+    "prompts": [
+      "Søk i faktura@example.com etter Havneutstyr fra 1. november til 5. desember. Vis dato, emne og vedleggsnavn.",
+      "Grupper treffene etter fakturanummer. Marker mulige duplikater og e-poster med bare portallenke. La originalene ligge.",
+      "Lagre et utkast som ber om faktura HS-482 og kontoutdrag for november. Utelat andre kundenavn og vedlegg."
+    ],
+    "guide": {
+      "href": "/invoice-collection",
+      "label": "Se hvordan du samler inn fakturaer"
+    }
+  },
+  "safety": {
+    "eyebrow": "Tilganger",
+    "title": "Beskytt e-posten fra kundene",
+    "sub": "Velg hvilke rettigheter KI-assistenten skal ha før du gir den tilgang til e-posten din.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begynn med lesetilgang",
+        "p": "Med lesetilgang kan du søke og få sammendrag. Gi tilgang til utkast når du vil lagre svar i postkassen."
+      },
+      {
+        "icon": "shield",
+        "h": "Sjekk svar før de sendes",
+        "p": "Hvis du tillater sending, kan du kreve godkjenning for postkassen. Sjekk mottakerne og innholdet i MCPEmails før du godkjenner en e-post fra KI-assistenten."
+      },
+      {
+        "icon": "inbox",
+        "h": "Del utvalgte postkasser",
+        "p": "Med Business har hver kollega sin egen innlogging. Velg hvem som får bruke og sende fra en felles postkasse. Test tilgangene før du inviterer resten av teamet."
+      },
+      {
+        "icon": "server",
+        "h": "Sjekk KI-innstillingene",
+        "p": "E-postene du ber om, går til KI-klienten din. Sjekk hvordan den behandler data, og hva arbeidsgiveren tillater, før du bruker sensitiv e-post."
+      }
+    ],
+    "link": "Slik behandler MCPEmails e-post"
+  },
+  "providers": {
+    "eyebrow": "Oppsett",
+    "title": "Koble til fakturapostkassen",
+    "sub": "Velg leverandøren som drifter e-posten. I Microsoft 365 må kanskje en administrator godkjenne tilgangen. Vet du bare adressen, kan du starte med veiledningen for eget domene.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Eget domene",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Se hvordan du kobler til hver leverandør"
+  },
+  "faq": {
+    "eyebrow": "Vanlige spørsmål",
+    "title": "Før du kobler til",
+    "items": [
+      {
+        "q": "Bokføres fakturaene automatisk?",
+        "a": "Søk og utkast endrer ikke regnskapet. Kontroller bilagene og godkjenn og bokfør i regnskapssystemet."
+      },
+      {
+        "q": "Kan jeg skille kundenes e-post?",
+        "a": "Bruk separate postkasser med tillatelse. Sjekk tilgangen før du deler med Business. Et søkefilter begrenser ikke tilgang til andre meldinger."
+      },
+      {
+        "q": "Hva gjør jeg hvis noen ber om endret kontonummer?",
+        "a": "Stopp behandlingen og følg rutinene for uavhengig kontroll. Hold betaling og endring av kontonummer utenfor disse forespørslene."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Sjekk én leverandør før månedsslutt",
+    "sub": "Prøv én godkjent postkasse gratis. Sammenlign abonnementer for flere innbokser og brukere.",
+    "ctaPrimary": "Koble til én innboks gratis",
+    "ctaSecondary": "Sammenlign abonnementer",
+    "secondaryPath": "/pricing"
+  }
+}

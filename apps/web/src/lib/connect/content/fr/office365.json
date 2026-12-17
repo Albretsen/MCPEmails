@@ -13,17 +13,17 @@
   },
   "meta": {
     "title": "Connecter la messagerie Microsoft 365 à Claude et ChatGPT",
-    "description": "Connectez une boîte Microsoft 365 pro ou scolaire à Claude, ChatGPT, Cursor ou tout client MCP. Connexion Microsoft, souvent après accord d'un admin."
+    "description": "Connectez vos e-mails Microsoft 365 et boîtes Outlook partagées à Claude et ChatGPT. Vérifiez les droits d'envoi et les autorisations de votre administrateur."
   },
   "hero": {
     "eyebrow": "Microsoft 365 + IA",
     "titleLine1": "Connectez la messagerie Microsoft 365",
     "titleLine2": "à Claude, ChatGPT et Cursor",
-    "lead": "Donnez à votre agent IA votre boîte Outlook professionnelle ou scolaire. Connectez-vous avec Microsoft et, si votre organisation l'exige, envoyez à votre administrateur informatique un seul lien pour approuver MCPEmails pour tout le monde.",
+    "lead": "Recherchez des messages dans votre boîte professionnelle ou scolaire et préparez des réponses depuis une boîte Outlook partagée. Utilisez votre compte Microsoft pour chaque connexion. Votre administrateur devra peut-être approuver l'accès.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Connexion avec Microsoft, sans mot de passe d'application",
     "meta2": "Lien d'approbation pour l'administrateur informatique intégré",
-    "answer": "Oui, avec une condition qui dépend de votre organisation. MCPEmails connecte les boîtes Microsoft 365 professionnelles et scolaires via Microsoft Graph : vous cliquez sur Se connecter avec Microsoft et vous vous identifiez avec votre compte professionnel. Beaucoup d'organisations exigent toutefois qu'un administrateur informatique approuve d'abord l'application une fois, car la stratégie de consentement par défaut de Microsoft, en vigueur depuis fin 2025, empêche les employés d'approuver eux-mêmes des autorisations de lecture des e-mails. Dans ce cas, le tableau de bord vous donne un lien d'approbation à envoyer à votre administrateur informatique. L'administrateur l'ouvre, se connecte avec son compte Microsoft professionnel et approuve MCPEmails une fois pour toute l'organisation, sans avoir besoin d'un compte MCPEmails, après quoi vous et vos collègues vous connectez normalement. Collez ensuite une URL dans Claude, ChatGPT, Cursor ou tout client MCP. Une boîte est gratuite, pour toujours."
+    "answer": "MCPEmails utilise Microsoft Graph pour connecter votre boîte ou une boîte déléguée. Demandez à votre administrateur un accès total pour lire une boîte partagée. Pour envoyer, il faut aussi le droit Envoyer en tant que ou Envoyer de la part de. Si Microsoft exige une approbation, laissez la case de boîte partagée cochée pour demander le lien."
   },
   "method": {
     "title": "Comment Microsoft 365 se connecte : connexion Microsoft, parfois avec approbation de l'administrateur",
@@ -36,7 +36,7 @@
     },
     {
       "h": "Choisissez Outlook et connectez-vous avec Microsoft",
-      "p": "Dans le tableau de bord, ouvrez Connecter une boîte, choisissez Outlook, cliquez sur Se connecter avec Microsoft et identifiez-vous avec votre compte professionnel ou scolaire."
+      "p": "Ouvrez la connexion de boîte et choisissez Outlook. Pour une boîte partagée, sélectionnez Boîte partagée ou déléguée et indiquez son nom d'utilisateur principal (UPN). Son adresse principale doit correspondre à cet UPN. Connectez-vous avec votre propre compte Microsoft professionnel ou scolaire de la même organisation. Connectez chaque boîte séparément."
     },
     {
       "h": "Approuvez l'accès, ou envoyez le lien à l'administrateur",
@@ -73,8 +73,8 @@
   ],
   "faq": [
     {
-      "q": "Claude fonctionne-t-il avec la messagerie Microsoft 365 ?",
-      "a": "Oui. Connectez votre boîte professionnelle ou scolaire à MCPEmails en vous identifiant avec Microsoft, collez une URL MCP dans Claude, et Claude peut lire, rechercher, envoyer, répondre, transférer, planifier et classer vos e-mails. Si votre organisation exige l'approbation d'un administrateur, votre administrateur informatique approuve d'abord MCPEmails une fois, avec le lien que vous donne le tableau de bord."
+      "q": "Puis-je connecter une boîte Microsoft 365 partagée à Claude ou ChatGPT ?",
+      "a": "Oui. Choisissez Outlook puis Boîte partagée ou déléguée. Saisissez son UPN et utilisez votre propre compte professionnel. Votre administrateur devra peut-être approuver l'application et vous accorder un accès total. Il faut aussi le droit Envoyer en tant que ou Envoyer de la part de pour envoyer un message. Dans le second cas, les destinataires voient aussi votre nom."
     },
     {
       "q": "Pourquoi me demande-t-on l'approbation d'un administrateur ?",
@@ -82,7 +82,7 @@
     },
     {
       "q": "Que doit faire mon administrateur informatique ?",
-      "a": "Ouvrir le lien d'approbation que vous lui envoyez, se connecter avec son compte Microsoft professionnel et approuver l'application pour l'organisation sur l'écran de consentement de Microsoft, où MCPEmails apparaît comme éditeur vérifié. Il n'a pas besoin d'un compte MCPEmails. Cela se fait une fois pour toute l'organisation. Ensuite, chacun dans l'organisation se connecte normalement avec Se connecter avec Microsoft."
+      "a": "Votre administrateur ouvre le lien, se connecte avec Microsoft et approuve l'application pour l'organisation sans avoir besoin d'un compte MCPEmails. Pour une boîte partagée, cochez Boîte partagée ou déléguée avant de demander le lien. Approuver l'application ne donne aucun droit de lecture ou d'envoi sur la boîte d'une autre personne."
     },
     {
       "q": "Ai-je besoin d'un mot de passe d'application ou de paramètres IMAP ?",

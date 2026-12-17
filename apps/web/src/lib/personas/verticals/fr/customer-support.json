@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "IA pour les e-mails du service client dans ChatGPT et Claude",
+    "description": "Triez les demandes, retrouvez les messages sans réponse et rédigez vos brouillons dans le bon fil. Vérifiez chaque réponse avant envoi depuis support@."
+  },
+  "hero": {
+    "eyebrow": "Pour le service client",
+    "titleLine1": "Répondez à partir",
+    "titleLine2": "du fil complet",
+    "lead": "Le client vous relance trois jours plus tard. Demandez à Claude ou ChatGPT de relire les échanges, de retrouver vos engagements et de préparer une réponse dans support@.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Essayer les exemples"
+  },
+  "pains": {
+    "eyebrow": "Mode d’emploi",
+    "title": "Commencez par les demandes les plus anciennes",
+    "sub": "Gardez votre adresse habituelle et consultez le statut et le responsable dans votre outil de support.",
+    "items": [
+      {
+        "tag": "File",
+        "h": "Repérez les clients en attente",
+        "p": "Cherchez les fils où le client a écrit en dernier. Vérifiez les messages envoyés séparément. Un accusé de réception peut masquer une demande en attente."
+      },
+      {
+        "tag": "Contexte",
+        "h": "Identifiez la question en suspens",
+        "p": "Relisez ensemble la demande initiale et la relance. Vérifiez les pièces déjà reçues, y compris les captures d’écran, avant de demander un complément."
+      },
+      {
+        "tag": "Réponse",
+        "h": "Proposez la prochaine étape",
+        "p": "Gardez le brouillon dans le fil. Faites vérifier les conditions, le statut de la commande et les délais par le responsable avant l’envoi."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Exemples",
+    "title": "De la demande au brouillon",
+    "sub": "Adaptez les noms à votre activité. Commencez par une seule boîte dans Claude ou ChatGPT.",
+    "prompts": [
+      "Dans support@, liste les fils des deux derniers jours qui semblent attendre une réponse. Commence par les plus anciens et indique les cas incertains.",
+      "Relis les échanges sur le colis endommagé de la commande 482. Quels justificatifs avons-nous ? Cite notre dernier engagement.",
+      "Prépare un brouillon pour remercier le client de la photo et demander la référence de l’article. Ne donne aucune date de remboursement."
+    ],
+    "guide": {
+      "href": "/blog/approve-ai-agent-email-sends",
+      "label": "Exiger une validation des réponses de l’IA"
+    }
+  },
+  "safety": {
+    "eyebrow": "Autorisations",
+    "title": "Choisissez qui peut répondre aux clients",
+    "sub": "Choisissez les droits de votre assistant IA avant de lui donner accès à vos e-mails.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Commencez en lecture seule",
+        "p": "La lecture seule permet de chercher et de résumer les messages. Autorisez les brouillons pour enregistrer les réponses dans votre boîte."
+      },
+      {
+        "icon": "shield",
+        "h": "Relisez les réponses",
+        "p": "Si vous autorisez les envois, activez la validation pour cette boîte. Vérifiez les destinataires et le texte dans MCPEmails avant de valider un envoi de votre assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Partagez les boîtes utiles",
+        "p": "Avec Business, chacun a son propre compte. Choisissez qui peut consulter une boîte partagée et qui peut l’utiliser pour envoyer des messages. Testez ces droits avant d’inviter le reste de l’équipe."
+      },
+      {
+        "icon": "server",
+        "h": "Vérifiez les réglages de votre IA",
+        "p": "Votre outil d’IA reçoit les messages demandés. Avant de traiter des e-mails sensibles, vérifiez ses paramètres de confidentialité et les règles de votre entreprise."
+      }
+    ],
+    "link": "Comment MCPEmails traite vos e-mails"
+  },
+  "providers": {
+    "eyebrow": "Configuration",
+    "title": "Commencez par la boîte du support",
+    "sub": "Choisissez votre hébergeur de messagerie. Microsoft 365 peut exiger l’accord d’un administrateur. Si vous ne connaissez que l’adresse, consultez le guide des domaines personnalisés.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Domaine personnalisé",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Voir la procédure par fournisseur"
+  },
+  "faq": {
+    "eyebrow": "Questions fréquentes",
+    "title": "Avant de connecter votre boîte",
+    "items": [
+      {
+        "q": "L’assistant répond-il automatiquement ?",
+        "a": "Ces exemples se lancent à votre demande. Désactivez l’envoi pour relire les brouillons dans votre messagerie habituelle."
+      },
+      {
+        "q": "Peut-on partager la même adresse ?",
+        "a": "Oui, avec Business. Vérifiez que support@ dispose de sa propre boîte avant d’en réserver l’accès aux personnes choisies."
+      },
+      {
+        "q": "Peut-il fermer un ticket ou rembourser le client ?",
+        "a": "MCPEmails gère les e-mails. Fermez le ticket dans votre outil de support et confirmez le remboursement dans votre système de paiement avant de l’annoncer."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Essayez avec une demande en attente",
+    "sub": "Connectez une boîte gratuitement. Consultez Business si vous répondez à plusieurs.",
+    "ctaPrimary": "Connecter une boîte gratuitement",
+    "ctaSecondary": "Comparer les offres",
+    "secondaryPath": "/pricing"
+  }
+}

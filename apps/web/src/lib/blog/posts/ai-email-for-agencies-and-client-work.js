@@ -8,7 +8,7 @@ const post = {
     'One AI agent working across separate client mailboxes with scoped access, MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-12-13T00:00:00.000Z',
+  updatedAt: '2026-12-15T00:00:00.000Z',
   tags: ['Agencies', 'Teams', 'Security', 'Email'],
   featured: false,
   content: `If you run email for more than one client, you live by one rule: nothing from client A may surface in a thread for client B. An AI agent does not change that rule, it makes it easier to break. One agent holding one credential that reaches every mailbox you manage is a careless prompt away from quoting the wrong invoice to the wrong person.
@@ -26,6 +26,17 @@ Suppose Acme and Bolt both have a support@ inbox. Before a client call, open a f
 More than one workspace is a **Business** feature. Business is billed per person who connects a mailbox, and someone who works in several of your workspaces counts once. Anyone without a mailbox of their own costs nothing, and mailboxes shared with the team come as a block included, with a per-mailbox price for each one after that. The subscription attaches to your account rather than to one workspace, so one Business subscription covers every client workspace you create. Name each after the client, connect only that client's inboxes inside it, and switch between them in the dashboard sidebar.
 
 Below Business the plans are one person in one workspace: **Pro** for someone running a business across several inboxes, **Personal** for a few, **Free** for one. Cheaper, and every mailbox shares one blast radius. Current prices and inbox counts are on [pricing](/pricing), and the [provider matrix](/docs/providers) covers each provider.
+
+## Manage multiple client inboxes in ChatGPT
+
+For a [client account team](/for/agencies), test each engagement separately before opening customer mail.
+
+1. Open the first client’s workspace and connect its authorized inboxes. Put a harmless message with a unique subject in each one through webmail.
+2. Follow the [ChatGPT connection guide](/blog/connect-chatgpt-to-email). Check the workspace named on the authorization screen and grant read access only to the agreed mailboxes.
+3. Start a fresh chat. Ask ChatGPT to list the connected addresses and find each test subject in its intended inbox. Stop if any other client appears.
+4. Repeat with the next client using a separate authorization for that workspace. If your ChatGPT setup only allows one active connection, disconnect it before authorizing the next workspace. Opening another chat alone does not change the connection.
+
+> In Acme’s support and billing inboxes, find unanswered questions about order 842. Group the results by mailbox. Show the subject and latest sender in each thread. Leave the mail unchanged.
 
 ## Members and roles
 
@@ -61,11 +72,11 @@ Add capability one scope at a time, when a task needs it. Granting too little is
 
 ## The approval hold on outgoing mail
 
-For anything reaching a client's customer, turn on the send review. It is a per-inbox setting with three modes: send immediately, a review card in the AI conversation, or review in the dashboard only.
+For mail reaching a client’s customer, choose dashboard review or inline review on that mailbox. Both modes hold an assistant’s send for a signed-in approver. Chat confirmation alone leaves the send decision with the assistant.
 
-In both review modes the email is prepared but not delivered, and approval happens in one place only: a signed-in browser session held by a workspace owner or admin. The assistant has no browser session, so it cannot approve its own send. It can reject one, which is the safe direction. The review card is a convenience, not a permission boundary.
+On a company mailbox, a workspace owner or admin decides. On a private mailbox, only the mailbox owner decides. Give the designated reviewer access to the company mailbox so they can inspect the content.
 
-The review screen shows the sender, the To and Cc recipients, a count of any Bcc recipients, the subject, attachments, and the text, with any HTML shown as source rather than rendered. A pending request expires after 24 hours. The hold works on every plan, Free included. More in [human approval for AI agent email sends](/blog/approve-ai-agent-email-sends).
+For a reviewer with mailbox access, the review screen shows the sender, the To and Cc recipients, a count of any Bcc recipients, the subject, attachments, and the text, with any HTML shown as source rather than rendered. A pending request expires after 24 hours. The hold works on every plan, Free included. More in [human approval for AI agent email sends](/blog/approve-ai-agent-email-sends).
 
 ## Shared mailboxes like support@ and billing@
 
@@ -73,7 +84,7 @@ If support@ or billing@ has its own IMAP login, connect it in the client’s wor
 
 For two teammates handling the same queue, [set up a shared inbox in ChatGPT or Claude](/blog/shared-inbox-chatgpt-claude).
 
-Your agent finds mailboxes with \`inbox_list\` and addresses them by name, so you never paste mailbox IDs into prompts. From there the set is small: \`email_read\` and \`email_compose\`, \`email_organize\` and \`email_search_and_move\` for triage, \`draft\` and \`schedule\` for anything that should wait for a person.
+Ask the assistant to list its available mailboxes and use the full address in each request. Check the sender before requesting a reply.
 
 Set one expectation early: MCPEmails is poll-based. The agent checks for new mail when you ask it to, or when a scheduled automation runs, so "we reply within 60 seconds" is not a promise this architecture makes.
 
@@ -84,22 +95,14 @@ Rehearse this before you need it. Each is one action in the dashboard.
 - **Revoke a key.** It stops working immediately, everywhere it was pasted.
 - **Remove a member.** That also revokes the API keys they created in the workspace, and the same teardown runs when someone leaves on their own.
 - **Switch them to can read.** On a company mailbox, can read takes away sending, moving and deleting at once, for every key and AI client they use, and leaves reading as it was.
-- **Disconnect the inbox.** The stored credential is the only inbox data ever retained, and disconnecting removes it.
+- **Disconnect the inbox.** Disconnect the mailbox when the engagement ends and check any pending work separately.
 - **Revoke at the provider.** Have the client delete the app password or revoke the Microsoft grant. That path does not involve you, which is why it reassures them.
 
 There is no ownership transfer, so you cannot hand a workspace over at the end of a project. A client taking mail in-house opens their own account and connects their own inboxes.
 
 ## What you can and cannot promise a client
 
-Claims you can put in writing:
-
-- Message content is never stored. It is fetched live from the client's provider on each request and discarded.
-- The only inbox data retained is the provider credential, encrypted at rest with AES-256-GCM, the key held separately.
-- Activity is logged as metadata only: tool name, inbox, timestamp, status, never content.
-- No AI provider is a subprocessor. MCPEmails neither sends email to a model of its own nor trains on it. The subprocessors are Supabase, Vercel, Hetzner, Stripe, Resend, and Migadu.
-- The one exception to "never stored" is a message scheduled for later, held encrypted until its send time.
-
-Do not promise that prompt injection is solved. It is contained, not solved, which is why read-only keys, restricted inboxes, and the approval hold exist. Do not promise instant reaction, and do not promise certifications the product has not claimed. Send the client's reviewer to [/security](/security) and write your contract to match that page, not ahead of it. The code is public and self-hostable, which answers a security review better than a promise.
+Show the client exactly which addresses the connection can reach and who reviews a send. Explain that the AI client sees the messages it retrieves. Review [data handling and retention](/security) together, including any scheduled messages and pending approvals. Ask the client to check their own AI provider’s terms before connecting confidential mail.
 
 ## FAQ
 

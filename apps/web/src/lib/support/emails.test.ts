@@ -2,10 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const { buildSupportTicketEmail, buildSupportConfirmationEmail, sendSupportTicketEmail, oneLine, SUPPORT_FROM, SUPPORT_INBOX, supportIdempotencyKey } =
+const { buildSupportTicketEmail, sendSupportTicketEmail, oneLine, SUPPORT_FROM, SUPPORT_INBOX, supportIdempotencyKey } =
   await import('./emails.ts');
 
-// Distinctive markers: if either appears in the confirmation, visitor text leaked.
 const SUBJECT_MARK = 'SUBJMARK-7f3q';
 const MESSAGE_MARK = 'MSGMARK-k2v9';
 
@@ -79,22 +78,11 @@ test('support email: an empty context says so', () => {
   assert.equal(body.includes('(none)'), true);
 });
 
-test('confirmation: gives the ref and NEVER the subject or message', () => {
-  const c = buildSupportConfirmationEmail({ ref: 'MCPE-1001' });
-  const all = `${c.subject}\n${c.body}\n${c.htmlBody}`;
-  assert.equal(all.includes('MCPE-1001'), true);
-  assert.equal(all.includes(SUBJECT_MARK), false);
-  assert.equal(all.includes(MESSAGE_MARK), false);
-  assert.equal(all.includes('Refund'), false);
-  assert.equal(all.includes('We reply by email within one business day.'), true);
-  assert.equal(all.toLowerCase().includes('a person will'), false);
-});
-
 test('oneLine strips CR/LF and controls', () => {
   assert.equal(oneLine('a\r\nb\tc\u0000d'), 'a b c d');
 });
 
-test('sends: support email goes to support@ with Reply-To the customer; confirmation the reverse', async (t) => {
+test('sends: support email goes to support@ with Reply-To the customer', async (t) => {
   const sent: Array<{ payload: Record<string, unknown>; headers: Headers }> = [];
   // Exercise send() without the network by stubbing the global fetch Resend uses.
   const realFetch = globalThis.fetch;
@@ -108,21 +96,15 @@ test('sends: support email goes to support@ with Reply-To the customer; confirma
     delete process.env.RESEND_API_KEY;
   });
 
-  const { sendSupportConfirmationEmail } = await import('./emails.ts');
   assert.equal(await sendSupportTicketEmail(input), true);
-  assert.equal(await sendSupportConfirmationEmail({ ref: 'MCPE-1001', email: 'visitor@example.com' }), true);
 
-  assert.equal(sent.length, 2);
-  const [ticket, confirmation] = sent.map((s) => s.payload);
+  assert.equal(sent.length, 1);
+  const ticket = sent[0].payload;
   assert.equal(ticket.from, SUPPORT_FROM);
   assert.deepEqual([ticket.to].flat(), [SUPPORT_INBOX]);
   assert.deepEqual([ticket.reply_to].flat(), ['visitor@example.com']);
-  assert.equal(confirmation.from, SUPPORT_FROM);
-  assert.deepEqual([confirmation.to].flat(), ['visitor@example.com']);
-  assert.deepEqual([confirmation.reply_to].flat(), [SUPPORT_INBOX]);
-  assert.equal(JSON.stringify(confirmation).includes(MESSAGE_MARK), false);
   const keys = sent.map((s) => s.headers.get('idempotency-key'));
-  assert.deepEqual(keys, ['support-production-ticket-MCPE-1001', 'support-production-confirmation-MCPE-1001']);
+  assert.deepEqual(keys, ['support-production-ticket-MCPE-1001']);
 });
 
 test('sends never throw: no key, or a network failure, is false', async (t) => {

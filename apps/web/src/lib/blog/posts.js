@@ -80,6 +80,7 @@ import connectChatgptToEmail from './posts/connect-chatgpt-to-email';
 import manageMultipleEmailAccounts from './posts/manage-multiple-email-accounts-with-ai';
 import automatedEmailTriageRules from './posts/automated-email-triage-rules';
 import connectBusinessCustomDomain from './posts/connect-business-email-custom-domain-to-ai-agent';
+import multipleMicrosoft365 from './posts/multiple-microsoft-365-accounts-in-claude';
 import sharedInbox from './posts/shared-inbox-chatgpt-claude';
 import aiEmailForAgencies from './posts/ai-email-for-agencies-and-client-work';
 import multipleAccountsClaudeChatgpt from './posts/multiple-email-accounts-in-claude-and-chatgpt';
@@ -132,6 +133,7 @@ const MODULE_POSTS = [
   manageMultipleEmailAccounts,
   automatedEmailTriageRules,
   connectBusinessCustomDomain,
+  multipleMicrosoft365,
   sharedInbox,
   aiEmailForAgencies,
   multipleAccountsClaudeChatgpt,

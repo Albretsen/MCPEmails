@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "AI Email for Agencies Managing Multiple Client Inboxes",
+    "description": "Manage multiple client inboxes in Claude or ChatGPT. Find pending approvals, draft updates and check the sending address for each client."
+  },
+  "hero": {
+    "eyebrow": "For agencies and consultants",
+    "titleLine1": "Manage multiple client inboxes",
+    "titleLine2": "in Claude or ChatGPT",
+    "lead": "One client wants the revised artwork. Another approved a campaign on Friday. Ask from the right mailbox, find the decision in the thread and save a reply under the correct client name.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Try the prompts"
+  },
+  "pains": {
+    "eyebrow": "How it works",
+    "title": "Take one client from brief to sign-off",
+    "sub": "Keep each request scoped to an authorized account. Open a fresh chat when you switch clients.",
+    "items": [
+      {
+        "tag": "Brief",
+        "h": "Find the last agreed scope",
+        "p": "Search one client inbox for the project name. Ask for the approved deliverables with dates and senders. Open the original message before treating a proposed change as final."
+      },
+      {
+        "tag": "Review",
+        "h": "Work out which version is current",
+        "p": "Look for replies after the last proof went out. Ask your assistant to separate explicit approvals from questions, then draft a short request for any outstanding decision."
+      },
+      {
+        "tag": "Send",
+        "h": "Check the client identity",
+        "p": "Review the draft in the originating mailbox. Verify the From address, signature, recipients and attachment names. Keep approval on when sending through your AI client."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Examples",
+    "title": "Prepare for an account review",
+    "sub": "Replace the sample names with your own. Start with one mailbox in Claude or ChatGPT.",
+    "prompts": [
+      "In studio@example.com only, find this week’s North Pier launch emails. List each decision with the sender, date and subject.",
+      "Which requested edits came after the second proof? Quote each request and flag anything that contradicts the brief.",
+      "Draft a reply in the proof thread asking for approval of version three. Show me the From address and all recipients. Do not send."
+    ],
+    "guide": {
+      "href": "/blog/ai-email-for-agencies-and-client-work",
+      "label": "Walk through a client mailbox setup"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permissions",
+    "title": "Keep client access separate",
+    "sub": "Choose how much access to give your AI assistant before connecting it to live mail.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begin with read access",
+        "p": "Use a read-only connection for searches and summaries. Add draft access when you want replies saved in the mailbox."
+      },
+      {
+        "icon": "shield",
+        "h": "Review outgoing replies",
+        "p": "If you enable sending, turn on approval for the mailbox. Review the recipients and message in MCPEmails before releasing a send from your AI assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Share selected mailboxes",
+        "p": "Business gives each teammate a separate login. Set who can use a shared mailbox and who can send from it. Check access with a test message before inviting the rest of the team."
+      },
+      {
+        "icon": "server",
+        "h": "Check your AI settings",
+        "p": "Messages you ask for pass to your AI client. Review its data settings and your workplace policy before using sensitive email."
+      }
+    ],
+    "link": "How MCPEmails handles email data"
+  },
+  "providers": {
+    "eyebrow": "Setup",
+    "title": "Connect the addresses your clients authorize",
+    "sub": "Choose the service that hosts your mail. A Microsoft 365 administrator may need to approve access. If you only know the address, start with the custom domain guide.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Custom domain",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Compare provider connections"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Before you connect",
+    "items": [
+      {
+        "q": "Can I manage Google Workspace and IMAP clients together?",
+        "a": "Yes, if each mailbox supports a connection and you have permission. Connect each one separately. An alias delivering into an existing account does not create a separate inbox."
+      },
+      {
+        "q": "Is naming the client in a prompt enough to isolate their mail?",
+        "a": "No. A prompt helps focus the search. Use access controls to limit which mailboxes a person can open, and separate environments where a client agreement requires that."
+      },
+      {
+        "q": "Which plan fits an independent consultant?",
+        "a": "Personal supports up to three connected inboxes for one person. Pro supports up to ten and includes cross-inbox search. Use Business when teammates need their own logins."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Find the last approval before the next client call",
+    "sub": "Connect one inbox free. Compare plans as you add client mailboxes or account managers.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Compare plans",
+    "secondaryPath": "/pricing"
+  }
+}

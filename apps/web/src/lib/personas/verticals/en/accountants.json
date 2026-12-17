@@ -1,0 +1,128 @@
+{
+  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "meta": {
+    "title": "AI Email Assistant for Accountants and Bookkeepers",
+    "description": "Find missing invoice emails, check for attachments and draft client follow-ups in Claude or ChatGPT. Review the source messages before closing the month."
+  },
+  "hero": {
+    "eyebrow": "For accountants and bookkeepers",
+    "titleLine1": "Find invoice emails",
+    "titleLine2": "before month-end",
+    "lead": "Start with the invoices you expect and ask Claude or ChatGPT to look for them in the right client mailbox. Check the original messages, then save a draft asking for the documents you still need.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Try the prompts"
+  },
+  "pains": {
+    "eyebrow": "How it works",
+    "title": "Prepare a missing-document list for one client",
+    "sub": "Start with a supplier list from your books. Your assistant can search the connected inbox but cannot tell what is missing from the ledger on its own.",
+    "items": [
+      {
+        "tag": "Search",
+        "h": "Check the supplier and the period",
+        "p": "Search by sender, invoice reference and date range. Include the first few days of the following month to catch late arrivals. Compare the document date with the email date."
+      },
+      {
+        "tag": "Review",
+        "h": "Separate attachments from links",
+        "p": "Ask for the message subject, sender and attachment names. Open the originals to distinguish an invoice from a statement, credit note or duplicate. Download portal documents through your usual process."
+      },
+      {
+        "tag": "Request",
+        "h": "Ask for only what is missing",
+        "p": "Compare the results with your books. Give the assistant the verified gaps and draft one request per client. Check every address and document reference before sending."
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "Examples",
+    "title": "Prepare a November close",
+    "sub": "Replace the sample names with your own. Start with one mailbox in Claude or ChatGPT.",
+    "prompts": [
+      "In invoices@example.com, search November through December 5 for Harbour Supplies. List dates, subjects and attachment names.",
+      "Group the matching messages by invoice reference. Flag possible duplicates and messages containing only a portal link. Leave the originals in place.",
+      "Save a draft asking the client for invoice HS-482 and the November statement. Include no other client names or attachments."
+    ],
+    "guide": {
+      "href": "/invoice-collection",
+      "label": "Explore invoice collection from email"
+    }
+  },
+  "safety": {
+    "eyebrow": "Permissions",
+    "title": "Protect client correspondence",
+    "sub": "Choose how much access to give your AI assistant before connecting it to live mail.",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "Begin with read access",
+        "p": "Use a read-only connection for searches and summaries. Add draft access when you want replies saved in the mailbox."
+      },
+      {
+        "icon": "shield",
+        "h": "Review outgoing replies",
+        "p": "If you enable sending, turn on approval for the mailbox. Review the recipients and message in MCPEmails before releasing a send from your AI assistant."
+      },
+      {
+        "icon": "inbox",
+        "h": "Share selected mailboxes",
+        "p": "Business gives each teammate a separate login. Set who can use a shared mailbox and who can send from it. Check access with a test message before inviting the rest of the team."
+      },
+      {
+        "icon": "server",
+        "h": "Check your AI settings",
+        "p": "Messages you ask for pass to your AI client. Review its data settings and your workplace policy before using sensitive email."
+      }
+    ],
+    "link": "How MCPEmails handles email data"
+  },
+  "providers": {
+    "eyebrow": "Setup",
+    "title": "Connect the mailbox that receives invoices",
+    "sub": "Choose the service that hosts your mail. A Microsoft 365 administrator may need to approve access. If you only know the address, start with the custom domain guide.",
+    "ctas": [
+      {
+        "label": "Google Workspace",
+        "href": "/connect/google-workspace"
+      },
+      {
+        "label": "Microsoft 365",
+        "href": "/connect/office365"
+      },
+      {
+        "label": "IMAP",
+        "href": "/connect/imap"
+      },
+      {
+        "label": "Custom domain",
+        "href": "/blog/connect-business-email-custom-domain-to-ai-agent"
+      }
+    ],
+    "matrix": "Compare provider connections"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Before you connect",
+    "items": [
+      {
+        "q": "Does this post invoices to my accounting system?",
+        "a": "Searching email and preparing a follow-up leave your books unchanged. Verify the original documents and use your accounting system to approve and post entries."
+      },
+      {
+        "q": "Can I keep each client’s email separate?",
+        "a": "Use separate authorized mailboxes. On Business, check who has access to each one before sharing. A search filter alone cannot restrict access to other messages in the same mailbox."
+      },
+      {
+        "q": "What if an invoice email asks me to change bank details?",
+        "a": "Pause the workflow and use your established independent verification process. Keep payment decisions and bank detail changes outside these email prompts."
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "Check one supplier before month-end",
+    "sub": "Start with one authorized mailbox free. Compare plans for multiple inboxes and separate team logins.",
+    "ctaPrimary": "Connect one inbox free",
+    "ctaSecondary": "Compare plans",
+    "secondaryPath": "/pricing"
+  }
+}

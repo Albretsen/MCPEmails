@@ -23,7 +23,7 @@ const COPY = {
     meta: {
       title: 'Changelog',
       description:
-        'Everything that has shipped in MCPEmails, newest first: new capabilities, provider fixes, and billing and pricing changes, with the date each one went live.',
+        'See new MCPEmails features, improvements and fixes by release date, newest first.',
     },
     eyebrow: 'Changelog',
     title: 'What has shipped',
@@ -35,7 +35,7 @@ const COPY = {
     meta: {
       title: 'Endringslogg',
       description:
-        'Alt som er lansert i MCPEmails, nyeste først: nye funksjoner, rettelser hos e-postleverandører og endringer i pris, med datoen hver enkelt gikk live.',
+        'Se nye funksjoner, forbedringer og feilrettinger i MCPEmails etter lanseringsdato, med de nyeste først.',
     },
     eyebrow: 'Endringslogg',
     title: 'Dette er lansert',
@@ -47,7 +47,7 @@ const COPY = {
     meta: {
       title: 'Novedades',
       description:
-        'Todo lo publicado en MCPEmails, lo más reciente primero: nuevas funciones, correcciones por proveedor y cambios de facturación, con la fecha de cada uno.',
+        'Consulta las novedades, mejoras y correcciones de MCPEmails por fecha de publicación, de más reciente a más antigua.',
     },
     eyebrow: 'Novedades',
     title: 'Lo que hemos publicado',
@@ -59,7 +59,7 @@ const COPY = {
     meta: {
       title: 'Journal des versions',
       description:
-        'Tout ce qui a été livré dans MCPEmails, du plus récent au plus ancien : nouvelles fonctions, correctifs par fournisseur et autres changements, datés.',
+        'Retrouvez les nouveautés, améliorations et correctifs de MCPEmails par date de publication, du plus récent au plus ancien.',
     },
     eyebrow: 'Journal des versions',
     title: 'Ce qui a été livré',
@@ -71,7 +71,7 @@ const COPY = {
     meta: {
       title: '更新日志',
       description:
-        'MCPEmails 已上线的全部更新，按时间倒序排列：新增功能、各邮箱服务商的修复，以及价格与账单方面的调整，并标注每项更新的上线日期。',
+        '按发布日期查看 MCPEmails 的新功能、改进和问题修复，最新内容排在最前。',
     },
     eyebrow: '更新日志',
     title: '已经上线的更新',
@@ -83,7 +83,7 @@ const COPY = {
     meta: {
       title: 'Changelog',
       description:
-        'Alles, was in MCPEmails veröffentlicht wurde, das Neueste zuerst: neue Funktionen, Korrekturen für Anbieter und Änderungen, jeweils mit dem Datum des Starts.',
+        'Neue Funktionen, Verbesserungen und Fehlerbehebungen in MCPEmails nach Veröffentlichungsdatum, die neuesten zuerst.',
     },
     eyebrow: 'Changelog',
     title: 'Was neu ist',
@@ -95,7 +95,7 @@ const COPY = {
     meta: {
       title: 'Novidades',
       description:
-        'Tudo o que já foi lançado no MCPEmails, do mais recente ao mais antigo: novos recursos, correções por provedor e mudanças de cobrança, com a data de cada uma.',
+        'Confira os novos recursos, melhorias e correções do MCPEmails por data de lançamento, dos mais recentes aos mais antigos.',
     },
     eyebrow: 'Novidades',
     title: 'O que já foi lançado',
@@ -107,7 +107,7 @@ const COPY = {
     meta: {
       title: '更新履歴',
       description:
-        'MCPEmailsでリリースしたすべての変更を新しい順に掲載しています。新機能、プロバイダーごとの修正、料金と請求の変更を、それぞれ公開日とともにまとめています。',
+        'MCPEmailsの新機能、改善点、不具合の修正をリリース日の新しい順に紹介します。',
     },
     eyebrow: '更新履歴',
     title: 'リリース済みの変更',
@@ -119,7 +119,7 @@ const COPY = {
     meta: {
       title: 'Novità',
       description:
-        'Tutto ciò che è stato rilasciato in MCPEmails, dal più recente: nuove funzionalità, correzioni per i provider e modifiche a prezzi e fatturazione, con la data di rilascio di ciascuna.',
+        'Scopri le nuove funzionalità, le migliorie e le correzioni di MCPEmails in ordine di pubblicazione, dalle più recenti.',
     },
     eyebrow: 'Novità',
     title: 'Che cosa abbiamo rilasciato',
@@ -131,7 +131,7 @@ const COPY = {
     meta: {
       title: '변경 내역',
       description:
-        'MCPEmails에 출시된 모든 변경 사항을 최신순으로 정리했습니다. 새 기능, 이메일 서비스별 수정, 결제 및 요금 변경을 적용된 날짜와 함께 확인하세요.',
+        'MCPEmails의 새 기능, 개선 사항, 오류 수정 내역을 출시일 기준으로 최신순으로 확인하세요.',
     },
     eyebrow: '변경 내역',
     title: '출시된 변경 사항',

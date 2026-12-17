@@ -989,3 +989,39 @@
 .kiosk-col .kiosk-col-bar.is-projected b { white-space: nowrap; color: var(--fg-2); }
 .kiosk-col .kiosk-col-bar.is-projected b em { font-style: normal; color: var(--fg-4); }
 .kiosk-days .kiosk-col.is-partial .kiosk-col-label { color: var(--fg-2); font-weight: 650; }
+
+/* ---------- ALBR ticker (AlbrTile) ---------- */
+
+.kiosk-albr { --albr-up: var(--kiosk-good); --albr-down: var(--kiosk-bad); }
+.kiosk-albr-quote { display: flex; align-items: baseline; gap: 0.6em; white-space: nowrap; }
+.kiosk-albr-price {
+  font-size: clamp(20px, 3.8dvh, 40px);
+  font-weight: 680;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+.kiosk-albr-change { font-size: clamp(9px, 1.5dvh, 14px); font-weight: 650; font-variant-numeric: tabular-nums; color: var(--fg-3); }
+.kiosk-albr-change.is-up, .kiosk-albr .kiosk-facts dd.is-up { color: var(--albr-up); }
+.kiosk-albr-change.is-down, .kiosk-albr .kiosk-facts dd.is-down { color: var(--albr-down); }
+.kiosk-albr-chart { position: relative; flex: 1 1 0; min-height: 0; margin: clamp(2px, 0.5dvh, 6px) 0; padding-right: 3.2em; }
+.kiosk-albr-chart svg { display: block; width: 100%; height: 100%; }
+.kiosk-albr-grid { stroke: var(--border-1); stroke-width: 1; }
+.kiosk-albr-ref { stroke: var(--fg-4); stroke-width: 1; stroke-dasharray: 3 3; }
+.kiosk-albr-last { stroke-width: 1; stroke-dasharray: 1 2; stroke: var(--fg-3); }
+.kiosk-albr-last.is-up { stroke: var(--albr-up); }
+.kiosk-albr-last.is-down { stroke: var(--albr-down); }
+.kiosk-albr-candle line { stroke-width: 1; }
+.kiosk-albr-candle.is-up line, .kiosk-albr-candle.is-up rect { stroke: var(--albr-up); fill: var(--albr-up); }
+.kiosk-albr-candle.is-down line, .kiosk-albr-candle.is-down rect { stroke: var(--albr-down); fill: var(--albr-down); }
+.kiosk-albr-candle.is-flat line, .kiosk-albr-candle.is-flat rect { stroke: var(--fg-4); fill: var(--fg-4); }
+.kiosk-albr-axis {
+  position: absolute;
+  right: 0;
+  font-size: clamp(7.5px, 1.1dvh, 11px);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-4);
+}
+.kiosk-albr-axis.is-high { top: 0; }
+.kiosk-albr-axis.is-low { bottom: 0; }

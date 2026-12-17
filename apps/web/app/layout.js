@@ -5,7 +5,8 @@ import '../styles/marketing.css';
 import '../styles/air/foundation.css';
 import '../styles/air/night.css';
 import { AirProvider } from '@/components/AirProvider';
-import { journeyDecision } from '@/lib/experiments/air-journey';
+import AirConsent from '@/components/AirConsent';
+import { journeyDecision, consentChoice } from '@/lib/experiments/air-journey';
 // Self-hosted @font-face rules + the Geist preload. See app/fonts.js.
 import { preloadFonts } from './fonts';
 import { NextIntlClientProvider } from 'next-intl';
@@ -79,7 +80,7 @@ export default async function RootLayout({ children }) {
   const staging = isStaging() || process.env.NEXT_PUBLIC_APP_ENV === 'staging';
   preloadFonts();
   const locale = await getLocale();
-  const { air, subject } = await journeyDecision();
+  const [{ air, subject }, choice] = await Promise.all([journeyDecision(), consentChoice()]);
   return (
     <html lang={languageTag(locale)} data-air={air ? 'air' : 'control'} suppressHydrationWarning>
       <head>
@@ -123,9 +124,8 @@ export default async function RootLayout({ children }) {
           purpose; leaving the prop out makes next-intl pass everything.
         */}
         <NextIntlClientProvider locale={locale} messages={null}>
-          {isStaging() ? (
-            <AirProvider air={air} measure={Boolean(subject)}>{children}</AirProvider>
-          ) : children}
+          {!staging && choice && <AirConsent choice={choice} locale={locale} />}
+          <AirProvider air={air} measure={Boolean(subject)}>{children}</AirProvider>
         </NextIntlClientProvider>
         {staging ? null : <AcquisitionCapture />}
         {/*

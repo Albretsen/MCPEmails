@@ -1,50 +1,69 @@
 import { cache } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { isStaging } from '@/lib/env/app-env';
 import { createExperimentStore } from './store.ts';
 import { hashUnit } from './bucketing.ts';
-import { getExperimentSubjectId, getOwnerOverrides } from './request.ts';
+import { getOwnerOverrides } from './request.ts';
+import { HOME_KEY } from './home-decision.ts';
+import { AIR_COOKIE, airSubject, norwayAir } from './air-preference.ts';
 
-export const JOURNEY_KEY = 'air_journey_v1';
+export const JOURNEY_KEY = HOME_KEY;
 export const DASHBOARD_KEY = 'air_dashboard_v1';
+export const PREVIEW_KEY = 'air_journey_v1';
+export const siteEnabled = () => isStaging() || process.env.AIR_JOURNEY_RELEASE === 'enabled';
 
 function validArm(value?: string) {
   return value === 'air' || value === 'control' ? value : null;
 }
 
 const preferences = cache(async () => {
-  const [jar, overrides] = await Promise.all([cookies(), getOwnerOverrides()]);
+  const [jar, overrides, requestHeaders] = await Promise.all([cookies(), getOwnerOverrides(), headers()]);
   return {
-    journey: validArm(jar.get(JOURNEY_KEY)?.value) ?? validArm(overrides[JOURNEY_KEY]),
-    dashboard: validArm(jar.get(DASHBOARD_KEY)?.value) ?? validArm(overrides[DASHBOARD_KEY]),
+    journey: validArm(isStaging() ? jar.get(PREVIEW_KEY)?.value : undefined) ?? validArm(overrides[JOURNEY_KEY]),
+    dashboard: validArm(isStaging() ? jar.get(DASHBOARD_KEY)?.value : undefined) ?? validArm(overrides[DASHBOARD_KEY]),
+    norway: norwayAir(requestHeaders),
+    raw: jar.get(AIR_COOKIE)?.value,
+    signedIn: jar.getAll().some(({ name }) => /^sb-[^-]+-auth-token(?:\.\d+)?$/.test(name)),
   };
 });
 
-// Frozen cohorts. Pausing in Growth or changing the allocation returns
-// unpinned traffic to Original. The store already has a 30s read cache.
-async function running(key: string) {
+// The reused key must never mix the daily homepage pilot and the automatic cohort.
+export const running = cache(async (key: string) => {
   try {
     const test = await createExperimentStore().getExperiment(key);
     if (test?.status !== 'running' || test.variants.length !== 2) return false;
+    if (key === JOURNEY_KEY && test.name !== 'Air · Site journey') return false;
     const [control, air] = test.variants;
     return control.id === 'control' && control.weight === 50 && air.id === 'air' && air.weight === 50;
   } catch {
     console.error('[air] experiment unavailable', key);
     return false;
   }
-}
+});
 
 export const journeyDecision = cache(async () => {
   const original = { air: false, subject: null };
-  if (!isStaging()) return original;
-  const { journey, dashboard } = await preferences();
+  if (!siteEnabled()) return original;
+  const { journey, dashboard, raw, signedIn, norway } = await preferences();
+  if (isStaging() && journey) return { air: journey === 'air', subject: null };
+  if (!await running(JOURNEY_KEY)) return original;
   if (journey) return { air: journey === 'air', subject: null };
-  const subject = await getExperimentSubjectId();
-  if (!subject || !await running(JOURNEY_KEY)) return original;
+  if (norway) return { air: true, subject: null };
+  const subject = airSubject(raw);
   return {
-    air: hashUnit(subject, JOURNEY_KEY) >= 0.5,
-    subject: dashboard ? null : subject,
+    air: !!subject && hashUnit(subject, JOURNEY_KEY) >= 0.5,
+    subject: dashboard || signedIn ? null : subject,
   };
+});
+
+export const consentChoice = cache(async () => {
+  if (!siteEnabled()) return null;
+  const { journey, dashboard, raw, signedIn, norway } = await preferences();
+  if (journey || dashboard || norway) return null;
+  // Even a paused test must allow withdrawal.
+  if (airSubject(raw)) return 'accepted' as const;
+  if (signedIn || !process.env.EXPERIMENT_SUBJECT_SECRET || !await running(JOURNEY_KEY)) return null;
+  return raw === 'declined' ? 'declined' as const : 'ask' as const;
 });
 
 export async function airJourney() {
@@ -53,9 +72,11 @@ export async function airJourney() {
 
 export const dashboardDecision = cache(async (workspaceId: string | null | undefined) => {
   const original = { air: false, measure: false };
-  if (!isStaging()) return original;
-  const { dashboard, journey } = await preferences();
-  if (dashboard) return { air: dashboard === 'air', measure: false };
+  if (!isStaging() && process.env.AIR_DASHBOARD_RELEASE !== 'enabled') return original;
+  const { dashboard, journey, norway } = await preferences();
+  if (isStaging() && dashboard) return { air: dashboard === 'air', measure: false };
   if (!workspaceId || !await running(DASHBOARD_KEY)) return original;
+  if (dashboard) return { air: dashboard === 'air', measure: false };
+  if (norway) return { air: true, measure: false };
   return { air: hashUnit(workspaceId, DASHBOARD_KEY) >= 0.5, measure: !journey };
 });

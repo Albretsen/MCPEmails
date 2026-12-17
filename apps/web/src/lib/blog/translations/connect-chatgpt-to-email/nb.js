@@ -10,6 +10,16 @@ To OpenAI-flater er involvert, og de autentiserer på hver sin måte. ChatGPT kj
 
 **Hopp til:** [Oppsett i ChatGPT](#steg-2-legg-til-koblingen-i-chatgpt) · [OpenAI Codex](#openai-codex-i-terminalen) · [Feilsøking](#feilsøking)
 
+## Koble jobbmailen til ChatGPT
+
+Sjekk først hvilke apper arbeidsgiveren tillater. Er en godkjent e-postapp allerede tilgjengelig i ChatGPT, kan du prøve den med en testmelding. For en adresse hos en annen leverandør enn Google eller Microsoft kan du [finne e-postverten](/connect/custom-domain), koble til innboksen i steg 1 og følge oppsettet i steg 2.
+
+Begrens tilgangen til én jobbkonto. Send en testmelding fra webmail og bytt ut eksempeladressen med din egen.
+
+> Søk bare i ordre@example.com etter «Ordretest 218». Vis avsender, dato og emne. Ikke endre noe.
+
+Hvis ordre@ videresender til en privat innboks, kan tilkoblingen gi tilgang til annen post. Be IT om en egen postkasse før dere [deler kundeposten](/for/customer-support).
+
 ## Dette trenger du
 
 - **Et betalt ChatGPT-abonnement, i nettleseren.** OpenAIs [hjelpeside om egne MCP-servere](https://help.openai.com/en/articles/12584461) lister dem for Business- og Enterprise/Edu-arbeidsområder på chatgpt.com, med lese- og henteverktøy bare på Pro; den nevner ikke Go eller Plus. Du kan ikke legge til en i mobilappen. På Business og Enterprise legger en administrator eller eier den til og publiserer den for arbeidsområdet.

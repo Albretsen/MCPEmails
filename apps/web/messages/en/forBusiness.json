@@ -1,42 +1,42 @@
 {
   "meta": {
-    "title": "AI Email for Business: Every Company Mailbox on One Agent",
-    "description": "One operator, every company mailbox. Connect info@, sales@ and invoices@ over IMAP, Gmail or Microsoft 365 and work them all from Claude or any MCP client."
+    "title": "AI Email Assistant for Small Business",
+    "description": "Use ChatGPT or Claude to manage multiple business inboxes, draft replies from the right address and review outgoing email before it's sent. One inbox free."
   },
   "hero": {
-    "eyebrow": "For the person who runs the company's email",
-    "titleLine1": "Every company mailbox,",
-    "titleLine2": "one operator, one agent",
-    "lead": "info@, sales@, invoices@, support@ and your own address usually land on the same person. MCPEmails connects all of them to Claude, Cursor, ChatGPT or any MCP client, so you read, answer, forward and file across every address from one conversation. It works with whoever hosts your mail, and you can hold every outgoing message for your approval.",
+    "eyebrow": "AI email assistant for small businesses",
+    "titleLine1": "Manage your business email",
+    "titleLine2": "with ChatGPT and Claude",
+    "lead": "Ask which customers still need an answer across sales@, support@ and your own inbox. Draft replies from the right address, review them before sending and give teammates their own logins when you need help.",
     "ctaPrimary": "Connect your first mailbox free",
     "ctaSecondary": "See what it does"
   },
   "pains": {
-    "eyebrow": "The job",
-    "title": "Five addresses, one person answering them",
-    "sub": "A small company has more mailboxes than people. Each one is a separate login, a separate tab, and one more place where a customer can go unanswered.",
+    "eyebrow": "How you work",
+    "title": "Who answers your company email?",
+    "sub": "Start with one inbox. Add other addresses or teammates as you need them.",
     "items": {
       "coverage": {
-        "tag": "Coverage",
-        "h": "Ask once, check every address",
-        "p": "Ask your agent to <b>go through sales@, info@ and support@ and list what is still waiting for a reply</b>. It reads each connected mailbox live and brings back one list, so nothing sits unseen in the address nobody opened today."
+        "tag": "Solo",
+        "h": "One person runs several inboxes",
+        "p": "Connect each mailbox you manage. Ask Claude or ChatGPT to <b>list unanswered enquiries across sales@ and info@</b>, then draft a reply from the address the customer wrote to. Each inbox keeps its own signature."
       },
       "sender": {
-        "tag": "Right sender",
-        "h": "Replies leave from the right address",
-        "p": "Each mailbox keeps <b>its own sender name and signature</b>, and its mail goes out through that mailbox's own provider or SMTP server. An answer to an invoice question comes from invoices@, signed the way invoices@ signs."
+        "tag": "Shared inbox",
+        "h": "Several people answer support@",
+        "p": "Give teammates separate logins on Business and share the support inbox with them. One person can <b>prepare a reply</b> and a colleague with permission to send can review it in the same mailbox."
       },
       "routine": {
-        "tag": "Routine",
-        "h": "Put the routine on a schedule",
-        "p": "Recurring chores can run as <b>triage automations</b>: a saved search plus one fixed action (move, label, mark as read, forward or draft a reply) on a cadence, with no AI model in the loop. An automation can never delete mail, and a forward it queues waits for your approval unless you have allowed that exact address."
+        "tag": "Approval",
+        "h": "A manager checks outgoing mail",
+        "p": "Turn on <b>send approval</b> so a proposed message waits for review. Check the sender, recipients and wording before it leaves. On Business, admins can also set rules for which domains the team can email."
       }
     }
   },
   "day": {
     "eyebrow": "A day across the company's mailboxes",
-    "title": "Real prompts operators type",
-    "sub": "No new app to learn. You talk to your AI client, and it works inside the real mailboxes.",
+    "title": "Try these prompts in ChatGPT or Claude",
+    "sub": "Use your connected addresses in place of the examples below.",
     "prompts": [
       "Go through sales@ and info@ and list every enquiry from this week that nobody has answered.",
       "Forward this month's invoices from invoices@ to our accountant, attachments included.",
