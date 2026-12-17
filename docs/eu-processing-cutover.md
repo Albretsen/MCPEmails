@@ -2,9 +2,40 @@
 
 ## Start a fresh chat with this prompt
 
-> Read AGENTS.md and docs/eu-processing-cutover.md. Rehearse only, using a clean worktree, local Docker and staging. Keep production untouched. Report the exact revisions, migration list, CI and deployed versions, staging results, untested paths, rollback targets and a go or hold recommendation. Stop for explicit approval before production access or changes. No publishing marketing, privacy, DPA or UI changes without separate owner review. Leave device push to the mobile developer.
+> Read AGENTS.md and docs/eu-processing-cutover.md. EU routing only. Never promote the staging branch or its migration backlog. Rehearse only, using a clean worktree, local Docker and staging. Keep production untouched. Report the exact revisions, migration list, CI and deployed versions, staging results, untested paths, rollback targets and a go or hold recommendation. Stop for explicit approval before production access or changes. No publishing marketing, privacy, DPA or UI changes without separate owner review. Leave device push to the mobile developer.
 
-## Rehearsal
+## Scope gate · hold by default
+
+The shared staging branch is a test environment. **Never merge, fast-forward or copy it into main for this release.** The December 17 baseline (main 49d526eb2, staging 25011e0da) includes 939 changed files and 17 migrations. It fails this gate. Passing staging tests cannot clear the gate.
+
+1. Freeze current main. Build a separate candidate from that commit in a clean worktree. Port only reviewed EU routing, fail-closed enforcement, necessary dispatch SQL, region configuration and tests. Inspect individual hunks, including shared files. Even 787ed5622 mixes OAuth and EU work. Never cherry-pick it whole.
+2. Exclude cloud OAuth fixes, calendar and contacts, billing, mobile delivery and pairing, Air, marketing, privacy, DPA, UI and every unrelated job, secret, flag, workflow and schema change. Separate owner approval of copy does not expand this release. Block on dependencies instead of importing other features. Inspect generated bundles and deploy hooks too.
+3. Record the base and candidate commit IDs, tree ID, full binary patch digest, reviewed files and hunks, exact ordered migration names and checksums, function and app targets and configuration changes in an independent review record. No wildcard approvals. Verify every SQL statement against the main schema. The dispatch patch expects earlier staging definitions. Never apply it alone without proving prerequisites. Preserve applied histories and plan a compatible forward reconciliation for shared staging.
+4. Rehearse the exact isolated candidate on a disposable main-based database and a separate staging target that matches the candidate, including its migration ledger. Do not reset shared staging, overwrite another team's deployment or use production data. If an isolated target is unavailable, report a hold. Shared staging tests below remain supporting evidence only.
+5. Stop for explicit owner approval of the frozen EU-only record. No approval carries over after drift. Repeat the following gate in a clean checkout before every promotion step. Supply the approved values from the independent record, never derive approval from the checkout being tested.
+
+```sh
+set -eu
+git fetch origin main staging
+test -z "$(git status --porcelain)"
+test "$(git rev-parse HEAD)" = "${APPROVED_RC:?}"
+test "$(git rev-parse HEAD^{tree})" = "${APPROVED_TREE:?}"
+test "$(git rev-parse HEAD)" != "$(git rev-parse origin/staging)"
+test "$(git rev-parse HEAD^{tree})" != "$(git rev-parse origin/staging^{tree})"
+test -z "$(git rev-list --merges "${APPROVED_BASE:?}..HEAD")"
+git merge-base --is-ancestor "${APPROVED_BASE:?}" HEAD
+test "$(git rev-parse origin/main)" = "${EXPECTED_MAIN:?}"
+test "$EXPECTED_MAIN" = "$APPROVED_BASE" || test "$EXPECTED_MAIN" = "$APPROVED_RC"
+patch_file=$(mktemp)
+trap 'rm -f "$patch_file"' EXIT
+git diff --binary --full-index --no-ext-diff --no-textconv "$APPROVED_BASE" HEAD > "$patch_file"
+test -s "$patch_file"
+test "$(shasum -a 256 "$patch_file" | cut -d ' ' -f1)" = "${APPROVED_PATCH_SHA256:?}"
+```
+
+EXPECTED_MAIN is the approved base before promotion and the exact approved candidate afterwards. Require linear promotion of only the approved commits. Stop on a different merge result, unexpected migration, extra target or unapproved side effect. Rehearse with `bash scripts/rehearse-eu-db.sh "$APPROVED_BASE" "$APPROVED_RC"` in the candidate containing the reviewed rehearsal script.
+
+## Shared staging regression only
 
 Use the repo toolchain, Docker, Supabase CLI, gh and staging-only credentials. Run from a clean attached worktree at the reviewed staging commit. Fetch again before any handoff.
 
@@ -21,7 +52,7 @@ git diff --stat "$base" "$rc"
 bash scripts/rehearse-eu-db.sh "$base" "$rc"
 ```
 
-If refs diverge, reconcile on staging first. Review the entire diff, including unrelated pages, client changes, flags, triggers and newly scheduled jobs. Keep applied migrations immutable, including both Air histories and forward reconciliation. A narrower release needs its own staging rehearsal. The script builds the main schema in a disposable local database, applies candidate migrations and runs pgTAP. The dispatch test switches the Vault marker on and back off inside a transaction. This exercises schema compatibility without live data, traffic, restore timing or provider failover.
+If refs diverge, stop and reassess the baseline. Review the entire diff, including unrelated pages, client changes, flags, triggers and newly scheduled jobs. Keep applied migrations immutable, including both Air histories and forward reconciliation. Never use this full migration listing as a production execution plan. The script builds the main schema in a disposable local database, applies candidate migrations and runs pgTAP. The dispatch test switches the Vault marker on and back off inside a transaction. This exercises schema compatibility without live data, traffic, restore timing or provider failover.
 
 Confirm green CI passed, staging migration ledger, both Vercel aliases and all changed functions at the reviewed revision. Install the conformance harness dependencies first. Use only designated staging fixtures.
 
@@ -35,14 +66,14 @@ Exercise allowed and denied personas, consent cancellation, exact callback repla
 
 ## Hold for approval
 
-Do not merge staging wholesale. A main push promotes web after green CI and the web configuration already changes Node placement to Stockholm (arn1) even with routing flags off. Obtain separate approval for the exact public copy and UI diff or exclude them and retest. Keep external claims on hold through verification. EU execution and storage require separate evidence. Review network ingress, support access, telemetry, backups, AI assistants and customer-selected mail and cloud providers separately.
+Do not merge staging wholesale. A main push promotes web after green CI and the web configuration already changes Node placement to Stockholm (arn1) even with routing flags off. Exclude all public copy and UI changes and retest. Keep external claims on hold through verification. EU execution and storage require separate evidence. Review network ingress, support access, telemetry, backups, AI assistants and customer-selected mail and cloud providers separately.
 
 With permission for production preflight, compare the live ledger and schema with the reviewed plan. Stop on drift. Confirm project identity, database, storage and backup regions, platform failover settings, APP_URL and _app_base_url() matching https://mcpemails.com, production Supabase URLs, existing overrides and Vault marker. Check old clients, service workers, direct callers and unexpired links for unpinned calls. Record baseline errors, latency, queue ages, job retries, previous deployments, protected settings snapshots and recovery point. Verify a rollback operator can restore them. Never copy credentials into chat.
 
 ## Only after an explicit production go for the frozen release
 
-1. Recheck refs and approval. Pause conflicting deploys. Confirm migrations are compatible with old code and that trigger or cron activation is safe. In a verified production-linked checkout apply each missing reviewed migration in order with `npx supabase db query --linked -f <file>`. Verify its postconditions before `npx supabase migration repair --status applied <version> --linked`. Never use db push. Stop on any error or partial application.
-2. Promote the reviewed tree via main with production routing settings initially absent. Verify green CI, exact tree and web/client aliases. Never run vercel --prod in a worktree. Check main still points at that green commit before each `gh workflow run deploy-edge-function.yml --ref main -f target=production -f function=<fn>`. Verify each run for mcp-server, client-api, attachment-extract, system-notify, synthetic-monitor and outlook-token-refresh. Check the full diff for any additional functions.
+1. Run the scope gate above in a fresh shell and require exit code zero. Compare the independent record with live targets, config and migration checksums. Recheck refs and approval. Pause conflicting deploys. Confirm migrations are compatible with old code and that trigger or cron activation is safe. In a verified production-linked checkout apply only missing migrations on the frozen EU allowlist in order with `npx supabase db query --linked -f <file>`. Verify its postconditions before `npx supabase migration repair --status applied <version> --linked`. Never use db push. Stop on any error or partial application.
+2. Promote the reviewed tree via main with production routing settings initially absent. Verify green CI, exact tree and web/client aliases. Never run vercel --prod in a worktree. Check main still points at that green commit before each `gh workflow run deploy-edge-function.yml --ref main -f target=production -f function=<fn>`. Verify each run for mcp-server, client-api, attachment-extract, system-notify, synthetic-monitor and outlook-token-refresh. Stop on any additional function. Deploy only targets on the frozen allowlist.
 3. In **Supabase only** set MCP_EU_ROUTING=route. Verify newly generated attachment links and extractor requests target Frankfurt. This phase still accepts legacy traffic. In **Vercel web** set MCP_EU_ROUTING=1 and in **Vercel client** set VITE_MCP_EU_ROUTING=1. Rebuild both reviewed versions. Legacy MCP_EDGE_URL and VITE_API_BASE overrides are bypassed. Never copy staging isolation settings or the web flag value into Edge.
 4. Create or update the single Vault entry mailbox_execution_region to eu-central-1. Verify all nine dispatchers including token refresh and notifications, then check actual safe job outcomes. Check normal MCP, direct HTTP, sockets, proxy, downloads and refreshed client builds. Wait for old links to expire or replace them and migrate old callers. Stop on unexpected failures.
 5. Set Supabase MCP_EU_ROUTING=enforce. Confirm normal canaries succeed and controlled empty requests forced outside the EU fail closed with 503 on all six functions. Verify blocked proxy region overrides, runtime region evidence and matched web routes. Regional steering alone cannot prove execution. Watch 5xx and 503 rates, p95, OAuth failures, queue age, duplicate sends, extraction failures and payment/webhook retries through a job cycle. Record versions, time and a dated OWED follow-up with owner and readout time.
