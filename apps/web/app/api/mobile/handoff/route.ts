@@ -1,3 +1,4 @@
+import { openingPage, stylePolicy } from './opening.ts';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { DIRECT_ORIGIN, directStagingReady } from '@/lib/deploy/direct-staging';
@@ -156,11 +157,11 @@ export async function GET(request: NextRequest) {
         if (params.get('challenge') !== launch + '.' + proof) return refused();
         // Complete the initial navigation so Safari can notify its delegate
         // before waiting for app approval. No page scripts, analytics or embeds.
-        const next = '/api/mobile/handoff?wait=' + launch;
-        return new Response('<!doctype html><html lang="en"><meta charset="utf-8">' +
-          '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-          '<meta http-equiv="refresh" content="0;url=' + next + '"><title>MCPEmails</title>Opening MCPEmails…</html>',
-          { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
+        return new Response(openingPage(launch!), { headers: {
+          ...headers,
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Security-Policy': headers['Content-Security-Policy'] + '; ' + stylePolicy,
+        } });
       }
       const key = grantKey('safari.' + context, proof);
       const deadline = Date.now() + 14000;

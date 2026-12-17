@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
@@ -178,8 +179,19 @@ async function safari() {
   assert.equal(page.status, 200);
   const html = await page.text();
   const wait = endpoint + '?wait=' + launch;
-  assert.ok(html.includes('url=/api/mobile/handoff?wait=' + launch));
-  assert.ok(!html.includes('<script'));
+  assert.ok(html.includes('content="0;url=/api/mobile/handoff?wait=' + launch + '"'));
+  assert.doesNotMatch(html, /<(script|link|img|iframe)|\s(src|href|style)=/i);
+  assert.match(html, /<svg[^>]*aria-hidden="true"/);
+  assert.match(html, /role="status"/);
+  const css = html.match(/<style>([\s\S]+?)<\/style>/)[1];
+  assert.match(css, /prefers-color-scheme:dark/);
+  assert.match(css, /system-ui/);
+  assert.doesNotMatch(css, /url\(|@import/i);
+  const digest = createHash('sha256').update(css).digest('base64');
+  const policy = page.headers.get('content-security-policy');
+  assert.ok(policy.includes("style-src 'sha256-" + digest + "'"));
+  assert.match(policy, /default-src 'none'/);
+  assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/);
   for (const response of [page, start]) {
     assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
     assert.match(response.headers.get('cache-control'), /no-store/);
