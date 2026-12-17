@@ -201,7 +201,11 @@ test('Claude uses verified HTTPS app dispatch with identical browser fallback. C
   assert.deepEqual(calls.splice(0), ['external ' + claude, 'browser ' + claude]);
   assert.ok(await openSetupPage(signedIn, 'Claude', open, { browserOnly: true }));
   assert.deepEqual(calls.splice(0), ['browser ' + claude]);
-  const existing = 'https://claude.ai/customize/connectors';
+  const existing = 'https://claude.ai/settings/connectors';
+  assert.ok(await openSetupPage(signedIn, 'claudeConnectors', async (url, mode) => {
+    calls.push(mode + ' ' + url);
+  }));
+  assert.deepEqual(calls.splice(0), ['external ' + existing]);
   assert.ok(await openSetupPage(signedIn, 'claudeConnectors', open));
   assert.deepEqual(calls.splice(0), ['external ' + existing, 'browser ' + existing]);
   assert.ok(await openSetupPage(signedIn, 'ChatGPT', open));

@@ -5,7 +5,8 @@ export { stagingServer } from './assistantLinks.ts';
 const endpoint = origin + '/api/mobile/handoff';
 const publicTargets = {
   privacy: origin + '/privacy',
-  claudeConnectors: 'https://claude.ai/customize/connectors',
+  // The bare /customize/connectors opens Safari. Only use that path with the prefilled add modal.
+  claudeConnectors: 'https://claude.ai/settings/connectors',
   ...assistantLinks,
 };
 const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft'] as const;
