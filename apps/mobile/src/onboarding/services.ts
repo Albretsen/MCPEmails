@@ -25,6 +25,7 @@ type Options = {
   appConsent?: boolean;
   onDismiss?: () => void;
   externalAssistant?: boolean;
+  onAssistantAttempt?: (attempt: string) => void;
   verifyAssistant?: (attempt: string, signal: AbortSignal, until: number) => Promise<boolean>;
   onVerified?: () => void;
   browserOnly?: boolean;
@@ -142,6 +143,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         authorized = true;
         if (target !== 'assistant' || !options.verifyAssistant || !current() || controller.signal.aborted ||
             typeof approved.attempt !== 'string' || !/^[\w-]{43}$/.test(approved.attempt)) return await closed;
+        options.onAssistantAttempt?.(approved.attempt);
         const completion = options.verifyAssistant(approved.attempt, controller.signal, until).catch(() => false).then(ok => {
           if (!ok || !current() || controller.signal.aborted || Date.now() >= until) return closed;
           verified = true;
@@ -169,6 +171,8 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     if (!current()) return false;
     const result = await request(proof ? { proof } : {});
     if ((provider || setup) && (!proof || result.paired !== true)) return false;
+    if (target === 'assistant' && typeof result.attempt === 'string' && /^[\w-]{43}$/.test(result.attempt))
+      options.onAssistantAttempt?.(result.attempt);
     if (externalAssistant) {
       await open(endpoint + '?context=' + result.context, 'external');
       return true;

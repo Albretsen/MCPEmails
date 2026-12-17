@@ -10,7 +10,7 @@ const empty = () => undefined;
 const subscribe = () => empty;
 
 export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | undefined,
-  workspaceId: string | undefined, screen: 'home' | 'guide' | 'settings') {
+  workspaceId: string | undefined, screen: 'home' | 'guide') {
   const focused = useIsFocused();
   const session = useContext(AssistantCache);
   const cache = auth?.status === 'signedIn' && auth.userId && workspaceId &&

@@ -5,8 +5,6 @@ import type { useAuth } from '../auth/useAuth';
 import { WebSettings } from './WebSettings';
 import { ActivityIndicator, Platform, Switch, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
-import { connectedAssistant, connectionLabel } from '../onboarding/assistantStatus';
-import { useAssistantStatus } from '../onboarding/useAssistantStatus';
 import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
 import { AlertsEditor, RuleEditor } from './Editors';
 import { Finish, Mark, Page, Row, Section } from './Rows';
@@ -49,8 +47,6 @@ type Props = {
 function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
   const { data, preview } = store;
   const [external, setExternal] = useState(false);
-  const live = useAssistantStatus(setup && !preview ? auth : undefined, data.workspaceId, 'settings');
-  const connected = !live.unavailable && connectedAssistant(live.status);
   const labels = accountLabels(data);
   const total = data.mailboxes.length;
   const active = data.mailboxes.filter(box => box.status === 'active').length;
@@ -66,11 +62,8 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={setup.open} />}
       {data.canWrite && <Row id="settings-add-inbox" disabled={!!setup.pending} title={setup.pending === 'inbox' ? 'Opening inbox setup…' : 'Connect an inbox'}
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}
-      <Row id="settings-assistant" disabled={!!setup.pending}
-        title={setup.pending === 'assistant' ? 'Opening assistant setup…' : connected ? connectionLabel(connected) : 'Connect an AI assistant'}
-        detail={connected ? 'Connect another assistant' : 'Claude, ChatGPT and more'}
-        icon={connected && connected !== 'Other' ? <SetupMark name={connected} /> :
-          <Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
+      <Row id="settings-assistant" disabled={!!setup.pending} title={setup.pending === 'assistant' ? 'Opening assistant setup…' : 'Connect an AI assistant'}
+        icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
       {setup.externalAssistant && (setup.attemptedAssistant || external) && <Row id="settings-retry-assistant"
         title="Open in external browser" detail="For assistant sign-in that requires switching apps"
         disabled={!!setup.pending} onPress={setup.externalAssistant} />}

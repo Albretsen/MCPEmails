@@ -435,3 +435,20 @@ test('a verification response arriving after its deadline does not close Safari'
   assert.ok(await opening);
   assert.equal(calls.includes('verified'), false);
 });
+
+test('paired browsers expose a scoped attempt but never certify it on return', async () => {
+  for (const externalAssistant of [true, false]) {
+    const seen: string[] = [];
+    const actor = { ...signedIn, async request<T>(path: string, opts: { body: unknown }) {
+      return { ...await signedIn.request<object>(path, opts), attempt } as T;
+    } };
+    assert.ok(await openSetupPage(actor, 'assistant', async (_url, mode) => {
+      if (mode === 'pair') return 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + proof;
+      return 'mcpemails-dev://browser/complete';
+    }, {
+      workspaceId: 'workspace', nonce: async () => state, externalAssistant,
+      onAssistantAttempt: value => seen.push(value), onVerified: () => seen.push('verified'),
+    }));
+    assert.deepEqual(seen, [attempt]);
+  }
+});

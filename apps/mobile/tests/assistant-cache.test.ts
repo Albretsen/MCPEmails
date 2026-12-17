@@ -141,6 +141,7 @@ test('completion waits for sheet dismissal, survives revocation and logout, and 
   response = verified;
   await cache.refresh(workspaceId, true);
   assert.equal(cache.takeSuccess(), false);
+  cache.expectSetup(workspaceId, receipt.connection.attempt);
   cache.endSetup(workspaceId, receipt);
   assert.equal(cache.takeSuccess(), 'Claude');
   assert.equal(cache.takeSuccess(), false);
@@ -180,6 +181,7 @@ test('verified dismissal immediately retires setup and refresh supersedes an in-
   cache.beginSetup(workspaceId);
   response = pending.promise;
   const old = cache.refresh(workspaceId, true);
+  cache.expectSetup(workspaceId, receipt.connection.attempt);
   cache.endSetup(workspaceId, receipt);
   assert.equal(cache.snapshot().milestone?.completed, true);
   assert.equal(cache.takeSuccess(), 'Claude');
@@ -197,17 +199,20 @@ test('verified dismissal immediately retires setup and refresh supersedes an in-
 test('only a fresh verified setup earns feedback before launch prefetch returns', async () => {
   const cache = createAssistantCache(account(async () => verified));
   cache.beginSetup(workspaceId);
+  cache.expectSetup(workspaceId, receipt.connection.attempt);
   cache.endSetup(workspaceId, receipt);
   assert.equal(cache.takeSuccess(), 'Claude');
+  cache.expectSetup(workspaceId, receipt.connection.attempt);
   cache.endSetup(workspaceId, receipt);
   await cache.refresh(workspaceId);
   assert.equal(cache.takeSuccess(), false);
   cache.beginSetup(workspaceId);
+  cache.expectSetup(workspaceId, receipt.connection.attempt);
   cache.endSetup(workspaceId, receipt);
   assert.equal(cache.takeSuccess(), false);
 });
 
-test('existing verified account shows Claude in Settings, without replaying feedback or exposing the receipt', async () => {
+test('existing verified account never replays feedback or exposes the receipt', async () => {
   let response: unknown = { ...verified, initialized: ['chatgpt'] };
   const cache = createAssistantCache(account(async () => response));
   await cache.refresh(workspaceId);
@@ -236,7 +241,7 @@ test('a lock during browser setup keeps only the incomplete baseline and needs f
   const unlocked = createAssistantCache(auth, hints);
   await unlocked.refresh(workspaceId);
   assert.equal(unlocked.takeSuccess(), 'Claude');
-  assert.equal(hints.baseline(auth, workspaceId), undefined);
+  assert.equal(hints.returning(auth, workspaceId), undefined);
   unlocked.reset();
   await unlocked.refresh(workspaceId);
   assert.equal(unlocked.takeSuccess(), false);
@@ -253,4 +258,69 @@ test('reset and workspace change drop even an unconsumed success before presenta
   assert.equal(cache.takeSuccess(), false);
   cache.reset();
   assert.equal(cache.snapshot().status, undefined);
+});
+
+const additional = {
+  ...receipt,
+  connection: { ...receipt.connection, id: 'j'.repeat(43), client: 'chatgpt', attempt: 'q'.repeat(43) },
+  status: { ...receipt.status, connectedClient: 'chatgpt' },
+};
+
+test('additional assistant shows one named confirmation for this launch only', async () => {
+  let response = verified;
+  const cache = createAssistantCache(account(async () => response));
+  await cache.refresh(workspaceId);
+  cache.beginSetup(workspaceId);
+  cache.expectSetup(workspaceId, additional.connection.attempt);
+  cache.endSetup(workspaceId, receipt);
+  assert.equal(cache.takeSuccess(), false);
+  await cache.refresh(workspaceId, true);
+  assert.equal(cache.takeSuccess(), false);
+  cache.beginSetup(workspaceId);
+  cache.expectSetup(workspaceId, additional.connection.attempt);
+  cache.endSetup(workspaceId, additional);
+  assert.equal(cache.takeSuccess(), 'ChatGPT');
+  response = additional;
+  await cache.refresh(workspaceId, true);
+  assert.equal(cache.takeSuccess(), false);
+  cache.beginSetup(workspaceId);
+  cache.expectSetup(workspaceId, additional.connection.attempt);
+  cache.endSetup(workspaceId, additional);
+  assert.equal(cache.takeSuccess(), false);
+});
+
+test('returning to the app after pairing is silent until a matching fresh receipt, including after lock', async () => {
+  const { hints, completions } = device();
+  let response = verified;
+  const auth = account(async () => response);
+  const cache = createAssistantCache(auth, hints);
+  await cache.refresh(workspaceId);
+  cache.beginSetup(workspaceId);
+  cache.expectSetup(workspaceId, additional.connection.attempt);
+  cache.endSetup(workspaceId);
+  await cache.refresh(workspaceId, true);
+  assert.equal(cache.takeSuccess(), false);
+  cache.reset();
+  const unlocked = createAssistantCache(auth, hints);
+  await unlocked.refresh(workspaceId);
+  assert.equal(unlocked.takeSuccess(), false);
+  response = additional;
+  await unlocked.refresh(workspaceId, true);
+  assert.equal(unlocked.takeSuccess(), 'ChatGPT');
+  assert.equal(hints.returning(auth, workspaceId), undefined);
+  assert.deepEqual([...completions.values()], [JSON.stringify(verified.milestone)]);
+  unlocked.reset();
+  await unlocked.refresh(workspaceId);
+  assert.equal(unlocked.takeSuccess(), false);
+});
+
+test('later redemptions outside setup are not confirmation events', async () => {
+  let response = verified;
+  const cache = createAssistantCache(account(async () => response));
+  await cache.refresh(workspaceId);
+  cache.beginSetup(workspaceId);
+  cache.endSetup(workspaceId);
+  response = additional;
+  await cache.refresh(workspaceId, true);
+  assert.equal(cache.takeSuccess(), false);
 });

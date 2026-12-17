@@ -46,6 +46,7 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
       if (assistant) cache?.beginSetup(workspaceId);
       const opened = await openSetupPage(auth, target, undefined, {
         signal, workspaceId, current, externalAssistant, onDismiss: () => { dismissed = true; },
+        onAssistantAttempt: id => cache?.expectSetup(workspaceId, id),
         verifyAssistant: (id, cancel, until) => verifyAssistantAttempt(auth, workspaceId, id, cancel,
           () => decisionForeground(() => !cancel.aborted && current()).catch(() => false), until, undefined, result => { receipt = result; }),
         onVerified: () => { verified = true; },
