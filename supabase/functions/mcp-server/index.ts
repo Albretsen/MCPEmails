@@ -607,7 +607,8 @@ import {
   type BrakeDecision,
   brakeRefusalResult,
   brakeRefusalText,
-  scheduledFanoutHoldText,
+  scheduleNeedsReview,
+  refusalCategory,
   scheduledRetryAfter,
   brakeTrippedEvent,
   checkOutboundBrakes,
@@ -23112,8 +23113,11 @@ async function noteProviderRefusal(
     error: err,
     messageKeyParts,
   });
+  const category = refusalCategory(err);
   if (outcome?.newlyTripped) {
-    await notifyBrakeTripped({ workspaceId, inboxId, brake: "provider_refusal_pause", retryAt: outcome.retryAt });
+    await notifyBrakeTripped({ workspaceId, inboxId, brake: "provider_refusal_pause", category, retryAt: outcome.retryAt });
+  } else if (outcome && category === "abuse") {
+    await notifyBrakeTripped({ workspaceId, inboxId, brake: "provider_abuse", category, retryAt: outcome.retryAt });
   }
 }
 
@@ -40071,6 +40075,8 @@ interface ScheduledDispatchDeps {
    * same message. Returns the approval id. Required whenever recipientRule is
    * given.
    */
+  reviewSchedule?(db: InboxQueryClient, row: Record<string, unknown>, payload: Record<string, unknown>): Promise<string>;
+  notifyOverdue?(workspaceId: string, inboxId: string): Promise<void>;
   holdForRecipientRule?(db: InboxQueryClient, row: Record<string, unknown>, payload: Record<string, unknown>): Promise<string>;
   /**
    * Does the person who approved a held send stand for the workspace
@@ -40195,11 +40201,12 @@ async function closeHeldScheduledSend(
   db: InboxQueryClient,
   row: Record<string, unknown>,
   approvalId: string,
+  detail = RECIPIENT_RULE_HELD_DETAIL,
 ): Promise<void> {
   // deno-lint-ignore no-explicit-any
   const { error } = await (db as any)
     .from("scheduled_sends")
-    .update({ status: "cancelled", error_detail: RECIPIENT_RULE_HELD_DETAIL, updated_at: new Date().toISOString() })
+    .update({ status: "cancelled", error_detail: detail, updated_at: new Date().toISOString() })
     .eq("id", row.id);
   if (error) {
     console.error("[dispatch] scheduled_send_recipient_rule_close_failed", {
@@ -40224,13 +40231,14 @@ async function reholdApprovedSendForRecipientRule(
   row: Record<string, unknown>,
   approvalId: string,
   _deps: ScheduledDispatchDeps,
+  overdue = false,
 ): Promise<void> {
   // deno-lint-ignore no-explicit-any
   const { error } = await (db as any)
     .from("send_approvals")
     .update({
       status: "pending",
-      hold_reason: RECIPIENT_RULE_HOLD_REASON,
+      ...(overdue ? {} : { hold_reason: RECIPIENT_RULE_HOLD_REASON }),
       decided_at: null,
       decided_by: null,
       decided_via: null,
@@ -40246,7 +40254,7 @@ async function reholdApprovedSendForRecipientRule(
     throw new ScheduledDispatchHeld("approved send caught by the recipient rule could not be re-held; retried next tick. Nothing was sent.");
   }
   console.info("[dispatch] recipient_rule_rehold", { scheduled_send_id: row.id, approval_id: approvalId });
-  await closeHeldScheduledSend(db, row, approvalId);
+  await closeHeldScheduledSend(db, row, approvalId, overdue ? "Overdue. Returned to Approvals for review." : undefined);
 }
 
 /** workspace_members role of the approver: owner or admin stands for the rule. */
@@ -40309,6 +40317,13 @@ async function holdScheduledSendForRecipientRule(
     .eq("workspace_id", row.workspace_id)
     .maybeSingle();
   if (existing?.id) return String(existing.id);
+  return insertScheduleApproval(db, row, payload, holdId, RECIPIENT_RULE_HOLD_REASON);
+}
+
+async function insertScheduleApproval(
+  db: InboxQueryClient, row: Record<string, unknown>, payload: Record<string, unknown>,
+  holdId: string, reason: "recipient_rule" | "schedule_review",
+): Promise<string> {
   const stored = { ...payload, inbox_id: row.inbox_id };
   const summary = buildApprovalSummary(stored, {}, "schedule_create");
   // deno-lint-ignore no-explicit-any
@@ -40326,7 +40341,7 @@ async function holdScheduledSendForRecipientRule(
       expires_at: new Date(Date.now() + await workspaceApprovalTtlMs(String(row.workspace_id), db)).toISOString(),
       send_at: typeof row.send_at === "string" ? row.send_at : new Date().toISOString(),
       requested_by: typeof row.created_by === "string" ? row.created_by : null,
-      hold_reason: RECIPIENT_RULE_HOLD_REASON,
+      hold_reason: reason,
     })
     .select("id")
     .maybeSingle();
@@ -40347,6 +40362,9 @@ const DEFAULT_SCHEDULED_DISPATCH_DEPS: ScheduledDispatchDeps = {
   narrowKey: (db, key) => narrowKeyToVisibleInboxes(key, db),
   recipientRule: (db, workspaceId) => readAllowedRecipientDomains(workspaceId, db),
   holdForRecipientRule: holdScheduledSendForRecipientRule,
+  // The insert trigger retires the original in the same transaction.
+  reviewSchedule: (db, row, payload) => insertScheduleApproval(db, row, payload, String(row.id), "schedule_review"),
+  notifyOverdue: (workspaceId, inboxId) => notifyBrakeTripped({ workspaceId, inboxId, brake: "schedule_overdue", retryAt: null }),
   approverOverridesRule: approverOverridesRuleFromDb,
   runApprovedOperation(operation, original, internalKey) {
     if (operation === "email_reply") return executeReplyToEmail(original, internalKey);
@@ -40604,6 +40622,7 @@ async function handleScheduledDispatch(
     // message goes out by the plain scheduled-send path below, and the
     // caller's idempotency record is settled once that send has an outcome.
     let approvedScheduleId: string | null = null;
+    let decisionAt: unknown;
     // The approval's decider is not an owner or admin: the recipient rule is
     // asked again before anything goes out (see approvalRuleRecheck).
     let needsRuleRecheck = false;
@@ -40785,7 +40804,8 @@ async function handleScheduledDispatch(
         const keylessRuleHold = !!approval &&
           !approval.api_key_id &&
           String(approval.operation) === "schedule_create" &&
-          approval.hold_reason === RECIPIENT_RULE_HOLD_REASON;
+          (approval.hold_reason === RECIPIENT_RULE_HOLD_REASON ||
+            (approval.hold_reason === "schedule_review" && !!approval.decided_by && approval.decided_via !== NO_APPROVAL_DECIDED_VIA));
         if (approvalErr || !approval || (!approval.api_key_id && !keylessRuleHold)) {
           throw new Error("approved request not found");
         }
@@ -40890,6 +40910,7 @@ async function handleScheduledDispatch(
           }
         }
 
+        decisionAt = approval.decided_at;
         if (keylessRuleHold) {
           if (
             deps.scheduledByCanReach &&
@@ -41173,10 +41194,30 @@ async function handleScheduledDispatch(
         }
       }
 
-      // ── Abuse brakes (outbound-brakes.ts) ───────────────────────────────
-      // A refusal or a fan-out hold leaves the row pending, untouched, for a
-      // later tick: held, never dropped. An approved schedule is a human's
-      // decision, so it skips the fan-out brake and is still counted.
+      // A fresh approval restarts the 24h clock even if the original due
+      // time is weeks ago. Re-use an existing approval and its access checks.
+      const overdue = scheduleNeedsReview(row.send_at, decisionAt, Date.now());
+      const moveToReview = async () => {
+        if (approvedScheduleId !== null) {
+          await reholdApprovedSendForRecipientRule(db, row, approvedScheduleId, deps, true);
+        } else {
+          if (!deps.reviewSchedule) throw new Error("Schedule review unavailable. Nothing was sent.");
+          try {
+            await deps.reviewSchedule(db, row, payload);
+          } catch {
+            // A committed insert has already closed the row. Never reopen it.
+            throw new ScheduledDispatchHeld("Could not queue scheduled review. Nothing was sent.",
+              new Date(Date.now() + 15 * 60_000).toISOString());
+          }
+        }
+        if (overdue) await deps.notifyOverdue?.(String(row.workspace_id), inbox.id);
+        held++;
+      };
+      if (overdue) {
+        await moveToReview();
+        continue;
+      }
+
       if (deps.outboundBrake) {
         const brake = await deps.outboundBrake(
           String(row.workspace_id),
@@ -41190,7 +41231,8 @@ async function handleScheduledDispatch(
           throw new ScheduledDispatchHeld(brakeRefusalText("scheduled send", brake.code, brake.retryAt), brake.retryAt);
         }
         if (brake.kind === "hold") {
-          throw new ScheduledDispatchHeld(scheduledFanoutHoldText(brake.retryAt, FANOUT_LIMIT_HINT), brake.retryAt);
+          await moveToReview();
+          continue;
         }
       }
 
@@ -41253,7 +41295,7 @@ async function handleScheduledDispatch(
             retry_after: scheduledRetryAfter(err instanceof ScheduledDispatchHeld ? err.retryAt : null, Date.now()),
             updated_at: new Date().toISOString(),
           })
-          .eq("id", row.id);
+          .eq("id", row.id).eq("status", "sending");
         deferred++;
         continue;
       }
@@ -41283,7 +41325,7 @@ async function handleScheduledDispatch(
           error_detail: detail.slice(0, 1000),
           updated_at: new Date().toISOString(),
         })
-        .eq("id", row.id);
+        .eq("id", row.id).eq("status", "sending");
 
       errored++;
     }

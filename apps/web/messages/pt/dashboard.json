@@ -1604,6 +1604,7 @@
       "dashboardHint": "Nenhum cartão na conversa. O assistente é avisado de que o envio está aguardando, e você decide aqui.",
       "guarantee": "Só o proprietário da caixa pode aprovar e-mails pessoais. Um proprietário ou administrador do espaço de trabalho aprova e-mails da empresa.",
       "ownerAdminOnly": "Só proprietários e admins do espaço de trabalho podem alterar a configuração de revisão.",
+      "providerPause": "Envio pausado até {time} após várias recusas do provedor. Confira a frequência de envio e as regras do provedor antes de retomar.",
       "fanoutHold": "Retenção automática de segurança: uma mensagem desta caixa de entrada chegou a muitos destinatários em uma hora, então as próximas cópias dessa mensagem aguardam aprovação até {time}. Os outros e-mails são enviados normalmente, seja qual for a configuração abaixo. Um proprietário ou administrador pode aumentar este limite na página Aprovações."
     },
     "panel": {

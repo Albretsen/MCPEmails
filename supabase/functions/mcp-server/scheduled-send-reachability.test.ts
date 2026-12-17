@@ -253,7 +253,7 @@ function scheduledSendRow(overrides: Row = {}): Row {
     payload: { to: ["someone-else@example.com"], subject: "hi", body: "there" },
     payload_encrypted: false,
     created_at: "2020-01-01T00:00:00.000Z",
-    send_at: "2020-01-01T00:00:00.000Z",
+    send_at: new Date(Date.now() - 60000).toISOString(),
     sent_at: null,
     error_detail: null,
     updated_at: "2020-01-01T00:00:00.000Z",

@@ -248,9 +248,9 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
     // this workspace. An error only hides the notice.
     createServiceRoleClient()
       .from('inbox_send_brakes')
-      .select('inbox_id, fanout_hold_until')
+      .select('inbox_id, fanout_hold_until, refusal_pause_until')
       .eq('workspace_id', workspaceId)
-      .gt('fanout_hold_until', new Date().toISOString()),
+      .or(`fanout_hold_until.gt.${new Date().toISOString()},refusal_pause_until.gt.${new Date().toISOString()}`),
   ]);
 
   if (error || !rows) {
@@ -264,7 +264,11 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
   const callsByInbox = {};
   const lastCallByInbox = {};
   const fanoutHoldByInbox = {};
-  for (const row of brakeRows ?? []) fanoutHoldByInbox[row.inbox_id] = row.fanout_hold_until;
+  const providerPauseByInbox = {};
+  for (const row of brakeRows ?? []) {
+    if (Date.parse(row.fanout_hold_until) > Date.now()) fanoutHoldByInbox[row.inbox_id] = row.fanout_hold_until;
+    if (Date.parse(row.refusal_pause_until) > Date.now()) providerPauseByInbox[row.inbox_id] = row.refusal_pause_until;
+  }
   for (const row of logRows ?? []) {
     if (!row.inbox_id) continue;
     callsByInbox[row.inbox_id] = row.calls ?? 0;
@@ -354,6 +358,7 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
     // NOT NULL DEFAULT false.
     draftEditorHidden: row.draft_editor_hidden === true,
     // End of an active fan-out hold on this inbox (ISO), or null.
+    providerPauseUntil: providerPauseByInbox[row.id] ?? null,
     fanoutHoldUntil: fanoutHoldByInbox[row.id] ?? null,
     // Who connected it and who may use it (the Business privacy model,
     // 20261111190000). Null on a database without the columns.

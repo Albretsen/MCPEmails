@@ -1604,6 +1604,7 @@
       "dashboardHint": "Nessuna scheda nella conversazione. L'assistente viene avvisato che l'invio è in attesa, e tu decidi qui.",
       "guarantee": "Solo il proprietario della casella può approvare le email personali. Le email aziendali vengono approvate da un proprietario o amministratore del workspace.",
       "ownerAdminOnly": "Solo i proprietari e gli amministratori del workspace possono cambiare l'impostazione di revisione.",
+      "providerPause": "Invio sospeso fino alle {time} dopo diversi rifiuti del provider. Verifica la frequenza di invio e le regole del provider prima di riprendere.",
       "fanoutHold": "Blocco di sicurezza automatico: un messaggio di questa casella ha raggiunto molti destinatari in un'ora, quindi le altre copie di quel messaggio restano in attesa di approvazione fino a {time}. Le altre email partono normalmente, qualunque sia l'impostazione qui sotto. Un proprietario o un amministratore può alzare questo limite nella pagina Approvazioni."
     },
     "panel": {

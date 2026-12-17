@@ -1,8 +1,8 @@
 // Run: deno test --node-modules-dir=none --allow-read supabase/functions/system-notify/
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { type BrakeAlertDb, isRepeatBrakeAlert } from "./brake-alert.ts";
+import { type BrakeAlertDb, isRepeatBrakeAlert, digestOnly, renderDigest } from "./brake-alert.ts";
 
-type Ev = { id: string; event_type: string; created_at: string; payload: Record<string, unknown> };
+type Ev = { status: string; id: string; event_type: string; created_at: string; payload: Record<string, unknown> };
 
 /** A tiny in-memory stand-in for the PostgREST filters brake-alert.ts uses. */
 function fakeDb(events: Ev[]): BrakeAlertDb {
@@ -44,6 +44,7 @@ function fakeDb(events: Ev[]): BrakeAlertDb {
 const ev = (id: string, at: string, inbox = "inbox-a", brake = "fanout_hold"): Ev => ({
   id,
   event_type: "outbound.brake_tripped",
+  status: "sent",
   created_at: at,
   payload: { inbox_id: inbox, brake },
 });
@@ -92,4 +93,20 @@ Deno.test("system-notify checks for a repeat before building the brake email", a
     "checked before the email is built",
   );
   assert(/markProcessed\("failed", BRAKE_ALERT_REPEAT_ERROR\)/.test(source), "the event row is kept and marked");
+});
+
+Deno.test("suppressed trips do not extend cooldown and a second rate pause escalates", async () => {
+  const a = ev("a", "2026-12-01T00:00:00Z", "box", "provider_refusal_pause");
+  const b = ev("b", "2026-12-01T23:00:00Z", "box", "provider_refusal_pause");
+  b.status = "failed";
+  const c = ev("c", "2026-12-02T01:00:00Z", "box", "provider_refusal_pause");
+  const db = fakeDb([a,b,c]);
+  assert(!await isRepeatBrakeAlert(db, "c", c.payload));
+  assert(await isRepeatBrakeAlert(db, "c", c.payload, "any"));
+  const rate = { ...c.payload, category: "rate" };
+  assert(digestOnly(rate, false));
+  assert(!digestOnly(rate, true));
+  assert(!digestOnly({ ...c.payload, category: "abuse" }, false));
+  assert(digestOnly({brake:"fanout_hold"}, true));
+  assert(renderDigest({items:[{trips: 4, inbox:"box"}]}).body.includes("4 events across 1 inbox"));
 });

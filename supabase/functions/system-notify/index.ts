@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { BRAKE_ALERT_REPEAT_ERROR, type BrakeAlertDb, isRepeatBrakeAlert } from "./brake-alert.ts";
+import { BRAKE_ALERT_REPEAT_ERROR, type BrakeAlertDb, isRepeatBrakeAlert, digestOnly, renderDigest } from "./brake-alert.ts";
 import { type CheckoutFeedbackContext, renderCheckoutFeedbackEmail } from "./checkout-feedback.ts";
 import { renderEmailSendFailedEmail } from "./email-send-failed.ts";
 import { renderEurLaunchEmail } from "./eur-launch.ts";
@@ -363,6 +363,7 @@ async function buildTemplate(eventType: string, payload: Record<string, unknown>
   // records disabled_reason and the system_events row is still written, but
   // the operator email was noise (one per rule, so a dead mailbox with 48
   // rules sent 48 of them) and nobody acted on it.
+  if (eventType === "outbound.brake_digest") return renderDigest(payload);
   if (eventType === "outbound.brake_tripped") {
     // The operator reads these in Norway; a bare UTC stamp next to the mail
     // client's local time read as "paused until right now".
@@ -378,22 +379,21 @@ async function buildTemplate(eventType: string, payload: Record<string, unknown>
     // for an inbox. Ids only: the payload never carries content or addresses.
     const text = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : "unknown");
     const brake = text(payload.brake);
-    const what = brake === "fanout_hold"
-      ? "one message went to more than 25 recipients within an hour, so further sends from this inbox are held for approval in the dashboard"
-      : brake === "provider_refusal_pause"
-      ? "the mail provider refused 3 messages as spam or policy within an hour, so sends from this inbox are paused"
-      : `brake ${brake} tripped`;
+    const what = brake === "schedule_overdue"
+      ? "An overdue scheduled message moved to Approvals. Check the queue and confirm the timing with the sender."
+      : payload.category === "abuse"
+      ? "The provider reported possible abuse. Check recent activity and credentials immediately."
+      : payload.category === "rate"
+      ? "Repeated provider pauses with a sending limit response. Check sending pace and provider limits."
+      : "The provider refused messages. Check the provider policy and recent sending activity.";
     return {
-      subject: `Send brake: ${brake}`,
+      subject: "Send brake: " + brake + (payload.category ? " (" + payload.category + ")" : ""),
       body: [
-        `An outbound send brake tripped: ${what}.`,
-        "",
-        `workspace_id: ${text(payload.workspace_id)}`,
-        `inbox_id: ${text(payload.inbox_id)}`,
-        `until: ${osloTime(payload.until)}`,
-        "",
-        "To stop every send from the workspace, set workspaces.sends_frozen_at.",
-        "Further trips for this inbox in the next 24 hours are recorded in system_events but not emailed.",
+        what,
+        "workspace_id: " + text(payload.workspace_id),
+        "inbox_id: " + text(payload.inbox_id),
+        ...(payload.until ? ["Paused until " + osloTime(payload.until)] : []),
+        "If compromise is suspected, freeze workspace sending while investigating.",
       ].join("\n"),
     };
   }
@@ -632,14 +632,19 @@ Deno.serve(async (request) => {
     return json(200, { event_id: eventId, status: "muted" });
   }
 
-  // One send-brake email per inbox and brake per 24 hours (brake-alert.ts).
-  // The event row stays: it is the record of every trip.
-  if (
-    eventType === "outbound.brake_tripped" &&
-    await isRepeatBrakeAlert(supabase as unknown as BrakeAlertDb, eventId, payload)
-  ) {
-    await markProcessed("failed", BRAKE_ALERT_REPEAT_ERROR);
-    return json(200, { event_id: eventId, status: "muted" });
+  let threadKey = eventType;
+  if (eventType === "outbound.brake_tripped") {
+    const db = supabase as unknown as BrakeAlertDb;
+    const previousPause = payload.category === "rate" && await isRepeatBrakeAlert(db, eventId, payload, "any");
+    if (digestOnly(payload, previousPause)) {
+      await markProcessed("failed", "daily_digest");
+      return json(200, { event_id: eventId, status: "digest" });
+    }
+    if (await isRepeatBrakeAlert(db, eventId, payload)) {
+      await markProcessed("failed", BRAKE_ALERT_REPEAT_ERROR);
+      return json(200, { event_id: eventId, status: "muted" });
+    }
+    threadKey += "." + payload.brake + "." + (payload.category ?? "default");
   }
 
   try {
@@ -656,7 +661,7 @@ Deno.serve(async (request) => {
     }
 
     try {
-      const replyToMessageId = await getThreadMessageId(supabase, eventType);
+      const replyToMessageId = await getThreadMessageId(supabase, threadKey);
       const sentMessageId = await sendSystemEmail(
         apiKey,
         template.subject,
@@ -665,7 +670,7 @@ Deno.serve(async (request) => {
         NOTIFY_TO_EMAIL,
         replyToMessageId,
       );
-      await saveThreadMessageId(supabase, eventType, sentMessageId);
+      await saveThreadMessageId(supabase, threadKey, sentMessageId);
       await markProcessed("sent", null);
       return json(200, { event_id: eventId, status: "sent" });
     } catch (error) {

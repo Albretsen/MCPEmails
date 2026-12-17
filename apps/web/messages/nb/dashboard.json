@@ -1604,6 +1604,7 @@
       "dashboardHint": "Ingen kort i samtalen. Assistenten får beskjed om at utsendingen venter, og du bestemmer her.",
       "guarantee": "Bare eieren av postboksen kan godkjenne personlig e-post. En eier eller administrator i arbeidsområdet godkjenner bedriftens e-post.",
       "ownerAdminOnly": "Bare eiere og administratorer i arbeidsområdet kan endre gjennomgangsinnstillingen.",
+      "providerPause": "Sending er satt på pause til {time} etter at leverandøren avviste flere meldinger. Sjekk sendetempoet og leverandørens regler før du fortsetter.",
       "fanoutHold": "Automatisk sikkerhetsstopp: én melding fra denne innboksen gikk til mange mottakere i løpet av en time, så flere kopier av den meldingen venter på godkjenning til {time}. Annen e-post sendes som vanlig, uansett innstillingen nedenfor. En eier eller administrator kan øke denne grensen på siden Godkjenninger."
     },
     "panel": {

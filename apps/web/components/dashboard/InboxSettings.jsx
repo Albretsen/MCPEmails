@@ -205,7 +205,7 @@ function ReviewSection({ inbox, onSaveSignature, canManageInbox, canManageReview
 
   return (
     <div data-review-section>
-      <FanoutHoldNotice until={inbox.fanoutHoldUntil} />
+      <><FanoutHoldNotice provider until={inbox.providerPauseUntil} /><FanoutHoldNotice until={inbox.fanoutHoldUntil} /></>
       <ReviewModeSelector
         grouped={inbox.sendingRuleV2}
         stored={stored}

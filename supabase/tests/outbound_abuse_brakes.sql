@@ -16,7 +16,7 @@
 
 BEGIN;
 
-SELECT plan(26);
+SELECT plan(29);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -45,6 +45,24 @@ INSERT INTO public.inboxes (id, workspace_id, provider, email_address, status, i
    'imap', 'two@brakes-test.invalid', 'active', 'imap.brakes-test.invalid', 'smtp.brakes-test.invalid'),
   ('b0a01111-0000-0000-0000-000000000003', 'b0a0aaaa-0000-0000-0000-00000000000a',
    'imap', 'three@brakes-test.invalid', 'active', 'imap.brakes-test.invalid', 'smtp.brakes-test.invalid');
+
+-- Review and retirement must commit together. A handed-off schedule cannot
+-- be turned into another opportunity to send.
+INSERT INTO public.scheduled_sends (id,workspace_id,inbox_id,send_at,status,payload)
+SELECT gen_random_uuid(),workspace_id,id,now(),'sending','{}'::jsonb
+FROM public.inboxes WHERE id='b0a01111-0000-0000-0000-000000000001';
+
+INSERT INTO public.send_approvals (id,workspace_id,inbox_id,operation,payload,hold_reason)
+SELECT id,workspace_id,inbox_id,'schedule_create','{}','schedule_review'
+FROM public.scheduled_sends WHERE inbox_id='b0a01111-0000-0000-0000-000000000001';
+SELECT is((SELECT status FROM public.scheduled_sends WHERE inbox_id='b0a01111-0000-0000-0000-000000000001'),
+  'cancelled','the original cannot dispatch again');
+SELECT throws_ok($test$
+  INSERT INTO public.send_approvals (workspace_id,inbox_id,operation,payload,hold_reason)
+  VALUES ('b0a0aaaa-0000-0000-0000-00000000000a','b0a01111-0000-0000-0000-000000000001','schedule_create','{}','schedule_review')
+$test$, 'P0001','Schedule no longer available for review','a missing schedule cannot produce an approval');
+SELECT ok(NOT has_function_privilege('authenticated','public.daily_send_brake_digest()','execute'),
+  'members cannot send operator digests');
 
 -- A helper: one gate call with a small limit, as the service role would make it.
 CREATE FUNCTION pg_temp.gate(p_inbox uuid, p_messages int, p_hash text, p_recipients text[], p_human boolean)

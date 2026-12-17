@@ -3804,3 +3804,31 @@ GRANT EXECUTE ON FUNCTION public.agent_inbox_context(uuid,uuid,uuid[],text,boole
 
 ALTER TABLE public.activity_log ADD COLUMN IF NOT EXISTS inbox_context_state text;
 ALTER TABLE public.activity_log ADD COLUMN IF NOT EXISTS inbox_context_ms integer;
+-- The schedule and its review share an id. Inserting the encrypted approval
+-- and retiring the claimed, unsent original must commit or roll back together.
+ALTER TABLE public.send_approvals DROP CONSTRAINT IF EXISTS send_approvals_hold_reason_check;
+ALTER TABLE public.send_approvals ADD CONSTRAINT send_approvals_hold_reason_check
+  CHECK (hold_reason IS NULL OR hold_reason IN ('recipient_rule','schedule_review'));
+
+CREATE OR REPLACE FUNCTION public.retire_reviewed_schedule() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  UPDATE public.scheduled_sends SET status='cancelled', retry_after=NULL, updated_at=now(),
+    error_detail='Moved to Approvals for human review. Nothing was sent.'
+  WHERE id=NEW.id AND workspace_id=NEW.workspace_id AND inbox_id=NEW.inbox_id
+    AND created_by IS NOT DISTINCT FROM NEW.requested_by
+    AND status='sending' AND handed_off_at IS NULL AND sent_at IS NULL
+    AND NEW.operation='schedule_create' AND NEW.status='pending' AND NEW.api_key_id IS NULL;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Schedule no longer available for review';
+  END IF;
+  UPDATE public.activity_log SET approval_id=NEW.id, scheduled_send_id=NULL
+  WHERE scheduled_send_id=NEW.id AND workspace_id=NEW.workspace_id AND inbox_id=NEW.inbox_id
+    AND tool_name='schedule_create' AND approval_id IS NULL;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.retire_reviewed_schedule() FROM PUBLIC;
+DROP TRIGGER IF EXISTS retire_reviewed_schedule ON public.send_approvals;
+CREATE TRIGGER retire_reviewed_schedule AFTER INSERT ON public.send_approvals
+  FOR EACH ROW WHEN (NEW.hold_reason='schedule_review')
+  EXECUTE FUNCTION public.retire_reviewed_schedule();
