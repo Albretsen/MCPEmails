@@ -191,3 +191,16 @@ test('verified dismissal immediately retires setup and refresh supersedes an in-
   await cache.refresh(workspaceId);
   assert.equal(cache.takeSuccess(), false);
 });
+
+test('only a fresh verified setup earns feedback before launch prefetch returns', async () => {
+  const cache = createAssistantCache(account(async () => verified));
+  cache.beginSetup(workspaceId);
+  cache.endSetup(workspaceId, true);
+  assert.equal(cache.takeSuccess(), true);
+  cache.endSetup(workspaceId, true);
+  await cache.refresh(workspaceId);
+  assert.equal(cache.takeSuccess(), false);
+  cache.beginSetup(workspaceId);
+  cache.endSetup(workspaceId, true);
+  assert.equal(cache.takeSuccess(), false);
+});

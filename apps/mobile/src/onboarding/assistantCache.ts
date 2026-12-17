@@ -97,7 +97,7 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
   let checked = 0;
   let generation = 0;
   let active: AbortController | undefined;
-  let setup: string | undefined;
+  let setup: { workspaceId: string; completed: boolean } | undefined;
   let success = false;
   let receipt: { workspaceId: string; promise: Promise<Milestone | undefined> } | undefined;
   const listeners = new Set<() => void>();
@@ -195,9 +195,14 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
   }
   return {
     userId: auth.userId, environment: auth.environment, refresh, reset, cancel, hydrate,
-    beginSetup(workspaceId: string) { setup = workspaceId; },
+    beginSetup(workspaceId: string) {
+      setup = { workspaceId, completed: snapshot.workspaceId === workspaceId && !!snapshot.milestone?.completed };
+    },
     endSetup(workspaceId: string, verified = false) {
-      if (setup !== workspaceId) return;
+      if (setup?.workspaceId !== workspaceId) return;
+      // A verified fresh attempt can finish before the launch prefetch.
+      // Without a known reset date, leave persistence to the next GET.
+      if (verified && !setup.completed && (!snapshot.workspaceId || snapshot.workspaceId === workspaceId)) success = true;
       setup = undefined;
       // The browser monitor already validated the exact attempt against
       // GET /assistant. Retire the CTA before the sheet finishes closing.
