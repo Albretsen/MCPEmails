@@ -141,8 +141,11 @@ export async function runModern(config, reporter, { db } = {}) {
     modernResult(await m('prompts/get', { name: promptName, arguments: {} }));
   });
   let resourceUri = null;
-  await check('resources/list: public 3600000', async () => {
-    resourceUri = modernResult(await m('resources/list'), PUBLIC_HOUR).resources[0]?.uri ?? null;
+  await check('resources/list: private 300000', async () => {
+    // The listing varies by caller. Only the versioned UI resource is public.
+    const listing = modernResult(await m('resources/list'));
+    resourceUri = listing.resources.find(r => r.uri.startsWith('ui://mcpemails/review-card.'))?.uri ?? null;
+    assertEqual([listing.cacheScope, listing.ttlMs], PRIVATE_5MIN, 'cacheScope and ttlMs');
   });
   await check('resources/templates/list: public 3600000', async () => {
     modernResult(await m('resources/templates/list'), PUBLIC_HOUR);
