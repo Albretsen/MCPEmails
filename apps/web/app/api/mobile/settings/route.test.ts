@@ -69,6 +69,7 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     const u = new URL(String(input));
     if (opts.worker && u.origin === 'https://oauth2.googleapis.com') return Response.json({ access_token: 'mock', expires_in: 3600 });
     if (opts.worker && u.origin === 'https://fcm.googleapis.com') {
+      assert.equal(u.pathname, '/v1/projects/mcpemails-staging/messages:send');
       writes.push({ fcm: JSON.parse(String(init?.body)).message });
       return Response.json({});
     }
@@ -328,11 +329,27 @@ test('push payload allowlists opaque revision identity and no mail fields', () =
   assert.notEqual(data.collapse, payloads({ ...ref, revision: '3' }).collapse);
 });
 
+test('direct staging rejects mixed Firebase credentials before registration or claiming jobs', async t => {
+  const writes = backend(t, { worker: 'ready' });
+  delete process.env.MOBILE_APNS_KEY;
+  for (const [project, email] of [
+    ['other', 'test@mcpemails-staging.iam.gserviceaccount.com'],
+    ['mcpemails-staging', 'test@other.iam.gserviceaccount.com'],
+  ]) {
+    Object.assign(process.env, { MOBILE_FCM_KEY: 'test', MOBILE_FCM_PROJECT_ID: project, MOBILE_FCM_EMAIL: email });
+    const response = await register(request({ ...device, platform: 'android' }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).ready, false);
+    await drain();
+    assert.deepEqual(writes, []);
+  }
+});
+
 for (const worker of ['ready', 'edited'] as const) {
   test('durable worker verifies the current revision before FCM dispatch: ' + worker, async t => {
     const writes = backend(t, { fixture: true, worker });
     Object.assign(process.env, {
-      MOBILE_FCM_EMAIL: 'test@example.invalid', MOBILE_FCM_PROJECT_ID: 'test',
+      MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com', MOBILE_FCM_PROJECT_ID: 'mcpemails-staging',
       ENCRYPTION_KEY: 'cd'.repeat(32),
       MOBILE_FCM_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
     });

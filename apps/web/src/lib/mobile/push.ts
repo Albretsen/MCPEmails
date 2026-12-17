@@ -16,13 +16,6 @@ export function pushReady() {
   return directStagingReady() || managedPushReady();
 }
 
-function available(platform: Platform) {
-  if (!configured(platform)) return false;
-  return platform === 'ios' || directStagingReady() ||
-    (process.env.MOBILE_FCM_PROJECT_ID === 'mcpemails-staging' &&
-      process.env.MOBILE_FCM_EMAIL?.endsWith('@mcpemails-staging.iam.gserviceaccount.com') === true);
-}
-
 type Operation = 'register' | 'remove' | 'claim' | 'verify' | 'finish';
 type PushDB = {
   rpc(name: 'mobile_push', params: { p_operation: Operation; p_data: object }):
@@ -51,7 +44,7 @@ export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContex
   // A stale snapshot must never enable push in a different workspace.
   if (!remove && workspaceId !== ctx.workspaceId) throw new MobileError(409);
   const params = { installation, user: ctx.userId, session: ctx.sessionId };
-  const ready = available(platform);
+  const ready = configured(platform);
   if (remove) await push('remove', params);
   else if (ready) await push('register', {
     ...params, platform, workspace: ctx.workspaceId,
@@ -64,7 +57,7 @@ export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContex
 type Job = Omit<Review, 'revision'> & { revision: number; job: string; lease: string; platform: Platform; mailbox: string };
 
 async function send(job: Job) {
-  if (!available(job.platform)) return 'skip';
+  if (!configured(job.platform)) return 'skip';
   const db = createServiceRoleClient();
   const { data: { user }, error } = await db.auth.admin.getUserById(job.userId);
   if (error) throw new MobileError(503);
@@ -82,7 +75,7 @@ async function send(job: Job) {
 }
 
 export async function drain() {
-  const platforms = (['ios', 'android'] as const).filter(available);
+  const platforms = (['ios', 'android'] as const).filter(configured);
   if (!pushReady() || !platforms.length) return;
   const deadline = Date.now() + 35_000;
   for (let i = 0; i < 20 && Date.now() < deadline; i++) {

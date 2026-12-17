@@ -92,6 +92,10 @@ require an independently reviewed rollout and owner authorization.
 
 Use the same public Auth environment, profile, and build number. For Android,
 supply `ANDROID_HOME` and the independently trusted `MOBILE_CERT_SHA256`.
+The APK check reads compiled Firebase resources with aapt2 and pins the
+staging app and sender. For iOS supply the independently trusted
+`MOBILE_APPLE_TEAM`. Both signed application IDs and the exact Keychain
+groups must match. The review extension cannot access the host session.
 Neither verifier requires signing passwords. Use the directory containing
 `Staging.apk` or `Staging.xcarchive`, respectively.
 

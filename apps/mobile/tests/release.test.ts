@@ -57,3 +57,37 @@ test('managed staging is an explicit, independently pinned profile', () => {
     { EXPO_PUBLIC_PAIRED_FIXTURE: 'enabled' },
   ]) assert.throws(() => releaseProfile({ ...managed, ...changes }, config, () => firebase()), /Invalid staging/);
 });
+
+const { verifyApple, verifyFirebase } = load('../scripts/signed-config.cjs');
+
+test('signed staging identities isolate the extension from the host session', () => {
+  const team = 'ABCDEFGHIJ';
+  const host = team + '.com.mcpemails.staging';
+  const review = host + '.review';
+  const extension = {
+    'com.apple.developer.team-identifier': team,
+    'application-identifier': review,
+    'keychain-access-groups': [review],
+  };
+  const app = { ...extension, 'application-identifier': host,
+    'aps-environment': 'development', 'keychain-access-groups': [host, review] };
+  verifyApple(app, team, 'app');
+  verifyApple(extension, team, 'review');
+  assert.throws(() => verifyApple(app, 'OTHERTEAM1', 'app'));
+  assert.throws(() => verifyApple({ ...app, 'aps-environment': 'production' }, team, 'app'));
+  assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [review, host] }, team, 'app'));
+  assert.throws(() => verifyApple({ ...extension, 'keychain-access-groups': [review, host] }, team, 'review'));
+  assert.throws(() => verifyApple({ ...extension, 'application-identifier': host }, team, 'review'));
+});
+
+test('compiled Firebase resources reject lookalike apps and configuration overrides', () => {
+  const dump = [
+    'resource 0x1 string/google_app_id', '  () "1:123:android:abc"',
+    'resource 0x2 string/project_id', '  () "mcpemails-staging"',
+    'resource 0x3 string/gcm_defaultSenderId', '  () "123"',
+  ].join('\n');
+  assert.throws(() => verifyFirebase(''), /identity/);
+  assert.throws(() => verifyFirebase(dump), /identity/);
+  assert.throws(() => verifyFirebase(dump + '\n  (en) "456"'), /variant/);
+  assert.throws(() => verifyFirebase(dump + '\n' + dump), /variant/);
+});

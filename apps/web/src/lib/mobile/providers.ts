@@ -13,7 +13,8 @@ export function configured(platform: Platform) {
   const env = process.env;
   return platform === 'ios'
     ? !!(env.MOBILE_APNS_TEAM_ID && env.MOBILE_APNS_KEY_ID && env.MOBILE_APNS_KEY)
-    : !!(env.MOBILE_FCM_EMAIL && env.MOBILE_FCM_KEY && env.MOBILE_FCM_PROJECT_ID);
+    : !!env.MOBILE_FCM_KEY && env.MOBILE_FCM_PROJECT_ID === 'mcpemails-staging' &&
+      /^[a-z0-9-]+@mcpemails-staging\.iam\.gserviceaccount\.com$/.test(env.MOBILE_FCM_EMAIL ?? '');
 }
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -66,11 +67,11 @@ export function payloads(ref: Review) {
 }
 
 export async function deliver(platform: Platform, token: string, ref: Review): Promise<Result> {
+  if (!configured(platform)) throw new Error('Mobile sender unavailable');
   const body = payloads(ref);
   const auth = 'Bearer ' + await authorization(platform);
   if (platform === 'android') {
-    const project = encodeURIComponent(process.env.MOBILE_FCM_PROJECT_ID!);
-    const response = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
+    const response = await fetch('https://fcm.googleapis.com/v1/projects/mcpemails-staging/messages:send', {
       method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: { token, ...body.android } }),
       redirect: 'error', signal: AbortSignal.timeout(6000),

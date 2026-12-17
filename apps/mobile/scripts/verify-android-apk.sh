@@ -20,5 +20,12 @@ awk -v pin="$MOBILE_CERT_SHA256" '
 badging=$("${signer%/*}/aapt" dump badging "$apk")
 [[ "$badging" == "package: name='com.mcpemails.mobile.dev' versionCode='$MOBILE_BUILD_NUMBER' "* ]] || exit 1
 if grep -q '^application-debuggable' <<< "$badging"; then exit 1; fi
+manifest=$("${signer%/*}/aapt" dump xmltree "$apk" AndroidManifest.xml)
+grep -Eq 'android:scheme\([^)]*\)="mcpemails-dev"' <<< "$manifest" || exit 1
+if grep -Eq 'expo\.modules\.(devlauncher|devmenu)\.|android:testOnly\(' <<< "$manifest"; then
+  echo 'Unexpected development component in signed APK' >&2
+  exit 1
+fi
+"${signer%/*}/aapt2" dump resources "$apk" | node scripts/signed-config.cjs android
 unzip -p "$apk" assets/index.android.bundle | node scripts/check-bundle.mjs /dev/stdin
 echo 'Verified signed Android staging APK, package, build number and embedded bundle'
