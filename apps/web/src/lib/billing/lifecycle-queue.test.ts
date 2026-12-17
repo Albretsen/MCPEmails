@@ -25,6 +25,7 @@ import {
   cancelOpenSequence,
   cancellationAction,
   hasCancellationSeries,
+  hasOpenCancellationSeriesElsewhere,
   isGrandfathered,
   queueCancellationSequence,
   queueCardExpiryWarning,
@@ -978,4 +979,62 @@ test('freshness: a new subscription since the cancel stops the restart email', a
     send: false,
     reason: 'no_longer_due',
   });
+});
+
+// ---------------------------------------------------------------------------
+// MCPE-S9BRK6 (2026-12-17): a booked cancel that Stripe MOVED to a new period
+// end (monthly -> yearly under "switch to Free") is not a new cancellation.
+// ---------------------------------------------------------------------------
+
+const OLD_END = Math.floor(Date.parse('2026-12-22T20:36:25.000Z') / 1000);
+const NEW_END = Math.floor(Date.parse('2027-10-22T20:36:25.000Z') / 1000);
+
+test('a moved cancel sees the open series under the old period end', async () => {
+  const db = new FakeSupabase();
+  await queueCancellationSequence({
+    db: asClient(db),
+    target: target(),
+    subscriptionId: SUBSCRIPTION,
+    periodEndSeconds: OLD_END,
+    payload: payload(),
+  });
+  assert.equal(
+    await hasOpenCancellationSeriesElsewhere(asClient(db), CUSTOMER, SUBSCRIPTION, NEW_END),
+    true,
+  );
+  // The same period end is the ordinary repeat webhook, which the unique key handles.
+  assert.equal(
+    await hasOpenCancellationSeriesElsewhere(asClient(db), CUSTOMER, SUBSCRIPTION, OLD_END),
+    false,
+  );
+});
+
+test('a cancel booked again after an un-cancel is a new cancellation', async () => {
+  const db = new FakeSupabase();
+  await queueCancellationSequence({
+    db: asClient(db),
+    target: target(),
+    subscriptionId: SUBSCRIPTION,
+    periodEndSeconds: OLD_END,
+    payload: payload(),
+  });
+  await cancelOpenSequence({
+    db: asClient(db),
+    stripeCustomerId: CUSTOMER,
+    templates: ['cancel_ask', 'winback_14', 'winback_30', 'plan_ending_5d'],
+    reason: 'subscription_reactivated',
+  });
+  assert.equal(
+    await hasOpenCancellationSeriesElsewhere(asClient(db), CUSTOMER, SUBSCRIPTION, NEW_END),
+    false,
+  );
+});
+
+test('hasOpenCancellationSeriesElsewhere fails towards NOT queueing when it cannot read', async () => {
+  const db = new FakeSupabase();
+  db.failOnce('billing_email_sends', { message: 'timeout' });
+  assert.equal(
+    await hasOpenCancellationSeriesElsewhere(asClient(db), CUSTOMER, SUBSCRIPTION, NEW_END),
+    true,
+  );
 });
