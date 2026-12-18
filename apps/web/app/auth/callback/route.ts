@@ -91,6 +91,14 @@ export async function GET(request: Request) {
   const { data: exchanged, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
+    // Reopening the callback URL itself can still include the spent code.
+    // Keep transient errors and unrelated OAuth failures on their usual path.
+    if (next === '/reset-password' && error.code && [
+      'flow_state_expired', 'flow_state_not_found', 'otp_expired',
+      'pkce_code_verifier_not_found', 'bad_code_verifier',
+    ].includes(error.code)) {
+      return NextResponse.redirect(`${origin}/reset-password?expired=1`);
+    }
     // Common causes: code already used, link expired (>60 min), or PKCE
     // verifier mismatch. Surface a clear error page.
     return NextResponse.redirect(

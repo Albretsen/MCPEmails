@@ -22,6 +22,7 @@ type User = {
 };
 
 let user: User | null = null;
+let exchangeError: { code: string; message: string } | null = null;
 let signOuts: Array<{ scope?: string } | undefined> = [];
 let writes: string[] = [];
 
@@ -34,7 +35,7 @@ function fakeClient() {
         target.searchParams.set('code', 'test-code');
         return { data: { url: target.toString() }, error: null };
       },
-      exchangeCodeForSession: async () => ({ data: { user, session: {} }, error: null }),
+      exchangeCodeForSession: async () => ({ data: { user, session: {} }, error: exchangeError }),
       getUser: async () => ({ data: { user } }),
       signOut: async (opts?: { scope?: string }) => {
         signOuts.push(opts);
@@ -91,6 +92,7 @@ function microsoftUser(customClaims: Record<string, unknown>, extra: User['ident
 
 function reset(u: User | null) {
   user = u;
+  exchangeError = null;
   signOuts = [];
   writes = [];
 }
@@ -171,6 +173,23 @@ test('replaying a recovery link offers another reset without changing any sessio
   assert.equal(res.headers.get('location'), 'https://mcpemails.com/reset-password?expired=1');
   assert.deepEqual(signOuts, []);
   assert.deepEqual(writes, []);
+});
+
+test('expired recovery codes and missing PKCE state offer a fresh link only for recovery', async () => {
+  for (const code of ['flow_state_expired', 'flow_state_not_found', 'otp_expired', 'pkce_code_verifier_not_found', 'bad_code_verifier']) {
+    reset(null);
+    exchangeError = { code, message: 'exchange failed' };
+    const recovery = await callback('code=spent&next=%2Freset-password');
+    assert.equal(recovery.headers.get('location'), 'https://mcpemails.com/reset-password?expired=1');
+    const other = await callback('code=spent&next=%2Fdashboard');
+    assert.equal(other.headers.get('location'), 'https://mcpemails.com/auth/error?reason=exchange%20failed');
+    assert.deepEqual(signOuts, []);
+    assert.deepEqual(writes, []);
+  }
+  reset(null);
+  exchangeError = { code: 'unexpected_failure', message: 'temporary error' };
+  const transient = await callback('code=abc&next=%2Freset-password');
+  assert.equal(transient.headers.get('location'), 'https://mcpemails.com/auth/error?reason=temporary%20error');
 });
 
 test('failed OAuth redirects without a code name their reason', async () => {

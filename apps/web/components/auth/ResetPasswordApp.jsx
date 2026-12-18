@@ -90,6 +90,7 @@ export function ResetPasswordApp({ expired = false }) {
   const router = useRouter();
   const t = useTranslations('auth');
 
+  const [recoveryUserId, setRecoveryUserId] = useState(null);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
@@ -105,18 +106,22 @@ export function ResetPasswordApp({ expired = false }) {
   useEffect(() => {
     // A used recovery link stays expired even if another session is present.
     if (expired) return;
+    let current = true;
     async function checkSession() {
       const supabase = createClient();
       const { data: { user }, error } = await supabase.auth.getUser();
 
-      if (error || !user) {
+      if (!current) return;
+      if (error || !user?.id) {
         setStep('expired');
       } else {
+        setRecoveryUserId(user.id);
         setStep('form');
       }
     }
 
     checkSession();
+    return () => { current = false; };
   }, [expired]);
 
   /** Validate form fields; returns true if all valid. */
@@ -153,6 +158,15 @@ export function ResetPasswordApp({ expired = false }) {
 
     const supabase = createClient();
 
+    // Another tab may have changed the browser session since the form opened.
+    // Leave the replacement session alone and require a fresh recovery link.
+    const { data: { user }, error: identityError } = await supabase.auth.getUser();
+    if (identityError || !recoveryUserId || user?.id !== recoveryUserId) {
+      setPassword('');
+      setConfirmPassword('');
+      setStep('expired');
+      return;
+    }
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
