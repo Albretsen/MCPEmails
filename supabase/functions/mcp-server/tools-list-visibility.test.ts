@@ -29,6 +29,7 @@
 // ---------------------------------------------------------------------------
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { directoryDescriptions } from "./directory-descriptions.ts";
 import { isAdvertisedTool } from "./advertised-schema.ts";
 import { buildInsufficientScopeChallenge } from "./scope-challenge.ts";
 
@@ -579,6 +580,8 @@ Deno.test("Directory discovery covers possible step-up scopes and marks every wr
   assert(!names(listed).includes("automation"));
   for (const tool of listed) {
     assert(tool.annotations?.readOnlyHint || tool.annotations?.destructiveHint, tool.name);
+    assertEquals(tool.description, directoryDescriptions[tool.name], tool.name);
+    assert(!/\b(?:always|never|use|call|ask|show|wait)\b/i.test(tool.description), tool.name);
   }
   const ordinary = toolsForListing(token);
   assert(names(ordinary).includes("automation"));
