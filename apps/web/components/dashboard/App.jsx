@@ -1715,7 +1715,6 @@ function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard =
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? tr('app.ownershipTransferFailed'));
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = taskView ? '/dashboard/members?view=task' : '/dashboard/members';
   };
 
@@ -1733,7 +1732,6 @@ function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard =
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? tr('app.workspaceLeaveFailed'));
     // Full reload on purpose: we just left the workspace, so every server component must re-render against the new active workspace.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = taskView ? '/dashboard?view=task' : '/dashboard';
   };
 
