@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
+import { directoryDescriptions } from "./directory-descriptions.ts";
 import { directoryInbox } from "./directory-inbox.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -5969,10 +5970,13 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
     // bounded by the client's scopes_allowed in 20261218123000_directory_grant.
     const allowed = ["read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders"];
     return advertised.filter((tool) => isToolAuthorized(tool, allowed)).map((tool) =>
-      tool.annotations?.readOnlyHint ? tool : {
+      ({
         ...tool,
-        annotations: { ...tool.annotations, destructiveHint: true },
-      }
+        description: directoryDescriptions[tool.name] ?? tool.description,
+        annotations: tool.annotations?.readOnlyHint
+          ? tool.annotations
+          : { ...tool.annotations, destructiveHint: true },
+      })
     );
   }
   if (isOAuthIssuedKey(apiKey)) return advertised;
