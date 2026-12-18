@@ -128,11 +128,14 @@ test('signed Android bundle rejects inherited media, storage and overlay access 
   const { verifyPermissions } = load('../scripts/android-permissions.cjs');
   const permission = (name: string) => '<uses-permission android:name="android.permission.' + name + '"/>';
   const manifest = ['INTERNET', 'READ_CONTACTS', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC'].map(permission).join('\n');
-  verifyPermissions(manifest);
+  const observer = '<uses-permission android:minSdkVersion="34" android:name="android.permission.DETECT_SCREEN_CAPTURE"/>';
+  assert.throws(() => verifyPermissions(manifest), /Missing permission: DETECT_SCREEN_CAPTURE/);
+  const release = manifest + observer;
+  verifyPermissions(release);
   assert.throws(() => verifyPermissions(''), /Missing permission/);
   for (const name of ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW',
-    'READ_MEDIA_IMAGES', 'WRITE_CONTACTS', 'DETECT_SCREEN_CAPTURE']) {
-    assert.throws(() => verifyPermissions(manifest + permission(name).replace('android:name',
+    'READ_MEDIA_IMAGES', 'WRITE_CONTACTS']) {
+    assert.throws(() => verifyPermissions(release + permission(name).replace('android:name',
       'android:maxSdkVersion="33" android:name')), /Unexpected release permissions/);
   }
 });
