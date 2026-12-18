@@ -1,5 +1,6 @@
 'use client';
 
+import DirectorySetup from './DirectorySetup';
 import { choiceFor, choicesFor, modeFor } from '../../src/lib/approvals/sending-rule.mjs';
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
@@ -527,6 +528,8 @@ export function AuthorizeApp({
   mobileReview = null,
   preApproved = false,
   preferStandard = false,
+  directory = false,
+  directorySetup = null,
   inboxStep = null,
   connectedOnStep = false,
   air = false,
@@ -608,7 +611,7 @@ export function AuthorizeApp({
   // Inbox access mode. "All inboxes" (default) grants access to every inbox in
   // the workspace, including ones connected later — it is stored as
   // inbox_ids = null. "Specific inboxes" restricts access to an explicit list.
-  const [allInboxes, setAllInboxes] = useState(true);
+  const [allInboxes, setAllInboxes] = useState(!directory);
 
   // Track which inboxes the user wants to grant access to (specific mode only).
   // Default: working inboxes are checked; error/revoked inboxes unchecked.
@@ -616,7 +619,7 @@ export function AuthorizeApp({
   const [grantedInboxes, setGrantedInboxes] = useState(() => {
     const initial = {};
     for (const ib of inboxes) {
-      initial[ib.id] = ib.status === 'connected' || ib.status === 'active';
+      initial[ib.id] = (!directory || inboxes.length === 1) && (ib.status === 'connected' || ib.status === 'active');
     }
     return initial;
   });
@@ -851,10 +854,10 @@ export function AuthorizeApp({
     <div className="auth-shell" data-screen-label="Auth / Authorize agent">
       <ThemeBtn />
       <div className="az-wrap">
-        <a className="auth-back" href="/dashboard">
+        {!directory && <a className="auth-back" href="/dashboard">
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
           {t('authorize.backToDashboard')}
-        </a>
+        </a>}
 
         <div className="az-card" data-step={step}>
           {/* Header: client logo ↔ MCPEmails logo */}
@@ -1047,7 +1050,7 @@ export function AuthorizeApp({
                 </div>
 
                 {/* Access mode: all inboxes vs a specific allowlist */}
-                <div className="az-inbox-modes" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                {!directory && <div className="az-inbox-modes" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
                   <label style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px',
                     border: '1px solid ' + (allInboxes ? 'var(--brand)' : 'var(--border-1)'),
@@ -1093,7 +1096,8 @@ export function AuthorizeApp({
                       </div>
                     </div>
                   </label>
-                </div>
+                </div>}
+                {directorySetup && <DirectorySetup {...directorySetup} />}
 
                 {/* Inbox checklist (specific mode only) */}
                 {!allInboxes && (
@@ -1116,7 +1120,7 @@ export function AuthorizeApp({
                         />
                       ))}
                     </div>
-                  ) : (
+                  ) : directory ? null : (
                     <div style={{
                       padding: '12px', borderRadius: 8, marginBottom: 18,
                       background: 'var(--ink-25)', border: '1px solid var(--border-1)',

@@ -159,3 +159,16 @@ test('rollback renders the original inline option and grouped read-only access n
   assert.ok(card.checked && card.disabled);
   assert.equal(container.querySelector('.az-mode-actions'), null);
 });
+
+test('directory onboarding has OAuth links only, with no deferred or unrestricted grant', async t => {
+  const { container } = await render(t, [], { directory: true, directorySetup: {
+    returnTo: '/authorize?client_id=claude-directory-inbox', fastmail: true, zoho: true,
+  } });
+  assert.equal(container.querySelectorAll('input[name="az-inbox-mode"]').length, 0);
+  assert.equal(allowButton(container).disabled, true);
+  const links = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'));
+  assert.deepEqual(links.filter(h => h.startsWith('/auth/')).map(h => h.split('?')[0]),
+    ['/auth/outlook', '/auth/fastmail', '/auth/zoho']);
+  assert.equal(links.some(h => /dashboard|password|gmail|yahoo/.test(h)), false);
+  assert.match(container.textContent, /Gmail · Yahoo · Coming soon/);
+});

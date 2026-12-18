@@ -407,6 +407,7 @@ export interface NoInboxDeps {
 }
 
 export interface NoInboxContext {
+  directoryUrl?: string | null;
   appUrl: string;
   workspaceId: string;
   userAgent: string | null;
@@ -449,6 +450,12 @@ export async function enrichNoInboxResult(
   if (!mode) return;
   try {
     const result = (response as { result: ToolResultLike }).result;
+    if (ctx.directoryUrl) {
+      // The directory executor has already supplied OAuth-only text and URL.
+      // Do not guess a provider or expose failures from unrelated mailboxes.
+      result._meta = { ...result._meta, "mcpemails/setup_required": true, "mcpemails/connect_url": ctx.directoryUrl };
+      return;
+    }
     const sinceIso = new Date(ctx.nowMs - RECENT_FAILURE_MS).toISOString();
     const [email, failure] = await Promise.all([
       ctx.deps.accountEmail().catch(() => null),

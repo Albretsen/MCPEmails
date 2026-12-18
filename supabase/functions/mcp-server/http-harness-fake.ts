@@ -42,6 +42,7 @@ export interface World {
   workspace: Row;
   allowance: Row;
   inboxes: Row[];
+  proFeatures?: Row;
   agentContext?: Row[];
   invoiceCounts?: Row | null;
   /** The client name `mcp_client_capabilities` holds for the key (an earlier initialize). */
@@ -172,7 +173,7 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     return one(w.storedClientName === null ? null : { client_name: w.storedClientName });
   }
   if (target === "rpc/credential_inbox_scope_for_key") {
-    return json(w.key ? { restricted: false, inbox_ids: w.key.inbox_ids ?? null, key_id: w.key.id } : null);
+    return json(w.key ? { restricted: false, inbox_ids: w.key.inbox_ids ?? null, key_id: w.key.id, directory_grant: w.key.directory_grant } : null);
   }
   if (target === "rpc/mcp_tools_call_gate") {
     if (!w.key) return json({ key: null });
@@ -187,6 +188,7 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
       last_used_stamped: false,
     });
   }
+  if (target === "rpc/workspace_pro_features" && w.proFeatures) return json([w.proFeatures]);
   if (target === "rpc/agent_inbox_context") return json(w.agentContext ?? []);
   if (target === "rpc/invoice_status") return json(w.invoiceCounts ?? null);
   if (target === "rpc/workspace_action_allowance") return one(w.allowance);
@@ -196,7 +198,8 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
   }
   if (target === "inboxes" && method === "GET") {
     const id = eqValue(query, "id");
-    const rows = id ? w.inboxes.filter((row) => row.id === id) : w.inboxes;
+    const allowed = query.get("id")?.match(/^in\.\((.*)\)$/)?.[1].split(",");
+    const rows = w.inboxes.filter(row => (!id || row.id === id) && (!allowed || allowed.includes(String(row.id))));
     return wantsObject ? one(rows[0] ?? null) : json(rows);
   }
   if (target.startsWith("rpc/")) return new Response(null, { status: 204 });

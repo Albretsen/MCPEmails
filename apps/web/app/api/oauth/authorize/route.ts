@@ -1,3 +1,4 @@
+import { DIRECTORY_CLIENT, directoryIds } from '@/lib/oauth/directory';
 import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
@@ -183,6 +184,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // an empty list would otherwise be indistinguishable from "all" and silently
   // over-grant.
   const wantsAllInboxes = all_inboxes === true;
+  if (client_id === DIRECTORY_CLIENT && (wantsAllInboxes || !Array.isArray(inbox_ids) ||
+    !requestedInboxIds.length || requestedInboxIds.length !== inbox_ids.length)) {
+    return NextResponse.json({ error: 'Select an OAuth inbox.' }, { status: 400 });
+  }
   if (!wantsAllInboxes && requestedInboxIds.length === 0) {
     return NextResponse.json(
       { error: 'Select at least one inbox, or choose all inboxes.' },
@@ -349,6 +354,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       .is('deleted_at', null);
 
     const ownedIds = new Set((ownedInboxes ?? []).map((r: { id: string }) => r.id));
+    if (oauthClient.client_id === DIRECTORY_CLIENT) {
+      const eligible = await directoryIds(workspaceId, [...ownedIds]);
+      if (requestedInboxIds.some(id => !eligible.has(id))) {
+        return NextResponse.json({ code: 'inbox_required', error: 'Select an active inbox.' }, { status: 409 });
+      }
+    }
     if (requestedInboxIds.some((id) => !ownedIds.has(id))) {
       return NextResponse.json({ error: 'One or more inboxes do not belong to your workspace.' }, { status: 400 });
     }

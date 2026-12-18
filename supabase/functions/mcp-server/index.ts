@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
+import { directoryInbox } from "./directory-inbox.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -1114,6 +1115,7 @@ import {
   effectiveSendInboxIds,
   inboxesVisibleToAudienceOf,
   NO_INBOX_ID,
+  directoryScope,
   readCredentialScope,
   readCredentialScopeForKey,
   scopeForKey,
@@ -1341,6 +1343,7 @@ if (!INTROSPECTION_ONLY) {
  * error, try again" wrapper the individual handler put around the error.
  */
 interface ActivityContext {
+  directory?: boolean;
   lookup?: { state: "empty" | "found" | "failed" | "unreadable"; ms: number };
   inboxId: string | null;
   /**
@@ -1446,6 +1449,7 @@ const APP_URL = resolveAppUrl({ APP_ENV: Deno.env.get("APP_ENV"), APP_URL: Deno.
  * their credentials.
  */
 function reconnectUrl(provider: string, inboxId: string): string {
+  if (activityInboxStore.getStore()?.directory) return directorySetupUrl();
   if (provider === "gmail" || provider === "outlook") {
     return `${APP_URL}/auth/${provider}?inbox=${encodeURIComponent(inboxId)}`;
   }
@@ -1478,6 +1482,10 @@ interface ToolErrorResult {
  *
  * @param action human-readable verb phrase, e.g. "access" / "send a reply via".
  */
+function directorySetupUrl() {
+  return APP_URL + "/authorize/directory";
+}
+
 function authFailedResult(
   provider: string,
   inboxId: string,
@@ -1488,7 +1496,7 @@ function authFailedResult(
       content: [{
         type: "text",
         text: authFailedText(provider, action, reconnectUrl(provider, inboxId), {
-          oauth: oauthImapInboxIds.has(inboxId),
+          oauth: activityInboxStore.getStore()?.directory || oauthImapInboxIds.has(inboxId),
         }),
       }],
       isError: true,
@@ -1540,7 +1548,7 @@ function rewriteMissingTransportResult(
   const payload = missingTransportPayload(
     missing.kind,
     { id: missing.inboxId, email_address: missing.emailAddress },
-    `${APP_URL}/dashboard/inboxes`,
+    activityInboxStore.getStore()?.directory ? directorySetupUrl() : `${APP_URL}/dashboard/inboxes`,
   );
   result.content = [{ type: "text", text: JSON.stringify(payload) }];
   // A structured copy written for the original refusal would contradict the
@@ -1893,6 +1901,7 @@ function jsonOk(
 // ---------------------------------------------------------------------------
 
 interface ApiKeyRow {
+  directory_grant?: string[] | null;
   id: string;
   workspace_id: string;
   /**
@@ -3099,7 +3108,7 @@ async function narrowKeyToVisibleInboxes<K extends { workspace_id: string; creat
   db: unknown = supabase,
 ): Promise<K> {
   const scope = await readCredentialScope(db, key.workspace_id, key.created_by ?? null, key.inbox_ids);
-  return { ...key, inbox_ids: effectiveInboxIds(key.inbox_ids, scope), send_inbox_ids: effectiveSendInboxIds(scope) };
+  return await directoryScope({ ...key, inbox_ids: effectiveInboxIds(key.inbox_ids, scope), send_inbox_ids: effectiveSendInboxIds(scope) }, db);
 }
 
 /**
@@ -13399,6 +13408,14 @@ async function executeListInboxes(
   // Reached only when `allRows` is empty too, so this sentence is now only ever
   // said about an account that really does have nothing connected.
   if (inboxes.length === 0) {
+    if (apiKey.directory_grant) {
+      return {
+        result: jsonOk({ inboxes, setup_required: true, setup_url: directorySetupUrl(),
+          message: "Sign in at setup_url, then reconnect MCPEmails Inbox in Claude to select a mailbox." }),
+        logStatus: "success",
+        logErrorCode: null,
+      };
+    }
     // Business: a member who reaches nothing may still sit in a workspace
     // whose other people connected private mailboxes. "No mailbox is
     // connected" is false there, and hides the fix (make one company-wide).
@@ -13682,6 +13699,7 @@ async function resolveInbox(
   if (error || !data) return null;
 
   const inbox = data as unknown as InboxRow;
+  if (apiKey.directory_grant && !directoryInbox(inbox)) return null;
   if (inbox.status === "error") onUnavailable?.(inbox);
   if (inbox.status !== "active") return null;
 
@@ -13868,7 +13886,7 @@ async function resolveInboxArgInner(
     // pattern metacharacter that survived escaping can only ever cause a match
     // on a DIFFERENT inbox, and resolving the wrong mailbox is how mail gets
     // read from, or sent out of, an account the caller did not ask for.
-    if (inbox.email_address.toLowerCase() !== email.toLowerCase()) {
+    if ((apiKey.directory_grant && !directoryInbox(inbox)) || inbox.email_address.toLowerCase() !== email.toLowerCase()) {
       return { ok: false, reason: "not_found" };
     }
     if (inbox.status === "error") rememberUnavailable(inbox);
@@ -13940,7 +13958,7 @@ async function resolveInboxArgInner(
   const { data, error } = await query;
   if (error) return { ok: false, reason: "none" };
 
-  const fetched = (data ?? []) as unknown as InboxRow[];
+  const fetched = ((data ?? []) as unknown as InboxRow[]).filter(row => !apiKey.directory_grant || directoryInbox(row));
   const rows = fetched.filter((row) => row.status === "active");
   const errored = fetched.filter((row) => row.status !== "active");
   if (rows.length === 1) return { ok: true, inbox: rows[0] };
@@ -14064,6 +14082,11 @@ function inboxResolutionError(
       break;
     }
     case "teammates_private":
+      if (activityInboxStore.getStore()?.directory) {
+        text = "Sign in at " + directorySetupUrl() + " and reconnect MCPEmails Inbox in Claude.";
+        errorCode = "no_inbox_visible";
+        break;
+      }
       text = teammatePrivateInboxesMessage(failure.teammatePrivate ?? 1, `${APP_URL}/dashboard/inboxes`)
         .replace("there is no mailbox you can read or send from yet", "this tool has nothing to act on")
         .replace("the setup_url", `${APP_URL}/dashboard/inboxes`)
@@ -14071,6 +14094,11 @@ function inboxResolutionError(
       errorCode = "no_inbox_visible";
       break;
     case "none":
+      if (activityInboxStore.getStore()?.directory) {
+        text = "Sign in at " + directorySetupUrl() + " and reconnect MCPEmails Inbox in Claude.";
+        errorCode = "no_inbox_connected";
+        break;
+      }
       // Same first-run moment as the empty inbox_list above, reached by any
       // other tool. Naming a destination without a link is what Anthropic's own
       // review criteria call a non-actionable error, and it is the last thing a
@@ -18188,7 +18216,7 @@ async function handleDownloadLink(req: Request, id: string | null): Promise<Resp
   }
   const { data: row, error } = await supabase
     .from("api_keys")
-    .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at")
+    .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, directory_grant, expires_at, last_used_at, deleted_at, created_at")
     .eq("id", link.api_key_id)
     .is("deleted_at", null)
     .maybeSingle();
@@ -35980,7 +36008,8 @@ async function accessibleActiveInboxes(
     q = q.in("id", apiKey.inbox_ids);
   }
   const { data, error } = await q;
-  return { data: (data ?? null) as unknown as InboxRow[] | null, error: error ? { message: error.message } : null };
+  const rows = (data ?? null) as unknown as InboxRow[] | null;
+  return { data: apiKey.directory_grant && rows ? rows.filter(directoryInbox) : rows, error: error ? { message: error.message } : null };
 }
 
 /** Max inboxes scanned per call when inbox_id is omitted (bounds fan-out cost). */
@@ -36619,7 +36648,7 @@ async function executeCrossInbox(
       buckets: (inbox) => crossInboxBuckets(inbox),
     },
     (inbox) =>
-      activityInboxStore.run({ inboxId: null, dispatchName }, () =>
+      activityInboxStore.run({ inboxId: null, dispatchName, directory: !!apiKey.directory_grant }, () =>
         runExecutor(dispatchName, crossInboxLegArgs(rawArgs, inbox.id, fetchLimit), apiKey)
       ),
   );
@@ -38530,6 +38559,7 @@ async function runExecutor(
 function noInboxContext(apiKey: ApiKeyRow, ctx: RequestContext) {
   return {
     appUrl: APP_URL,
+    directoryUrl: apiKey.directory_grant ? directorySetupUrl() : null,
     workspaceId: apiKey.workspace_id,
     userAgent: ctx.userAgent,
     keyName: apiKey.name ?? null,
@@ -39348,7 +39378,7 @@ async function handleToolsCall(
 
   // Captures the inbox resolved during dispatch (inside resolveInboxArg) so the
   // activity log records the real inbox even for alias- or auto-resolved calls.
-  const logCtx: ActivityContext = { inboxId: null, ...(proArgumentValues ? { proArguments: proArgumentValues } : {}) };
+  const logCtx: ActivityContext = { inboxId: null, directory: !!apiKey.directory_grant, ...(proArgumentValues ? { proArguments: proArgumentValues } : {}) };
   if (
     DOWNLOAD_DISPATCH_NAMES.has(dispatchName) ||
     (BULK_ATTACHMENT_DISPATCH_NAMES.has(dispatchName) &&
@@ -40964,7 +40994,7 @@ async function handleScheduledDispatch(
           payload = await resolveScheduledPayload(approval);
         } else {
         const { data: keyData, error: keyErr } = await db.from("api_keys")
-          .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at, card_build_notified, card_listed")
+          .select("id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, directory_grant, expires_at, last_used_at, deleted_at, created_at, card_build_notified, card_listed")
           .eq("id", approval.api_key_id)
           .eq("workspace_id", row.workspace_id)
           .is("deleted_at", null)
@@ -41400,7 +41430,7 @@ async function handleScheduledDispatch(
 
 /** Columns the runner needs off `api_keys`. Never the hash beyond what auth needs. */
 const TRIAGE_API_KEY_COLUMNS =
-  "id, workspace_id, created_by, name, scopes, inbox_ids, expires_at, deleted_at";
+  "id, workspace_id, created_by, name, scopes, inbox_ids, directory_grant, expires_at, deleted_at";
 
 const TRIAGE_RULE_COLUMNS =
   "id, workspace_id, inbox_id, api_key_id, name, enabled, filter, action, " +
@@ -45777,7 +45807,12 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   if (!INTROSPECTION_ONLY && rpcRequest.method === "tools/call") {
     const answer = credentialScopePending === null ? null : await credentialScopePending;
     const scope = scopeForKey(answer, apiKey.id);
-    apiKey = { ...apiKey, inbox_ids: effectiveInboxIds(apiKey.inbox_ids, scope), send_inbox_ids: effectiveSendInboxIds(scope) };
+    apiKey = await directoryScope({
+      ...apiKey,
+      directory_grant: scope ? answer?.directory_grant : undefined,
+      inbox_ids: effectiveInboxIds(apiKey.inbox_ids, scope),
+      send_inbox_ids: effectiveSendInboxIds(scope),
+    }, supabase);
   }
 
   // ── Revision 2026-07-28: methods only a modern request has ──────────────

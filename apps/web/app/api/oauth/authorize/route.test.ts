@@ -198,3 +198,22 @@ test('confidential client: a sent code_challenge is kept (S256)', async () => {
   assert.equal(code.code_challenge, 'challenge');
   assert.equal(code.code_challenge_method, 'S256');
 });
+
+test('directory requires explicit, visible OAuth IDs, even for the same IMAP brand', async () => {
+  const client_id = 'claude-directory-inbox';
+  db.table('oauth_clients')[0].client_id = client_id;
+  const row = { workspace_id: WS, status: 'active', deleted_at: null, parked_at: null,
+    provider: 'imap', imap_host: 'imappro.zoho.eu', oauth_refresh_token: 'encrypted', imap_password: null };
+  db.seed('inboxes', [{ ...row, id: 'zoho' }, { ...row, id: 'password', imap_password: 'encrypted' },
+    { ...row, id: 'fastmail', imap_host: 'imap.fastmail.com' }, { ...row, id: 'ms', provider: 'outlook' }]);
+  const grant = (inbox_ids: string[], all_inboxes = false) => POST(consent(ALL, { client_id, inbox_ids, all_inboxes }));
+  assert.equal((await grant(['zoho'], true)).status, 400);
+  assert.equal((await grant([])).status, 400);
+  assert.equal((await grant(['ms', 'password'])).status, 409);
+  assert.equal((await grant(['missing'])).status, 409);
+  assert.equal(db.table('oauth_auth_codes').length, 0);
+  const ids = ['ms', 'zoho', 'fastmail'];
+  assert.equal((await grant(ids)).status, 200);
+  assert.deepEqual(db.table('oauth_auth_codes')[0].inbox_ids, ids);
+  assert.deepEqual(db.table('oauth_consents')[0].inbox_ids, ids);
+});

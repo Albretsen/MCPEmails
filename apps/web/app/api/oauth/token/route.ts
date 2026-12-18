@@ -1,3 +1,4 @@
+import { DIRECTORY_CLIENT } from '@/lib/oauth/directory';
 import { managedMobileReady } from '@/lib/mobile/deployment';
 import { NextRequest } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -292,7 +293,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       console.error('oauth_token_lookup_error', lookupErr.message);
       return oauthError('server_error', 'Failed to validate authorization code.', 500);
     }
-    if (!authCode) {
+    if (!authCode || (lookupClientId === DIRECTORY_CLIENT && !authCode.inbox_ids?.length)) {
       return oauthError('invalid_grant', 'Authorization code is invalid or has expired.');
     }
 
@@ -403,6 +404,7 @@ export async function POST(req: NextRequest): Promise<Response> {
         key_hash:     keyHash,
         scopes:       grantedScopes,
         inbox_ids:    authCode.inbox_ids ?? null,
+        ...(lookupClientId === DIRECTORY_CLIENT ? { directory_grant: authCode.inbox_ids } : {}),
         expires_at:   accessExpiresAt,
       })
       .select('id')
@@ -483,7 +485,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       console.error('oauth_refresh_lookup_error', rtLookupErr.message);
       return oauthError('server_error', 'Failed to validate refresh token.', 500);
     }
-    if (!rt) {
+    if (!rt || (lookupClientId === DIRECTORY_CLIENT && (!rt.inbox_ids?.length || !rt.api_key_id))) {
       return oauthError('invalid_grant', 'Refresh token is invalid, revoked, or expired.');
     }
 

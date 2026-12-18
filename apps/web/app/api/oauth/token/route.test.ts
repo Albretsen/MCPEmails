@@ -481,3 +481,26 @@ test('verify: a code refused for non-membership stays refused after the user is 
   assert.equal((await redeem()).status, 400);
   assert.equal(db.table('api_keys').length, 0);
 });
+
+test('directory code and refresh preserve the original upper bound on one durable key', async () => {
+  const client_id = 'claude-directory-inbox';
+  db.table('oauth_clients')[0].client_id = client_id;
+  seedCode(['read:email']);
+  const code = db.table('oauth_auth_codes')[0];
+  code.client_id = client_id;
+  const exchange = () => POST(post({ grant_type: 'authorization_code', client_id, code: CODE,
+    code_verifier: VERIFIER, redirect_uri: REDIRECT }));
+  assert.equal((await exchange()).status, 400);
+  code.inbox_ids = ['ms'];
+  const res = await exchange();
+  assert.equal(res.status, 200);
+  const { refresh_token } = await res.json() as { refresh_token: string };
+  const key = liveKeys()[0];
+  assert.deepEqual(key.directory_grant, ['ms']);
+  key.deleted_at = null;
+  liveChains()[0].revoked_at = null;
+  assert.equal((await POST(post({ grant_type: 'refresh_token', client_id, refresh_token }))).status, 200);
+  assert.equal(liveKeys()[0].id, key.id);
+  assert.deepEqual(liveKeys()[0].directory_grant, ['ms']);
+  assert.deepEqual(liveChains()[0].inbox_ids, ['ms']);
+});
