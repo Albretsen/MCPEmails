@@ -92,7 +92,7 @@ function ruleGroups(items) {
  * supplied by the API. The original of a forward is read live, for one row, when a
  * person opens it.
  */
-export function ApprovalsPanel({ userRole, ruleFilter = null, onClearRuleFilter }) {
+export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, onClearRuleFilter }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
   // The queue is live: held sends arrive, expire and get decided by others
@@ -286,7 +286,7 @@ export function ApprovalsPanel({ userRole, ruleFilter = null, onClearRuleFilter 
                   <li><span>3</span>{t('approvals.panel.guide3')}</li>
                 </ol>
               </div>
-              <Link className="btn btn-secondary btn-sm approvals-empty-action" href="/dashboard/inboxes">
+              <Link className="btn btn-secondary btn-sm approvals-empty-action" href={taskView ? "/dashboard/inboxes?view=task" : "/dashboard/inboxes"}>
                 <Icon name="settings" size={13} className="btn-ico" />
                 {t('approvals.panel.configureInbox')}
               </Link>

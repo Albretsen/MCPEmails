@@ -176,7 +176,7 @@ const SETUP_PARAMS = ['setup', 'client', 'provider', 'step', 'from', 'exp', 'sig
  * DashboardInner: holds all dashboard state and routing logic.
  * Calls useToast() for user-facing feedback on all mutating actions.
  */
-function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null }) {
+function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const tr = useTranslations('dashboardChrome');
@@ -269,6 +269,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
   // matching URL so the section is deep-linkable and back/forward work. Browser
   // back/forward is handled by the popstate listener below (state-only, no push).
   const setRoute = (r) => {
+    if (taskView) return;
     setRouteState(r);
     setSidebarOpen(false);
     // The rule filter belongs to one visit to Approvals, not to the whole session.
@@ -1715,7 +1716,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error ?? tr('app.ownershipTransferFailed'));
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = '/dashboard/members';
+    window.location.href = taskView ? '/dashboard/members?view=task' : '/dashboard/members';
   };
 
   /**
@@ -1733,11 +1734,12 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
     if (!res.ok) throw new Error(data.error ?? tr('app.workspaceLeaveFailed'));
     // Full reload on purpose: we just left the workspace, so every server component must re-render against the new active workspace.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = '/dashboard';
+    window.location.href = taskView ? '/dashboard?view=task' : '/dashboard';
   };
 
   return (
-    <div className="shell" data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
+    <div className="shell" style={taskView ? { gridTemplateColumns: "1fr" } : undefined} data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
+      {!taskView && <>
       {setupOpen && setup && !setupMounted && <div className="scrim scrim-setup" aria-hidden="true" data-testid="setup-pending" />}
       {setupOpen && setup && <SetupModal setup={setup} mcpUrl={mcpUrl} flowB={serverWorkspace?.flowB ?? null} onClose={closeSetup} onMounted={onSetupMounted} />}
       <Sidebar
@@ -1753,7 +1755,9 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
+      </>}
       <div className="main-col">
+        {!taskView && <>
         <Topbar route={route} workspace={workspace} mcpUrl={mcpUrl} onMenuOpen={() => setSidebarOpen(true)} onOpenSearch={() => setShowCommand(true)} sidebarOpen={sidebarOpen} />
 
         {/* Owner only, while the renewal payment is failing. Not dismissible. */}
@@ -1809,12 +1813,16 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
           serverWorkspace?.annualSwitch?.noticeVisible,
           welcomeVisible,
         ]} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist key={workspace?.id ?? ''} initialFacts={serverWorkspace?.welcome} workspaceId={workspace?.id ?? ''} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
-        {route === "inboxes"  && <InboxesPage  inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={() => setRoute("keys")} onContactSupport={openHelpFromConnect} hiddenInboxes={hiddenInboxes} currentUserId={user?.id ?? null} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
+        </>}
+        {route === "inboxes"  && <InboxesPage taskView={taskView} inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={taskView && !workspace?.proFeatures?.allowed ? null : workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={taskView ? null : () => setRoute("keys")} onContactSupport={taskView ? null : openHelpFromConnect} hiddenInboxes={hiddenInboxes} currentUserId={user?.id ?? null} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
         {route === "keys"     && <KeysPage     keys={keys} workspaceId={workspace?.id} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
-        {route === "members"  && <MembersPage billingWorkspaceId={workspace?.plan === 'pro' ? workspace.id : null} members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} onCopyInviteLink={onCopyInviteLink} />}
+        {route === "members"  && <MembersPage taskView={taskView} billingWorkspaceId={!taskView && workspace?.plan === 'pro' ? workspace.id : null} members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} onCopyInviteLink={onCopyInviteLink} />}
+        {!taskView && <>
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
-        {route === "approvals" && <ApprovalsPage userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
+        </>}
+        {route === "approvals" && <ApprovalsPage taskView={taskView} userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
+        {!taskView && <>
         {route === "invoices" && <Suspense fallback={<InvoiceLoading
           air={airDashboard} userRole={userRole} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
           dashboardInboxes={inboxes} plan={workspace?.plan} dashboardLocale={appLocale} />}>
@@ -1833,8 +1841,9 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
+        </>}
         {route === "security" && <SecurityPage auditLog={auditLog} userRole={userRole} />}
-        {route === "help" && <HelpSection key={helpKey} onNavigateSection={setRoute} />}
+        {!taskView && route === "help" && <HelpSection key={helpKey} onNavigateSection={setRoute} />}
       </div>
 
       {/* atInboxLimit is false whenever maxInboxes is null, which is how every
@@ -1845,7 +1854,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
           and quote its real saving. It also carries the only signal that says
           whether a yearly price exists to be bought at all, so without it the
           panel sells monthly and nothing else. */}
-      {postConnectGuide && (
+      {!taskView && postConnectGuide && (
         <PostConnectGuide
           initialClient={postConnectGuide.client}
           onClientSelected={selectOnboardingClient}
@@ -1856,12 +1865,13 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
           onGoToKeys={() => setRoute('keys')}
         />
       )}
-      {showConnect && (
+      {showConnect && (!taskView || route === "inboxes") && (
         <ConnectModal
+          taskView={taskView}
           reconnect={reconnectInbox}
           onClose={() => { setShowConnect(false); setReconnectInbox(null); setConnectPreselect(null); setConnectEntry(null); setConnectNotice(null); }}
           returnNotice={reconnectInbox == null ? connectNotice : null}
-          showNextStepAfterConnect={route !== 'invoices' && reconnectInbox == null && inboxes.length === 0 && !chatReturn}
+          showNextStepAfterConnect={!taskView && route !== 'invoices' && reconnectInbox == null && inboxes.length === 0 && !chatReturn}
           onboardingClient={onboardingClient}
           onOpenClientGuide={(client) => {
             setShowConnect(false);
@@ -1899,6 +1909,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
         <AdminConsentLinkDialog shared={showAdminLink === 'shared'} onClose={() => setShowAdminLink(false)} />
       )}
 
+      {!taskView && <>
       {/* Purchase confirmation on return from Stripe. Rendered after the
           connect modal so that "Connect another inbox" hands straight over to
           it. `livePlan` is the server's view of the workspace, which may still
@@ -1939,6 +1950,7 @@ function DashboardInner({ invoiceSetup = false, airDashboard = false, initialRou
                       options={[{value:"compact", label:tr('app.densityCompact')},{value:"spacious", label:tr('app.densitySpacious')}]}
                       onChange={v => setTweak("density", v)}/>
       </TweaksPanel>
+      </>}
     </div>
   );
 }

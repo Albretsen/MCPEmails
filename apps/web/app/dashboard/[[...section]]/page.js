@@ -869,14 +869,18 @@ export default async function DashboardPage({ params, searchParams }) {
   // A link that does not verify is an ordinary visit (its ?provider= still
   // preselects the card). src/lib/onboarding/chat-connect-link.ts.
   const chatQuery = (await searchParams) ?? {};
+  // This flag only narrows what is rendered. Authorization remains the
+  // existing session, workspace membership and per-action API checks.
+  const taskView = chatQuery.view === 'task' &&
+    ['overview', 'inboxes', 'keys', 'members', 'security', 'approvals'].includes(initialRoute);
   const chatReturn = workspace ? verifyChatConnectLink(chatQuery, workspace.id) : null;
   // `?setup=1` (where /onboarding redirects): the setup flow opens as a modal
   // over this dashboard (components/onboarding/SetupModal.jsx), so neither
   // redirect below applies.
   const setupRequested = chatQuery.setup === '1';
-  if (chatReturn && onboarding?.flow === 'new' && !setupRequested) redirect(withChatLinkParams('/onboarding', chatQuery));
+  if (!taskView && chatReturn && onboarding?.flow === 'new' && !setupRequested) redirect(withChatLinkParams('/onboarding', chatQuery));
 
-  if (onboarding?.flow === 'new' && !setupRequested) {
+  if (!taskView && onboarding?.flow === 'new' && !setupRequested) {
     const query = (await searchParams) ?? {};
     const qs = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) if (typeof value === 'string') qs.set(key, value);
@@ -1389,7 +1393,8 @@ export default async function DashboardPage({ params, searchParams }) {
     <DashboardApp
       invoiceSetup={await Promise.race([invoiceHint, false])}
       airDashboard={design.air}
-      initialRoute={initialRoute}
+      taskView={taskView}
+      initialRoute={taskView && initialRoute === 'overview' ? 'approvals' : initialRoute}
       user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
       workspace={{
         id: workspace?.id ?? '',

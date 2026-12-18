@@ -190,8 +190,8 @@ export function compatibilityForInbox(provider) {
   return { key, tone: 'neutral', profile, noteKeys: ['1', '2', '3'] };
 }
 
-export function ApprovalsPage({ userRole, ruleFilter, onClearRuleFilter }) {
-  return <ApprovalsPanel userRole={userRole} ruleFilter={ruleFilter} onClearRuleFilter={onClearRuleFilter} />;
+export function ApprovalsPage({ taskView, userRole, ruleFilter, onClearRuleFilter }) {
+  return <ApprovalsPanel taskView={taskView} userRole={userRole} ruleFilter={ruleFilter} onClearRuleFilter={onClearRuleFilter} />;
 }
 
 export function AutomationsPage({ userRole, inboxes, keys, pendingApprovals, onOpenApprovalsForRule }) {
@@ -1914,7 +1914,7 @@ function MailboxActions({ label, checking, actions }) {
   );
 }
 
-export function InboxesPage({ inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
+export function InboxesPage({ taskView = false, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   const airDashboard = useAirDashboard();
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
@@ -2068,7 +2068,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
   // the cap notice above now carries the same offer with its price on it, and
   // two competing primary buttons where one of them silently means "buy" is
   // how a connect button becomes a bait-and-switch.
-  const connectAction = (
+  const connectAction = taskView && atInboxLimit ? null : (
     <Btn variant={atInboxLimit ? "secondary" : "primary"} icon="plus" onClick={() => onConnect('inboxes_page')}>
       {t('inboxes.connectInbox')}
     </Btn>
@@ -2153,7 +2153,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
           visible. A notice sitting on a page is also not the event that stage
           means: nobody asked for anything and nothing was refused. What this
           surface does is fully readable in `checkout_started` either way. */}
-      {atInboxLimit && maxInboxes !== null && (() => {
+      {!taskView && atInboxLimit && maxInboxes !== null && (() => {
         // Same rule as the modal's panel, from the same module, so the two
         // surfaces can never quote different plans for the same block.
         //
@@ -2315,7 +2315,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
       })()}
 
       {/* Plan usage indicator: shown when not at limit but limit exists */}
-      {!atInboxLimit && maxInboxes !== null && (
+      {(!atInboxLimit || taskView) && maxInboxes !== null && (
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -2611,7 +2611,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                 forward and nothing else to look at. The two things they most
                 likely wanted next are their MCP URL and the client setup
                 guides, so both are reachable from here. */}
-            <div style={{
+            {!taskView && <div style={{
               marginTop: 20,
               paddingTop: 16,
               borderTop: '1px solid var(--border-1)',
@@ -2637,7 +2637,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
                   {t('inboxes.emptyReadDocs')}
                 </a>
               </div>
-            </div>
+            </div>}
           </div>
         )}
       </div>
@@ -2651,7 +2651,7 @@ export function InboxesPage({ inboxes, planLimits, stripePrices = null, business
         />
       )}
 
-      {multiInbox && <MultiInboxInvite variant={multiInbox} placement="inboxes" onConnect={onConnect} />}
+      {!taskView && multiInbox && <MultiInboxInvite variant={multiInbox} placement="inboxes" onConnect={onConnect} />}
 
       {/* Inbox settings: the side panel, or the legacy modal on rollback */}
       {detailInboxLive && detailLayout === 'panel' && (
@@ -9639,6 +9639,7 @@ function emailReachedInvitee(status) {
 }
 
 export function MembersPage({
+  taskView = false,
   billingWorkspaceId = null,
   members,
   pendingInvites,
@@ -9843,7 +9844,7 @@ export function MembersPage({
       {!canManage && <MyAccessCard currentUserId={currentUserId} inboxes={inboxes} myInboxAccess={myInboxAccess} />}
 
       {/* ── Invite form (owner/admin only) ─────────────────────────────────── */}
-      {canManage && (
+      {canManage && (!taskView || canInvite) && (
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="card-h">
             <div>

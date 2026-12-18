@@ -83,6 +83,7 @@ function inbox(address) {
 
 async function renderInboxes(t, {
   addresses,
+  taskView = false,
   airDashboard = false,
   maxInboxes = 1,
   plan = 'free',
@@ -102,6 +103,7 @@ async function renderInboxes(t, {
 
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
+      taskView,
       airDashboard,
       initialRoute: route,
       user: { displayName: 'Ada', email: userEmail, initials: 'A', id: 'u-0001' },
@@ -712,4 +714,20 @@ test('entry point: closing the modal forgets it, so the next opener names itself
   assert.equal(connectEntryOf(view), null);
   await click(buttonIn(view.container.querySelector('.page-header'), dashboard.inboxes.connectInbox));
   assert.equal(connectEntryOf(view), 'inboxes_page');
+});
+
+for (const airDashboard of [true, false]) {
+  test('handoff omits checkout at the inbox cap and limits navigation, Air=' + airDashboard, async t => {
+    const view = await renderInboxes(t, { addresses: ['ada@example.com'], taskView: true, airDashboard });
+    assert.ok(view.container.textContent.includes('ada@example.com'));
+    assert.deepEqual(buyButtons(view.container), []);
+    assert.equal(view.container.querySelector('a[href*="pricing"],a[href*="stripe"],a[href*="settings"],[data-cap-offer]'), null);
+    assert.doesNotMatch(view.container.textContent, /upgrade|compare plans|billing/i);
+    assert.equal(view.container.textContent.includes(dashboard.inboxes.connectInbox), false);
+  });
+}
+test('handoff keeps the normal connect flow below the cap', async t => {
+  const view = await renderInboxes(t, { addresses: [], taskView: true });
+  await openConnectModal(view);
+  assert.deepEqual(buyButtons(view.container), []);
 });

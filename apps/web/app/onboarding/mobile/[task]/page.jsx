@@ -15,10 +15,18 @@ export const metadata = { referrer: 'no-referrer' };
 // experiment. Only the paired page (or a valid site session) can render.
 export default async function Page({ params, searchParams }) {
   const { task } = await params;
-  if (!managedMobileReady() || !['assistant', 'inbox'].includes(task)) notFound();
+  if (!managedMobileReady() || !['assistant', 'inbox', 'return'].includes(task)) notFound();
   const db = await createClient();
   const { data: { user }, error } = await db.auth.getUser();
   if (error || !user) notFound();
+  // Browser signup can also arrive here with an existing session. Do not
+  // claim a new account was created or forward credentials to the app.
+  if (task === 'return') return <main className="mobile-setup">
+    <div className="setup-sheet">
+      <h1>Signed in to MCPEmails</h1>
+      <p>You’re signed in as {user.email} in this browser. Close this tab and sign in where you started.</p>
+    </div>
+  </main>;
   const workspace = await resolveActiveWorkspaceId(db, user.id);
   const role = workspace && await fetchWorkspaceRole(db, workspace, user.id);
   if (!role || (task === 'inbox' && !canManageInboxes(role))) notFound();
