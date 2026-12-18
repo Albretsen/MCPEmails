@@ -218,7 +218,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
               navigation.push('Request', { id, revision, createdAt, mailboxId });
             }
           }}
-          act={command => navigation.isFocused() ? state.recover(command) : Promise.resolve(false)} />}
+          act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />}
       </Stack.Screen>
       <Stack.Screen name="Setup" listeners={({ route }) => ({
         focus: () => remember(route.params),

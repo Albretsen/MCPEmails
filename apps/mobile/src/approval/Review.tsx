@@ -1,12 +1,13 @@
 import { AddressValue } from './AddressValue';
 import { stackAddresses } from './addressUtils';
+import { DecisionPrompt } from './DecisionPrompt';
 import { decisionProtection } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
@@ -96,28 +97,27 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const { verify, busy: verifying, error } = useVerification({ id: item.id, revision: item.revision, simulation });
   const focused = useIsFocused();
   const busy = !!(local.busy || verifying || live?.saving || live?.stale || live?.revalidating);
+  const [prompt, setPrompt] = useState<Decision>();
+  const available = focused && !busy && !live?.readOnly;
+  useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
   const approval = draft.scheduled ? 'Approve schedule' : live?.noDelivery ? 'Approve' : 'Approve & send';
   const stacked = stackAddresses(width, fontScale);
   const addresses = [['From', draft.mailbox], ['To', draft.recipient], ['Cc', draft.cc], ['Bcc', draft.bcc]];
   if (draft.scheduled) addresses.push(['Send', formatSchedule(draft.scheduled)]);
 
   const protection = live && decisionProtection(live, !!draft.scheduled);
-  function decide(decision: Decision) {
-    if (!focused || busy || live?.readOnly) return;
+  function decide(decision: Decision, confirmed = false) {
+    if (!available) return;
     const approving = decision === 'approved';
     const problem = approving && validateDraft(draft);
     if (problem) return Alert.alert('Check your draft', problem);
     if (live && protection) {
-      const confirm = () => {
-        void verify(approving ? approval : 'Reject this draft', () => onDecision(decision),
-          protection.verify, protection.confirm && (!approving || selection !== 'APPROVE'));
-      };
-      if (!approving || !protection.confirm || selection === 'APPROVE') return confirm();
-      Alert.alert(approval + '?', draft.title + '\n\nTo ' + draft.recipient +
-        (draft.scheduled ? '\n' + formatSchedule(draft.scheduled) : ''), [
-        { text: 'Cancel', style: 'cancel' },
-        { text: approval, onPress: confirm },
-      ]);
+      if (protection.confirm && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
+        setPrompt(decision);
+        return;
+      }
+      void verify(approving ? approval : 'Reject this draft', () => onDecision(decision),
+        protection.verify, confirmed);
       return;
     }
     void verify((approving ? 'Approve' : 'Reject') + ' this sample draft?',
@@ -125,7 +125,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   }
 
   function reject() {
-    if (protection && !protection.confirm) return decide('rejected');
+    if (protection) return decide('rejected');
     Alert.alert('Reject this draft?', draft.title, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reject', style: 'destructive', onPress: () => decide('rejected') },
@@ -142,7 +142,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
       {(!live || live.noDelivery) && <Text style={[s.note, { color: air.muted }]}>
         {live ? 'Staging · No email will be sent' : 'Preview only · No email will be sent'}
       </Text>}
-      <View style={[s.buttons, (fontScale > 1.25 || width < 360) && { flexDirection: 'column-reverse' }]}>
+      <View style={[s.buttons, busy && { opacity: 0.45 }, (fontScale > 1.25 || width < 360) && { flexDirection: 'column-reverse' }]}>
         {selection ? <>
           <Touch accessibilityRole="button" testID="cancel-alert-choice" disabled={busy} onPress={() => select(undefined)}
             style={[s.button, { backgroundColor: air.paper }]}>
@@ -174,11 +174,11 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
         <View style={s.heading}>
-          <View style={s.line}>
+          <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : s.line}>
             <Text style={[s.author, { color: air.blue }]}>{item.assistant}</Text>
-            <Text style={[s.caption, s.grow, { color: air.muted }]}>{edited ? 'Edited' : item.time}</Text>
+            <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>{edited ? 'Edited' : item.time}</Text>
             {(!live || live.editable) && <Touch testID="edit-draft" accessibilityRole="button" accessibilityLabel="Edit draft"
-              disabled={busy} style={s.edit}
+              disabled={busy} style={[s.edit, busy && { opacity: 0.45 }]}
               onPress={() => { feedback(); setEditing(true); }}>
               <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
               <Text style={[s.label, { color: air.blue }]}>Edit</Text>
@@ -214,6 +214,13 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
         {inline && controls}
       </ScrollView>
       {!inline && controls}
+      {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
+        title={prompt === 'approved' ? approval + '?' : 'Reject this draft?'}
+        action={prompt === 'approved' ? approval : 'Reject'}
+        details={prompt === 'rejected' ? draft.title : draft.title + '\n\nTo ' + draft.recipient +
+          (draft.scheduled ? '\n' + formatSchedule(draft.scheduled) : '')}
+        cancel={() => setPrompt(undefined)}
+        confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
       {editing && <EditDraft draft={draft} local={local} simulation={simulation} live={live}
         cancel={() => { local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}

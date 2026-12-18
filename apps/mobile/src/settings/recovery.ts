@@ -1,5 +1,5 @@
 import { stillCurrent } from '../activity/timeline.ts';
-import type { ActivityEntry, AppData, RecoveryCommand } from './contract.ts';
+import type { ActivityCommand, ActivityEntry, AppData, RecoveryCommand } from './contract.ts';
 
 export type ActivityKey = Pick<ActivityEntry, 'id' | 'mailboxId' | 'kind' | 'createdAt'>;
 
@@ -14,6 +14,12 @@ export function canRecover(data: AppData, command: RecoveryCommand) {
     item.kind === 'disconnected' && item.mailboxId === command.mailboxId && item.createdAt === command.version);
   const row = activityEntry(data, { ...command, kind: 'send' });
   return stillCurrent(row, command);
+}
+
+// A foreground check may span a settings refresh, permission change or account switch.
+export function canFinishRecovery(before: AppData, latest: AppData, command: ActivityCommand) {
+  return before.workspaceId === latest.workspaceId && before.user.id === latest.user.id &&
+    before.noDelivery === latest.noDelivery && canRecover(latest, command);
 }
 
 export function recovered(data: AppData, command: RecoveryCommand) {

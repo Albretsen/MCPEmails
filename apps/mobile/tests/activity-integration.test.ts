@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canRecover, recovered, activityEntry } from '../src/settings/recovery.ts';
+import { canRecover, canFinishRecovery, recovered, activityEntry } from '../src/settings/recovery.ts';
 import { isAppData, type ActivityCommand, type ActivityEntry, type AppData } from '../src/settings/contract.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 
@@ -60,4 +60,16 @@ test('recovery requests use authenticated settings and discard an unexpected wor
   });
   await client.load();
   await assert.rejects(client.recover(command), /Account changed/);
+});
+
+test('post-verification activity writes recheck account, delivery mode, permission and version', () => {
+  assert.ok(canFinishRecovery(data, { ...data }, command));
+  for (const next of [
+    { ...data, canWrite: false },
+    { ...data, workspaceId: mailboxId },
+    { ...data, user: { ...data.user, id: mailboxId } },
+    { ...data, noDelivery: false },
+    { ...data, activity: [{ ...entry, version: 'v2' }] },
+    { ...data, activity: [] },
+  ]) assert.equal(canFinishRecovery(data, next, command), false);
 });

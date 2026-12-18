@@ -7,7 +7,7 @@ import type { Access } from '../auth/Account';
 import { Alert, AppState } from 'react-native';
 import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
-import { canRecover, recovered } from './recovery';
+import { canRecover, canFinishRecovery, recovered } from './recovery';
 import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
 import { createNotificationWriter, type PendingNotifications } from './notificationWriter';
 import { createRuleWriter } from './ruleWriter';
@@ -44,14 +44,16 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     manual = false,
     focused?: () => boolean,
   ): Promise<boolean> {
-    if (write && 'action' in write && (write.action === 'approve' || write.action === 'reject')) {
+    if (write && 'action' in write && write.action !== 'edit' && write.action !== 'reconnect') {
       // Face ID can leave the JS event cache inactive. Read UIKit again at the
       // write boundary and re-check focus, session and revision after the await.
       const session = resumed.current;
-      if (!session || !focused) return false;
+      const before = current.current;
+      if (!before || !session || !focused) return false;
       const valid = () => !session.signal.aborted && session === resumed.current && focused();
-      if (!await decisionForeground(valid) || !valid() || !current.current ||
-          failures.current || !canAct(current.current, write)) return false;
+      if (!await decisionForeground(valid) || !valid() || !current.current || failures.current) return false;
+      if ('version' in write ? !canFinishRecovery(before, current.current, write)
+        : !canAct(current.current, write)) return false;
     } else if (write && AppState.currentState !== 'active') return false;
     if (!active.current || writing.current || (write && needsRefresh.current)) return false;
     clearTimeout(timer.current);
@@ -240,10 +242,10 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(change, false, focused);
   }
 
-  function recover(command: RecoveryCommand) {
+  function recover(command: RecoveryCommand, focused?: () => boolean) {
     const value = current.current;
     if (!value || stale || failures.current || !canRecover(value, command)) return Promise.resolve(false);
-    return run(command);
+    return run(command, false, focused);
   }
 
   return { act, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {

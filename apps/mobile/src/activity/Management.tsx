@@ -1,7 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, AppState, Platform, Text, View } from 'react-native';
+import { DecisionPrompt } from '../approval/DecisionPrompt';
+import { AppState, Platform, Text, View } from 'react-native';
 import { formatSchedule, tomorrowAtNine } from '../approval/scheduleUtils';
 import { useVerification } from '../approval/useVerification';
 import { useAttention } from '../attention/theme';
@@ -55,7 +56,12 @@ export function Management(props: Current) {
   const [editing, setEditing] = useState<{ version: string; value: string }>();
   const [message, setMessage] = useState<{ text: string; failed?: boolean }>();
   const { verify, busy, error } = useVerification({ id: entry.id + entry.version, revision: 0, simulation: false });
+  const [prompt, setPrompt] = useState<{
+    command: ActivityCommand; details: string; confirm: () => void;
+  }>();
   const blocked = saving || stale || busy || !data.canWrite;
+  const visible = prompt && focused && !blocked && stillCurrent(entry, prompt.command);
+  useLayoutEffect(() => { if (!visible) setPrompt(undefined); }, [visible]);
   const current = useRef<Current | undefined>(undefined);
   const writing = useRef(false);
   useLayoutEffect(() => {
@@ -71,14 +77,14 @@ export function Management(props: Current) {
     const command = { action, id, mailboxId, version, createdAt,
       ...(action === 'reschedule' ? { sendAt: editing?.value } : {}) };
     if (action === 'reschedule' && conflict) return;
-    const [title, label, success] = labels[action];
+    const [, label, success] = labels[action];
     const context = action === 'reschedule' ? formatSchedule(command.sendAt!)
       : action === 'retry' ? 'This queues another attempt right away.' : '';
     const detail = [entry.subject || 'No subject', entry.recipients.join(', '), context,
       data.noDelivery && 'Staging · No email will be sent'].filter(Boolean).join('\n\n');
     const ready = () => {
       const latest = current.current;
-      if (!latest || AppState.currentState !== 'active' || writing.current) return;
+      if (!latest || AppState.currentState === 'background' || writing.current) return;
       if (latest.stale || latest.saving || !latest.data.canWrite || latest.data.noDelivery !== data.noDelivery ||
           latest.data.workspaceId !== data.workspaceId || latest.data.user.id !== data.user.id ||
           !stillCurrent(latest.entry, command)) {
@@ -103,20 +109,21 @@ export function Management(props: Current) {
       return ok;
     }
     setMessage(undefined);
-    Alert.alert(title, detail, [
-      { text: 'Go back', style: 'cancel' },
-      { text: label, style: action === 'cancel' ? 'destructive' : 'default', onPress: () => {
-        if (!ready()) return;
-        if (data.noDelivery) void apply();
-        else void verify(label, apply);
-      } },
-    ]);
+    setPrompt({ command, details: detail, confirm: () => {
+      setPrompt(undefined);
+      if (!ready()) return;
+      if (data.noDelivery) void apply();
+      else void verify(label, apply, true, true);
+    } });
   }
 
   const allowed = (action: Operation) => data.canWrite && permitted(entry, action);
   const controls = allowed('reschedule') || allowed('cancel') || allowed('retry');
   if (!controls && !editing && !message && !error) return null;
   return <View style={{ gap: 12 }}>
+    {visible && prompt && <DecisionPrompt title={labels[prompt.command.action][0]}
+      action={labels[prompt.command.action][1]} details={prompt.details} cancelLabel="Go back"
+      destructive={prompt.command.action === 'cancel'} confirm={prompt.confirm} cancel={() => setPrompt(undefined)} />}
     {message && <Text accessibilityLiveRegion="polite" style={{ color: message.failed ? air.error : air.green, fontSize: 16 }}>
       {message.text}
     </Text>}
