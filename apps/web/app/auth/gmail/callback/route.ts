@@ -18,7 +18,7 @@ import { recordOAuthCallbackFailure, recordProductFunnelEvent } from '@/lib/anal
 import { clientGuidePath } from '@/lib/onboarding/state';
 import { matchesGmailReconnect } from '@/lib/oauth/gmail-grant';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
-import { alertGmailOAuthCapClosed, decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
+import { alertGmailOAuthCapClosed, resolveGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
 import { canManageInboxes, fetchWorkspaceRole, INSUFFICIENT_ROLE_REDIRECT_CODE } from '@/lib/workspace/roles';
 import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
 import { contactCallback } from '../../../dashboard/contacts/store';
@@ -266,9 +266,11 @@ async function complete(request: NextRequest): Promise<NextResponse> {
       resolveEffectiveWorkspacePlan(supabase, oauthState.workspace_id),
       loadGmailOAuthCapState(serviceClient),
     ]);
-    if (!decideGmailOAuthAccess({ plan: plan.resolved ? plan.plan : null, capClosed: cap.closed }).allowed) {
-      return redirectWithError('gmail_oauth_unavailable');
-    }
+    const access = await resolveGmailOAuthAccess(serviceClient, {
+      plan: plan.resolved ? plan.plan : null,
+      cap, workspaceId: oauthState.workspace_id, user, returnedEmail: tokens.email,
+    });
+    if (!access.allowed) return redirectWithError('gmail_oauth_unavailable');
     const inboxLimit = await checkInboxLimit(supabase, oauthState.workspace_id, serviceClient);
     if (inboxLimit.atLimit) {
       await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'gmail', errorCategory: 'plan_limit', phase: 'persistence', connectionType: 'first_connect' });

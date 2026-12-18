@@ -20,7 +20,7 @@ import type { Database } from '@/types/database.types';
  *     connections must keep working on every plan.
  *   - A new connection needs Pro or Business (plans `solo` and `pro`).
  *   - And the cap must have more than GMAIL_OAUTH_RESERVE slots left. Below
- *     that, the option is hidden for everyone and the owner is alerted.
+ *     that, only an explicit, expiring support invite may use the reserve and the owner is alerted.
  *
  * App password stays the default Gmail path on every plan.
  *
@@ -125,4 +125,39 @@ export async function alertGmailOAuthCapClosed(
     console.warn('[gmail-oauth-gate] alert failed', err instanceof Error ? err.message : err);
     return 'skipped';
   }
+}
+
+
+/**
+ * Only trust app_metadata from auth.getUser(). Support can invite a confirmed
+ * user to connect their own address in one workspace while capacity remains.
+ * Check Google's returned identity too: login_hint alone is not enforcement.
+ */
+export async function resolveGmailOAuthAccess(
+  db: SupabaseClient<Database>,
+  input: {
+    plan: string | null;
+    cap: GmailOAuthCapState;
+    workspaceId: string;
+    user: { email?: string; email_confirmed_at?: string; app_metadata: Record<string, unknown> };
+    returnedEmail?: string;
+  },
+): Promise<GmailOAuthAccess & { loginHint?: string }> {
+  const { plan, cap, workspaceId, user, returnedEmail } = input;
+  const normal = decideGmailOAuthAccess({ plan, capClosed: cap.closed });
+  if (normal.refusal !== 'cap' || !cap.remaining || !workspaceId || !user.email_confirmed_at) return normal;
+
+  const invite = user.app_metadata.gmail_oauth_invite;
+  if (!invite || typeof invite !== 'object' || !('workspace_id' in invite)
+      || invite.workspace_id !== workspaceId || !('expires_at' in invite)
+      || typeof invite.expires_at !== 'string' || !(Date.parse(invite.expires_at) > Date.now())
+      || !('email' in invite) || typeof invite.email !== 'string') return normal;
+  const email = user.email?.toLowerCase();
+  if (!email || invite.email !== email || (returnedEmail !== undefined && returnedEmail.toLowerCase() !== email)) return normal;
+
+  // A successful connection retires the invitation, even after soft deletion.
+  const { data, error } = await db.from('inboxes').select('id')
+    .eq('workspace_id', workspaceId).eq('email_address', email).limit(1);
+  if (error || !data || data.length) return normal;
+  return { allowed: true, refusal: null, loginHint: email };
 }

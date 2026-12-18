@@ -6,6 +6,7 @@ import {
   alertGmailOAuthCapClosed,
   decideGmailOAuthAccess,
   decideGmailOAuthCap,
+  resolveGmailOAuthAccess,
   GMAIL_OAUTH_CAP_EVENT,
   GMAIL_OAUTH_RESERVE,
   GMAIL_OAUTH_USER_CAP,
@@ -133,4 +134,24 @@ test('mailbox states avoid the shared Drive and Calendar callback prefixes', () 
     assert.equal(state.startsWith('gcalendar.'), false);
   }
   assert.equal(isCloudStorageState('cs.example'), true);
+});
+
+
+test('reserve invitation is bound to the verified account, workspace, plan, time and available capacity', async () => {
+  const email = 'owner@example.com';
+  const invite = { email, workspace_id: 'w', expires_at: new Date(Date.now() + 60000).toISOString() };
+  const user = { email, email_confirmed_at: '2026-01-01', app_metadata: { gmail_oauth_invite: invite } };
+  const input = { plan: 'solo', cap: decideGmailOAuthCap(97), workspaceId: 'w', user };
+  const chain = { select: () => chain, eq: () => chain, limit: async () => ({ data: [] as object[], error: null }) };
+  const db = { from: () => chain } as unknown as Parameters<typeof resolveGmailOAuthAccess>[0];
+  assert.equal((await resolveGmailOAuthAccess(db, input)).loginHint, email);
+  assert.equal((await resolveGmailOAuthAccess(db, { ...input, returnedEmail: email })).allowed, true);
+  for (const change of [
+    { returnedEmail: 'other@example.com' }, { workspaceId: 'other' }, { plan: 'free' },
+    { cap: decideGmailOAuthCap(null) }, { cap: decideGmailOAuthCap(100) },
+    { user: { ...user, email_confirmed_at: undefined } }, { user: { ...user, app_metadata: {} } },
+    { user: { ...user, app_metadata: { gmail_oauth_invite: { ...invite, expires_at: '2020-01-01' } } } },
+  ]) assert.equal((await resolveGmailOAuthAccess(db, { ...input, ...change })).allowed, false);
+  chain.limit = async () => ({ data: [{}], error: null });
+  assert.equal((await resolveGmailOAuthAccess(db, input)).allowed, false);
 });
