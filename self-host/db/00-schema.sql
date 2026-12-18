@@ -388,6 +388,7 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
 );
 -- Columns the server reads or writes that postdate the first self-host release.
 ALTER TABLE public.api_keys
+  ADD COLUMN IF NOT EXISTS directory_grant uuid[],
   ADD COLUMN IF NOT EXISTS card_build_notified text,  -- card build last announced on tools/list
   ADD COLUMN IF NOT EXISTS card_listed         boolean,  -- last tools/list carried the draft card
   ADD COLUMN IF NOT EXISTS kind                text
