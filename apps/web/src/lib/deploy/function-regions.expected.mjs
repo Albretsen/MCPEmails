@@ -269,6 +269,7 @@ export const ROUTES = [
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/policy/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/review/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/route.ts', 'arn1', '~', '-'],
   ['app/api/oauth/authorize/route.ts', 'arn1', '10-11', 'CIMD fetch (client-hosted, memoised)'],
   ['app/api/oauth/register/route.ts', 'arn1', '2', '-'],

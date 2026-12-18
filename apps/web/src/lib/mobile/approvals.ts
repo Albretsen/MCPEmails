@@ -114,6 +114,37 @@ export async function readApprovals(ctx: MobileContext): Promise<AttentionItem[]
   return data.flatMap(row => present(ctx, row)?.item ?? []);
 }
 
+// A notification is a locator, never authority. Match the wire strings
+// exactly (including sub-millisecond precision) and repeat push eligibility.
+export async function notificationApproval(ctx: MobileContext, input: unknown) {
+  if (!record(input) || Object.keys(input).length !== 5) throw new MobileError(400);
+  const { userId, workspaceId, id, createdAt, revision } = input;
+  if (typeof userId !== 'string' || typeof workspaceId !== 'string' ||
+      typeof id !== 'string' || !uuid.test(id) || typeof createdAt !== 'string' ||
+      !Number.isFinite(Date.parse(createdAt)) || typeof revision !== 'string' ||
+      !/^[1-9][0-9]*$/.test(revision) || !Number.isSafeInteger(Number(revision))) throw new MobileError(400);
+  if (userId !== ctx.userId || workspaceId !== ctx.workspaceId || !ctx.inboxIds.length) throw new MobileError(409);
+  // Keep all display fields in this single statement. The nested preference
+  // join is optional and scoped to this reader, never the mailbox owner.
+  const { data, error } = await ctx.db.from('send_approvals')
+    .select(`*,workspaces!inner(chat_send_confirm_enabled),
+      inboxes!inner(id,visibility,owner_user_id,status,email_address,provider,send_review_mode,send_approval_required,
+        push_preferences(user_id,enabled,payload_mode,quiet_start,quiet_end,quiet_timezone))`)
+    .eq('workspace_id', ctx.workspaceId).eq('inboxes.workspace_id', ctx.workspaceId)
+    .in('inbox_id', ctx.inboxIds).is('workspaces.deleted_at', null)
+    .is('inboxes.deleted_at', null).is('inboxes.parked_at', null)
+    .eq('inboxes.push_preferences.user_id', ctx.userId)
+    .eq('status', 'pending').or('expires_at.is.null,expires_at.gt.now')
+    .eq('id', id).eq('revision', Number(revision)).maybeSingle();
+  if (error) throw new MobileError(503);
+  if (!data || data.id !== id || data.created_at !== createdAt || String(data.revision) !== revision)
+    throw new MobileError(409);
+  const review = present(ctx, data);
+  if (!review?.item.draft || !review.item.canDecide || data.inboxes.id !== review.item.mailboxId)
+    throw new MobileError(409);
+  return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled };
+}
+
 export async function loadRevision(ctx: MobileContext, body: Record<string, unknown>) {
   const { id, mailboxId, createdAt, revision } = body;
   if (typeof id !== 'string' || !uuid.test(id) || typeof mailboxId !== 'string' || !uuid.test(mailboxId) ||
