@@ -16,11 +16,12 @@ import { requireOptionalNativeModule } from 'expo';
 import { BannerLayer, RequestBanner, useBannerLayers } from '../notifications/BannerLayer';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
 import { bannerScope, bannerTarget, foregroundArrivals, type ReviewIntent, type reviewRef } from '../notifications/foreground';
-import { notificationDestination, resolveReview, reviewOpener } from '../notifications/review';
+import { approvalOpening, type OpeningState } from '../notifications/opening';
+import { resolveReview, reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SymbolView } from 'expo-symbols';
-import { AppState, Platform, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -38,7 +39,7 @@ import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { useSettings } from './useSettings';
 
-type Routes = { Setup: SetupState; Activity: undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Setup: SetupState; Activity: undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -83,17 +84,18 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
     },
   ));
+  const [openingState, setOpeningState] = useState<OpeningState>('idle');
+  const [opening] = useState(() => alerts ? approvalOpening(
+    () => alerts.takeAsync(), setOpeningState,
+    (target, signal, notificationTicket) => { void reviews.enqueue({ ...target, notificationTicket }, signal); },
+    reviews.clear,
+  ) : undefined);
   const onResume = useCallback(async (snapshot: AppData, signal: AbortSignal) => {
     arrivals(snapshot, true);
     dismissNotice();
-    if (!alerts) return;
-    const reference = await alerts.takeAsync().catch(() => null);
-    if (!reference || signal.aborted) return;
-    const target = notificationDestination(reference, snapshot);
-    if (!target) return;
-    await reviews.enqueue(target, signal);
-  }, [arrivals, dismissNotice, reviews]);
-  const state = useSettings(request, onResume);
+    await opening?.resolve(snapshot, signal);
+  }, [arrivals, dismissNotice, opening]);
+  const state = useSettings(request, onResume, opening);
   useEffect(() => {
     if (!alerts?.statusAsync) return;
     const listener = alerts.addListener?.('reviewReady', state.checkReview);
@@ -108,9 +110,11 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
   const scoped = bannerScope(auth, data, stale || state.revalidating, foreground);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
   useApprovalPush(request, data);
+  const [mounted, setMounted] = useState(false);
   useEffect(() => {
-    if (!data && stale) onReady();
-  }, [data, stale, onReady]);
+    // Hand off the cold launch cover only to another non-sensitive screen.
+    if ((!data && stale) || openingState === 'opening' || (mounted && openingState === 'idle')) onReady();
+  }, [data, stale, onReady, openingState, mounted]);
   useEffect(() => {
     let generation = 0;
     function changed(status: string) {
@@ -161,7 +165,16 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
     return () => { current = false; };
   }, [queued, scoped, layers.top, navigationRef]);
   const theme = air.dark ? DarkTheme : DefaultTheme;
-  if (!data && !stale) return null;
+  // Do not flash a progress view during an ordinary foreground check.
+  const covered = openingState === 'opening';
+  const cover = covered && <View testID="opening-review" style={[StyleSheet.absoluteFill, {
+    backgroundColor: air.page, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 24,
+  }]}>
+    <ActivityIndicator color={air.blue} />
+    <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+      style={{ color: air.ink, fontSize: 17, fontWeight: '600' }}>Opening approval…</Text>
+  </View>;
+  if (!data && !stale) return cover || null;
   if (!data) return <Page>
     <Section label="Can’t load this account"><Row title="Try again" onPress={refresh} /></Section>
     <Finish id="sign-out" label="Sign out" action={signOut} danger />
@@ -183,10 +196,12 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       queue({ ref: notice, mailboxId: target.mailboxId, sheet, expires: Date.now() + 60_000 });
     }} />;
   return <BannerLayer.Provider value={{ ...layers, banner }}>
+    <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
+      accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
     <NavigationContainer initialState={start ? {
     routes: [{ name: 'Attention' }, ...setupRoutes(guide.progress.setup)],
     index: setupRoutes(guide.progress.setup).length,
-  } : undefined} ref={navigationRef} onReady={() => { void reviews.flush(); onReady(); }}
+  } : undefined} ref={navigationRef} onReady={() => { setMounted(true); void reviews.flush(); }}
     theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
     <Stack.Navigator screenOptions={{ headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
       headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' }}>
@@ -273,13 +288,19 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           onExit={signOut} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>
       <Stack.Screen name="Request" layout={({ route, children }) =>
-        <>{children}{route.params.sheet && <RequestBanner />}</>} options={({ route, navigation }) => route.params.sheet ? {
+        <View style={{ flex: 1 }} onLayout={route.params.notificationTicket
+          ? () => opening?.shown(route.params.notificationTicket) : undefined}>
+          {children}{route.params.sheet && <RequestBanner />}
+        </View>} options={({ route, navigation }) => ({
+        ...(route.params.fromNotification ? { animation: 'none' as const } : {}),
+        ...(route.params.sheet ? {
         title: 'Approval request', presentation: 'modal', headerBackVisible: false,
         headerLeft: () => <Touch testID="close-approval-sheet" accessibilityLabel="Close" accessibilityRole="button"
           onPress={navigation.goBack} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
           <SymbolView name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={air.ink} />
         </Touch>,
-      } : { title: 'Details' }}>
+      } : { title: 'Details' }),
+      })}>
         {({ navigation, route }) => {
           const item = data.attention.find(row => row.id === route.params.id && row.revision === route.params.revision &&
             row.createdAt === route.params.createdAt && row.mailboxId === route.params.mailboxId);
@@ -354,6 +375,8 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
     {!layers.top && banner}
     </NavigationContainer>
+    </View>
+    {cover}
   </BannerLayer.Provider>;
 }
 

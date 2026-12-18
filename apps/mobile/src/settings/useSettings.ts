@@ -1,3 +1,4 @@
+import type { approvalOpening } from '../notifications/opening';
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
 import { AccountAccessLost } from '../auth/accountTransport';
@@ -17,7 +18,7 @@ type Request = Access['request'];
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
-export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>) {
+export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>, opening?: ReturnType<typeof approvalOpening>) {
   const client = useMemo(() => createSettingsClient(request), [request]);
   const [data, setData] = useState<AppData>();
   const [revalidating, setRevalidating] = useState(false);
@@ -92,8 +93,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       failures.current = 0;
       setStale(false);
       if (!write) {
-        // A reviewReady that arrived mid-read marked this snapshot dirty.
-        // Leave the one-shot native tap for the follow-up read it queued.
+        // Resolve a tap only against the read started for this notification.
         if (checkAfterRead && checkAfterRead === checkAlert.current && resumed.current && !resumed.current.signal.aborted) {
           checkAlert.current = undefined;
           void onResume(value, resumed.current.signal);
@@ -106,6 +106,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         : samePreferences(box.notifications, write.update.notifications));
     } catch (error) {
       if (pending.current === controller) {
+        if (checkAfterRead && checkAfterRead === checkAlert.current) opening?.clear();
         if (error instanceof AccountAccessLost) {
           resumed.current?.abort();
           current.current = undefined;
@@ -127,7 +128,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         if (active.current) timer.current = setTimeout(() => void sync(), dirty.current && !failures.current ? 0 : delay);
       }
     }
-  }, [client, onResume]);
+  }, [client, onResume, opening]);
 
   const notifications = useMemo(() => createNotificationWriter(
     () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
@@ -185,6 +186,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       resumed.current = new AbortController();
       checkAlert.current = Symbol();
       const session = resumed.current;
+      opening?.begin(session.signal, false);
       void run().then(refreshed => {
         if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
         interruptedNotifications = false;
@@ -216,16 +218,18 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     if (AppState.currentState === 'active') resume();
     else void probe.check();
     return () => { startup.current = null; stop(); listener.remove(); };
-  }, [run, request, rules, notifications]);
+  }, [run, request, rules, notifications, opening]);
 
   // Native response events can arrive after the app has already resumed.
   // Require a read started after the signal, without interrupting a write.
   const checkReview = useCallback(() => {
     if (!active.current) return;
     checkAlert.current = Symbol();
-    if (pending.current) dirty.current = true;
+    if (resumed.current) opening?.begin(resumed.current.signal, true);
+    // Supersede a pre-tap read immediately. Writes cannot be interrupted.
+    if (writing.current) dirty.current = true;
     else void run();
-  }, [run]);
+  }, [run, opening]);
 
   function save(id: string, update: Selection) {
     const value = current.current;
