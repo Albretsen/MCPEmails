@@ -35,6 +35,15 @@ The default order is foreground, peer withdrawal, schedule, background, expanded
 
 After any interruption, verify the queue and restore the original preference and device registration state manually. The cleanup trap deletes only the generated pending, undispatched revision. A rejection stays in history. If cleanup fails, keep the private scratch directory and run node with the absolute path to physical/event.mjs and argument cleanup from that directory with the same environment and psql on PATH. Never delete unrelated records.
 
+### Return from Scheduled through a notification
+
+Use the same private shell setup and preflight as the locked-phone case below. Leave the phone unlocked. For each pass use a new subject and keep the helper's working directory private. These checks supplement the automatic destination assertions with a visual check of the transition.
+
+1. Open Recent activity → Scheduled, then go Home. Run `node "$helper" seed "$subject" background`. Tap the generic banner. Watch for a flash of Scheduled or a second slide into Details. Either is a regression. Expect the approval layout or the verified request immediately after the launch cover. A fast response may skip the placeholders.
+2. If the preview arrives first, verify the subject and read-only state while the latest status is checked. Edit and decision controls should appear only after validation. Cancel a rejection, return to the previous screen and run `node "$helper" background` to verify and clean up.
+3. Repeat with a fresh subject. Once the banner arrives, run `node "$helper" withdraw` before tapping the notification. Use Notification Center if the banner has receded. Expect an explanation that the approval changed or is no longer pending. Verify no draft or decision controls appear, choose Close and run `node "$helper" peer`. On interruption use `node "$helper" cleanup` if a pending file exists.
+4. For an optional recording, start `xcrun devicectl device capture screenrecording --device "$IPHONE_UDID" --duration 20 --destination "$PWD/take.mp4"` in the private directory just before seeding. Keep raw footage private. Remove Home, personal alerts and unrelated content before sharing. For comparisons align the first full-screen app frames, retain the original speed and report request timings separately.
+
 ### Locked phone with the owner present
 
 Use a second operator and the managed staging preflight variables above. Keep the same phone registration. Do this between automated runs. Set `PATH="$(brew --prefix libpq)/bin:$PATH"` and export it. From apps/mobile open a private temporary directory so only this case can create its pending file.
