@@ -44,6 +44,15 @@ Use the same private shell setup and preflight as the locked-phone case below. L
 3. Repeat with a fresh subject. Once the banner arrives, run `node "$helper" withdraw` before tapping the notification. Use Notification Center if the banner has receded. Expect an explanation that the approval changed or is no longer pending. Verify no draft or decision controls appear, choose Close and run `node "$helper" peer`. On interruption use `node "$helper" cleanup` if a pending file exists.
 4. For an optional recording, start `xcrun devicectl device capture screenrecording --device "$IPHONE_UDID" --duration 20 --destination "$PWD/take.mp4"` in the private directory just before seeding. Keep raw footage private. Remove Home, personal alerts and unrelated content before sharing. For comparisons align the first full-screen app frames, retain the original speed and report request timings separately.
 
+### Measure the preview handoff
+
+From apps/mobile run `node device-tests/physical/measure-handoff.mjs take.mp4 3.25 4.90 780:850:60:335` with FFmpeg installed. The example coordinates and times match the build 34 portrait export at 900 × 1956. Adjust both for each recording.
+
+1. Start at the first readable draft frame with disabled controls and end after the buttons enable, before any gesture. If the full response wins, repeat until you see a preview. Skip the skeleton frames.
+2. Select a crop in recorded pixels as width:height:x:y that includes the subject, addresses and body. Exclude the spinner, Edit, footer and any moving selection. Allow vertical space around the text.
+3. The script compares text positions to the last frame. A shift over one recorded pixel or any uncertain frame needs review. The build 34 example shifted 22 pixels. A settled section from 4.15 to 5.80 seconds shifted zero.
+4. Inspect the recording as well. Details must stay fixed. The same action area should stay in place, visibly disabled until validation finishes. Check that a long email keeps its scroll position if you start reading early. The metric alone cannot detect a change to wording, horizontal movement or an enabled control.
+
 ### Locked phone with the owner present
 
 Use a second operator and the managed staging preflight variables above. Keep the same phone registration. Do this between automated runs. Set `PATH="$(brew --prefix libpq)/bin:$PATH"` and export it. From apps/mobile open a private temporary directory so only this case can create its pending file.

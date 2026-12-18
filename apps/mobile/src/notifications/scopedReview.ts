@@ -7,6 +7,8 @@ export type ReviewPreview = {
   draft: ReturnType<typeof reviewDraft>;
   mailboxId: string;
   createdAt: string;
+  editable?: boolean;
+  noDelivery?: boolean;
 };
 
 // No local button choice, draft text or credentials go in this body. The
@@ -27,5 +29,6 @@ export async function scopedReview(request: Access['request'], userId: string | 
   if (!draft || result.canWrite !== true || result.attention[0].canDecide !== true) return;
   // Project into presentation fields only. This can never serve as the
   // dashboard snapshot, a permission check, or a source of write commands.
-  return { draft: reviewDraft(draft, result.mailboxes[0].email), mailboxId, createdAt };
+  return { draft: reviewDraft(draft, result.mailboxes[0].email), mailboxId, createdAt,
+    editable: draft.editable ?? result.noDelivery, noDelivery: result.noDelivery };
 }

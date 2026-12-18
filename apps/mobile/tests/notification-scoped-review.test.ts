@@ -27,9 +27,21 @@ test('POST uses only the five opaque identifiers and projects no account state o
     assert.deepEqual(options, { method: 'POST', signal: session.signal, body: ref });
     return data as T;
   }, ref.userId, undefined, { ...ref, localChoice: 'REJECT' }, session.signal);
-  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'mailboxId']);
+  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'mailboxId', 'noDelivery']);
+  assert.equal(preview?.editable, true);
+  assert.equal(preview?.noDelivery, true);
   assert.equal(preview?.draft.summary, 'Test only');
   assert.equal(preview?.draft.mailbox, data.mailboxes[0].email);
+});
+
+test('preview labels follow the verified draft even with editing disabled or a scheduled send', async () => {
+  const row = data.attention[0];
+  const sendAt = '2027-01-01T12:00:00Z';
+  const preview = await read({ ...data, noDelivery: false,
+    attention: [{ ...row, draft: { ...row.draft, editable: false, sendAt } }] });
+  assert.equal(preview?.editable, false);
+  assert.equal(preview?.noDelivery, false);
+  assert.ok(preview?.draft.scheduled);
 });
 
 test('invalid or foreign alerts never initiate the scoped request', async () => {

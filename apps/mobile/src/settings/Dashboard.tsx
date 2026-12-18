@@ -16,7 +16,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { BannerLayer, RequestBanner, useBannerLayers } from '../notifications/BannerLayer';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
 import { bannerScope, bannerTarget, foregroundArrivals, type ReviewIntent, type reviewRef } from '../notifications/foreground';
-import { OpeningReview } from '../notifications/OpeningReview';
+import { OpeningReview, ReviewHeader } from '../notifications/OpeningReview';
 import { scopedReview, type ReviewPreview } from '../notifications/scopedReview';
 import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { resolveReview, reviewOpener } from '../notifications/review';
@@ -86,11 +86,15 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
     },
   ));
+  const previewOffset = useRef(0);
   const [{ status: openingState, preview }, setOpening] = useState<{
     status: OpeningState; preview?: ReviewPreview;
   }>({ status: 'idle' });
   const opening = useMemo(() => alerts ? approvalOpening(
-    () => alerts.takeAsync(), (status, preview) => setOpening({ status, preview }),
+    () => alerts.takeAsync(), (status, preview) => {
+      previewOffset.current = 0;
+      setOpening({ status, preview });
+    },
     (target, signal, notificationTicket) => { void reviews.enqueue({ ...target, notificationTicket }, signal); },
     reviews.clear,
     async (reference, signal, workspace) => {
@@ -176,7 +180,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
   const theme = air.dark ? DarkTheme : DefaultTheme;
   // Do not flash a progress view during an ordinary foreground check.
   const covered = openingState !== 'idle' && openingState !== 'checking';
-  const cover = covered && <OpeningReview status={openingState}
+  const cover = covered && <OpeningReview status={openingState} onScroll={y => { previewOffset.current = y; }}
     preview={foreground && auth.status === 'signedIn' ? preview : undefined}
     dismiss={data || stale ? opening?.clear : undefined} />;
   if (!data && openingState !== 'failed' && (!stale || covered)) return cover || null;
@@ -294,11 +298,13 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           } : undefined}
           onExit={signOut} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>
-      <Stack.Screen name="Request" layout={({ route, children }) =>
+      <Stack.Screen name="Request" layout={({ route, navigation, children }) =>
         <View style={{ flex: 1 }} onLayout={route.params.notificationTicket
           ? () => opening?.shown(route.params.notificationTicket) : undefined}>
+          {!!route.params.notificationTicket && !route.params.sheet && <ReviewHeader back={navigation.goBack} />}
           {children}{route.params.sheet && <RequestBanner />}
         </View>} options={({ route, navigation }) => ({
+        ...(route.params.notificationTicket && !route.params.sheet ? { headerShown: false } : {}),
         ...(route.params.fromNotification ? { animation: 'none' as const } : {}),
         ...(route.params.sheet ? {
         title: 'Approval request', presentation: 'modal', headerBackVisible: false,
@@ -317,6 +323,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
             const time = new Date(createdAt).toLocaleString();
             return <Review item={{ id, revision, time, assistant: 'Review' }} simulation={false} choice={route.params.choice}
               live={{
+                initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
                 verifyDecisions: auth.verifyDecisions,
                 fromNotification: !!route.params.fromNotification,
                 edited: !!route.params.edited,

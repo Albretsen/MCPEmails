@@ -25,6 +25,7 @@ import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
 type Live = {
+  initialOffset?: number;
   draft: Draft;
   verifyDecisions: boolean;
   fromNotification: boolean;
@@ -90,11 +91,12 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }
       <Text style={[s.author, { color: air.blue }]}>{assistant}</Text>
       {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>{time}</Text>
         : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
-      {edit ? <Touch testID="edit-draft" accessibilityRole="button" accessibilityLabel="Edit draft"
-        disabled={busy} style={[s.edit, busy && { opacity: 0.45 }]} onPress={edit}>
+      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel="Edit draft"
+        disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
+        style={[s.edit, busy && { opacity: 0.45 }, !edit && !busy && { opacity: 0 }]} onPress={edit}>
         <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
         <Text style={[s.label, { color: air.blue }]}>Edit</Text>
-      </Touch> : reserveEdit && <View style={{ width: 30 + 30 * fontScale, height: 44 }} />}
+      </Touch>}
     </View>
     {title ? <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{title}</Text>
       : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
@@ -103,7 +105,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }
 
 // Shared by the authenticated read-only preview and the full review.
 // Attachment actions are deliberately supplied only by the latter.
-export function DraftCard({ draft, children }: { draft: Draft; children?: ReactNode }) {
+export function DraftCard({ draft, open }: { draft: Draft; open?: (name: string) => void }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
@@ -124,8 +126,77 @@ export function DraftCard({ draft, children }: { draft: Draft; children?: ReactN
     <View style={[s.body, { borderTopColor: air.line }]}>
       <Text selectable style={[s.prose, { color: air.ink }]}>{draft.summary}</Text>
     </View>
-    {children}
+    {draft.attachments.map((name, index) => (
+      <Touch key={name} disabled={!open} testID={open ? 'attachment-' + index : undefined} accessibilityRole="button"
+        accessibilityLabel={'View attachment, ' + name} onPress={open ? () => open(name) : undefined}
+        style={[s.row, { opacity: open ? 1 : 0.45, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }]}>
+        <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={20} tintColor={air.blue} />
+        <Text style={[s.label, s.grow, { color: air.blue }]}>{name}</Text>
+        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={14} tintColor={air.muted} />
+      </Touch>
+    ))}
   </View>;
+}
+
+export function useInlineControls() {
+  const { height, fontScale } = useWindowDimensions();
+  return height < 540 || fontScale > 1.55;
+}
+
+function approvalLabel(draft?: Draft, noDelivery?: boolean) {
+  return draft?.scheduled ? 'Approve schedule' : noDelivery ? 'Approve' : 'Approve & send';
+}
+
+function DeliveryNote({ simulation }: { simulation: boolean }) {
+  const air = useAttention();
+  return <Text style={[s.note, { color: air.muted }]}>
+    {simulation ? 'Preview only · No email will be sent' : 'Staging · No email will be sent'}
+  </Text>;
+}
+
+// The preview has no action handlers or automation targets. Measure the same
+// labels even behind the placeholders so large text gets the right footprint.
+export function PreviewControls({ draft, noDelivery, choice }: {
+  draft?: Draft; noDelivery?: boolean; choice?: Props['choice'];
+}) {
+  return <ReviewControls approval={approvalLabel(draft, noDelivery)} choice={choice} busy skeleton={!draft}>
+    {noDelivery && <DeliveryNote simulation={false} />}
+  </ReviewControls>;
+}
+
+function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, children }: {
+  approval: string; choice?: Props['choice']; busy: boolean; spinning?: boolean; skeleton?: boolean;
+  actions?: { secondary: () => void; primary: () => void }; children?: ReactNode;
+}) {
+  const air = useAttention();
+  const inset = useSafeAreaInsets();
+  const inline = useInlineControls();
+  const { width, fontScale } = useWindowDimensions();
+  const disabled = !actions || busy;
+  const bottom = Platform.OS === 'android' ? inset.bottom + 12 : Math.max(inset.bottom, 12);
+  return (
+    <View style={[s.controls, inline && { paddingHorizontal: 0 }, { paddingBottom: bottom, backgroundColor: air.page }]}>
+      {children}
+      <View accessibilityElementsHidden={!actions} importantForAccessibility={actions ? 'auto' : 'no-hide-descendants'}
+        pointerEvents={actions ? 'auto' : 'none'}
+        style={[s.buttons, disabled && { opacity: 0.45 }, (fontScale > 1.25 || width < 360) && { flexDirection: 'column-reverse' }]}>
+        <Touch accessibilityRole="button" disabled={disabled} onPress={actions?.secondary}
+          testID={actions ? (choice ? 'cancel-alert-choice' : 'reject-draft') : undefined}
+          style={[s.button, { backgroundColor: skeleton ? air.line : air.paper }]}>
+          <Text style={[s.buttonText, { color: choice ? air.ink : air.error }, skeleton && { opacity: 0 }]}>
+            {choice ? 'Cancel' : 'Reject'}
+          </Text>
+        </Touch>
+        <Touch accessibilityRole="button" accessibilityState={{ busy, disabled }} disabled={disabled}
+          onPress={actions?.primary} testID={actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
+          style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? air.error : air.blue }]}>
+          {!choice && !skeleton && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
+          {spinning && <ActivityIndicator color="#fff" />}
+          <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? 'Confirm rejection' : approval}</Text>
+        </Touch>
+      </View>
+    </View>
+  );
 }
 
 export function Review(props: Props) {
@@ -133,10 +204,11 @@ export function Review(props: Props) {
 }
 
 function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
+  const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
   const [selection, select] = useState(choice);
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const { fontScale, width, height } = useWindowDimensions();
+  const inline = useInlineControls();
   const local = useLocalFiles(live?.remote);
   const [preview, setDraft] = useState(() => 'kind' in item ? draftFor(item) : undefined);
   const draft = live?.draft ?? preview!;
@@ -149,7 +221,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const [prompt, setPrompt] = useState<Decision>();
   const available = focused && !busy && !live?.readOnly;
   useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
-  const approval = draft.scheduled ? 'Approve schedule' : live?.noDelivery ? 'Approve' : 'Approve & send';
+  const approval = approvalLabel(draft, live?.noDelivery);
   const protection = live && decisionProtection(live, !!draft.scheduled);
   function decide(decision: Decision, confirmed = false) {
     if (!available) return;
@@ -177,60 +249,23 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
     ]);
   }
 
-  const inline = height < 540 || fontScale > 1.55;
   const controls = live?.readOnly ? (
     <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>Read-only access</Text>
   ) : (
-    <View style={[s.controls, inline && { paddingHorizontal: 0 }, { paddingBottom: Platform.OS === 'android' ? inset.bottom + 12 : Math.max(inset.bottom, 12), backgroundColor: air.page }]}>
+    <ReviewControls approval={approval} choice={selection} busy={busy} spinning={verifying || live?.saving}
+      actions={{ secondary: selection ? () => select(undefined) : reject,
+        primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       {error && <ErrorText message={error} />}
       {live?.stale && <ErrorText message="Connection interrupted. Checking the latest draft…" />}
-      {(!live || live.noDelivery) && <Text style={[s.note, { color: air.muted }]}>
-        {live ? 'Staging · No email will be sent' : 'Preview only · No email will be sent'}
-      </Text>}
-      <View style={[s.buttons, busy && { opacity: 0.45 }, (fontScale > 1.25 || width < 360) && { flexDirection: 'column-reverse' }]}>
-        {selection ? <>
-          <Touch accessibilityRole="button" testID="cancel-alert-choice" disabled={busy} onPress={() => select(undefined)}
-            style={[s.button, { backgroundColor: air.paper }]}>
-            <Text style={[s.buttonText, { color: air.ink }]}>Cancel</Text>
-          </Touch>
-          <Touch accessibilityRole="button" testID="confirm-alert-choice" disabled={busy}
-            onPress={() => decide(selection === 'APPROVE' ? 'approved' : 'rejected')}
-            style={[s.button, s.approve, { backgroundColor: selection === 'APPROVE' ? air.blue : air.error }]}>
-            {(verifying || live?.saving) && <ActivityIndicator color="#fff" />}
-            <Text style={s.buttonText}>{selection === 'REJECT' ? 'Confirm rejection' : approval}</Text>
-          </Touch>
-        </> : <>
-          <Touch accessibilityRole="button" disabled={busy} onPress={reject} testID="reject-draft"
-            style={[s.button, { backgroundColor: air.paper }]}>
-            <Text style={[s.buttonText, { color: air.error }]}>Reject</Text>
-          </Touch>
-          <Touch accessibilityRole="button" accessibilityState={{ busy, disabled: busy }}
-            disabled={busy} onPress={() => decide('approved')} testID="approve-draft"
-            style={[s.button, s.approve]}>
-            <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />
-            {(verifying || live?.saving) && <ActivityIndicator color="#fff" />}
-            <Text style={s.buttonText}>{approval}</Text>
-          </Touch>
-        </>}
-      </View>
-    </View>
+      {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
+    </ReviewControls>
   );
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
-      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
+      <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
         <DraftHeading assistant={item.assistant} time={edited ? 'Edited' : item.time} title={draft.title}
           busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
-        <DraftCard draft={draft}>
-          {draft.attachments.map((name, index) => (
-            <Touch key={name} testID={'attachment-' + index} accessibilityRole="button"
-              accessibilityLabel={'View attachment, ' + name} onPress={() => showFile(name, local, setFile)}
-              style={[s.row, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }]}>
-              <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={20} tintColor={air.blue} />
-              <Text style={[s.label, s.grow, { color: air.blue }]}>{name}</Text>
-              <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={14} tintColor={air.muted} />
-            </Touch>
-          ))}
-        </DraftCard>
+        <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
       </ScrollView>
