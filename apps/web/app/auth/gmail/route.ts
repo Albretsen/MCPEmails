@@ -8,7 +8,7 @@ import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
 import {
   alertGmailOAuthCapClosed,
-  decideGmailOAuthAccess,
+  resolveGmailOAuthAccess,
   loadGmailOAuthCapState,
 } from '@/lib/oauth/gmail-oauth-gate';
 
@@ -111,16 +111,18 @@ async function start(request: Request): Promise<NextResponse> {
   // New connections only: Pro or Business, and the unverified client's
   // lifetime cap not nearly spent. A reconnect (loginHint resolved to an
   // existing Gmail inbox here) uses no new slot and is never refused.
+  let inviteHint: string | undefined;
   if (!loginHint) {
     const serviceClient = createServiceRoleClient();
     const [plan, cap] = await Promise.all([
       resolveEffectiveWorkspacePlan(supabase, workspaceId),
       loadGmailOAuthCapState(serviceClient),
     ]);
-    const access = decideGmailOAuthAccess({
+    const access = await resolveGmailOAuthAccess(serviceClient, {
       plan: plan.resolved ? plan.plan : null,
-      capClosed: cap.closed,
+      cap, workspaceId, user,
     });
+    inviteHint = access.loginHint;
     if (!access.allowed) {
       if (access.refusal === 'cap') after(() => alertGmailOAuthCapClosed(serviceClient, cap).then(() => undefined));
       return NextResponse.redirect(
@@ -167,9 +169,8 @@ async function start(request: Request): Promise<NextResponse> {
     state,
   });
 
-  if (loginHint) {
-    params.set('login_hint', loginHint);
-  }
+  const hint = loginHint ?? inviteHint;
+  if (hint) params.set('login_hint', hint);
 
   return consent.redirect(`${GMAIL_AUTH_ENDPOINT}?${params.toString()}`, state);
 }

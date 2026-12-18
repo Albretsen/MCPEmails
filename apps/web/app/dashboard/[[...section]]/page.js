@@ -6,7 +6,7 @@ import { cookies, headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { decideProFeatureAccess, isProFeaturePlan, PRO_FEATURES_PUBLIC_SWITCH } from '@/lib/plans/pro-features';
-import { decideGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
+import { resolveGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
 import { zohoOAuthConfigured } from '@/lib/email-providers/zoho-oauth';
 import { fastmailOAuthConfigured } from '@/lib/email-providers/fastmail-oauth';
 import { ACTIVE_WORKSPACE_COOKIE } from '@/lib/workspace/active';
@@ -1002,12 +1002,14 @@ export default async function DashboardPage({ params, searchParams }) {
   // slots left. The cap is read only for a plan that could pass, so Free and
   // Personal dashboards pay no extra query. Reconnects are not affected.
   const gmailOAuthPlan = effectiveWorkspacePlan?.plan ?? null;
-  const gmailOAuthAccess = decideGmailOAuthAccess({
-    plan: gmailOAuthPlan,
-    capClosed: isProFeaturePlan(gmailOAuthPlan)
-      ? (await loadGmailOAuthCapState(createServiceRoleClient())).closed
-      : true,
-  });
+  const gmailOAuthAccess = workspace && isProFeaturePlan(gmailOAuthPlan)
+    ? await resolveGmailOAuthAccess(createServiceRoleClient(), {
+        plan: gmailOAuthPlan,
+        cap: await loadGmailOAuthCapState(createServiceRoleClient()),
+        workspaceId: workspace.id,
+        user,
+      })
+    : { allowed: false };
   // Broken-inbox alert banner (src/lib/retention/inbox-alert.ts): only while
   // INBOX_ALERT_ENABLED=on and only for a workspace the dispatcher put in the
   // `alert` arm. The arm is read only for a paid plan, where it can exist.

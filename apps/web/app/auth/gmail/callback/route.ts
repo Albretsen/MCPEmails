@@ -1,3 +1,4 @@
+import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
 import { mailboxReturn } from '@/lib/mobile/mailbox-task';
 import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
@@ -15,7 +16,7 @@ import { findOtherProviderInbox, INBOX_EXISTS_OTHER_PROVIDER } from '@/lib/inbox
 import { captureError } from '@/lib/errors/capture';
 import { recordOAuthCallbackFailure, recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { clientGuidePath } from '@/lib/onboarding/state';
-import { alertGmailOAuthCapClosed, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
+import { alertGmailOAuthCapClosed, resolveGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
 import { canManageInboxes, fetchWorkspaceRole, INSUFFICIENT_ROLE_REDIRECT_CODE } from '@/lib/workspace/roles';
 import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
 import { isCloudStorageState } from '@/lib/cloud-storage/config';
@@ -234,6 +235,15 @@ async function complete(request: NextRequest): Promise<NextResponse> {
     tokens.email
   );
   if (!alreadyConnected) {
+    const [plan, cap] = await Promise.all([
+      resolveEffectiveWorkspacePlan(supabase, oauthState.workspace_id),
+      loadGmailOAuthCapState(serviceClient),
+    ]);
+    const access = await resolveGmailOAuthAccess(serviceClient, {
+      plan: plan.resolved ? plan.plan : null,
+      cap, workspaceId: oauthState.workspace_id, user, returnedEmail: tokens.email,
+    });
+    if (!access.allowed) return redirectWithError('gmail_oauth_unavailable');
     const inboxLimit = await checkInboxLimit(supabase, oauthState.workspace_id, serviceClient);
     if (inboxLimit.atLimit) {
       await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'gmail', errorCategory: 'plan_limit', phase: 'persistence', connectionType: 'first_connect' });
