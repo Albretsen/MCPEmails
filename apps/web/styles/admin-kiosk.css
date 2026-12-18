@@ -1063,3 +1063,9 @@
   font-size: 0.8em;
   cursor: pointer;
 }
+
+/* Revealing a hidden board restarts even completed CSS animations. Keep
+   numbers still on the wall display so an old change never looks new. */
+.kiosk-reminder-stats .kiosk-flash {
+  animation: none;
+}

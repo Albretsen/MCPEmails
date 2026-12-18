@@ -20,7 +20,7 @@ export function KioskReminder({ message, children }: { message: string; children
   // Keep version checks and health polling running even while the board is hidden.
   return (
     <>
-      <div hidden={!showStats}>{children}</div>
+      <div className="kiosk-reminder-stats" hidden={!showStats}>{children}</div>
       {!showStats && (
         <section className="kiosk kiosk-reminder">
           <h1>{heading}</h1>
