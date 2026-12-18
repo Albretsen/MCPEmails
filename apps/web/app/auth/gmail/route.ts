@@ -2,7 +2,7 @@ import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
-import { randomBytes } from 'crypto';
+import { mailboxStart, mailboxNonce } from '@/lib/mobile/mailbox-task';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
@@ -59,7 +59,11 @@ const GMAIL_SCOPES = [
   'https://www.googleapis.com/auth/gmail.settings.basic',
 ];
 
-export async function GET(request: Request) {
+export async function GET(request: Request): Promise<NextResponse> {
+  return mailboxStart(request, await start(request));
+}
+
+async function start(request: Request): Promise<NextResponse> {
   const supabase = await createClient();
 
   // Verify the user is authenticated before starting the OAuth flow.
@@ -130,7 +134,7 @@ export async function GET(request: Request) {
   // prevents CSRF attacks on the OAuth callback route.
   const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'gmail');
   if (consent.response) return consent.response;
-  const state = randomBytes(32).toString('base64url');
+  const state = mailboxNonce(request);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/gmail/callback`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 

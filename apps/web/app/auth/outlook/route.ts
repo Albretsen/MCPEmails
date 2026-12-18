@@ -5,7 +5,7 @@ import { mailboxAddress, outlookCredential, outlookState, SHARED_SCOPES } from '
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
-import { randomBytes } from 'crypto';
+import { mailboxStart, mailboxNonce } from '@/lib/mobile/mailbox-task';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { OUTLOOK_SCOPES, outlookAuthorizeEndpoint, outlookAuthorizePrompt } from '@/lib/email-providers/outlook-oauth';
@@ -54,7 +54,7 @@ import { ONBOARDING_RETURN_COOKIE, ONBOARDING_RETURN_TTL_SECONDS, onboardingRetu
 // can be unit tested; do not re-declare them here.
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const response = await startOutlook(request);
+  const response = mailboxStart(request, await startOutlook(request));
   if (new URL(request.url).searchParams.get('from') !== 'mobile' || !managedMobileReady()) return response;
   // Only provider consent leaves the app. A denied start or paid mailbox
   // confirmation must never fall through to the dashboard or alter billing.
@@ -127,7 +127,7 @@ async function startOutlook(request: Request): Promise<NextResponse> {
   // prevents CSRF attacks on the OAuth callback route.
   const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'outlook');
   if (consent.response) return consent.response;
-  const state = outlookState(randomBytes(32).toString('base64url'), shared);
+  const state = outlookState(mailboxNonce(request), shared);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/outlook/callback`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 

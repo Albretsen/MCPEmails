@@ -1,6 +1,6 @@
 import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { NextResponse } from 'next/server';
-import { randomBytes } from 'crypto';
+import { mailboxStart, mailboxNonce } from '@/lib/mobile/mailbox-task';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
@@ -29,6 +29,10 @@ import { zohoAuthorizeUrl, zohoOAuthConfigured, zohoStartDataCenter } from '@/li
  * Scopes and the IMAP-plus-REST design: src/lib/email-providers/zoho-oauth.ts.
  */
 export async function GET(request: Request): Promise<NextResponse> {
+  return mailboxStart(request, await start(request));
+}
+
+async function start(request: Request): Promise<NextResponse> {
   if (!zohoOAuthConfigured()) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
@@ -47,7 +51,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   // The plan inbox cap is enforced in the callback, where the address is known.
   const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'zoho');
   if (consent.response) return consent.response;
-  const state = randomBytes(32).toString('base64url');
+  const state = mailboxNonce(request);
   const redirectUri = `${appUrl}/auth/zoho/callback`;
   const { error: stateError } = await supabase.from('oauth_states').insert({
     workspace_id: workspaceId,

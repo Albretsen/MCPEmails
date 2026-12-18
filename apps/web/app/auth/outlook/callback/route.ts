@@ -1,3 +1,4 @@
+import { isMailboxTaskReturn, mailboxReturn } from '@/lib/mobile/mailbox-task';
 import { managedMobileReady, mobileScheme } from '@/lib/mobile/deployment';
 import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
@@ -193,6 +194,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return handleCloudStorageCallback(request, 'onedrive');
   }
   const response = await handleCallback(request);
+  if (isMailboxTaskReturn(request)) return mailboxReturn(request, response);
   const state = new URL(request.url).searchParams.get('state');
   if (state && /^[\w-]{43}$/.test(state) &&
       request.cookies.get('__Host-mcpe-outlook')?.value === state && managedMobileReady()) {
