@@ -6,7 +6,7 @@ import type { Database } from '@/types/database.types';
 import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
-import { changeApproval, readApprovals } from './approvals';
+import { changeApproval, notificationApproval, readApprovals } from './approvals';
 import { filesFor, readAttachment } from './attachments';
 import type { MobileContext } from './auth';
 
@@ -32,7 +32,8 @@ function setup(fixture = true, patch: Record<string, unknown> = {}) {
     payload_encrypted: true, payload: fixture ? {} : seal(source), summary: fixture ? draft : seal(draft),
     send_at: null, expires_at: future, request_notice_at: future, queued_notice_at: future,
     failed_notice_at: future, reminder_notice_at: future, dispatch_scheduled_send_id: null,
-    inboxes: { visibility: 'private', owner_user_id: userId, status: 'active' }, ...patch,
+    workspaces: { chat_send_confirm_enabled: true },
+    inboxes: { id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' }, ...patch,
   };
   const calls: string[] = [];
   let conflict = false;
@@ -160,4 +161,21 @@ test('ordinary mobile decisions only enqueue the first approval of the current r
     assert.equal(calls.filter(call => call === 'PATCH send_approvals').length, 1);
     assert.equal(calls.filter(call => call === 'POST scheduled_sends').length, action === 'approve' ? 1 : 0);
   }
+});
+
+test('notification approval follows live push eligibility, visibility, operation and expiry rules', async () => {
+  const locator = { userId, workspaceId, id: key.id, createdAt: key.createdAt, revision: String(key.revision) };
+  const { ctx } = setup(false);
+  const target = await notificationApproval(ctx, locator);
+  assert.ok(target.item.canDecide);
+  assert.equal(target.item.draft?.body, draft.body);
+  assert.deepEqual(target.item, (await readApprovals(ctx))[0]);
+  for (const patch of [
+    { status: 'rejected' }, { expires_at: key.createdAt }, { operation: 'draft_send' },
+    { inboxes: { visibility: 'private', owner_user_id: workspaceId } },
+    { inboxes: { visibility: 'unknown', owner_user_id: null } },
+    { payload: seal({ ...source, inbox_id: userId }) },
+  ]) await assert.rejects(notificationApproval(setup(false, patch).ctx, locator), { status: 409 });
+  for (const denied of [{ ...ctx, role: 'viewer' }, { ...ctx, inboxIds: [] }, { ...ctx, inboxIds: [userId] }])
+    await assert.rejects(notificationApproval(denied, locator), { status: 409 });
 });

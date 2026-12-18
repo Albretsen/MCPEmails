@@ -12,6 +12,7 @@ import { configured, deliver, payloads } from '@/lib/mobile/providers';
 import { approvalVersion } from '@/lib/mobile/events';
 import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
+import { POST as review } from './review/route.ts';
 import { PATCH as policy } from './policy/route.ts';
 import { PATCH as notifications } from './notifications/route.ts';
 import { readBody } from './handler.ts';
@@ -55,7 +56,7 @@ function request(body?: unknown) {
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
   authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
-  worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
+  reads?: URL[]; changedOwner?: boolean; worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
   const createdAt = '2026-12-16T16:20:07.975521+00:00';
@@ -121,6 +122,7 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         if (opts.offline) return Response.json([{ id: box.id }]);
       }
     }
+    opts.reads?.push(u);
     const tables: Record<string, unknown[]> = {
       workspace_members: [{ workspace_id: workspace, user_id: userId, role: opts.role ?? 'owner' }],
       users: [{ email: who }], workspaces: [{ id: workspace, owner_id: userId, chat_send_confirm_enabled: false }],
@@ -135,7 +137,8 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         })) } : {},
         dispatch_scheduled_send_id: null, api_key_id: opts.production ? 'key' : null, request_notice_at: createdAt,
         reminder_notice_at: createdAt, queued_notice_at: createdAt, failed_notice_at: createdAt,
-        inboxes: box, summary: { subject:'Secret', to:['a@fixture.invalid'], body:'Private message' },
+        workspaces: { chat_send_confirm_enabled: false },
+        inboxes: { ...box, push_preferences: [], owner_user_id: opts.changedOwner ? session : box.owner_user_id }, summary: { subject:'Secret', to:['a@fixture.invalid'], body:'Private message' },
       }] : [],
     };
     const rows = tables[name ?? ''];
@@ -146,6 +149,74 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     });
   });
   return writes;
+}
+
+const notification = { id: session, createdAt: '2026-12-16T16:20:07.975521+00:00', userId, workspaceId: workspace, revision: '1' };
+
+function reviewRequest(body: unknown = notification) {
+  return new Request(url + '/review', { method: 'POST', body: JSON.stringify(body),
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+}
+
+test('notification review reads only the exact authorized draft and mailbox without scanning history', async t => {
+  const reads: URL[] = [];
+  const writes = backend(t, { fixture: true, worker: 'ready', reads });
+  const response = await review(reviewRequest());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1');
+  assert.match(response.headers.get('Cache-Control')!, /no-store/);
+  assert.equal(response.headers.get('Vary'), 'Authorization');
+  const data = await response.json();
+  assert.equal(data.attention.length, 1);
+  assert.equal(data.attention[0].draft.body, 'Private message');
+  assert.equal(data.attention[0].canDecide, true);
+  assert.equal(data.mailboxes.length, 1);
+  assert.equal(data.mailboxes[0].id, mailboxId);
+  assert.deepEqual(data.activity, []);
+  assert.ok(!reads.some(u => u.pathname.endsWith('/scheduled_sends')));
+  const approvals = reads.filter(u => u.pathname.endsWith('/send_approvals'));
+  assert.equal(approvals.length, 1);
+  const query = approvals[0].searchParams;
+  assert.equal(query.get('id'), 'eq.' + session);
+  assert.equal(query.get('revision'), 'eq.1');
+  assert.equal(query.get('workspace_id'), 'eq.' + workspace);
+  assert.equal(query.get('inbox_id'), 'in.(' + mailboxId + ')');
+  assert.equal(query.get('status'), 'eq.pending');
+  assert.equal(query.get('inboxes.workspace_id'), 'eq.' + workspace);
+  assert.equal(query.get('inboxes.push_preferences.user_id'), 'eq.' + userId);
+  assert.equal(query.get('workspaces.deleted_at'), 'is.null');
+  assert.equal(reads.at(-1), approvals[0]);
+  assert.ok(!reads.some(u => u.pathname.endsWith('/push_preferences')));
+  assert.equal(query.get('inboxes.parked_at'), 'is.null');
+  assert.equal(query.get('inboxes.deleted_at'), 'is.null');
+  assert.deepEqual(writes, []);
+  const full = await (await GET(request())).json();
+  assert.deepEqual(data, { ...full, activity: [] });
+});
+
+test('notification review rejects cookies, noncanonical input, wrong audience and stale incarnation', async t => {
+  const writes = backend(t, { fixture: true, worker: 'ready' });
+  assert.equal((await review(new Request(url + '/review', { method: 'POST', headers: { Cookie: 'session=test' } }))).status, 401);
+  for (const patch of [{ revision: 1 }, { revision: '01' }, { revision: '0' }, { localChoice: 'APPROVE' }, { mailboxId }]) {
+    assert.equal((await review(reviewRequest({ ...notification, ...patch }))).status, 400);
+  }
+  for (const patch of [{ userId: session }, { workspaceId: session }, { id: mailboxId }, { revision: '2' },
+    { createdAt: '2026-12-16T16:20:07.975522+00:00' }]) {
+    const response = await review(reviewRequest({ ...notification, ...patch }));
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), { error: 'Mobile request unavailable' });
+  }
+  assert.deepEqual(writes, []);
+});
+
+for (const opts of [{ revoked: true }, { role: 'viewer' }, { changedOwner: true }, { worker: 'edited' as const }]) {
+  test('notification review fails closed on ' + Object.keys(opts)[0], async t => {
+    const writes = backend(t, { fixture: true, worker: 'ready', ...opts });
+    const response = await review(reviewRequest());
+    assert.equal(response.status, opts.revoked ? 401 : opts.role ? 403 : 409);
+    assert.deepEqual(await response.json(), { error: 'Mobile request unavailable' });
+    assert.deepEqual(writes, []);
+  });
 }
 
 test('anonymous cookie probe is scoped to staging and cannot use a browser session', async () => {

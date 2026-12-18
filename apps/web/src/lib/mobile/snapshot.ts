@@ -1,8 +1,38 @@
+import type { Database } from '@/types/database.types';
 import { mobileRuleFlags, sendingRollout } from '../approvals/sending-rollout.ts';
 import { readActivity } from './activity.ts';
 import { MobileError, type MobileContext } from './auth.ts';
-import { readApprovals } from './approvals.ts';
+import { notificationApproval, readApprovals } from './approvals.ts';
 import { canEditPolicy } from './settings.ts';
+
+type Box = Pick<Database['public']['Tables']['inboxes']['Row'],
+  'id' | 'email_address' | 'provider' | 'status' | 'send_review_mode' | 'send_approval_required' |
+  'visibility' | 'owner_user_id'> & { display_name?: string | null };
+type Preferences = Pick<Database['public']['Tables']['push_preferences']['Row'],
+  'enabled' | 'payload_mode' | 'quiet_start' | 'quiet_end' | 'quiet_timezone'>;
+
+function mailbox(ctx: MobileContext, box: Box, p?: Preferences) {
+  return {
+    id: box.id, email: box.email_address, displayName: box.display_name || undefined, provider: box.provider,
+    status: box.status, policy: box.send_review_mode ?? (box.send_approval_required ? 'dashboard' : 'off'),
+    canEdit: canEditPolicy(ctx, box),
+    notifications: { enabled: p?.enabled ?? true, payloadMode: p?.payload_mode ?? 'rich',
+      quietStart: p?.quiet_start ?? null, quietEnd: p?.quiet_end ?? null, quietTimezone: p?.quiet_timezone ?? null },
+  };
+}
+
+// This partial response can render a notification review only. Never merge
+// it into the full settings feed or infer that unrelated rows disappeared.
+export async function reviewSnapshot(ctx: MobileContext, body: unknown) {
+  const { box, item, chatEnabled } = await notificationApproval(ctx, body);
+  const preferences = box.push_preferences.find(p => p.user_id === ctx.userId);
+  return {
+    user: { id: ctx.userId, email: ctx.email }, workspaceId: ctx.workspaceId,
+    ...mobileRuleFlags(sendingRollout(ctx.workspaceId)),
+    chatEnabled, canWrite: true, noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
+    mailboxes: [mailbox(ctx, box, preferences)], attention: [item], activity: [],
+  };
+}
 
 export async function snapshot(ctx: MobileContext) {
   const { db, userId, workspaceId, inboxIds } = ctx;
@@ -25,13 +55,7 @@ export async function snapshot(ctx: MobileContext) {
   const prefs = new Map(preferences?.data?.map(p => [p.inbox_id, p]));
   const mailboxes = (rows?.data ?? []).map(box => {
     const p = prefs.get(box.id);
-    return {
-      id: box.id, email: box.email_address, displayName: box.display_name || undefined, provider: box.provider,
-      status: box.status, policy: box.send_review_mode ?? (box.send_approval_required ? 'dashboard' : 'off'),
-      canEdit: canEditPolicy(ctx, box),
-      notifications: { enabled: p?.enabled ?? true, payloadMode: p?.payload_mode ?? 'rich',
-        quietStart: p?.quiet_start ?? null, quietEnd: p?.quiet_end ?? null, quietTimezone: p?.quiet_timezone ?? null },
-    };
+    return mailbox(ctx, box, p);
   });
   const visible = new Set(mailboxes.map(box => box.id));
   const [approvals, activity] = await Promise.all([readApprovals({ ...ctx, inboxIds: [...visible] }), readActivity(ctx, rows?.data ?? [])]);

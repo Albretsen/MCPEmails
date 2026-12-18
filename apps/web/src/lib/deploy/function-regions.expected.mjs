@@ -326,6 +326,7 @@ export const ROUTES = [
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/policy/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/settings/review/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/route.ts', 'arn1', '~', '-'],
   ['app/onboarding/mobile/[task]/page.jsx', 'arn1', '3 (auth, workspace and membership)', 'Paired mobile setup on managed staging'],
   ['app/api/oauth/authorize/route.ts', 'arn1', '10-11', 'CIMD fetch (client-hosted, memoised)'],
