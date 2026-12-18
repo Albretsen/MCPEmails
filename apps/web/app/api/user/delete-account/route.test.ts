@@ -31,6 +31,8 @@ type Sub = { id: string; status: string; customer: string };
 
 interface World {
   authed: boolean;
+  banFailure: 'error' | 'throw' | null;
+  stamp: string | null;
   workspaces: Array<{ id: string; stripe_customer_id: string | null }>;
   billing: { stripe_customer_id: string | null } | null;
   billingError: { message: string } | null;
@@ -56,6 +58,8 @@ let world: World;
 function reset(overrides: Partial<World> = {}): void {
   world = {
     authed: true,
+    banFailure: null,
+    stamp: new Date().toISOString(),
     workspaces: [{ id: 'ws-1', stripe_customer_id: null }],
     billing: { stripe_customer_id: 'cus_owner' },
     billingError: null,
@@ -82,6 +86,7 @@ function query(table: string, op: string) {
   const result = () => {
     world.log.push(`db:${table}.${op}`);
     world.calls.push({ entry: `db:${table}.${op}`, filters });
+    if (table === 'users' && op === 'select') return { data: { deleted_at: world.stamp }, error: null };
     if (table === 'workspaces' && op === 'select') return { data: world.workspaces, error: null };
     if (table === 'inboxes' && op === 'select') return { data: world.inboxes, error: null };
     if (table === 'user_billing' && op === 'select') {
@@ -134,6 +139,8 @@ nodeMock.module('@/lib/supabase/service', {
         admin: {
           updateUserById: async () => {
             world.log.push('auth:ban');
+            if (world.banFailure === 'throw') throw new Error('transport failure');
+            if (world.banFailure === 'error') return { error: { message: 'admin failure' } };
             return { error: null };
           },
         },
@@ -421,4 +428,38 @@ test('DELETE falls back to English for an unknown language, and sends nothing wh
   await DELETE(request());
   for (const fn of world.after) await fn();
   assert.deepEqual(world.emails, []);
+});
+
+for (const failure of ['error', 'throw'] as const) {
+  test(`DELETE stops on auth ban ${failure} and allows retry after workspace teardown`, async () => {
+    reset({ banFailure: failure });
+    const failed = await DELETE(request());
+    assert.equal(failed.status, 502);
+    assert.match((await failed.json()).error, /retry/);
+    assert.ok(world.log.includes('db:workspaces.update'));
+    assert.ok(!world.log.includes('auth:signOut'));
+    assert.equal(world.after.length, 0);
+    assert.equal(world.emails.length, 0);
+
+    world.banFailure = null;
+    world.workspaces = [];
+    world.subs = [];
+    const retry = await DELETE(request());
+    assert.equal(retry.status, 200);
+    assert.equal(world.cancelParams.length, 1);
+    assert.equal(world.log.filter(entry => entry === 'auth:ban').length, 2);
+    assert.ok(world.log.includes('auth:signOut'));
+    for (const fn of world.after) await fn();
+    assert.equal(world.emails.length, 1);
+  });
+}
+
+test('DELETE with no public purge stamp never confirms deletion', async () => {
+  reset({ stamp: null });
+  const failed = await DELETE(request());
+  assert.equal(failed.status, 500);
+  assert.match((await failed.json()).error, /support/);
+  assert.deepEqual(world.calls.find(c => c.entry === 'db:users.select')?.filters, [['eq', 'id', USER.id]]);
+  assert.equal(world.after.length, 0);
+  assert.equal(world.emails.length, 0);
 });

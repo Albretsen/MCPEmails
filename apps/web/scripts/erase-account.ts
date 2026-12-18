@@ -135,14 +135,7 @@ if (!user.deleted_at) {
     null;
   const result = await softDeleteAccount({ service, stripe, userId: user.id, locale, label: 'erase-account' });
   if (!result.ok) {
-    console.error(`Teardown stopped, nothing erased: ${result.log}`);
-    process.exit(1);
-  }
-  if (result.banError) console.error(`Auth ban failed (non-fatal): ${result.banError}`);
-  // The auth trigger copies the stamp to public.users.deleted_at; wait for it.
-  const { data: check } = await service.from('users').select('deleted_at').eq('id', user.id).maybeSingle();
-  if (!check?.deleted_at) {
-    console.error('public.users.deleted_at is still empty after the teardown. Not erasing; check the auth trigger.');
+    console.error(`Teardown incomplete, immediate purge skipped: ${result.log}`);
     process.exit(1);
   }
   console.log('1. Torn down (same as the Delete account button).');

@@ -122,9 +122,6 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     console.error(`[delete-account] ${result.log}`);
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
-  if (result.banError) {
-    console.error('[delete-account] auth ban failed (non-fatal):', result.banError);
-  }
   const { ownedWorkspaces } = result;
   const now = result.deletedAt;
 
