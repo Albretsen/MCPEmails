@@ -337,6 +337,7 @@ import {
   sseResponse,
   TOOLS_LIST_CHANGED_NOTIFICATION,
 } from "./card-build-notify.ts";
+import { dispatchFrankfurt, needsFrankfurt } from "./workspace-region.ts";
 import { handleWebIngress, isWebIngress } from "./web-ingress.ts";
 import { clientLabel, firstUseClientLabel, onboardingClientFor } from "./client-label.ts";
 import {
@@ -45316,8 +45317,9 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
 
   // ── Parse JSON body ───────────────────────────────────────────────────────
   let rawBody: unknown;
+  let text: string;
   try {
-    const text = await req.text();
+    text = await req.text();
     if (text.length === 0) {
       throw new SyntaxError("Empty body");
     }
@@ -45544,6 +45546,12 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       return authResult;
     }
     apiKey = authResult.apiKey;
+    if (rpcRequest.method === "tools/call" &&
+      needsFrankfurt(apiKey.workspace_id, Deno.env.get("MCP_FRANKFURT_WORKSPACES"), Deno.env.get("SB_REGION"))) {
+      // The destination takes its own reservation. Free ours before it checks quota.
+      await releaseGateReservation(gateReservationStore.getStore(), "region_handoff");
+      return await dispatchFrankfurt(supabaseUrl, req.headers, text);
+    }
     preloaded = authResult.preloaded ?? null;
     if (preloaded?.cardDiagnostics !== undefined) ctx.cardDiagnostics = preloaded.cardDiagnostics;
   }
