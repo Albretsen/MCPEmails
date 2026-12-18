@@ -4,7 +4,7 @@
  * request through support). One code path, so a support erasure can never do
  * less than the button.
  *
- * What it does, in order (any failure before step 6 stops it and nothing after
+ * What it does, in order (any required step that fails stops it and nothing after
  * runs):
  *   1. Looks up every live workspace the user owns (paged: PostgREST cuts an
  *      unpaged select at 1000 rows without an error).
@@ -20,7 +20,7 @@
  *   6. Bans the auth user (~100 years) and stamps app_metadata.deleted_at
  *      (+ deleted_locale). A trigger copies deleted_at to public.users, which
  *      starts the 30-day purge clock (purge_deleted_accounts(), migration
- *      20261208150000). Non-fatal: the data is already torn down.
+ *      20261208150000). Verify the stamp before reporting success.
  *
  * It never signs anyone out and never sends email: the callers do that.
  */
@@ -38,7 +38,7 @@ export interface OwnedWorkspace {
 }
 
 export type SoftDeleteResult =
-  | { ok: true; ownedWorkspaces: OwnedWorkspace[]; deletedAt: string; banError: string | null }
+  | { ok: true; ownedWorkspaces: OwnedWorkspace[]; deletedAt: string }
   | { ok: false; status: number; error: string; log: string };
 
 export async function softDeleteAccount(params: {
@@ -154,10 +154,33 @@ export async function softDeleteAccount(params: {
   //    erasure email 30 days later.
   const appMetadata: Record<string, string> = { deleted_at: now };
   if (params.locale) appMetadata.deleted_locale = params.locale;
-  const { error: banError } = await service.auth.admin.updateUserById(userId, {
-    ban_duration: '876600h',
-    app_metadata: appMetadata,
-  });
+  // The user can retry if the ban fails. Earlier steps only process live
+  // workspaces and subscriptions. Do not sign out or send a receipt yet.
+  try {
+    const { error } = await service.auth.admin.updateUserById(userId, {
+      ban_duration: '876600h',
+      app_metadata: appMetadata,
+    });
+    if (error) throw error;
+  } catch {
+    return {
+      ok: false,
+      status: 502,
+      error: 'Account deletion could not be completed. Some data may already be removed. Please retry or contact support.',
+      log: 'auth ban and deletion stamp request failed',
+    };
+  }
 
-  return { ok: true, ownedWorkspaces, deletedAt: now, banError: banError ? banError.message : null };
+  // The trigger runs in the auth transaction. A successful admin request
+  // alone does not prove the purge job will find the public user.
+  const { data: user, error } = await service.from('users').select('deleted_at').eq('id', userId).maybeSingle();
+  if (error || !user?.deleted_at) {
+    return {
+      ok: false,
+      status: 500,
+      error: 'We could not verify your data erasure request. Please contact support.',
+      log: 'could not verify public.users.deleted_at after auth ban',
+    };
+  }
+  return { ok: true, ownedWorkspaces, deletedAt: now };
 }
