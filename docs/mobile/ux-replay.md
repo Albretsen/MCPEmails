@@ -2,6 +2,8 @@
 
 Use this as a manual checklist. Run each row separately. A successful browser handoff proves only that the intended page opened. A sample decision never proves delivery.
 
+The [on-demand physical iPhone check](../../apps/mobile/device-tests/README.md) automates a read-only subset of the current screen’s path. Run only on request. It has no schedule.
+
 ## Starting points
 
 - **Guest** — Follow [native setup](native.md) in an isolated development build. Use real staging mode, signed out. Use an unlocked device. For fresh registration, start on Welcome. Never clear someone else's session.
