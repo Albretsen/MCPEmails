@@ -1510,7 +1510,7 @@ const BULK_CARD_OUTPUT_SCHEMA = {
   type: "object",
   properties: {
     schema_version: {
-      type: "integer",
+      type: "string",
       description: "Card envelope version. A client that does not know this version should fall back to dashboard_url.",
     },
     card: {

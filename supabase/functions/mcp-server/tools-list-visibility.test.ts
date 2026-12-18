@@ -587,3 +587,11 @@ Deno.test("Directory discovery covers possible step-up scopes and marks every wr
   assert(names(ordinary).includes("automation"));
   assertEquals(ordinary.find(t => t.name === "email_organize")?.annotations?.destructiveHint, false);
 });
+
+Deno.test("approval and bulk output schemas accept the review-card-v1 envelope version", () => {
+  const tools = toolsForListing(oauthToken(FIRST_CONSENT_SCOPES));
+  for (const name of ["approval_review", "approval_decide", "approval_update", "approval_schedule", "bulk_execute", "bulk_cancel"]) {
+    const schema = tools.find(tool => tool.name === name)?.outputSchema as { properties?: Record<string, { type: string }> };
+    assertEquals(schema?.properties?.schema_version.type, "string", name);
+  }
+});
