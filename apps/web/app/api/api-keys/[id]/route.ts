@@ -178,7 +178,7 @@ export async function PATCH(
   //     revoked or hidden (web_client) key is a 404 here exactly as it was.
   const { data: key, error: keyError } = await service
     .from('api_keys')
-    .select('id, created_by, scopes')
+    .select('id, created_by, scopes, directory_grant')
     .eq('id', keyId)
     .eq('workspace_id', workspaceId)
     .is('deleted_at', null)
@@ -239,6 +239,12 @@ export async function PATCH(
     (s: string) => isIdentityScope(s),
   );
   const storedScopes: string[] = [...sanitizedScopes, ...heldIdentityScopes];
+
+  if (key.directory_grant && (!sanitizedInboxIds?.length ||
+      sanitizedInboxIds.some(id => !key.directory_grant?.includes(id)) ||
+      sanitizedScopes.some(scope => !key.scopes.includes(scope)))) {
+    return NextResponse.json({ error: 'Reconnect in Claude to grant additional access.' }, { status: 403 });
+  }
 
   // 4. When an explicit inbox allowlist is given, verify every id belongs to
   //    this workspace and is not deleted. This prevents granting access to

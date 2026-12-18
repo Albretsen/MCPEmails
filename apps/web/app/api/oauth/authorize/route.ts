@@ -1,3 +1,4 @@
+import { DIRECTORY_CLIENT, directoryIds } from '@/lib/oauth/directory';
 import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
@@ -183,6 +184,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // an empty list would otherwise be indistinguishable from "all" and silently
   // over-grant.
   const wantsAllInboxes = all_inboxes === true;
+  if (client_id === DIRECTORY_CLIENT && (wantsAllInboxes || !Array.isArray(inbox_ids) ||
+    !requestedInboxIds.length || requestedInboxIds.length !== inbox_ids.length)) {
+    return NextResponse.json({ error: 'Select an OAuth inbox.' }, { status: 400 });
+  }
   if (!wantsAllInboxes && requestedInboxIds.length === 0) {
     return NextResponse.json(
       { error: 'Select at least one inbox, or choose all inboxes.' },
@@ -353,7 +358,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (inboxError) {
       return NextResponse.json({ error: 'Could not verify inbox access.' }, { status: 503 });
     }
-    const activeIds = new Set((available ?? []).map(row => row.id));
+    const visible = (available ?? []).map(row => row.id);
+    const activeIds = oauthClient.client_id === DIRECTORY_CLIENT
+      ? await directoryIds(workspaceId, visible) : new Set(visible);
     if (requestedInboxIds.some(id => !activeIds.has(id))) {
       return NextResponse.json({ code: 'inbox_required', error: 'Select an active inbox.' }, { status: 409 });
     }

@@ -1,3 +1,4 @@
+import { directoryInbox } from "./directory-inbox.ts";
 /**
  * Inbox visibility for credentials (the Business privacy model).
  *
@@ -143,12 +144,13 @@ export async function credentialCanReachInbox(
   try {
     const { data: key, error } = await db
       .from("api_keys")
-      .select("workspace_id, created_by, inbox_ids")
+      .select("workspace_id, created_by, inbox_ids, directory_grant")
       .eq("id", apiKeyId)
       .maybeSingle();
     if (error || !key || key.workspace_id !== workspaceId) return false;
     const scope = await readCredentialScope(db, workspaceId, actingUserId ?? key.created_by ?? null, key.inbox_ids ?? null);
-    if (!inboxAllowed(effectiveInboxIds(key.inbox_ids ?? null, scope), inboxId)) return false;
+    const visible = await directoryScope({ ...key, inbox_ids: effectiveInboxIds(key.inbox_ids ?? null, scope) }, db);
+    if (!inboxAllowed(visible.inbox_ids, inboxId)) return false;
     return level === "read" || inboxAllowed(effectiveSendInboxIds(scope), inboxId);
   } catch {
     return false;
@@ -218,7 +220,7 @@ export function inboxesVisibleToAudienceOf<T extends InboxAudienceRow>(target: I
 export async function readCredentialScopeForKey(
   db: Db,
   keyHash: string,
-): Promise<{ keyId: string; scope: CredentialScope } | null> {
+): Promise<{ keyId: string; scope: CredentialScope; directory_grant?: string[] } | null> {
   try {
     const { data, error } = await db.rpc("credential_inbox_scope_for_key", { p_key_hash: keyHash });
     if (error) {
@@ -228,6 +230,11 @@ export async function readCredentialScopeForKey(
     const keyId = data && typeof data === "object" ? (data as Record<string, unknown>).key_id : null;
     const scope = parseCredentialScope(data);
     if (typeof keyId !== "string" || !scope) return null;
+    const grant = (data as Record<string, unknown>).directory_grant;
+    if (grant !== undefined) {
+      if (!Array.isArray(grant) || !grant.every(id => typeof id === "string")) return null;
+      return { keyId, scope, directory_grant: grant };
+    }
     return { keyId, scope };
   } catch (e) {
     console.error("[mcp-server] credential_inbox_scope_failed", { error: e instanceof Error ? e.message : String(e) });
@@ -304,4 +311,28 @@ export function teammatePrivateInboxesMessage(count: number, setupUrl: string): 
     "mailbox, or a workspace owner or admin to give them access to a company mailbox in " +
     "the dashboard under Members. Once either is done, call inbox_list again."
   );
+}
+
+type Key = { workspace_id: string; inbox_ids: string[] | null; directory_grant?: string[] | null };
+
+// Apply AFTER workspace visibility, before send-level narrowing. Never return
+// []: legacy resolvers treat that as an unrestricted key.
+export async function directoryScope<K extends Key>(
+  key: K,
+  db: Db,
+): Promise<K> {
+  if (key.directory_grant == null) return key;
+  const ids = key.inbox_ids?.filter(id => key.directory_grant?.includes(id)) ?? [];
+  if (ids.length) {
+    const { data, error } = await db.from("inboxes")
+      .select("id, provider, imap_host, imap_password, oauth_refresh_token")
+      .eq("workspace_id", key.workspace_id).eq("status", "active")
+      .is("deleted_at", null).is("parked_at", null).in("id", ids);
+    if (!error && data) {
+      const eligible = data.filter(directoryInbox).map((row: { id: string }) => row.id);
+      const allowed = ids.filter(id => eligible.includes(id));
+      if (allowed.length) return { ...key, inbox_ids: allowed };
+    }
+  }
+  return { ...key, inbox_ids: [NO_INBOX_ID] };
 }

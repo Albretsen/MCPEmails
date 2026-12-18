@@ -1640,6 +1640,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           deleted_at: string | null
+          directory_grant: string[] | null
           expires_at: string | null
           id: string
           inbox_ids: string[] | null
@@ -1659,6 +1660,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          directory_grant?: string[] | null
           expires_at?: string | null
           id?: string
           inbox_ids?: string[] | null
@@ -1677,6 +1679,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          directory_grant?: string[] | null
           expires_at?: string | null
           id?: string
           inbox_ids?: string[] | null

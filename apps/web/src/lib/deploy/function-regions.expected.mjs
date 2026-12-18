@@ -364,6 +364,7 @@ export const ROUTES = [
   ['app/auth/zoho/callback/route.ts', 'arn1', '11', 'Zoho token endpoint + Zoho Mail API + Zoho IMAP (per data center)'],
   ['app/auth/zoho/route.ts', 'arn1', '3', '-'],
   ['app/auth/sso/route.ts', 'arn1', '2', '-'],
+  ['app/authorize/directory/page.js', 'arn1', '1 (auth)', '-'],
   ['app/authorize/page.js', 'arn1', '8', 'CIMD fetch (client-hosted, memoised)'],
   ['app/dashboard/[[...section]]/page.js', 'arn1', '5 serial stages', '-'],
   ['app/delete-account/page.js', 'arn1', '1', 'Verify current browser session'],
