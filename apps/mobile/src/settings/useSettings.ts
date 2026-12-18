@@ -31,6 +31,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const current = useRef<AppData | undefined>(undefined);
   const active = useRef(false);
   const startup = useRef<ReturnType<typeof initialRead> | null>(null);
+  const announced = useRef(false);
   const checkAlert = useRef<symbol | undefined>(undefined);
   const resumed = useRef<AbortController | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -106,7 +107,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         : samePreferences(box.notifications, write.update.notifications));
     } catch (error) {
       if (pending.current === controller) {
-        if (checkAfterRead && checkAfterRead === checkAlert.current) opening?.clear();
+        if (checkAfterRead && checkAfterRead === checkAlert.current) opening?.fail();
         if (error instanceof AccountAccessLost) {
           resumed.current?.abort();
           current.current = undefined;
@@ -165,6 +166,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       else void run();
     }
     function stop() {
+      announced.current = false;
+      opening?.clear();
       probe.cancel();
       disconnect?.();
       disconnect = undefined;
@@ -186,7 +189,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       resumed.current = new AbortController();
       checkAlert.current = Symbol();
       const session = resumed.current;
-      opening?.begin(session.signal, false);
+      opening?.begin(session.signal, announced.current, current.current?.workspaceId);
+      announced.current = false;
       void run().then(refreshed => {
         if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
         interruptedNotifications = false;
@@ -223,9 +227,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   // Native response events can arrive after the app has already resumed.
   // Require a read started after the signal, without interrupting a write.
   const checkReview = useCallback(() => {
-    if (!active.current) return;
+    if (!active.current) {
+      announced.current = true;
+      opening?.announce();
+      return;
+    }
     checkAlert.current = Symbol();
-    if (resumed.current) opening?.begin(resumed.current.signal, true);
+    if (resumed.current) opening?.begin(resumed.current.signal, true, current.current?.workspaceId, !writing.current);
     // Supersede a pre-tap read immediately. Writes cannot be interrupted.
     if (writing.current) dirty.current = true;
     else void run();

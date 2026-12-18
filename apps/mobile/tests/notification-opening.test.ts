@@ -54,7 +54,7 @@ test('an announced tap signals immediately but cannot reuse stale, cross-account
     assert.equal(state(), 'opening');
     await opening.resolve(snapshot, signal);
     assert.equal(routes.length, 0);
-    assert.equal(state(), 'idle');
+    assert.equal(state(), 'changed');
   }
 });
 
@@ -89,7 +89,7 @@ test('a stalled lookup or navigation cannot hold the cover indefinitely', async 
   opening.begin(signal, true);
   t.mock.timers.tick(12000);
   await opening.resolve(data, signal);
-  assert.equal(state(), 'idle');
+  assert.equal(state(), 'failed');
   assert.equal(routes.length, 0);
 });
 

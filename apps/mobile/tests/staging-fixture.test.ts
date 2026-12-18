@@ -269,24 +269,25 @@ test('LAN and embedded bundles never attempt automatic Mac loopback login', () =
 });
 
 test('only current verified account denials invalidate a session, including event requests', async () => {
-  for (const mode of ['expired', 'lost', 'events', 'forbidden edit', 'unmarked', 'offline', 'aborted', 'old']) {
+  for (const mode of ['expired', 'lost', 'events', 'review', 'stale review', 'forbidden edit', 'unmarked', 'offline', 'aborted', 'old']) {
     let lost = 0;
     let active = true;
     const controller = new AbortController();
     const transport: typeof fetch = async (url, init) => {
       const request = new Headers(init?.headers).has('authorization');
-      const result = response(String(url), {}, !request || mode === 'expired' ? 401 : mode === 'offline' ? 503 : 403);
+      const result = response(String(url), {}, !request || mode === 'expired' ? 401 : mode === 'offline' ? 503 : mode === 'stale review' ? 409 : 403);
       if (!request || mode !== 'unmarked') result.headers.set('x-mcpemails-mobile', 'settings-v1');
       if (request && mode === 'aborted') controller.abort();
       if (request && mode === 'old') active = false;
       return result;
     };
     const edit = mode === 'forbidden edit';
-    const path = edit ? '/settings/approval' : mode === 'events' ? '/events' : '/settings';
+    const review = mode === 'review' || mode === 'stale review';
+    const path = review ? '/settings/review' : edit ? '/settings/approval' : mode === 'events' ? '/events' : '/settings';
     await assert.rejects(hosted(transport, account.userId, 'test', () => active, path, {
-      method: edit ? 'PATCH' : 'GET', signal: controller.signal, onEvent: () => {},
+      method: review ? 'POST' : edit ? 'PATCH' : 'GET', signal: controller.signal, onEvent: () => {},
     }, () => { lost++; }));
-    assert.equal(lost, ['expired', 'lost', 'events'].includes(mode) ? 1 : 0, mode);
+    assert.equal(lost, ['expired', 'lost', 'events', 'review'].includes(mode) ? 1 : 0, mode);
   }
 });
 
@@ -330,7 +331,7 @@ test('native setup endpoints accept only pinned hosted requests with a matching 
   };
   await assert.rejects(hosted(transport, account.userId, 'local', () => true, '/inbox', { method: 'POST' }));
   assert.deepEqual(seen, []);
-  for (const [path, method] of [['/assistant', 'GET'], ['/consent', 'POST']] as const) {
+  for (const [path, method] of [['/assistant', 'GET'], ['/consent', 'POST'], ['/settings/review', 'POST']] as const) {
     const run = (verb: 'GET' | 'POST') => hosted(transport, account.userId, 'local', () => true, path, { method: verb });
     await assert.rejects(run(method === 'GET' ? 'POST' : 'GET'));
     await run(method);

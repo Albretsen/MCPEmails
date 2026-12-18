@@ -7,7 +7,7 @@ import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import { useLayoutEffect, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
@@ -79,6 +79,55 @@ function Conversation({ item }: { item: AttentionItem }) {
   );
 }
 
+export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }: {
+  assistant: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
+}) {
+  const air = useAttention();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = stackAddresses(width, fontScale);
+  return <View style={s.heading}>
+    <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : s.line}>
+      <Text style={[s.author, { color: air.blue }]}>{assistant}</Text>
+      {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>{time}</Text>
+        : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
+      {edit ? <Touch testID="edit-draft" accessibilityRole="button" accessibilityLabel="Edit draft"
+        disabled={busy} style={[s.edit, busy && { opacity: 0.45 }]} onPress={edit}>
+        <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
+        <Text style={[s.label, { color: air.blue }]}>Edit</Text>
+      </Touch> : reserveEdit && <View style={{ width: 30 + 30 * fontScale, height: 44 }} />}
+    </View>
+    {title ? <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{title}</Text>
+      : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
+  </View>;
+}
+
+// Shared by the authenticated read-only preview and the full review.
+// Attachment actions are deliberately supplied only by the latter.
+export function DraftCard({ draft, children }: { draft: Draft; children?: ReactNode }) {
+  const air = useAttention();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = stackAddresses(width, fontScale);
+  const addresses = [['From', draft.mailbox], ['To', draft.recipient], ['Cc', draft.cc], ['Bcc', draft.bcc]];
+  if (draft.scheduled) addresses.push(['Send', formatSchedule(draft.scheduled)]);
+
+  return <View style={[panel, { backgroundColor: air.paper }]}>
+    <View style={s.addresses}>
+      {addresses.map(([label, address]) => (
+        <View key={label} accessible accessibilityLabel={label + ' ' + (address || 'None')} style={stacked ? { gap: 4 } : s.address}>
+          <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : 48 * fontScale }]}>{label}</Text>
+          {stacked && address
+            ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
+            : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || 'None'}</Text>}
+        </View>
+      ))}
+    </View>
+    <View style={[s.body, { borderTopColor: air.line }]}>
+      <Text selectable style={[s.prose, { color: air.ink }]}>{draft.summary}</Text>
+    </View>
+    {children}
+  </View>;
+}
+
 export function Review(props: Props) {
   return <DraftReview key={props.item.id + '-' + props.item.revision} {...props} />;
 }
@@ -101,10 +150,6 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const available = focused && !busy && !live?.readOnly;
   useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
   const approval = draft.scheduled ? 'Approve schedule' : live?.noDelivery ? 'Approve' : 'Approve & send';
-  const stacked = stackAddresses(width, fontScale);
-  const addresses = [['From', draft.mailbox], ['To', draft.recipient], ['Cc', draft.cc], ['Bcc', draft.bcc]];
-  if (draft.scheduled) addresses.push(['Send', formatSchedule(draft.scheduled)]);
-
   const protection = live && decisionProtection(live, !!draft.scheduled);
   function decide(decision: Decision, confirmed = false) {
     if (!available) return;
@@ -173,33 +218,9 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
-        <View style={s.heading}>
-          <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : s.line}>
-            <Text style={[s.author, { color: air.blue }]}>{item.assistant}</Text>
-            <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>{edited ? 'Edited' : item.time}</Text>
-            {(!live || live.editable) && <Touch testID="edit-draft" accessibilityRole="button" accessibilityLabel="Edit draft"
-              disabled={busy} style={[s.edit, busy && { opacity: 0.45 }]}
-              onPress={() => { feedback(); setEditing(true); }}>
-              <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
-              <Text style={[s.label, { color: air.blue }]}>Edit</Text>
-            </Touch>}
-          </View>
-          <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{draft.title}</Text>
-        </View>
-        <View style={[panel, { backgroundColor: air.paper }]}>
-          <View style={s.addresses}>
-            {addresses.map(([label, address]) => (
-              <View key={label} accessible accessibilityLabel={label + ' ' + (address || 'None')} style={stacked ? { gap: 4 } : s.address}>
-                <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : 48 * fontScale }]}>{label}</Text>
-                {stacked && address
-                  ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
-                  : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || 'None'}</Text>}
-              </View>
-            ))}
-          </View>
-          <View style={[s.body, { borderTopColor: air.line }]}>
-            <Text selectable style={[s.prose, { color: air.ink }]}>{draft.summary}</Text>
-          </View>
+        <DraftHeading assistant={item.assistant} time={edited ? 'Edited' : item.time} title={draft.title}
+          busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
+        <DraftCard draft={draft}>
           {draft.attachments.map((name, index) => (
             <Touch key={name} testID={'attachment-' + index} accessibilityRole="button"
               accessibilityLabel={'View attachment, ' + name} onPress={() => showFile(name, local, setFile)}
@@ -209,7 +230,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
               <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={14} tintColor={air.muted} />
             </Touch>
           ))}
-        </View>
+        </DraftCard>
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
       </ScrollView>
@@ -255,3 +276,5 @@ const s = StyleSheet.create({
   buttonText: { fontSize: 17, fontWeight: '600', color: '#fff', flexShrink: 1, textAlign: 'center' },
   approve: { flexGrow: 1, flexShrink: 1 },
 });
+
+export const reviewPage = s.page;

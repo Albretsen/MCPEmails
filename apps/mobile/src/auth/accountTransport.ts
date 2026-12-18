@@ -59,9 +59,10 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const assistant = path === '/assistant' && method === 'GET';
   const devices = path === '/devices' && (method === 'POST' || method === 'DELETE');
   const recovery = method === 'PATCH' && path === '/settings';
+  const review = method === 'POST' && path === '/settings/review';
   const attachment = method === 'POST' && path === '/settings/attachment';
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
-  if (!id || !token || !(setup || assistant || devices || recovery || attachment || stream || paths.has(method + ' ' + path)) || !valid())
+  if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || stream || paths.has(method + ' ' + path)) || !valid())
     throw new Error('Account unavailable');
   if (!await prepareAccount(transport) || !valid()) throw new Error('Account unavailable');
   const url = base + path;
@@ -76,8 +77,9 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     return undefined as T;
   }
   // A forbidden mutation concerns one operation. Only an account-wide denial
-  // or expired bearer invalidates the displayed account.
-  if (valid() && (response.status === 401 || (method === 'GET' && response.status === 403)) &&
+  // or expired bearer invalidates the displayed account. The scoped review
+  // is a read with a POST body. An unavailable draft returns 409, not 403.
+  if (valid() && (response.status === 401 || ((method === 'GET' || review) && response.status === 403)) &&
       verified(response, url, response.status)) {
     onAccessLost?.();
     throw new AccountAccessLost(response.status);

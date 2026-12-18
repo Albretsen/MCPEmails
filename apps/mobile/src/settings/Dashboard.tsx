@@ -16,15 +16,17 @@ import { requireOptionalNativeModule } from 'expo';
 import { BannerLayer, RequestBanner, useBannerLayers } from '../notifications/BannerLayer';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
 import { bannerScope, bannerTarget, foregroundArrivals, type ReviewIntent, type reviewRef } from '../notifications/foreground';
+import { OpeningReview } from '../notifications/OpeningReview';
+import { scopedReview, type ReviewPreview } from '../notifications/scopedReview';
 import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { resolveReview, reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SymbolView } from 'expo-symbols';
-import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { Review } from '../approval/Review';
 import { DecisionToast } from '../attention/DecisionToast';
@@ -84,12 +86,18 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
     },
   ));
-  const [openingState, setOpeningState] = useState<OpeningState>('idle');
-  const [opening] = useState(() => alerts ? approvalOpening(
-    () => alerts.takeAsync(), setOpeningState,
+  const [{ status: openingState, preview }, setOpening] = useState<{
+    status: OpeningState; preview?: ReviewPreview;
+  }>({ status: 'idle' });
+  const opening = useMemo(() => alerts ? approvalOpening(
+    () => alerts.takeAsync(), (status, preview) => setOpening({ status, preview }),
     (target, signal, notificationTicket) => { void reviews.enqueue({ ...target, notificationTicket }, signal); },
     reviews.clear,
-  ) : undefined);
+    async (reference, signal, workspace) => {
+      const draft = await scopedReview(request, auth.userId, workspace, reference, signal);
+      if (draft && await decisionForeground(() => !signal.aborted)) return draft;
+    },
+  ) : undefined, [auth.userId, request, reviews]);
   const onResume = useCallback(async (snapshot: AppData, signal: AbortSignal) => {
     arrivals(snapshot, true);
     dismissNotice();
@@ -112,8 +120,9 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
   useApprovalPush(request, data);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
-    // Hand off the cold launch cover only to another non-sensitive screen.
-    if ((!data && stale) || openingState === 'opening' || (mounted && openingState === 'idle')) onReady();
+    // Keep the launch cover until a notification screen or the normal app is ready.
+    if ((!data && stale) || (openingState !== 'idle' && openingState !== 'checking') ||
+        (mounted && openingState === 'idle')) onReady();
   }, [data, stale, onReady, openingState, mounted]);
   useEffect(() => {
     let generation = 0;
@@ -132,13 +141,13 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       if (status !== 'active') {
         dismissNotice();
         queue(undefined);
-        if (status === 'background') reviews.clear();
+        if (status === 'background') opening?.clear();
       }
     }
     const subscription = AppState.addEventListener('change', changed);
     if (AppState.currentState === 'inactive') changed('inactive');
     return () => { generation++; subscription.remove(); };
-  }, [dismissNotice, reviews]);
+  }, [dismissNotice, reviews, opening]);
   useEffect(() => {
     if (!scoped) {
       lease.current = null;
@@ -166,17 +175,15 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
   }, [queued, scoped, layers.top, navigationRef]);
   const theme = air.dark ? DarkTheme : DefaultTheme;
   // Do not flash a progress view during an ordinary foreground check.
-  const covered = openingState === 'opening';
-  const cover = covered && <View testID="opening-review" style={[StyleSheet.absoluteFill, {
-    backgroundColor: air.page, justifyContent: 'center', alignItems: 'center', gap: 16, padding: 24,
-  }]}>
-    <ActivityIndicator color={air.blue} />
-    <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
-      style={{ color: air.ink, fontSize: 17, fontWeight: '600' }}>Opening approval…</Text>
-  </View>;
-  if (!data && !stale) return cover || null;
+  const covered = openingState !== 'idle' && openingState !== 'checking';
+  const cover = covered && <OpeningReview status={openingState}
+    preview={foreground && auth.status === 'signedIn' ? preview : undefined}
+    dismiss={data || stale ? opening?.clear : undefined} />;
+  if (!data && openingState !== 'failed' && (!stale || covered)) return cover || null;
   if (!data) return <Page>
-    <Section label="Can’t load this account"><Row title="Try again" onPress={refresh} /></Section>
+    <Section label={openingState === 'failed' ? 'Couldn’t open this approval' : 'Can’t load this account'}>
+      <Row title="Try again" onPress={() => { if (stale) opening?.clear(); refresh(); }} />
+    </Section>
     <Finish id="sign-out" label="Sign out" action={signOut} danger />
   </Page>;
 
