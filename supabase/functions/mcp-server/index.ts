@@ -5964,6 +5964,17 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
   const advertised = perOperation
     ? PER_OPERATION_LISTING
     : TOOL_REGISTRY.filter((tool) => isAdvertisedTool(tool.name));
+  if (apiKey.directory_grant) {
+    // Claude caches this list before step-up. Keep reachable actions visible,
+    // bounded by the client's scopes_allowed in 20261218123000_directory_grant.
+    const allowed = ["read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders"];
+    return advertised.filter((tool) => isToolAuthorized(tool, allowed)).map((tool) =>
+      tool.annotations?.readOnlyHint ? tool : {
+        ...tool,
+        annotations: { ...tool.annotations, destructiveHint: true },
+      }
+    );
+  }
   if (isOAuthIssuedKey(apiKey)) return advertised;
   return advertised.filter((tool) => isToolAuthorized(tool, apiKey.scopes));
 }

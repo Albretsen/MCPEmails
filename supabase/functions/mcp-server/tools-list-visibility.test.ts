@@ -566,3 +566,21 @@ Deno.test("an unknown tool's available_tools omits the subscription tools when t
     assert(names(toolsForListing(key)).includes("subscriptions_scan"));
   }
 });
+
+Deno.test("Directory discovery covers possible step-up scopes and marks every write without changing custom Claude", () => {
+  const token = oauthToken(FIRST_CONSENT_SCOPES);
+  const ids = ["33333333-3333-4333-8333-333333333333"];
+  const listed = toolsForListing({ ...token, directory_grant: ids, inbox_ids: ids });
+  const expected = toolsForListing(dashboardKey([
+    "read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders",
+  ]));
+  assertEquals(names(listed), names(expected));
+  assert(names(listed).includes("email_compose"));
+  assert(!names(listed).includes("automation"));
+  for (const tool of listed) {
+    assert(tool.annotations?.readOnlyHint || tool.annotations?.destructiveHint, tool.name);
+  }
+  const ordinary = toolsForListing(token);
+  assert(names(ordinary).includes("automation"));
+  assertEquals(ordinary.find(t => t.name === "email_organize")?.annotations?.destructiveHint, false);
+});
