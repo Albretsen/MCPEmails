@@ -104,7 +104,7 @@ test('the link alone cannot sign in, and only one browser redemption succeeds', 
   const results = await Promise.all([redeem(), redeem()]);
   assert.equal(results.filter(r => r.cookies.has(browserCookie)).length, 1);
   const granted = results.find(r => r.cookies.has(browserCookie));
-  assert.equal(granted.headers.get('location'), origin + '/dashboard/inboxes');
+  assert.equal(granted.headers.get('location'), origin + '/dashboard/inboxes?view=task');
   assert.equal(granted.headers.get('x-frame-options'), 'DENY');
   assert.match(granted.headers.get('set-cookie'), /Secure.*HttpOnly|HttpOnly.*Secure/i);
   assert.ok(!granted.headers.get('set-cookie').includes(token));
@@ -115,7 +115,7 @@ test('existing browser sessions must match both account and workspace', async ()
   const check = async value => (await GET(new NextRequest(endpoint + '?context=' + value))).headers.get('location');
   const refused = origin + '/auth/error?reason=mobile_context';
   browser = user;
-  assert.equal(await check(context), origin + '/dashboard/security');
+  assert.equal(await check(context), origin + '/dashboard/security?view=task');
   assert.equal(await check(context.replace('security', 'keys')), refused);
   active = 'other';
   assert.equal(await check(context), refused);
@@ -231,7 +231,7 @@ test('Safari waits for app approval and consumes the scoped grant exactly once i
   const legacy = await GET(new NextRequest(endpoint + '?context=' + context, { headers }));
   assert.equal(legacy.cookies.has(browserCookie), false);
   const result = await pending;
-  assert.equal(result.headers.get('location'), origin + '/dashboard/inboxes');
+  assert.equal(result.headers.get('location'), origin + '/dashboard/inboxes?view=task');
   assert.ok(result.cookies.has(browserCookie));
   assert.equal(result.cookies.get(pairCookie).maxAge, 0);
   assert.equal(grants.size, 0);
@@ -253,7 +253,7 @@ test('Safari refuses cross-account, revoked, stale-cookie and changed-workspace 
     const result = await redeem();
     assert.equal(result.cookies.has(browserCookie), false);
     assert.equal(result.headers.get('location'), origin +
-      (mode === 'existing' ? '/dashboard/inboxes' : '/auth/error?reason=mobile_context'));
+      (mode === 'existing' ? '/dashboard/inboxes?view=task' : '/auth/error?reason=mobile_context'));
   }
 });
 

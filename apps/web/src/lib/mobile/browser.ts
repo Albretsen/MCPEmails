@@ -10,10 +10,10 @@ const project = 'wwsstwvvkjfqmuuasecu';
 export const targets = {
   inbox: '/onboarding/mobile/inbox', assistant: '/onboarding/mobile/assistant',
   microsoft: '/auth/outlook?from=mobile',
-  attention: '/dashboard', security: '/dashboard/security', mailbox: '/dashboard/inboxes',
-  keys: '/dashboard/keys', members: '/dashboard/members', deleteAccount: '/delete-account',
-  gmail: '/dashboard/inboxes?provider=gmail', outlook: '/dashboard/inboxes?provider=outlook',
-  icloud: '/dashboard/inboxes?provider=icloud', imap: '/dashboard/inboxes?provider=imap',
+  attention: '/dashboard?view=task', security: '/dashboard/security?view=task', mailbox: '/dashboard/inboxes?view=task',
+  keys: '/dashboard/keys?view=task', members: '/dashboard/members?view=task', deleteAccount: '/delete-account',
+  gmail: '/dashboard/inboxes?provider=gmail&view=task', outlook: '/dashboard/inboxes?provider=outlook&view=task',
+  icloud: '/dashboard/inboxes?provider=icloud&view=task', imap: '/dashboard/inboxes?provider=imap&view=task',
 } as const;
 export type Target = keyof typeof targets;
 export type Bridge = {

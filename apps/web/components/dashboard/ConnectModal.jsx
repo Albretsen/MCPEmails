@@ -734,6 +734,7 @@ export function ConnectModal(props) {
 }
 
 function ConnectAttempt({
+  taskView = false,
   onDifferentInbox,
   onClose,
   onConnect,
@@ -3363,6 +3364,15 @@ function ConnectAttempt({
     </>
   );
 
+  // The server may discover a cap after the provider form was opened.
+  if (taskView && showLimitPanel) return (
+    <div className="scrim" onKeyDown={handleDialogKeyDown}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="cm-title" ref={dialogRef} tabIndex={-1}>
+        <div className="modal-body" id="cm-title">{tr('connect.subLimitReachedNoCount', { plan: limitPlanName })}</div>
+        <div className="modal-foot"><Btn onClick={onClose}>{tr('connect.close')}</Btn></div>
+      </div>
+    </div>
+  );
   return (
     <div className="scrim" onClick={requestClose} onKeyDown={handleDialogKeyDown}>
       <div

@@ -84,7 +84,8 @@ const COMPANY_ADDRESS = 'Håsteins gate 9, 5160 Laksevåg, Norway';
 
 /* ─── Page ───────────────────────────────────────────────────── */
 
-export default async function PrivacyPage({ params }) {
+export default async function PrivacyPage({ params, searchParams }) {
+  const reader = (await searchParams)?.view === 'reader';
   const { locale } = await params;
   requireLocale(locale);
   setRequestLocale(locale);
@@ -92,11 +93,11 @@ export default async function PrivacyPage({ params }) {
   const richTags = {
     b: (c) => <strong>{c}</strong>,
     c: (c) => <code>{c}</code>,
-    dpa: (c) => <Link href="/dpa">{c}</Link>,
+    dpa: (c) => reader ? c : <Link href="/dpa">{c}</Link>,
   };
   return (
     <div className="trust-page privacy-policy">
-      <Nav />
+      {!reader && <Nav />}
 
       {/* Hero */}
       <section className="pricing-page-hero" style={{ paddingBottom: 48 }}>
@@ -430,14 +431,14 @@ export default async function PrivacyPage({ params }) {
             <a className="btn btn-primary btn-lg" href={`mailto:${CONTACT_EMAIL}`}>
               {t('cta.contactBtn')}
             </a>
-            <Link className="btn btn-on-dark btn-lg" href="/terms">
+            {!reader && <Link className="btn btn-on-dark btn-lg" href="/terms">
               {t('cta.termsBtn')}
-            </Link>
+            </Link>}
           </div>
         </div>
       </section>
 
-      <Footer />
+      {!reader && <Footer />}
 
       <style>{`
         /* ─── Legal page styles ─────────────────────────────────── */
