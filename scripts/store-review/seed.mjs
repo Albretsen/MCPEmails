@@ -49,7 +49,11 @@ export function buildPlan(env) {
         summary: seal({ subject, to, cc: [], bcc_count: 0, attachment_count: attachments.length }),
       };
     });
-    return { user, workspace, email, inbox, store, rows };
+    // A random SHA-256-shaped value with no bearer preimage ever generated.
+    // Only the internal dispatcher resolves this row by ID.
+    const keyHash = randomBytes(32).toString('hex');
+    const keyId = hash('store-review-dispatch-v1/' + inbox).slice(0, 32);
+    return { user, workspace, email, inbox, store, rows, keyHash, keyId };
   });
 }
 
