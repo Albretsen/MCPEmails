@@ -20,6 +20,7 @@ export const metadata = {
  * already-used link), ResetPasswordApp shows an "expired" state with a
  * link back to /forgot-password.
  */
-export default function ResetPasswordPage() {
-  return <ResetPasswordApp />;
+export default async function ResetPasswordPage({ searchParams }) {
+  const expired = (await searchParams).expired === '1';
+  return <ResetPasswordApp key={expired ? 'expired' : 'reset'} expired={expired} />;
 }

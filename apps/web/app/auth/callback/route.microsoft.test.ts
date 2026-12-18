@@ -165,6 +165,14 @@ test('a Google sign-in is never touched by the Microsoft guard', async () => {
   assert.deepEqual(signOuts, []);
 });
 
+test('replaying a recovery link offers another reset without changing any session', async () => {
+  reset(null);
+  const res = await callback('error=access_denied&error_code=otp_expired&next=%2Freset-password');
+  assert.equal(res.headers.get('location'), 'https://mcpemails.com/reset-password?expired=1');
+  assert.deepEqual(signOuts, []);
+  assert.deepEqual(writes, []);
+});
+
 test('failed OAuth redirects without a code name their reason', async () => {
   for (const [query, reason] of [
     ['error=access_denied&error_description=AADSTS65004%3A+User+declined', 'oauth_cancelled'],

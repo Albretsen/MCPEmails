@@ -86,7 +86,7 @@ function Spinner() {
  *  5. On success, signs out and redirects to /login so the user can sign in
  *     cleanly with their new credentials.
  */
-export function ResetPasswordApp() {
+export function ResetPasswordApp({ expired = false }) {
   const router = useRouter();
   const t = useTranslations('auth');
 
@@ -94,7 +94,7 @@ export function ResetPasswordApp() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmError, setConfirmError] = useState('');
-  const [step, setStep] = useState('checking'); // 'checking' | 'form' | 'submitting' | 'success' | 'expired' | 'error'
+  const [step, setStep] = useState(expired ? 'expired' : 'checking'); // 'checking' | 'form' | 'submitting' | 'success' | 'expired' | 'error'
   const [serverError, setServerError] = useState('');
 
   /**
@@ -103,6 +103,8 @@ export function ResetPasswordApp() {
    * (expired link, already used, etc.), we show the expired state.
    */
   useEffect(() => {
+    // A used recovery link stays expired even if another session is present.
+    if (expired) return;
     async function checkSession() {
       const supabase = createClient();
       const { data: { user }, error } = await supabase.auth.getUser();
@@ -115,7 +117,7 @@ export function ResetPasswordApp() {
     }
 
     checkSession();
-  }, []);
+  }, [expired]);
 
   /** Validate form fields; returns true if all valid. */
   function validate() {

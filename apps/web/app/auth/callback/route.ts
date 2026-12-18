@@ -74,6 +74,11 @@ export async function GET(request: Request) {
         : 'failed';
       return NextResponse.redirect(`${origin}/dashboard/settings?link_error=${linkError}#sign-in-methods`);
     }
+    // Supabase also uses access_denied for a spent recovery link. Offer
+    // another reset instead of treating it as a cancelled provider login.
+    if (next === '/reset-password' && searchParams.get('error_code') === 'otp_expired') {
+      return NextResponse.redirect(`${origin}/reset-password?expired=1`);
+    }
     // A failed OAuth sign-in comes back with `error` and `error_description`
     // instead of a code: the user cancelled, or (Microsoft) their organization
     // requires an admin to approve the app first. Name those; anything else is
