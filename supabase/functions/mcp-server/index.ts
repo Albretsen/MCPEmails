@@ -15993,6 +15993,20 @@ async function imapSmtpSend(
   mimeMessage: string | Uint8Array,
   recipients: string[],
 ): Promise<ImapSendOutcome> {
+  // A reserved, credential-free SMTP sink. No recipient or client input
+  // selects this transport. The database pins the mailbox even on reconnect.
+  // Stop before decryption, relay selection or DNS. No IMAP host means that
+  // appendToSentFolder also returns before a network operation.
+  if (inbox.smtp_host === "sink.store-review.invalid" || inbox.imap_password === "store-review-no-credential-v1") {
+    if (inbox.provider !== "imap" || inbox.smtp_host !== "sink.store-review.invalid" ||
+      inbox.imap_password !== "store-review-no-credential-v1" || inbox.smtp_port !== 465 ||
+      inbox.smtp_security !== "tls" || !inbox.smtp_tls || inbox.imap_host || inbox.imap_port ||
+      inbox.oauth_access_token || inbox.oauth_refresh_token || inbox.imap_username || inbox.status !== "active" ||
+      !["apple@store-review.invalid", "google@store-review.invalid"].includes(inbox.email_address)) {
+      throw new SmtpNotSentError("Invalid isolated mailbox", false);
+    }
+    return { providerMessageId: `<discarded-${crypto.randomUUID()}@sink.store-review.invalid>`, threaded: null };
+  }
   if (!smtpConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }

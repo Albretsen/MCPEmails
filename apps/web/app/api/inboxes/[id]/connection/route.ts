@@ -204,6 +204,9 @@ export async function PATCH(request: NextRequest, { params }: Params): Promise<N
 
   // Generic IMAP/SMTP only. Branded connectors (iCloud, Yahoo, Zoho, ...) and
   // OAuth inboxes always carry both halves on fixed servers.
+  if (row.smtp_host === 'sink.store-review.invalid' || row.imap_password === 'store-review-no-credential-v1') {
+    return NextResponse.json({ error: 'This review mailbox cannot connect to a provider.' }, { status: 403 });
+  }
   const current = connectionModeOf(row);
   if (row.provider !== 'imap' || (row.service && row.service !== 'generic') || !current || !row.imap_password) {
     return fail('This inbox does not support changing its connection type.', 400, { error_code: 'unsupported_inbox' });

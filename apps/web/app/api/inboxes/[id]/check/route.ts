@@ -138,6 +138,14 @@ export async function POST(
     return NextResponse.json({ error: 'Inbox not found.' }, { status: 404 });
   }
 
+  // No real credential or remote endpoint exists for this transport.
+  if (inbox.smtp_host === 'sink.store-review.invalid' && inbox.imap_password === 'store-review-no-credential-v1') {
+    return NextResponse.json({
+      ok: inbox.status === 'active', status: inbox.status, lastError: null,
+      message: 'Isolated review mailbox. Messages are never delivered.',
+    });
+  }
+
   // 4. Run the credential check. `healthy` is null while inconclusive.
   let healthy: boolean | null = null;
   let reason: string | null = null;
