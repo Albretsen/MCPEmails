@@ -6,6 +6,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { requireOptionalNativeModule } from 'expo';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, Platform } from 'react-native';
+import { writePreviewCopy } from './previewCopy';
 import { files } from './fixture';
 
 export type LocalFile = DocumentPickerAsset;
@@ -103,11 +104,10 @@ export function useLocalFiles(remote?: RemoteFiles) {
       const ext = /\.[a-z0-9]{1,12}$/i.exec(name)?.[0] ?? '';
       const copy = new File(directory, randomUUID() + ext);
       const asset = { name, mimeType: meta.mime, uri: copy.uri, size: meta.size, lastModified: Date.now() };
-      try {
-        copy.write(toByteArray(file.base64));
-        assets.current.set(name, asset);
-        return asset;
-      } catch { removeCopy(asset); throw new Error(); }
+      if (!await writePreviewCopy(copy, toByteArray(file.base64),
+        () => mounted.current && !controller.signal.aborted)) throw new Error();
+      assets.current.set(name, asset);
+      return asset;
     } catch {
       if (mounted.current) Alert.alert('Preview unavailable', 'Check your connection or reopen the latest draft.');
     } finally {
@@ -151,7 +151,7 @@ export function inlineType(file: LocalFile) {
   return 'system';
 }
 
-export async function previewFile(asset: LocalFile) {
+export async function previewFile(asset: LocalFile, onUnavailable?: () => void) {
   const mime = /\.pdf$/i.test(asset.name) ? 'application/pdf' : asset.mimeType || 'application/octet-stream';
   async function open() {
     try {
@@ -159,6 +159,7 @@ export async function previewFile(asset: LocalFile) {
     } catch {
       // Do not show OS errors containing local paths.
     }
+    if (onUnavailable) return onUnavailable();
     Alert.alert('Preview unavailable', 'This device can’t display that file. You can still keep or remove it.');
   }
   if (Platform.OS === 'android') {

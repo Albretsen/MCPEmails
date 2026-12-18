@@ -26,7 +26,15 @@ export type Device = {
 
 const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false };
 const unavailable = 'Can’t reach the server. Check your connection and try again.';
-const storageError = 'Secure storage is unavailable. Unlock your device and try again.';
+function storageError(error: unknown) {
+  // Expo wraps errSecMissingEntitlement in ERR_KEY_CHAIN. Unlocking cannot
+  // repair signing errors. Never show the raw exception or keychain values.
+  if (error instanceof Error && 'code' in error && error.code === 'ERR_KEY_CHAIN' &&
+      /entitlement|-34018/i.test(error.message)) {
+    return 'This version of MCPEmails can’t access secure storage. Update the app or contact support.';
+  }
+  return 'Secure storage is unavailable. Unlock your device and try again.';
+}
 
 export function createSession(api: typeof localAuth, device: Device, read?: ReadSummary, bootstrap?: () => Promise<Session>) {
   // A provisioned account can wait for an explicit button tap without opening
@@ -77,9 +85,9 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     relock = false;
     try {
       await action();
-    } catch {
+    } catch (error) {
       active = null;
-      update('offline', storageError);
+      update('offline', storageError(error));
     } finally {
       if (logout) await finishLogout(logout);
       else busy = false;
@@ -98,13 +106,13 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       await request.cleanup;
       if (access) await api.revoke(access);
     } catch (error) {
-      message = error instanceof InvalidSession ? error.message :
+      message = !removed ? storageError(error) : error instanceof InvalidSession ? error.message :
         'We couldn’t confirm sign-out with the server. Check your active sessions in Security.';
     } finally {
       logout = null;
       busy = false;
       if (removed) update('signedOut', message, false);
-      else update('offline', storageError);
+      else update('offline', message);
       request.resolve();
     }
   }

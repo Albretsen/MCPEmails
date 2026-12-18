@@ -1,3 +1,4 @@
+import { openPasswordRecovery, openSignupPage } from '../onboarding/services';
 import { isHosted } from '../auth/deployment.ts';
 import { Touch, space } from './Touch';
 import { SymbolView } from 'expo-symbols';
@@ -36,7 +37,9 @@ function CredentialsForm({
   const focused = useIsFocused();
   const staging = isHosted(auth.environment);
   const registration = !staging && (create ?? !openRegistration);
-  const busy = auth.status === 'submitting';
+  const [opening, setOpening] = useState<'recovery' | 'signup' | null>(null);
+  const submitting = auth.status === 'submitting';
+  const busy = !!opening || submitting;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [revealed, setRevealed] = useState(false);
@@ -54,6 +57,18 @@ function CredentialsForm({
   function clearError() {
     if (invalid) setInvalid('');
     if (auth.error) auth.clearError();
+  }
+
+  async function openBrowser(task: 'recovery' | 'signup') {
+    if (busy) return;
+    Keyboard.dismiss();
+    clearError();
+    setRevealed(false);
+    setPassword('');
+    setOpening(task);
+    const opened = await (task === 'recovery' ? openPasswordRecovery(auth) : openSignupPage(auth));
+    setOpening(null);
+    if (!opened) setInvalid('Couldn’t open your browser. Try again.');
   }
 
   function submit() {
@@ -155,13 +170,26 @@ function CredentialsForm({
       </View>
       {focused && !busy && <AuthNotice message={invalid || auth.error} dismiss={clearError} />}
       <Action
-        label={registration ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}
+        label={registration ? (submitting ? 'Creating account…' : 'Create account') : (submitting ? 'Signing in…' : 'Sign in')}
         onPress={submit}
-        busy={busy}
+        busy={submitting}
+        disabled={!!opening}
         testID="submit"
       />
-      {afterBrowserSignup && onSignIn && (
-        <Action testID="cancel-email-signup" label="Back to sign in" secondary disabled={busy} onPress={onSignIn} />
+      {((staging && !auth.automatic) || afterBrowserSignup) && (
+        <View>
+          {staging && !auth.automatic && (
+            <Action testID="forgot-password" label="Forgot password?" secondary disabled={busy} busy={opening === 'recovery'}
+              onPress={() => openBrowser('recovery')} />
+          )}
+          {afterBrowserSignup && openRegistration && !auth.automatic && (
+            <Action testID="resume-email-signup" label="Resume signup in browser" secondary disabled={busy} busy={opening === 'signup'}
+              onPress={() => openBrowser('signup')} />
+          )}
+          {afterBrowserSignup && onSignIn && (
+            <Action testID="cancel-email-signup" label="Back to sign in" secondary disabled={busy} onPress={onSignIn} />
+          )}
+        </View>
       )}
       {registration && onSignIn && (
         <Action label="Already have an account? Sign in" testID="register-sign-in" disabled={busy} secondary

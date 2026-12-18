@@ -1,3 +1,13 @@
+// Let the entire card width carry an address on narrow screens and at
+// larger Dynamic Type sizes. Keep the original string intact for assistive tech.
+export function stackAddresses(width: number, fontScale: number) {
+  return fontScale > 1.25 || width / fontScale < 320;
+}
+
+export function addressParts(value: string) {
+  return value.match(/@?[^@,;]*[,;]?\s*/g)?.filter(Boolean) ?? [];
+}
+
 export const fields = { recipient: 'To', cc: 'Cc', bcc: 'Bcc' };
 type Recipients = Record<keyof typeof fields, string>;
 export type Entry = { name: string; address: string };

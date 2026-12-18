@@ -9,8 +9,9 @@ import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
 import { canRecover, recovered } from './recovery';
 import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
+import { createNotificationWriter, type PendingNotifications } from './notificationWriter';
 import { createRuleWriter } from './ruleWriter';
-import { samePreferences, type PendingRule, type Update } from './presentation';
+import { samePreferences, type PendingRule, type Selection, type Update } from './presentation';
 
 type Request = Access['request'];
 
@@ -23,6 +24,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const needsRefresh = useRef(false);
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pendingNotifications, displayNotifications] = useState<PendingNotifications>();
   const [pendingRule, displayRule] = useState<PendingRule>();
   const [refreshing, setRefreshing] = useState(false);
   const current = useRef<AppData | undefined>(undefined);
@@ -123,6 +125,18 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     }
   }, [client, onResume]);
 
+  const notifications = useMemo(() => createNotificationWriter(
+    () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
+    (id, next) => run({ id, update: { notifications: next } }),
+    displayNotifications,
+    () => {
+      if (active.current && AppState.currentState === 'active') {
+        Alert.alert('Check web notifications', 'We couldn’t confirm your changes. Check the latest settings and try again.');
+        void run();
+      }
+    },
+  ), [run]);
+
   const rules = useMemo(() => createRuleWriter(
     () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
     (id, update) => run({ id, update }),
@@ -137,6 +151,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
 
   useEffect(() => {
     let disconnect: (() => void) | undefined;
+    let interruptedNotifications = false;
     const probe = initialRead(decisionForeground, resume, () => setStale(true));
     startup.current = probe;
     function invalidate() {
@@ -151,6 +166,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       connected.current = false;
       active.current = false;
       rules.cancel();
+      interruptedNotifications = notifications.cancel() || interruptedNotifications;
       resumed.current?.abort();
       clearTimeout(timer.current);
       pending.current?.abort();
@@ -164,7 +180,14 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       resumed.current?.abort();
       resumed.current = new AbortController();
       checkAlert.current = true;
-      void run();
+      const session = resumed.current;
+      void run().then(refreshed => {
+        if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
+        interruptedNotifications = false;
+        Alert.alert('Check web notifications', refreshed
+          ? 'Saving was interrupted. We refreshed your settings. Check that your changes are there.'
+          : 'Saving was interrupted. Refresh your settings to check your changes.');
+      });
       disconnect = subscribe(
         (signal, onEvent) => request('/events', { signal, onEvent }),
         invalidate,
@@ -189,7 +212,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     if (AppState.currentState === 'active') resume();
     else void probe.check();
     return () => { startup.current = null; stop(); listener.remove(); };
-  }, [run, request, rules]);
+  }, [run, request, rules, notifications]);
 
   // Native response events can arrive after the app has already resumed.
   // Require a read started after the signal, without interrupting a write.
@@ -200,13 +223,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     else void run();
   }, [run]);
 
-  function save(id: string, update: Update) {
+  function save(id: string, update: Selection) {
     const value = current.current;
     const box = value?.mailboxes.find(item => item.id === id);
     if (!value?.canWrite || !box || stale || failures.current ||
         value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id) return Promise.resolve(false);
     if ('policy' in update) return rules.select(id, update);
-    return run({ id, update });
+    return notifications.select(id, update.notifications);
   }
 
   function act(change: ApprovalChange, focused?: () => boolean) {
@@ -221,7 +244,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(command);
   }
 
-  return { act, recover, checkReview, data, stale, revalidating, saving, pendingRule, refreshing, save, refresh: () => {
+  return { act, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

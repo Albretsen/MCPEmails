@@ -1,5 +1,7 @@
 # Mobile delivery
 
+[Manual UX replay guide](ux-replay.md) covers core flows and support-driven scenarios.
+
 Start with [the product vision](../VISION-mobile.md) and [owner decisions](owner-tasks.md). Default to iPhone. Also verify Android at each checkpoint. This app lets people control what their existing assistant sends. Keep inbox browsing, AI chat, model calls and web client UI out of scope.
 
 For the full launch checklist see [App Store and Google Play readiness](store-release.md). For environment configuration, deployment gates, incident response and rollback see [Mobile operations and production rollout](operations.md).

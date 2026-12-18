@@ -191,12 +191,26 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
   }
 }
 
-export async function openSignupPage(auth: Account, open = present) {
+export function openSignupPage(auth: Account, open = present) {
+  return openSignedOutPage(auth, 'signup', open);
+}
+
+export function openPasswordRecovery(auth: Account, open = present) {
+  return openSignedOutPage(auth, 'recovery', open);
+}
+
+async function openSignedOutPage(auth: Account, task: 'signup' | 'recovery', open: Present) {
   if (opening || !isLive(auth) || auth?.status !== 'signedOut' || auth.userId !== null) return false;
   opening = true;
   try {
-    // An existing browser login would otherwise redirect straight to the dashboard.
-    await open(origin + '/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser');
+    if (task === 'recovery') {
+      // The reset email must open in the browser that started recovery (PKCE).
+      // Keep the browser's sign-in and dashboard navigation outside the app.
+      await open(origin + '/forgot-password', 'external');
+    } else {
+      // An existing browser login would otherwise redirect straight to the dashboard.
+      await open(origin + '/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser');
+    }
     return true;
   } catch { return false; } finally { opening = false; }
 }

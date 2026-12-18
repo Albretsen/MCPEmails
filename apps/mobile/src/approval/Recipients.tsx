@@ -1,8 +1,9 @@
+import { AddressValue } from './AddressValue';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import type { Draft } from './fixture';
-import { addresses, addressInput, examples, fields, suggestions, validEmail, type Entry } from './addressUtils';
+import { addresses, addressInput, examples, fields, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
 type Props = { domain?: string; draft: Draft; onChange: (draft: Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
@@ -63,7 +64,8 @@ function useAddressBook(simulation: boolean) {
 
 export function Recipients({ draft, onChange, simulation, domain }: Props) {
   const air = useAttention();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = stackAddresses(width, fontScale);
   const labelWidth = Math.min(90, 42 * Math.max(1, fontScale));
   const { entries, status, load } = useAddressBook(simulation);
   const [focused, setFocused] = useState<Field>();
@@ -94,9 +96,9 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
         }
         return (
           <View key={key} style={key !== 'recipient' && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }}>
-            <View style={s.row}>
-              <Text style={[s.label, { width: labelWidth, color: focused === key ? air.blue : air.body }]}>{label}</Text>
-              <View style={s.chips}>
+            <View style={[s.row, stacked && { flexDirection: 'column' }]}>
+              <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}>{label}</Text>
+              <View style={[s.chips, !stacked && { flex: 1 }]}>
                 {chips.map((address, index) => {
                   const lower = address.toLowerCase();
                   const issue = !validEmail(address) ? 'Invalid email' :
@@ -105,7 +107,8 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
                     <Pressable key={index} accessibilityRole="button" accessibilityLabel={'Remove ' + address + ' from ' + label + (issue ? ', ' + issue : '')}
                       onPress={() => { feedback(); update(chips.filter((_, i) => i !== index), input); }}
                       style={[s.chip, { backgroundColor: issue ? air.errorWash : air.wash }]}>
-                      <Text style={{ flexShrink: 1, color: issue ? air.error : air.blue, fontSize: 15 }}>{address}</Text>
+                      {stacked ? <AddressValue value={address} style={{ color: issue ? air.error : air.blue, fontSize: 15 }} />
+                        : <Text style={{ flexShrink: 1, color: issue ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
                       <Text style={{ fontSize: 18, color: issue ? air.error : air.blue }}>×</Text>
                     </Pressable>
                   );
@@ -118,7 +121,7 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
               </View>
             </View>
             {matches.map(({ name, address }) => (
-              <Pressable key={address} accessibilityRole="button" style={[s.match, { marginLeft: labelWidth }]}
+              <Pressable key={address} accessibilityRole="button" style={[s.match, { marginLeft: stacked ? 0 : labelWidth }]}
                 onPress={() => { feedback(); update([...completed, address]); }}>
                 {name && <Text style={{ color: air.ink, fontWeight: '600' }}>{name}</Text>}
                 <Text style={{ color: air.blue }}>{address}</Text>
@@ -137,7 +140,7 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
 const s = StyleSheet.create({
   row: { flexDirection: 'row', paddingVertical: 7, minHeight: 54 },
   label: { paddingTop: 10, fontSize: 16 },
-  chips: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderCurve: 'continuous' },
   input: { flexGrow: 1, minWidth: 36, minHeight: 44, textAlignVertical: 'center', paddingVertical: 9, paddingHorizontal: 0, fontSize: 16, maxWidth: '100%' },
   match: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, gap: 4 },

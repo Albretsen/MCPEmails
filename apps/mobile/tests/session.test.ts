@@ -76,6 +76,27 @@ test('signing out from the lock screen is silent even after cancelled verificati
   assert.equal(f.revoked, false);
 });
 
+test('missing Keychain entitlement stays closed without asking users to unlock or leaking details', async () => {
+  const f = setup();
+  const denied = async () => {
+    throw Object.assign(new Error('A required entitlement is not present. private detail'), { code: 'ERR_KEY_CHAIN' });
+  };
+  f.device.load = denied;
+  f.device.remove = denied;
+  await f.controller.retry();
+  const assertClosed = () => {
+    const state = f.controller.snapshot();
+    assert.equal(state.status, 'offline');
+    assert.equal(state.userId, null);
+    assert.match(state.error ?? '', /contact support/);
+    assert.doesNotMatch(state.error ?? '', /unlock|private detail/i);
+    assert.equal(f.rotations, 0);
+  };
+  assertClosed();
+  await f.controller.signOut();
+  assertClosed();
+});
+
 test('failed secure removal keeps the user on a recoverable screen until sign-out succeeds', async () => {
   const f = setup(true);
   await f.controller.retry();

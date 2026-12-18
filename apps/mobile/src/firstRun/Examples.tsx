@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef } from 'react';
 import { Alert, Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
+import { writePreviewCopy } from '../approval/previewCopy';
 import { previewFile } from '../approval/localFiles';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
@@ -58,21 +59,32 @@ function Invoice() {
   const air = useAttention();
   const file = useRef<File | null>(null);
   const busy = useRef(false);
-  useEffect(() => () => {
-    try { if (file.current?.exists) file.current.delete(); } catch { /* Temporary cache only. */ }
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      try { if (file.current?.exists) file.current.delete(); } catch { /* Temporary cache only. */ }
+    };
   }, []);
+  function unavailable() {
+    if (mounted.current) Alert.alert('Couldn’t open the sample invoice', 'Try opening the PDF again.', [
+      { text: 'Back', style: 'cancel' }, { text: 'Try again', onPress: open },
+    ]);
+  }
   async function open() {
-    if (busy.current) return;
+    if (!mounted.current || busy.current) return;
     busy.current = true;
     try {
       const dir = new Directory(Paths.cache, 'DocumentPicker');
-      if (!dir.exists) dir.create({ intermediates: true });
+      dir.create({ idempotent: true, intermediates: true });
       const pdf = file.current ?? new File(dir, 'demo-' + randomUUID() + '.pdf');
+      if (!pdf.exists && !await writePreviewCopy(pdf, invoicePdf(), () => mounted.current)) return;
       file.current = pdf;
-      if (!pdf.exists) pdf.write(invoicePdf());
-      await previewFile({ name: 'Adobe Invoice.pdf', mimeType: 'application/pdf', uri: pdf.uri, lastModified: pdf.modificationTime ?? Date.now() });
+      await previewFile({ name: 'Adobe Invoice.pdf', mimeType: 'application/pdf', uri: pdf.uri,
+        lastModified: pdf.modificationTime ?? Date.now() }, unavailable);
     } catch {
-      Alert.alert('Couldn’t open the sample invoice', 'Try again in a moment.');
+      unavailable();
     } finally { busy.current = false; }
   }
   return <>

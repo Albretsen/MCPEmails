@@ -1,3 +1,4 @@
+import type { PendingNotifications } from './notificationWriter.ts';
 import { isRecord } from './contract.ts';
 import type { AppData, Mailbox, NotificationPreferences, Policy } from './contract.ts';
 
@@ -92,12 +93,21 @@ export function sampleSettings(): AppData {
   };
 }
 
-export type Update = { policy: Policy; expectedPolicy: Policy } | { notifications: NotificationPreferences };
+type RuleChange = { policy: Policy; expectedPolicy: Policy };
+export type Update = RuleChange | { notifications: NotificationPreferences };
+export type Selection = RuleChange | { notifications: Partial<NotificationPreferences> };
+
+export function displayedNotifications(store: Store, box: Mailbox) {
+  return store.pendingNotifications?.id === box.id ? store.pendingNotifications.next : box.notifications;
+}
+
 export type PendingRule = { id: string; policy: Policy; inFlight: Policy };
 export type Store = {
   data: AppData;
-  save: (id: string, change: Update) => Promise<boolean>;
+  save: (id: string, change: Selection) => Promise<boolean>;
   saving: boolean;
+  pendingNotifications?: PendingNotifications;
+  refresh?: () => void;
   pendingRule?: PendingRule;
   stale: boolean;
   preview?: boolean;

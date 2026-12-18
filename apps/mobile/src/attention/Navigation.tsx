@@ -106,7 +106,13 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
   const air = useAttention();
   const base = air.dark ? DarkTheme : DefaultTheme;
   const [state, dispatch] = useReducer(reduceAttention, scenario ?? 'populated', value => sample(value));
-  const settings = useSampleSettings();
+  const sampleStore = useSampleSettings();
+  const settings = { ...sampleStore, data: { ...sampleStore.data,
+    mailboxes: sampleStore.data.mailboxes.map(box => ({
+      ...box, status: state.items.some(item => item.kind === 'disconnected' && item.mailbox === box.email)
+        ? 'disconnected' : 'active',
+    })),
+  } };
   const { generation, walkthrough, desktop } = state;
   const simulation = true;
   const latest = useRef<AttentionState | null>(state);
@@ -206,6 +212,11 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
         <Stack.Screen name="Settings" options={({ route }) => ({ title: route.params?.name ?? 'Settings' })}>
           {({ navigation, route }) => (
             <Preferences page={route.params} store={settings} open={page => navigation.push('Settings', page)}
+              reconnect={id => {
+                const box = settings.data.mailboxes.find(row => row.id === id);
+                const item = state.items.find(row => row.kind === 'disconnected' && row.mailbox === box?.email);
+                if (item && navigation.isFocused()) navigation.push('Detail', { item });
+              }}
               onExit={exitPreview} scenarios={() => navigation.navigate('Scenarios')} />
           )}
         </Stack.Screen>

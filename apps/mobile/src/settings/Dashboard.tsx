@@ -251,6 +251,13 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       <Stack.Screen name="Settings" options={({ route }) => ({ title: route.params?.name ?? 'Settings' })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
           auth={auth} switchAccount={switchAccount}
+          reconnect={id => {
+            if (!navigation.isFocused()) return;
+            const problem = data.attention.find(row => row.kind === 'disconnected' && row.mailboxId === id);
+            if (!problem) return refresh();
+            const { id: requestId, revision, createdAt, mailboxId } = problem;
+            navigation.push('Request', { id: requestId, revision, createdAt, mailboxId });
+          }}
           setup={live ? {
             resumed: !progress.completed && progress.setup.step !== 'mailbox',
             saveFailed,

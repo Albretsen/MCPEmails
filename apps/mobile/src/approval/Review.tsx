@@ -1,3 +1,5 @@
+import { AddressValue } from './AddressValue';
+import { stackAddresses } from './addressUtils';
 import { decisionProtection } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
@@ -95,6 +97,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const focused = useIsFocused();
   const busy = !!(local.busy || verifying || live?.saving || live?.stale || live?.revalidating);
   const approval = draft.scheduled ? 'Approve schedule' : live?.noDelivery ? 'Approve' : 'Approve & send';
+  const stacked = stackAddresses(width, fontScale);
   const addresses = [['From', draft.mailbox], ['To', draft.recipient], ['Cc', draft.cc], ['Bcc', draft.bcc]];
   if (draft.scheduled) addresses.push(['Send', formatSchedule(draft.scheduled)]);
 
@@ -186,9 +189,11 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
         <View style={[panel, { backgroundColor: air.paper }]}>
           <View style={s.addresses}>
             {addresses.map(([label, address]) => (
-              <View key={label} accessible style={s.address}>
-                <Text style={[s.caption, { color: air.muted, width: 48 * fontScale }]}>{label}</Text>
-                <Text style={[s.addressText, { color: address ? air.ink : air.muted }]}>{address || 'None'}</Text>
+              <View key={label} accessible accessibilityLabel={label + ' ' + (address || 'None')} style={stacked ? { gap: 4 } : s.address}>
+                <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : 48 * fontScale }]}>{label}</Text>
+                {stacked && address
+                  ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
+                  : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || 'None'}</Text>}
               </View>
             ))}
           </View>
@@ -228,7 +233,7 @@ const s = StyleSheet.create({
   subject: { fontSize: 29, letterSpacing: -.85, fontWeight: '700' },
   addresses: { padding: space[16], gap: space[12] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },
-  addressText: { flex: 1, fontSize: 16 },
+  addressText: { fontSize: 16 },
   body: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space[16], paddingVertical: 22 },
   prose: { fontSize: 18, lineHeight: 27 },
   context: { fontSize: 16, lineHeight: 23 },

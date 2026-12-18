@@ -9,16 +9,22 @@ import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
 import { AlertsEditor, RuleEditor } from './Editors';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { Mailbox } from './contract';
-import { health, policyLabel, sampleSettings, type PreferencePage, type Store } from './presentation';
+import { displayedNotifications, health, policyLabel, sampleSettings, type PreferencePage, type Store } from './presentation';
 
 // Created only inside the disposable sample stack. No account or transport.
 export function useSampleSettings(): Store {
   const [data, setData] = useState(sampleSettings);
   return { data, preview: true, saving: false, stale: false, async save(id, update) {
     setData(current => ({ ...current, mailboxes: current.mailboxes.map(box =>
-      box.id === id ? { ...box, ...update } : box) }));
+      box.id !== id ? box : 'policy' in update ? { ...box, policy: update.policy }
+        : { ...box, notifications: { ...box.notifications, ...update.notifications } }) }));
     return true;
   } };
+}
+
+function notificationLabel(store: Store, box: Mailbox) {
+  const value = displayedNotifications(store, box).enabled ? 'On' : 'Off';
+  return store.pendingNotifications?.id === box.id ? value + ' · Saving…' : value;
 }
 
 function providerOf(box: Mailbox): MailProvider {
@@ -35,6 +41,7 @@ type Props = {
   open: (page: PreferencePage) => void;
   onExit: () => void;
   scenarios?: () => void;
+  reconnect?: (mailboxId: string) => void;
   retry?: () => void;
   auth?: ReturnType<typeof useAuth>;
   setup?: {
@@ -50,7 +57,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
   const labels = accountLabels(data);
   const total = data.mailboxes.length;
   const active = data.mailboxes.filter(box => box.status === 'active').length;
-  const alerts = data.mailboxes.filter(box => box.notifications.enabled).length;
+  const alerts = data.mailboxes.filter(box => displayedNotifications(store, box).enabled).length;
   const status = !total ? 'No mailboxes' : active === total ? 'All connected' : (total - active) + (total - active === 1 ? ' needs attention' : ' need attention');
   return <Page id="settings-home">
     <Section>
@@ -105,8 +112,7 @@ export function Preferences(props: Props) {
   const { page, open, store, retry } = props;
   const { data, saving, stale } = store;
   const air = useAttention();
-  // Preserve in-progress edits through transient outages. The editors lock
-  // controls while stale and compare the original values after reconnecting.
+  // Keep the current editor visible while its controls are locked for refresh.
   if (stale && page?.name !== 'Sending rule' && page?.name !== 'New mail') return <Page>
     <Section label="Connection interrupted" note="Refresh before changing your settings.">
       <Row title="Try again" tone="blue" id="retry-settings" onPress={retry} />
@@ -120,14 +126,17 @@ export function Preferences(props: Props) {
     if (page.name === 'Sending rule') return <RuleEditor box={box} store={store} />;
     if (page.name === 'New mail') return <AlertsEditor box={box} store={store} />;
     const connected = box.status === 'active';
+    const reconnect = props.reconnect;
     return <Page>
-      <Section label="Connection" note={connected ? undefined : 'Check the connection with your email provider.'}>
+      <Section label="Connection" note={connected || reconnect ? undefined : 'Check the connection with your email provider.'}>
         <Row title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />} detail={[box.displayName && box.email, health(box.status)].filter(Boolean).join(' · ')} />
+        {!connected && reconnect && <Row id="mailbox-reconnect" title="Reconnect mailbox" tone="blue"
+          onPress={() => reconnect(box.id)} />}
       </Section>
       <Section label="Controls">
         <Row title="Sending rule" id="mailbox-rule" detail={policyLabel(store, box, Platform.OS)}
           onPress={() => open({ name: 'Sending rule', mailboxId: box.id })} />
-        <Row title="Web notifications" id="mailbox-alerts" detail={box.notifications.enabled ? 'On' : 'Off'}
+        <Row title="Web notifications" id="mailbox-alerts" detail={notificationLabel(store, box)}
           onPress={() => open({ name: 'New mail', mailboxId: box.id })} />
       </Section>
     </Page>;
@@ -144,7 +153,7 @@ export function Preferences(props: Props) {
       {data.mailboxes.map((box, index) => (
         <Row key={box.id} title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />}
           id={'settings-mailbox-' + index} onPress={() => open({ name: route, mailboxId: box.id })}
-          detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? box.notifications.enabled ? 'On' : 'Off' : health(box.status)].filter(Boolean).join(' · ')} />
+          detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? notificationLabel(store, box) : health(box.status)].filter(Boolean).join(' · ')} />
       ))}
     </Section> : <Section><Row title="No mailboxes" detail="This account has no mailboxes to manage." /></Section>}
     {props.setup && data.canWrite && !approvals && !alerts && <Section>

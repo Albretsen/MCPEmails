@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { verifyAssistantAttempt } from '../src/onboarding/assistantAttempt.ts';
-import { openSetupPage, openSignupPage, type SetupDestination } from '../src/onboarding/services.ts';
+import { openPasswordRecovery, openSetupPage, openSignupPage, type SetupDestination } from '../src/onboarding/services.ts';
 
 // This separate test process never imports React Native or opens a browser.
 const runtime = globalThis as typeof globalThis & { __DEV__: boolean };
@@ -36,6 +36,20 @@ test('handoff has fixed targets without any user information, production servers
     'https://chatgpt.com/plugins',
     'https://staging.mcpemails.com/signup?redirect=%2Fonboarding%2Fmobile%2Freturn',
   ]);
+});
+
+test('password recovery opens only a fixed external URL for a signed-out hosted account', async () => {
+  const launches: string[][] = [];
+  const open = async (url: string, kind: string) => { launches.push([url, kind]); };
+  for (const auth of [null, signedIn, { ...signedOut, status: 'locked' }, { ...signedOut, automatic: true },
+    { ...signedOut, userId: 'stale' }, { ...signedOut, environment: 'fixture' }, { ...signedOut, environment: 'production' }]) {
+    assert.equal(await openPasswordRecovery(auth, open), false);
+  }
+  assert.equal(await openPasswordRecovery(signedOut, async () => { throw Error('private'); }), false);
+  const first = openPasswordRecovery(signedOut, open);
+  assert.equal(await openPasswordRecovery(signedOut, open), false);
+  assert.equal(await first, true);
+  assert.deepEqual(launches, [['https://staging.mcpemails.com/forgot-password', 'external']]);
 });
 
 test('guest, fixture, wrong auth state and untrusted destination cannot initiate handoff', async () => {

@@ -1,9 +1,11 @@
+import { AddressValue } from '../approval/AddressValue';
+import { stackAddresses } from '../approval/addressUtils';
 import { useReducedMotion } from '../ui/Motion';
 import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { useEffect } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing, FadeInDown, useSharedValue, withTiming,
 } from 'react-native-reanimated';
@@ -32,6 +34,8 @@ type Props = {
 // A local illustration, separate from real approval, verification and transport.
 function Draft({ decide }: { decide: (choice: Decision) => void }) {
   const air = useAttention();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = stackAddresses(width, fontScale);
   const rows = [['From', 'alex@example.com'], ['To', 'Maya Chen · maya@example.com']];
   return (
     <View>
@@ -39,9 +43,10 @@ function Draft({ decide }: { decide: (choice: Decision) => void }) {
       <View style={[panel, { backgroundColor: air.paper }]}>
         <View style={s.addresses}>
           {rows.map(([label, value]) => (
-            <View key={label} accessible style={s.address}>
+            <View key={label} accessible accessibilityLabel={label + ' ' + value} style={stacked ? { gap: 4 } : s.address}>
               <Text style={[s.detail, { color: air.muted, minWidth: 46 }]}>{label}</Text>
-              <Text style={[s.detail, s.grow, { color: air.ink }]}>{value}</Text>
+              {stacked ? <AddressValue value={value} style={[s.detail, { color: air.ink }]} />
+                : <Text style={[s.detail, s.grow, { color: air.ink }]}>{value}</Text>}
             </View>
           ))}
         </View>

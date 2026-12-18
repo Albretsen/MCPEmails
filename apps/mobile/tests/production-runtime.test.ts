@@ -76,7 +76,7 @@ test('production probes settings before attaching a bearer and admits only a mat
 });
 
 test('release dashboard links stay outside the app, privacy and signup avoid dashboard navigation', async () => {
-  const { openSetupPage, openSignupPage } = await import('../src/onboarding/services.ts');
+  const { openPasswordRecovery, openSetupPage, openSignupPage } = await import('../src/onboarding/services.ts');
   const opened: string[][] = [];
   const open = async (url: string, kind: string) => { opened.push([url, kind]); };
   const account = {
@@ -96,8 +96,10 @@ test('release dashboard links stay outside the app, privacy and signup avoid das
   }
   assert.ok(await openSetupPage(account, 'privacy', open));
   assert.ok(await openSignupPage({ ...account, status: 'signedOut', userId: null }, open));
+  assert.ok(await openPasswordRecovery({ ...account, status: 'signedOut', userId: null }, open));
   assert.deepEqual(opened, [
     ['https://mcpemails.com/privacy?view=reader', 'browser'],
     ['https://mcpemails.com/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser'],
+    ['https://mcpemails.com/forgot-password', 'external'],
   ]);
 });

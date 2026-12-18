@@ -7,32 +7,10 @@ import { AuthNotice } from '../ui/AuthNotice';
 import { Action, ErrorText } from '../ui/Air';
 import { Page, Row, Section } from './Rows';
 import type { Mailbox, NotificationPreferences, Policy } from './contract';
-import { canSelect, choice, displayedRule, groupedRules, relaxesRule, ruleOptions, ruleText, samePreferences, type Store } from './presentation';
+import { validSelection } from './notificationWriter';
+import { displayedNotifications, canSelect, choice, displayedRule, groupedRules, relaxesRule, ruleOptions, ruleText, type Store } from './presentation';
 
 type Props = { box: Mailbox; store: Store };
-function SaveNotifications({ store, box, change, invalid, changed, conflict }: Props & {
-  change: { notifications: NotificationPreferences }; invalid?: string; changed: boolean; conflict?: boolean;
-}) {
-  const [status, setStatus] = useState<'saved' | 'failed' | null>(null);
-  const air = useAttention();
-  const focused = useIsFocused();
-  const error = store.stale ? 'Connection interrupted. Check the latest settings before saving.'
-    : conflict ? 'This setting changed elsewhere. Go back and reopen it to see the latest version.'
-    : invalid ?? (status === 'failed' ? 'Couldn’t verify the change. Check your connection and try again.' : undefined);
-  async function apply() {
-    if (!changed || !focused || store.saving || conflict || invalid || store.stale) return;
-    setStatus(null);
-    setStatus(await store.save(box.id, change) ? 'saved' : 'failed');
-  }
-  return <>
-    <ErrorText message={error} />
-    <Action label={store.saving ? 'Saving…' : 'Save changes'} testID="save-settings" busy={store.saving}
-      disabled={!changed || !!invalid || conflict || store.stale || store.saving} onPress={apply} />
-    {!changed && status === 'saved' && <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', color: air.green }}>
-      {store.preview ? 'Saved in this preview' : 'Settings saved'}
-    </Text>}
-  </>;
-}
 
 export function RuleEditor({ box, store }: Props) {
   return <Page><ImmediateRule box={box} store={store} showLabel /></Page>;
@@ -108,14 +86,18 @@ function Time({ value, label, disabled, onChange }: {
 }
 
 export function AlertsEditor({ box, store }: Props) {
-  const [draft, setDraft] = useState<{ original: NotificationPreferences; next: NotificationPreferences } | null>(null);
-  const current = box.notifications;
-  const next = draft?.next ?? current;
-  const changed = !samePreferences(current, next);
+  const air = useAttention();
+  const focused = useIsFocused();
+  const [invalid, setInvalid] = useState(false);
+  const next = displayedNotifications(store, box);
   const quiet = next.quietStart !== null;
-  const disabled = !store.data.canWrite || store.stale || store.saving;
+  const pending = store.pendingNotifications?.id === box.id;
+  const disabled = !store.data.canWrite || store.stale || (store.saving && !pending);
   function update(fields: Partial<NotificationPreferences>) {
-    setDraft({ original: changed && draft ? draft.original : current, next: { ...next, ...fields } });
+    if (!focused || disabled) return;
+    const valid = validSelection({ ...next, ...fields });
+    setInvalid(!valid);
+    if (valid) void store.save(box.id, { notifications: fields });
   }
   return <Page>
     <Section label={box.email} note="For new email in subscribed browsers only. Phone notifications and approval alerts are separate.">
@@ -135,8 +117,12 @@ export function AlertsEditor({ box, store }: Props) {
       {next.quietStart !== null && <Time label="From" disabled={disabled} value={next.quietStart} onChange={quietStart => update({ quietStart })} />}
       {next.quietEnd !== null && <Time label="Until" disabled={disabled} value={next.quietEnd} onChange={quietEnd => update({ quietEnd })} />}
     </Section>
-    {store.data.canWrite && <SaveNotifications store={store} box={box} change={{ notifications: next }} changed={changed}
-      invalid={quiet && next.quietStart === next.quietEnd ? 'Choose different start and end times.' : undefined}
-      conflict={changed && !!draft && !samePreferences(current, draft.original)} />}
+    {store.stale ? <>
+      <ErrorText message="Connection interrupted. Refresh to check the latest settings." />
+      {store.refresh && <Action label="Try again" testID="retry-notifications" onPress={store.refresh} />}
+    </> : invalid ? <ErrorText message="Choose different start and end times." />
+      : store.data.canWrite && <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', color: air.body }}>
+        {pending ? 'Saving…' : store.preview ? 'Changes stay in this preview.' : 'Changes save automatically.'}
+      </Text>}
   </Page>;
 }
