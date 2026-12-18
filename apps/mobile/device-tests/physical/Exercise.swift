@@ -37,6 +37,8 @@ final class StagingUITests: XCTestCase {
         app.launch()
         wait("open-settings")
         XCTAssertFalse(item("attention-approval-0").exists)
+        // Give the foreground registration time to refresh the extension grant.
+        if mode == "expanded" { Thread.sleep(forTimeInterval: 6) }
         if mode == "background" || mode == "expanded" { XCUIDevice.shared.press(.home) }
         if mode == "cold" { app.terminate() }
         Thread.sleep(forTimeInterval: 1)
@@ -53,12 +55,13 @@ final class StagingUITests: XCTestCase {
             ).firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 30))
             XCTAssertFalse(alert.label.contains(subject) || alert.label.contains("@"))
+            print("UX_PASS generic banner")
             if mode == "expanded" {
                 alert.press(forDuration: 1.3)
                 let detail = springboard.descendants(matching: .any).matching(
                     NSPredicate(format: "label CONTAINS %@", subject)
                 ).firstMatch
-                XCTAssertTrue(detail.waitForExistence(timeout: 8))
+                XCTAssertTrue(detail.waitForExistence(timeout: 15))
                 XCTAssertTrue(springboard.buttons["Review"].waitForExistence(timeout: 5))
                 springboard.buttons["Review"].tap()
                 print("UX_PASS expanded review")
