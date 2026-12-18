@@ -1,3 +1,4 @@
+import { mailboxStart } from '@/lib/mobile/mailbox-task';
 import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -47,7 +48,11 @@ import {
 
 const GMAIL_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 
-export async function GET(request: Request) {
+export async function GET(request: Request): Promise<NextResponse> {
+  return mailboxStart(request, await start(request));
+}
+
+async function start(request: Request): Promise<NextResponse> {
   const supabase = await createClient();
 
   // Verify the user is authenticated before starting the OAuth flow.
@@ -119,7 +124,7 @@ export async function GET(request: Request) {
   // Generate a 32-byte cryptographically random state nonce.
   // This ties the callback to this specific authorization request and
   // prevents CSRF attacks on the OAuth callback route.
-  const state = gmailState(reconnectId);
+  const state = gmailState(reconnectId, new URL(request.url).searchParams.get('view') === 'task');
   const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'gmail');
   if (consent.response) return consent.response;
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/gmail/callback`;

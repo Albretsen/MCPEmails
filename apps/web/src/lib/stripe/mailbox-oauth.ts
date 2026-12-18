@@ -17,12 +17,17 @@ export function oauthApproval(request: NextRequest, state: string) {
 export async function beginMailboxOAuth(
   request: Request, db: MailboxAddonDeps['db'], workspaceId: string, userId: string, provider: string,
 ) {
-  const token = request.method === 'POST' ? String((await request.formData()).get('quote') ?? '') : '';
+  // This task cannot accept a charge, even with a quote from another tab.
+  const task = new URL(request.url).searchParams.get('view') === 'task';
+  const token = !task && request.method === 'POST' ? String((await request.formData()).get('quote') ?? '') : '';
   const language = request.headers.get('Accept-Language');
   const copy = mailboxCopy(language);
   const result = await mailboxConsent({ language, db, workspaceId, userId, target: provider, token });
   const q = result.quote;
   if (q || result.error) {
+    if (task) return { response: NextResponse.redirect(
+      new URL('/dashboard/inboxes?view=task&error=inbox_limit_reached', process.env.NEXT_PUBLIC_APP_URL!), 303,
+    ) };
     const content = q ? `
       <h1>${copy.title}</h1>
       <p>${copy.detail}</p>

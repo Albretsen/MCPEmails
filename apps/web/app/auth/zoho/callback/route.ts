@@ -1,3 +1,4 @@
+import { mailboxReturn } from '@/lib/mobile/mailbox-task';
 import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
@@ -61,6 +62,10 @@ function redirectWithError(errorCode: string): NextResponse {
 const ZOHO_IMAP_UNAVAILABLE = 'zoho_imap_disabled';
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  return mailboxReturn(request, await complete(request));
+}
+
+async function complete(request: NextRequest): Promise<NextResponse> {
   if (!zohoOAuthConfigured()) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }

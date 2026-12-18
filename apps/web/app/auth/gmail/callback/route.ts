@@ -1,4 +1,5 @@
 import { isStaging } from '@/lib/env/app-env';
+import { mailboxReturn } from '@/lib/mobile/mailbox-task';
 import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
@@ -82,6 +83,10 @@ async function recordDeniedAuthorization(state: string | null): Promise<void> {
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  return mailboxReturn(request, await complete(request));
+}
+
+async function complete(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
   // 0. A Google Drive connect (MCPE-33) shares this redirect URI; its state
   //    carries the `cs.` prefix, which a mailbox state never has.

@@ -1301,7 +1301,7 @@ function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard =
     };
     const imapOAuthRoute = inbox.imapOAuth ? imapOAuthRoutes[inbox.service] : null;
     if (imapOAuthRoute) {
-      window.location.href = imapOAuthRoute;
+      window.location.href = taskView ? imapOAuthRoute + '?view=task' : imapOAuthRoute;
     } else if (inbox.hasImap) {
       // Re-open the SAME connect form this inbox was created with, pre-filled and
       // identity-locked. Previously this navigated EVERY IMAP inbox to the
@@ -1315,9 +1315,10 @@ function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard =
       // account and skips the gate that applies to NEW Gmail sign-in
       // connections (src/lib/oauth/gmail-oauth-gate.ts).
       const route = oauthRoutes[inbox.provider] ?? '/auth/gmail';
-      window.location.href = inbox.id
-        ? `${route}?inbox=${encodeURIComponent(inbox.id)}`
-        : route;
+      const destination = new URL(route, window.location.origin);
+      if (inbox.id) destination.searchParams.set('inbox', inbox.id);
+      if (taskView) destination.searchParams.set('view', 'task');
+      window.location.href = destination.href;
     }
   };
 

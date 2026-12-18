@@ -1700,6 +1700,13 @@ function ConnectAttempt({
     } catch { /* the connection remains available if analytics is unavailable */ }
   };
 
+  const startOAuth = (provider, params = {}) => {
+    const destination = new URL(OAUTH_ROUTES[provider], window.location.origin);
+    if (taskView) destination.searchParams.set('view', 'task');
+    for (const [key, value] of Object.entries(params)) destination.searchParams.set(key, value);
+    window.location.href = destination.href;
+  };
+
   const handleConnect = () => {
     recordProviderSelected(provider);
     if (usesAppPassword) {
@@ -1712,18 +1719,16 @@ function ConnectAttempt({
     // initiation route. The page reloads after the provider redirects back.
     if (provider === 'outlook' && sharedMailbox) {
       if (!sharedInput.current?.reportValidity()) return;
-      const destination = new URL(OAUTH_ROUTES.outlook, window.location.origin);
-      destination.searchParams.set('shared', sharedAddress.trim());
-      window.location.href = destination.href;
+      startOAuth('outlook', { shared: sharedAddress.trim() });
       return;
     }
-    window.location.href = OAUTH_ROUTES[provider];
+    startOAuth(provider);
   };
 
   /** Zoho sign-in: OAuth over IMAP, no app password (lib/email-providers/zoho-oauth.ts). */
   const handleZohoOauth = () => {
     recordProviderSelected('zoho');
-    window.location.href = zohoOauthDc ? `${OAUTH_ROUTES.zoho}?dc=${encodeURIComponent(zohoOauthDc)}` : OAUTH_ROUTES.zoho;
+    startOAuth('zoho', zohoOauthDc ? { dc: zohoOauthDc } : {});
   };
 
   /** Fastmail sign-in: OAuth over IMAP/SMTP, no app password (lib/email-providers/fastmail-oauth.ts). */
@@ -1731,8 +1736,7 @@ function ConnectAttempt({
     recordProviderSelected('fastmail');
     // A full navigation, like the other providers: /auth/fastmail is a route
     // handler that redirects off-site, not a page the router can push.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = OAUTH_ROUTES.fastmail;
+    startOAuth('fastmail');
   };
 
   const handleYahooOauth = () => {
@@ -1747,8 +1751,7 @@ function ConnectAttempt({
     // A whole-document navigation, not a router push: /auth/gmail is a server
     // route handler that answers with a redirect to Google's consent screen,
     // not a page this app renders.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = OAUTH_ROUTES.gmail;
+    startOAuth('gmail');
   };
 
   // Gmail is absent on purpose: its primary button now opens the credentials
@@ -2152,7 +2155,8 @@ function ConnectAttempt({
       setSubmitting(false);
       setCheckStartedAt(null);
       if (result.data?.error_code === 'mailbox_confirmation_required') {
-        if (result.data.quote) setCharge({ ...result.data.quote, mode: submitMode });
+        if (taskView) setServerLimit({ planName });
+        else if (result.data.quote) setCharge({ ...result.data.quote, mode: submitMode });
         else showError(result.data.error);
         return;
       }

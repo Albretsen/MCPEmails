@@ -17,8 +17,9 @@ function binding(nonce: string, inboxId: string): string {
   return createHash('sha256').update(nonce + ':' + inboxId).digest('base64url');
 }
 
-export function gmailState(inboxId: string | null): string {
-  const nonce = randomBytes(32).toString('base64url');
+export function gmailState(inboxId: string | null, taskView = false): string {
+  // Bind the routing marker into the same digest as the random nonce.
+  const nonce = (taskView ? 'task_' : '') + randomBytes(32).toString('base64url');
   return inboxId ? nonce + '.' + binding(nonce, inboxId) : nonce;
 }
 

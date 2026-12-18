@@ -452,3 +452,68 @@ test('production pairing challenge redirects only to the production app', async 
   const result = await GET(new NextRequest('https://mcpemails.com/api/mobile/handoff' + query));
   assert.match(result.headers.get('location'), /^mcpemails:\/\/browser\/paired\?/);
 });
+
+test('mailbox handoffs preserve task scope after provider success, cancellation, and errors', async t => {
+  const origin = 'https://mcpemails.com';
+  const previous = process.env.NEXT_PUBLIC_APP_URL;
+  process.env.NEXT_PUBLIC_APP_URL = origin;
+  t.after(() => { process.env.NEXT_PUBLIC_APP_URL = previous; });
+  const { NextResponse } = await import('next/server');
+  const { mailboxStart, mailboxReturn, mailboxNonce } = await import('@/lib/mobile/mailbox-task');
+  for (const provider of ['gmail', 'outlook', 'fastmail', 'zoho']) {
+    const route = origin + '/auth/' + provider;
+    const start = new Request(route + '?view=task');
+    const nonce = mailboxNonce(start);
+    assert.match(nonce, /^task_[\w-]{43}$/);
+    const state = provider === 'outlook' ? 'shared.' + nonce + '.opaque' : nonce;
+    const authorize = 'https://provider.example/authorize?state=' + state;
+    const launch = mailboxStart(start, NextResponse.redirect(authorize));
+    assert.equal(launch.headers.get('location'), authorize);
+    assert.equal(launch.cookies.get('mailbox-task-return').path, '/auth/' + provider + '/callback');
+    const request = new NextRequest(route + '/callback?state=' + state);
+    for (const result of ['connected=' + provider, 'error=cancelled', 'error=invalid_state', 'error=inbox_limit_reached']) {
+      const redirect = NextResponse.redirect(origin + '/dashboard?onboarding_client=claude&' + result);
+      const url = new URL(mailboxReturn(request, redirect).headers.get('location'));
+      assert.equal(url.pathname, '/dashboard/inboxes');
+      assert.equal(url.searchParams.get('view'), 'task');
+      assert.equal(url.searchParams.has('onboarding_client'), false);
+      assert.ok(url.search.includes(result));
+    }
+    const cancelled = new NextRequest(route + '/callback?error=access_denied', { headers: { cookie: 'mailbox-task-return=1' } });
+    const redirect = () => NextResponse.redirect(origin + '/dashboard?error=cancelled');
+    assert.match(mailboxReturn(cancelled, redirect()).headers.get('location'), /view=task/);
+    const ordinary = new NextRequest(route + '/callback?state=' + mailboxNonce(new Request(route)), { headers: cancelled.headers });
+    assert.equal(mailboxReturn(ordinary, redirect()).headers.get('location'), origin + '/dashboard?error=cancelled');
+    assert.match(mailboxStart(start, redirect()).headers.get('location'), /view=task/);
+    const login = mailboxStart(start, NextResponse.redirect(origin + '/login?next=/dashboard'));
+    assert.equal(new URL(login.headers.get('location')).searchParams.get('redirect'), '/dashboard/inboxes?view=task');
+  }
+});
+
+test('a task start cannot present or accept a paid mailbox quote', async t => {
+  const consent = mock.module('@/lib/stripe/mailbox-consent', { namedExports: {
+    mailboxConsent: async ({ token }) => {
+      assert.equal(token, '');
+      return { quote: { token: 'unused', due: '$3' } };
+    },
+  } });
+  t.after(() => consent.restore());
+  const { beginMailboxOAuth } = await import('@/lib/stripe/mailbox-oauth');
+  const url = process.env.NEXT_PUBLIC_APP_URL + '/auth/gmail?view=task';
+  for (const options of [{}, { method: 'POST', body: new URLSearchParams({ quote: 'other-tab' }) }]) {
+    const { response } = await beginMailboxOAuth(new Request(url, options), {}, workspace, user.id, 'gmail');
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), process.env.NEXT_PUBLIC_APP_URL + '/dashboard/inboxes?view=task&error=inbox_limit_reached');
+    assert.equal(await response.text(), '');
+  }
+});
+
+test('Gmail task reconnect verifies the entire scoped nonce and inbox binding', async () => {
+  const { gmailState, matchesGmailReconnect } = await import('@/lib/oauth/gmail-grant');
+  const { isMailboxTaskReturn } = await import('@/lib/mobile/mailbox-task');
+  const state = gmailState('inbox-a', true);
+  assert.ok(isMailboxTaskReturn(new NextRequest(origin + '/auth/gmail/callback?state=' + state)));
+  assert.ok(matchesGmailReconnect(state, 'inbox-a'));
+  assert.equal(matchesGmailReconnect(state, 'inbox-b'), false);
+  assert.equal(matchesGmailReconnect(state.slice(5), 'inbox-a'), false);
+});
