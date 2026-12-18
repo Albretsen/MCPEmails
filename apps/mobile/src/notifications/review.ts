@@ -25,3 +25,29 @@ export function notificationDestination(input: unknown, data: AppData) {
   if (!localChoice || !data.canWrite || !row?.canDecide || !row.draft) return target;
   return { ...target, sheet: true, choice: localChoice } as const;
 }
+
+// takeAsync consumes a tap exactly once. During cold launch navigation may
+// still be mounting or UIKit may be active before RN sees the event.
+export function reviewOpener<T>(
+  ready: () => boolean,
+  foreground: (current: () => boolean) => Promise<boolean>,
+  open: (target: T) => void,
+) {
+  let pending: { target: T; signal: AbortSignal; until: number } | undefined;
+  async function flush() {
+    const tap = pending;
+    if (!tap || !ready()) return;
+    const current = () => pending === tap && !tap.signal.aborted && Date.now() < tap.until;
+    if (!current() || !await foreground(current).catch(() => false) || !current() || !ready()) return;
+    pending = undefined;
+    open(tap.target);
+  }
+  return {
+    flush,
+    enqueue(target: T, signal: AbortSignal) {
+      pending = { target, signal, until: Date.now() + 10000 };
+      return flush();
+    },
+    clear() { pending = undefined; },
+  };
+}

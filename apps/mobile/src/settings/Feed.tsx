@@ -130,6 +130,6 @@ const s = StyleSheet.create({
   clear: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[16], paddingBottom: 84 },
   // Keep the title and activity shortcut anchored. The last slot flows
   // into the bottom margin when an assistant is already connected.
-  assistantSlot: { maxWidth: '100%' },
+  assistantSlot: { width: '100%', maxWidth: 320 },
   gear: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

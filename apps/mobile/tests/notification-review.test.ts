@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { notificationDestination, resolveReview } from '../src/notifications/review.ts';
+import { notificationDestination, resolveReview, reviewOpener } from '../src/notifications/review.ts';
 import type { AppData } from '../src/settings/contract.ts';
 
 const item = { id: 'a', revision: 1, createdAt: '2026-12-16T08:00:00Z', mailboxId: 'b' };
@@ -37,4 +37,33 @@ test('local alert choices only preselect confirmation for an actionable current 
     assert.equal(notificationDestination({ ...tap, action: 'send' }, active), undefined);
   }
   assert.equal(notificationDestination({ ...ref, localChoice: 'SEND' }, active), undefined);
+});
+
+test('a cold tap waits for navigation and verified foreground, then opens once', async () => {
+  let ready = false, active = false;
+  const opened: string[] = [];
+  const reviews = reviewOpener<string>(() => ready, async () => active, id => opened.push(id));
+  await reviews.enqueue('draft', new AbortController().signal);
+  ready = true;
+  await reviews.flush();
+  assert.equal(opened.length, 0);
+  active = true;
+  await Promise.all([reviews.flush(), reviews.flush()]);
+  assert.deepEqual(opened, ['draft']);
+});
+
+test('a newer tap, backgrounding or session loss supersedes a pending foreground check', async () => {
+  const opened: string[] = [];
+  const reviews = reviewOpener<string>(() => true, async () => true, id => opened.push(id));
+  const session = new AbortController();
+  const enqueue = (id: string) => reviews.enqueue(id, session.signal);
+  await Promise.all([enqueue('old'), enqueue('new')]);
+  const interrupted = enqueue('background');
+  reviews.clear();
+  await interrupted;
+  const expired = enqueue('expired');
+  session.abort();
+  await expired;
+  await reviews.flush();
+  assert.deepEqual(opened, ['new']);
 });

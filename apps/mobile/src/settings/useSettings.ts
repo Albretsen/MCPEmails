@@ -30,7 +30,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const current = useRef<AppData | undefined>(undefined);
   const active = useRef(false);
   const startup = useRef<ReturnType<typeof initialRead> | null>(null);
-  const checkAlert = useRef(false);
+  const checkAlert = useRef<symbol | undefined>(undefined);
   const resumed = useRef<AbortController | null>(null);
   const pending = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -90,8 +90,10 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       failures.current = 0;
       setStale(false);
       if (!write) {
-        if (checkAfterRead && resumed.current && !resumed.current.signal.aborted) {
-          checkAlert.current = false;
+        // A reviewReady that arrived mid-read marked this snapshot dirty.
+        // Leave the one-shot native tap for the follow-up read it queued.
+        if (checkAfterRead && checkAfterRead === checkAlert.current && resumed.current && !resumed.current.signal.aborted) {
+          checkAlert.current = undefined;
           void onResume(value, resumed.current.signal);
         }
         return true;
@@ -179,7 +181,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       active.current = true;
       resumed.current?.abort();
       resumed.current = new AbortController();
-      checkAlert.current = true;
+      checkAlert.current = Symbol();
       const session = resumed.current;
       void run().then(refreshed => {
         if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
@@ -218,7 +220,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   // Require a read started after the signal, without interrupting a write.
   const checkReview = useCallback(() => {
     if (!active.current) return;
-    checkAlert.current = true;
+    checkAlert.current = Symbol();
     if (pending.current) dirty.current = true;
     else void run();
   }, [run]);

@@ -16,7 +16,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { BannerLayer, RequestBanner, useBannerLayers } from '../notifications/BannerLayer';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
 import { bannerScope, bannerTarget, foregroundArrivals, type ReviewIntent, type reviewRef } from '../notifications/foreground';
-import { notificationDestination, resolveReview } from '../notifications/review';
+import { notificationDestination, resolveReview, reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SymbolView } from 'expo-symbols';
@@ -73,19 +73,16 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
   const [notice, setNotice] = useState<ReturnType<typeof reviewRef>>();
   const dismissNotice = useCallback(() => setNotice(undefined), []);
   const dismissCurrent = useCallback(() => setNotice(old => old === notice ? undefined : old), [notice]);
-  const pendingReview = useRef<{ target: Routes['Request']; signal: AbortSignal } | null>(null);
-  const openPending = useCallback(() => {
-    const pending = pendingReview.current;
-    if (!pending || !navigationRef.isReady()) return;
-    pendingReview.current = null;
-    if (pending.signal.aborted || AppState.currentState !== 'active') return;
-    const route = navigationRef.getCurrentRoute();
-    const same = route?.name === 'Request' && route.params.id === pending.target.id &&
-      route.params.createdAt === pending.target.createdAt && route.params.revision === pending.target.revision;
-    // Also protect a request that was already open before the notification tap.
-    const params = { ...pending.target, fromNotification: true };
-    navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
-  }, [navigationRef]);
+  const [reviews] = useState(() => reviewOpener<Routes['Request']>(
+    () => navigationRef.isReady(), decisionForeground, target => {
+      const route = navigationRef.getCurrentRoute();
+      const same = route?.name === 'Request' && route.params.id === target.id &&
+        route.params.createdAt === target.createdAt && route.params.revision === target.revision;
+      // Also protect a request that was already open before the notification tap.
+      const params = { ...target, fromNotification: true };
+      navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
+    },
+  ));
   const onResume = useCallback(async (snapshot: AppData, signal: AbortSignal) => {
     arrivals(snapshot, true);
     dismissNotice();
@@ -94,9 +91,8 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
     if (!reference || signal.aborted) return;
     const target = notificationDestination(reference, snapshot);
     if (!target) return;
-    pendingReview.current = { target, signal };
-    openPending();
-  }, [arrivals, dismissNotice, openPending]);
+    await reviews.enqueue(target, signal);
+  }, [arrivals, dismissNotice, reviews]);
   const state = useSettings(request, onResume);
   useEffect(() => {
     if (!alerts?.statusAsync) return;
@@ -120,6 +116,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
     function changed(status: string) {
       const version = ++generation;
       setForeground(status === 'active');
+      if (status === 'active') void reviews.flush();
       if (status === 'inactive' && Platform.OS === 'ios') {
         // JS may miss the final active event after Face ID. A fresh UIKit
         // reading restores the banner host without replaying old notices.
@@ -131,13 +128,13 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       if (status !== 'active') {
         dismissNotice();
         queue(undefined);
-        pendingReview.current = null;
+        if (status === 'background') reviews.clear();
       }
     }
     const subscription = AppState.addEventListener('change', changed);
     if (AppState.currentState === 'inactive') changed('inactive');
     return () => { generation++; subscription.remove(); };
-  }, [dismissNotice]);
+  }, [dismissNotice, reviews]);
   useEffect(() => {
     if (!scoped) {
       lease.current = null;
@@ -189,7 +186,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
     <NavigationContainer initialState={start ? {
     routes: [{ name: 'Attention' }, ...setupRoutes(guide.progress.setup)],
     index: setupRoutes(guide.progress.setup).length,
-  } : undefined} ref={navigationRef} onReady={() => { openPending(); onReady(); }}
+  } : undefined} ref={navigationRef} onReady={() => { void reviews.flush(); onReady(); }}
     theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
     <Stack.Navigator screenOptions={{ headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
       headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' }}>
@@ -346,7 +343,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
             </> : <Text accessibilityRole="alert" style={{ color: air.body }}>
               {stale ? 'This request couldn’t be verified.' : 'This request changed or is no longer pending.'}
             </Text>}
-            <Action secondary label="Back to Attention" testID="request-close" onPress={navigation.goBack} />
+            <Action secondary label="Back to Attention" testID="request-close" onPress={navigation.popToTop} />
           </Page>;
         }}
       </Stack.Screen>
