@@ -30,7 +30,7 @@ const sql = (q) =>
     },
     stdio: ['pipe', 'pipe', 'ignore'],
   }).trim();
-const [op, subject] = process.argv.slice(2);
+const [op, subject, mode] = process.argv.slice(2);
 const uuid = /^[a-f0-9-]{36}$/;
 const { QA_USER_ID: user, QA_INBOX_ID: box } = process.env;
 assert(uuid.test(user) && uuid.test(box));
@@ -70,7 +70,7 @@ else if (op === 'seed') {
   writeFileSync('pending', id, { mode: 0o600, flag: 'wx' });
   assert(
     sql(
-      "insert into send_approvals(id,workspace_id,inbox_id,requested_by,api_key_id,operation,payload_encrypted,payload,summary,expires_at) values ('" +
+      "insert into send_approvals(id,workspace_id,inbox_id,requested_by,api_key_id,operation,payload_encrypted,payload,summary,send_at,expires_at) values ('" +
         id +
         "','" +
         ws +
@@ -84,7 +84,9 @@ else if (op === 'seed') {
         payload +
         "','" +
         summary +
-        "',now()+interval '25 minutes') returning status",
+        "'," +
+        (mode === 'schedule' ? "now()+interval '2 days'" : 'null') +
+        ",now()+interval '25 minutes') returning status",
     ) === 'pending',
   );
 } else {

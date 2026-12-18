@@ -43,7 +43,7 @@ final class StagingUITests: XCTestCase {
         if mode == "cold" { app.terminate() }
         Thread.sleep(forTimeInterval: 1)
         print("UX_TRIGGER")
-        if mode == "foreground" || mode == "peer" {
+        if mode == "foreground" || mode == "peer" || mode == "schedule" {
             wait("approval-notification")
             let row = "attention-approval-0"
             wait(row)
@@ -84,17 +84,33 @@ final class StagingUITests: XCTestCase {
             return
         }
         if mode != "foreground" {
-            tap("reject-draft")
-            let cancel = app.alerts.buttons["Cancel"]
-            XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-            cancel.tap()
-            wait("approve-draft")
+            if mode == "schedule" {
+                // Never tap an immediate-send action here.
+                XCTAssertTrue(item("approve-draft").label.contains("Approve schedule"))
+                tap("approve-draft")
+            } else {
+                tap("reject-draft")
+            }
+            if item("cancel-decision").waitForExistence(timeout: 2) {
+                tap("cancel-decision")
+            } else {
+                let cancel = app.alerts.buttons["Cancel"]
+                XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+                cancel.tap()
+            }
+            XCTAssertTrue(item("cancel-decision").waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(item("approve-draft").wait(for: \.isHittable, toEqual: true, timeout: 6))
             print("UX_PASS protected cancellation")
         }
         if mode == "foreground" {
             tap("reject-draft")
-            let reject = app.alerts.buttons["Reject"]
-            if reject.waitForExistence(timeout: 2) { reject.tap() }
+            if item("confirm-decision").waitForExistence(timeout: 2) {
+                tap("confirm-decision")
+            } else {
+                let reject = app.alerts.buttons["Reject"]
+                if reject.waitForExistence(timeout: 2) { reject.tap() }
+            }
             wait("open-settings")
             preferences()
             verify("1", "0")

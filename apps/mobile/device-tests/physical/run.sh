@@ -24,9 +24,9 @@ cp "$here/../project.rb" .
 "$(brew --prefix ruby)/bin/ruby" project.rb
 node "$here/event.mjs" preflight
 shift 2
-if [[ $# == 0 ]]; then set -- foreground peer background expanded cold cold cold; fi
+if [[ $# == 0 ]]; then set -- foreground peer schedule background expanded cold cold cold; fi
 for mode in "$@"; do
-  case "$mode" in foreground|peer|background|expanded|cold) ;; *) exit 2;; esac
+  case "$mode" in foreground|peer|schedule|background|expanded|cold) ;; *) exit 2;; esac
   subject="UX-$(uuidgen)"
   echo "let mode = \"$mode\", subject = \"$subject\"" > StagingUITests.swift
   cat "$here/Exercise.swift" >> StagingUITests.swift
@@ -35,7 +35,7 @@ for mode in "$@"; do
   pid=$!
   for ((i=0;i<180;i++)); do
     if grep -q '^UX_TRIGGER' test.log; then
-      node "$here/event.mjs" seed "$subject" || { wait "$pid" || true; exit 1; }
+      node "$here/event.mjs" seed "$subject" "$mode" || { wait "$pid" || true; exit 1; }
       break
     fi
     kill -0 "$pid" 2>/dev/null || break
