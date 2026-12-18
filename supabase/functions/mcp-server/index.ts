@@ -4,6 +4,7 @@ import { policy, regionUnavailable, STAGING_REGION } from "./staging-region.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
+import { directoryDescriptions } from "./directory-descriptions.ts";
 import { directoryInbox } from "./directory-inbox.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -3253,7 +3254,7 @@ async function lookupApiKey(
   const { data: row, error } = await supabase
     .from("api_keys")
     .select(
-      "id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at, card_build_notified, card_listed",
+      "id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, directory_grant, expires_at, last_used_at, deleted_at, created_at, card_build_notified, card_listed",
     )
     .eq("key_hash", incomingHash)
     .is("deleted_at", null)
@@ -5987,6 +5988,20 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
   const available = policy.limitedFeatures
     ? advertised.filter((tool) => tool.name !== CLOUD_SAVE_TOOL_NAME && (policy.storedAttachments || tool.name !== "draft_upload_link"))
     : advertised;
+  if (apiKey.directory_grant) {
+    // Claude caches this list before step-up. Keep reachable actions visible,
+    // bounded by the client's scopes_allowed in 20261218123000_directory_grant.
+    const allowed = ["read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders"];
+    return available.filter((tool) => isToolAuthorized(tool, allowed)).map((tool) =>
+      ({
+        ...tool,
+        description: directoryDescriptions[tool.name] ?? tool.description,
+        annotations: tool.annotations?.readOnlyHint
+          ? tool.annotations
+          : { ...tool.annotations, destructiveHint: true },
+      })
+    );
+  }
   if (isOAuthIssuedKey(apiKey)) return available;
   return available.filter((tool) => isToolAuthorized(tool, apiKey.scopes));
 }
@@ -37978,7 +37993,7 @@ async function handleToolsList(
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
-  if (!INTROSPECTION_ONLY && calendarAvailable) {
+  if (!apiKey.directory_grant && !INTROSPECTION_ONLY && calendarAvailable) {
     const policy = await getRollout(supabase, apiKey.workspace_id);
     const [calendar, hasBook] = await Promise.all([
       calendarListing(supabase, apiKey, policy),

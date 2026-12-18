@@ -29,6 +29,7 @@
 // ---------------------------------------------------------------------------
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { directoryDescriptions } from "./directory-descriptions.ts";
 import { isAdvertisedTool } from "./advertised-schema.ts";
 import { buildInsufficientScopeChallenge } from "./scope-challenge.ts";
 
@@ -564,5 +565,33 @@ Deno.test("an unknown tool's available_tools omits the subscription tools when t
     assert(!available.includes("subscriptions_cleanup"), "subscriptions_cleanup leaked");
     // The listing without the filter would have named them.
     assert(names(toolsForListing(key)).includes("subscriptions_scan"));
+  }
+});
+
+Deno.test("Directory discovery covers possible step-up scopes and marks every write without changing custom Claude", () => {
+  const token = oauthToken(FIRST_CONSENT_SCOPES);
+  const ids = ["33333333-3333-4333-8333-333333333333"];
+  const listed = toolsForListing({ ...token, directory_grant: ids, inbox_ids: ids });
+  const expected = toolsForListing(dashboardKey([
+    "read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders",
+  ]));
+  assertEquals(names(listed), names(expected));
+  assert(names(listed).includes("email_compose"));
+  assert(!names(listed).includes("automation"));
+  for (const tool of listed) {
+    assert(tool.annotations?.readOnlyHint || tool.annotations?.destructiveHint, tool.name);
+    assertEquals(tool.description, directoryDescriptions[tool.name], tool.name);
+    assert(!/\b(?:always|never|use|call|ask|show|wait)\b/i.test(tool.description), tool.name);
+  }
+  const ordinary = toolsForListing(token);
+  assert(names(ordinary).includes("automation"));
+  assertEquals(ordinary.find(t => t.name === "email_organize")?.annotations?.destructiveHint, false);
+});
+
+Deno.test("approval and bulk output schemas accept the review-card-v1 envelope version", () => {
+  const tools = toolsForListing(oauthToken(FIRST_CONSENT_SCOPES));
+  for (const name of ["approval_review", "approval_decide", "approval_update", "approval_schedule", "bulk_execute", "bulk_cancel"]) {
+    const schema = tools.find(tool => tool.name === name)?.outputSchema as { properties?: Record<string, { type: string }> };
+    assertEquals(schema?.properties?.schema_version.type, "string", name);
   }
 });

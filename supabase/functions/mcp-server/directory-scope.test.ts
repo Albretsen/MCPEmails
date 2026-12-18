@@ -60,3 +60,12 @@ Deno.test("all-inbox search enumerates only eligible granted mailboxes", async (
   assert(ids.includes("in.(" + grant.slice(0, 3).join(",") + ")"), JSON.stringify([ids, out.body]));
   assert(!ids.some(id => id?.startsWith("eq.") && (id.includes(password.id) || id.includes(later.id))));
 });
+
+Deno.test("tools/list fetches the Directory grant during ordinary bearer authentication", async () => {
+  const out = await run(world({ key, inboxes }), rpc("tools/list"));
+  const lookup = out.calls.find(c => c.target === "api_keys" && c.method === "GET");
+  assert(lookup?.query.get("select")?.split(",").map(s => s.trim()).includes("directory_grant"));
+  const tools = out.body.result.tools as Array<{ name: string; annotations: { destructiveHint: boolean } }>;
+  assert(!tools.some(t => t.name === "automation"));
+  assert(tools.find(t => t.name === "email_organize")?.annotations.destructiveHint);
+});
