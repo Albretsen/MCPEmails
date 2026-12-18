@@ -246,3 +246,20 @@ test('Apple signup refusals explain the invitation and where to find the shared 
     message: 'We couldn’t finish signing in with Apple. Try again.',
   });
 });
+
+test('logout distinguishes banned and unconfirmed sessions at the exact auth endpoint', async () => {
+  function logout(error_code: string, status = 403, other = false, header = error_code) {
+    return stagingAuth(config, async url => {
+      assert.equal(url, config.url + '/auth/v1/logout?scope=local');
+      const response = Response.json({ code: status, error_code }, { status, headers: { 'x-sb-error-code': header } });
+      Object.defineProperty(response, 'url', { value: other ? config.url : url });
+      return response;
+    }).revoke('access');
+  }
+  await assert.rejects(logout('user_banned'), InvalidSession);
+  for (const result of [
+    () => logout('bad_jwt'), () => logout('session_expired', 401),
+    () => logout('user_banned', 500), () => logout('user_banned', 403, true),
+    () => logout('user_banned', 403, false, 'unknown'), () => logout('session_not_found'),
+  ]) await assert.rejects(result(), (error: unknown) => error instanceof Error && !(error instanceof InvalidSession));
+});

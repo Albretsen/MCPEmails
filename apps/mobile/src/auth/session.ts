@@ -97,8 +97,9 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       removed = true;
       await request.cleanup;
       if (access) await api.revoke(access);
-    } catch {
-      message = 'We couldn’t confirm sign-out with the server. Check your active sessions in Security.';
+    } catch (error) {
+      message = error instanceof InvalidSession ? error.message :
+        'We couldn’t confirm sign-out with the server. Check your active sessions in Security.';
     } finally {
       logout = null;
       busy = false;

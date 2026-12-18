@@ -578,3 +578,18 @@ test('Apple revocation clears a locked credential without unlocking', async () =
   assert.equal(f.saved, null);
   assert.equal(f.controller.snapshot().status, 'signedOut');
 });
+
+test('logout clears local state and preserves real revocation warnings after access loss', async () => {
+  for (const banned of [true, false]) {
+    const f = setup();
+    await f.controller.retry();
+    f.api.revoke = async () => {
+      if (banned) throw new InvalidSession('This account is no longer accessible.');
+      throw new Error('offline');
+    };
+    await f.controller.signOut();
+    assert.equal(f.saved, null);
+    assert.equal(f.controller.snapshot().status, 'signedOut');
+    assert.match(f.controller.snapshot().error ?? '', banned ? /no longer accessible/ : /confirm sign-out/);
+  }
+});

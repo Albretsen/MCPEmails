@@ -123,8 +123,21 @@ export function stagingAuth(config: Config, transport: Transport) {
   }
 
   async function revoke(access: string) {
-    const response = await post('/logout?scope=local', {}, access);
-    if (!response.ok) throw new Error();
+    const path = '/logout?scope=local';
+    const response = await post(path, {}, access);
+    if (response.ok) return;
+    // Browser deletion can invalidate the session before the app returns.
+    // Expired JWTs and generic denials do not prove that refresh access ended.
+    if (response.status === 403 && !response.redirected &&
+        response.url === endpoint(config) + path &&
+        response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() === 'application/json') {
+      const error = await response.json();
+      if (error?.code === 403 && error.error_code === 'user_banned' &&
+          response.headers.get('x-sb-error-code') === 'user_banned') {
+        throw new InvalidSession('This account is no longer accessible.');
+      }
+    }
+    throw new Error();
   }
 
   async function validate(session: Session) {
