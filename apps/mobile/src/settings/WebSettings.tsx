@@ -1,3 +1,4 @@
+import { production } from '../auth/deployment';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { useState } from 'react';
 import { Switch } from 'react-native';
@@ -23,7 +24,7 @@ export function WebSettings({ auth, workspaceId, refresh, external, setExternal 
   }
   return <Section label="On the web" note={error ? 'Browser closed or unavailable. Try again or switch browsers.' :
     'Deleting your account closes all workspaces you own.'}>
-    <Row title="Use external browser" detail={external ? 'Use the same account and workspace as on your phone.' : 'Open here with your account. Close the browser to return.'}
+    <Row title={production ? 'External browser for privacy and deletion' : 'Use external browser'} detail={production ? 'Dashboard links always open in your browser. Use the same account and workspace.' : external ? 'Use the same account and workspace as on your phone.' : 'Open here with your account. Close the browser to return.'}
       end={<Switch testID="web-external" accessibilityLabel="Use external browser" disabled={pending}
         value={external} onValueChange={setExternal} />} />
     {([['security', 'Security and sessions'], ['mailbox', 'Manage inboxes'], ['keys', 'API keys'],

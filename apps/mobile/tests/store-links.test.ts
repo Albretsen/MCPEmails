@@ -22,5 +22,5 @@ test('deletion and privacy use fixed, credential-free links for live staging acc
   for (const destination of ['settings', 'usage', 'billing', 'pricing']) {
     assert.equal(await openSetupPage(account, destination as SetupDestination, open), false);
   }
-  assert.deepEqual(urls, ['https://staging.mcpemails.com/privacy', 'https://staging.mcpemails.com/api/mobile/handoff?context=' + context]);
+  assert.deepEqual(urls, ['https://staging.mcpemails.com/privacy?view=reader', 'https://staging.mcpemails.com/api/mobile/handoff?context=' + context]);
 });

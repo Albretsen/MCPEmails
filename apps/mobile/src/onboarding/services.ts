@@ -1,11 +1,11 @@
-import { isHosted, scheme } from '../auth/deployment.ts';
+import { isHosted, production, scheme } from '../auth/deployment.ts';
 // Only fixed deployment targets. The browser never receives a device token,
 // email, user ID or workspace ID from the app.
 import { assistantLinks, origin } from './assistantLinks.ts';
 export { stagingServer } from './assistantLinks.ts';
 const endpoint = origin + '/api/mobile/handoff';
 const publicTargets = {
-  privacy: origin + '/privacy',
+  privacy: origin + '/privacy?view=reader',
   // The bare /customize/connectors opens Safari. Only use that path with the prefilled add modal.
   claudeConnectors: 'https://claude.ai/settings/connectors',
   ...assistantLinks,
@@ -95,6 +95,10 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     const provider = target === 'microsoft';
     const setup = target === 'inbox' || target === 'assistant';
     if ((provider || setup) && (options.external || !workspaceId)) return false;
+    // Dashboard pages expose the full web navigation, including purchases.
+    // Keep these outside the release app, with normal browser sign-in and
+    // the same account/workspace verification as an explicit external launch.
+    const external = options.external || (production && !provider && !setup && target !== 'deleteAccount');
     const request = async (body: Record<string, string | boolean>, controller = new AbortController()) => {
       const timer = setTimeout(() => controller.abort(), 15000);
       try {
@@ -115,7 +119,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     const safari = provider || externalAssistant ? undefined :
       open === present ? (require('./browser') as typeof import('./browser')).safari : options.safari;
     if (!current() || (setup && safari === null)) return false;
-    if (!options.external && workspaceId && safari) {
+    if (!external && workspaceId && safari) {
       const until = Date.now() + 300_000;
       const { launch, context } = await request({ safari: true });
       if (!launch?.startsWith(context + '.') || !/^[\w-]{43}$/.test(launch.slice(context.length + 1))) return false;
@@ -160,7 +164,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         await safari.cancelSettingsAsync(launch);
       }
     }
-    if (!options.external && workspaceId && safari === undefined) {
+    if (!external && workspaceId && safari === undefined) {
       const state = await (options.nonce ?? (require('./browser') as typeof import('./browser')).nonce)();
       if (!current() || !/^[\w-]{43}$/.test(state)) return false;
       const callback = await open(endpoint + '?pair=' + state, 'pair');
@@ -178,7 +182,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       await open(endpoint + '?context=' + result.context, 'external');
       return true;
     }
-    const callback = await open(endpoint + '?context=' + result.context, options.external ? 'external' : proof ? 'paired' : 'browser');
+    const callback = await open(endpoint + '?context=' + result.context, external ? 'external' : proof ? 'paired' : 'browser');
     return !provider || (current() && callback === scheme + '://browser/complete');
   } catch {
     return false;
@@ -191,7 +195,8 @@ export async function openSignupPage(auth: Account, open = present) {
   if (opening || !isLive(auth) || auth?.status !== 'signedOut' || auth.userId !== null) return false;
   opening = true;
   try {
-    await open(origin + '/signup', 'browser');
+    // An existing browser login would otherwise redirect straight to the dashboard.
+    await open(origin + '/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser');
     return true;
   } catch { return false; } finally { opening = false; }
 }

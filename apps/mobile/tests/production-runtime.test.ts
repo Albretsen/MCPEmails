@@ -74,3 +74,30 @@ test('production probes settings before attaching a bearer and admits only a mat
     assert.deepEqual(calls, [null, 'Bearer ' + access]);
   }
 });
+
+test('release dashboard links stay outside the app, privacy and signup avoid dashboard navigation', async () => {
+  const { openSetupPage, openSignupPage } = await import('../src/onboarding/services.ts');
+  const opened: string[][] = [];
+  const open = async (url: string, kind: string) => { opened.push([url, kind]); };
+  const account = {
+    environment: 'production', userId: 'account', status: 'signedIn',
+    async request<T>(_path: string, options: { body: unknown }) {
+      const { target } = options.body as { target: string };
+      assert.deepEqual(options.body, { target, workspaceId: 'workspace' });
+      return { user: { id: 'account' }, workspaceId: 'workspace', paired: false,
+        context: target + '.1900000000000.' + 'r'.repeat(22) + '.' + 'h'.repeat(43) } as T;
+    },
+  };
+  for (const target of ['attention', 'security', 'mailbox', 'keys', 'members', 'gmail', 'outlook', 'icloud', 'imap'] as const) {
+    assert.ok(await openSetupPage(account, target, open, { workspaceId: 'workspace', external: false }));
+    const [url, kind] = opened.pop()!;
+    assert.equal(kind, 'external');
+    assert.ok(url.startsWith('https://mcpemails.com/api/mobile/handoff?context=' + target + '.'));
+  }
+  assert.ok(await openSetupPage(account, 'privacy', open));
+  assert.ok(await openSignupPage({ ...account, status: 'signedOut', userId: null }, open));
+  assert.deepEqual(opened, [
+    ['https://mcpemails.com/privacy?view=reader', 'browser'],
+    ['https://mcpemails.com/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser'],
+  ]);
+});

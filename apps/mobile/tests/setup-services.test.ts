@@ -34,7 +34,7 @@ test('handoff has fixed targets without any user information, production servers
     ...['mailbox', 'attention', 'gmail', 'outlook', 'icloud', 'imap'].map(target => endpoint + '?context=' + context(target)),
     'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fstaging.mcpemails.com%2Fapi%2Fmcp',
     'https://chatgpt.com/plugins',
-    'https://staging.mcpemails.com/signup',
+    'https://staging.mcpemails.com/signup?redirect=%2Fonboarding%2Fmobile%2Freturn',
   ]);
 });
 
