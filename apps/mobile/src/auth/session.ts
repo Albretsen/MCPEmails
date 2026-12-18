@@ -2,7 +2,7 @@ import type { ReadSummary } from '../attention/account.ts';
 import { AuthError, InvalidSession, type Session } from './api.ts';
 import type { localAuth } from './localAuth.ts';
 
-export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true };
+export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true; apple?: true };
 export type Provider = 'google' | 'github' | 'apple';
 type Method = Provider | 'password' | 'development';
 type State = {
@@ -36,9 +36,11 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   let busy = false;
   let renewal: Promise<void> | null = null;
   let requireVerification = false;
+  let apple = false;
   let persistence = Promise.resolve();
   function write(session: Session, lock: boolean) {
     const record: Saved = { id: session.id, refresh: session.refresh, lock,
+      ...(apple ? { apple: true } : {}),
       ...(requireVerification ? { verifyDecisions: true } : {}) };
     const saving = persistence.then(() => device.save(record));
     persistence = saving.catch(() => {});
@@ -152,6 +154,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       return;
     }
     if (!saved) return update('signedOut', null, false);
+    apple = saved.apple === true;
     if (saved.lock) {
       if (!allowUnlock || backgroundAt !== null) return update('locked', null, true);
       update('unlocking', null, true);
@@ -183,6 +186,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     return run(async () => {
       if (state.status !== 'signedOut') return;
       requireVerification = false;
+      apple = method === 'apple';
       update('submitting', null, false, method);
       let session: Session | null;
       try {
@@ -196,6 +200,13 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   }
 
   return {
+    // The native event has no subject. Store only the sign-in method marker,
+    // not Apple's identifier, authorization code or identity token.
+    appleRevoked(disconnect: () => Promise<void>) {
+      if (state.status === 'signedOut' || state.status === 'signingOut') return;
+      // Fail closed if a notification arrives before secure storage is read.
+      if (apple || state.status === 'restoring') return disconnect();
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };

@@ -549,3 +549,32 @@ test('push cleanup errors cannot prevent logout or bearer revocation', async () 
   assert.equal(f.revoked, true);
   assert.equal(f.controller.snapshot().status, 'signedOut');
 });
+
+test('Apple revocation signs out the restored session and removes push before reuse', async () => {
+  const f = setup();
+  f.saved = null;
+  await f.controller.retry();
+  await f.controller.signInWithProvider('apple', async () => account);
+  const c = createSession(f.api, f.device);
+  await c.retry();
+  let removed = false;
+  const done = c.appleRevoked(() => c.signOut(async () => { removed = true; }));
+  assert.equal(c.snapshot().status, 'signingOut');
+  await done;
+  assert.equal(c.snapshot().status, 'signedOut');
+  assert.equal(f.saved, null);
+  assert.ok(removed && f.revoked);
+  await c.signIn(account.email, 'password');
+  await c.appleRevoked(() => c.signOut());
+  assert.equal(c.snapshot().status, 'signedIn');
+});
+
+test('Apple revocation clears a locked credential without unlocking', async () => {
+  const f = setup(true);
+  f.saved!.apple = true;
+  await f.controller.retry();
+  assert.equal(f.controller.snapshot().status, 'locked');
+  await f.controller.appleRevoked(() => f.controller.signOut());
+  assert.equal(f.saved, null);
+  assert.equal(f.controller.snapshot().status, 'signedOut');
+});

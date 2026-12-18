@@ -1,7 +1,8 @@
 import { isHosted } from './deployment.ts';
 import { bindApprovalSession, disconnectPush } from '../notifications/useApprovalPush';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
+import * as Apple from 'expo-apple-authentication';
 import * as SecureStore from 'expo-secure-store';
 import * as Local from 'expo-local-authentication';
 import { fetch as nativeFetch } from 'expo/fetch';
@@ -68,6 +69,19 @@ async function detect(): Promise<Biometric> {
 export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   const local = mode === 'regular' ? null : development;
   const session = local?.controller ?? regular;
+  const { signIn, signUp, retry, unlock, signOut, setLockEnabled, clearError } = session;
+  const endSession = useCallback(() => local || !isHosted(environment) ? signOut() : signOut((userId, access) =>
+      disconnectPush(userId, (path, options) => {
+        if (path !== '/devices' || options?.method !== 'DELETE') throw Error('Invalid cleanup request');
+        return hosted(nativeFetch, userId, access, () => true, path, options);
+      }), () => disconnectPush(null)), [local, signOut]);
+  useEffect(() => {
+    if (local || Platform.OS !== 'ios' || !isHosted(environment)) return;
+    const subscription = Apple.addRevokeListener(() => {
+      void session.appleRevoked(endSession);
+    });
+    return () => subscription.remove();
+  }, [session, local, endSession]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
   useEffect(() => bindApprovalSession(session, local?.request ?? regularRequest,
     local?.publishApproval ?? regular.publishApproval), [session, local]);
@@ -90,7 +104,6 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
       clearInterval(timer);
     };
   }, [session, mode]);
-  const { signIn, signUp, retry, unlock, signOut, setLockEnabled, clearError } = session;
   const [methods, setMethods] = useState<Awaited<ReturnType<typeof signInMethods>> | null>();
   const [attempt, retryMethods] = useState(0);
   useEffect(() => {
@@ -138,10 +151,6 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     signInWithGitHub: () => providerLogin('github'),
     signInWithApple: () => providerLogin('apple'),
     signIn, signUp, retry, unlock, setLockEnabled, clearError,
-    signOut: () => local || !isHosted(environment) ? signOut() : signOut((userId, access) =>
-      disconnectPush(userId, (path, options) => {
-        if (path !== '/devices' || options?.method !== 'DELETE') throw Error('Invalid cleanup request');
-        return hosted(nativeFetch, userId, access, () => true, path, options);
-      }), () => disconnectPush(null)),
+    signOut: endSession,
   } as const;
 }
