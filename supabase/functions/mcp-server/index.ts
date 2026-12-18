@@ -5987,6 +5987,17 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
   const available = policy.limitedFeatures
     ? advertised.filter((tool) => tool.name !== CLOUD_SAVE_TOOL_NAME && (policy.storedAttachments || tool.name !== "draft_upload_link"))
     : advertised;
+  if (apiKey.directory_grant) {
+    // Claude caches this list before step-up. Keep reachable actions visible,
+    // bounded by the client's scopes_allowed in 20261218123000_directory_grant.
+    const allowed = ["read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders"];
+    return available.filter((tool) => isToolAuthorized(tool, allowed)).map((tool) =>
+      tool.annotations?.readOnlyHint ? tool : {
+        ...tool,
+        annotations: { ...tool.annotations, destructiveHint: true },
+      }
+    );
+  }
   if (isOAuthIssuedKey(apiKey)) return available;
   return available.filter((tool) => isToolAuthorized(tool, apiKey.scopes));
 }
@@ -37978,7 +37989,7 @@ async function handleToolsList(
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
-  if (!INTROSPECTION_ONLY && calendarAvailable) {
+  if (!apiKey.directory_grant && !INTROSPECTION_ONLY && calendarAvailable) {
     const policy = await getRollout(supabase, apiKey.workspace_id);
     const [calendar, hasBook] = await Promise.all([
       calendarListing(supabase, apiKey, policy),
