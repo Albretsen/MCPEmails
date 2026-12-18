@@ -1,5 +1,6 @@
 'use client';
 
+import DirectorySetup from './DirectorySetup';
 import { choiceFor, choicesFor, modeFor } from '../../src/lib/approvals/sending-rule.mjs';
 import { useState, useTransition, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
@@ -595,6 +596,8 @@ export function AuthorizeApp({
   preferStandard = false,
   inboxStep = null,
   connectedOnStep = false,
+  directory = false,
+  directorySetup = null,
   resumeSpecific = false,
   air = false,
   chatEnabled = false,
@@ -674,7 +677,7 @@ export function AuthorizeApp({
 
   // All is the default. Keep a deliberate switch to Specific across mailbox setup.
   const activeInboxes = inboxes.filter(working);
-  const [allInboxes, setAllInboxes] = useState(!resumeSpecific);
+  const [allInboxes, setAllInboxes] = useState(!directory && !resumeSpecific);
   const [changes, setGrantedInboxes] = useState(null);
   const grantedInboxes = changes ?? (activeInboxes.length === 1 ? { [activeInboxes[0].id]: true } : {});
   const [destination, setDestination] = useState(null);
@@ -908,7 +911,7 @@ export function AuthorizeApp({
     <div className="auth-shell" data-screen-label="Auth / Authorize agent">
       <ThemeBtn />
       <div className="az-wrap">
-        {!mobileReview && <a className="auth-back" href="/dashboard">
+        {!directory && !mobileReview && <a className="auth-back" href="/dashboard">
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
           {t('authorize.backToDashboard')}
         </a>}
@@ -933,7 +936,7 @@ export function AuthorizeApp({
           )}
 
           <div style={{ padding: '0 24px' }}>
-            <ConnectorProgress current={step === 'inbox' ? 1 : 2} deferred={deferred} complete={step === 'done'} />
+            <ConnectorProgress current={step === 'inbox' || (directory && deferred) ? 1 : 2} deferred={deferred} complete={step === 'done'} />
           </div>
 
           {/* Which account and workspace this connects (MCPE-16). */}
@@ -1111,7 +1114,7 @@ export function AuthorizeApp({
                 </div>
 
                 {/* Access mode: all inboxes vs a specific allowlist */}
-                <div className="az-inbox-modes" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                {!directory && <div className="az-inbox-modes" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
                   <label style={{
                     display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px',
                     border: '1px solid ' + (allInboxes ? 'var(--brand)' : 'var(--border-1)'),
@@ -1157,7 +1160,8 @@ export function AuthorizeApp({
                       </div>
                     </div>
                   </label>
-                </div>
+                </div>}
+                {directorySetup && <DirectorySetup {...directorySetup} />}
 
                 {allInboxes && deferred && (
                   <p data-testid="az-deferred" style={{ fontSize: 14, color: 'var(--fg-2)' }}>

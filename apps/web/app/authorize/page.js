@@ -1,5 +1,7 @@
 import { sendingRollout } from '@/lib/approvals/sending-rollout';
 import { resolveMode } from '@/lib/approvals/sending-rule.mjs';
+import { DIRECTORY_CLIENT, directoryIds, directoryZohoEnabled } from '@/lib/oauth/directory';
+import { fastmailOAuthConfigured } from '@/lib/email-providers/fastmail-oauth';
 import { redirect } from 'next/navigation';
 import { cookies, headers } from 'next/headers';
 import { managedMobileReady, mobileScheme } from '@/lib/mobile/deployment';
@@ -369,6 +371,7 @@ export default async function AuthorizePage({ searchParams }) {
     }
   }
 
+  const directory = oauthClient.client_id === DIRECTORY_CLIENT;
   let inboxes = [];
   if (workspace) {
     const { data: inboxRows } = await supabase
@@ -379,7 +382,9 @@ export default async function AuthorizePage({ searchParams }) {
       .eq('workspace_id', workspace.id)
       .is('deleted_at', null)
       .order('created_at', { ascending: true });
-    inboxes = (inboxRows ?? []).map(row => {
+    const rows = inboxRows ?? [];
+    const eligible = directory ? await directoryIds(workspace.id, rows.map(row => row.id)) : null;
+    inboxes = rows.filter(row => !eligible || eligible.has(row.id)).map(row => {
       if (!air) return row;
       return {
         id: row.id, email_address: row.email_address, display_name: row.display_name,
@@ -542,13 +547,20 @@ export default async function AuthorizePage({ searchParams }) {
         ? '/signup?redirect=' + encodeURIComponent(authorizeReturnPath(params, { specific: '1' })) : null}
       preApproved={preApproved}
       preferStandard={preferStandard}
-      inboxStep={showInboxStep ? {
+      directory={directory}
+      directorySetup={directory && !mobile && !roleLimited ? {
+        returnTo: authorizeReturnPath(params),
+        failed: params.failed === '1',
+        fastmail: fastmailOAuthConfigured(),
+        zoho: directoryZohoEnabled(),
+      } : null}
+      inboxStep={!directory && showInboxStep ? {
         client: chipClient,
         userEmail: user.email ?? '',
         // Where a Microsoft sign-in started on the step comes back to.
         returnTo: authorizeReturnPath(params),
       } : null}
-      resumeSpecific={params.specific === '1'}
+      resumeSpecific={directory || params.specific === '1'}
       connectedOnStep={params.connected === 'outlook' && hasActiveInbox}
     />
   );

@@ -218,3 +218,16 @@ test('Claude retry waits for a fresh review, preserves Specific, and never resen
   assert.equal(posts.length, 1);
   assert.deepEqual(posts[0].inbox_ids, ['selected']);
 });
+
+test('directory onboarding has OAuth links only, with no deferred or unrestricted grant', async t => {
+  const { container } = await render(t, [], { directory: true, directorySetup: {
+    returnTo: '/authorize?client_id=claude-directory-inbox', fastmail: true, zoho: true,
+  } });
+  assert.equal(container.querySelectorAll('input[name="az-inbox-mode"]').length, 0);
+  assert.equal(allowButton(container).disabled, true);
+  const links = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'));
+  assert.deepEqual(links.filter(h => h.startsWith('/auth/')).map(h => h.split('?')[0]),
+    ['/auth/outlook', '/auth/fastmail', '/auth/zoho']);
+  assert.equal(links.some(h => /dashboard|password|gmail|yahoo/.test(h)), false);
+  assert.match(container.textContent, /Gmail · Yahoo · Coming soon/);
+});

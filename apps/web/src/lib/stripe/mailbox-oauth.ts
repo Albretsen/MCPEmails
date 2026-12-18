@@ -1,3 +1,5 @@
+import { authorizeReturnPath } from '@/lib/onboarding/outlook-return';
+import { DIRECTORY_CLIENT } from '../../../../../supabase/functions/mcp-server/directory-inbox.ts';
 import { mailboxCopy } from '@/lib/stripe/mailbox-copy';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createHash } from 'node:crypto';
@@ -49,9 +51,39 @@ export async function beginMailboxOAuth(
   }
   return { redirect(url: string | URL, state: string) {
     const response = NextResponse.redirect(url, 303);
+    const back = directoryTarget(new URL(request.url).searchParams.get('return_to'));
+    if (back) response.cookies.set('directory-' + cookieName(state), encodeURIComponent(back), {
+      httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/' + provider + '/callback', maxAge: 600,
+    });
     if (result.approval) response.cookies.set(cookieName(state), token, {
       httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/' + provider + '/callback', maxAge: 600,
     });
     return response;
   } };
+}
+
+function directoryTarget(value: string | null) {
+  if (value === '/authorize/directory') return value;
+  const path = authorizeReturnPath(value);
+  return path && new URL(path, 'https://example.invalid').searchParams.get('client_id') === DIRECTORY_CLIENT ? path : null;
+}
+
+// The cookie is scoped to one provider and one OAuth attempt. It controls
+// navigation only. The consent page validates the full request again.
+export function directoryReturn(request: NextRequest, response: NextResponse) {
+  const state = new URL(request.url).searchParams.get('state');
+  if (!state || !response.headers.has('location')) return response;
+  const name = 'directory-' + cookieName(state);
+  const raw = request.cookies?.get(name)?.value;
+  if (!raw) return response;
+  let path;
+  try { path = directoryTarget(decodeURIComponent(raw)); } catch { return response; }
+  if (!path) return response;
+  const target = new URL(path, process.env.NEXT_PUBLIC_APP_URL!);
+  const success = new URL(response.headers.get('location')!, target).searchParams.has('connected');
+  target.searchParams.set(success ? 'connected' : 'failed', '1');
+  response.headers.set('location', target.href);
+  response.headers.set('Cache-Control', 'no-store');
+  response.cookies.set(name, '', { path: new URL(request.url).pathname, maxAge: 0 });
+  return response;
 }

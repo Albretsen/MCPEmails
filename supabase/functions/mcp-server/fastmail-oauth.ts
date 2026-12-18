@@ -26,7 +26,7 @@
  * are written with the same compare-and-set on the old refresh token.
  */
 
-export const FASTMAIL_IMAP_HOST = "imap.fastmail.com";
+export { FASTMAIL_IMAP_HOST, isFastmailOAuthInbox } from "./directory-inbox.ts";
 export const FASTMAIL_SMTP_HOST = "smtp.fastmail.com";
 export const FASTMAIL_TOKEN_ENDPOINT = "https://api.fastmail.com/oauth/refresh";
 
@@ -46,18 +46,6 @@ export interface FastmailInboxRow {
   oauth_access_token: string | null;
   oauth_refresh_token: string | null;
   oauth_token_expires_at: string | null;
-}
-
-/**
- * Is this a Fastmail inbox that signs in with OAuth? An IMAP row on
- * imap.fastmail.com with a refresh token and no password. A Fastmail row
- * connected with an app password keeps its password and never matches.
- */
-export function isFastmailOAuthInbox(row: FastmailInboxRow): boolean {
-  return row.provider === "imap" &&
-    !row.imap_password &&
-    !!row.oauth_refresh_token &&
-    (row.imap_host ?? "").trim().toLowerCase() === FASTMAIL_IMAP_HOST;
 }
 
 // ─── Token endpoint ───────────────────────────────────────────────────────────
