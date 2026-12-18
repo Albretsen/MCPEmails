@@ -15,7 +15,7 @@ Observed on 18 December 2026 with Pixel 9 API 36 and WebView Browser Tester, man
 | A5 | Settings → Notifications → Web notifications → test mailbox. Note existing values. Toggle details off and quiet hours on rapidly. Immediately go Back, reopen, then force-stop and reopen. | Both choices persisted without Save. Device push unavailable on this build. |
 | A6 | Disconnect Wi-Fi and cellular on this test device only. Change details again. Restore connectivity, Try Again, then restore both original values. | Could not confirm changes message and disabled controls. Retry restored server values. |
 | A7 | Sign out. Use password → Forgot password → submit the new alias. Retrieve only its latest reset email. Open the link in the requesting browser. Submit mismatched passwords, then matching new ones. | Received real reset mail. Inline mismatch warning, then successful change and browser login page. |
-| A8 | Open that same email link again. Return to native login, try the old password, then the new one. | Spent link rejected but blamed sign-in cancellation. Fixed in source with a callback regression test. Recheck hosted UI after deployment. Old password failed, new password opened Attention. |
+| A8 | Open that same email link again. Return to native login, try the old password, then the new one. | Spent link rejected but blamed sign-in cancellation. Fixed with a callback regression test. After deployment the hosted callback returned Link expired and Request a new link. Old password failed, new password opened Attention. |
 | A9 | While the app is foregrounded, use a separate authenticated session of this disposable user to sign out all sessions. Open Notifications, background the app, then resume. | Notifications was still visible until resume. Resume returned to Welcome. No claim of immediate revocation of every foreground action. |
 
 For A8, a safe replay without any token is to open `/auth/callback?error=access_denied&error_code=otp_expired&next=%2Freset-password` on staging. Expect **Link expired** and **Request a new link** leading to Forgot password, even when another session is open. A real cancelled OAuth login must retain its cancellation message.
@@ -35,3 +35,14 @@ From apps/web run the callback suite with Node and installed dependencies.
 ```sh
 node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/auth/callback/route*.test.ts
 ```
+
+## Android session expiry inside a confirmation
+
+For isolated replay use the [failure lab](../failures/README.md) on a disposable Android emulator with an existing development build. Reverse the lab and Metro ports with `adb -s "$SERIAL" reverse tcp:55473 tcp:55473` and `adb -s "$SERIAL" reverse tcp:8197 tcp:8197`. Open `exp+mcpemails-mobile://?__expo_url=http%3A%2F%2F127.0.0.1%3A8197` with the dev client. In parallel runs, substitute unused ports in the temporary lab script, fixture client, server and launch commands. Verify the synthetic identity before testing. Wait for each mode in server.log.
+
+1. Open Inspect contract → Approve. Leave the prompt open. Set mode to expire. Only the synthetic account automatically opens a fresh session. Verify the prompt and draft disappear and no PATCH occurs.
+2. Set online. Open Recent activity → Tomorrow reminder → Cancel send. Set expire with that prompt open. Again verify Attention and zero writes.
+3. Set online. Repeat the cancellation with Go back. The item stays Scheduled. Confirm cancellation deliberately, then return and approve Inspect contract. Expect exactly one applied cancel and one applied approve.
+4. With fresh fixtures try peer during Reject and sending during Cancel send. Both prompts should disappear with no write. Android Back should dismiss only the dialog. Confirm Reject on a fresh item and verify a single rejection.
+
+Pixel 9 API 36 passed steps 1–3 after the shared confirmation changes on 18 December 2026. Step 4 passed before the final review header and active-state guard edits. No email was sent. Stop the lab and remove the two reverse mappings when done.

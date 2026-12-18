@@ -43,3 +43,18 @@ The following server responses were checked against the app’s schema. They sti
 - Repeat with dark appearance and the largest accessibility sizes, check scroll reachability and inspect the app switcher for exposed message details.
 
 Hosted onboarding, actual mailbox authorization, provider delivery, native APNs and biometric decisions require separate device tests.
+
+## Follow-up simulator replay on da1d71fd0 and the confirmation fixes
+
+Use a staging development app on a dedicated 375 × 667 point iPhone SE. Run the modes below one at a time. Check server.log for unintended PATCH requests. These tests exercise the local 401 and automatic development sign-in path. They do not validate hosted token refresh. Build 32 predates the new confirmation UI.
+
+| Goal | Steps and simulator observations |
+| --- | --- |
+| Lose write access while reviewing | Open Inspect contract, set readonly. Edit and decision controls disappeared immediately on refresh. Read-only access appeared. |
+| Lose connectivity, then have no mailboxes | Set invalid in the read-only view, go back to Updates paused, change to empty and tap Try again. No connected inbox appeared. Reset restored the list with an arrival banner. |
+| Stop stale decisions | On a writable draft, tap Approve and set invalid before confirming. Before the fix, inactive controls still looked enabled on stale data. After the fix the prompt closed, controls dimmed and tapping Approve had no effect. Set online and wait through backoff. The review became actionable again. |
+| Expire while confirming | Open Inspect contract → Approve. Set expire. Before the fix the old native confirmation with the subject and address persisted over the new Attention screen. No decision was written. After the fix the prompt disappeared. Switch to online and repeat with Recent activity → Scheduled → Tomorrow reminder → Cancel send → expire. Again no prompt or write remained. |
+| Dismiss or leave the app | Tap Reject, verify the confirmation title, tap cancel-decision and open Approve instead. Launch Settings with `xcrun simctl launch "$UDID" com.apple.Preferences`, wait, then return with `xcrun simctl launch "$UDID" com.mcpemails.staging`. The review returned without the old prompt. The system app switcher snapshot and spoken VoiceOver output still need separate inspection. |
+| Read with maximum Dynamic Type | Select dark mode and accessibility-extra-extra-extra-large with simctl ui. Relaunch. Open Inspect contract, verify the timestamp wraps across readable lines, scroll to Approve and Reject. The previous header squeezed the date into a narrow vertical strip. The updated stacked header and both actions were visible. Restore light and large on the test simulator. |
+
+The confirmation controls expose confirm-decision and cancel-decision in the accessibility tree. Use the new identifiers for current sources and the native alert buttons for build 32. Never confirm a live send to exercise a replay.

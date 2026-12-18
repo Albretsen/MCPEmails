@@ -34,3 +34,20 @@ Use Node 24, Homebrew libpq and the private managed staging environment from the
 The default order is foreground, peer withdrawal, schedule, background, expanded and three cold launches. Append individual mode names after the build to replay a failure. Each case inserts one encrypted request with a random subject. Foreground waits for live arrival, rejects only the matching synthetic request, flips two web preferences, goes Back, checks persistence on reopen and cold launch, and restores them. The peer case withdraws the request while editing and checks the stale editor closes. The schedule case checks for Approve schedule on a future request, cancels at confirmation, then checks that no job was queued. The expanded case long-presses an alert while unlocked and chooses Review. Background and cold modes tap the generic system banner, verify the exact matching request and cancel the protected rejection without deciding. Keep other notification sources quiet. A pass requires all requested UX_COMPLETE markers and exit zero after backend checks. Timed-out or interrupted cases count as incomplete.
 
 After any interruption, verify the queue and restore the original preference and device registration state manually. The cleanup trap deletes only the generated pending, undispatched revision. A rejection stays in history. If cleanup fails, keep the private scratch directory and run node with the absolute path to physical/event.mjs and argument cleanup from that directory with the same environment and psql on PATH. Never delete unrelated records.
+
+### Locked phone with the owner present
+
+Use a second operator and the managed staging preflight variables above. Keep the same phone registration. Do this between automated runs. Set `PATH="$(brew --prefix libpq)/bin:$PATH"` and export it. From apps/mobile open a private temporary directory so only this case can create its pending file.
+
+```sh
+helper="$PWD/device-tests/physical/event.mjs"
+work=$(mktemp -d)
+cd "$work"
+node "$helper" preflight
+subject="UX-$(uuidgen)"
+```
+
+1. Ask the owner to lock the phone and face away. Confirm `passcodeRequired: true` with `xcrun devicectl device info lockState --device "$IPHONE_UDID"`. Never request or enter a passcode.
+2. Run `node "$helper" seed "$subject" background`. Have the owner check the locked alert before looking at the phone. It must show no subject, addresses or body. Muted notification previews can hide the generic text too.
+3. Have the owner tap and unlock. Verify the exact generated subject against the local shell. If it differs, stop. Choose Reject, cancel the prompt, verify the draft remains and repeat. Have the owner complete device authentication on the second attempt. Expect Attention and a single rejected decision.
+4. Run `node "$helper" foreground` to check rejection without dispatch. If interrupted, run `node "$helper" cleanup` instead. Leave the private directory and remove it only when empty. Restore the original push registration after all cases.
