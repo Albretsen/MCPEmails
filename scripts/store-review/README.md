@@ -11,3 +11,5 @@ Before running, deploy and verify the isolated transport and migration 202612181
 5. Verify each queue and attachment from a clean install. Confirm that each reviewer can access only their own data. After the isolated transport is independently verified, exercise both decisions and inspect the restricted delivery logs. Re-run check and apply after rehearsals and before pending examples expire in 14 days. Replenishment preserves decisions and existing unexpired drafts. It never resets an edited draft or overwrites a disconnected mailbox. Investigate any unexpected account changes separately.
 
 Run `node --test scripts/store-review/seed.test.mjs` for offline checks. Set `REVIEW_PGLITE_MODULE` to an absolute path to a trusted local `@electric-sql/pglite/dist/index.js` to exercise the guard migration against a disposable in-memory schema, including rollback, atomicity and replenishment.
+
+OWED: 2026-12-19 Check that both reviewer workspaces are isolated, approvals produce only discarded message IDs, and ordinary mailbox connection and send errors remain at baseline. Investigate any external delivery immediately.
