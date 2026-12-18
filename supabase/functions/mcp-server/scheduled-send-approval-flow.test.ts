@@ -303,3 +303,52 @@ Deno.test("a leftover dispatch marker cannot send a rejected, expired or still-p
     assertEquals(rec.sent, [], status);
   }
 });
+
+// Use the dispatcher's real email_send executor and MIME sink. Neither this
+// ordinary approval nor a retried scheduler invocation may bypass key checks.
+Deno.test("reviewer email_send requires a scoped originating key and reaches only the isolated sink", async () => {
+  const owner = crypto.randomUUID();
+  const inbox = await harness.inboxRow("gmail", {
+    provider: "imap", email_address: "apple@store-review.invalid", deleted_at: null,
+    smtp_host: "sink.store-review.invalid", smtp_port: 465, smtp_security: "tls",
+    imap_password: "store-review-no-credential-v1", oauth_access_token: null, oauth_refresh_token: null,
+    oauth_token_expires_at: null, visibility: "private", owner_user_id: owner, send_approval_required: true,
+  });
+  const payload = {
+    inbox_id: harness.INBOX_ID, to: ["noah@example.invalid"], cc: ["edited@example.org"], bcc: [],
+    body: "An edited message", subject: "Workshop agenda",
+    attachments: [{ filename: "Agenda.txt", mime_type: "text/plain", data: btoa("Agenda") }],
+  };
+  for (const keyed of [false, true]) {
+    const tables = approve({
+      workspace_id: harness.WORKSPACE, inbox_id: harness.INBOX_ID,
+      api_key_id: keyed ? harness.API_KEY.id : null, requested_by: owner, decided_by: owner,
+      operation: "email_send", send_at: new Date(Date.now() - 1_000).toISOString(),
+      payload_encrypted: true, payload: { v: 1, data: await harness.encryptToken(JSON.stringify(payload)) },
+    }, { created_by: owner, scopes: ["send:email"], inbox_ids: [harness.INBOX_ID] });
+    tables.inboxes = [inbox];
+    tables.workspace_members = [{ workspace_id: harness.WORKSPACE, user_id: owner, role: "owner" }];
+    const { world, value } = await harness.runToolWithInboxes([inbox], () => {
+      throw new Error("unexpected mail provider");
+    }, async () => {
+      // deno-lint-ignore no-explicit-any
+      const db = recordingClient(tables) as any;
+      const response = await server.handleScheduledDispatch(db, server.DEFAULT_SCHEDULED_DISPATCH_DEPS);
+      const retry = await server.handleScheduledDispatch(db, server.DEFAULT_SCHEDULED_DISPATCH_DEPS);
+      assertEquals((await retry.json()).dispatched, 0);
+      return await response.json();
+    }, { "rpc/outbound_send_gate": { decision: "allow" } as unknown as Row[] });
+    assertEquals(world.calls, []);
+    const result = row(tables, SEND_A);
+    if (!keyed) {
+      assertStringIncludes(String(result.error_detail), "approved request not found");
+      assertEquals(value.dispatched, 0);
+    } else {
+      assertEquals(result.error_detail, null);
+      assertEquals(result.status, "sent");
+      assertEquals(value.dispatched, 1);
+      assertEquals(tables.send_approvals[0].dispatch_scheduled_send_id, SEND_A);
+      assertEquals(world.db.filter(call => call.target === "rpc/outbound_send_gate").length, 1);
+    }
+  }
+});
