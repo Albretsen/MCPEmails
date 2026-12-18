@@ -7,6 +7,7 @@ declare
   u uuid;
   w uuid;
   box uuid;
+  origin_key uuid;
   address text;
   history boolean;
   stamp timestamptz;
@@ -19,6 +20,7 @@ begin
       u := (reviewer->>'user')::uuid;
       w := (reviewer->>'workspace')::uuid;
       box := (reviewer->>'inbox')::uuid;
+      origin_key := (reviewer->>'keyId')::uuid;
       address := (reviewer->>'store') || '@store-review.invalid';
       perform 1 from auth.users a join public.users p on p.id=a.id
         join public.workspaces ws on ws.owner_id=p.id
@@ -34,7 +36,7 @@ begin
         or exists(select from public.workspaces where owner_id=u and id<>w)
         or exists(select from public.user_billing b where user_id=u and (b.plan<>'free' or stripe_customer_id is not null or stripe_subscription_id is not null))
         or exists(select from public.workspace_invites where workspace_id=w)
-        or exists(select from public.api_keys where workspace_id=w)
+        or exists(select from public.api_keys where workspace_id=w and id<>origin_key)
         or exists(select from public.inboxes where workspace_id=w and id<>box)
         then raise exception 'REVIEW_GUARD_ISOLATION'; end if;
 
@@ -57,17 +59,42 @@ begin
       if not found then raise exception 'REVIEW_GUARD_MAILBOX'; end if;
       perform private.register_store_review_mailbox(u,w,box);
 
+      -- The dispatcher requires email_send to retain its originating key.
+      -- Never mint a usable bearer, broaden a key or reactivate a revoked key.
+      if not exists(select from public.api_keys where id=origin_key) then
+        insert into public.api_keys(id,workspace_id,created_by,name,key_prefix,key_hash,scopes,inbox_ids)
+        values(origin_key,w,u,'Store review examples',left(reviewer->>'keyHash',8),
+          reviewer->>'keyHash',array['send:email'],array[box]);
+      end if;
+      perform 1 from public.api_keys where id=origin_key and workspace_id=w and created_by=u
+        and name='Store review examples' and kind is null and deleted_at is null and expires_at is null
+        and key_hash ~ '^[0-9a-f]{64}$' and key_prefix=left(key_hash,8)
+        and scopes=array['send:email'] and inbox_ids=array[box] for update;
+      if not found then raise exception 'REVIEW_GUARD_ORIGIN_KEY'; end if;
+
       for item in select value from jsonb_array_elements(reviewer->'rows') loop
         history := (item->>'slot')::int=2;
+        -- Repair only original pending seed slots. Never retry a failed
+        -- dispatch, reset an approval decision or modify a reviewed payload.
+        if not history then
+          update public.send_approvals set api_key_id=origin_key
+            where workspace_id=w and inbox_id=box and requested_by=u and operation='email_send'
+              and dedupe_key=item->>'tag' and api_key_id is null and status='pending' and expires_at>now()
+              and decided_at is null and dispatch_scheduled_send_id is null and payload_encrypted;
+          if exists(select from public.send_approvals where workspace_id=w and inbox_id=box
+              and dedupe_key=item->>'tag' and status='pending' and expires_at>now()
+              and api_key_id is distinct from origin_key)
+            then raise exception 'REVIEW_GUARD_PENDING_KEY'; end if;
+        end if;
         -- Preserve all prior decisions. Replenish only consumed or expired slots.
         if exists(select from public.send_approvals where workspace_id=w and inbox_id=box
             and dedupe_key=item->>'tag' and (history or (status='pending' and expires_at>now()))) then continue; end if;
         -- Older than the production push trigger's five-minute cutoff. All email notices suppressed.
         stamp := now() - (10 + (item->>'slot')::int * 10) * interval '1 minute';
-        insert into public.send_approvals(workspace_id,inbox_id,requested_by,operation,status,
+        insert into public.send_approvals(workspace_id,inbox_id,requested_by,api_key_id,operation,status,
           payload,payload_encrypted,summary,dedupe_key,created_at,expires_at,decided_by,decided_at,
           request_notice_at,reminder_notice_at,queued_notice_at,failed_notice_at)
-        values(w,box,u,'email_send',case when history then 'rejected' else 'pending' end,
+        values(w,box,u,origin_key,'email_send',case when history then 'rejected' else 'pending' end,
           item->'payload',true,item->'summary',item->>'tag',stamp,stamp+interval '14 days',
           case when history then u end,case when history then stamp+interval '2 minutes' end,
           stamp,stamp,stamp,stamp);

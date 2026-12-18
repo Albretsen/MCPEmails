@@ -55,13 +55,14 @@ test('check rolls back, apply is atomic, rerun replenishes only consumed drafts'
       create table workspace_members(workspace_id uuid, user_id uuid, role text default 'owner');
       create table user_billing(user_id uuid,plan text,stripe_customer_id text,stripe_subscription_id text);
       create table workspace_invites(workspace_id uuid);
-      create table api_keys(workspace_id uuid);
+      create table api_keys(id uuid primary key,workspace_id uuid,created_by uuid,name text,key_prefix text,
+        key_hash text unique, scopes text[],inbox_ids uuid[],deleted_at timestamptz,expires_at timestamptz,kind text);
       create table scheduled_sends(workspace_id uuid);
       create table inboxes(id uuid primary key,workspace_id uuid,owner_user_id uuid,visibility text,email_address text,display_name text,
           provider text,service text,status text,send_review_mode text,send_approval_required boolean,signature_enabled boolean,
           smtp_host text,smtp_port int,smtp_security text,smtp_tls boolean,imap_password text,deleted_at timestamptz,parked_at timestamptz,
           imap_host text, imap_port int, imap_username text, oauth_access_token text,oauth_refresh_token text);
-      create table send_approvals(workspace_id uuid,inbox_id uuid,requested_by uuid,operation text,status text,
+      create table send_approvals(api_key_id uuid,dispatch_scheduled_send_id uuid,workspace_id uuid,inbox_id uuid,requested_by uuid,operation text,status text,
           payload jsonb,payload_encrypted boolean,summary jsonb,dedupe_key text,created_at timestamptz,expires_at timestamptz,decided_by uuid,decided_at timestamptz,
           request_notice_at timestamptz,reminder_notice_at timestamptz,queued_notice_at timestamptz,failed_notice_at timestamptz);
 
@@ -85,9 +86,19 @@ test('check rolls back, apply is atomic, rerun replenishes only consumed drafts'
     await db.exec(statement(plan, true));
     await db.exec(statement(buildPlan(env), true));
     assert.deepEqual(await counts(), { boxes: 2, total: 6, pending: 4 });
-    await db.query("update send_approvals set status='rejected' where dedupe_key=$1", [plan[0].rows[0].tag]);
+    // Reproduce the original keyless seed with one already failed approval.
+    await db.exec('update send_approvals set api_key_id=null; delete from api_keys');
+    await db.query("update send_approvals set status='approved', decided_at=now() where dedupe_key=$1", [plan[0].rows[0].tag]);
     await db.exec(statement(buildPlan(env), true));
     assert.deepEqual(await counts(), { boxes: 2, total: 7, pending: 4 });
+    const eligible = await db.query(`select count(*)::int n from send_approvals a join api_keys k on k.id=a.api_key_id
+      and k.workspace_id=a.workspace_id and k.created_by=a.requested_by and k.inbox_ids=array[a.inbox_id]
+      and k.scopes=array['send:email'] and k.deleted_at is null where a.status='pending' and a.operation='email_send'`);
+    assert.equal(eligible.rows[0].n, 4);
+    assert.equal((await db.query("select * from send_approvals where status='approved' and api_key_id is null")).rows.length, 1);
+    assert.equal((await db.query('select * from scheduled_sends')).rows.length, 0);
+    await db.exec('update api_keys set deleted_at=now()');
+    await assert.rejects(db.exec(statement(buildPlan(env), true)), /REVIEW_GUARD_ORIGIN_KEY/);
   } finally {
     await db.close();
   }
