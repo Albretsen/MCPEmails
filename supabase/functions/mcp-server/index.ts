@@ -3254,7 +3254,7 @@ async function lookupApiKey(
   const { data: row, error } = await supabase
     .from("api_keys")
     .select(
-      "id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, expires_at, last_used_at, deleted_at, created_at, card_build_notified, card_listed",
+      "id, workspace_id, created_by, name, key_prefix, key_hash, scopes, inbox_ids, directory_grant, expires_at, last_used_at, deleted_at, created_at, card_build_notified, card_listed",
     )
     .eq("key_hash", incomingHash)
     .is("deleted_at", null)
