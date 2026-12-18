@@ -5992,15 +5992,20 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
     // Claude caches this list before step-up. Keep reachable actions visible,
     // bounded by the client's scopes_allowed in 20261218123000_directory_grant.
     const allowed = ["read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders"];
-    return available.filter((tool) => isToolAuthorized(tool, allowed)).map((tool) =>
-      ({
-        ...tool,
-        description: directoryDescriptions[tool.name] ?? tool.description,
-        annotations: tool.annotations?.readOnlyHint
-          ? tool.annotations
-          : { ...tool.annotations, destructiveHint: true },
-      })
-    );
+    // A single reachable action is insufficient for mixed-scope tools:
+    // snooze is allowed, but cancelling it requires manage:automations.
+    // Contact lookup can read correspondents using read:email alone.
+    return available.filter((tool) =>
+      allowed.includes(tool.requiredScope) ||
+      (tool.name === "contact_search" && isToolAuthorized(tool, ["read:email"]))
+    ).map((tool) => ({
+      ...tool,
+      ...(tool.name === "contact_search" ? { securityScopes: ["read:email"] } : {}),
+      description: directoryDescriptions[tool.name] ?? tool.description,
+      annotations: tool.annotations?.readOnlyHint
+        ? tool.annotations
+        : { ...tool.annotations, destructiveHint: true },
+    }));
   }
   if (isOAuthIssuedKey(apiKey)) return available;
   return available.filter((tool) => isToolAuthorized(tool, apiKey.scopes));

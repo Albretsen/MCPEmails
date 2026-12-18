@@ -575,7 +575,10 @@ Deno.test("Directory discovery covers possible step-up scopes and marks every wr
   const expected = toolsForListing(dashboardKey([
     "read:email", "search:email", "manage:drafts", "send:email", "delete:email", "manage:folders",
   ]));
-  assertEquals(names(listed), names(expected));
+  assertEquals(names(listed), names(expected).filter(name => name !== "reminder"));
+  assertEquals(listed.find(t => t.name === "contact_search")?.securityScopes, ["read:email"]);
+  assert(names(listed).includes("reminder_list"));
+  assert(!names(listed).includes("reminder"));
   assert(names(listed).includes("email_compose"));
   assert(!names(listed).includes("automation"));
   for (const tool of listed) {
