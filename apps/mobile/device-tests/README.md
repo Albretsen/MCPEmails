@@ -16,3 +16,21 @@ The first command checks compilation and signing only. The second checks lock st
 - Provider sign-in → Use password → Forgot password? → Back. If starting on the password form, only checks for the link.
 
 Record the build and final `UX_COMPLETE` route. Treat `UX_SKIP` as partial coverage. A missing route, lock, permission dialog or authentication challenge must be reported, never bypassed. On failure record the last `UX_CHECK`. No screenshots, credentials, raw logs or account data belong in a report. The runner discards its temporary Xcode project and results after each run. Use [manual replay](../../../docs/mobile/ux-replay.md) for write scenarios, real delivery checks and cases needing a controlled fixture.
+
+## Full release run
+
+Start with the [release matrix](../../../docs/mobile/ux-replay.md). Run all lanes on demand. A successful smoke test covers only the branch it printed.
+
+### Physical push and persistence
+
+This runner uses a signed staging build with managed staging, a single registered iPhone, one active dashboard mailbox, one active owner API key, an empty queue and a user authorized for synthetic test writes. Use an isolated owner-controlled account. Verify the phone is signed in to exactly that account. Record the current settings. In Settings → Notifications, enable approval requests if needed. Start with browser notifications enabled, rich previews and quiet hours off. Do not grant OS permissions automatically.
+
+Use Node 24, Homebrew libpq and the private managed staging environment from the staging seed runbook. Set QA_USER_ID and QA_INBOX_ID to the verified UUIDs in the local shell. Never commit them. Run from apps/mobile with MOBILE_APPLE_TEAM, IPHONE_UDID and EXPECTED_BUILD set as above.
+
+```sh
+./device-tests/physical/run.sh "$IPHONE_UDID" "$EXPECTED_BUILD"
+```
+
+The default order is foreground, peer withdrawal, background, expanded and three cold launches. Append individual mode names after the build to replay a failure. Each case inserts one encrypted request with a random subject. Foreground waits for live arrival, rejects only the matching synthetic request, flips two web preferences, goes Back, checks persistence on reopen and cold launch, and restores them. The peer case withdraws the request while editing and checks the stale editor closes. The expanded case long-presses an alert while unlocked and chooses Review. Background and cold modes tap the generic system banner, verify the exact matching request and cancel the protected rejection without deciding. Keep other notification sources quiet. A pass requires all requested UX_COMPLETE markers and exit zero after backend checks. Timed-out or interrupted cases count as incomplete.
+
+After any interruption, verify the queue and restore the original preference and device registration state manually. The cleanup trap deletes only the generated pending, undispatched revision. A rejection stays in history. If cleanup fails, keep the private scratch directory and run node with the absolute path to physical/event.mjs and argument cleanup from that directory with the same environment and psql on PATH. Never delete unrelated records.

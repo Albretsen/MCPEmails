@@ -43,3 +43,22 @@ These synthetic cases reflect recurring support themes. Start with B1–B4 when 
 | B6 Draft versus reply | Hosted → locate a seeded message → create a standalone draft, then a linked plain-text reply draft. Inspect draft list and original thread. Delete only the two created drafts. | Both drafts are recoverable, reply points at the right thread, neither is sent. Report if read works but a write or threading fails. |
 | B7 Wrong account or limits | Hosted → select a preconfigured test account with a known allowance → inspect workspace and usage → open the assistant’s account identity → return to the app | Verify identity and active workspace before attributing a limit to the plan. No purchases. |
 | B8 Privacy and permission | Paired → compare browser details with phone notification settings → deny phone permission → reopen settings. Repeat with app lock enabled on an eligible device. | Denial has a recovery route. Locked views and notification previews do not leak details. Verify real push separately from the walkthrough. |
+
+## Release matrix
+
+Use every lane for a full review. Log the outcome of each variant separately. Record the actual app build, backend revision, device, test account class and any missing access. Leave a failed attempt in the evidence when a rerun succeeds.
+
+| Journey | Replay and required outcome |
+| --- | --- |
+| New user | Start clean → examples → decline or exit signup → register on a disposable staging alias → verify if required → return to native sign-in → connect an inbox → connect an assistant → cold launch. Check progress, duplicate signup and cancellation at each handoff. |
+| Returning user | Try wrong password → forgot password → open delivered link → mismatch → correct → reuse link → verify old password fails and new works. Repeat with a different browser, expired link and offline recovery. Test Apple and Google independently, including cancellation and returning to the correct account. |
+| Mailbox owner | Run B1–B7. Cover wrong IMAP host, SMTP failure, revoked access, reconnect and duplicate connection. Reopen each provider guide, cancel and return. Verify reads from the selected mailbox after reconnect. |
+| Assistant user | Deny consent → retry with minimum scope → complete PKCE → repeat a read → revoke → retry. Check both hosted setup guides. Test each sending rule on isolated test state and restore it. |
+| Approver | Run A1–A10 and B4. Compare unchanged, edited, scheduled and rejected decisions. Include attachment preview and removal, peer edits and duplicate decisions. Check the original thread and recipient mailbox separately. |
+| Away from desk | Run the [physical suite](../../apps/mobile/device-tests/README.md). Repeat when notifications are off, when a peer handled the request, after switching account and on locked hardware. Check notification content, long press, protected review, biometric cancellation, retry and privacy in app switcher. |
+| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
+| Scheduler | Try invalid time, reschedule, cancel, peer change and delivery at the new time. Force disconnected mailbox at dispatch. Verify retry unavailable until repaired. Distinguish failed, retrying, uncertain and already sent. Check destination after the due time and count copies. |
+| Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
+| Accessibility | Repeat dense screens in dark and light mode, compact width, large text, reduced motion, screen reader and keyboard visible. Check focus order, truncation, tappable controls and error recovery. |
+
+Use the device-tests subdirectories for onboarding, physical alerts, isolated failures and delivery. Run delivery only with explicit permission for actual messages between the two owned seed addresses. Keep all write fixtures separate from store reviewer accounts. Record server evidence and screen evidence separately. A successful service call cannot certify its native controls.
