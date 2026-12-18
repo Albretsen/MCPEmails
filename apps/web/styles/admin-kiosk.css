@@ -1025,3 +1025,41 @@
 }
 .kiosk-albr-axis.is-high { top: 0; }
 .kiosk-albr-axis.is-low { bottom: 0; }
+
+.kiosk-reminder {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3dvh;
+  padding: 5dvh 6vw;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(18px, min(2.5vw, 4dvh), 44px);
+  line-height: 1.35;
+}
+
+.kiosk-reminder :is(h1, p) {
+  margin: 0;
+  max-width: 36em;
+}
+
+.kiosk-reminder h1 {
+  max-width: 23em;
+  font-size: 1.45em;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.kiosk-reminder button {
+  min-height: 48px;
+  padding: 0.65em 1.4em;
+  border: 1px solid var(--kiosk-accent);
+  border-radius: var(--kiosk-radius);
+  background: var(--bg-surface);
+  color: var(--fg-1);
+  font: inherit;
+  font-size: 0.8em;
+  cursor: pointer;
+}

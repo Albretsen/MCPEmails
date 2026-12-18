@@ -43,10 +43,10 @@ import {
  * traffic level, but a token check that leaks its prefix through timing is the
  * kind of thing that gets copied into somewhere it matters.
  */
-export async function requireKioskAccess(token: string | undefined): Promise<void> {
+export async function requireKioskAccess(token: string | undefined): Promise<'display' | 'admin'> {
   const expectedToken = process.env.KIOSK_TOKEN?.trim();
 
-  if (expectedToken && token && timingSafeEqual(token, expectedToken)) return;
+  if (expectedToken && token && timingSafeEqual(token, expectedToken)) return 'display';
 
   // The normal path for the wall display: no token anywhere in the request,
   // just the cookie it was issued when a human first pointed it at the URL.
@@ -54,11 +54,12 @@ export async function requireKioskAccess(token: string | undefined): Promise<voi
   if (expectedCookie) {
     const cookieStore = await cookies();
     const presented = cookieStore.get(KIOSK_COOKIE_NAME)?.value;
-    if (presented && timingSafeEqual(presented, expectedCookie)) return;
+    if (presented && timingSafeEqual(presented, expectedCookie)) return 'display';
   }
 
   // No usable token and no usable cookie: fall back to a normal operator
   // session, so an admin can open the kiosk view in their own browser to check
   // how it looks. `requireAdmin()` calls notFound() itself when that fails.
   await requireAdmin();
+  return 'admin';
 }

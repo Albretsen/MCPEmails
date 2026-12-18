@@ -61,7 +61,7 @@
     "test:workflow-runs": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/workflows/runs/route.test.ts",
     "test:bulk-runs-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/bulk-runs-stop-ui.test.mjs components/dashboard/bulk-runs-poll-ui.test.mjs",
     "test:visible-poll": "node --test --experimental-strip-types src/lib/polling/visible-poll.test.ts",
-    "test:kiosk-health-poll": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/admin/kiosk/kiosk-health-poll.test.mjs",
+    "test:kiosk-health-poll": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/admin/kiosk/kiosk-health-poll.test.mjs components/admin/kiosk/kiosk-reminder.test.mjs",
     "test:invite-accept": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/workspace/invite-accept-error.test.ts src/lib/workspace/invite-delivery.test.ts src/lib/workspace/invite-page-state.test.ts",
     "test:brand-name": "node --test --experimental-strip-types src/i18n/brand-name.test.ts",
     "test:brand-copy": "node --test src/i18n/brand-copy.test.mjs",
