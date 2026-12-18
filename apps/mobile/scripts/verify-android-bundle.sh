@@ -10,6 +10,7 @@ cert=$(keytool -J-Duser.language=en -printcert -jarfile "$aab" | awk '/SHA256:/{
 bundletool() { java -jar "$BUNDLETOOL_JAR" "$@" --bundle="$aab"; }
 bundletool validate
 manifest=$(bundletool dump manifest)
+node scripts/android-permissions.cjs <<< "$manifest"
 grep -Fq 'package="com.mcpemails.mobile"' <<< "$manifest"
 grep -Fq "android:versionCode=\"$MOBILE_BUILD_NUMBER\"" <<< "$manifest"
 grep -Fq 'android:scheme="mcpemails"' <<< "$manifest"

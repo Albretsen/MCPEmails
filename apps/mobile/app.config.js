@@ -7,6 +7,8 @@ module.exports = ({ config }) => {
     config.scheme = 'mcpemails';
     config.ios.bundleIdentifier = productionId;
     config.android.package = productionId;
+    const { blocked } = require('./scripts/android-permissions.cjs');
+    config.android.blockedPermissions = [...new Set([...(config.android.blockedPermissions ?? []), ...blocked])];
   }
   const number = releaseProfile(process.env, config);
   if (number) {

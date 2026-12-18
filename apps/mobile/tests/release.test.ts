@@ -123,3 +123,16 @@ test('production rejects a staging project, simulated sign-in and unpinned clien
   assert.equal(productionAuth({ ...env, EXPO_PUBLIC_TEST_SIGN_IN: 'enabled' }), false);
   assert.equal(productionFirebase('mcpemails-mobile-prod', '123', '1:123:android:abc'), false);
 });
+
+test('signed Android bundle rejects inherited media, storage and overlay access even on one SDK', () => {
+  const { verifyPermissions } = load('../scripts/android-permissions.cjs');
+  const permission = (name: string) => '<uses-permission android:name="android.permission.' + name + '"/>';
+  const manifest = ['INTERNET', 'READ_CONTACTS', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC'].map(permission).join('\n');
+  verifyPermissions(manifest);
+  assert.throws(() => verifyPermissions(''), /Missing permission/);
+  for (const name of ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW',
+    'READ_MEDIA_IMAGES', 'WRITE_CONTACTS', 'DETECT_SCREEN_CAPTURE']) {
+    assert.throws(() => verifyPermissions(manifest + permission(name).replace('android:name',
+      'android:maxSdkVersion="33" android:name')), /Unexpected release permissions/);
+  }
+});
