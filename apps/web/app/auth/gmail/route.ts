@@ -112,6 +112,7 @@ async function start(request: Request): Promise<NextResponse> {
   // lifetime cap not nearly spent. A reconnect (loginHint resolved to an
   // existing Gmail inbox here) uses no new slot and is never refused.
   let inviteHint: string | undefined;
+  let selectAccount = false;
   if (!loginHint) {
     const serviceClient = createServiceRoleClient();
     const [plan, cap] = await Promise.all([
@@ -123,6 +124,7 @@ async function start(request: Request): Promise<NextResponse> {
       cap, workspaceId, user,
     });
     inviteHint = access.loginHint;
+    selectAccount = !!access.selectAccount;
     if (!access.allowed) {
       if (access.refusal === 'cap') after(() => alertGmailOAuthCapClosed(serviceClient, cap).then(() => undefined));
       return NextResponse.redirect(
@@ -165,7 +167,7 @@ async function start(request: Request): Promise<NextResponse> {
     response_type: 'code',
     scope: GMAIL_SCOPES.join(' '),
     access_type: 'offline',
-    prompt: 'consent',
+    prompt: selectAccount ? 'select_account consent' : 'consent',
     state,
   });
 

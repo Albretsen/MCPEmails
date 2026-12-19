@@ -111,7 +111,7 @@ test('reserve invitation is bound to the verified account, workspace, plan, time
   const invite = { email, workspace_id: 'w', expires_at: new Date(Date.now() + 60000).toISOString() };
   const user = { email, email_confirmed_at: '2026-01-01', app_metadata: { gmail_oauth_invite: invite } };
   const input = { plan: 'solo', cap: decideGmailOAuthCap(97), workspaceId: 'w', user };
-  const chain = { select: () => chain, eq: () => chain, limit: async () => ({ data: [] as object[], error: null }) };
+  const chain = { select: () => chain, eq: () => chain, in: async () => ({ data: [] as object[], error: null }) };
   const db = { from: () => chain } as unknown as Parameters<typeof resolveGmailOAuthAccess>[0];
   assert.equal((await resolveGmailOAuthAccess(db, input)).loginHint, email);
   assert.equal((await resolveGmailOAuthAccess(db, { ...input, returnedEmail: email })).allowed, true);
@@ -121,6 +121,27 @@ test('reserve invitation is bound to the verified account, workspace, plan, time
     { user: { ...user, email_confirmed_at: undefined } }, { user: { ...user, app_metadata: {} } },
     { user: { ...user, app_metadata: { gmail_oauth_invite: { ...invite, expires_at: '2020-01-01' } } } },
   ]) assert.equal((await resolveGmailOAuthAccess(db, { ...input, ...change })).allowed, false);
-  chain.limit = async () => ({ data: [{}], error: null });
+  chain.in = async () => ({ data: [{ email_address: email, provider: 'gmail' }], error: null });
   assert.equal((await resolveGmailOAuthAccess(db, input)).allowed, false);
+});
+
+test('two approved addresses can connect independently, including a former IMAP mailbox', async () => {
+  const email = 'owner@example.com';
+  const secondary = 'personal@gmail.com';
+  const invite = { email, secondary_email: secondary, workspace_id: 'w', expires_at: new Date(Date.now() + 60000).toISOString() };
+  const user = { email, email_confirmed_at: '2026-01-01', app_metadata: { gmail_oauth_invite: invite } };
+  const input = { plan: 'solo', cap: decideGmailOAuthCap(97), workspaceId: 'w', user };
+  const rows = [{ email_address: secondary, provider: 'imap', deleted_at: '2026-01-01' }];
+  const chain = { select: () => chain, eq: () => chain, in: async () => ({ data: rows, error: null }) };
+  const db = { from: () => chain } as unknown as Parameters<typeof resolveGmailOAuthAccess>[0];
+  const check = (returnedEmail?: string) => resolveGmailOAuthAccess(db, { ...input, returnedEmail });
+  assert.equal((await check()).selectAccount, true);
+  assert.equal((await check(secondary)).allowed, true);
+  assert.equal((await check(email)).allowed, true);
+  assert.equal((await check('other@gmail.com')).allowed, false);
+  rows[0].provider = 'gmail';
+  assert.equal((await check(secondary)).allowed, false);
+  assert.equal((await check()).loginHint, email);
+  rows.push({ email_address: email, provider: 'gmail', deleted_at: '2026-01-02' });
+  assert.equal((await check()).allowed, false);
 });
