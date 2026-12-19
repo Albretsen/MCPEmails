@@ -130,7 +130,7 @@ export async function alertGmailOAuthCapClosed(
 
 /**
  * Only trust app_metadata from auth.getUser(). Support can invite a confirmed
- * user to connect their own address in one workspace while capacity remains.
+ * user to connect their own address and an optional second approved mailbox.
  * Check Google's returned identity too: login_hint alone is not enforcement.
  */
 export async function resolveGmailOAuthAccess(
@@ -142,7 +142,7 @@ export async function resolveGmailOAuthAccess(
     user: { email?: string; email_confirmed_at?: string; app_metadata: Record<string, unknown> };
     returnedEmail?: string;
   },
-): Promise<GmailOAuthAccess & { loginHint?: string }> {
+): Promise<GmailOAuthAccess & { loginHint?: string; selectAccount?: boolean }> {
   const { plan, cap, workspaceId, user, returnedEmail } = input;
   const normal = decideGmailOAuthAccess({ plan, capClosed: cap.closed });
   if (normal.refusal !== 'cap' || !cap.remaining || !workspaceId || !user.email_confirmed_at) return normal;
@@ -153,11 +153,25 @@ export async function resolveGmailOAuthAccess(
       || typeof invite.expires_at !== 'string' || !(Date.parse(invite.expires_at) > Date.now())
       || !('email' in invite) || typeof invite.email !== 'string') return normal;
   const email = user.email?.toLowerCase();
-  if (!email || invite.email !== email || (returnedEmail !== undefined && returnedEmail.toLowerCase() !== email)) return normal;
+  if (!email || invite.email !== email) return normal;
+  const addresses = [email];
+  if ('secondary_email' in invite && typeof invite.secondary_email === 'string'
+      && invite.secondary_email && invite.secondary_email !== email) {
+    addresses.push(invite.secondary_email.toLowerCase());
+  }
+  const returned = returnedEmail?.toLowerCase();
+  if (returned !== undefined && !addresses.includes(returned)) return normal;
 
-  // A successful connection retires the invitation, even after soft deletion.
-  const { data, error } = await db.from('inboxes').select('id')
-    .eq('workspace_id', workspaceId).eq('email_address', email).limit(1);
-  if (error || !data || data.length) return normal;
-  return { allowed: true, refusal: null, loginHint: email };
+  // Retire each grant independently. A disconnected IMAP inbox has never
+  // consumed a Gmail grant and can be restored using Google sign-in.
+  const { data, error } = await db.from('inboxes').select('email_address,provider,deleted_at')
+    .eq('workspace_id', workspaceId).in('email_address', addresses);
+  if (error || !data) return normal;
+  const available = addresses.filter(address => !data.some(row =>
+    row.email_address.toLowerCase() === address && !(row.provider === 'imap' && row.deleted_at)
+  ));
+  if (!available.length || (returned !== undefined && !available.includes(returned))) return normal;
+  return available.length > 1
+    ? { allowed: true, refusal: null, selectAccount: true }
+    : { allowed: true, refusal: null, loginHint: available[0] };
 }
