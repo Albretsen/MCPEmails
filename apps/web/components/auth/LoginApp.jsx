@@ -136,6 +136,12 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
 
   async function handlePasswordSubmit(e) {
     e?.preventDefault();
+    // Autofill can run before hydration and skip React's change handlers.
+    // Validate and send the same values the visitor can see on the form.
+    const email = e.currentTarget.querySelector('input[type=email]').value;
+    const password = e.currentTarget.querySelector('input[type=password]').value;
+    setEmail(email);
+    setPassword(password);
     const emailErr = validateEmail(email);
     const passErr = password.trim() === '' ? t('login.errorPasswordRequired') : '';
     setEmailError(emailErr);
@@ -361,7 +367,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                   id="login-email"
                   className={'input' + (emailError ? ' err' : '')}
                   type="email" placeholder={t('login.emailPlaceholder')} autoComplete="email"
-                  value={email} onChange={handleEmailChange}
+                  defaultValue={email} onChange={handleEmailChange}
                   aria-invalid={emailError ? 'true' : undefined}
                   aria-describedby={emailError ? 'login-email-error' : undefined}
                 />
@@ -378,7 +384,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                   id="login-password"
                   className={'input' + (passwordError ? ' err' : '')}
                   type="password" placeholder={t('login.passwordPlaceholder')} autoComplete="current-password"
-                  value={password} onChange={handlePasswordChange}
+                  defaultValue={password} onChange={handlePasswordChange}
                   aria-invalid={passwordError ? 'true' : undefined}
                   aria-describedby={passwordError ? 'login-password-error' : undefined}
                 />
