@@ -413,6 +413,7 @@ test('calendar loading reserves account and access rows without exposing inactiv
   assert.ok(root.querySelectorAll('.calendar-grant .sk').length > 0);
   assert.equal(root.querySelectorAll('button,select,input').length,0);
   await view.update(h(CalendarRows,{count:0,label:'Calendars'}));
+  assert.ok(root.querySelector('[role="status"][aria-label="Calendars"][aria-busy="true"]'));
   assert.equal(root.querySelectorAll('.calendar-grant').length,1);
   await view.update(h(CalendarRows,{count:3,label:'Calendars'}));
   assert.equal(root.querySelectorAll('.calendar-grant').length,3);

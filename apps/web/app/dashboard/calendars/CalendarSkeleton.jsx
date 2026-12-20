@@ -5,7 +5,7 @@ import { connectionCopy } from './connection-copy.mjs';
 import { managementCopy } from './management-copy.mjs';
 
 export function CalendarRows({count = 1, label}) {
-  return <div className="calendar-list calendar-placeholder" aria-busy="true" aria-label={label}>
+  return <div className="calendar-list calendar-placeholder" role="status" aria-busy="true" aria-label={label}>
     {Array.from({length:Math.min(5, Math.max(1,count))}, (_,index) =>
       <div className="calendar-grant" key={index} aria-hidden="true">
         <div className="calendar-name">
