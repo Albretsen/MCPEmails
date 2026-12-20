@@ -184,6 +184,12 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
 
   async function handleSubmit(e) {
     e?.preventDefault();
+    // Autofill can run before hydration and skip React's change handlers.
+    // Validate and send the same values the visitor can see on the form.
+    const email = e.currentTarget.querySelector('input[type=email]').value;
+    const password = e.currentTarget.querySelector('input[type=password]').value;
+    setEmail(email);
+    setPassword(password);
     const emailErr = validateEmail(email);
     const passErr = validatePassword(password);
     setEmailError(emailErr);
@@ -356,7 +362,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
                   id="signup-email"
                   className={'input' + (emailError ? ' err' : '')}
                   type="email" placeholder={t('signup.emailPlaceholder')} autoComplete="email"
-                  value={email} onChange={handleEmailChange}
+                  defaultValue={email} onChange={handleEmailChange}
                   aria-invalid={emailError ? 'true' : undefined}
                   aria-describedby={emailError ? 'signup-email-error' : undefined}
                 />
@@ -368,7 +374,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
                   id="signup-password"
                   className={'input' + (passwordError ? ' err' : '')}
                   type="password" placeholder={t('signup.passwordPlaceholder')} autoComplete="new-password"
-                  value={password} onChange={handlePasswordChange}
+                  defaultValue={password} onChange={handlePasswordChange}
                   aria-invalid={passwordError ? 'true' : undefined}
                   aria-describedby={passwordError ? 'signup-password-error' : undefined}
                 />

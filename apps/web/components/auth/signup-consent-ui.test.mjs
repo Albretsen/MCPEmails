@@ -23,11 +23,13 @@ import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 const window = installDom();
 
 let onSignUp = null;
+let onLogin = null;
 mock.module(new URL('../../scripts/test-stubs/supabase-client.mjs', import.meta.url).href, {
   namedExports: {
     createClient: () => ({
       auth: {
         signUp: async (params) => onSignUp(params),
+        signInWithPassword: async (params) => onLogin(params),
         getUser: async () => ({ data: { user: null }, error: null }),
       },
     }),
@@ -232,3 +234,27 @@ test('ticking then unticking before Google sets no consent', async (t) => {
   assert.ok(writes.length > 0);
   assert.ok(writes.every((c) => c.includes('Max-Age=0')));
 });
+
+
+// Browser/password-manager autofill can populate the DOM before React
+// registers its change handlers. Do not dispatch input events in these tests.
+for (const action of ['signup', 'login']) {
+  test(action + ' submits visible autofilled credentials without input events', async (t) => {
+    const { LoginApp } = await import('./LoginApp.jsx');
+    const App = action === 'signup' ? SignupApp : LoginApp;
+    const calls = [];
+    onLogin = onSignUp = async ({ email, password }) => {
+      calls.push({ email, password });
+      return { data: {}, error: { message: 'test refusal' } };
+    };
+    const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { auth } }, createElement(App)));
+    t.after(async () => { onLogin = onSignUp = null; await view.unmount(); });
+    const form = view.container.querySelector('form');
+    const email = 'autofill@example.com';
+    const password = ' test password ';
+    form.querySelector('input[type=email]').value = email;
+    form.querySelector('input[type=password]').value = password;
+    await flush(() => form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+    assert.deepEqual(calls, [{ email, password }]);
+  });
+}
