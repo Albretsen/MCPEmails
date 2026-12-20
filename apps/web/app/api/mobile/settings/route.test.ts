@@ -314,6 +314,7 @@ test('owner updates scoped policy and sees fresh snapshot', async t => {
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.equal(data.noDelivery, false);
+  assert.equal(data.canManageInboxes, true);
   assert.equal(data.mailboxes[0].policy, 'inline');
   assert.equal(writes[0].send_approval_required, true);
   assert.equal((await policy(request({ mailboxId, policy: 'chat' }))).status, 403);
@@ -365,7 +366,9 @@ test('viewer cannot change review gate but can update own notifications', async 
   assert.ok(!validPreferences({ ...preferences, quietTimezone: 'invalid' }));
   assert.ok(!validPreferences({ ...preferences, quietEnd: 1440 }));
   assert.equal((await notifications(request({ mailboxId, preferences, userId: session }))).status, 400);
-  assert.equal((await notifications(request({ mailboxId, preferences }))).status, 200);
+  const response = await notifications(request({ mailboxId, preferences }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).canManageInboxes, false);
   assert.equal(writes.length, 1);
   assert.equal(writes[0].user_id, userId);
 });

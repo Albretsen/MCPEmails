@@ -181,7 +181,7 @@ export function stagingAuth(config: Config, transport: Transport) {
     return data.sessions.length === 1 ? data.sessions[0].createdAt : undefined;
   }
 
-  async function grant(type: 'password' | 'pkce' | 'id_token' | 'refresh_token', data: object, expected?: ExpectedIdentity) {
+  async function grant(type: 'password' | 'pkce' | 'id_token' | 'refresh_token', data: object, expected?: ExpectedIdentity, signupStartedAt?: number) {
     const response = await post('/token?grant_type=' + type, data);
     if (response.status === 429) throw new AuthError('Please wait a moment before trying again.');
     if (!response.ok) {
@@ -212,16 +212,17 @@ export function stagingAuth(config: Config, transport: Transport) {
         if (!matches) throw new InvalidSession('Couldn’t verify the requested sign-in method.');
       }
       const sessionCreated = await validate(session);
-      // EU Auth does not expose a session list to this client. Use the
-      // server's sign-in timestamp only on a freshly exchanged provider grant.
-      const started = production || config.project === 'eustaging' ? result.user.last_sign_in_at : sessionCreated;
-      // Use server timestamps, never the button tapped or a browser launch.
-      // A direct provider grant creates the account and session together.
-      // Ambiguous results simply leave setup available under Settings.
+      // Browser registration may leave a second session. Compare the server's
+      // account age to elapsed time in this signup flow, avoiding clock skew.
+      // This hint only opens setup. It never changes permissions or policies.
+      const fromSignup = type === 'password' && signupStartedAt !== undefined;
+      const started = production || config.project === 'eustaging' || fromSignup
+        ? result.user.last_sign_in_at : sessionCreated;
       const created = result.user.created_at;
-      if (expected && typeof started === 'string' && typeof created === 'string') {
+      if ((expected || fromSignup) && typeof started === 'string' && typeof created === 'string') {
         const age = Date.parse(started) - Date.parse(created);
-        if (age >= 0 && age < 5000) session.newAccount = true;
+        const windowMs = fromSignup ? Math.min(Date.now() - signupStartedAt, 60 * 60_000) : 5000;
+        if (age >= 0 && age < windowMs) session.newAccount = true;
       }
     } catch (error) {
       if (type !== 'refresh_token' || error instanceof InvalidSession) {
@@ -251,9 +252,9 @@ export function stagingAuth(config: Config, transport: Transport) {
     exchangeApple(identityToken: string, nonce: string, subject: string) {
       return grant('id_token', { provider: 'apple', id_token: identityToken, nonce }, { provider: 'apple', subject });
     },
-    authenticate(create: boolean, email: string, password: string) {
+    authenticate(create: boolean, email: string, password: string, signupStartedAt?: number) {
       if (create) throw new AuthError(production ? 'Choose a provider to create your account.' : 'Registration is unavailable on staging.');
-      return grant('password', { email: email.trim(), password });
+      return grant('password', { email: email.trim(), password }, undefined, signupStartedAt);
     },
     exchange(provider: 'github' | 'google', url: string, verifier: string) {
       return grant('pkce', { auth_code: callbackCode(url), code_verifier: verifier }, { provider });

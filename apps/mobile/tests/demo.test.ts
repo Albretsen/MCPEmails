@@ -6,7 +6,7 @@ import { invoicePdf, scenarios } from '../src/firstRun/scenarios.ts';
 
 test('each demo has a distinct question and action', () => {
   assert.equal(new Set(scenarios.map(item => item.question)).size, 4);
-  assert.deepEqual(scenarios.map(item => item.id), ['summary', 'invoice', 'followup', 'reply']);
+  assert.deepEqual(scenarios.map(item => item.id), ['reply', 'summary', 'invoice', 'followup']);
 });
 
 test('sample invoice is a self-contained PDF with correct byte offsets', () => {

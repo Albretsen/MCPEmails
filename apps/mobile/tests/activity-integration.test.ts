@@ -19,6 +19,8 @@ const command: ActivityCommand = { id, mailboxId, action: 'cancel', createdAt, v
 
 test('activity accepts the previous server and rejects corrupt, duplicate or invisible entries', () => {
   assert.ok(isAppData(data));
+  assert.ok(isAppData({ ...data, canManageInboxes: false }));
+  assert.equal(isAppData({ ...data, canManageInboxes: 'true' }), false);
   assert.ok(isAppData({ ...data, activity: undefined }));
   for (const activity of [[entry, entry], [{ ...entry, mailboxId: id }], [{ ...entry, status: 'unknown' }],
     [{ ...entry, actor: 1 }], [{ ...entry, canRetry: 'true' }], [{ ...entry, updatedAt: 'now' }]]) {

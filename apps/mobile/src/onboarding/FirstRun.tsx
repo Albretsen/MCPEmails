@@ -20,7 +20,7 @@ type Routes = {
   Result: { decision: 'approved' | 'rejected' };
   Register: undefined;
   SignIn: undefined;
-  Credentials: { fromSignup?: boolean } | undefined;
+  Credentials: { signupStartedAt: number } | undefined;
 };
 const Stack = createNativeStackNavigator<Routes>();
 
@@ -129,7 +129,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
           {({ navigation }) => staging ? (
             <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} registration
               openPreview={realEntry ? openPreview : undefined} onSignIn={() => signIn(navigation)}
-              onBrowserRegistration={() => navigation.navigate('Credentials', { fromSignup: true })} onPreviewRegistration={onSample}
+              onBrowserRegistration={signupStartedAt => navigation.navigate('Credentials', { signupStartedAt })} onPreviewRegistration={onSample}
               openPassword={() => navigation.navigate('Credentials')} />
           ) : (
             <Credentials auth={auth} registration onSignIn={() => signIn(navigation)} />
@@ -150,7 +150,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
           title: 'Sign in with password', headerTitleAlign: 'center',
           headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' },
         }} listeners={{ beforeRemove: () => auth?.clearError() }}>
-          {({ navigation, route }) => <Credentials auth={auth} afterBrowserSignup={route.params?.fromSignup}
+          {({ navigation, route }) => <Credentials auth={auth} signupStartedAt={route.params?.signupStartedAt}
             onSignIn={() => signIn(navigation)} openRegistration={signup ? () => register(navigation) : undefined} />}
         </Stack.Screen>
       </Stack.Navigator>

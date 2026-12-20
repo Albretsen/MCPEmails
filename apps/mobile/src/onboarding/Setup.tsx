@@ -1,4 +1,7 @@
 import { isHosted } from '../auth/deployment.ts';
+import { PracticeReview } from './PracticeReview';
+import { assistantCheck, alertDetail } from './firstApproval';
+import { usePushPreference } from '../notifications/useApprovalPush';
 import { SetupRules } from './SetupRules';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { Store } from '../settings/presentation';
@@ -27,6 +30,7 @@ type Props = {
   send: (event: SetupEvent) => void;
   browser?: { pending?: BrowserStep; start: (step: BrowserStep) => void };
   finish: () => void;
+  onPracticeRejected?: () => void;
   status: InboxStatus;
   retry: () => void;
   workspaceId?: string;
@@ -82,14 +86,17 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
   );
 }
 
-export function Setup({ auth, browser, store, workspaceId, canConnect = true, state: { step, assistant }, send, finish, status, retry, grouped, testMode, openSettings }: Props) {
+export function Setup({ auth, browser, store, workspaceId, canConnect = true, state: { step, assistant }, send, finish, status, retry, grouped, testMode, openSettings, onPracticeRejected }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
+  const [practice, setPractice] = useState(false);
+  const [mailboxId, selectMailbox] = useState<string>();
+  const push = usePushPreference();
   const [promptError, setPromptError] = useState(false);
   const [provider, choose] = useState<MailProvider>();
   const [more, setMore] = useState(false);
   const live = !!auth && isHosted(auth.environment) && auth.status === 'signedIn' && !auth.automatic;
-  const progress = useAssistantStatus(live && step === 'assistant' ? auth : null, workspaceId, 'guide');
+  const progress = useAssistantStatus(live && step !== 'mailbox' ? auth : null, workspaceId, 'guide');
   const connected = live && (step === 'mailbox' ? status === 'connected' :
     !!progress.status && !needsAssistant(progress.status));
   const next = () => send({ type: 'next' });
@@ -98,9 +105,15 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   if (!live && step === 'assistant' && assistant) return <AssistantGuide assistant={assistant} auth={null} next={next} />;
   const current = live && store && !store.preview && store.data.workspaceId === workspaceId &&
     store.data.user.id === auth.userId ? store : null;
+  const check = assistantCheck(progress.status, progress.unavailable || progress.mismatch);
+  if (practice && current && step === 'approvals' && onPracticeRejected)
+    return <PracticeReview cancel={() => setPractice(false)} reject={() => {
+      setPractice(false);
+      onPracticeRejected();
+    }} />;
   const title = step === 'mailbox' ? connected ? 'Inbox connected' : 'Connect your inbox'
     : step === 'assistant' ? !live ? 'Choose your assistant' : connected ? 'Assistant connected' : 'Connect an assistant'
-    : current ? 'Sending rules' : grouped ? 'How should your assistant send?' : 'Review before sending';
+    : current ? 'Your first approval' : grouped ? 'How should your assistant send?' : 'Review before sending';
   const description = step === 'mailbox'
     ? connected ? 'MCPEmails found a connected inbox on your account.'
       : 'Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.'
@@ -142,15 +155,24 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           </Touch>
         </View>}
         {step === 'approvals' && current && <>
-          <SetupRules store={current} status={status} retry={retry}
-            connect={canConnect && browser ? () => browser.start('inbox') : undefined} />
-          {openSettings && <Section>
-            {openSettings && <Row id="setup-open-alerts" title="Phone notifications"
+          {onPracticeRejected && <View style={{ gap: 6 }}>
+            <Action label="Try a practice approval" testID="setup-practice" onPress={() => setPractice(true)} />
+            <Text style={[s.hint, { color: air.body }]}>On this phone only. No email or alert will be sent.</Text>
+          </View>}
+          <Section label="Your account">
+            <Row title={check.title}
+              id={check.action === 'share' ? 'setup-share-prompt' : 'setup-check-assistant'}
+              detail={check.action === 'share' ? 'Share a prompt to check which inboxes it can access.' : undefined}
+              icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />}
+              disabled={!!browser?.pending}
+              onPress={check.action === 'retry' ? progress.retry : check.action === 'connect' && browser ?
+                () => browser.start('assistant') : check.action === 'share' ?
+                  () => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); } : undefined} />
+            {openSettings && <Row id="setup-open-alerts" title="Phone notifications" detail={alertDetail[push.state]}
               icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} onPress={() => openSettings('Notifications')} />}
-            <Row id="setup-share-prompt" title="Share a test prompt"
-              icon={<Mark name={{ ios: 'square.and.arrow.up', android: 'share' }} />}
-              onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }} />
-          </Section>}
+          </Section>
+          <SetupRules store={current} status={status} retry={retry} mailboxId={mailboxId} selectMailbox={selectMailbox}
+            connect={canConnect && browser ? () => browser.start('inbox') : undefined} />
           {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{testPrompt}</Text>}
         </>}
         {step === 'approvals' && !current && <>
@@ -192,7 +214,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {!live && step === 'assistant' && <Touch accessibilityRole="button" testID="setup-later" style={s.change} onPress={skip}>
             <Text style={[s.label, { color: air.blue }]}>Skip assistant</Text>
           </Touch>}
-          {step === 'approvals' && <Action label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving && !current.pendingRule} onPress={finish} />}
+          {step === 'approvals' && <Action secondary={!!current && !!onPracticeRejected} label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving && !current.pendingRule} onPress={finish} />}
         </View>
       </View>
     </ScrollView>

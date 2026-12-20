@@ -12,3 +12,14 @@ export function emptyFeed(mailboxes: readonly { status: string }[]) {
     icon: { ios: 'tray', android: 'inbox' },
   } as const;
 }
+
+// A missing capability on older servers is unknown. Never infer inbox
+// management from permission to save personal notification preferences.
+export function inboxAccess(data: { canWrite: boolean; canManageInboxes?: boolean }) {
+  if (data.canManageInboxes === undefined) return 'unknown';
+  return data.canWrite && data.canManageInboxes ? 'allowed' : 'restricted';
+}
+
+export function offerFirstApproval(completed: boolean, activity?: readonly unknown[]) {
+  return !completed && activity?.length === 0;
+}

@@ -15,7 +15,7 @@ export function Welcome({ onStart, onRegister, onSignIn, onExit }: Props) {
       </View>
       <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>Email on your terms.</Text>
       <Text style={[s.promise, { color: air.dark ? air.body : '#284767' }]}>
-        Draft email in Claude, ChatGPT or another AI app. Review it here.
+        Ask Claude, ChatGPT or another assistant to draft an email. Decide what gets sent from your phone.
       </Text>
       <Action label="Try an example" testID="welcome-start" onPress={onStart} />
       <View style={[s.secondary, { backgroundColor: air.dark ? '#ffffff11' : '#ffffff70' }]}>

@@ -24,7 +24,7 @@ type Props = {
   registration?: boolean;
   openRegistration?: () => void;
   onSignIn?: () => void;
-  onBrowserRegistration?: () => void;
+  onBrowserRegistration?: (startedAt: number) => void;
   backToTest?: () => void;
   onPreviewRegistration?: () => void;
 };
@@ -49,10 +49,11 @@ export function ProviderSignIn({
     auth.clearError();
     setFailed(false);
     setOpening(true);
+    const startedAt = Date.now();
     const opened = await openSignupPage(auth);
     setOpening(false);
     if (!navigation.isFocused()) return;
-    if (opened) (onBrowserRegistration ?? onSignIn)?.();
+    if (opened) (onBrowserRegistration ?? onSignIn)?.(startedAt);
     else setFailed(true);
   }
 

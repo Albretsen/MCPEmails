@@ -214,9 +214,15 @@ test('EU provider onboarding requires server timestamps and a matching authentic
   assert.equal((await login(client(created))).newAccount, true);
   assert.equal((await client(created).refresh('test')).newAccount, undefined);
   assert.equal((await client(created).authenticate(false, 'test@example.com', 'test')).newAccount, undefined);
+  // Browser signup can take longer than a provider exchange. The browser
+  // handoff by itself is insufficient when the account predates that flow.
+  const signup = (date?: string) =>
+    client(date).authenticate(false, 'test@example.com', 'test', Date.now() - 60_000);
+  assert.equal((await signup('2025-12-31T23:59:30Z')).newAccount, true);
   await assert.rejects(login(client(created, 'other')), AuthError);
   for (const date of ['bad', undefined, '2025-12-31T23:58:00Z', '2026-01-01T00:00:02Z']) {
     assert.equal((await login(client(date))).newAccount, undefined);
+    assert.equal((await signup(date)).newAccount, undefined);
   }
 });
 

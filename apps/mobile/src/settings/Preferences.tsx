@@ -46,7 +46,7 @@ type Props = {
   auth?: ReturnType<typeof useAuth>;
   setup?: {
     pending?: 'inbox' | 'assistant'; attemptedAssistant?: boolean; externalAssistant?: () => void;
-    resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; connect: () => void;
+    resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; practice: () => void; connect?: () => void;
   };
   switchAccount?: () => void;
 };
@@ -67,7 +67,9 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     {setup && <Section note={setup.saveFailed ? 'Couldn’t save setup progress on this device.' : undefined}>
       {setup.resumed && <Row id="settings-setup" title="Resume setup"
         icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={setup.open} />}
-      {data.canWrite && <Row id="settings-add-inbox" disabled={!!setup.pending} title={setup.pending === 'inbox' ? 'Opening inbox setup…' : 'Connect an inbox'}
+      {!setup.resumed && <Row id="settings-practice" title="Approval setup" detail="Check your settings and try a practice approval." onPress={setup.practice}
+        icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} />} />}
+      {setup.connect && <Row id="settings-add-inbox" disabled={!!setup.pending} title={setup.pending === 'inbox' ? 'Opening inbox setup…' : 'Connect an inbox'}
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}
       <Row id="settings-assistant" disabled={!!setup.pending} title={setup.pending === 'assistant' ? 'Opening assistant setup…' : 'Connect an AI assistant'}
         icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
@@ -128,7 +130,7 @@ export function Preferences(props: Props) {
     const connected = box.status === 'active';
     const reconnect = props.reconnect;
     return <Page>
-      <Section label="Connection" note={connected || reconnect ? undefined : 'Check the connection with your email provider.'}>
+      <Section label="Connection" note={connected || reconnect ? undefined : 'Ask a workspace owner to reconnect this mailbox.'}>
         <Row title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />} detail={[box.displayName && box.email, health(box.status)].filter(Boolean).join(' · ')} />
         {!connected && reconnect && <Row id="mailbox-reconnect" title="Reconnect mailbox" tone="blue"
           onPress={() => reconnect(box.id)} />}
@@ -155,8 +157,9 @@ export function Preferences(props: Props) {
           id={'settings-mailbox-' + index} onPress={() => open({ name: route, mailboxId: box.id })}
           detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? notificationLabel(store, box) : health(box.status)].filter(Boolean).join(' · ')} />
       ))}
-    </Section> : <Section><Row title="No mailboxes" detail="This account has no mailboxes to manage." /></Section>}
-    {props.setup && data.canWrite && !approvals && !alerts && <Section>
+    </Section> : <Section><Row title="No mailboxes" detail={data.canManageInboxes === false
+      ? 'Ask a workspace owner to connect an inbox.' : 'This account has no mailboxes to manage.'} /></Section>}
+    {props.setup?.connect && !approvals && !alerts && <Section>
       <Row id="settings-connect-inbox" disabled={!!props.setup.pending} title={props.setup.pending === 'inbox' ? 'Opening inbox setup…' : 'Connect an inbox'} tone="blue" onPress={props.setup.connect} />
     </Section>}
     {saving && !store.pendingRule && <ActivityIndicator accessibilityLabel="Saving" color={air.blue} />}

@@ -11,6 +11,7 @@ import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
 import { Reconnect } from './Reconnect';
 import { useApprovalPush } from '../notifications/useApprovalPush';
+import { inboxAccess, offerFirstApproval } from './feedState';
 import { Feed, ItemIcon } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
 import { BannerLayer, RequestBanner, useBannerLayers } from '../notifications/BannerLayer';
@@ -41,7 +42,7 @@ import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { useSettings } from './useSettings';
 
-type Routes = { Setup: SetupState; Activity: undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Setup: SetupState & { revisit?: boolean }; Activity: { practice: true } | undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -195,6 +196,9 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
   const row = target && data.attention.find(item => item.id === target.id);
   const rich = row && data.mailboxes.find(box => box.id === row.mailboxId)?.notifications.payloadMode === 'rich';
   const live = liveSetup(auth, data);
+  const access = inboxAccess(data);
+  const canConnect = access === 'allowed';
+  const approvals = { ...initialSetup(true), step: 'approvals', revisit: true } as const;
   const start = live && guide.firstVisit && !guide.progress.completed;
   const banner = scoped && <ForegroundBanner key={JSON.stringify([scoped.user.id, scoped.workspaceId])}
     lease={lease} deferred={layers.top?.modal}
@@ -220,7 +224,10 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
         {({ navigation }) => <><Feed {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
           settings={() => navigation.navigate('Settings')}
           opening={!!browser.pending}
-          connect={live && data.canWrite ? () => browser.start('inbox', navigation.isFocused) : undefined}
+          access={live ? access : undefined}
+          practice={live && offerFirstApproval(progress.completed, data.activity)
+            ? () => navigation.push('Setup', approvals) : undefined}
+          connect={live && canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined}
           setup={live ? () => browser.start('assistant', navigation.isFocused) : undefined}
           activity={() => navigation.navigate('Activity')}
           open={({ id, revision, createdAt, mailboxId, kind }) => {
@@ -231,7 +238,8 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           {receipt && <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} />}</>}
       </Stack.Screen>
       <Stack.Screen name="Activity" options={{ title: 'Recent activity' }}>
-        {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}
+        {({ navigation, route }) => <ActivityList {...{ data, refreshing, refresh, stale }}
+          practice={route.params?.practice && live ? navigation.goBack : undefined}
           open={({ id, mailboxId, createdAt, kind }) => navigation.navigate('History', { id, mailboxId, createdAt, kind })} />}
       </Stack.Screen>
       <Stack.Screen name="History" options={{ title: 'Details' }}>
@@ -247,7 +255,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />}
       </Stack.Screen>
       <Stack.Screen name="Setup" listeners={({ route }) => ({
-        focus: () => remember(route.params),
+        focus: () => { if (!route.params.revisit) remember(route.params); },
       })} options={({ navigation }) => ({
         title: '', headerStyle: { backgroundColor: air.page },
         headerRight: () => <Touch testID="setup-skip" accessibilityRole="button"
@@ -256,9 +264,12 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           <Text style={{ color: air.blue, fontSize: 17 }}>Finish later</Text>
         </Touch>,
       })}>
-        {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={data.canWrite} grouped={groupedRules({ data, stale }, Platform.OS)}
+        {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={canConnect} grouped={groupedRules({ data, stale }, Platform.OS)}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
           browser={{ pending: browser.pending, start: step => browser.start(step, navigation.isFocused) }}
+          onPracticeRejected={() => {
+            if (navigation.isFocused()) navigation.push('Activity', { practice: true });
+          }}
           openSettings={name => navigation.push('Settings', { name })}
           send={event => {
             if (!navigation.isFocused()) return;
@@ -267,14 +278,14 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           }}
           finish={() => {
             if (!navigation.isFocused()) return;
-            remember(route.params, true);
+            if (!route.params.revisit || !progress.completed) remember(route.params, true);
             navigation.popToTop();
           }} /> : null}
       </Stack.Screen>
       <Stack.Screen name="Settings" options={({ route }) => ({ title: route.params?.name ?? 'Settings' })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
           auth={auth} switchAccount={switchAccount}
-          reconnect={id => {
+          reconnect={live && !canConnect ? undefined : id => {
             if (!navigation.isFocused()) return;
             const problem = data.attention.find(row => row.kind === 'disconnected' && row.mailboxId === id);
             if (!problem) return refresh();
@@ -283,6 +294,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           }}
           setup={live ? {
             resumed: !progress.completed && progress.setup.step !== 'mailbox',
+            practice: () => navigation.push('Setup', approvals),
             saveFailed,
             open: () => {
               if (!navigation.isFocused()) return;
@@ -294,7 +306,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
             assistant: () => browser.start('assistant', navigation.isFocused),
             attemptedAssistant: browser.attemptedAssistant,
             externalAssistant: () => browser.start('assistant', navigation.isFocused, true),
-            connect: () => browser.start('inbox', navigation.isFocused),
+            connect: canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined,
           } : undefined}
           onExit={signOut} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>

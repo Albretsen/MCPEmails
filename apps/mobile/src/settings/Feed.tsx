@@ -3,7 +3,7 @@ import { useAssistantStatus } from '../onboarding/useAssistantStatus';
 import Animated, { Easing, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useReducedMotion } from '../ui/Motion';
 import { accountLabels } from './identity';
-import { emptyFeed } from './feedState';
+import { emptyFeed, type inboxAccess } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
@@ -36,7 +36,9 @@ function AssistantSkeleton() {
 
 const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
 
-export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth }: {
+export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access }: {
+  access?: ReturnType<typeof inboxAccess>;
+  practice?: () => void;
   opening?: boolean;
   assistantAuth?: ReturnType<typeof useAuth>;
   setup?: () => void;
@@ -93,6 +95,10 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
             <Text accessibilityRole="header" style={[s.title, { fontSize: 25, textAlign: 'center', color: air.ink }]}>
               {empty.title}
             </Text>
+            {!empty.connected && access === 'restricted' &&
+              <Text style={[s.help, { color: air.body }]}>Ask a workspace owner to connect an inbox.</Text>}
+            {!empty.connected && access === 'unknown' &&
+              <Action secondary label="Check inbox access" testID="retry-inbox-access" onPress={refresh} />}
             {!empty.connected && connect && <>
               <Text style={[s.help, { color: air.body }]}>Review drafts from your assistant here before they’re sent.</Text>
               <Action label="Connect an inbox" testID="connect-inbox" busy={opening} onPress={connect} />
@@ -102,10 +108,13 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
               <Text style={{ color: air.blue, fontSize: 17, fontWeight: '600' }}>Recent activity</Text>
             </Touch>}
             {empty.connected && setup && <View style={s.assistantSlot}>
-              <ActionFootprint label="Connect an assistant" />
+              <ActionFootprint label={assistant.completed && practice ? "Set up approvals" : "Connect an assistant"} />
               {showSetup ? <Animated.View style={StyleSheet.absoluteFill} exiting={reduced ? undefined : retireSetup}>
                 <Action label="Connect an assistant" testID="connect-assistant" busy={opening} onPress={setup} />
-              </Animated.View> : unknown && (assistant.unavailable ?
+              </Animated.View> : assistant.completed && practice ?
+                <View style={StyleSheet.absoluteFill}>
+                  <Action label="Set up approvals" testID="first-approval" onPress={practice} />
+                </View> : unknown && (assistant.unavailable ?
                 <View style={StyleSheet.absoluteFill}>
                   <Action secondary testID="retry-assistant" label="Retry check" onPress={assistant.retry} />
                 </View> : <AssistantSkeleton />)}

@@ -1,8 +1,8 @@
 export const scenarios = [
+  { id: 'reply', title: 'Reply for me', hint: 'Review before sending', question: 'Tell Maya that Friday at 10 works for me.' },
   { id: 'summary', title: 'Catch me up', hint: '27 emails at a glance', question: 'What did I miss this morning?' },
   { id: 'invoice', title: 'Find an invoice', hint: 'Skip the search', question: 'Find my latest invoice from Adobe.' },
   { id: 'followup', title: 'What needs my attention?', hint: 'See who’s waiting', question: 'Who’s waiting for a reply?' },
-  { id: 'reply', title: 'Reply for me', hint: 'Review before sending', question: 'Tell Maya that Friday at 10 works for me.' },
 ] as const;
 
 export type Scenario = typeof scenarios[number];

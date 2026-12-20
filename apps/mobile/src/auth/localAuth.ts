@@ -29,7 +29,7 @@ async function post(path: string, body: object, access?: string) {
 }
 
 export const localAuth = {
-  async authenticate(create: boolean, address: string, password: string): Promise<Session> {
+  async authenticate(create: boolean, address: string, password: string, _signupStartedAt?: number): Promise<Session> {
     const email = address.trim().toLowerCase();
     if (!/^[^\s@]+@example\.com$/.test(email)) {
       throw new AuthError('Use an @example.com address for this local build.');

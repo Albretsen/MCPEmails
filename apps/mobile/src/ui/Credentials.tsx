@@ -17,7 +17,7 @@ type Props = {
   openRegistration?: () => void;
   registration?: boolean;
   onSignIn?: () => void;
-  afterBrowserSignup?: boolean;
+  signupStartedAt?: number;
 };
 
 export function Credentials({ auth, ...props }: Omit<Props, 'auth'> & { auth: Props['auth'] | null }) {
@@ -31,12 +31,13 @@ export function Credentials({ auth, ...props }: Omit<Props, 'auth'> & { auth: Pr
 }
 
 function CredentialsForm({
-  auth, openRegistration, openPreview, registration: create, onSignIn, afterBrowserSignup,
+  auth, openRegistration, openPreview, registration: create, onSignIn, signupStartedAt,
 }: Props) {
   const air = useAir();
   const focused = useIsFocused();
   const staging = isHosted(auth.environment);
   const registration = !staging && (create ?? !openRegistration);
+  const afterBrowserSignup = signupStartedAt !== undefined;
   const [opening, setOpening] = useState<'recovery' | 'signup' | null>(null);
   const submitting = auth.status === 'submitting';
   const busy = !!opening || submitting;
@@ -85,7 +86,7 @@ function CredentialsForm({
       return;
     }
     if (registration) auth.signUp(address, password);
-    else auth.signIn(address, password);
+    else auth.signIn(address, password, signupStartedAt);
   }
 
   function frame(name: string) {

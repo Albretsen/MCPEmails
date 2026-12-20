@@ -51,6 +51,7 @@ export type AppData = {
   sendingRuleV2?: unknown; // Optional workspace presentation gates. Validate before use.
   chatEnabled: boolean;
   canWrite: boolean;
+  canManageInboxes?: boolean;
   noDelivery?: boolean;
   recipientDomain?: string;
 };
@@ -141,6 +142,7 @@ function validEntry(row: unknown): row is ActivityEntry {
 export function isAppData(d: unknown): d is AppData {
   if (!isRecord(d) || !isRecord(d.user) || !isId(d.user.id) || !line(d.user.email) || !isId(d.workspaceId) ||
       (d.user.displayName !== undefined && !line(d.user.displayName)) || (d.workspaceName !== undefined && !line(d.workspaceName)) ||
+      (d.canManageInboxes !== undefined && typeof d.canManageInboxes !== 'boolean') ||
       typeof d.chatEnabled !== 'boolean' || typeof d.canWrite !== 'boolean' ||
       !Array.isArray(d.mailboxes) || !d.mailboxes.every(validMailbox) ||
       !Array.isArray(d.attention) || !d.attention.every(validItem)) return false;

@@ -265,7 +265,8 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       return restore();
     }),
     signInDevelopment: () => bootstrap ? authenticate('development', bootstrap) : Promise.resolve(),
-    signIn: (email: string, password: string) => authenticate('password', () => api.authenticate(false, email, password)),
+    signIn: (email: string, password: string, signupStartedAt?: number) =>
+      authenticate('password', () => api.authenticate(false, email, password, signupStartedAt)),
     signUp: (email: string, password: string) => authenticate('password', () => api.authenticate(true, email, password)),
     signInWithProvider: (provider: Provider, start: () => Promise<Session | null>) =>
       authenticate(provider, start),

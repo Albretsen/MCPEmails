@@ -15,6 +15,12 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
   const browserSignal = useBrowserLifetime(auth, data.workspaceId);
   const air = useAttention();
   const [error, setError] = useState(false);
+  if (!data.noDelivery && data.canManageInboxes !== true) return <Page refresh={refresh}>
+    <Section label="Mailbox disconnected">
+      <Row title={box.email} detail="Ask a workspace owner to reconnect this mailbox." />
+    </Section>
+    <Action secondary label="Go back" testID="request-close" onPress={back} />
+  </Page>;
   async function connect() {
     setError(false);
     if (data.noDelivery) {

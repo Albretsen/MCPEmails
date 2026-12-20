@@ -52,7 +52,8 @@ const empty = {
   Failed: ['No failed sends', 'Recent delivery problems will appear here.'],
 };
 
-export function ActivityList({ data, refreshing, refresh, open, stale }: {
+export function ActivityList({ data, refreshing, refresh, open, stale, practice }: {
+  practice?: () => void;
   data: AppData; refreshing: boolean; refresh: () => void; open: (entry: ActivityEntry) => void; stale: boolean;
 }) {
   const air = useAttention();
@@ -63,6 +64,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale }: {
   const groups = useMemo(() => timeline(data.activity ?? [], filter), [data.activity, filter]);
   const [title, detail] = !data.activity || stale
     ? ['Activity unavailable', 'Pull down to check again.'] : empty[filter];
+  const showPractice = practice && (filter === 'All' || filter === 'Decisions');
   const compact = Math.min(width, 600) < 365 * fontScale;
   return <SectionList testID="activity-list" sections={groups} stickySectionHeadersEnabled={false}
     style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
@@ -70,6 +72,13 @@ export function ActivityList({ data, refreshing, refresh, open, stale }: {
     keyExtractor={entry => [entry.kind, entry.id, entry.createdAt].join('/')}
     refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
     ListHeaderComponent={<>
+      {showPractice && <View style={{ marginBottom: 18 }}>
+        <Section label="Practice only" note="This example won’t appear in your account history.">
+          <Row id="practice-receipt" title="Practice request rejected" detail="No email was sent."
+            icon={<Mark name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tone="green" />} />
+          <Row id="practice-back" title="Back to approval setup" tone="blue" onPress={practice} />
+        </Section>
+      </View>}
       <View style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
         {filters.map(label => {
           const selected = filter === label;
@@ -84,7 +93,8 @@ export function ActivityList({ data, refreshing, refresh, open, stale }: {
         Reconnecting… Activity may be out of date.
       </Text>}
     </>}
-    ListEmptyComponent={<Empty title={title} detail={detail} />}
+    ListEmptyComponent={<Empty title={showPractice && !stale && data.activity
+      ? 'No account activity yet' : title} detail={detail} />}
     renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[s.day, { color: air.body }]}>{dayName(section.day)}</Text>}
     renderItem={({ item, index, section }) => {
       const address = item.recipients.join(', ') || data.mailboxes.find(box => box.id === item.mailboxId)?.email;

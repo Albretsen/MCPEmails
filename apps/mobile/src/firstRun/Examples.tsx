@@ -36,7 +36,7 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
       <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>Try an example</Text>
-      <Text style={[styles.explanation, { color: air.body }]}>Ask in your usual AI app. Review outgoing email here on your phone.</Text>
+      <Text style={[styles.explanation, { color: air.body }]}>Try “Reply for me” to approve or reject a sample email.</Text>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (
