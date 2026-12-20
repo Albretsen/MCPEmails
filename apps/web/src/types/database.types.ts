@@ -2103,6 +2103,12 @@ export type Database = {
           },
         ]
       }
+      business_watch: {
+        Row: { day: string; checked_at: string; delivered_at: string | null; message: string | null; signals: Json }
+        Insert: { day: string; checked_at?: string; delivered_at?: string | null; message?: string | null; signals: Json }
+        Update: { day?: string; checked_at?: string; delivered_at?: string | null; message?: string | null; signals?: Json }
+        Relationships: []
+      }
       billing_email_sends: {
         Row: {
           attempts: number
@@ -8348,6 +8354,7 @@ export type Database = {
       }
     }
     Functions: {
+      business_watch_inputs: { Args: { cutoff: string }; Returns: Json }
       _app_base_url: { Args: Record<PropertyKey, never>; Returns: string }
       _erase_account: {
         Args: { p_source: string; p_user_id: string }

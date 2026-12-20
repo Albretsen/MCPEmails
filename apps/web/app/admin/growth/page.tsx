@@ -220,6 +220,7 @@ export default async function GrowthBoardPage({
             <a className="gb-link" href="/admin/growth/users">People</a>
             <a className="gb-link" href="/admin/growth/kiosk">Kiosk</a>
             <a className="gb-link" href="/admin/growth/experiments">Experiments</a>
+            <a className="gb-link" href="/admin/growth/watch">Early warning</a>
             <a className="gb-link" href="/admin/growth/dunning">Dunning</a>
             <a className="gb-link" href="/admin/growth/usage-cap">Usage cap</a>
             <a className="gb-link" href="/admin/growth/first-30-days">First 30 days</a>
