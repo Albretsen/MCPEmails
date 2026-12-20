@@ -45,7 +45,7 @@
 .calendar-manager button:not(.btn):hover:enabled {background:var(--bg-sunken)}
 .calendar-manager :is(button,fieldset):disabled {opacity:.6;cursor:default}
 .calendar-manager :is(button,input,select,summary,a):focus-visible {outline:2px solid var(--air-blue,var(--brand));outline-offset:3px}
-.calendar-manager :is([role=alert],button[value=disconnect],button[value=revoke],button[value=ask-disconnect],button[value=ask-revoke]) {color:var(--red-600)}
+.calendar-manager :is([role=alert],button[value=disconnect],button[value=revoke],button[value=ask-disconnect],button[value=ask-revoke]) {color:color-mix(in srgb,var(--red-600) 60%,var(--fg-1))}
 .calendar-manager dl div {padding:9px 0;grid-template-columns:minmax(80px,27%) 1fr}
 .calendar-manager dd {white-space:pre-wrap}
 .calendar-manager #accounts {scroll-margin-top:16px}
