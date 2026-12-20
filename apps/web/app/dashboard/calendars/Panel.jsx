@@ -2,7 +2,7 @@
 import {BusyLabel,HoldDisconnect,RefreshButton,SaveMark} from '../AccessFeedback';
 import { managementCopy } from './management-copy.mjs';
 import { calendarBatch } from './calendar-batch.mjs';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { calendarCopy } from './copy.mjs';
@@ -72,7 +72,8 @@ function AccessForm({connection, calendars, t, writes, refresh, saved}) {
     {[...calendars].sort((a,b) => Number(!!b.primary) - Number(!!a.primary)).map(calendar => {
       const writable = writes && connection.can_write && calendar.writable !== false;
       const grant = Object.hasOwn(grants, calendar.id) ? grants[calendar.id] : 'off';
-      const initial = grant === 'write' && !writable ? 'off' : grant;
+      const pausedWrite = grant === 'write' && connection.can_write && !writes;
+      const initial = pausedWrite ? 'paused' : grant === 'write' && !writable ? 'read' : grant;
       const value = pending?.id === calendar.id ? pending.value : initial;
       const meta = [calendar.primary && t.primary, calendar.delegated && t.delegated,
         calendar.teams && t.fields.teams, calendar.meet && t.fields.google_meet,
@@ -90,6 +91,7 @@ function AccessForm({connection, calendars, t, writes, refresh, saved}) {
           <option value="off">{t.off}</option>
           <option value="availability">{t.availability}</option>
           <option value="read">{t.read}</option>
+          {pausedWrite && <option value="paused">{t.pausedGrant}</option>}
           {writable && <option value="write">{t.write}</option>}
         </select>
       </label>;
@@ -195,12 +197,12 @@ function Account({loadLists, hidden, c:source, label, t, editable, initial, writ
         {c.shared && <small>{t.sharedAccess}{c.delegate && <> · <bdi>{c.delegate}</bdi></>}</small>}
       </div>
     </div>
-    {c.disabled && <p className="calendar-notice" role="status">{c.providerDisabled ? t.paused : t.writesPaused}</p>}
+    {c.disabled && <p className="calendar-notice" role="status">{t.paused}</p>}
     {enabled && !review && (calendars
       ? <AccessForm saved={saved?.revision === c.grant_revision ? saved : null} connection={c} writes={writes} calendars={calendars} t={t} refresh={afterSave}/>
       : failed ? <div className="calendar-notice calendar-actions">
           <p role="alert">{connectionMessage(t, error || !result ? 'discoveryError' : result)}</p>
-          {signIn ? <form className="calendar-sign-in" action={manage}>
+          {signIn && (writes || !c.can_write) ? <form className="calendar-sign-in" action={manage}>
             <input type="hidden" name="id" value={c.id}/>
             <input type="hidden" name="revision" value={c.grant_revision}/>
             <CalendarConsent t={t} write={c.can_write}/>
@@ -216,6 +218,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
   const router = useRouter();
   const [status, setStatus] = useState('');
   const [confirm, setConfirm] = useState('');
+  const summary = useRef(null);
   const [open, setOpen] = useState(false);
   const binding = <>
     <input type="hidden" name="id" value={c.id}/>
@@ -231,9 +234,9 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
     setConfirm('');
     setStatus('');
   }}>
-    <summary>{editable ? t.settings : t.disconnect}</summary>
+    <summary ref={summary}>{editable ? t.settings : t.disconnect}</summary>
     {open && <>
-      {editable && !c.disabled && <>
+      {editable && !c.disabled && (writes || !c.can_write) && <>
         {writes && !c.can_write && ['google','graph'].includes(c.provider) && <form action={manage}>
           {binding}<p>{t.upgradeHelp}</p><CalendarConsent t={t} write/><Submit action="upgrade">{t.upgrade}</Submit>
         </form>}
@@ -269,7 +272,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
           <p>{confirm === 'disconnect' ? t.disconnectHelp : t.privacy}</p>
           <div className="calendar-actions">
             <Submit action={confirm}>{confirm === 'disconnect' ? t.confirmDisconnect : t.confirmRevoke}</Submit>
-            <button type="button" onClick={() => setConfirm('')}>{t.cancelEdit}</button>
+            <button type="button" autoFocus onClick={() => {setConfirm('');summary.current?.focus();}}>{t.cancelEdit}</button>
           </div>
         </> : <div className="calendar-actions">
           {editable && Object.keys(c.calendar_grants).length > 0 &&

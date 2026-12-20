@@ -11,6 +11,7 @@ const delegate = "owner@example.com", id = "delegated:" + delegate;
 const base = "/v1.0/users/owner%40example.com/";
 const event = {
   id: "instance",
+  type: "singleInstance",
   subject: "Test",
   start: { dateTime: "2027-03-22T00:00:00" },
   end: { dateTime: "2027-03-23T00:00:00" },

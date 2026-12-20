@@ -82,6 +82,7 @@ export async function submit(send: () => Promise<Response>) {
   } catch {
     throw new CalendarError(
       "Outcome unknown. Check the contact before retrying.",
+      "unknown_outcome",
     );
   }
   await response.body?.cancel().catch(() => {});
@@ -90,5 +91,12 @@ export async function submit(send: () => Promise<Response>) {
     response.status === 412 || response.status === 409
       ? "Contact changed. Request fresh approval."
       : "Provider did not confirm the change. Check the contact before retrying.",
+    response.status === 412 || response.status === 409
+      ? "conflict"
+      : response.status === 401 || response.status === 403
+      ? "access"
+      : response.status >= 500 || response.ok
+      ? "unknown_outcome"
+      : "provider",
   );
 }

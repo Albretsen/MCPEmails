@@ -110,7 +110,7 @@ export async function prepareOAuth(
         (live.names?.[0]?.displayName ?? "") === before?.name &&
         live.emailAddresses?.length === 1 &&
         live.emailAddresses[0].value === before?.email,
-      "Contact changed. Request fresh approval.",
+      "Contact changed. Request fresh approval.", "conflict",
     );
   }
   const fields: Record<string, unknown> = {};

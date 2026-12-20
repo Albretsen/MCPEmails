@@ -128,7 +128,7 @@ export function connectionSummary({ secret, ...connection }) {
 }
 
 export function paused(ctx, connection) {
-  return !ctx.rollout.calendar(connection.provider, connection.account) || (!ctx.rollout.writes && connection.can_write);
+  return !ctx.rollout.calendar(connection.provider, connection.account);
 }
 
 export async function credentialsFor(ctx, connection) {

@@ -63,7 +63,7 @@ test('selection covers all filtered rows, clears on filter change and protects r
 });
 
 test('access autosaves only the current book and restores its mode on failure',async t=>{
-  const book={...props.connections[1],canEnable:true,revision:'revision',api_key_id:'key'};
+  const book={...props.connections[1],canEnable:true,canReauthorize:true,revision:'revision',api_key_id:'key'};
   const view=await mount(h(Directory,{...props,connections:[book]}));
   t.after(view.unmount);
   const get=s=>view.container.querySelector(s);
@@ -80,6 +80,11 @@ test('access autosaves only the current book and restores its mode on failure',a
   await flush(()=>get('dialog header button').click());
   await flush(()=>get('.page-header button').click());
   assert.equal(!!get('.book-account .book-access'),true);
+  const reconnect=get('.book-account [value=reauthorize]');
+  assert.equal(reconnect.getAttribute('aria-label'),'Reconnect address book · Team');
+  assert.match(document.getElementById(reconnect.getAttribute('aria-describedby')).textContent,/same account/);
+  assert.equal(reconnect.form.elements.book.value,book.id);
+  assert.equal(reconnect.form.elements.revision.value,book.revision);
   assert.equal(!!get('details,dialog'),false);
   await view.update(h(Directory,{...props,connections:[{...book,revision:'v2',canEnable:false,canDisable:true,editable:true,writes:true}]}));
   assert.equal(get('.book-access :checked').value,'edit');

@@ -918,7 +918,7 @@ import { type ContextRow, contextNote, contextSelector, rosterContext } from "./
 import { memoryParams, unpackMemory } from "./inbox-memory.ts";
 import { contactWriteListing } from "./contacts/writes.ts";
 import { contactHistory } from "./contacts/imap-history.ts";
-import { contactCall, contactResolution, contactSources, contactTools, hasAddressBook, mergeContacts, searchConnectedBooks } from "./contacts/service.ts";
+import { addressBookList, contactCall, contactResolution, contactSources, contactTools, hasAddressBook, mergeContacts, searchConnectedBooks } from "./contacts/service.ts";
 import { calendarEnabled } from "./calendar-rollout.ts";
 import { getRollout } from "./calendar-edge.ts";
 import { calendarCall, calendarListing } from "./calendar/service.ts";
@@ -38032,6 +38032,7 @@ async function handleToolsList(
       hasAddressBook(supabase, apiKey, policy),
     ]);
     listed.push(...calendar);
+    if (hasBook) listed.push(addressBookList);
     if (hasBook && !listed.some(t => t.name === "contact_search")) {
       listed.push(LEGACY_BY_NAME.get("contact_search")!);
     }
@@ -39277,7 +39278,7 @@ async function handleToolsCall(
   const calendarGrant = calendarTools.some(t => t.name === toolName && t.requiredScope === effectiveScope);
   const scopeAuthorized = calendarGrant || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false) ||
-    (toolName === "contact_search" && calendarAvailable && await hasAddressBook(supabase, apiKey));
+    ((toolName === "contact_search" || toolName === addressBookList.name) && calendarAvailable && await hasAddressBook(supabase, apiKey));
   // An automation create/update also needs the scope of the RULE action it
   // carries (a move rule runs as this key, so the key must be able to move).
   // Checked here, not only in runAutomationTool, so that refusal can be

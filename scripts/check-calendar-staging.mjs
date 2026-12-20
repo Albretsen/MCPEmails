@@ -31,7 +31,7 @@ export async function check(env, request = fetch) {
     read('calendar_rollout?select=enabled,writes,contact_writes,contact_imports,calendar_providers,contact_providers&id=eq.true'),
     read('calendar_reviews?select=id&expires_at=lte.'+ago(10),'HEAD'),
     read('contact_reviews?select=id&expires_at=lte.'+ago(10),'HEAD'),
-    read('activity_log?select=tool_name,status,duration_ms&created_at=gte.'+ago(60)+
+    read('activity_log?select=tool_name,status,duration_ms,error_code&created_at=gte.'+ago(60)+
       '&tool_name=in.('+names.join(',')+')&order=created_at.desc&limit=1000'),
   ]);
   if (policy.length !== 1 || !Array.isArray(activity)) throw Error('Incomplete health data');
@@ -41,7 +41,13 @@ export async function check(env, request = fetch) {
     const calls = activity.filter(a => a.tool_name === name);
     if (!calls.length) continue;
     const durations = calls.map(a=>a.duration_ms).filter(Number.isFinite).sort((a,b)=>a-b);
-    tools[name] = {calls:calls.length, unsuccessful:calls.filter(a=>a.status!=='success').length,
+    const reasons = {};
+    for (const call of calls.filter(a => a.status !== 'success')) {
+      const code = /^(?:calendar|contacts)_(?:approval|expired|access|conflict|provider|unknown_outcome|limit|invalid)$/.test(call.error_code)
+        ? call.error_code : 'other';
+      reasons[code] = (reasons[code] ?? 0) + 1;
+    }
+    tools[name] = {reasons,calls:calls.length, unsuccessful:calls.filter(a=>a.status!=='success').length,
       p95ms:durations[Math.ceil(durations.length*.95)-1] ?? null};
   }
   return {enabled:p.enabled===true,writes:p.enabled===true && p.writes===true,
@@ -53,7 +59,7 @@ export async function check(env, request = fetch) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    console.error('Hosted Supabase only. For public EU staging run /usr/local/libexec/eu-direct-reviews health on the staging host.');
+    console.error('Hosted Supabase only. For a separate EU deployment run /usr/local/libexec/eu-direct-reviews health on the staging host.');
     const result = await check(readEnvFile(DEFAULT_STAGING_ENV));
     console.log(JSON.stringify(result,null,2));
     if (result.overdue || result.contactOverdue) process.exitCode=1;

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { PRODUCTION_APP_URL, resolveAppEnv } from "../app-env.ts";
+import { calendarStaging } from "../calendar-rollout.ts";
 import { neutralizeText } from "../text-safety.ts";
 import {
   CalendarError,
@@ -42,9 +44,49 @@ export async function reserveCalendarAction(
   }
 }
 
+export type InvitationPolicy = "off" | "test" | "outlook";
+
+// An additional opt-in inside the write pilot. Only a server-controlled
+// environment value can admit workspaces, never a proposal or tool argument.
+export function invitationPolicy(
+  app: string,
+  workspace: string,
+  provider: string,
+  env = Deno.env.get,
+): InvitationPolicy {
+  const url = env("APP_URL");
+  if (url !== app) return "off";
+  if (calendarStaging(url)) return "test";
+  if (
+    url !== PRODUCTION_APP_URL ||
+    resolveAppEnv(env("APP_ENV")) !== "production" ||
+    env("CALENDAR_CONTACTS_RELEASE") !== "pilot" || provider !== "graph"
+  ) return "off";
+  const ids = env("CALENDAR_INVITATION_WORKSPACES")?.split(",").map((id) =>
+    id.trim()
+  );
+  return ids?.every((id) =>
+      /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)
+    ) &&
+      ids.includes(workspace)
+    ? "outlook"
+    : "off";
+}
+
+function mailbox(address: string) {
+  return typeof address === "string" && address.length <= 254 &&
+    address.indexOf("@") <= 64 &&
+    /^[a-z0-9_%+-]+(?:\.[a-z0-9_%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i
+      .test(address);
+}
+
 // Include guests removed from the event, as they may receive cancellations.
 // An invitation without a visible organizer cannot be reviewed safely.
-export function notificationRecipients(args: Input, before?: Entry) {
+export function notificationRecipients(
+  args: Input,
+  before: Entry | undefined,
+  policy: InvitationPolicy,
+) {
   const recipients = [...(args.attendees ?? []), ...(before?.attendees ?? [])];
   if (before?.invitation) {
     requireValid(
@@ -53,13 +95,35 @@ export function notificationRecipients(args: Input, before?: Entry) {
     );
     recipients.push(before.organizer);
   }
-  requireValid(
-    recipients.every((address) =>
-      typeof address === "string" &&
-      /^staging-[ab]@mcpemails\.com$/i.test(address)
-    ),
-    "Staging permits only the two controlled test mailboxes as recipients.",
-  );
+  if (recipients.length) {
+    if (policy === "test") {
+      requireValid(
+        recipients.every((address) =>
+          typeof address === "string" &&
+          /^staging-[ab]@mcpemails\.com$/i.test(address)
+        ),
+        "Staging permits only the two controlled test mailboxes as recipients.",
+      );
+    } else {
+      requireValid(
+        policy === "outlook",
+        "Guest notifications are disabled for this calendar.",
+      );
+      requireValid(
+        !args.frequency && !args.recurrence_text && !args.occurrence_id &&
+          !args.future &&
+          !before?.recurrence && !before?.occurrence_id,
+        "Manage recurring meetings with guests in Outlook.",
+      );
+      requireValid(
+        recipients.every(mailbox) &&
+          (!before?.organizer || mailbox(before.organizer)) &&
+          new Set(recipients.map((address) => address.toLowerCase())).size <=
+            50,
+        "Use Outlook to manage this participant list.",
+      );
+    }
+  }
   return new Set(recipients.map((address) => address.toLowerCase()));
 }
 

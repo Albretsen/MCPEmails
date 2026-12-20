@@ -21,6 +21,17 @@ export function usableKeys(rows, operator, now = Date.now(), renewable = new Set
   }));
 }
 
+// A read-only pilot must allow renewal without granting provider write access.
+// The caller checks operator, provider, ownership and revision before consent.
+export function mayRequestConsent(connection, keys, action) {
+  if (!['graph','google'].includes(connection.provider)) return false;
+  const key = keys.find(k => k.id === connection.api_key_id);
+  if (!key) return false;
+  if (action === 'upgrade') return !connection.can_write && key.write;
+  if (action !== 'reconnect' && !(action === 'shared' && connection.provider === 'graph')) return false;
+  return !connection.can_write || key.write;
+}
+
 export function mayReview(connection, keys, plan, reviewId) {
   if (!reviewId || plan?.reviewId !== reviewId) return false;
   if (!connection?.can_write || plan?.revision !== connection.grant_revision || !keys.some(k => k.id === connection.api_key_id && k.write)) return false;
@@ -44,6 +55,10 @@ export function requestedGrants(form, calendars, canWrite, existing = {}) {
   for (const [index, id] of ids.entries()) {
     if (!allowed.has(id)) return null;
     const grant = grants[index];
+    // Paused selections on other rows survive autosave. A submitted placeholder
+    // can never assign a write grant, even on a forged full-form submission.
+    if (grant === 'paused' && form.has('changed') && form.get('changed') !== id &&
+        existing[id] === 'write' && !canWrite) continue;
     if (grant === 'off') continue;
     if (grant !== 'availability' && grant !== 'read' &&
         !(grant === 'write' && canWrite && allowed.get(id))) return null;

@@ -1,4 +1,4 @@
-// Only rendered on the staging-only integration pages. Safety limits refer
+// Safety limits refer
 // to review requests and potential guest notifications, independent of billing.
 const labels = {
   en: {
@@ -12,6 +12,7 @@ const labels = {
     storage: 'Credentials are encrypted. Disconnecting removes saved access here. It cannot erase data already shared with your client. Revoke the app or app password at the provider too.',
     limits: 'Availability covers up to 12 calendars and 31 days per request. Video links depend on provider support.',
     writes: 'Only the two staging test mailboxes can be invited.',
+    pilotWrites: 'Guest notifications require pilot approval for this workspace and a non-recurring Outlook event.',
     safety: 'Proposals per key · 30/min, 180/h. Changes that may notify guests per workspace · 10/min, 60/h.',
     search: 'One search checks up to 6 connections and returns up to 50 matches. Results can be incomplete.',
     visibility: 'The activity log shows tool calls according to your workspace role.',
@@ -27,6 +28,7 @@ const labels = {
     storage: 'Innloggingsopplysninger er kryptert. Når du kobler fra, fjernes lagret tilgang her. Data som allerede er delt med klienten, blir ikke slettet. Fjern også tilgangen eller app-passordet hos leverandøren.',
     limits: 'Du kan sjekke opptil 12 kalendere og 31 dager om gangen. Videolenker krever støtte hos leverandøren.',
     writes: 'Bare de to testpostboksene kan inviteres.',
+    pilotWrites: 'Gjestevarsler krever at arbeidsområdet er godkjent for piloten og at Outlook-avtalen ikke gjentas.',
     safety: 'Forslag per nøkkel · 30/min, 180/time. Endringer som kan varsle deltakere per arbeidsområde · 10/min, 60/time.',
     search: 'Ett søk sjekker opptil 6 tilkoblinger og gir opptil 50 treff. Resultatene kan være ufullstendige.',
     visibility: 'Rollen din i arbeidsområdet avgjør hvilke verktøykall du ser i aktivitetsloggen.',
@@ -42,6 +44,7 @@ const labels = {
     storage: 'Las credenciales están cifradas. Al desconectar se elimina el acceso guardado aquí. Los datos ya compartidos con tu cliente se conservan. Revoca también el acceso o la contraseña de aplicación en el proveedor.',
     limits: 'Puedes consultar hasta 12 calendarios y 31 días por solicitud. Los enlaces de vídeo dependen del proveedor.',
     writes: 'Solo se puede invitar a los dos buzones de prueba.',
+    pilotWrites: 'Los avisos a invitados requieren la aprobación del espacio de trabajo para el piloto y un evento de Outlook que no se repita.',
     safety: 'Propuestas por clave · 30/min, 180/h. Cambios que pueden avisar a los invitados por espacio de trabajo · 10/min, 60/h.',
     search: 'Cada búsqueda consulta hasta 6 conexiones y devuelve hasta 50 coincidencias. Los resultados pueden ser parciales.',
     visibility: 'Tu rol en el espacio de trabajo determina qué llamadas a herramientas ves en el registro.',
@@ -57,6 +60,7 @@ const labels = {
     storage: 'Les identifiants sont chiffrés. La déconnexion supprime l’accès enregistré ici. Elle ne supprime pas les données déjà transmises au client. Révoquez aussi l’accès ou le mot de passe d’application chez le fournisseur.',
     limits: 'Chaque demande couvre jusqu’à 12 calendriers et 31 jours. Les liens vidéo dépendent du fournisseur.',
     writes: 'Seules les deux boîtes de test peuvent être invitées.',
+    pilotWrites: 'Les notifications aux invités nécessitent un espace de travail approuvé pour le pilote et un événement Outlook non récurrent.',
     safety: 'Propositions par clé · 30/min, 180/h. Modifications pouvant avertir les invités par espace de travail · 10/min, 60/h.',
     search: 'Chaque recherche consulte jusqu’à 6 connexions et renvoie jusqu’à 50 résultats. Les résultats peuvent être partiels.',
     visibility: 'Votre rôle dans l’espace de travail détermine les appels d’outils visibles dans le journal.',
@@ -72,11 +76,13 @@ const labels = {
     storage: 'Zugangsdaten sind verschlüsselt. Beim Trennen wird der hier gespeicherte Zugriff entfernt. Bereits an den Client übermittelte Daten bleiben erhalten. Widerrufe auch den Zugriff oder das App-Passwort beim Anbieter.',
     limits: 'Die Verfügbarkeit umfasst bis zu 12 Kalender und 31 Tage pro Anfrage. Videolinks hängen vom Anbieter ab.',
     writes: 'Nur die beiden Testpostfächer können eingeladen werden.',
+    pilotWrites: 'Gästebenachrichtigungen erfordern einen für den Pilotversuch zugelassenen Arbeitsbereich und einen einmaligen Outlook-Termin.',
     safety: 'Vorschläge pro Schlüssel · 30/min, 180/h. Änderungen mit möglichen Benachrichtigungen pro Arbeitsbereich · 10/min, 60/h.',
     search: 'Eine Suche prüft bis zu 6 Verbindungen und liefert bis zu 50 Treffer. Die Ergebnisse können unvollständig sein.',
     visibility: 'Deine Rolle im Arbeitsbereich bestimmt, welche Tool-Aufrufe du im Protokoll siehst.',
   },
 };
-export function guideCopy(locale) {
-  return Object.hasOwn(labels,locale) ? labels[locale] : labels.en;
+export function guideCopy(locale, appUrl = process.env.NEXT_PUBLIC_APP_URL) {
+  const copy = Object.hasOwn(labels,locale) ? labels[locale] : labels.en;
+  return appUrl === 'https://mcpemails.com' ? {...copy,writes:copy.pilotWrites} : copy;
 }

@@ -16,7 +16,7 @@ export async function bookData(params={}) {
     id:c.id, label:c.label, provider:c.provider, api_key_id:c.api_key_id, writes:c.writes,
     revision:c.grant_revision, canEnable:!c.writes && mayWrite(ctx,c.api_key_id,c.provider),
     canDisable:c.writes && ctx.operator,
-    canReauthorize:c.writes && mayReauthorize(ctx,c.provider,c.api_key_id),
+    canReauthorize:mayReauthorize(ctx,c.provider,c.api_key_id,c.writes),
     editable:c.writes && mayWrite(ctx,c.api_key_id,c.provider),
     disabled:!ctx.operator || !ctx.keys.some(k => k.id === c.api_key_id) || !ctx.rollout.contact(c.provider),
   }));

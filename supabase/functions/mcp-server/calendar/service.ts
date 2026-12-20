@@ -1,3 +1,4 @@
+import { operationCode } from "./request.ts";
 import { changeScope } from "./change-scope.ts";
 import { getRollout, type Rollout } from "../calendar-edge.ts";
 import { neutralizeText } from "../text-safety.ts";
@@ -5,6 +6,7 @@ import {
   CalendarLimitError,
   displayEntry,
   eventSnapshot,
+  invitationPolicy,
   notificationRecipients,
   reserveCalendarAction,
 } from "./safety.ts";
@@ -165,16 +167,16 @@ async function run(
   ]);
   requireValid(
     member && ["owner", "admin", "member"].includes(member.role),
-    "Workspace membership does not allow this action.",
+    "Workspace membership does not allow this action.", "access",
   );
   const connections: Connection[] = effective(data ?? [], policy);
   requireValid(
     !error && connections.length,
-    "Connect a calendar to this key in dashboard settings.",
+    "Connect a calendar to this key in dashboard settings.", "access",
   );
   requireValid(
     allowedTools(connections, key.scopes).includes(tool),
-    "Select calendars and grant access in dashboard settings.",
+    "Select calendars and grant access in dashboard settings.", "access",
   );
   if (action === "list") {
     const calendars = [];
@@ -226,7 +228,7 @@ async function run(
       connections.filter((c) => c.can_write).map((c) => c.id),
     ).eq("approved", true).gt("expires_at", new Date().toISOString()).select()
       .maybeSingle();
-    requireValid(row, "Review not approved, expired or already used.");
+    requireValid(row, "Review not approved, expired or already used.", "approval");
     expiresAt = Date.parse(row.expires_at);
     approved = JSON.parse(await decryptStoredToken(row.payload)) as Plan;
     requireValid(
@@ -280,7 +282,7 @@ async function run(
   if (approved) {
     requireValid(
       approved.revision === c.grant_revision,
-      "Calendar permissions changed. Request fresh approval.",
+      "Calendar permissions changed. Request fresh approval.", "access",
     );
   }
   if (!tool.annotations.readOnlyHint && !approved) {
@@ -354,7 +356,8 @@ async function run(
       "Move a CalDAV series in the provider app.",
     );
   }
-  const recipients = notificationRecipients(args, before);
+  const notifications = () => invitationPolicy(app, key.workspace_id, c.provider);
+  const recipients = notificationRecipients(args, before, notifications());
   const calendarName = neutralizeText(calendar.name);
   const affected = before?.future_instances?.length;
   const preview = before && displayEntry(before);
@@ -403,7 +406,7 @@ async function run(
     if (approved) {
       requireValid(
         check.fingerprint === approved.conflictFingerprint,
-        "Availability or calendar access changed. Request fresh approval.",
+        "Availability or calendar access changed. Request fresh approval.", "conflict",
       );
     }
   }
@@ -412,7 +415,7 @@ async function run(
       eventSnapshot(before && displayEntry(before)) ===
           eventSnapshot(approved.before) &&
         affected === approved.affected && calendarName === approved.calendar,
-      "Event changed. Request fresh approval.",
+      "Event changed. Request fresh approval.", "conflict",
     );
     if (recipients.size) {
       await reserveCalendarAction(db, "notification", key.workspace_id);
@@ -449,13 +452,20 @@ async function run(
         activeKey &&
         (!activeKey.expires_at ||
           Date.parse(activeKey.expires_at) > Date.now()),
-      "Calendar permissions changed. Request fresh approval.",
+      "Calendar permissions changed. Request fresh approval.", "access",
     );
     requireValid(
       expiresAt > Date.now(),
-      "Review expired. Request fresh approval.",
+      "Review expired. Request fresh approval.", "expired",
     );
-    const result = await provider.write(id, action, args, before) as object;
+    if (recipients.size) notificationRecipients(args, before, notifications());
+    let result: object;
+    try {
+      result = await provider.write(id, action, args, before) as object;
+    } catch (error) {
+      if (error instanceof CalendarError) throw error;
+      throw new CalendarError("Outcome unknown. Check current events before retrying.", "unknown_outcome");
+    }
     // A completed provider mutation must never look retryable if auditing fails.
     const kind = new Map([
       ["create", "calendar_event_created"],
@@ -547,7 +557,7 @@ export async function calendarCall(
       logStatus: "error" as const,
       logErrorCode: e instanceof CalendarLimitError
         ? "calendar_limit"
-        : "calendar_error",
+        : operationCode("calendar", e),
     };
   }
 }

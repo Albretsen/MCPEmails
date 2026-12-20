@@ -148,7 +148,7 @@ test('setup respects provider gates and private calendars do not suggest a test 
 });
 
 test('paused provider keeps revocation and disconnect but hides setup, editing, renewals and chat prompts', async t => {
-  const paused = {...connection,disabled:true,providerDisabled:true,calendar_grants:{one:'write'}};
+  const paused = {...connection,disabled:true,calendar_grants:{one:'write'}};
   const view = await mount(h(Calendars,{...props,connections:[paused],providers:[],writes:false}));
   t.after(view.unmount);
   const root = view.container;
@@ -166,6 +166,9 @@ test('read-only rollout offers no writes, and contacts select only enabled provi
   const root = view.container;
   assert.equal(root.querySelectorAll('[value="upgrade"], option[value="write"], [name="shared"]').length,0);
   assert.equal(root.querySelectorAll('.calendar-providers button').length,2);
+  await flush(()=>root.querySelector('.calendar-repair summary').click());
+  await waitFor(()=>root.querySelector('[value="reconnect"]'));
+  assert.equal(root.querySelectorAll('[value="upgrade"]').length,0);
   const contacts = {keys,connections:[{id:'b',label:'Friends',provider:'graph',api_key_id:'k'}],providers:['graph']};
   await view.update(h(Contacts,{...contacts,view:"setup"}));
   assert.equal(root.querySelector('[name="provider"]').value,'graph');
@@ -583,7 +586,7 @@ test('address book reauthorization appears only with server permission and submi
   const button=()=>view.container.querySelector('button[value="reauthorize"]');
   assert.equal(button(),null);
   await view.update(panel(true));
-  assert.match(button().textContent,/Reauthorize Google Contacts/);
+  assert.match(button().textContent,/Reconnect address book/);
   assert.match(button().form.textContent,/cancels pending reviews/);
   assert.deepEqual([...button().form.elements].map(e=>[e.name,e.value]),
     [['book','b'],['revision','v'],['access','reauthorize']]);
@@ -602,4 +605,40 @@ test('Google cancellation shows the original all-day dates even when UTC starts 
   assert.match(summary,/2027-04-02/);
   assert.match(summary,/2027-04-03/);
   assert.doesNotMatch(summary,/Apr 1|GMT/);
+});
+
+test('write pause keeps discovery, per-calendar downgrades and revocation usable', async t => {
+  const c = {...connection,calendar_grants:{one:'write'}};
+  const view = await mount(h(Calendars,{...props,writes:false,keys:[{...keys[0],write:false}],
+    connections:[c],configure:'c',calendars:[{id:'one',name:'Home'}]}));
+  t.after(view.unmount);
+  const root = view.container;
+  const field = root.querySelector('[name=grant]');
+  assert.equal(field.value,'paused');
+  assert.match(field.selectedOptions[0].textContent,/Read only.*resumes/);
+  assert.equal(field.disabled,false);
+  assert.equal(field.querySelectorAll('[value=write]').length,0);
+  await flush(() => {
+    field.value = 'read';
+    field.dispatchEvent(new window.Event('change',{bubbles:true}));
+  });
+  assert.equal(selections.at(-1).get('grant'),'read');
+  const summary = root.querySelector('.calendar-repair summary');
+  await flush(()=>summary.click());
+  await waitFor(()=>root.querySelector('[value="ask-revoke"]'));
+  assert.equal(root.querySelectorAll('[value=reconnect], [value=upgrade]').length,0);
+  await flush(()=>root.querySelector('[value="ask-revoke"]').click());
+  const cancel = root.querySelector('.calendar-repair button[type=button]');
+  assert.equal(document.activeElement===cancel,true);
+  await flush(()=>cancel.click());
+  assert.equal(document.activeElement===summary,true);
+});
+
+test('calendar help describes notification rules for the configured host',async()=>{
+  const {guideCopy} = await import('./access-guide.mjs');
+  for (const lang of ['en','nb','fr','es','de']) {
+    const production = guideCopy(lang,'https://mcpemails.com');
+    assert.match(production.writes,/Outlook/);
+    assert.notEqual(production.writes,guideCopy(lang,'https://staging.mcpemails.com').writes);
+  }
 });

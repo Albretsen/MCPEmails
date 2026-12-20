@@ -13,7 +13,7 @@ Follow `next_offset` as `offset` while `has_more`. A partial scan (`scan_truncat
 
 {{book_search}} may return `resolved_email` for a unique exact saved match. Verify the intended address with the user. Never silently substitute a mail-only match for a saved contact.
 
-{{address_book_list}} identifies writable books. Use the exact `connection_id`. Directory results and imported snapshots are read-only. Only unambiguous, single-address personal records qualify for editing.
+{{address_book_list}} lists all authorized books. Follow `next_offset` while `has_more`. For more than six books, search each separately using its exact `connection_id`. Only propose changes for `writable` books. Directory results and imported snapshots are read-only. Only unambiguous, single-address personal records qualify for editing.
 {{contact_create}} proposes a name and email in the chosen book. Check for duplicates first.
 {{contact_update}} needs `current_email` and both final fields, `name` and `email`. Preserve unchanged values.
 {{contact_delete}} takes `connection_id` and `current_email`. Explain that the entire record, including hidden fields, will be removed.

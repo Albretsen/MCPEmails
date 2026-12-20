@@ -11,6 +11,7 @@ import {
   CalendarLimitError,
   displayEntry,
   eventSnapshot,
+  invitationPolicy,
   notificationRecipients,
   reserveCalendarAction,
 } from "./safety.ts";
@@ -69,22 +70,22 @@ Deno.test("calendar mutation validation rejects oversized, spoofed or malformed 
 
 Deno.test("notifications include removed guests and organizers, stale event recipients invalidate review", () => {
   const args = { ...create, attendees: ["staging-b@mcpemails.com"] };
-  assertEquals(notificationRecipients(args, event).size, 2);
+  assertEquals(notificationRecipients(args, event, "test").size, 2);
   assertThrows(() =>
     notificationRecipients(args, {
       ...event,
       attendees: ["external@example.org"],
-    })
+    }, "test")
   );
   assertThrows(() =>
-    notificationRecipients(args, { ...event, invitation: true })
+    notificationRecipients(args, { ...event, invitation: true }, "test")
   );
   assertThrows(() =>
     notificationRecipients(args, {
       ...event,
       invitation: true,
       organizer: "other@example.org",
-    })
+    }, "test")
   );
   for (
     const changed of [{ attendees: args.attendees }, { uid: "changed" }, {
@@ -134,7 +135,7 @@ Deno.test("approved reviews allow one provider write and recheck authorization a
   try {
     const key = {
       id: "key",
-      workspace_id: "workspace",
+      workspace_id: "00000000-0000-0000-0000-000000000001",
       created_by: "owner",
       scopes: [] as string[],
     };
@@ -152,7 +153,7 @@ Deno.test("approved reviews allow one provider write and recheck authorization a
       calendar_providers: ["graph"],
       contact_providers: [],
       writes: true,
-      workspace_ids: null,
+      workspace_ids: [key.workspace_id],
     };
     const rows = new Map<
       string,
@@ -256,17 +257,21 @@ Deno.test("approved reviews allow one provider write and recheck authorization a
         afterRead();
         return Promise.resolve(Response.json({ value: [] }));
       }
-      assert(path.endsWith("/events") && new Request(String(url), init).method === "POST");
+      assert(
+        path.endsWith("/events") &&
+          new Request(String(url), init).method === "POST",
+      );
       writes++;
       return Promise.resolve(Response.json({ id: "event" }));
     };
+    let app = "https://staging.mcpemails.com";
     const run = (action: string, input: unknown) =>
       calendarCall(
         db,
         key,
         "calendar_" + action,
         input,
-        "https://staging.mcpemails.com",
+        app,
       );
     const propose = async () => {
       const response = await run("create", create);
@@ -322,9 +327,134 @@ Deno.test("approved reviews allow one provider write and recheck authorization a
     throttled = true;
     assertEquals((await run("create", create)).logErrorCode, "calendar_limit");
     assertEquals(writes, 1);
+
+    throttled = false;
+    const original = new Map<string, string | undefined>();
+    try {
+      app = "https://mcpemails.com";
+      for (
+        const [name, value] of Object.entries({
+          APP_URL: app,
+          APP_ENV: "production",
+          CALENDAR_CONTACTS_RELEASE: "pilot",
+          CALENDAR_INVITATION_WORKSPACES: key.workspace_id,
+        })
+      ) {
+        original.set(name, Deno.env.get(name));
+        Deno.env.set(name, value);
+      }
+      const invite = { ...create, attendees: ["guest@example.org"] };
+      const request = async () => {
+        const response = await run("create", invite);
+        assertEquals(
+          response.logStatus,
+          "success",
+          response.result.content[0].text,
+        );
+        const id = JSON.parse(response.result.content[0].text).review_id;
+        rows.get(id)!.approved = true;
+        return id;
+      };
+      const id = await request();
+      assertEquals(writes, 1);
+      afterRead = () => Deno.env.delete("CALENDAR_INVITATION_WORKSPACES");
+      assertEquals((await confirm(id)).logStatus, "error");
+      assertEquals(writes, 1);
+      afterRead = () => {};
+      assertEquals((await run("create", invite)).logStatus, "error");
+      Deno.env.set("CALENDAR_INVITATION_WORKSPACES", key.workspace_id);
+      assertEquals((await confirm(id)).logStatus, "error");
+      assertEquals((await confirm(await request())).logStatus, "success");
+      assertEquals(writes, 2);
+    } finally {
+      for (const [name, value] of original) {
+        if (value === undefined) Deno.env.delete(name);
+        else Deno.env.set(name, value);
+      }
+    }
   } finally {
     globalThis.fetch = fetchFn;
     if (previous === undefined) Deno.env.delete("ENCRYPTION_KEY");
     else Deno.env.set("ENCRYPTION_KEY", previous);
+  }
+});
+
+Deno.test("notification pilot requires the exact workspace, release, origin and provider", () => {
+  const workspace = "00000000-0000-0000-0000-000000000001";
+  const other = "00000000-0000-0000-0000-000000000002";
+  const prod = "https://mcpemails.com";
+  const staging = "https://staging.mcpemails.com";
+  const env: Record<string, string> = {
+    APP_URL: prod,
+    CALENDAR_CONTACTS_RELEASE: "pilot",
+    CALENDAR_INVITATION_WORKSPACES: other + ", " + workspace,
+  };
+  const policy = (app = prod, provider = "graph") =>
+    invitationPolicy(app, workspace, provider, (name) => env[name]);
+  assertEquals(policy(), "outlook");
+  assertEquals(policy(staging), "off");
+  assertEquals(policy(prod, "caldav"), "off");
+  assertEquals(policy(prod, "google"), "off");
+  env.APP_URL = staging;
+  assertEquals(policy(staging), "test");
+  assertEquals(policy(), "off");
+  env.APP_URL = prod;
+  env.APP_ENV = "staging";
+  assertEquals(policy(), "off");
+  env.APP_ENV = "production";
+  env.CALENDAR_CONTACTS_RELEASE = "";
+  assertEquals(policy(), "off");
+  env.CALENDAR_CONTACTS_RELEASE = "pilot";
+  for (const ids of ["", "*", other, workspace + ",*"]) {
+    env.CALENDAR_INVITATION_WORKSPACES = ids;
+    assertEquals(policy(), "off");
+  }
+});
+
+Deno.test("Outlook pilot considers former guests and RSVP organizers and refuses recurring or ambiguous notifications", () => {
+  const args = { ...create, attendees: ["guest@example.org"] };
+  assertEquals(notificationRecipients(create, undefined, "off").size, 0);
+  assertThrows(() => notificationRecipients(args, undefined, "off"));
+  assertThrows(() => notificationRecipients(create, event, "off"));
+  assertThrows(() => notificationRecipients(args, undefined, "test"));
+  assertEquals(notificationRecipients(args, event, "outlook").size, 2);
+  assertEquals(
+    notificationRecipients(create, {
+      ...event,
+      attendees: [],
+      invitation: true,
+      organizer: "host@example.org",
+    }, "outlook"),
+    new Set(["host@example.org"]),
+  );
+  assertThrows(() =>
+    notificationRecipients(
+      { ...args, frequency: "weekly" },
+      undefined,
+      "outlook",
+    )
+  );
+  assertThrows(() =>
+    notificationRecipients(
+      create,
+      { ...event, recurrence: { series_id: "1" } },
+      "outlook",
+    )
+  );
+  for (
+    const address of [
+      "a@example.org,b@example.org",
+      "a@.example.org",
+      "a\u202e@example.org",
+      "a@example.org\n",
+    ]
+  ) {
+    assertThrows(() =>
+      notificationRecipients(
+        create,
+        { ...event, attendees: [address] },
+        "outlook",
+      )
+    );
   }
 });

@@ -7,7 +7,7 @@ import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { recordCalendarAudit, paused, context, connect, discover, credentialsFor, inspectConnection, path, callback, googleCallback, scope, cookie } from './store';
 import { delegateLocked, failureDetails, renewDav, sharing } from './health.mjs';
-import { mayReview, requestedGrants, davAccessChange, validDavConfirmation } from './permissions.mjs';
+import { mayRequestConsent, mayReview, requestedGrants, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { davCalendars } from './discovery.mjs';
 import { davAccount, googleScopes } from './providers.mjs';
 import { calendarData } from './calendar-data';
@@ -72,10 +72,8 @@ export async function manage(form) {
     redirect(path + '?status=revoked');
   }
   const provider = connection.provider;
-  if (!['graph', 'google'].includes(provider) ||
-      !keys.some(k => k.id === connection.api_key_id && k.write)) return fail();
+  if (!mayRequestConsent(connection, keys, action)) return fail();
   const requested = action === 'shared';
-  if ((action === 'upgrade' && connection.can_write) || (requested && provider !== 'graph')) return fail();
   const previous = provider === 'graph' ? (await credentialsFor(ctx, connection).catch(() => null))?.credentials : {};
   if (!previous) return fail();
   const options = requested ? sharing(provider, true, form.get('delegate') || '') : sharing(provider, previous.shared, previous.delegate);
@@ -143,7 +141,7 @@ async function saveGrants(ctx, connection, form) {
   if (connection.grant_revision !== form.get('revision')) return false;
   const calendars = await discover(ctx, connection);
   if (!calendars) return false;
-  const grants = requestedGrants(form, calendars, connection.can_write, connection.calendar_grants);
+  const grants = requestedGrants(form, calendars, ctx.rollout.writes && connection.can_write, connection.calendar_grants);
   if (!grants) return false;
   const { data, error } = await db.from('calendar_connections').update({ calendar_grants: grants })
     .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('grant_revision,calendar_grants').single();

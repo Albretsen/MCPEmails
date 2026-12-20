@@ -62,7 +62,7 @@ async function updateAccess(ctx, book, write, credentials, reauthorize = false) 
   if (credentials) patch.secret = encryptToken(JSON.stringify(credentials));
   const {data} = await ctx.db.from('address_book_connections').update(patch)
     .match({...ctx.owner,id:book.id,provider:book.provider,api_key_id:book.api_key_id,
-      grant_revision:book.grant_revision,writes:reauthorize || !write}).select('id').maybeSingle();
+      grant_revision:book.grant_revision,writes:reauthorize ? write : !write}).select('id').maybeSingle();
   if (!data) return false;
   await recordWorkspaceAuditEvent(ctx.db,{workspaceId:ctx.owner.workspace_id,actorUserId:ctx.owner.user_id,
     kind:'address_book_connected',details:{operation:reauthorize ? 'reauthorize' : 'change_access',writes:write}});
@@ -77,14 +77,16 @@ export async function switchAccess(ctx,id,revision,mode) {
   if (mode === 'read') return await updateAccess(ctx,book,false) ? path+'?status=readOnly' : null;
   const credentials = JSON.parse(decryptToken(book.secret));
   const reauthorize = mode === 'reauthorize';
-  if (reauthorize && credentials.write !== true) return null;
+  if (reauthorize && book.writes && credentials.write !== true) return null;
   if (!reauthorize && (book.provider === 'carddav' || credentials.write === true)) {
     const patch = book.provider === 'carddav' ? {...credentials,write:true} : null;
     return await updateAccess(ctx,book,true,patch) ? path+'?status=editing' : null;
   }
-  if (book.provider === 'graph' && credentials.subject) {
-    return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),
-      {id,revision,directoryGroup:credentials.directoryGroup,proof:{kind:'subject',id:credentials.subject},reauthorize});
+  const options = upgradeOptions(credentials, !reauthorize || book.writes);
+  if (book.provider === 'graph' && (credentials.subject || credentials.accountProof)) {
+    const proof = credentials.subject ? {kind:'subject',id:credentials.subject} : credentials.accountProof;
+    return consent(ctx,book.api_key_id,book.label,book.provider,options,
+      {id,revision,directoryGroup:credentials.directoryGroup,proof,reauthorize});
   }
   const saveRotation = async refresh => {
     const secret = encryptToken(JSON.stringify({...credentials,refresh}));
@@ -96,7 +98,7 @@ export async function switchAccess(ctx,id,revision,mode) {
     {env:key=>process.env[key],endpoint:outlookTokenEndpoint()});
   const proof = await accountProof(book.provider,token);
   if (!proof) return null;
-  return consent(ctx,book.api_key_id,book.label,book.provider,upgradeOptions(credentials),{id,revision,proof,reauthorize,directoryGroup:credentials.directoryGroup});
+  return consent(ctx,book.api_key_id,book.label,book.provider,options,{id,revision,proof,reauthorize,directoryGroup:credentials.directoryGroup});
 }
 
 export async function contactCallback(request, provider) {
@@ -117,7 +119,7 @@ export async function contactCallback(request, provider) {
     if (!ctx?.rollout.contact(provider) || !pendingMatches(ctx, pending, params.get('state'), provider)) throw new Error();
     if (!pending.replacement && !await canConnect(ctx,'contacts',provider)) throw new Error();
     const reauthorize = pending.replacement?.reauthorize === true;
-    if (reauthorize && (!pending.options?.write || !mayReauthorize(ctx,provider,pending.key))) throw new Error();
+    if (reauthorize && !mayReauthorize(ctx,provider,pending.key,pending.options?.write)) throw new Error();
     if (pending.replacement) target.searchParams.set('status',params.get('error') === 'access_denied' ? 'unchanged' : 'accessError');
     if (!code) throw new Error();
     const google = provider === 'google';
@@ -140,13 +142,16 @@ export async function contactCallback(request, provider) {
       if (directoryGroup) credentials.directoryGroup = directoryGroup;
       const current = await accountProof(provider,token.access_token,proof.kind);
       if (!current || current.kind !== proof.kind || current.id !== proof.id) throw new Error();
+      if (!google) credentials.accountProof = current;
       const book = {id,provider,api_key_id:pending.key,grant_revision:revision};
-      if (!await updateAccess(ctx,book,true,credentials,reauthorize)) throw new Error();
+      if (!await updateAccess(ctx,book,pending.options.write,credentials,reauthorize)) throw new Error();
       target.searchParams.set('status',reauthorize ? 'reauthorized' : 'editing');
     } else {
-      if (!google && !credentials.write) {
-        const identity = await accountProof(provider,token.access_token,'subject').catch(()=>null);
-        if (identity) credentials.subject = identity.id;
+      if (!google) {
+        // Save the proof while the token is live so expired credentials can
+        // be replaced without trusting the account label or the new consent.
+        credentials.accountProof = await accountProof(provider,token.access_token);
+        if (!credentials.accountProof) throw new Error();
       }
       if (await save(ctx, pending.key, pending.label, provider, credentials)) {
         target.searchParams.set('status','connected');

@@ -118,7 +118,7 @@ test('same-access consent requires the staging owner, live owned key and writabl
     assert.equal(can({...owner,reauthorizeKeys}),false);
   for(const patch of [{operator:false},{keys:[{id:'key'}]},{rollout:{contactWrites:false}},
     {rollout:{contactWrites:true,contact:()=>false}}]) assert.equal(can({...owner,...patch}),false);
-  for(const patch of [{provider:'graph'},{writes:false},{grant_revision:'old'},{api_key_id:'expired'},{api_key_id:'other'}])
+  for(const patch of [{provider:'carddav'},{writes:false},{grant_revision:'old'},{api_key_id:'expired'},{api_key_id:'other'}])
     assert.equal(can(owner,{...book,...patch}),false);
   for(const directory of [true,false]) for(const other of [true,false]){
     const previous={write:true,directory,other,refresh:'fixture'};
@@ -158,4 +158,22 @@ test('empty Outlook books can bind an upgrade to the same Microsoft subject with
   assert.deepEqual(await accountProof('graph','next',before.kind,send('account-a')),before);
   assert.notDeepEqual(await accountProof('graph','next',before.kind,send('account-b')),before);
   assert.equal(await accountProof('graph','next',before.kind,send(null)),null);
+});
+
+test('Outlook reconnect keeps read-only grants read-only, even while edits are paused', async()=>{
+  const {accessChange,upgradeOptions}=await import('./access.mjs');
+  const book={provider:'graph',api_key_id:'key',writes:false,grant_revision:'v'};
+  const context={...ctx,rollout:{contactWrites:false,contact:p=>p==='graph'}};
+  const can=(patch={},b=book)=>accessChange({...context,...patch},b,'v','reauthorize');
+  assert.equal(can(),true);
+  for (const patch of [{keys:[]},{operator:false},{rollout:{contact:()=>false}}]) assert.equal(can(patch),false);
+  assert.equal(can({}, {...book,grant_revision:'old'}),false);
+  const writable={...book,writes:true};
+  assert.equal(can({},writable),false);
+  assert.equal(can({keys:[{id:'key',contactWrite:true}],rollout:{...context.rollout,contactWrites:true}},writable),true);
+  for(const write of [false,true]) {
+    const options=upgradeOptions({write:true,folders:true,directory:true,orgContacts:true},write);
+    assert.equal(options.folders,true);
+    assert.equal(scope('graph',options),'offline_access openid '+(write?'Contacts.ReadWrite':'Contacts.Read')+' User.ReadBasic.All OrgContact.Read.All');
+  }
 });

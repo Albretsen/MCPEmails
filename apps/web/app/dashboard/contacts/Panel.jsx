@@ -2,7 +2,7 @@
 import EarlyAccess from '../EarlyAccess';
 import {keySnapshot} from './key-selection.mjs';
 import {HoldDisconnect,GooglePreview} from '../AccessFeedback';
-import {useState} from 'react';
+import {useState,useId} from 'react';
 import {useAppLocale} from '../../../components/i18n/AppLocaleProvider';
 import {Icon} from '../../../components/Primitives';
 import {manageContacts} from './actions';
@@ -16,7 +16,8 @@ import Access,{BookName,Mark,Modes,Submit} from './Access.jsx';
 
 function Account({book,t,keyLabel,open,paused}) {
   const [confirm,setConfirm]=useState(false);
-  return <section className="book-account ct-card">
+  const hint=useId();
+  return <section aria-label={book.label} className="book-account ct-card">
     <Access book={book} t={t} keyLabel={keyLabel}/>
     {book.disabled && <p role="status">{paused}</p>}
     {confirm ? <form action={manageContacts} className="ct-decision">
@@ -30,8 +31,8 @@ function Account({book,t,keyLabel,open,paused}) {
       {book.canReauthorize && <form action={manageContacts}>
         <input type="hidden" name="book" value={book.id}/>
         <input type="hidden" name="revision" value={book.revision}/>
-        <Submit name="access" value="reauthorize">{t.reauthorize}</Submit>
-        <small className="access-hint">{t.reauthorizeHint}</small>
+        <Submit name="access" value="reauthorize" aria-label={t.reauthorize+' · '+book.label} aria-describedby={hint}>{t.reauthorize}</Submit>
+        <small id={hint} className="access-hint">{t.reauthorizeHint}</small>
       </form>}
       <form action={manageContacts}>
         <input type="hidden" name="revision" value={book.revision}/>

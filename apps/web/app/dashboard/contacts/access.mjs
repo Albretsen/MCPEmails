@@ -8,14 +8,19 @@ export function stagingReauthorizationKeys(env,role,verifiedAdmin,ownedKeys,now)
   return new Set(ownedKeys.filter(k => !k.expires_at || Date.parse(k.expires_at) > now).map(k => k.id));
 }
 
-export function mayReauthorize(ctx,provider,key) {
+export function mayReauthorize(ctx,provider,key,write) {
+  if (provider === 'graph') {
+    return !!ctx?.operator && !!ctx.rollout.contact(provider) && ctx.keys.some(k => k.id === key) &&
+      (write === false || (write === true && mayWrite(ctx,key,provider)));
+  }
+  if (!write) return false;
   return provider === 'google' && ctx?.reauthorizeKeys?.has(key) === true && mayWrite(ctx,key,provider);
 }
 
 export function accessChange(ctx,book,revision,mode) {
   if (!ctx?.operator || !book || !revision || book.grant_revision !== revision ||
       !['google','graph','carddav'].includes(book.provider)) return false;
-  if (mode === 'reauthorize') return book.writes === true && mayReauthorize(ctx,book.provider,book.api_key_id);
+  if (mode === 'reauthorize') return mayReauthorize(ctx,book.provider,book.api_key_id,book.writes);
   if (mode === 'read') return book.writes === true;
   return mode === 'edit' && book.writes === false && mayWrite(ctx,book.api_key_id,book.provider);
 }
@@ -59,7 +64,7 @@ export async function accountProof(provider,token,kind,send = fetch) {
   return proof('folder',folders?.value?.[0]?.id);
 }
 
-export function upgradeOptions(credentials) {
-  return {write:true, directory:credentials.directory === true, other:credentials.other === true,
+export function upgradeOptions(credentials, write = true) {
+  return {write, directory:credentials.directory === true, other:credentials.other === true,
     folders:credentials.folders === true, orgContacts:credentials.orgContacts === true};
 }

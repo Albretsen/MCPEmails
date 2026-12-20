@@ -225,3 +225,22 @@ Deno.test("Graph retains eligible series edits and cancellations and does not ex
     }
   });
 });
+
+Deno.test("Graph refuses ambiguous recurrence metadata before treating a meeting as a single event", async () => {
+  for (
+    const patch of [
+      { type: undefined, recurrence: null },
+      { type: "occurrence", recurrence: null },
+      { type: "singleInstance" },
+      { type: "seriesMaster", recurrence: null },
+    ]
+  ) {
+    await fixture([{ ...master, ...patch }], async () => {
+      await assertRejects(
+        () => graph("fixture").get(key, master.id),
+        CalendarError,
+        "recurrence scope",
+      );
+    });
+  }
+});

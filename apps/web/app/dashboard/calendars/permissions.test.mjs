@@ -378,3 +378,33 @@ test('hide technical key labels for one assistant and distinguish multiple conne
   assert.equal(usableKeys([key],true)[0].label,'chatgpt.com');
   assert.equal(usableKeys([key,{...key,id:'b',key_prefix:'5678'}],true)[0].label,'OAuth: chatgpt.com · 1234');
 });
+
+test('read-only connections can renew without enabling writes or crossing key boundaries', async () => {
+  const {mayRequestConsent} = await import('./permissions.mjs');
+  const keys = usableKeys([{id:'key'}], false);
+  const c = {api_key_id:'key',provider:'graph',can_write:false};
+  assert.equal(mayRequestConsent(c,keys,'reconnect'),true);
+  assert.equal(mayRequestConsent({...c,provider:'google'},keys,'reconnect'),true);
+  assert.equal(mayRequestConsent(c,keys,'shared'),true);
+  assert.equal(mayRequestConsent(c,keys,'upgrade'),false);
+  assert.equal(mayRequestConsent({...c,can_write:true},keys,'reconnect'),false);
+  assert.equal(mayRequestConsent({...c,api_key_id:'wrong'},keys,'reconnect'),false);
+  assert.equal(mayRequestConsent({...c,provider:'caldav'},keys,'reconnect'),false);
+  assert.equal(mayRequestConsent(c,usableKeys([{id:'key'}],true),'upgrade'),true);
+});
+
+test('paused writes survive unrelated edits but cannot be added or restored by a form', () => {
+  const existing = {personal:'write',shared:'read'};
+  const form = choose([['personal','paused'],['shared','availability'],['new','off']]);
+  assert.equal(requestedGrants(form,accounts,false,existing),null);
+  form.set('changed','shared');
+  assert.deepEqual(requestedGrants(form,accounts,false,existing),{personal:'write',shared:'availability'});
+  form.set('changed','personal');
+  assert.equal(requestedGrants(form,accounts,false,existing),null);
+  for (const grant of ['off','read','availability','write']) {
+    const update = choose([['personal',grant],['shared','read'],['new','off']]);
+    update.set('changed','personal');
+    assert.deepEqual(requestedGrants(update,accounts,false,existing), grant==='write' ? null :
+      grant==='off' ? {shared:'read'} : {personal:grant,shared:'read'});
+  }
+});

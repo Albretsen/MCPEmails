@@ -23,7 +23,7 @@ Disconnecting deletes the selected grant and stored credential. Revoke the app p
 
 Use **Address books** to select read-only or read and write access. Editing requires an active key with `manage:contacts` and workspace permission. Google and Microsoft upgrades may require fresh consent for the same account. Reducing local access cancels pending reviews without revoking provider consent. Imported vCards remain read-only.
 
-Dashboard edits go directly to the provider after the user submits the form. Deleting removes the whole record. MCP changes require a separate dashboard decision followed by `contact_confirm`. Only single-address, unambiguous personal contacts are editable. Refresh the MCP tool list after changing access. Use the EU health check in [rollout instructions](calendar-rollout-staging.md) before reporting a provider result.
+Dashboard edits go directly to the provider after the user submits the form. Deleting removes the whole record. MCP changes require a separate dashboard decision followed by `contact_confirm`. Only single-address, unambiguous personal contacts are editable. Refresh the MCP tool list after changing access. Use the health check for the deployed stack in [rollout instructions](calendar-rollout-staging.md) before reporting a provider result.
 
 ## Verify search and name resolution
 

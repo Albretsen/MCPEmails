@@ -48,7 +48,7 @@ export function authorize<T extends Grant>(
   action: string,
 ) {
   const c = connections.find((c) => calendarId.startsWith(c.id + ":"));
-  requireValid(c, "Check calendar id and permissions.");
+  requireValid(c, "Check calendar id and permissions.", "access");
   const id = calendarId.slice(c.id.length + 1);
   const minimum = action === "availability" || action === "find_times"
     ? 1
@@ -57,7 +57,7 @@ export function authorize<T extends Grant>(
     : 3;
   requireValid(
     id && level(c, id) >= minimum,
-    "Check calendar id and permissions.",
+    "Check calendar id and permissions.", "access",
   );
   return { c, id };
 }

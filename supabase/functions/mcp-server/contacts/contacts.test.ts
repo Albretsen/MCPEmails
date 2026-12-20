@@ -248,6 +248,20 @@ Deno.test("address books: scoped grants, current membership, combined search wit
           order() {
             return this;
           },
+          range: (start: number, end: number) => ({
+            data: granted
+              ? Array.from(
+                { length: 8 },
+                (_, i) => ({
+                  id: String(i),
+                  provider: "carddav",
+                  label: "Personal",
+                  writes: true,
+                  secret: token,
+                }),
+              ).slice(start, end + 1)
+              : [],
+          }),
           limit: () => ({
             data: granted
               ? [{ id, provider: "carddav", secret: token, label: "Personal" }]
@@ -257,6 +271,36 @@ Deno.test("address books: scoped grants, current membership, combined search wit
       },
     } as unknown as Parameters<typeof contactCall>[0];
     assert(await hasAddressBook(db, key));
+    const list = async (args: unknown) =>
+      (await contactCall(
+        db,
+        key,
+        "address_book_list",
+        args,
+        "https://staging.mcpemails.com",
+      )).result;
+    const first = JSON.parse((await list({ limit: 6 })).content[0].text);
+    assertEquals(first.connections.length, 6);
+    assertEquals(first.has_more, true);
+    assertEquals(first.next_offset, 6);
+    assertEquals(first.connections[0], {
+      connection_id: "0",
+      provider: "carddav",
+      label: "Personal",
+      writable: false,
+    });
+    const next = JSON.parse(
+      (await list({ limit: 6, offset: first.next_offset })).content[0].text,
+    );
+    assertEquals(next.connections.length, 2);
+    assertEquals(next.connections[0].connection_id, "6");
+    assertEquals(next.next_offset, null);
+    for (
+      const args of [{ limit: 51 }, { offset: -1 }, { limit: 1.5 }, {
+        key: "other",
+      }]
+    ) assertEquals((await list(args)).isError, true);
+
     const previous = globalThis.fetch;
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) =>
       dav(String(url), init!)) as typeof fetch;
@@ -316,12 +360,15 @@ Deno.test("address books: scoped grants, current membership, combined search wit
         null,
       );
       enabled = false;
+      assertEquals((await list({})).isError, true);
       assertEquals(await hasAddressBook(db, key), false);
       enabled = true;
       role = "viewer";
+      assertEquals((await list({})).isError, true);
       assertEquals(await hasAddressBook(db, key), false);
       granted = false;
       role = "owner";
+      assertEquals((await list({})).isError, true);
       assertEquals(await searchConnectedBooks(db, key, "Alice"), null);
     } finally {
       globalThis.fetch = previous;

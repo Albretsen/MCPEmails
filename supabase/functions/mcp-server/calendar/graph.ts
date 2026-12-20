@@ -367,10 +367,18 @@ export function graph(token: string, delegate?: string): Provider {
         current.id === event && completeGuests(current),
         "Microsoft did not return an unambiguous guest list.",
       );
-      if (
-        current.type === "seriesMaster" ||
-        (current.recurrence && !current.seriesMasterId)
-      ) {
+      // Only a confirmed single instance can use the pilot notification
+      // policy. Missing series metadata must never look like a one-off.
+      requireValid(
+        (current.type === "singleInstance" && !current.recurrence &&
+          !current.seriesMasterId) ||
+          (current.type === "seriesMaster" && current.recurrence &&
+            !current.seriesMasterId) ||
+          (["occurrence", "exception"].includes(current.type) &&
+            current.seriesMasterId),
+        "Microsoft did not return the event's recurrence scope. Use Outlook.",
+      );
+      if (current.type === "seriesMaster") {
         const fields =
           "id,type,seriesMasterId,isCancelled,organizer,isOrganizer,hideAttendees,attendees,exceptionOccurrences";
         const expanded = await call(
