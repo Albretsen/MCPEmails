@@ -1,3 +1,5 @@
+import { JourneyChoice } from '../journey/JourneyChoice';
+import { chosenPrompt } from '../journey/events';
 import { isHosted } from '../auth/deployment.ts';
 import { PracticeReview } from './PracticeReview';
 import { assistantCheck, alertDetail } from './firstApproval';
@@ -105,6 +107,8 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   if (!live && step === 'assistant' && assistant) return <AssistantGuide assistant={assistant} auth={null} next={next} />;
   const current = live && store && !store.preview && store.data.workspaceId === workspaceId &&
     store.data.user.id === auth.userId ? store : null;
+  const suggestion = current && status === 'connected' && progress.status?.connected && !progress.unavailable && !progress.mismatch
+    ? chosenPrompt() : undefined;
   const check = assistantCheck(progress.status, progress.unavailable || progress.mismatch);
   if (practice && current && step === 'approvals' && onPracticeRejected)
     return <PracticeReview cancel={() => setPractice(false)} reject={() => {
@@ -113,7 +117,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
     }} />;
   const title = step === 'mailbox' ? connected ? 'Inbox connected' : 'Connect your inbox'
     : step === 'assistant' ? !live ? 'Choose your assistant' : connected ? 'Assistant connected' : 'Connect an assistant'
-    : current ? 'Your first approval' : grouped ? 'How should your assistant send?' : 'Review before sending';
+    : current ? suggestion ? 'Try your first request' : 'Your first approval' : grouped ? 'How should your assistant send?' : 'Review before sending';
   const description = step === 'mailbox'
     ? connected ? 'MCPEmails found a connected inbox on your account.'
       : 'Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.'
@@ -127,6 +131,9 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
       <Illustration step={step} />
       <View style={[s.column, step === 'approvals' && current && { gap: 12 }, { paddingHorizontal: Math.max(space[24], insets.left, insets.right) }]}>
         <View style={s.heading}>
+          {current && step !== 'approvals' && <Text style={[s.hint, { color: air.body }]}>
+            {step === 'mailbox' ? '1 of 2 · Inbox' : '2 of 2 · AI assistant'}
+          </Text>}
           <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
           {description && <Text style={[s.description, { color: air.body }]}>{description}</Text>}
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>Preview only · No account changes</Text>}
@@ -155,17 +162,25 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           </Touch>
         </View>}
         {step === 'approvals' && current && <>
-          {onPracticeRejected && <View style={{ gap: 6 }}>
+          {suggestion && <View style={{ gap: 10 }}>
+            <Text style={[s.label, { color: air.ink }]}>Ask in your AI assistant</Text>
+            <Text selectable style={[s.instruction, { color: air.body }]}>{suggestion}</Text>
+            <Action label="Share prompt" testID="setup-share-goal" onPress={() => {
+              setPromptError(false);
+              void Share.share({ message: suggestion }).catch(() => setPromptError(true));
+            }} />
+          </View>}
+          {!suggestion && onPracticeRejected && <View style={{ gap: 6 }}>
             <Action label="Try a practice approval" testID="setup-practice" onPress={() => setPractice(true)} />
             <Text style={[s.hint, { color: air.body }]}>On this phone only. No email or alert will be sent.</Text>
           </View>}
           <Section label="Your account">
             <Row title={check.title}
               id={check.action === 'share' ? 'setup-share-prompt' : 'setup-check-assistant'}
-              detail={check.action === 'share' ? 'Share a prompt to check which inboxes it can access.' : undefined}
+              detail={suggestion ? undefined : check.action === 'share' ? 'Share a prompt to check which inboxes it can access.' : undefined}
               icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />}
               disabled={!!browser?.pending}
-              onPress={check.action === 'retry' ? progress.retry : check.action === 'connect' && browser ?
+              onPress={suggestion ? undefined : check.action === 'retry' ? progress.retry : check.action === 'connect' && browser ?
                 () => browser.start('assistant') : check.action === 'share' ?
                   () => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); } : undefined} />
             {openSettings && <Row id="setup-open-alerts" title="Phone notifications" detail={alertDetail[push.state]}
@@ -173,7 +188,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           </Section>
           <SetupRules store={current} status={status} retry={retry} mailboxId={mailboxId} selectMailbox={selectMailbox}
             connect={canConnect && browser ? () => browser.start('inbox') : undefined} />
-          {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{testPrompt}</Text>}
+          {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{suggestion ? 'Select the prompt above to copy it.' : testPrompt}</Text>}
         </>}
         {step === 'approvals' && !current && <>
           {assistant && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
@@ -216,6 +231,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           </Touch>}
           {step === 'approvals' && <Action secondary={!!current && !!onPracticeRejected} label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving && !current.pendingRule} onPress={finish} />}
         </View>
+        {current && <JourneyChoice settings />}
       </View>
     </ScrollView>
   );

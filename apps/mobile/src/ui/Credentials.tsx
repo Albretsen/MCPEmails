@@ -1,5 +1,6 @@
 import { openPasswordRecovery, openSignupPage } from '../onboarding/services';
-import { isHosted } from '../auth/deployment.ts';
+import { present } from '../onboarding/browser';
+import { isHosted, webOrigin } from '../auth/deployment.ts';
 import { Touch, space } from './Touch';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
@@ -36,7 +37,7 @@ function CredentialsForm({
   const air = useAir();
   const focused = useIsFocused();
   const staging = isHosted(auth.environment);
-  const registration = !staging && (create ?? !openRegistration);
+  const registration = create ?? (!staging && !openRegistration);
   const afterBrowserSignup = signupStartedAt !== undefined;
   const [opening, setOpening] = useState<'recovery' | 'signup' | null>(null);
   const submitting = auth.status === 'submitting';
@@ -72,6 +73,13 @@ function CredentialsForm({
     if (!opened) setInvalid('Couldn’t open your browser. Try again.');
   }
 
+  function readPolicy(path: '/terms' | '/privacy') {
+    if (busy) return;
+    Keyboard.dismiss();
+    setRevealed(false);
+    void present(webOrigin + path, 'browser').catch(() => setInvalid('Couldn’t open your browser. Try again.'));
+  }
+
   function submit() {
     if (busy) return;
     Keyboard.dismiss();
@@ -83,6 +91,10 @@ function CredentialsForm({
       : registration && password.length < 8 ? 'Choose a password with at least 8 characters.' : '';
     if (problem) {
       setInvalid(problem);
+      return;
+    }
+    if (registration && staging && !auth.methods?.nativeSignup) {
+      setInvalid('Registration options changed. Go back and try again.');
       return;
     }
     if (registration) auth.signUp(address, password);
@@ -144,7 +156,7 @@ function CredentialsForm({
             placeholderTextColor={air.body}
             autoCapitalize="none"
             autoCorrect={false}
-            autoComplete={staging ? 'current-password' : 'off'}
+            autoComplete={!staging ? 'off' : registration ? 'new-password' : 'current-password'}
             importantForAutofill={staging ? 'yes' : 'no'}
             secureTextEntry={!revealed}
             returnKeyType="go"
@@ -177,7 +189,15 @@ function CredentialsForm({
         disabled={!!opening}
         testID="submit"
       />
-      {((staging && !auth.automatic) || afterBrowserSignup) && (
+      {staging && registration && (
+        <Text style={{ color: air.body, textAlign: 'center', fontSize: 15 }}>
+          By creating an account you agree to our{' '}
+          <Text accessibilityRole="link" style={{ color: air.blue }} onPress={() => readPolicy('/terms')}>Terms</Text>.
+          {' '}Our <Text accessibilityRole="link" style={{ color: air.blue }} onPress={() => readPolicy('/privacy')}>Privacy Policy</Text>
+          {' '}explains how we handle your data.
+        </Text>
+      )}
+      {((staging && !auth.automatic && !registration) || afterBrowserSignup) && (
         <View>
           {staging && !auth.automatic && (
             <Action testID="forgot-password" label="Forgot password?" secondary disabled={busy} busy={opening === 'recovery'}

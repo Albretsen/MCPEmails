@@ -35,8 +35,8 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
   return <>
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
-      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>Try an example</Text>
-      <Text style={[styles.explanation, { color: air.body }]}>Try “Reply for me” to approve or reject a sample email.</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>What would you like your AI to do?</Text>
+      <Text style={[styles.explanation, { color: air.body }]}>Pick a sample. No inbox needed.</Text>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (
@@ -102,10 +102,10 @@ function Invoice() {
 }
 
 const phoneCopy = {
-  summary: 'Ask for a reply about the contract, then review the draft here.',
-  invoice: 'Want to forward it? Review the draft and attachment here before sending.',
-  followup: 'Ask for a reply to Maya or Daniel. You can approve or reject the draft here.',
-  reply: 'Friday’s design review · To Maya Chen',
+  summary: 'Connect your inbox here. Ask your assistant to sort mail by priority.',
+  invoice: 'Connect your inbox here. Find attachments in your usual AI app.',
+  followup: 'Connect your inbox here. Ask your assistant to draft a follow-up.',
+  reply: 'Maya Chen · Friday’s design review',
 };
 
 type AnswerProps = { scenario: Scenario; onRegister: () => void; onReview: () => void };
@@ -116,7 +116,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
   const summary = scenario.id === 'summary';
   const rows = summary ? [
     ['Contract renewal', 'Expires today', air.error],
-    ['Meeting with Maya', 'Confirm Friday at 10', air.amber],
+    ['12 newsletters', 'Consider archiving last week’s issues', air.green],
     ['Flight to Copenhagen', 'Departure moved to 4 PM', air.blue],
   ] : [
     ['Maya · 3 days ago', 'Confirm Friday’s meeting', air.amber],
@@ -127,14 +127,14 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
       <View style={styles.context}>
         <SetupMark name="Claude" />
         <SetupMark name="ChatGPT" />
-        <Text style={[styles.contextLabel, { color: air.body }]}>In your AI app</Text>
+        <Text style={[styles.contextLabel, { color: air.body }]}>In Claude or ChatGPT</Text>
       </View>
       <Text accessibilityRole="header" style={[styles.question, { color: air.ink }]}>“{scenario.question}”</Text>
       <View style={[styles.response, { borderColor: air.line }]}>
         {scenario.id === 'invoice' ? <Invoice /> : reply ? (
-          <Text style={[styles.result, { color: air.ink }]}>I drafted your reply to Maya. It’s ready for review.</Text>
+          <Text style={[styles.result, { color: air.ink }]}>Your reply is ready. Review it on your phone.</Text>
         ) : <>
-          <Text style={[styles.result, { color: air.ink }]}>{summary ? '27 emails. 3 need you.' : 'Two people are waiting.'}</Text>
+          <Text style={[styles.result, { color: air.ink }]}>{summary ? '27 emails. I left them in place.' : 'Two people are waiting.'}</Text>
           {rows.map(([heading, detail, color]) => (
             <View key={heading} accessible style={[styles.item, { borderColor: air.line }]}>
               <View style={[styles.dot, { backgroundColor: color }]} />
@@ -147,17 +147,17 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
         </>}
       </View>
     </View>
-    <View style={styles.phone}>
+    <View style={[panel, styles.phone, { backgroundColor: air.paper }]}>
       <View style={styles.context}>
         <Image accessible={false} style={styles.mark}
           source={air.dark ? require('../ui/mark-dark.png') : require('../ui/mark.png')} />
         <Text style={[styles.label, { flex: 1, color: air.ink }]}>MCPEmails on your phone</Text>
       </View>
       <Text style={[styles.phoneText, { color: air.body }]}>{phoneCopy[scenario.id]}</Text>
+      {reply
+        ? <Action testID="demo-review" label="Review sample draft" onPress={() => { feedback(); onReview(); }} />
+        : <Action testID="demo-register" label="Create account" onPress={onRegister} />}
     </View>
-    {reply
-      ? <Action testID="demo-review" label="Review draft" onPress={() => { feedback(); onReview(); }} />
-      : <Action testID="demo-register" label="Create account" onPress={onRegister} />}
   </>;
 }
 
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   explanation: { textAlign: 'center', fontSize: 17, lineHeight: 24, maxWidth: 300 },
   title: { fontWeight: '700', fontSize: 33, letterSpacing: -1.2, textAlign: 'center' },
   options: { gap: space[12] },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[20], paddingHorizontal: space[20], gap: space[16] },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space[16], paddingHorizontal: space[20], gap: space[16] },
   label: { fontWeight: '600', fontSize: 17, letterSpacing: -.3 },
   hint: { fontSize: 15, lineHeight: 20 },
   question: { fontSize: 26, fontWeight: '600', letterSpacing: -.75 },
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   context: { flexDirection: 'row', gap: space[4], alignItems: 'center' },
   contextLabel: { flex: 1, marginLeft: space[4], fontWeight: '600', fontSize: 16 },
   response: { gap: space[12], paddingTop: space[16], borderTopWidth: StyleSheet.hairlineWidth },
-  phone: { gap: space[8], paddingHorizontal: space[12] },
+  phone: { gap: space[12], padding: space[16] },
   phoneText: { fontSize: 16, lineHeight: 22 },
   mark: { width: 24, height: 24, marginRight: space[4] },
   result: { fontSize: 19, fontWeight: '600', letterSpacing: -.4 },

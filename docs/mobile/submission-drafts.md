@@ -15,10 +15,10 @@ Check the actual accounts in App Store Connect and Play Console before assuming 
 
 | Field | Draft |
 | --- | --- |
-| Name, both stores | MCPEmails |
-| App Store subtitle | Review email before it sends |
-| Play short description | Review your assistant’s email drafts and track approval decisions on your phone. |
-| App Store keywords | approval,assistant,mailbox,draft,review,productivity |
+| Name, both stores | MCPEmails: AI Email Connector |
+| App Store subtitle | Review drafts on your phone |
+| Play short description | Connect your inbox to your AI assistant. Review email drafts on your phone. |
+| App Store keywords | assistant,mailbox,approval,reply,attachments,search,summary,triage,notifications |
 | Category | Productivity |
 | Availability | Hold for manual release. Confirm territories and pricing before selection. |
 | Privacy policy | https://mcpemails.com/privacy |
@@ -29,7 +29,9 @@ Verify each URL on the public host without login before submission. The new dele
 
 **Description for both stores**
 
-Your assistant prepares an email. When your mailbox requires review, open MCPEmails to see who it’s going to and read the draft before you decide.
+Connect your inbox to the AI assistant you already use. Ask your assistant to find an invoice, summarize your inbox or draft a reply. When your mailbox requires approval, review the request on your phone.
+
+Try a sample before creating an account. Choose a task and see what happens in your assistant and what happens in MCPEmails. The samples use fictional mail.
 
 Check recipients and attachments, edit a draft, or reject a request. Follow decisions and delivery status in Activity. Choose whether you want approval notifications on this device.
 
@@ -37,7 +39,11 @@ You’ll need an MCPEmails account, a connected mailbox and a compatible assista
 
 **Capture plan**
 
-Use fresh signed builds on each supported device class. Capture Attention with a pending fictional request, Review with fictional recipients, Activity after a decision, and Notifications. Keep assets separate by platform, build, locale and screen size. Confirm current dimensions in each store’s upload UI. Exclude test labels, developer menus, personal data, fabricated status, unsupported actions and live credentials. Never disguise a simulator fixture as release evidence.
+Use fresh signed builds on each supported device class. Lead with the in-app sample that shows the assistant request and the phone handoff. Follow with the draft decision and the choice of sample tasks. Keep sample labels visible. Then capture Attention, Activity after a decision and Notifications with fictional data. Keep assets separate by platform, build, locale and screen size. Confirm current dimensions in each store’s upload UI. Exclude test labels, developer menus, personal data, fabricated status, unsupported actions and live credentials. Never disguise a simulator fixture as release evidence.
+
+**Discovery test**
+
+The connector name addresses people who want to use email in an existing AI app. Keep “MCPEmails” as the branded baseline. “MCPEmails: AI Email Approval” is the narrower candidate for people specifically looking to control outgoing mail. Neither title has demonstrated higher conversion. Compare organic search impressions, visits and first downloads by platform and locale, holding screenshots constant during metadata changes. Separately test the first screenshot. Compare the direction of changes against the [optional setup report](setup-metrics.md) without linking people across systems.
 
 ## Review notes and restricted access
 
@@ -60,6 +66,7 @@ The following is the first pass for [App Privacy](https://developer.apple.com/ap
 | --- | --- |
 | Auth and settings include account email, display name when supplied, user and workspace IDs | Contact info, personal info and identifiers for authentication, account management, security and app functionality |
 | Approval edits and delivery include sender, chosen recipients, subject, body, scheduled time and selected files | Emails or messages, contacts where selected, files and other user content for review and delivery. Assess photos, video and audio types for supported attachments. Edited messages may persist off device. |
+| Optional [setup statistics](setup-metrics.md), if enabled in a build | Apple Product Interaction and Play App interactions for analytics. Check consent, withdrawal, infrastructure logs and retention before release. |
 | Decision and activity history | Product interaction and app activity for status, audit and recovery |
 | Device registration in apps/web/src/lib/mobile/push.ts | Optional installation ID, platform, APNs or FCM token, account and session association. Device identifiers for notifications. Server stores a fingerprint and encrypted token. |
 | apps/web/src/lib/mobile/providers.ts | Push services receive a review reference including user, workspace, request, creation time and revision. Verify the extension’s separate content fetch and visible preview under lock. |

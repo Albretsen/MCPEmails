@@ -28,7 +28,7 @@ test('Google uses an explicit chooser, fixed callback and S256 without a verifie
   ]) assert.throws(() => callbackCode(bad), AuthError);
 });
 
-test('staging refuses missing settings, another project, secret keys and local signup', () => {
+test('staging refuses missing settings, another project, secret keys and blank signup passwords', () => {
   for (const invalid of [
     {}, { ...config, url: 'http://localhost' }, { ...config, project: 'b'.repeat(20) },
     { ...config, key: 'sb_secret_test' },
@@ -45,7 +45,13 @@ function fake(guardStatus = 200, current = true, region = 'arn1', createdAt?: st
     assert.equal(init.credentials, 'omit');
     assert.equal(init.redirect, 'error');
     calls.push(url);
-    if (url.includes('/token?')) {
+    if (url.endsWith('/settings')) return Response.json({
+      external: { email: true }, disable_signup: false, mailer_autoconfirm: true,
+    });
+    if (url.endsWith('/signup')) {
+      assert.deepEqual(JSON.parse(String(init.body)), { email: 'test@example.com', password: 'example-password' });
+    }
+    if (url.includes('/token?') || url.endsWith('/signup')) {
       if (url.endsWith('=id_token')) {
         assert.deepEqual(JSON.parse(String(init.body)), { provider: 'apple', id_token: 'identity', nonce: 'nonce' });
       }
@@ -183,7 +189,7 @@ test('sign-in options require explicit provider enablement and signup permission
       external: { apple: 'true', google: true, github: false, email: true }, disable_signup: disabled,
     }));
     assert.deepEqual(await api.methods(), {
-      apple: false, google: true, github: false, email: true, signup: disabled === false,
+      apple: false, google: true, github: false, email: true, signup: disabled === false, nativeSignup: false,
     });
   }
   await assert.rejects(stagingAuth(config, async () => new Response(null, { status: 503 })).methods(), AuthError);
@@ -268,4 +274,43 @@ test('logout distinguishes banned and unconfirmed sessions at the exact auth end
     () => logout('user_banned', 500), () => logout('user_banned', 403, true),
     () => logout('user_banned', 403, false, 'unknown'), () => logout('session_not_found'),
   ]) await assert.rejects(result(), (error: unknown) => error instanceof Error && !(error instanceof InvalidSession));
+});
+
+
+test('native signup requires explicit email, signup and autoconfirm permission before sending credentials', async () => {
+  for (const flags of [
+    {}, { disable_signup: true, external: { email: true }, mailer_autoconfirm: true },
+    { disable_signup: false, external: { email: false }, mailer_autoconfirm: true },
+    ...[undefined, false, 'true'].map(mailer_autoconfirm => ({ disable_signup: false, external: { email: true }, mailer_autoconfirm })),
+  ]) {
+    const api = stagingAuth(config, async (url, init) => {
+      assert.equal(url, config.url + '/auth/v1/settings');
+      assert.equal(init.body, undefined);
+      return Response.json(flags);
+    });
+    await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), /Registration options changed/);
+  }
+});
+
+test('native email signup validates the returned session once and revokes on rejection', async () => {
+  const { api, calls } = fake();
+  const session = await api.authenticate(true, ' test@example.com ', 'example-password');
+  assert.equal(session.newAccount, true);
+  assert.deepEqual(calls, [
+    config.url + '/auth/v1/settings', config.url + '/auth/v1/signup',
+    'https://staging.mcpemails.com/api/security/sessions',
+  ]);
+  const denied = fake(403);
+  await assert.rejects(denied.api.authenticate(true, 'test@example.com', 'example-password'), InvalidSession);
+  assert.ok(denied.calls.at(-1)?.endsWith('/logout?scope=local'));
+});
+
+test('native signup never accepts confirmation-only replies or echoes raw auth errors', async () => {
+  for (const status of [200, 400, 429]) {
+    const api = stagingAuth(config, async url => url.endsWith('/settings')
+      ? Response.json({ external: { email: true }, disable_signup: false, mailer_autoconfirm: true })
+      : Response.json({ id: 'account', message: 'sensitive' }, { status }));
+    await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), status === 200
+      ? /confirmation link/ : status === 429 ? /wait a moment/ : /Couldn’t create your account/);
+  }
 });

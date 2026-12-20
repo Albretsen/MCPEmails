@@ -27,7 +27,9 @@ import { SymbolView } from 'expo-symbols';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AssistantCache } from '../onboarding/useAssistantStatus';
+import { recordConnections, recordStep } from '../journey/events';
+import { useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { Review } from '../approval/Review';
 import { DecisionToast } from '../attention/DecisionToast';
@@ -50,7 +52,8 @@ const alerts = requireOptionalNativeModule<{
 }>('ReviewResponse');
 const Stack = createNativeStackNavigator<Routes>();
 
-export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
+export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent }: {
+  joined: boolean;
   consent?: ConsentLink;
   onReady: () => void;
   auth: ReturnType<typeof useAuth>; guide: Guide; switchAccount?: () => void;
@@ -121,6 +124,19 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
   const { data, refresh, refreshing, stale } = state;
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const scoped = bannerScope(auth, data, stale || state.revalidating, foreground);
+  const assistantCache = useContext(AssistantCache);
+  useEffect(() => {
+    if (!data || !liveSetup(auth, data) || !foreground || stale || state.revalidating || !assistantCache ||
+        assistantCache.userId !== data.user.id || assistantCache.environment !== auth.environment) return;
+    if (joined) recordStep('created');
+    const check = () => {
+      const verified = assistantCache.snapshot();
+      recordConnections(data.mailboxes.some(box => box.status === 'active'),
+        verified.workspaceId === data.workspaceId && !verified.unavailable && verified.status?.connected === true);
+    };
+    check();
+    return assistantCache.subscribe(check);
+  }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
   useApprovalPush(request, data);
   const [mounted, setMounted] = useState(false);
@@ -360,6 +376,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
                 const action = decision === 'approved' ? 'approve' : 'reject';
                 if (!navigation.isFocused() || !await state.act({ id, mailboxId, createdAt, revision, action }, navigation.isFocused)) return false;
                 if (navigation.isFocused()) {
+                  if (live) recordStep('review');
                   const outcome = action === 'reject' ? 'Draft rejected' : item.draft?.sendAt ? 'Schedule approved' : 'Draft approved';
                   setReceipt({ id, title: item.subject, mailbox: box.email, time, outcome });
                   navigation.goBack();
