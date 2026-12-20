@@ -150,3 +150,23 @@ Deno.test("Aruba's 5.1.0 origin block is retryable, not a bad address", () => {
   // A real bad address with the same class stays permanent.
   assertEquals(isRetryableEnvelopeRefusal(reply(550, "5.1.0 <x@b.it> Address rejected")), false, "a bad address stays permanent");
 });
+
+Deno.test("SMTP EOF after DATA never invents a final acceptance or refusal", async () => {
+  const { SmtpSession, SmtpNotSentError } = await import("./smtp-client.ts");
+  for (const fragment of ["", "250 O", "554 5.7.1 Indirizzo IP bloccato temporaneamente", "250-first line\r\n"]) {
+    let reads = 0;
+    const session = new SmtpSession({
+      read(buf: Uint8Array) {
+        if (++reads > 2) throw new Error("read again after EOF");
+        if (!fragment || reads > 1) return Promise.resolve(null);
+        return Promise.resolve(new TextEncoder().encodeInto(fragment, buf).written);
+      },
+    } as Deno.Conn);
+    try {
+      await session.readReplyRaw();
+      throw new Error("partial reply was treated as complete");
+    } catch (err) {
+      if (!(err instanceof Error) || err instanceof SmtpNotSentError || !err.message.includes("closed before")) throw err;
+    }
+  }
+});
