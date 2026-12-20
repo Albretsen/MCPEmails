@@ -36563,7 +36563,7 @@ async function executeSearchContacts(
       (directory?.unavailable && !settled.some(r => r.status === "fulfilled"))) {
     return {
       result: { content: [{ type: "text", text: "No authorized address book available. Check the connection and permissions." }], isError: true },
-      logStatus: "error", logErrorCode: "contacts_error",
+      logStatus: "error", logErrorCode: !directory ? "contacts_access" : directory.connections.length ? "contacts_provider" : "contacts_error",
     };
   }
 
