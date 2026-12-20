@@ -105,3 +105,13 @@ Deno.test("sendFactsFromResult takes ids only", () => {
   assertEquals(sendFactsFromResult("schedule_create", r), { messageId: "m", scheduledSendId: SEND_ID });
   assert(isSendId(SEND_ID) && !isSendId("nope"));
 });
+
+Deno.test("a final SMTP IP refusal is definitive for draft and direct sends", () => {
+  for (const tool_name of ["draft_send", "email_send"]) {
+    const result = resolveSendStatus(row({ tool_name, status: "error", error_code: "provider_ip_blocked" }), null, null);
+    assertEquals(result.status, "failed");
+    assertEquals(result.sent, false);
+    assertEquals(result.safe_to_send_again, true);
+    assert(result.message.includes("webmail"));
+  }
+});
