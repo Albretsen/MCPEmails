@@ -17,8 +17,10 @@ const health = async () => (await db.query(`
 try {
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
+    create function public._app_base_url() returns text language sql as $$select 'https://staging.mcpemails.com'$$;
     create schema auth;
     create table auth.sessions(id uuid primary key, user_id uuid, not_after timestamptz);
+    create table public.inboxes(id uuid primary key);
     create table public.workspace_members(user_id uuid, workspace_id uuid);
     create table public.send_approvals(id uuid primary key, workspace_id uuid, inbox_id uuid,
       revision int, status text, created_at timestamptz default now(), expires_at timestamptz);
@@ -26,6 +28,11 @@ try {
   `);
   await db.exec(install);
   await db.exec(install);
+  const alerts = readFileSync(new URL('../../supabase/migrations/20261218150000_mobile_device_alerts.sql', import.meta.url), 'utf8');
+  await db.exec(alerts);
+  await db.exec(alerts);
+  await db.exec(readFileSync(new URL('test-device-alerts.sql', import.meta.url), 'utf8'));
+  console.log('Quiet hours, test throttle, rotation and isolation passed on iOS and Android profiles');
   await db.exec(tests);
   const healthy = { queued: 0, exhausted: 0, overdue: 0 };
   assert.deepEqual(await health(), healthy);
