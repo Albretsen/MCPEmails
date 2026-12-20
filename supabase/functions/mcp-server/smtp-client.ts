@@ -850,7 +850,7 @@ export function smtpDataPayload(rawMessage: string | Uint8Array): Uint8Array {
   return out.subarray(0, o);
 }
 
-class SmtpSession {
+export class SmtpSession {
   private conn: Deno.Conn;
   private buffer = "";
   private readonly decoder = new TextDecoder("latin1");
@@ -973,9 +973,9 @@ class SmtpSession {
       }
       const n = await withTimeout(this.conn.read(this.readBuf), SMTP_TIMEOUT_MS);
       if (n === null) {
-        const rest = this.buffer;
-        this.buffer = "";
-        return rest;
+        // An incomplete line cannot establish acceptance or rejection. In
+        // particular an empty EOF would spin forever in readReply's loop.
+        throw new Error("SMTP connection closed before a complete reply");
       }
       this.buffer += this.decoder.decode(this.readBuf.subarray(0, n));
     }
