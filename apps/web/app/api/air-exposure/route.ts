@@ -8,6 +8,13 @@ export async function POST(request: Request) {
   if (!siteEnabled()) return new Response(null, { status: 404 });
   const url = new URL(request.url);
   if (request.headers.get('origin') !== url.origin) return new Response(null, { status: 403 });
+  if (url.searchParams.get('connector') === 'chatgpt') {
+    const step = request.headers.get('x-connector-step') ?? '';
+    const { isClientStep, noteChatGPTStep } = await import('@/lib/experiments/chatgpt-step');
+    if (!isClientStep(step)) return new Response(null, { status: 400 });
+    await noteChatGPTStep(step);
+    return new Response(null, { status: 204 });
+  }
   const choice = url.searchParams.get('choice');
   if (choice !== null) {
     if (choice !== 'accept' && choice !== 'decline') return new Response(null, { status: 400 });
@@ -36,6 +43,7 @@ export async function POST(request: Request) {
         landing.length <= 181 ? landing : '/other', SOURCES.has(source) ? source : 'unknown');
     } catch {
       console.error('[air-journey] exposure unavailable');
+      return new Response(null, { status: 503 });
     }
   }
   return new Response(null, { status: 204 });

@@ -1,5 +1,7 @@
 'use client';
 
+import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
+import { connectorFragment } from '@/lib/auth/connector-return.mjs';
 import Wordmark from '../Wordmark';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -105,16 +107,19 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
   }
 
   function handleGoogleSignIn() {
+    reportConnectorStep('login_google');
     setSocialLoading('google');
     window.location.href = buildOAuthUrl('google');
   }
 
   function handleMicrosoftSignIn() {
+    reportConnectorStep('login_microsoft');
     setSocialLoading('microsoft');
     window.location.href = buildOAuthUrl('microsoft');
   }
 
   function handleGitHubSignIn() {
+    reportConnectorStep('login_github');
     setSocialLoading('github');
     window.location.href = buildOAuthUrl('github');
   }
@@ -137,9 +142,11 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     setServerError('');
 
     const supabase = createClient();
+    reportConnectorStep('login_password');
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
 
     if (error) {
+      reportConnectorStep('login_error');
       const isBanned = error.code === 'user_banned' || /banned/i.test(error.message ?? '');
       setServerError(
         isSsoRequiredError(error) ? t('shared.ssoRequired')
@@ -161,6 +168,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     setServerError('');
 
     const supabase = createClient();
+    reportConnectorStep('login_magic');
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       // Staging never creates an account from a magic link, so a stranger's
@@ -187,6 +195,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     const emailErr = validateEmail(email);
     if (emailErr) { setEmailError(emailErr); return; }
 
+    reportConnectorStep('login_sso');
     setStep('redirecting');
     setServerError('');
 
@@ -356,7 +365,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
               <div className="field">
                 <div className="auth-password-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <label htmlFor="login-password">{t('login.passwordLabel')}</label>
-                  <a href="/forgot-password" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', textDecoration: 'none' }}>
+                  <a href={'/forgot-password' + connectorFragment(getSafeRedirect())} style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', textDecoration: 'none' }}>
                     {t('login.forgotPassword')}
                   </a>
                 </div>

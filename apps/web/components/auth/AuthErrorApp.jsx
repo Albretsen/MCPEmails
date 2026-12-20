@@ -1,5 +1,7 @@
 'use client';
 
+import { connectorLogin } from '@/lib/auth/connector-return.mjs';
+import { useConnectorReturn } from './useConnectorReturn';
 import Wordmark from '../Wordmark';
 import { useTranslations } from 'next-intl';
 import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
@@ -13,6 +15,7 @@ import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
  */
 export function AuthErrorApp({ messageKey }) {
   const t = useTranslations('auth');
+  const resume = useConnectorReturn();
   const message = t(`error.${messageKey}`);
   // Told to use SSO: the button goes to SSO sign-in, not back to the method
   // that was just refused.
@@ -85,7 +88,7 @@ export function AuthErrorApp({ messageKey }) {
           </p>
 
           <a
-            href={ssoRequired ? SSO_SIGN_IN_PATH : '/login'}
+            href={connectorLogin(resume, ssoRequired ? SSO_SIGN_IN_PATH : '/login')}
             style={{
               display: 'flex',
               alignItems: 'center',

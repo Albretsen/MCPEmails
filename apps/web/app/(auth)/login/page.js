@@ -1,3 +1,4 @@
+import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LoginApp } from '../../../components/auth/LoginApp';
@@ -37,6 +38,15 @@ export default async function LoginPage({ searchParams }) {
 
   // `/login?sso=1` (or GET /auth/sso) opens the "Sign in with SSO" form.
   const initialMode = params?.sso === '1' ? 'sso' : 'password';
+
+  if (safeRedirect?.startsWith('/authorize?')) {
+    const entry = new URL('/login', 'https://mcpemails.com');
+    entry.searchParams.set('redirect', safeRedirect);
+    if (connectorSourceFromAuthorize(entry) === 'connector_chatgpt') {
+      const { noteChatGPTStep } = await import('@/lib/experiments/chatgpt-step');
+      await noteChatGPTStep('login_request');
+    }
+  }
 
   return <LoginApp redirectTo={safeRedirect} connectProvider={connectProvider} initialMode={initialMode} />;
 }
