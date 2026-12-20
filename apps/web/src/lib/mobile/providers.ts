@@ -93,10 +93,14 @@ export function payloads(ref: Review, packageName = staging.package) {
   };
 }
 
-export async function deliver(platform: Platform, token: string, ref: Review): Promise<Result> {
+export async function deliver(platform: Platform, token: string, ref: Review | { test: string }): Promise<Result> {
   const route = sender(platform);
   if (!route) throw new Error('Mobile sender unavailable');
-  const body = payloads(ref, route.package);
+  const body = 'test' in ref ? {
+    collapse: ref.test,
+    ios: { aps: { alert: { title: 'MCPEmails', body: 'Your test notification arrived.' }, sound: 'default' }, test: ref.test },
+    android: { data: { test: ref.test }, android: { priority: 'high', ttl: '60s', restricted_package_name: route.package } },
+  } : payloads(ref, route.package);
   const auth = 'Bearer ' + await authorization(platform, route);
   if (platform === 'android') {
     const response = await fetch(`https://fcm.googleapis.com/v1/projects/${route.project}/messages:send`, {

@@ -1,6 +1,6 @@
 import type { Database } from '@/types/database.types';
 import { mobileRuleFlags, sendingRollout } from '../approvals/sending-rollout.ts';
-import { readActivity } from './activity.ts';
+import { readActivity, type ActivityTarget } from './activity.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { notificationApproval, readApprovals } from './approvals.ts';
 import { canEditPolicy } from './settings.ts';
@@ -34,7 +34,7 @@ export async function reviewSnapshot(ctx: MobileContext, body: unknown) {
   };
 }
 
-export async function snapshot(ctx: MobileContext) {
+export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
   const { db, userId, workspaceId, inboxIds } = ctx;
   const [profile, workspace, rows, preferences, failures] = await Promise.all([
     db.from('users').select('display_name').eq('id', userId).is('deleted_at', null).single(),
@@ -58,7 +58,7 @@ export async function snapshot(ctx: MobileContext) {
     return mailbox(ctx, box, p);
   });
   const visible = new Set(mailboxes.map(box => box.id));
-  const [approvals, activity] = await Promise.all([readApprovals({ ...ctx, inboxIds: [...visible] }), readActivity(ctx, rows?.data ?? [])]);
+  const [approvals, activity] = await Promise.all([readApprovals({ ...ctx, inboxIds: [...visible] }), readActivity(ctx, rows?.data ?? [], target)]);
   const attention = [
     ...approvals,
     ...(rows?.data ?? []).filter(box => box.status !== 'active').map(box => ({
@@ -67,7 +67,8 @@ export async function snapshot(ctx: MobileContext) {
     })),
     ...(failures?.data ?? []).map(row => ({
       kind: 'failed', id: row.id, mailboxId: row.inbox_id, createdAt: row.created_at,
-      revision: 0, recipients: [], subject: 'Scheduled send failed',
+      revision: 0, recipients: [], subject: activity.some(item => item.id === row.id && 'outcomeUnknown' in item && item.outcomeUnknown)
+        ? 'Check send status' : 'Scheduled send failed',
     })),
   ].filter(item => item.mailboxId && visible.has(item.mailboxId))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));

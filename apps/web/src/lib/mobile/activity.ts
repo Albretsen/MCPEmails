@@ -22,14 +22,14 @@ const decisions = 'id,inbox_id,created_at,status,decided_at,decided_by,expires_a
 
 function details(ctx: MobileContext, approval?: Decision, send?: Send) {
   const summary = readSummary(approval?.summary);
-  const payload = ctx.fixture ? summary : readPayload(approval ?? send);
+  const payload = ctx.role === 'viewer' ? null : ctx.fixture ? summary : readPayload(approval ?? send);
   const draft = (approval?.operation === 'draft_send' ? draftSnapshotFrom(payload) : payload) ?? summary;
-  const files = ctx.fixture && draft.mobile_files
+  const files = ctx.role === 'viewer' ? undefined : ctx.fixture && draft.mobile_files
     ? readPayload({ payload: draft.mobile_files, payload_encrypted: true })?.attachments : draft.attachments;
   return {
     subject: line(draft.subject) || line(summary.subject) || 'Scheduled email',
-    recipients: list(draft.to ?? summary.to), cc: list(draft.cc ?? summary.cc), bcc: list(draft.bcc),
-    body: typeof draft.body === 'string' && draft.body.length <= 20000 && !draft.body.includes('\0') ? draft.body : undefined,
+    recipients: list(draft.to ?? summary.to), cc: list(draft.cc ?? summary.cc), bcc: ctx.role === 'viewer' ? [] : list(draft.bcc),
+    body: ctx.role !== 'viewer' && typeof draft.body === 'string' && draft.body.length <= 20000 && !draft.body.includes('\0') ? draft.body : undefined,
     attachmentNames: Array.isArray(files) ? files.slice(0, 50).map(f => line(f?.filename ?? f?.name)).filter(Boolean) : [],
   };
 }
@@ -59,10 +59,21 @@ export function sendState(ctx: MobileContext, box: Box, row: Send) {
     !safeFailure ? 'Delivery could not be confirmed. Check Sent before trying again.' :
       deliveryReasonFromDetail(row.error_detail) === 'mailbox' ? 'Check the mailbox connection.' :
         'The message could not be sent.';
-  return { status, canManage, canRetry, reason };
+  return { status, canManage, canRetry, reason, outcomeUnknown: status === 'failed' && !safeFailure || undefined };
 }
 
-export async function readActivity(ctx: MobileContext, boxes: Box[]) {
+export type ActivityTarget = { id: string; mailboxId: string; createdAt: string; kind: 'send' | 'approval' };
+
+export function activityTarget(input: unknown): ActivityTarget {
+  if (!record(input) || Object.keys(input).length !== 4) throw new MobileError(400);
+  const { id, mailboxId, createdAt, kind } = input;
+  if (typeof id !== 'string' || !uuid.test(id) || typeof mailboxId !== 'string' || !uuid.test(mailboxId) ||
+      typeof createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(createdAt) || !Number.isFinite(Date.parse(createdAt)) ||
+      (kind !== 'send' && kind !== 'approval')) throw new MobileError(400);
+  return { id, mailboxId, createdAt, kind };
+}
+
+export async function readActivity(ctx: MobileContext, boxes: Box[], target?: ActivityTarget) {
   boxes = boxes.filter(box => {
     const access = approvalAccess(ctx.role, ctx.userId, box, null, ctx.inboxIds.includes(box.id));
     return ctx.inboxIds.includes(box.id) && !access.hidden && !access.redacted;
@@ -82,6 +93,36 @@ export async function readActivity(ctx: MobileContext, boxes: Box[]) {
   if (recent.error || history.error || active.error) throw new MobileError(503);
   const rows = new Map([...history.data, ...active.data].map(s => [s.id, s]));
   const decisionsById = new Map(recent.data.map(a => [a.id, a]));
+  // An explicit receipt can be older than both history windows. A target
+  // can narrow a lookup, never expand access or supply display data.
+  if (target && ids.includes(target.mailboxId)) {
+    if (target.kind === 'approval' && !decisionsById.has(target.id)) {
+      const exact = await approvals().eq('id', target.id).eq('inbox_id', target.mailboxId)
+        .eq('created_at', target.createdAt).maybeSingle();
+      if (exact.error) throw new MobileError(503);
+      if (exact.data?.created_at === target.createdAt && exact.data.inbox_id === target.mailboxId)
+        decisionsById.set(target.id, exact.data);
+    } else if (target.kind === 'send' && !rows.has(target.id)) {
+      const exact = await sends().eq('id', target.id).eq('inbox_id', target.mailboxId)
+        .eq('created_at', target.createdAt).maybeSingle();
+      if (exact.error) throw new MobileError(503);
+      if (exact.data?.created_at === target.createdAt && exact.data.inbox_id === target.mailboxId)
+        rows.set(target.id, exact.data);
+    }
+  }
+  // Use the dispatcher's explicit marker, even if this job is no longer
+  // among the most recent results. No matching by subject or timestamp.
+  const approved = [...decisionsById.values()].filter(a => a.status === 'approved').map(a => a.id);
+  if (approved.length) {
+    const jobs = await (ctx.fixture ? sends().in('id', approved)
+      : sends().eq('payload_encrypted', false).in('payload->>approval_id', approved));
+    if (jobs.error) throw new MobileError(503);
+    for (const job of jobs.data) {
+      const decision = decisionsById.get(linked(ctx, job) ?? '');
+      if (decision && decision.inbox_id === job.inbox_id && job.workspace_id === ctx.workspaceId)
+        rows.set(job.id, job);
+    }
+  }
   const missing = [...rows.values()].map(s => linked(ctx, s)).filter((id): id is string => !!id && !decisionsById.has(id));
   if (missing.length) {
     const extra = await approvals().in('id', missing).eq('status', 'approved');
@@ -102,7 +143,7 @@ export async function readActivity(ctx: MobileContext, boxes: Box[]) {
       for (const user of profiles.data) actors.set(user.id, line(user.display_name) || 'Workspace member');
     }
   }
-  const decisionsList = recent.data.flatMap(a => {
+  const decisionsList = [...decisionsById.values()].flatMap(a => {
     const expired = a.status === 'expired' || (a.status === 'pending' && a.expires_at && Date.parse(a.expires_at) <= Date.now());
     if (!a.inbox_id || !ids.includes(a.inbox_id) || (!expired && !['approved','rejected','cancelled'].includes(a.status))) return [];
     return [{ id: a.id, mailboxId: a.inbox_id, kind: 'approval', status: expired ? 'expired' : a.status,
@@ -116,6 +157,7 @@ export async function readActivity(ctx: MobileContext, boxes: Box[]) {
     const a = decisionsById.get(linked(ctx, row) ?? '');
     const approval = a?.inbox_id === row.inbox_id && a.status === 'approved' ? a : undefined;
     return [{ id: row.id, mailboxId: row.inbox_id, kind: 'send', createdAt: row.created_at,
+      approvalId: approval?.id, approvalCreatedAt: approval?.created_at,
       updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: row.send_at,
       actor: actors.get(approval?.decided_by ?? row.created_by ?? ''), ...sendState(ctx, box, row),
       ...details(ctx, approval, row) }];

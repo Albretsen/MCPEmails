@@ -12,6 +12,7 @@ import { configured, deliver, payloads } from '@/lib/mobile/providers';
 import { approvalVersion } from '@/lib/mobile/events';
 import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
+import { POST as statusLookup } from './status/route.ts';
 import { POST as review } from './review/route.ts';
 import { PATCH as policy } from './policy/route.ts';
 import { PATCH as notifications } from './notifications/route.ts';
@@ -56,7 +57,7 @@ function request(body?: unknown) {
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
   authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
-  reads?: URL[]; changedOwner?: boolean; worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
+  quiet?: boolean; archived?: boolean; reads?: URL[]; changedOwner?: boolean; worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
   const createdAt = '2026-12-16T16:20:07.975521+00:00';
@@ -93,6 +94,19 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     const single = h.get('accept')?.includes('object');
     if (init?.method === 'PATCH' || init?.method === 'POST') {
       const value = JSON.parse(String(init.body));
+      if (name === 'mobile_device_alert' && value.p_data.action !== 'quiet') {
+        const params = value.p_data;
+        assert.equal(params.session, session);
+        assert.equal(params.user, userId);
+        assert.equal(params.workspace, workspace);
+        assert.equal(params.installation, device.installationId);
+        writes.push(value);
+        return Response.json(params.action === 'test' ? encryptToken('device') : {});
+      }
+      if (name === 'mobile_device_alert') {
+        assert.deepEqual(value, { p_data: { action: 'quiet', job: job.job, lease: job.lease, mailbox: job.mailbox } });
+        return Response.json(opts.quiet === true);
+      }
       writes.push(value);
       if (name === 'mobile_push') {
         if (value.p_operation === 'verify') return Response.json(encryptToken('device'));
@@ -141,6 +155,15 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         inboxes: { ...box, push_preferences: [], owner_user_id: opts.changedOwner ? session : box.owner_user_id }, summary: { subject:'Secret', to:['a@fixture.invalid'], body:'Private message' },
       }] : [],
     };
+    if (opts.archived && name === 'send_approvals' && u.searchParams.get('id') === 'eq.' + session) {
+      tables.send_approvals = [{ id: session, workspace_id: workspace, inbox_id: mailboxId, created_at: createdAt,
+        revision: 1, status: 'approved', decided_at: createdAt, decided_by: userId, operation: 'email_send',
+        payload: {}, payload_encrypted: false, summary: { subject: 'Same title' } }];
+    }
+    if (opts.archived && name === 'scheduled_sends') {
+      tables.scheduled_sends = u.searchParams.get('payload->>approval_id')?.includes(session)
+        ? [{ ...opts.scheduled, payload: { approval_id: session }, payload_encrypted: false }] : [];
+    }
     const rows = tables[name ?? ''];
     assert.ok(rows, 'unexpected table');
     const json = single ? rows[0] : rows;
@@ -420,9 +443,9 @@ test('direct staging rejects mixed Firebase credentials before registration or c
   }
 });
 
-for (const worker of ['ready', 'edited'] as const) {
+for (const worker of ['ready', 'edited', 'quiet'] as const) {
   test('durable worker verifies the current revision before FCM dispatch: ' + worker, async t => {
-    const writes = backend(t, { fixture: true, worker });
+    const writes = backend(t, { fixture: true, worker: worker === 'quiet' ? 'ready' : worker, quiet: worker === 'quiet' });
     Object.assign(process.env, {
       MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com', MOBILE_FCM_PROJECT_ID: 'mcpemails-staging',
       ENCRYPTION_KEY: 'cd'.repeat(32),
@@ -711,4 +734,56 @@ test('production requires all deployment pins and isolated credentials before di
     userId, workspaceId: workspace, id: session, revision: '1', createdAt,
   }), 'sent');
   assert.deepEqual(routes, ['https://api.push.apple.com', 'com.mcpemails.mobile']);
+});
+
+test('status reads recover an archived approval and job by explicit marker alone, with no writes', async t => {
+  const reads: URL[] = [];
+  const scheduled = { ...failure, id: userId };
+  const writes = backend(t, { archived: true, scheduled, reads });
+  const key = { id: session, mailboxId, createdAt: notification.createdAt, kind: 'approval' };
+  const lookup = (body: unknown) => statusLookup(new Request(url + '/status', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }));
+  assert.equal((await statusLookup(new Request(url + '/status', { method: 'POST' }))).status, 401);
+  assert.deepEqual((await (await GET(request())).json()).activity, []);
+  assert.equal((await lookup({ ...key, action: 'retry' })).status, 400);
+  assert.deepEqual((await (await lookup({ ...key, mailboxId: userId })).json()).activity, []);
+  assert.deepEqual((await (await lookup({ ...key, createdAt })).json()).activity, []);
+  const response = await lookup(key);
+  assert.equal(response.status, 200);
+  const { activity } = await response.json();
+  assert.equal(activity.length, 2);
+  const send = activity.find((row: { kind: string }) => row.kind === 'send');
+  assert.equal(send.approvalId, session);
+  assert.equal(send.approvalCreatedAt, key.createdAt);
+  assert.equal(send.outcomeUnknown, true);
+  assert.equal(send.canRetry, false);
+  assert.ok(reads.some(u => u.searchParams.has('payload->>approval_id') &&
+    u.searchParams.get('workspace_id') === 'eq.' + workspace && u.searchParams.get('inbox_id')?.includes(mailboxId)));
+  scheduled.inbox_id = userId;
+  assert.equal((await (await lookup(key)).json()).activity.length, 1);
+  assert.deepEqual(writes, []);
+});
+
+
+test('device diagnostics constrain the target and separate dispatch from receipt', async t => {
+  const writes = backend(t, { fixture: true, worker: 'ready' });
+  Object.assign(process.env, {
+    MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com', MOBILE_FCM_PROJECT_ID: 'mcpemails-staging',
+    ENCRYPTION_KEY: 'cd'.repeat(32),
+    MOBILE_FCM_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+  });
+  const base = { installation: device.installationId, workspace, platform: 'android' };
+  const hours = { ...base, action: 'set', mailbox: mailboxId, start: 1320, end: 420, zone: 'Europe/Oslo' };
+  for (const change of [{ start: 420 }, { start: -1 }, { zone: 'invalid' }, { mailbox: session }])
+    assert.equal((await register(request({ ...hours, ...change }))).status, 400);
+  assert.equal((await register(request({ ...hours, workspace: session }))).status, 409);
+  assert.equal((await register(request({ ...base, action: 'test', nonce: 'bad' }))).status, 400);
+  assert.equal(writes.length, 0);
+  assert.equal((await register(request(hours))).status, 200);
+  const result = await register(request({ ...base, action: 'test', nonce: mailboxId, token: 'ignored' }));
+  assert.deepEqual(await result.json(), { user: { id: userId }, workspaceId: workspace, requested: true });
+  assert.deepEqual(writes.at(-1)?.fcm, { token: 'device', data: { test: mailboxId },
+    android: { priority: 'high', ttl: '60s', restricted_package_name: 'com.mcpemails.mobile.dev' } });
 });
