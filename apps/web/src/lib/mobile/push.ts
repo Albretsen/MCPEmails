@@ -1,3 +1,4 @@
+import { alertOperation } from './device-alert';
 import { productionWakeSecret } from './deployment';
 import { createHash } from 'node:crypto';
 import { decryptToken, encryptToken } from '@/lib/crypto';
@@ -69,6 +70,8 @@ async function send(job: Job) {
   if (ctx.workspaceId !== job.workspaceId) return 'skip';
   const { item } = await loadRevision(ctx, { ...job, mailboxId: job.mailbox });
   if (!item.canDecide) return 'skip';
+  // Quiet time suppresses only this device's push. No delayed replay.
+  if (await alertOperation({ action: 'quiet', job: job.job, lease: job.lease, mailbox: job.mailbox })) return 'skip';
   // Fetch the sealed token only after eligibility checks. Logout or replacement
   // cascades through the device FK, invalidating the lease.
   const sealed = await push<string | null>('verify', job);

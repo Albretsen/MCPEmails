@@ -1,4 +1,4 @@
-import { changeActivity } from '@/lib/mobile/activity';
+import { activityTarget, changeActivity } from '@/lib/mobile/activity';
 import { MobileError, mobileContext } from '@/lib/mobile/auth';
 import { reviewSnapshot, snapshot } from '@/lib/mobile/snapshot';
 import { changeApproval } from '@/lib/mobile/approvals';
@@ -35,7 +35,7 @@ export async function readBody(request: Request, limit: number): Promise<unknown
   } catch { throw new MobileError(400); }
 }
 
-type Operation = 'activity' | 'review' | 'snapshot' | 'policy' | 'notifications' | 'approval' | 'attachment';
+type Operation = 'status' | 'activity' | 'review' | 'snapshot' | 'policy' | 'notifications' | 'approval' | 'attachment';
 
 export async function handle(request: Request, operation: Operation) {
   try {
@@ -43,6 +43,7 @@ export async function handle(request: Request, operation: Operation) {
     if (operation !== 'snapshot') {
       const body = await readBody(request, operation === 'approval' ? 8 * 1024 * 1024 : 16384);
       if (request.signal.aborted) throw new MobileError(408);
+      if (operation === 'status') return Response.json(await snapshot(ctx, activityTarget(body)), { headers });
       if (operation === 'review') return Response.json(await reviewSnapshot(ctx, body), { headers });
       if (operation === 'attachment') return Response.json(await readAttachment(ctx, body), { headers });
       if (operation === 'activity') await changeActivity(ctx, body);
