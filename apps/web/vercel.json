@@ -36,7 +36,7 @@
     "app/**": { "regions": ["arn1"] }
   },
   "schedules": {
-    "business-watch": { "schedule": "*/15 * * * *", "path": "/api/internal/business-watch", "requestMethod": "GET", "jitter": 1 },
+    "business-watch": { "schedule": "*/5 * * * *", "path": "/api/internal/business-watch", "requestMethod": "GET", "jitter": 1 },
     "outage-watch": { "schedule": "* * * * *", "path": "/api/internal/outage-watch", "requestMethod": "GET", "jitter": 1 }
   }
 }

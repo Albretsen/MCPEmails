@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   const expected = Buffer.from('Bearer ' + secret);
   if (process.env.VERCEL_ENV !== 'production' || !secret || secret.length < 16 ||
     given.length !== expected.length || !timingSafeEqual(given, expected)) return new Response(null, { status: 401 });
-  // Allow overnight activity rollups to finish. Retry pending deliveries every 15 minutes.
+  // Allow overnight activity rollups to finish. Retry pending deliveries every 5 minutes.
   const now = new Date();
   if (now.getUTCHours() < 6) return new Response(null, { status: 204 });
   const day = now.toISOString().slice(0, 10);
