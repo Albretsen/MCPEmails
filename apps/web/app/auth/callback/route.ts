@@ -1,5 +1,7 @@
 import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
+import { connectorFragment, connectorReturn, recoveryReturn } from '@/lib/auth/connector-return.mjs';
+import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -61,6 +63,22 @@ export async function GET(request: Request) {
   // `next` lets the middleware preserve the originally-requested URL.
   const next = searchParams.get('next') ?? '/dashboard';
   const acquisition = acquisitionFromParams(searchParams);
+  const recovery = recoveryReturn(searchParams, request.headers.get('cookie'));
+  const connector = connectorReturn(next);
+  async function authFailure(reason: string) {
+    if (connector) {
+      const entry = new URL('/login', origin);
+      entry.searchParams.set('redirect', connector);
+      if (connectorSourceFromAuthorize(entry) === 'connector_chatgpt') {
+        try {
+          const { noteChatGPTStep } = await import('@/lib/experiments/chatgpt-step');
+          await noteChatGPTStep(reason === 'oauth_cancelled' ? 'cancelled' : 'callback_error');
+        } catch { /* Diagnostics must never block recovery. */ }
+      }
+    }
+    const fragment = connectorFragment(connector || recovery);
+    return NextResponse.redirect(`${origin}/auth/error?reason=${encodeURIComponent(reason)}${fragment}`);
+  }
 
   if (!code) {
     // Linking a sign-in method from Settings (MCPE-16) that failed: back to
@@ -77,14 +95,14 @@ export async function GET(request: Request) {
     // Supabase also uses access_denied for a spent recovery link. Offer
     // another reset instead of treating it as a cancelled provider login.
     if (next === '/reset-password' && searchParams.get('error_code') === 'otp_expired') {
-      return NextResponse.redirect(`${origin}/reset-password?expired=1`);
+      return NextResponse.redirect(`${origin}/reset-password?expired=1${connectorFragment(recovery)}`);
     }
     // A failed OAuth sign-in comes back with `error` and `error_description`
     // instead of a code: the user cancelled, or (Microsoft) their organization
     // requires an admin to approve the app first. Name those; anything else is
     // a malformed or already-used link.
     const reason = oauthErrorReason(searchParams) ?? 'missing_code';
-    return NextResponse.redirect(`${origin}/auth/error?reason=${reason}`);
+    return authFailure(reason);
   }
 
   const supabase = await createClient();
@@ -97,13 +115,11 @@ export async function GET(request: Request) {
       'flow_state_expired', 'flow_state_not_found', 'otp_expired',
       'pkce_code_verifier_not_found', 'bad_code_verifier',
     ].includes(error.code)) {
-      return NextResponse.redirect(`${origin}/reset-password?expired=1`);
+      return NextResponse.redirect(`${origin}/reset-password?expired=1${connectorFragment(recovery)}`);
     }
     // Common causes: code already used, link expired (>60 min), or PKCE
     // verifier mismatch. Surface a clear error page.
-    return NextResponse.redirect(
-      `${origin}/auth/error?reason=${encodeURIComponent(error.message)}`
-    );
+    return authFailure(error.message);
   }
 
   // Sign in with Microsoft: refuse the session unless Microsoft vouches for
@@ -115,7 +131,7 @@ export async function GET(request: Request) {
   const refusal = microsoftSignInRefusal(exchanged?.user);
   if (refusal) {
     await supabase.auth.signOut({ scope: 'local' });
-    const refused = NextResponse.redirect(`${origin}/auth/error?reason=${refusal}`);
+    const refused = await authFailure(refusal);
     refused.headers.append(
       'set-cookie',
       clearConsentCookieString({ secure: publicRequestUrl(request.url).protocol === 'https:' }),
@@ -160,7 +176,7 @@ export async function GET(request: Request) {
     );
     if (!sso.ok) {
       await supabase.auth.signOut({ scope: 'local' });
-      return NextResponse.redirect(`${origin}/auth/error?reason=${sso.reason}`);
+      return authFailure(sso.reason);
     }
   }
 
@@ -278,7 +294,7 @@ export async function GET(request: Request) {
   // passes a bare startsWith('/') check but resolves to an external origin.
   const isSafeNext =
     next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\');
-  let redirectPath = isSafeNext ? next : '/dashboard';
+  let redirectPath = isSafeNext ? next + connectorFragment(recovery) : '/dashboard';
 
   // Onboarding arms (src/lib/onboarding/variant.ts), assigned the moment an
   // OAuth signup creates its workspace. A workspace in the new flow goes to

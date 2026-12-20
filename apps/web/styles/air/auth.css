@@ -186,3 +186,36 @@ html[data-air="air"] .auth-entry:has(#signup-email) {
   & .auth-card .sub {margin:0 auto 18px;font-size:15px;line-height:1.45;text-wrap:balance}
   & .auth-social-btn {border-color:color-mix(in srgb,var(--air-body) 45%,var(--air-line))}
 }
+
+/* Connector signup omits the back link. Reclaim its space without
+   changing standalone signup, sign-in or password recovery. */
+html[data-air="air"] .auth-entry:has(#signup-email):not(:has(.auth-back)) {
+  & .auth-card > .auth-footer {
+    margin: 14px 0 0;
+    padding: 10px 0 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  @media (max-width: 740px) {
+    padding: 10px 12px 20px;
+    & .auth-wrap { padding-top: 0; }
+    & .auth-brand { margin: 0 auto 8px; }
+    & .auth-card { padding: 16px; }
+    & .auth-card h1 { margin-bottom: 8px; }
+    & .auth-card .sub { margin-bottom: 12px; }
+    & .auth-fields { gap: 12px; }
+  }
+}
+
+/* The connector sign-in link is inline, outside the card footer. */
+html[data-air="air"] .auth-entry .connector-signin .auth-footer {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+html[data-air="air"] .auth-entry:has(#signup-email) .auth-card:has(.connector-signin) .sub {
+  margin-bottom: 0;
+}

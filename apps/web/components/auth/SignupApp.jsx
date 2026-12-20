@@ -1,5 +1,6 @@
 'use client';
 
+import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
 import { takeAssistantLaunch } from '@/lib/mobile/assistant-launch';
 import { ConnectorEntry } from './ConnectorProgress';
 
@@ -57,7 +58,10 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
     if (!authorizing || !redirectTo) return;
     try {
       const target = takeAssistantLaunch(window.sessionStorage, redirectTo, authorizing.logo, window.opener ? '' : document.referrer);
-      if (target) window.location.replace(target);
+      if (target) {
+        reportConnectorStep('app_handoff');
+        window.location.replace(target);
+      }
     } catch {
       // Storage unavailable or malformed. Continue with web signup.
     }
@@ -146,6 +150,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   function handleGoogleSignIn() {
     rememberOAuthConsent(marketingConsent);
     trackProductEvent('signup_started', { method: 'google' });
+    reportConnectorStep('google');
     setSocialLoading('google');
     window.location.href = buildOAuthUrl('google');
   }
@@ -153,6 +158,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   function handleMicrosoftSignIn() {
     rememberOAuthConsent(marketingConsent);
     trackProductEvent('signup_started', { method: 'microsoft' });
+    reportConnectorStep('microsoft');
     setSocialLoading('microsoft');
     window.location.href = buildOAuthUrl('microsoft');
   }
@@ -160,6 +166,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   function handleGitHubSignIn() {
     rememberOAuthConsent(marketingConsent);
     trackProductEvent('signup_started', { method: 'github' });
+    reportConnectorStep('github');
     setSocialLoading('github');
     window.location.href = buildOAuthUrl('github');
   }
@@ -182,13 +189,17 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
     const passErr = validatePassword(password);
     setEmailError(emailErr);
     setPasswordError(passErr);
-    if (emailErr || passErr) return;
+    if (emailErr || passErr) {
+      reportConnectorStep('password_invalid');
+      return;
+    }
 
     setStep('submitting');
     setServerError('');
     // The password path carries consent in the signUp metadata instead, so a
     // cookie from an earlier Google/GitHub attempt has no business surviving.
     rememberOAuthConsent(false);
+    reportConnectorStep('password');
     trackProductEvent('signup_started', { method: 'password' });
 
     const supabase = createClient();
@@ -215,6 +226,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
     });
 
     if (error) {
+      reportConnectorStep('password_error');
       setServerError(isSsoRequiredError(error) ? t('shared.ssoRequired') : (error.message ?? t('signup.errorGeneric')));
       setStep('error');
     } else if (data?.session) {
@@ -230,6 +242,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
     } else {
       // Confirmation is still required (e.g. the project setting was
       // re-enabled): fall back to the check-your-email screen.
+      reportConnectorStep('confirmation');
       setStep('sent');
     }
   }

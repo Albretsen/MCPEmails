@@ -3023,6 +3023,12 @@ export type Database = {
           },
         ]
       }
+      air_chatgpt_steps: {
+        Row: { arm: string; revision: number; seen_at: string; step: string; subject_id: string }
+        Insert: { arm: string; revision?: number; seen_at?: string; step: string; subject_id: string }
+        Update: { arm?: string; revision?: number; seen_at?: string; step?: string; subject_id?: string }
+        Relationships: []
+      }
       air_site_exposures: {
         Row: {
           device: string

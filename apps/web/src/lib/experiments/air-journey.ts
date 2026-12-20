@@ -56,6 +56,17 @@ export const journeyDecision = cache(async () => {
   };
 });
 
+// A signed-in return may complete an earlier anonymous journey. Never mint
+// a subject or enroll someone just because they logged in.
+export async function diagnosticSubject() {
+  if (!siteEnabled()) return null;
+  const { raw, norway, dashboard, journey } = await preferences();
+  if (norway || dashboard || journey) return null;
+  const subject = airSubject(raw);
+  if (!subject || !await running(JOURNEY_KEY)) return null;
+  return { subject_id: subject, arm: hashUnit(subject, JOURNEY_KEY) >= 0.5 ? 'air' : 'control' };
+}
+
 export const consentChoice = cache(async () => {
   if (!siteEnabled()) return null;
   const { journey, dashboard, raw, signedIn, norway } = await preferences();

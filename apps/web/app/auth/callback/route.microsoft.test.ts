@@ -206,3 +206,15 @@ test('failed OAuth redirects without a code name their reason', async () => {
     assert.deepEqual(signOuts, []);
   }
 });
+
+test('cancelling connector sign-in keeps only the consent request in the retry fragment', async () => {
+  reset(null);
+  const path = '/authorize?client_id=test&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fcallback&state=a%26b';
+  const response = await callback('error=access_denied&error_description=AADSTS65004%3A+User+declined&next=' + encodeURIComponent(path));
+  const dest = new URL(response.headers.get('location')!);
+  assert.equal(dest.pathname, '/auth/error');
+  assert.equal(dest.search, '?reason=oauth_cancelled');
+  assert.equal(new URLSearchParams(dest.hash.slice(1)).get('resume'), path);
+  const unsafe = await callback('error=access_denied&next=%2F%2Fevil.example');
+  assert.equal(new URL(unsafe.headers.get('location')!).hash, '');
+});

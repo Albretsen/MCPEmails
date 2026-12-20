@@ -339,6 +339,11 @@ export default async function AuthorizePage({ searchParams }) {
     redirect(`/signup?redirect=${encodeURIComponent(returnTo)}`);
   }
 
+  if (params[SIGNUP_ENTRY_PARAM] === SIGNUP_ENTRY_VALUE && chipClientFromUrl(resolvedRedirectUri) === 'chatgpt') {
+    const { noteChatGPTStep } = await import('@/lib/experiments/chatgpt-step');
+    await noteChatGPTStep(isYoungWorkspace(user.created_at, ENROLL_WINDOW_MS) ? 'return_recent' : 'return_existing');
+  }
+
   // ── 7. Fetch the active workspace and its inboxes ─────────────────────────
   //    Match the workspace the consent POST will mint the key for.
   const activeWorkspaceId = mobile?.workspace ?? await resolveActiveWorkspaceId(supabase, user.id);

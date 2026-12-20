@@ -1,5 +1,7 @@
 'use client';
 
+import { connectorLogin, recoveryCallback } from '@/lib/auth/connector-return.mjs';
+import { useConnectorReturn } from './useConnectorReturn';
 import Wordmark from '../Wordmark';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
@@ -86,6 +88,7 @@ function Spinner() {
  * redirects the user to /reset-password to enter their new password.
  */
 export function ForgotPasswordApp() {
+  const resume = useConnectorReturn();
   const t = useTranslations('auth');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -116,7 +119,7 @@ export function ForgotPasswordApp() {
 
     // The reset link will redirect the user to /auth/callback, which exchanges
     // the code for a recovery session, and then forwards them to /reset-password.
-    const redirectTo = `${window.location.origin}/auth/callback?next=/reset-password`;
+    const redirectTo = recoveryCallback(window.location.origin, resume);
 
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,
@@ -153,7 +156,7 @@ export function ForgotPasswordApp() {
     <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
-        <a className="auth-back" href="/login">
+        <a className="auth-back" href={connectorLogin(resume)}>
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
           {t('shared.backToSignIn')}
         </a>
@@ -222,7 +225,7 @@ export function ForgotPasswordApp() {
 
             <div className="auth-footer">
               {t('forgot.rememberPrefix')}
-              <a href="/login">{t('forgot.signIn')}</a>
+              <a href={connectorLogin(resume)}>{t('forgot.signIn')}</a>
             </div>
           </div>
         )}
@@ -311,7 +314,7 @@ export function ForgotPasswordApp() {
             </div>
 
             <div className="auth-footer" style={{ marginTop: 24 }}>
-              <a href="/login">{t('forgot.backToSignIn')}</a>
+              <a href={connectorLogin(resume)}>{t('forgot.backToSignIn')}</a>
             </div>
           </div>
         )}

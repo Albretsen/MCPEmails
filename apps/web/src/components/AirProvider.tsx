@@ -44,9 +44,13 @@ export function AirProvider({ air, measure, children }: {
         fields.set('landing', ['/signup', '/login', '/invoice-collection', '/trust', '/status'].includes(url.pathname)
           ? url.pathname : landingPath);
       } catch { /* Keep the exposure even without acquisition data. */ }
-      void fetch('/api/air-exposure?revision=2&arm=' + (air ? 'air' : 'control'), {
-        method: 'POST', keepalive: true, body: fields,
-      }).catch(() => {});
+      const submit = () => fetch('/api/air-exposure?revision=2&arm=' + (air ? 'air' : 'control'), {
+        method: 'POST', keepalive: true, body: fields, referrerPolicy: 'origin',
+      });
+      // The visit RPC is idempotent. Retry transient transport failures once.
+      void submit().then(response => response.status >= 500, () => true).then(retry => {
+        if (retry) setTimeout(() => { void submit().catch(() => {}); }, 750);
+      });
     }
     document.addEventListener('visibilitychange', record);
     record();

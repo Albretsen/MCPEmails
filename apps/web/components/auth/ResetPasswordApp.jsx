@@ -1,5 +1,7 @@
 'use client';
 
+import { connectorLogin, connectorFragment } from '@/lib/auth/connector-return.mjs';
+import { useConnectorReturn } from './useConnectorReturn';
 import Wordmark from '../Wordmark';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -88,6 +90,7 @@ function Spinner() {
  */
 export function ResetPasswordApp({ expired = false }) {
   const router = useRouter();
+  const resume = useConnectorReturn();
   const t = useTranslations('auth');
 
   const [recoveryUserId, setRecoveryUserId] = useState(null);
@@ -183,7 +186,7 @@ export function ResetPasswordApp({ expired = false }) {
 
     // Give the success state a moment to render, then redirect to login.
     setTimeout(() => {
-      router.push('/login');
+      router.push(connectorLogin(resume));
     }, 2000);
   }
 
@@ -203,7 +206,7 @@ export function ResetPasswordApp({ expired = false }) {
       <div className="auth-wrap">
         {/* Back link only shown on the form and error states */}
         {(step === 'form' || step === 'error') && (
-          <a className="auth-back" href="/login">
+          <a className="auth-back" href={connectorLogin(resume)}>
             <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
             {t('reset.backToSignIn')}
           </a>
@@ -265,14 +268,14 @@ export function ResetPasswordApp({ expired = false }) {
               <MBtn
                 variant="primary"
                 className="auth-submit"
-                onClick={() => router.push('/forgot-password')}
+                onClick={() => router.push('/forgot-password' + connectorFragment(resume))}
               >
                 {t('reset.requestNewLink')}
               </MBtn>
             </div>
 
             <div className="auth-footer" style={{ marginTop: 16 }}>
-              <a href="/login">{t('reset.backToSignIn')}</a>
+              <a href={connectorLogin(resume)}>{t('reset.backToSignIn')}</a>
             </div>
           </div>
         )}

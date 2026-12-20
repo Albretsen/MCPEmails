@@ -5,7 +5,7 @@ import test, { mock } from 'node:test';
 const requestHeaders = new Headers();
 const jar = new Map<string, { value: string }>();
 const modules = mock as unknown as {
-  module(specifier: string, options: { namedExports: Record<string, unknown> }): void;
+  module(specifier: string, options: { namedExports: Record<string, unknown> }): { restore(): void };
 };
 let nextId = 0;
 modules.module('./cookies.ts', { namedExports: { generateSubjectId: () => (++nextId).toString(16).padStart(32, '0') } });
@@ -259,7 +259,7 @@ test('email signup before connector redirect links the verified new owner withou
     select: () => lookup, eq: () => lookup, is: () => lookup, order: () => lookup, limit: () => lookup,
     maybeSingle: async () => ({ data: { id: 'owned-workspace' } }),
   };
-  modules.module('../supabase/service.ts', { namedExports: {
+  const serviceMock = modules.module('../supabase/service.ts', { namedExports: {
     createServiceRoleClient: () => ({ rpc, from: () => lookup }),
   } });
   modules.module('../supabase/server.ts', { namedExports: {
@@ -278,4 +278,41 @@ test('email signup before connector redirect links the verified new owner withou
   owner.created_at = new Date(Date.now() - 600000).toISOString();
   await signup();
   assert.equal(rpc.mock.callCount(), 1);
+  serviceMock.restore();
+});
+
+test('ChatGPT diagnostics use the signed assignment, never enroll or accept server milestones from browsers', async () => {
+  const writes = mock.fn(async () => ({ error: null }));
+  const pending: Array<Promise<void>> = [];
+  modules.module('next/server', { namedExports: { after: (task: () => Promise<void>) => pending.push(task()) } });
+  modules.module('../supabase/service.ts', { namedExports: {
+    createServiceRoleClient: () => ({ from: (table: string) => {
+      assert.equal(table, 'air_chatgpt_steps');
+      return { upsert: writes };
+    } }),
+  } });
+  const send = (step: string, from = origin) => POST(new Request(origin + '/api/air-exposure?connector=chatgpt&arm=forged', {
+    method: 'POST', headers: { origin: from, 'x-connector-step': step },
+  }));
+  running = true;
+  assert.equal((await send('google', 'https://elsewhere.example')).status, 403);
+  assert.equal((await send('return_recent')).status, 400);
+  assert.equal((await send('google')).status, 204);
+  const id = airSubject(accept());
+  const arm = await airJourney() ? 'air' : 'control';
+  jar.set('sb-project-auth-token', { value: 'fixture' });
+  assert.equal((await send('google')).status, 204);
+  requestHeaders.set('x-vercel-ip-country', 'NO');
+  await send('github');
+  requestHeaders.delete('x-vercel-ip-country');
+  jar.set(PREVIEW_KEY, { value: 'air' });
+  await send('github');
+  jar.delete(PREVIEW_KEY);
+  running = false;
+  await send('github');
+  await Promise.all(pending);
+  assert.deepEqual(writes.mock.calls.map(call => call.arguments), [
+    [{ subject_id: id, arm, step: 'google' }, { onConflict: 'subject_id,revision,step', ignoreDuplicates: true }],
+  ]);
+  assert.equal(assign.mock.callCount(), 0);
 });
