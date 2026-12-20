@@ -143,6 +143,18 @@ test('shows ready sources immediately and reports a failed source without losing
   assert.equal(root.querySelector('.book-toolbar input').disabled,false);
 });
 
+test('cancel returns focus to the contact that opened the dialog',async t=>{
+  const view=await mount(h(Directory,props));
+  t.after(view.unmount);
+  const get=s=>view.container.querySelector(s);
+  await waitFor(()=>!!get('.book-row'));
+  const opener=get('.book-person');
+  await flush(()=>{opener.focus();opener.click();});
+  const cancel=get('dialog header button');
+  await flush(()=>{cancel.focus();cancel.click();});
+  assert.equal(document.activeElement===opener,true);
+});
+
 test('switching from edit to delete keeps keyboard focus on a safe action',async t=>{
   const view=await mount(h(Directory,props));
   t.after(view.unmount);

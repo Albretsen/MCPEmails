@@ -25,8 +25,15 @@ function Dialog({title,close,busy,children,cancel}) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
+    const opener = document.activeElement;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      // React may have detached the dialog before native focus restoration.
+      if (opener?.isConnected && document.activeElement === document.body) {
+        opener.focus({preventScroll:true});
+      }
+    };
   },[]);
   useEffect(() => {
     // Switching from edit to delete removes the focused button. Keep the
