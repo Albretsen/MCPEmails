@@ -24,7 +24,7 @@ import {
   REFUSAL_WINDOW_MS,
   SENDS_PAUSED_ERROR_CODE,
 } from "./outbound-brakes.ts";
-import { isContentRefusal, SmtpContentRefusedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
+import { isFinalIpBlock, SmtpIpBlockedError, isContentRefusal, SmtpContentRefusedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
 import { GraphSendRefusedError } from "./outlook-graph.ts";
 
 const SOURCE = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
@@ -198,6 +198,8 @@ Deno.test("every send path keys its refusals and answers a content refusal plain
   for (const [handler, key, result] of sites) {
     const start = SOURCE.indexOf(`async function ${handler}(`);
     const body = SOURCE.slice(start, SOURCE.indexOf("\nasync function ", start + 1));
+    assert(body.includes(result.replace("contentRefusedResult", "ipBlockedResult")));
+    assert(body.indexOf("instanceof SmtpIpBlockedError") < body.indexOf("instanceof SmtpNotSentError)"));
     assert(body.includes(key), `${handler} passes a message key`);
     assert(body.includes(result), `${handler} returns the content-refused result`);
     assert(
@@ -206,4 +208,15 @@ Deno.test("every send path keys its refusals and answers a content refusal plain
     );
   }
   assert(SOURCE.includes('["scheduled", String(row.id)]'), "scheduled sends key by row");
+});
+
+Deno.test("Aruba PEC final IP block is definitive and never automatically retried", () => {
+  const text = "5.7.1 Indirizzo IP bloccato temporaneamente per sospetto abuso. Contattare assistenza e utilizzare la Webmail";
+  assert(isFinalIpBlock({ code: 554, text }));
+  assert(!isContentRefusal({ code: 554, text }));
+  assert(!isFinalIpBlock({ code: 454, text }));
+  assert(!isFinalIpBlock({ code: 554, text: "5.7.1 policy rejection" }));
+  const err = new SmtpIpBlockedError();
+  assert(err instanceof SmtpNotSentError);
+  assertEquals(err.retryable, false);
 });

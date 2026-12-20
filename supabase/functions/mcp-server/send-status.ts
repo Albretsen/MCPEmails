@@ -174,6 +174,9 @@ export function resolveSendStatus(
 
   if (row.status !== "success") {
     const code = row.error_code ?? null;
+    if (code === "provider_ip_blocked") {
+      return { ...common, status: "failed", sent: false, safe_to_send_again: true, message: "Not sent. The provider blocked the sending IP. Use webmail or contact the provider before retrying." };
+    }
     if (code && MAYBE_TRANSMITTED_ERROR_CODES.has(code)) {
       return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "The call ended with an error after the message was handed to the mail server, so it may have been sent. Check the Sent folder before sending again." };
     }

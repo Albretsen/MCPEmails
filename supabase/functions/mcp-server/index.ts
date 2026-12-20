@@ -534,7 +534,7 @@ import {
   TRIAGE_MAX_MESSAGES_PER_RUN,
 } from "./triage-engine.ts";
 import { purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
-import { sendViaSmtp, SmtpAuthError, SmtpContentRefusedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
+import { sendViaSmtp, SmtpAuthError, SmtpContentRefusedError, SmtpIpBlockedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
 import {
   attachmentFilenameFor,
   base64DecodedSize,
@@ -1654,6 +1654,23 @@ function senderRefusedResult(operation: string, inboxId: string, fromAddress: st
     } as ToolErrorResult["result"],
     logStatus: "error",
     logErrorCode: "sender_identity_refused",
+  };
+}
+
+const IP_BLOCKED_ERROR_CODE = "provider_ip_blocked";
+const IP_BLOCKED_TEXT = "Not sent. The mail server temporarily blocked the sending IP (554 5.7.1). " +
+  "Use your provider's webmail or contact its support. Do not retry automatically.";
+
+function ipBlockedResult(operation: string, inboxId: string): ToolErrorResult {
+  console.warn(`[mcp-server] ${operation}: ${IP_BLOCKED_ERROR_CODE}`, { inbox_id: inboxId });
+  return {
+    result: {
+      content: [{ type: "text", text: IP_BLOCKED_TEXT }],
+      isError: true,
+      delivery_status: DELIVERY_STATUS_NOT_SENT,
+    } as ToolErrorResult["result"],
+    logStatus: "error",
+    logErrorCode: IP_BLOCKED_ERROR_CODE,
   };
 }
 
@@ -2816,6 +2833,7 @@ async function completeOutboundIdempotency(
   if (
     (operation === CLOUD_SAVE_TOOL_NAME && cloudSetupBlocked(logErrorCode)) ||
     logErrorCode === PROVIDER_NOT_SENT_ERROR_CODE || logErrorCode === CHAT_CONFIRM_ERROR_CODE ||
+    logErrorCode === IP_BLOCKED_ERROR_CODE ||
     logErrorCode === REPLY_COLLISION_ERROR_CODE ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
   ) {
@@ -21379,6 +21397,10 @@ function classifyForwardFailure(err: unknown, provider: string, fromAddress: str
     };
   }
 
+  if (err instanceof SmtpIpBlockedError) {
+    return { status: "not_sent", error: IP_BLOCKED_TEXT, ledgerCode: IP_BLOCKED_ERROR_CODE, fatal: true };
+  }
+
   if (err instanceof SmtpContentRefusedError) {
     return {
       status: "not_sent",
@@ -22008,6 +22030,7 @@ async function executeForwardEmail(
       return senderRefusedResult("email_forward", inboxId, senderInbox.email_address, message);
     }
     // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("email_forward", inboxId);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("email_forward", inboxId, message);
     }
@@ -22450,6 +22473,7 @@ async function executeReplyToEmail(
       return senderRefusedResult("email_reply", inboxId, senderInbox.email_address, message);
     }
     // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("email_reply", inboxId);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("email_reply", inboxId, message);
     }
@@ -24128,6 +24152,7 @@ async function executeSendEmail(
       return senderRefusedResult("email_send", inboxId, senderInbox.email_address, message);
     }
     // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("email_send", inboxId);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("email_send", inboxId, message);
     }
@@ -35742,6 +35767,7 @@ async function executeSendDraft(
       return senderRefusedResult("draft_send", inbox.id, inbox.email_address, message);
     }
     // Refused as spam after DATA: not sent, and resending will not help.
+    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("draft_send", inbox.id);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("draft_send", inbox.id, message);
     }

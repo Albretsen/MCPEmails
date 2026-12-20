@@ -167,6 +167,19 @@ function isSizeRefusal(reply: { code: number; text: string }): boolean {
   return reply.code === 552 && !/mailbox|quota|storage|full/i.test(reply.text) || /\b5\.3\.4\b/.test(reply.text);
 }
 
+// A final negative reply is definitive. Never replay a post-DATA submission
+// automatically, even when the provider calls its IP block temporary.
+export class SmtpIpBlockedError extends SmtpNotSentError {
+  constructor() {
+    super("SMTP 554 5.7.1 Indirizzo IP bloccato temporaneamente per sospetto abuso", false);
+    this.name = "SmtpIpBlockedError";
+  }
+}
+
+export function isFinalIpBlock(reply: Pick<SmtpReply, "code" | "text">): boolean {
+  return reply.code === 554 && /^5\.7\.1\s+Indirizzo IP bloccato temporaneamente\b/i.test(reply.text.trim());
+}
+
 export class SmtpContentRefusedError extends SmtpNotSentError {
   constructor(message: string) {
     super(message, false);
@@ -420,8 +433,8 @@ export function relayedTransport(
   return { ...cfg, port: 587, security: "starttls" };
 }
 
-/** Hosts that accept authenticated submission on 465 only. */
-export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it"]);
+/** Preserve these providers’ configured implicit TLS transport on capable relays. */
+export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it", "smtps.pec.aruba.it"]);
 
 /**
  * True once outbound 465 is open on the relay box (Hetzner blocks it until
@@ -564,6 +577,7 @@ async function submitOnce(
     await session.writeData(msg.rawMessage);
     const accepted = await session.readReplyRaw();
     if (accepted.code !== 250) {
+      if (isFinalIpBlock(accepted)) throw new SmtpIpBlockedError();
       if (isSenderOwnershipRefusal(accepted)) {
         throw new SmtpSenderRefusedError(`SMTP message from <${msg.from}> refused: ${accepted.code} ${accepted.text}`);
       }
