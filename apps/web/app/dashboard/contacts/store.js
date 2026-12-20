@@ -1,6 +1,6 @@
 import 'server-only';
 import {grantRows,keySnapshot} from './key-selection.mjs';
-import {canConnect} from '../provider-setup.mjs';
+import {authorizationOptions, canConnect} from '../provider-setup.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -48,9 +48,9 @@ export async function consent(ctx, key, label, provider, options = {}, replaceme
   const endpoint = google ? 'https://accounts.google.com/o/oauth2/v2/auth' : outlookAuthorizeEndpoint();
   return endpoint + '?' + new URLSearchParams({
     state, client_id, redirect_uri: google ? googleCallback : callback, scope: scope(provider,options),
-    response_type: 'code', prompt: 'consent', code_challenge_method: 'S256',
+    response_type: 'code', code_challenge_method: 'S256',
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-    ...(google ? { access_type: 'offline' } : {}),
+    ...authorizationOptions(provider),
   });
 }
 

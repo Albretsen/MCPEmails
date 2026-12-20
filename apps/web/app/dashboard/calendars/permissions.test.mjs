@@ -1,3 +1,4 @@
+import {authorizationOptions} from '../provider-setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { davAccessCopy } from './dav-access-copy.mjs';
@@ -407,4 +408,18 @@ test('paused writes survive unrelated edits but cannot be added or restored by a
     assert.deepEqual(requestedGrants(update,accounts,false,existing), grant==='write' ? null :
       grant==='off' ? {shared:'read'} : {personal:grant,shared:'read'});
   }
+});
+
+test('Outlook selects the account without forcing cumulative consent or a conflicting login hint',()=>{
+  assert.deepEqual(authorizationOptions('graph'),{prompt:'select_account'});
+  assert.deepEqual(authorizationOptions('graph','test@example.invalid'),{prompt:'select_account'});
+  assert.deepEqual(authorizationOptions('google','test@example.invalid'),{
+    prompt:'consent',access_type:'offline',login_hint:'test@example.invalid',
+  });
+});
+
+test('a renewable but expired OAuth key does not precede live keys in setup',()=>{
+  const rows=[{id:'old',expires_at:'2025-01-01'},{id:'current',expires_at:'2028-01-01'},{id:'static'}];
+  const keys=usableKeys(rows,true,Date.parse('2026-01-01'),new Set(['old']));
+  assert.deepEqual(keys.map(k=>k.id),['current','static','old']);
 });

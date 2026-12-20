@@ -1,3 +1,10 @@
+// Forcing Microsoft consent can show unrelated grants previously given to
+// this client. Let Microsoft ask for missing scopes after account selection.
+export function authorizationOptions(provider, account) {
+  if (provider === 'graph') return {prompt:'select_account'};
+  return {prompt:'consent', access_type:'offline', ...(account ? {login_hint:account} : {})};
+}
+
 // Approval allows starting a new OAuth connection only. Workspace rollout,
 // provider consent, key permissions and existing grants remain independent.
 export function canAddProvider(provider, status) {

@@ -14,6 +14,9 @@ export async function renewableKeys(db, owner, rows, now) {
 export function usableKeys(rows, operator, now = Date.now(), renewable = new Set()) {
   const active = rows
     .filter(key => !key.deleted_at && (!key.expires_at || Date.parse(key.expires_at) > now || renewable.has(key.id)));
+  // Keep renewable sessions selectable, but prefer a currently live key
+  // when the same client has several connections.
+  active.sort((a,b) => Number(Date.parse(a.expires_at) <= now) - Number(Date.parse(b.expires_at) <= now));
   return active.map(key => ({
     id: key.id,
     label: active.length === 1 ? key.name?.replace(/^OAuth: (.+)$/, '$1') : key.name + ' · ' + key.key_prefix,

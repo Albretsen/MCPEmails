@@ -1,5 +1,5 @@
 'use server';
-import {canConnect} from '../provider-setup.mjs';
+import {authorizationOptions, canConnect} from '../provider-setup.mjs';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { randomBytes, createHash } from 'node:crypto';
@@ -100,11 +100,10 @@ async function consent(owner, provider, key, write, connection, options) {
   });
   const endpoint = google ? 'https://accounts.google.com/o/oauth2/v2/auth' : outlookAuthorizeEndpoint();
   return endpoint + '?' + new URLSearchParams({
-    client_id: clientId, redirect_uri: google ? googleCallback : callback, response_type: 'code', prompt: 'consent',
+    client_id: clientId, redirect_uri: google ? googleCallback : callback, response_type: 'code',
     state, scope: google ? googleScopes(write).join(' ') : scope(write, options.shared), code_challenge_method: 'S256',
-    ...(google ? { access_type: 'offline' } : {}),
+    ...authorizationOptions(provider, connection?.account),
     code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-    ...(connection ? {login_hint: connection.account} : {}),
   });
 }
 
