@@ -3,6 +3,7 @@ import { mobileRuleFlags, sendingRollout } from '../approvals/sending-rollout.ts
 import { readActivity, type ActivityTarget } from './activity.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { notificationApproval, readApprovals } from './approvals.ts';
+import { canManageInboxes } from '@/lib/workspace/roles';
 import { canEditPolicy } from './settings.ts';
 
 type Box = Pick<Database['public']['Tables']['inboxes']['Row'],
@@ -29,7 +30,8 @@ export async function reviewSnapshot(ctx: MobileContext, body: unknown) {
   return {
     user: { id: ctx.userId, email: ctx.email }, workspaceId: ctx.workspaceId,
     ...mobileRuleFlags(sendingRollout(ctx.workspaceId)),
-    chatEnabled, canWrite: true, noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
+    chatEnabled, canWrite: true, canManageInboxes: !ctx.fixture && canManageInboxes(ctx.role),
+    noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
     mailboxes: [mailbox(ctx, box, preferences)], attention: [item], activity: [],
   };
 }
@@ -77,6 +79,7 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
     workspaceId, workspaceName: workspace.data.display_name || undefined,
     ...mobileRuleFlags(sendingRollout(workspaceId)),
     chatEnabled: workspace.data.chat_send_confirm_enabled, canWrite: true,
+    canManageInboxes: !ctx.fixture && canManageInboxes(ctx.role),
     noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
     mailboxes, attention, activity,
   };
