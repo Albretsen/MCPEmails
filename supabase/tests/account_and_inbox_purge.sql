@@ -17,7 +17,7 @@
 
 BEGIN;
 
-SELECT plan(36);
+SELECT plan(41);
 
 -- ── Seed ────────────────────────────────────────────────────────────────────
 -- p1: deleted 40 days ago (purged)      p2: deleted 10 days ago (kept)
@@ -47,8 +47,17 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO public.workspaces (id, slug, display_name, owner_id, plan, deleted_at) VALUES
   ('a8a00000-0000-0000-0000-000000000001', 'purge-gone', 'Gone WS', 'a8000000-0000-0000-0000-000000000001', 'free', now() - interval '40 days'),
+  ('a8a00000-0000-0000-0000-000000000002', 'purge-recent', 'Recent WS', 'a8000000-0000-0000-0000-000000000002', 'free', now() - interval '10 days'),
   ('a8a00000-0000-0000-0000-000000000004', 'purge-live', 'Live WS', 'a8000000-0000-0000-0000-000000000004', 'free', NULL)
 ON CONFLICT DO NOTHING;
+
+-- Two historical days per workspace, independent of raw log retention.
+INSERT INTO public.growth_activity_daily
+  (day, workspace_id, calls, successes, errors, rate_limited, value_successes, session_starts, last_call_at)
+SELECT current_date - age_days, w.id, 1, 1, 0, 0, 0, 1, now() - age_days * interval '1 day'
+FROM public.workspaces w CROSS JOIN (VALUES (50), (51)) AS days(age_days)
+WHERE w.id IN ('a8a00000-0000-0000-0000-000000000001', 'a8a00000-0000-0000-0000-000000000002',
+               'a8a00000-0000-0000-0000-000000000004');
 
 -- p3 is still a member of p4's workspace.
 INSERT INTO public.workspace_members (workspace_id, user_id, role) VALUES
@@ -131,6 +140,8 @@ CREATE TEMP TABLE before_score AS SELECT total, internal_excluded FROM public.si
 SELECT is((public.purge_deleted_accounts() ->> 'candidates')::int >= 1, true, 'dry run finds the account');
 SELECT is((SELECT count(*)::int FROM auth.users WHERE id = 'a8000000-0000-0000-0000-000000000001'),
   1, 'dry run erases nothing');
+SELECT is((SELECT count(*)::int FROM public.growth_activity_daily
+           WHERE workspace_id = 'a8a00000-0000-0000-0000-000000000001'), 2, 'dry run preserves daily summaries');
 SELECT is((public.purge_disconnected_inboxes() ->> 'purged')::int, 0, 'dry run deletes no inbox');
 SELECT is((SELECT count(*)::int FROM public.system_events
            WHERE event_type IN ('retention.account_purge', 'retention.inbox_purge')
@@ -147,6 +158,8 @@ SELECT is((SELECT count(*)::int FROM public.users WHERE id = 'a8000000-0000-0000
 SELECT is((SELECT count(*)::int FROM public.workspaces WHERE id = 'a8a00000-0000-0000-0000-000000000001'), 0, 'its workspace is gone');
 SELECT is((SELECT count(*)::int FROM public.inboxes WHERE id = 'a8100000-0000-0000-0000-000000000001'), 0, 'its inbox is gone');
 SELECT is((SELECT count(*)::int FROM public.activity_log WHERE workspace_id = 'a8a00000-0000-0000-0000-000000000001'), 0, 'its activity log is gone');
+SELECT is((SELECT count(*)::int FROM public.growth_activity_daily
+           WHERE workspace_id = 'a8a00000-0000-0000-0000-000000000001'), 0, 'scheduled purge removes all daily summaries');
 SELECT is((SELECT count(*)::int FROM public.auth_logs WHERE workspace_id = 'a8a00000-0000-0000-0000-000000000001'
              OR user_id = 'a8000000-0000-0000-0000-000000000001'), 0, 'its auth log is gone');
 SELECT is((SELECT email || '|' || subject || '|' || message FROM public.support_tickets WHERE id = 'a8f00000-0000-0000-0000-000000000001'),
@@ -154,6 +167,8 @@ SELECT is((SELECT email || '|' || subject || '|' || message FROM public.support_
 SELECT is((SELECT count(*)::int FROM public.deleted_account_tally WHERE deleted_at < now() - interval '39 days'), 1, 'one tally row');
 
 SELECT is((SELECT count(*)::int FROM public.users WHERE id = 'a8000000-0000-0000-0000-000000000002'), 1, 'an account deleted 10 days ago stays');
+SELECT is((SELECT count(*)::int FROM public.growth_activity_daily
+           WHERE workspace_id = 'a8a00000-0000-0000-0000-000000000002'), 2, 'summaries survive the recovery period');
 SELECT is((SELECT count(*)::int FROM public.users WHERE id = 'a8000000-0000-0000-0000-000000000003'), 1, 'a restored account (still a member) stays');
 
 SELECT is((SELECT total FROM public.signup_scoreboard()), (SELECT total FROM before_score), 'the signup total does not drop');
@@ -175,7 +190,11 @@ SELECT throws_ok($$ SELECT public.erase_account_now('a8000000-0000-0000-0000-000
 SELECT lives_ok($$ SELECT public.erase_account_now('a8000000-0000-0000-0000-000000000002') $$,
   'an account deleted 10 days ago is erased at once on request');
 SELECT is((SELECT count(*)::int FROM auth.users WHERE id = 'a8000000-0000-0000-0000-000000000002'), 0, 'its auth user is gone');
+SELECT is((SELECT count(*)::int FROM public.growth_activity_daily
+           WHERE workspace_id = 'a8a00000-0000-0000-0000-000000000002'), 0, 'support erasure removes all daily summaries');
 SELECT is((SELECT source FROM public.account_erasure_notices WHERE email = 'recent@purge.invalid'), 'support', 'its notice says support');
+SELECT is((SELECT count(*)::int FROM public.growth_activity_daily
+           WHERE workspace_id = 'a8a00000-0000-0000-0000-000000000004'), 2, 'the live workspace keeps its daily summaries');
 
 -- ── 3c. Notice claims ───────────────────────────────────────────────────────
 
