@@ -441,3 +441,12 @@ test('a renewable but expired OAuth key does not precede live keys in setup',()=
   const keys=usableKeys(rows,true,Date.parse('2026-01-01'),new Set(['old']));
   assert.deepEqual(keys.map(k=>k.id),['current','static','old']);
 });
+
+test('Microsoft read-only consent preserves only non-writable selections even while paused',async()=>{
+  const {mayRequestConsent}=await import('./permissions.mjs');
+  const c={provider:'graph',can_write:true,api_key_id:'mine',calendar_grants:{one:'availability',two:'read'}};
+  const allowed=(patch={})=>mayRequestConsent({...c,...patch},[{id:'mine',write:false}],'downgrade');
+  assert.equal(allowed(),true);
+  for(const patch of [{calendar_grants:{one:'write'}},{calendar_grants:null},{api_key_id:'other'},
+    {can_write:false},{provider:'google'},{provider:'caldav'}])assert.equal(allowed(patch),false);
+});

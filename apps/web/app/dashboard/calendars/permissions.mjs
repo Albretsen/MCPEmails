@@ -36,6 +36,10 @@ export function mayRequestConsent(connection, keys, action) {
   if (!['graph','google'].includes(connection.provider)) return false;
   const key = keys.find(k => k.id === connection.api_key_id);
   if (!key) return false;
+  // The callback preserves selections. Never leave dormant write grants
+  // that could be reactivated by a later account upgrade.
+  if (action === 'downgrade') return connection.provider === 'graph' && connection.can_write === true &&
+    !!connection.calendar_grants && !Object.values(connection.calendar_grants).includes('write');
   if (action === 'upgrade') return !connection.can_write && key.write;
   if (action !== 'reconnect' && !(action === 'shared' && connection.provider === 'graph')) return false;
   return !connection.can_write || key.write;

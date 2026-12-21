@@ -19,6 +19,7 @@ import { CalendarRows } from './CalendarSkeleton';
 import { connectionCopy } from './connection-copy.mjs';
 import Review from './Review';
 import DavAccess from './DavAccess';
+import { davAccessCopy } from './dav-access-copy.mjs';
 
 function Search({label, query, setQuery, empty, t}) {
   return <div className="calendar-actions">
@@ -219,6 +220,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
   const [status, setStatus] = useState('');
   const [confirm, setConfirm] = useState('');
   const summary = useRef(null);
+  const access = davAccessCopy(useAppLocale()?.locale);
   const [open, setOpen] = useState(false);
   const binding = <>
     <input type="hidden" name="id" value={c.id}/>
@@ -236,6 +238,12 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
   }}>
     <summary ref={summary}>{editable ? t.settings : t.disconnect}</summary>
     {open && <>
+      {editable && !c.disabled && c.provider === 'graph' && c.can_write &&
+        (Object.values(c.calendar_grants).includes('write') ? <p>{access.grants}</p> :
+          <form action={manage}>
+            {binding}<p>{access.down}</p><CalendarConsent t={t} write={false}/>
+            <Submit action="downgrade">{access.disable}</Submit>
+          </form>)}
       {editable && !c.disabled && (writes || !c.can_write) && <>
         {writes && !c.can_write && ['google','graph'].includes(c.provider) && <form action={manage}>
           {binding}<p>{t.upgradeHelp}</p><CalendarConsent t={t} write/><Submit action="upgrade">{t.upgrade}</Submit>

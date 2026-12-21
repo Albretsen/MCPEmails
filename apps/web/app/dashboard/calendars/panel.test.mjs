@@ -652,3 +652,20 @@ test('calendar setup and unavailable reviews explain the account and workspace b
   assert.ok(view.container.querySelector('#connect a[href="/dashboard/keys"]'));
   assert.equal(view.container.querySelector('#connect button[value="graph"]'),null);
 });
+
+test('Outlook settings offer read-only renewal during a pause only after removing all write grants',async t=>{
+  const render=calendar_grants=>h(Calendars,{...props,writes:false,keys:[{...keys[0],write:false}],
+    connections:[{...connection,calendar_grants}],configure:'c',calendars:[{id:'one',name:'Home'}]});
+  const view=await mount(render({one:'write'}));
+  t.after(view.unmount);
+  const root=view.container;
+  await flush(()=>root.querySelector('.calendar-repair summary').click());
+  await waitFor(()=>root.querySelector('[value="ask-revoke"]'));
+  assert.match(root.textContent,/Remove change permission/);
+  assert.equal(root.querySelector('[value=downgrade]'),null);
+  await view.update(render({one:'availability'}));
+  const button=root.querySelector('[value=downgrade]');
+  assert.match(button.textContent,/Switch to read only/);
+  assert.equal(button.form.querySelector('[name=revision]').value,connection.grant_revision);
+  assert.equal(root.querySelector('[value=upgrade]'),null);
+});

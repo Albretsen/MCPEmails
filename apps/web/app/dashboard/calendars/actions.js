@@ -36,7 +36,7 @@ export async function manage(form) {
   if (!ctx.operator) return fail();
 
   let connection;
-  if (['permissions', 'approve', 'reject', 'upgrade', 'reconnect', 'shared', 'revoke'].includes(action)) {
+  if (['permissions', 'approve', 'reject', 'upgrade', 'downgrade', 'reconnect', 'shared', 'revoke'].includes(action)) {
     const { data } = await db.from('calendar_connections')
       .select('id,api_key_id,provider,account,can_write,grant_revision,calendar_grants')
       .match(owner).eq('id', id).maybeSingle();
@@ -78,7 +78,7 @@ export async function manage(form) {
   if (!previous) return fail();
   const options = requested ? sharing(provider, true, form.get('delegate') || '') : sharing(provider, previous.shared, previous.delegate);
   if (!options || (requested && delegateLocked(connection) && options.delegate !== previous.delegate)) return fail();
-  const write = action === 'upgrade' || connection.can_write;
+  const write = action === 'upgrade' || (action !== 'downgrade' && connection.can_write);
   const url = await consent(owner, provider, connection.api_key_id, write, connection, options);
   if (!url) return fail();
   redirect(url);
