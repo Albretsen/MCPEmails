@@ -1,7 +1,9 @@
 'use client';
 
+import { calendarEnabled } from '../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import { useState, useEffect, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { directoryCopy } from '../../app/dashboard/contacts/directory-copy.mjs';
+import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import { Icon, Avatar } from '../Primitives';
@@ -23,6 +25,8 @@ const airNavIcons = {
   usage: <path d="M4 20h16M5 16v-5m7 5V4m7 12V8"/>,
   workflows: <g><rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="3" width="6" height="6" rx="1.5"/><rect x="16" y="15" width="6" height="6" rx="1.5"/><path d="M8 12h4m4-6h-2q-2 0-2 2v8q0 2 2 2h2"/></g>,
   approvals: <g><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></g>,
+  contacts: <g><rect x="5" y="3" width="16" height="18" rx="2"/><path d="M3 7h4m-4 5h4m-4 5h4m2 0a4 4 0 0 1 8 0"/><circle cx="13" cy="9" r="2.5"/></g>,
+  calendars: <g><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/></g>,
   invoices: <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6m-6 4h4"/>,
   automations: <path d="M14 2 4 14h7l-1 8 10-12h-7z"/>,
   settings: <g><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g>,
@@ -35,9 +39,17 @@ function prepareInvoices() {
   void import('./InvoicesPanel').catch(() => {});
 }
 
+function prepareContacts() {
+  void import('../../app/dashboard/contacts/Workspace').catch(() => {});
+}
+
+function prepareCalendars() {
+  void import('../../app/dashboard/calendars/Workspace').catch(() => {});
+}
+
 function NavIcon({ id, fallback }) {
   const air = useAirDashboard();
-  if (!air) return <Icon name={fallback} size={16} />;
+  if (!air && !["contacts", "calendars"].includes(id)) return <Icon name={fallback} size={16} />;
   return (
     <svg className="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
          fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -144,6 +156,9 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
     if (onClose) onClose();
   }
 
+  const tools = directoryCopy(useLocale());
+  const showCalendarTools = calendarEnabled(process.env.NEXT_PUBLIC_APP_URL, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE);
+  const invoice = { id: 'invoices', label: tr('sidebar.navInvoices'), icon: 'invoice' };
   const items = [
     { id: "overview", label: tr('sidebar.navOverview'), icon: "activity" },
     { id: "inboxes",  label: tr('sidebar.navInboxes'),  icon: "inbox",   count: counts.inboxes },
@@ -152,9 +167,22 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
     { id: "usage",    label: tr('sidebar.navUsage'),    icon: "zap" },
     { id: "workflows", label: tr('sidebar.navWorkflows'), icon: "activity" },
     { id: "approvals", label: tr('sidebar.navApprovals'), icon: "shield", count: counts.approvals },
-    { id: "invoices", label: tr('sidebar.navInvoices'), icon: "invoice" },
+    ...(showCalendarTools ? [] : [invoice]),
     { id: "automations", label: tr('sidebar.navAutomations'), icon: "zap" },
   ];
+  const navItem = it => (
+      <a key={it.id}
+         href={sectionToPath(it.id)}
+         className={"nav-item" + (route === it.id ? " active" : "")}
+         aria-current={route === it.id ? "page" : undefined}
+         onFocus={it.id === 'contacts' ? prepareContacts : it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
+         onPointerEnter={it.id === 'contacts' ? prepareContacts : it.id === 'calendars' ? prepareCalendars : air && it.id === 'invoices' ? prepareInvoices : undefined}
+         onClick={e => handleNavClick(e, it.id)}>
+        <NavIcon id={it.id} fallback={it.icon} />
+        <span>{it.label}</span>
+        {it.count != null ? <span className="count">{it.count}</span> : null}
+      </a>
+    );
   const settings = [
     { id: "settings", label: tr('sidebar.navSettings'), icon: "settings" },
     { id: "security", label: tr('sidebar.navSecurity'), icon: "shield" },
@@ -289,20 +317,12 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
 
         <nav className="nav">
           <div className="section-label">{tr('sidebar.sectionWorkspace')}</div>
-          {items.map(it => (
-            <a key={it.id}
-               href={sectionToPath(it.id)}
-               className={"nav-item" + (route === it.id ? " active" : "")}
-               aria-current={route === it.id ? "page" : undefined}
-               onFocus={air && it.id === 'invoices' ? prepareInvoices : undefined}
-               onPointerEnter={air && it.id === 'invoices' ? prepareInvoices : undefined}
-               onClick={e => handleNavClick(e, it.id)}>
-              <NavIcon id={it.id} fallback={it.icon} />
-              <span>{it.label}</span>
-              {it.count != null ? <span className="count">{it.count}</span> : null}
-            </a>
-          ))}
-
+          {items.map(navItem)}
+          {showCalendarTools && <>
+            <div className="section-label">{tools.tools}</div>
+            {[invoice, { id: 'contacts', label: tools.contacts },
+              { id: 'calendars', label: tools.calendar }].map(navItem)}
+          </>}
           <div className="section-label">{tr('sidebar.sectionAccount')}</div>
           {settings.map(it => (
             <a key={it.id}
@@ -443,6 +463,7 @@ function TopbarMcpLink({ url }) {
 }
 
 export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sidebarOpen }) {
+  const tools = directoryCopy(useLocale());
   const tr = useTranslations('dashboardChrome');
   const air = useAirDashboard();
   const labels = {
@@ -453,6 +474,8 @@ export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sid
     usage:    tr('sidebar.navUsage'),
     workflows: air ? tr('sidebar.navWorkflows') : 'Workflows',
     approvals: tr('sidebar.navApprovals'),
+    contacts: tools.contacts,
+    calendars: tools.calendar,
     invoices: tr('sidebar.navInvoices'),
     automations: tr('sidebar.navAutomations'),
     invite: tr('sidebar.navInvite'),

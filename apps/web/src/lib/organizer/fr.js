@@ -167,9 +167,9 @@ const fr = {
     },
     'google/calendar': {
       title: 'Google Agenda et MCP dans un espace de test',
-      description: 'Découvrez comment tester les disponibilités Google Agenda dans un espace autorisé. Google reste exclu du pilote en production.',
+      description: 'Découvrez comment tester les disponibilités Google Agenda dans un espace autorisé. Google n’est pas encore disponible en production.',
       h1: 'Testez Google Agenda avec votre assistant',
-      intro: 'Google Agenda reste exclu du pilote en production. Ces étapes concernent les espaces de test autorisés. Connecter Gmail ne donne pas accès à votre agenda.',
+      intro: 'Google Agenda n’est pas encore disponible en production. Ces étapes concernent les espaces de test autorisés. Connecter Gmail ne donne pas accès à votre agenda.',
       prompt: 'Trouve 30 minutes libres demain entre 13 h et 16 h, heure de Paris, dans mon agenda Google principal.',
       answer: 'Le premier créneau disponible va de 13 h 30 à 14 h, heure de Paris.',
       steps: [
@@ -179,15 +179,15 @@ const fr = {
       ],
       caveat: 'Les autorisations Google définissent ce que la connexion peut lire. Les réglages de chaque agenda dans MCPEmails limitent ensuite les données accessibles à la clé.',
       faq: [
-        ['Pourquoi Google ne figure-t-il pas dans Agendas ?', 'Le pilote en production exclut Google, même si vous voyez d’autres fournisseurs. Reconnecter Gmail ne changera pas cette liste.'],
+        ['Pourquoi Google ne figure-t-il pas dans Agendas ?', 'Google n’est pas encore disponible, même si vous voyez d’autres fournisseurs. Reconnecter Gmail ne changera pas cette liste.'],
         ['Pourquoi Google bloque-t-il la connexion en test ?', 'Un administrateur Google Workspace peut restreindre les applications autorisées. Vérifiez le compte choisi et les règles de votre organisation.'],
       ],
     },
     'google/contacts': {
       title: 'Google Contacts et MCP dans un espace de test',
-      description: 'Testez la recherche dans Google Contacts, les autres contacts et l’annuaire Workspace. Google reste exclu du pilote en production.',
+      description: 'Testez la recherche dans Google Contacts, les autres contacts et l’annuaire Workspace. Google n’est pas encore disponible en production.',
       h1: 'Testez la recherche dans Google Contacts',
-      intro: 'Google Contacts reste exclu du pilote en production. Dans les espaces de test autorisés, la recherche couvre par défaut les contacts enregistrés. Un correspondant peut figurer uniquement dans Autres contacts.',
+      intro: 'Google Contacts n’est pas encore disponible en production. Dans les espaces de test autorisés, la recherche couvre par défaut les contacts enregistrés. Un correspondant peut figurer uniquement dans Autres contacts.',
       prompt: 'Cherche Alex dans Google Contacts. Montre-moi les résultats et laisse-moi choisir l’adresse.',
       answer: 'J’ai trouvé Alex Day (day@example.org) et Alex Park (park@example.org). Quelle adresse utiliser ?',
       steps: [

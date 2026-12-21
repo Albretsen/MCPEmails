@@ -33,8 +33,8 @@
       },
       {
         "data": "Contactos / libreta de direcciones",
-        "accessed": "Se escanea en vivo desde el correo reciente cuando se solicita",
-        "stored": "Nunca. No hay una libreta de direcciones almacenada"
+        "accessed": "Correo reciente y libretas de direcciones autorizadas por separado",
+        "stored": "Los nombres y correos importados de vCard se guardan cifrados hasta que desconectes la importación."
       },
       {
         "data": "Token de OAuth o contraseña de aplicación",

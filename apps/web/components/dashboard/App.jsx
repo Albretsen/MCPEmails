@@ -3,6 +3,8 @@
 import { DashboardDesign } from '@/components/DashboardDesign';
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
 import { lazy, Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import ContactSkeleton from '../../app/dashboard/contacts/ContactSkeleton';
+import CalendarSkeleton from '../../app/dashboard/calendars/CalendarSkeleton';
 import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -163,6 +165,8 @@ export function DashboardApp(props) {
   );
 }
 
+const ContactsWorkspace = lazy(() => import('../../app/dashboard/contacts/Workspace'));
+const CalendarWorkspace = lazy(() => import('../../app/dashboard/calendars/Workspace'));
 const InvoicesPanel = lazy(() => import('./InvoicesPanel'));
 
 // The setup flow (onboarding), a dialog over the dashboard. Loaded only when
@@ -176,7 +180,7 @@ const SETUP_PARAMS = ['setup', 'client', 'provider', 'step', 'from', 'exp', 'sig
  * DashboardInner: holds all dashboard state and routing logic.
  * Calls useToast() for user-facing feedback on all mutating actions.
  */
-function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null }) {
+function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null, calendarPanel, contactsPanel }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const tr = useTranslations('dashboardChrome');
@@ -277,6 +281,9 @@ function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard =
     try {
       const path = sectionToPath(r);
       const params = new URLSearchParams(window.location.search);
+      if (["calendars","contacts"].includes(route) && r !== route) {
+        for (const key of ['review', 'configure', 'status']) params.delete(key);
+      }
       const hadFilter = params.has('rule');
       params.delete('rule');
       if (window.location.pathname !== path || hadFilter) {
@@ -1817,6 +1824,10 @@ function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard =
         {route === "keys"     && <KeysPage     keys={keys} workspaceId={workspace?.id} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
         {route === "members"  && <MembersPage taskView={taskView} billingWorkspaceId={!taskView && workspace?.plan === 'pro' ? workspace.id : null} members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} onCopyInviteLink={onCopyInviteLink} />}
         {!taskView && <>
+        {route === "calendars" && <Suspense fallback={<CalendarSkeleton/>}>
+          {calendarPanel && ['review', 'configure', 'status'].some(key => searchParams.has(key))
+            ? calendarPanel : <CalendarWorkspace workspace={activeWorkspaceId}/>}
+        </Suspense>}
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         </>}
@@ -1841,6 +1852,10 @@ function DashboardInner({ taskView = false, invoiceSetup = false, airDashboard =
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
         </>}
+        {!taskView && route === "contacts" && <Suspense fallback={<ContactSkeleton/>}>
+          {contactsPanel && ['review','status'].some(key => searchParams.has(key))
+            ? contactsPanel : <ContactsWorkspace key={activeWorkspaceId}/>}
+        </Suspense>}
         {route === "security" && <SecurityPage auditLog={auditLog} userRole={userRole} />}
         {!taskView && route === "help" && <HelpSection key={helpKey} onNavigateSection={setRoute} />}
       </div>

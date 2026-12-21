@@ -2447,11 +2447,12 @@ input.switch:disabled { opacity: 0.55; }
  * the first card under a group label starts flush. Below 1000px the list becomes a chip row. */
 .settings-layout { display: grid; grid-template-columns: 168px minmax(0, 640px); gap: 40px; align-items: start; }
 .settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
-.settings-nav button {
+.settings-nav :is(button, a) {
   text-align: left; padding: 7px 10px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
   font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; color: var(--fg-2);
 }
-.settings-nav button:hover { background: var(--ink-25); color: var(--fg-1); }
+.settings-nav a { text-decoration: none; }
+.settings-nav :is(button, a):hover { background: var(--ink-25); color: var(--fg-1); }
 .settings-nav button[aria-current="true"] { background: var(--brand-soft); color: var(--brand); }
 .settings-nav button.settings-nav-danger { color: var(--red-700); }
 .settings-nav button.settings-nav-danger[aria-current="true"] { background: var(--red-100); }
@@ -2468,7 +2469,7 @@ input.switch:disabled { opacity: 0.55; }
 @media (max-width: 1000px) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; padding-top: 0; }
-  .settings-nav button { padding: 5px 10px; border: 1px solid var(--border-1); }
+  .settings-nav :is(button, a) { padding: 5px 10px; border: 1px solid var(--border-1); }
 }
 
 /* === Inbox settings side panel ==============================================

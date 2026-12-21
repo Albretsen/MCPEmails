@@ -227,7 +227,7 @@ export const entries = [
     ],
     cons: [
       'Gmail connects with a Google app password, not a Google sign-in. Fluxmail offers the sign-in.',
-      'Calendar and saved contacts are in preview. Public accounts can look up people in recent email.',
+      'Calendar and saved contacts need separate connections. Available providers depend on your workspace.',
       'In the ChatGPT plugin directory our listing is called Any Mailbox, not MCPEmails, so search for that name.',
       'For three to five mailboxes, anymailmcp is cheaper; for ten, Fluxmail is; for one mailbox on a long term, MailMCP is; and Andock is free for one.',
       'One region: data stored in Stockholm, mail processed live in US East. No security certification of our own.',
@@ -619,7 +619,7 @@ export const rows = [
   },
   {
     label: 'Calendar and contacts',
-    us: 'Recent mail lookup. Calendar and saved contacts in preview.',
+    us: 'Recent mail lookup, plus optional address books and calendar availability in supported workspaces.',
     mailboxmcp: 'Calendar and address book.',
     fluxmail: NOT_STATED,
     anymailmcp: 'CalDAV and CardDAV.',
@@ -656,10 +656,10 @@ export const tableFootnote = `"${NOT_STATED}" means the pages we read did not an
 
 export const scheduling = {
   title: 'Which MCP servers work with both email and calendars?',
-  text: 'If your mail and calendar both live in Fastmail, its own server covers both. For an IMAP inbox and a separate CalDAV calendar, compare Mailbox MCP and anymailmcp with the MCPEmails preview. Check which accounts each supports before you connect.',
-  example: 'Suppose a customer emails your work address and your family appointments live in iCloud. The MCPEmails preview shows how to connect the work inbox and share just your busy times from iCloud. Ask for two openings and a draft reply. Your assistant can suggest times without reading the appointment titles.',
-  calendar: 'Preview calendars',
-  contacts: 'Preview saved contacts',
+  text: 'If your mail and calendar both live in Fastmail, its own server covers both. For an IMAP inbox and a separate CalDAV calendar, compare Mailbox MCP, anymailmcp and MCPEmails. Check which accounts each supports before you connect.',
+  example: 'Suppose a customer emails your work address and your family appointments live in iCloud. In a supported MCPEmails workspace, connect the work inbox and share just your busy times from iCloud. Ask for two openings and a draft reply. Your assistant can suggest times without reading the appointment titles.',
+  calendar: 'Check calendar access',
+  contacts: 'Look up saved contacts',
 };
 
 export const faq = {

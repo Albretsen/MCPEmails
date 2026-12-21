@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "托管的邮件 MCP 服务器",
-    "lead": "让 Claude、ChatGPT 或 Cursor 搜索 Gmail、Outlook 或 IMAP 邮件并起草回复。预览如何使用日历和通讯录安排会议。",
+    "lead": "让 Claude、ChatGPT 或 Cursor 搜索 Gmail、Outlook 或 IMAP 邮件并起草回复。连接日历和通讯录后，还能在同一对话中安排会议。",
     "ctaPrimary": "连接你的收件箱",
     "ctaSecondary": "阅读文档",
     "metaFreeInbox": "免费连接一个收件箱",

@@ -2,7 +2,7 @@ import type { Locale } from '@/i18n/routing';
 
 export const meeting = {
   en: {
-    title: "Preview · From a name to a draft",
+    title: "From a name to a draft",
     prompt: "Find Nina Park in my contacts. Check my calendar and draft an email offering her two times on Tuesday.",
     reply: "I found Nina’s work address. Your draft offers 10 am or 2 pm on Tuesday. Nothing has been sent.",
     access: "Connect each service separately and choose what your assistant can access.",
@@ -10,7 +10,7 @@ export const meeting = {
     contacts: "Contacts",
   },
   nb: {
-    title: "Forhåndsvisning · Fra navn til utkast",
+    title: "Fra navn til utkast",
     prompt: "Finn Nina Park i kontaktene mine. Sjekk kalenderen min og skriv et e-postutkast med to forslag til møtetid på tirsdag.",
     reply: "Jeg fant jobbadressen til Nina. I utkastet foreslår jeg tirsdag kl. 10 eller 14. Ingenting er sendt.",
     access: "Koble til hver tjeneste for seg og velg hva assistenten får tilgang til.",
@@ -18,7 +18,7 @@ export const meeting = {
     contacts: "Kontakter",
   },
   es: {
-    title: "Vista previa · De un nombre a un borrador",
+    title: "De un nombre a un borrador",
     prompt: "Busca a Nina Park en mis contactos. Consulta mi calendario y prepara un correo con dos horarios para reunirnos el martes.",
     reply: "Encontré el correo de trabajo de Nina. El borrador propone el martes a las 10 o a las 14. No se ha enviado nada.",
     access: "Conecta cada servicio por separado y elige a qué puede acceder tu asistente.",
@@ -26,7 +26,7 @@ export const meeting = {
     contacts: "Contactos",
   },
   fr: {
-    title: "Aperçu · Du nom au brouillon",
+    title: "Du nom au brouillon",
     prompt: "Cherche Nina Park dans mes contacts. Consulte mon agenda et prépare un e-mail pour lui proposer deux créneaux mardi.",
     reply: "J’ai trouvé l’adresse professionnelle de Nina. Le brouillon propose mardi à 10 h ou à 14 h. Rien n’a été envoyé.",
     access: "Connectez chaque service séparément et choisissez les accès de votre assistant.",
@@ -34,7 +34,7 @@ export const meeting = {
     contacts: "Contacts",
   },
   de: {
-    title: "Vorschau · Vom Namen zum Entwurf",
+    title: "Vom Namen zum Entwurf",
     prompt: "Suche Nina Park in meinen Kontakten. Sieh in meinem Kalender nach und entwirf eine E-Mail mit zwei Terminvorschlägen für Dienstag.",
     reply: "Ich habe Ninas geschäftliche E-Mail-Adresse gefunden. Der Entwurf schlägt Dienstag um 10 oder 14 Uhr vor. Es wurde nichts gesendet.",
     access: "Verbinden Sie jeden Dienst einzeln und legen Sie die Zugriffsrechte Ihres Assistenten fest.",
@@ -42,7 +42,7 @@ export const meeting = {
     contacts: "Kontakte",
   },
   it: {
-    title: "Anteprima · Da un nome a una bozza",
+    title: "Da un nome a una bozza",
     prompt: "Cerca Nina Park tra i miei contatti. Controlla il calendario e prepara un’email per proporle due orari per martedì.",
     reply: "Ho trovato l’indirizzo di lavoro di Nina. La bozza propone martedì alle 10 o alle 14. Non ho inviato nulla.",
     access: "Collega ogni servizio separatamente e scegli a cosa può accedere il tuo assistente.",
@@ -50,7 +50,7 @@ export const meeting = {
     contacts: "Contatti",
   },
   pt: {
-    title: "Prévia · De um nome a um rascunho",
+    title: "De um nome a um rascunho",
     prompt: "Encontre Nina Park nos meus contatos. Confira minha agenda e prepare um e-mail sugerindo dois horários para terça-feira.",
     reply: "Encontrei o e-mail profissional da Nina. O rascunho sugere terça às 10h ou às 14h. Nada foi enviado.",
     access: "Conecte cada serviço separadamente e escolha o que seu assistente pode acessar.",
@@ -58,7 +58,7 @@ export const meeting = {
     contacts: "Contatos",
   },
   ja: {
-    title: "プレビュー · 名前からメールの下書きまで",
+    title: "名前からメールの下書きまで",
     prompt: "連絡先から Nina Park さんを探して。カレンダーを確認して、火曜日の候補時間を2つ提案するメールを下書きして。",
     reply: "Nina さんの勤務先のアドレスが見つかりました。火曜日の10時か14時を提案する下書きを作成しました。まだ送信していません。",
     access: "サービスごとに接続し、アシスタントに許可するアクセス範囲を選べます。",
@@ -66,7 +66,7 @@ export const meeting = {
     contacts: "連絡先",
   },
   ko: {
-    title: "미리보기 · 이름만으로 메일 초안 작성하기",
+    title: "이름만으로 메일 초안 작성하기",
     prompt: "연락처에서 Nina Park을 찾아줘. 내 캘린더를 확인하고 화요일에 가능한 시간 두 개를 제안하는 이메일 초안을 작성해 줘.",
     reply: "Nina의 업무용 이메일 주소를 찾았어요. 화요일 오전 10시나 오후 2시를 제안하는 초안을 작성했어요. 아직 보내지 않았어요.",
     access: "서비스를 개별적으로 연결하고 AI 비서가 접근할 수 있는 범위를 지정하세요.",
@@ -74,7 +74,7 @@ export const meeting = {
     contacts: "연락처",
   },
   zh: {
-    title: "预览 · 从姓名到邮件草稿",
+    title: "从姓名到邮件草稿",
     prompt: "在通讯录里找出 Nina Park，查看我的日历，起草一封邮件，向她提议周二的两个可选会议时间。",
     reply: "我找到了 Nina 的工作邮箱。草稿中提议的时间是周二上午 10 点或下午 2 点。邮件尚未发送。",
     access: "分别连接各项服务，并选择助手可以访问的内容。",

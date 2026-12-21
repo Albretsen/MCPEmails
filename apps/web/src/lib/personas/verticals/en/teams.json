@@ -42,7 +42,7 @@
       "Find the messages about refund 482 in support@. Summarize what the customer asked for and what we have already promised.",
       "Save a reply asking for the missing order date. Show the sender and recipients and leave the reply as a draft.",
       "List support threads from today where the last message came from a customer. Include the time and any next step we promised.",
-      "Find Nina Park’s last email and draft a reply with the two times she suggested for Tuesday."
+      "Find Nina Park in my contacts. Check my calendar and draft an email offering her two times on Tuesday."
     ],
     "guide": {
       "href": "/blog/shared-inbox-chatgpt-claude",

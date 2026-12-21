@@ -42,7 +42,7 @@
       "Reenvía las facturas de este mes desde facturas@ a nuestra gestoría, con los adjuntos.",
       "Redacta desde soporte@ una respuesta a la queja por la entrega, con el mismo tono de nuestra última respuesta a ese cliente.",
       "Busca en todos los buzones cualquier correo de suministros-northwind.example y dime cómo va el pedido.",
-      "Busca el último correo de Nina Park y redacta una respuesta con las dos horas que propuso para el martes.",
+      "Busca a Nina Park en mis contactos. Consulta mi calendario y prepara un correo con dos horarios para reunirnos el martes.",
       "Programa el aviso de cambio de precios para que salga desde ventas@ el lunes a las 8:00."
     ]
   },

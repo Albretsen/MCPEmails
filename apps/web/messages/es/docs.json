@@ -492,7 +492,7 @@
     },
     "contact_search": {
       "title": "Buscar contactos",
-      "desc": "Encuentra correspondientes por nombre o correo con un escaneo en vivo de tu buzón: no hay una lista de contactos almacenada. Cada llamada escanea una ventana reciente de correo coincidente y devuelve las personas que coinciden, ordenadas por contacto más reciente, cada una con nombre visible, correo, recuento de mensajes coincidentes y marca de tiempo del último contacto. Los recuentos reflejan los mensajes coincidentes en esa ventana, no todo tu historial, y nada se almacena entre llamadas.",
+      "desc": "Busca por nombre o correo en mensajes recientes y libretas de direcciones autorizadas por separado. El recuento solo incluye los mensajes recientes consultados.",
       "params": {
         "query": "Fragmento de nombre o correo, coincidido sin distinguir mayúsculas/minúsculas con el nombre visible y la dirección. Al menos 1 carácter.",
         "inbox_id": "Opcional. Restringe el escaneo en vivo a una bandeja. Omítelo para escanear las bandejas a las que la clave tiene acceso (un número acotado).",

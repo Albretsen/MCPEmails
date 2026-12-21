@@ -3,7 +3,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { Nav, Footer } from './Sections';
 import { localePath, metaAlternatesFor, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { pageTitle } from '@/lib/seo/title.mjs';
-import { guide, locales, paths, preview, translations } from '@/lib/organizer/catalog';
+import { guide, locales, paths, translations } from '@/lib/organizer/catalog';
 import s from './Organizer.module.css';
 
 export function organizerMetadata(locale, key) {
@@ -26,6 +26,7 @@ export default function Organizer({ locale, pageKey }) {
   const item = guide(locale, pageKey);
   const { feature, title, description, path, h1, intro, prompt, answer, steps, caveat, faq, source } = item;
   const labels = translations[locale].labels;
+  const google = pageKey.startsWith('google/');
   const isCalendar = feature === 'calendar';
   const prefix = locale === 'en' ? '' : '/' + locale;
   const other = isCalendar ? 'contacts' : 'calendar';
@@ -47,11 +48,11 @@ export default function Organizer({ locale, pageKey }) {
     <main className={s.page}>
       <section className={s.hero}>
         <div>
-          <a className={s.kicker} href={prefix + '/' + feature}>{preview[locale][0]} / {labels[isCalendar ? 0 : 1]}</a>
+          <a className={s.kicker} href={prefix + '/' + feature}>MCPEmails / {labels[isCalendar ? 0 : 1]}</a>
           <h1>{h1}</h1>
           <p>{intro}</p>
-          <a className="btn btn-primary" href="#setup">{preview[locale][1]} →</a>
-          <small>{preview[locale][2]}</small>
+          <a className="btn btn-primary" href={google ? prefix + '/' + feature : isCalendar ? '/dashboard/calendars' : '/dashboard/contacts'}>{labels[google ? 6 : isCalendar ? 9 : 10]} →</a>
+          <small>{labels[11]}</small>
         </div>
         <figure className={s.demo}>
           <figcaption>{labels[2]}</figcaption>
@@ -59,7 +60,7 @@ export default function Organizer({ locale, pageKey }) {
           <blockquote><strong>{labels[4]}</strong>{answer}</blockquote>
         </figure>
       </section>
-      <section id="setup" className={s.setup}>
+      <section className={s.setup}>
         <h2>{labels[5]}</h2>
         <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
         <aside>{caveat} {source && <a href={source}>{labels[8]} ↗</a>}</aside>

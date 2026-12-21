@@ -223,7 +223,7 @@ const es = {
       "faq": [
         [
           "¿Por qué falta Google en Calendarios?",
-          "El programa piloto en producción excluye a Google incluso cuando hay otros proveedores. Volver a conectar Gmail no cambia la lista."
+          "Google aún no está disponible incluso cuando hay otros proveedores. Volver a conectar Gmail no cambia la lista."
         ],
         [
           "¿Por qué bloquea Google el acceso en un espacio de pruebas?",

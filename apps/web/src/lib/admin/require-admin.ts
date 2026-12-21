@@ -8,9 +8,7 @@ import { createClient } from '@/lib/supabase/server';
  * separate from workspace authorization, and configure ADMIN_EMAILS as a
  * comma-separated list of operator email addresses in each environment.
  */
-export async function requireAdmin() {
-  const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
+export function isAdminEmail(address?: string | null) {
   const allowedEmails = new Set(
     (process.env.ADMIN_EMAILS ?? '')
       .split(',')
@@ -18,7 +16,13 @@ export async function requireAdmin() {
       .filter(Boolean),
   );
 
-  if (error || !user?.email || !allowedEmails.has(user.email.toLowerCase())) {
+  return !!address && allowedEmails.has(address.toLowerCase());
+}
+
+export async function requireAdmin() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user || !isAdminEmail(user.email)) {
     // Do not reveal the existence of internal operational pages.
     notFound();
   }

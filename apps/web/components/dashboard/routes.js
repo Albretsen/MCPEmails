@@ -1,3 +1,4 @@
+import { calendarEnabled } from '../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 /**
  * Single source of truth for the dashboard's section ↔ URL mapping.
  *
@@ -21,6 +22,7 @@ export const DASHBOARD_SECTIONS = [
   'approvals',
   'invoices',
   'automations',
+  ...(calendarEnabled(process.env.NEXT_PUBLIC_APP_URL, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE) ? ['contacts', 'calendars'] : []),
   // The referral program. Behind workspaces.referral_enabled: the page 404s
   // the segment while the flag is off, and the sidebar hides the entry.
   'invite',

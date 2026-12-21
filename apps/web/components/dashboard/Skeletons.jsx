@@ -15,7 +15,7 @@
 /* ── Shared helpers ──────────────────────────────────────────────────────── */
 
 /** A shimmer block with explicit pixel dimensions. */
-function Sk({ w, h, className = '', style = {} }) {
+export function Sk({ w, h, className = '', style = {} }) {
   return (
     <span
       className={'sk ' + className}

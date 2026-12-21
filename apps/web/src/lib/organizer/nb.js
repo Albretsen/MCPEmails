@@ -243,7 +243,7 @@ const nb = {
       "title": "Google Kalender og MCP-tillatelser",
       "description": "Se hvordan kalendertillatelser virker i MCPEmails, hvorfor Google kan mangle i oppsettet og hvordan du tester ledig tid når du har tilgang.",
       "h1": "Slik fungerer tilgang til Google Kalender i MCPEmails",
-      "intro": "Google Kalender er ikke med i den nåværende produksjonspiloten. Fremgangsmåten gjelder testområder med tilgang. Tilkobling av Gmail gir ikke kalendertilgang.",
+      "intro": "Google Kalender er ennå ikke tilgjengelig i produksjon. Fremgangsmåten gjelder testområder med tilgang. Tilkobling av Gmail gir ikke kalendertilgang.",
       "prompt": "Finn en ledig halvtime i hovedkalenderen min hos Google i morgen mellom kl. 13 og 16 Paris-tid.",
       "answer": "Første ledige tid i hovedkalenderen er kl. 13.30 til 14 Paris-tid.",
       "steps": [
@@ -255,7 +255,7 @@ const nb = {
       "faq": [
         [
           "Hvorfor mangler Google under Kalendere?",
-          "Produksjonspiloten utelater Google også i arbeidsområder med andre kalenderleverandører. Ny tilkobling til Gmail endrer ikke utvalget."
+          "Google er foreløpig utilgjengelig også i arbeidsområder med andre kalenderleverandører. Ny tilkobling til Gmail endrer ikke utvalget."
         ],
         [
           "Hvorfor blokkerer Google innlogging i testområdet?",
@@ -267,7 +267,7 @@ const nb = {
       "title": "Google-kontakter og MCP-tillatelser",
       "description": "Se forskjellen på lagrede Google-kontakter, andre kontakter og katalogen i Workspace. Finn ut hvilke kilder som krever samtykke og hvor du får tilgang.",
       "h1": "Slik fungerer søk i Google-kontakter i MCPEmails",
-      "intro": "Google-kontakter er ikke med i den nåværende produksjonspiloten. I testområder med tilgang søker du som standard i lagrede kontakter. Tidligere mottakere kan ligge under Andre kontakter hos Google.",
+      "intro": "Google-kontakter er ennå ikke tilgjengelig i produksjon. I testområder med tilgang søker du som standard i lagrede kontakter. Tidligere mottakere kan ligge under Andre kontakter hos Google.",
       "prompt": "Søk etter Alex i Google-kontakter. Vis treffene og la meg velge adresse.",
       "answer": "Jeg fant Alex Day med day@example.org og Alex Park med park@example.org. Hvilken adresse skal jeg bruke?",
       "steps": [

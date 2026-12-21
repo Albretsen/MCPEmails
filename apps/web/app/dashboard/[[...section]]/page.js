@@ -1,4 +1,6 @@
 import { sendingRollout } from '@/lib/approvals/sending-rollout';
+import Calendars from '../calendars/Calendars';
+import Contacts from '../contacts/Contacts';
 import { redirect, notFound } from 'next/navigation';
 import { CODE_ENTRY_WINDOW_DAYS } from '@/lib/referrals/constants';
 import { after } from 'next/server';
@@ -795,7 +797,7 @@ export default async function DashboardPage({ params, searchParams }) {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    redirect('/login');
+    redirect(['calendars', 'contacts'].includes(initialRoute) ? '/login?next=%2Fdashboard%2F' + initialRoute : '/login');
   }
 
   const cookieStore = await cookies();
@@ -1395,8 +1397,10 @@ export default async function DashboardPage({ params, searchParams }) {
     <DashboardApp
       invoiceSetup={await Promise.race([invoiceHint, false])}
       airDashboard={design.air}
+      calendarPanel={initialRoute === 'calendars' && ['review', 'configure', 'status'].some(key => Object.hasOwn(chatQuery, key)) ? <Calendars searchParams={searchParams} /> : null}
       taskView={taskView}
       initialRoute={taskView && initialRoute === 'overview' ? 'approvals' : initialRoute}
+      contactsPanel={initialRoute === 'contacts' && ['review','status'].some(key=>Object.hasOwn(chatQuery,key)) ? <Contacts searchParams={searchParams} /> : null}
       user={{ displayName, email, initials, id: user.id, hasPassword, dismissedNotices: dismissedNoticeList(user.user_metadata) }}
       workspace={{
         id: workspace?.id ?? '',

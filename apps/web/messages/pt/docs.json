@@ -492,7 +492,7 @@
     },
     "contact_search": {
       "title": "Buscar contatos",
-      "desc": "Encontra correspondentes por nome ou e-mail com uma varredura ao vivo da sua caixa de correio: não existe lista de contatos armazenada. Cada chamada varre uma janela recente dos e-mails correspondentes e retorna as pessoas encontradas, ordenadas pelo contato mais recente, cada uma com nome de exibição, e-mail, número de mensagens encontradas e data do último contato. As contagens refletem as mensagens encontradas nessa janela, não todo o seu histórico, e nada é armazenado entre as chamadas.",
+      "desc": "Pesquise por nome ou e-mail nas mensagens recentes e nas agendas autorizadas separadamente. A contagem inclui apenas as mensagens recentes consultadas.",
       "params": {
         "query": "Parte do nome ou do e-mail, comparada sem diferenciar maiúsculas de minúsculas com o nome de exibição e o endereço. Pelo menos 1 caractere.",
         "inbox_id": "Opcional. Restringe a varredura ao vivo a uma caixa de entrada. Omita para varrer as caixas que a chave pode acessar (um número limitado).",

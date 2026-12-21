@@ -16,10 +16,3 @@ export function guide(locale, key) {
   if (!Object.hasOwn(providers, key)) return null;
   return { ...providers[key], ...copy.providers?.[key], path: '/connect/' + key };
 }
-
-export const preview = {
-  en: ['Preview', 'See how setup works', 'Calendar and address book connections are not yet available in the public dashboard.'],
-  nb: ['Forhåndsvisning', 'Se hvordan oppsettet fungerer', 'Kalendere og adressebøker kan ennå ikke kobles til i det offentlige kontrollpanelet.'],
-  es: ['Vista previa', 'Ver cómo se configura', 'Las conexiones a calendarios y libretas de direcciones aún no están disponibles en el panel público.'],
-  fr: ['Aperçu', 'Voir les étapes', 'La connexion aux agendas et aux carnets d’adresses n’est pas encore disponible dans le tableau de bord public.'],
-};

@@ -18,6 +18,9 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import ContactSkeleton from './contacts/ContactSkeleton';
+import CalendarSkeleton from './calendars/CalendarSkeleton';
+import './calendars/management.css';
 import InvoiceLoading from '../../components/dashboard/InvoiceSkeleton';
 import { SkeletonDashboardShell } from '../../components/dashboard/Skeletons';
 import '../../styles/dashboard.css';
@@ -25,8 +28,9 @@ import '../../styles/invoices.css';
 import '../../styles/theme.css';
 
 export default function DashboardLoading() {
-  const pathname = usePathname();
+  const pathname = usePathname()?.replace(/\/$/, '');
   return <SkeletonDashboardShell>
-    {pathname?.replace(/\/$/, '') === '/dashboard/invoices' ? <InvoiceLoading /> : null}
+    {pathname === '/dashboard/contacts' ? <ContactSkeleton/> : pathname === '/dashboard/calendars' ? <CalendarSkeleton />
+      : pathname === '/dashboard/invoices' ? <InvoiceLoading /> : null}
   </SkeletonDashboardShell>;
 }

@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-21',
+    kind: 'added',
+    title: 'Check your calendar and look up saved contacts in chat',
+    body: 'Connect Outlook or a compatible CalDAV or CardDAV account to find a free time or look up an email address. You choose which calendars and address books to share, and can share busy times without event details.',
+  },
+  {
     date: '2026-12-20',
     kind: 'fixed',
     title: 'Clearer sending errors for Aruba PEC',

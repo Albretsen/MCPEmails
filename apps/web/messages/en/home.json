@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Hosted email MCP server",
-    "lead": "Ask Claude, ChatGPT or Cursor to search Gmail, Outlook or IMAP and draft replies. Preview how calendars and contacts will help you plan meetings in chat.",
+    "lead": "Ask Claude, ChatGPT or Cursor to search Gmail, Outlook or IMAP and draft replies. Connect your calendar and contacts to plan meetings in the same chat.",
     "ctaPrimary": "Connect your inbox",
     "ctaSecondary": "Read the docs",
     "metaFreeInbox": "One inbox free",

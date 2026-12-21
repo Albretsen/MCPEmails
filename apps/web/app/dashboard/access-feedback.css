@@ -1,0 +1,74 @@
+.access-label,.access-mark,.access-rotate,.access-tick,.access-spinner {display:inline-grid;place-items:center;vertical-align:middle}
+.access-label > * {grid-area:1/1}
+.access-spinner {width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+.access-spinner,.access-refresh[aria-busy=true] .access-rotate {animation:access-spin .85s linear infinite}
+:is(.calendar-manager,.contact-page) button.access-refresh {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.access-mark {width:22px;height:22px;flex:none;color:var(--air-blue,var(--brand));margin-inline-start:auto}
+.access-mark > * {grid-area:1/1}
+.access-tick {width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,currentColor 11%,transparent);animation:access-check 1.8s both}
+.access-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+:is(.calendar-manager,.contact-page) button.access-hold {
+  position:relative;isolation:isolate;overflow:hidden;touch-action:manipulation;user-select:none;
+  -webkit-touch-callout:none;-webkit-user-select:none;color:var(--fg-2);font-weight:500;
+  border-radius:10px;border:1px solid var(--border-2);padding:8px 13px;background:transparent;
+}
+:is(.calendar-manager,.contact-page) button.access-hold:is(:hover,:focus-visible,[data-holding=true]) {
+  color:var(--danger,#c54242);background:color-mix(in srgb,currentColor 4%,transparent);
+  border-color:color-mix(in srgb,currentColor 35%,transparent);
+}
+.access-hold::before {content:'';position:absolute;inset:0;z-index:-1;background:currentColor;opacity:.18;
+  transform-origin:left;transform:scaleX(0);transition:transform .14s ease-out}
+.access-hold[data-holding=true]::before {transform:scaleX(1);transition:transform var(--hold-time) linear}
+.access-key {font-size:13px;color:var(--fg-2);overflow-wrap:anywhere;align-self:center}
+@keyframes access-spin {to{transform:rotate(360deg)}}
+@keyframes access-check {0%{opacity:0;transform:scale(.7)} 12%,80%{opacity:1;transform:scale(1)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .access-spinner,.access-refresh[aria-busy=true] .access-rotate {animation:none;opacity:.6}
+  .access-tick {animation:access-fade 1.8s both}
+  .access-hold::before,.access-hold[data-holding=true]::before {transition:none}
+}
+@keyframes access-fade {0%,80%{opacity:1}100%{opacity:0}}
+.book-access .access-hint {display:none;color:var(--fg-3);font-size:12px}
+.book-access:focus-within .access-hint {display:block}
+.book-access .ct-between {gap:8px}
+.ct-modes label:has(:focus-visible) {outline:2px solid var(--link);outline-offset:1px}
+.ct-modes:disabled label {cursor:wait}
+
+.calendar-manager .calendar-providers button.google-preview:disabled,
+.ct-providers label.google-preview {
+  background:var(--bg-sunken);
+  color:var(--fg-2);
+  cursor:not-allowed;
+  opacity:1;
+  filter:grayscale(1);
+}
+.google-preview :is(.calendar-brand,.ct-mark) {opacity:.65}
+.google-preview small {display:block;color:var(--fg-3);font-size:12px;font-weight:400;line-height:1.4}
+
+.google-offer {
+  display:grid;align-content:center;justify-items:start;min-width:0;padding:9px 12px;
+  background:var(--bg-sunken);border:1px solid var(--line,var(--border-1));border-radius:10px;
+}
+.google-offer .google-preview:is(button,label) {padding:0;border:0;background:transparent;min-height:0}
+.calendar-manager .calendar-providers .google-offer button.google-preview,
+.ct-providers .google-offer label.google-preview {min-height:0;padding:0;border:0;gap:10px}
+.google-offer > [role=status],.google-offer > button.early-apply.btn {
+  margin-left:42px;padding:0;min-height:24px;height:auto;font-size:12px;line-height:1.4;
+  border:0;background:none;box-shadow:none;color:var(--fg-2);font-weight:500;white-space:normal;
+}
+.google-offer > button.early-apply.btn {
+  display:inline;justify-self:start;text-decoration:underline;text-underline-offset:3px;
+  text-decoration-color:color-mix(in srgb,currentColor 50%,transparent);
+}
+.google-offer > button.early-apply.btn:hover {color:var(--fg-1);text-decoration-color:currentColor}
+.google-offer .early-dialog {
+  width:min(390px,calc(100vw - 32px));border:1px solid var(--border-1);border-radius:16px;
+  margin:auto;padding:0;color:var(--fg-1);background:var(--bg-surface);box-shadow:0 16px 54px #10182824;
+}
+.early-dialog::backdrop {background:rgb(12 23 42 / 42%)}
+.early-dialog > div {padding:24px}
+.google-offer .early-dialog h2 {font-size:19px;line-height:1.35;letter-spacing:-.025em;margin:0;text-wrap:balance}
+.early-dialog footer {display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+.google-offer .early-dialog footer button.btn {display:inline-flex;min-height:38px;padding:8px 14px}
+.google-offer .early-dialog [role=alert] {margin-top:12px;color:var(--red-600)}
+.ct-providers .google-offer > :is(button.early-apply.btn,[role=status]) {margin-left:48px}

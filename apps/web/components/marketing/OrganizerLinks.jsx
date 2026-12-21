@@ -1,10 +1,10 @@
 import { Link } from '@/i18n/navigation';
 
 const copy = {
-  en: ['Calendar', ' and ', 'Contacts', ' are in preview. Connecting email grants access to neither.'],
-  nb: ['Kalender', ' og ', 'Kontakter', ' vises som en forhåndsvisning. E-posttilgang gir ikke tilgang til disse tjenestene.'],
-  es: ['Calendario', ' y ', 'Contactos', ' están en vista previa. Conectar el correo no da acceso a estos servicios.'],
-  fr: ['Calendrier', ' et ', 'Contacts', ' sont en aperçu. La connexion à la messagerie ne donne pas accès à ces services.'],
+  en: ['Calendar', ' and ', 'Contacts', ' each require separate permission from email. Availability depends on your workspace.'],
+  nb: ['Kalender', ' og ', 'Kontakter', ' krever egne tillatelser i tillegg til e-posttilgang. Tilgjengeligheten avhenger av arbeidsområdet ditt.'],
+  es: ['Calendario', ' y ', 'Contactos', ' requieren permisos independientes del correo. La disponibilidad depende de tu espacio de trabajo.'],
+  fr: ['Calendrier', ' et ', 'Contacts', ' nécessitent des autorisations distinctes de celles de la messagerie. Leur disponibilité dépend de votre espace de travail.'],
 };
 
 export default function OrganizerLinks({ locale, className }) {

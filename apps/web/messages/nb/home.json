@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Vertsbasert MCP-server for e-post",
-    "lead": "Be Claude, ChatGPT eller Cursor søke i Gmail, Outlook eller IMAP og skrive svarutkast. Se hvordan du vil kunne planlegge møter med kalender og kontakter.",
+    "lead": "Be Claude, ChatGPT eller Cursor søke i Gmail, Outlook eller IMAP og skrive svarutkast. Koble til kalender og kontakter for å planlegge møter i samme samtale.",
     "ctaPrimary": "Koble til innboksen din",
     "ctaSecondary": "Les dokumentasjonen",
     "metaFreeInbox": "Én gratis innboks",

@@ -1,3 +1,5 @@
+import { contactCallback } from '../../../dashboard/contacts/store';
+import { googleCalendarCallback } from '../../../dashboard/calendars/store';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
 import { mailboxReturn } from '@/lib/mobile/mailbox-task';
 import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
@@ -86,6 +88,12 @@ async function complete(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
   // 0. A Google Drive connect (MCPE-33) shares this redirect URI; its state
   //    carries the `cs.` prefix, which a mailbox state never has.
+  if (new URL(request.url).searchParams.get('state')?.startsWith('gcontacts.')) {
+    return contactCallback(request, 'google');
+  }
+  if (searchParams.get('state')?.startsWith('gcalendar.')) {
+    return googleCalendarCallback(request);
+  }
   if (isCloudStorageState(searchParams.get('state'))) {
     return handleCloudStorageCallback(request, 'google_drive');
   }

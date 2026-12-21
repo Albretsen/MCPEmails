@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Servidor MCP de e-mail hospedado",
-    "lead": "Peça ao Claude, ChatGPT ou Cursor para pesquisar no Gmail, Outlook ou IMAP e preparar respostas. Veja como você poderá planejar reuniões com sua agenda e seus contatos.",
+    "lead": "Peça ao Claude, ChatGPT ou Cursor para pesquisar no Gmail, Outlook ou IMAP e preparar respostas. Conecte sua agenda e seus contatos para marcar reuniões na mesma conversa.",
     "ctaPrimary": "Conectar sua caixa de entrada",
     "ctaSecondary": "Ler a documentação",
     "metaFreeInbox": "Uma caixa grátis",
