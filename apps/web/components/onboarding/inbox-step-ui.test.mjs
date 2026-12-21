@@ -283,7 +283,7 @@ test('the paired assistant page leaves both new and existing Claude setup under 
     ['connectorName', 'MCPEmails'],
     ['connectorUrl', 'https://staging.mcpemails.com/api/mcp'],
   ]);
-  assert.ok(q(view, '.setup-manual').textContent.includes('https://staging.mcpemails.com/api/mcp'));
+  assert.equal(q(view, '.setup-manual .onb-copy-value').textContent, 'https://staging.mcpemails.com/api/mcp');
   assert.equal(install.target, '');
   assert.equal(q(view, '[data-testid="existing-claude"]').href, 'https://claude.ai/customize/connectors');
   assert.equal(q(view, '.setup-manual').open, false);
@@ -304,7 +304,7 @@ test('production assistant setup uses only the production MCP server', async t =
   assert.doesNotMatch(text(view), /staging\.mcpemails/);
   await flush(() => q(view, '.setup-back').click());
   await flush(() => q(view, '[data-testid="choose-codex"]').click());
-  assert.ok(text(view).includes(server));
+  assert.equal(q(view, '.onb-copy-value').textContent, 'codex mcp add mcpemails --url ' + server);
 });
 
 test('paired Safari shows a return hint beside the action only after choosing an assistant', async t => {
@@ -421,7 +421,7 @@ test('mobile provider chooser preserves the address and clears credentials for e
     await flush(() => q(view, '[data-testid="onb-chooser"] [data-kind="' + target + '"]').click());
     assert.equal(q(view, '[data-testid="onb-email"]').value, 'me@fastmail.com');
     assert.equal(q(view, '[data-testid="onb-password"]')?.value ?? '', '');
-    if (target === 'mailbox.org') assert.ok(text(view).includes('imap.mailbox.org'));
+    if (target === 'mailbox.org') assert.ok([...view.container.querySelectorAll('.onb-note')].some(note => note.textContent === 'Servers: imap.mailbox.org'));
   }
   assert.ok(q(view, '.shared-choice input'));
   assert.ok(q(view, '[data-testid="onb-admin-note"]'));

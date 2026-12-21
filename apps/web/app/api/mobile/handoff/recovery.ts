@@ -90,11 +90,14 @@ function page(headers: Headers, target: Target, state: string, result: 'mismatch
   const lang = (['nb','fr','es','de'] as const).find(k => k === tag) ?? 'en';
   const t = messages[lang];
   const label = target === 'assistant' || target === 'inbox' ? t[target] : t.settings;
-  const secret = req && sessions(req).length && code.test(state) ? randomBytes(32).toString('hex') : '';
+  // Only emit the approved base64url alphabet. Encode for both the
+  // double-quoted form value and the app's retry query parameter.
+  const encodedState = code.test(state) ? encodeURIComponent(state) : '';
+  const secret = req && sessions(req).length && encodedState ? randomBytes(32).toString('hex') : '';
   const reset = req && secret ? `<form action="/api/mobile/handoff?recover=1" method="post">
-<input type="hidden" name="state" value="${state}"><input type="hidden" name="proof" value="${binding(req,state,secret)}">
+<input type="hidden" name="state" value="${encodedState}"><input type="hidden" name="proof" value="${encodeURIComponent(binding(req, state, secret))}">
 <small>${t.note}</small><button type="submit">${t.clear}</button></form>` : '';
-  const retry = code.test(state) ? '?retry=' + state : '';
+  const retry = encodedState ? '?retry=' + encodedState : '';
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>MCPEmails</title><style>${css}</style></head>
 <body><main><header>MCPEmails</header>${result === 'mismatch' ? '<small>' + label + '</small>' : ''}
