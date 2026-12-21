@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "Data center region",
+        "zohoAccountTypeLabel": "Account type",
+        "zohoAccountTypeHint": "Paid accounts on a custom domain use Zoho’s organization (imappro) servers.",
+        "zohoOrganization": "Custom domain / organization",
+        "zohoPersonal": "Personal (@zohomail.com)",
+        "hintYandex": "In Yandex Mail → Settings, enable IMAP and turn on app passwords and OAuth tokens. Both are required. Then generate an app password in Yandex ID.",
+        "hintZoho": "In Zoho Mail, check IMAP access for this account. Availability depends on the plan and admin policy. Use an app password for two-factor or SAML sign-in."
+      },
       "mobile": {
         "connected": "Inbox connected",
         "returned": "Back from Microsoft",
@@ -84,7 +93,7 @@
         "step2Body": "Type MCPEmails, then Generate password.",
         "step3Title": "Paste the 16 letters below.",
         "missingTitle": "Not there, or it says not available right now?",
-        "missingBody": "Turn on two-step verification and reload. New accounts can wait up to two weeks. Use a browser you normally sign in with, not a private window."
+        "missingBody": "If app passwords are unavailable, check account security or try a different inbox."
       },
       "gmx": {
         "step1Title": "Turn on IMAP in {provider}.",
@@ -125,7 +134,7 @@
         "advanced": "Advanced",
         "noteTOnline": "T-Online accepts only the Passwort für E-Mail-Programme here, not your Telekom Login password. Set it in the E-Mail Center under Einstellungen, then Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN has no app passwords. In Yahoo! JAPAN mail settings, allow other mail apps and turn on IMAP and SMTP, then use your Yahoo! JAPAN ID password.",
-        "fastmail": "For this setup, use a Fastmail app password with Mail, Contacts & Calendars access, even if two-step verification is off."
+        "fastmail": "Use a Fastmail app password with email access. Basic plans exclude IMAP and SMTP."
       },
       "password": {
         "labelApp": "App password",

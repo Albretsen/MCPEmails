@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "データセンターのリージョン",
+        "zohoAccountTypeLabel": "アカウントの種類",
+        "zohoAccountTypeHint": "独自ドメインの有料アカウントは、Zohoの組織向け (imappro) サーバーを使用します。",
+        "zohoOrganization": "独自ドメイン / 組織",
+        "zohoPersonal": "個人 (@zohomail.com)",
+        "hintYandex": "Yandex Mail → Settings で、IMAPを有効にし、app passwords and OAuth tokens（アプリ パスワードとOAuthトークン）をオンにしてください。両方とも必要です。その後、Yandex IDでアプリ パスワードを生成します。",
+        "hintZoho": "Zoho Mail の IMAP アクセスを確認してください。プランと管理者の設定により異なります。2 要素認証または SAML でのログインにはアプリパスワードを使用してください。"
+      },
       "mobile": {
         "connected": "受信トレイを接続しました",
         "returned": "Microsoft から戻りました",
@@ -84,7 +93,7 @@
         "step2Body": "MCPEmailsと入力し、Generate password（パスワードを生成）を押します。",
         "step3Title": "16文字を下に貼り付けます。",
         "missingTitle": "項目がない、または現在利用できないと表示される場合",
-        "missingBody": "2段階認証をオンにしてページを再読み込みしてください。新しいアカウントでは最大2週間待つ必要があります。プライベートウィンドウではなく、普段ログインに使っているブラウザーで開いてください。"
+        "missingBody": "アプリパスワードが利用できない場合は、アカウントのセキュリティを確認するか、別のメールボックスをお試しください。"
       },
       "gmx": {
         "step1Title": "{provider}でIMAPをオンにします。",
@@ -125,7 +134,7 @@
         "advanced": "詳細設定",
         "noteTOnline": "T-Onlineでは Passwort für E-Mail-Programme だけが使えます。Telekom Login のパスワードは使えません。E-Mail Center の Einstellungen、Passwörter で設定してください。",
         "noteYahooJapan": "Yahoo! JAPANにはアプリ パスワードがありません。Yahoo!メールの設定でほかのメールアプリを許可し、IMAPとSMTPを有効にしてから、Yahoo! JAPAN IDのパスワードを使ってください。",
-        "fastmail": "ここでFastmailを接続するには、2段階認証が無効でも「Mail, Contacts & Calendars」へのアクセスを許可したアプリ パスワードを使ってください。"
+        "fastmail": "メールへのアクセス権を持つ Fastmail のアプリパスワードを使用してください。Basic プランは IMAP と SMTP に対応していません。"
       },
       "password": {
         "labelApp": "アプリ パスワード",

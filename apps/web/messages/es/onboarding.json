@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "Región del centro de datos",
+        "zohoAccountTypeLabel": "Tipo de cuenta",
+        "zohoAccountTypeHint": "Las cuentas de pago con dominio propio usan los servidores de organización (imappro) de Zoho.",
+        "zohoOrganization": "Dominio propio / organización",
+        "zohoPersonal": "Personal (@zohomail.com)",
+        "hintYandex": "En Yandex Mail → Configuración, activa IMAP y habilita las contraseñas de aplicación y los tokens OAuth. Ambos son necesarios. Después genera una contraseña de aplicación en Yandex ID.",
+        "hintZoho": "Comprueba el acceso IMAP en Zoho Mail. Depende del plan y de las políticas del administrador. Usa una contraseña de aplicación si utilizas dos factores o SAML."
+      },
       "mobile": {
         "connected": "Buzón conectado",
         "returned": "De vuelta de Microsoft",
@@ -84,7 +93,7 @@
         "step2Body": "Escribe MCPEmails y luego pulsa Generar contraseña.",
         "step3Title": "Pega las 16 letras abajo.",
         "missingTitle": "¿No aparece, o dice que no está disponible ahora?",
-        "missingBody": "Activa la verificación en dos pasos y recarga la página. Las cuentas nuevas pueden tener que esperar hasta dos semanas. Usa un navegador con el que sueles iniciar sesión, no una ventana privada."
+        "missingBody": "Si no hay contraseñas de aplicación, revisa la seguridad de la cuenta o prueba con otro buzón."
       },
       "gmx": {
         "step1Title": "Activa IMAP en {provider}.",
@@ -125,7 +134,7 @@
         "advanced": "Avanzado",
         "noteTOnline": "T-Online solo acepta aquí la Passwort für E-Mail-Programme, no la contraseña de Telekom Login. Configúrala en el E-Mail Center, en Einstellungen, luego Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN no tiene contraseñas de aplicación. En los ajustes de correo de Yahoo! JAPAN, permite otras apps de correo y activa IMAP y SMTP; luego usa la contraseña de tu Yahoo! JAPAN ID.",
-        "fastmail": "Para esta configuración, Fastmail requiere una contraseña de aplicación con acceso a «Mail, Contacts & Calendars», incluso sin verificación en dos pasos."
+        "fastmail": "Usa una contraseña de aplicación de Fastmail con acceso al correo. Los planes Basic no incluyen IMAP ni SMTP."
       },
       "password": {
         "labelApp": "Contraseña de aplicación",

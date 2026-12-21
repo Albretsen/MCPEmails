@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "数据中心区域",
+        "zohoAccountTypeLabel": "账户类型",
+        "zohoAccountTypeHint": "使用自定义域名的付费账户使用 Zoho 的组织服务器 (imappro)。",
+        "zohoOrganization": "自定义域名 / 组织",
+        "zohoPersonal": "个人 (@zohomail.com)",
+        "hintYandex": "在 Yandex Mail → 设置中开启 IMAP，并启用应用密码和 OAuth 令牌，两者缺一不可。然后在 Yandex ID 中生成应用密码。",
+        "hintZoho": "请检查 Zoho Mail 的 IMAP 访问设置。是否可用取决于套餐及管理员策略。使用双重认证或 SAML 登录时请使用应用密码。"
+      },
       "mobile": {
         "connected": "已连接收件箱",
         "returned": "已从 Microsoft 返回",
@@ -84,7 +93,7 @@
         "step2Body": "输入 MCPEmails，然后点击生成密码。",
         "step3Title": "将 16 个字母粘贴到下方。",
         "missingTitle": "没有这个选项，或提示暂时不可用？",
-        "missingBody": "开启两步验证后刷新页面。新帐号可能需要等待最多两周。请使用你平时登录的浏览器，不要用无痕窗口。"
+        "missingBody": "如果应用密码不可用，请检查帐户安全设置或尝试其他邮箱。"
       },
       "gmx": {
         "step1Title": "在 {provider} 中开启 IMAP。",
@@ -125,7 +134,7 @@
         "advanced": "高级",
         "noteTOnline": "T-Online 在这里只接受 Passwort für E-Mail-Programme，不接受 Telekom Login 密码。请在 E-Mail Center 的 Einstellungen、Passwörter 中设置。",
         "noteYahooJapan": "Yahoo! JAPAN 没有应用专用密码。请在 Yahoo! JAPAN 邮箱设置中允许其他邮件应用并开启 IMAP 和 SMTP，然后使用你的 Yahoo! JAPAN ID 密码。",
-        "fastmail": "在这里连接邮箱时，即使未开启两步验证，Fastmail 也需要具有“Mail, Contacts & Calendars”权限的应用密码。"
+        "fastmail": "请使用具有邮件访问权限的 Fastmail 应用密码。Basic 套餐不支持 IMAP 和 SMTP。"
       },
       "password": {
         "labelApp": "应用专用密码",

@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "Région du centre de données",
+        "zohoAccountTypeLabel": "Type de compte",
+        "zohoAccountTypeHint": "Les comptes payants sur domaine personnalisé utilisent les serveurs organisation (imappro) de Zoho.",
+        "zohoOrganization": "Domaine personnalisé / organisation",
+        "zohoPersonal": "Personnel (@zohomail.com)",
+        "hintYandex": "Dans Yandex Mail → Paramètres, activez IMAP ainsi que les mots de passe d’application et les jetons OAuth. Les deux sont nécessaires. Générez ensuite un mot de passe d’application dans Yandex ID.",
+        "hintZoho": "Vérifiez l’accès IMAP dans Zoho Mail. Il dépend du forfait et des règles de l’administrateur. Utilisez un mot de passe d’application pour la connexion à deux facteurs ou SAML."
+      },
       "mobile": {
         "connected": "Boîte connectée",
         "returned": "Retour de Microsoft",
@@ -84,7 +93,7 @@
         "step2Body": "Saisissez MCPEmails, puis Générer le mot de passe.",
         "step3Title": "Collez les 16 lettres ci-dessous.",
         "missingTitle": "Option absente, ou fonction indisponible pour le moment ?",
-        "missingBody": "Activez la validation en deux étapes et rechargez la page. Les nouveaux comptes peuvent devoir attendre jusqu'à deux semaines. Utilisez un navigateur avec lequel vous vous connectez d'habitude, pas une fenêtre privée."
+        "missingBody": "Si les mots de passe d’application sont indisponibles, vérifiez la sécurité du compte ou essayez une autre boîte mail."
       },
       "gmx": {
         "step1Title": "Activez IMAP chez {provider}.",
@@ -125,7 +134,7 @@
         "advanced": "Avancé",
         "noteTOnline": "T-Online n'accepte ici que le Passwort für E-Mail-Programme, pas le mot de passe Telekom Login. Définissez-le dans l'E-Mail Center sous Einstellungen, puis Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN n'a pas de mots de passe d'application. Dans les réglages de messagerie Yahoo! JAPAN, autorisez les autres applications et activez IMAP et SMTP, puis utilisez le mot de passe de votre Yahoo! JAPAN ID.",
-        "fastmail": "Pour cette configuration, Fastmail exige un mot de passe d’application avec l’accès « Mail, Contacts & Calendars », même sans validation en deux étapes."
+        "fastmail": "Utilisez un mot de passe d’application Fastmail avec accès aux e-mails. Les offres Basic ne prennent pas en charge IMAP et SMTP."
       },
       "password": {
         "labelApp": "Mot de passe d'application",

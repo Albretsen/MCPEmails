@@ -65,8 +65,8 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
       <div className="onb-provider" data-kind={kind}>
         <ol className="onb-checklist">
           <li><strong>{t('yahoo.step1Title', { provider })}</strong> {ext('app_passwords', links.app_passwords, t('yahoo.step1Link'))}</li>
-          <li><strong>{t('yahoo.step2Title')}</strong> {t('yahoo.step2Body')}</li>
-          <li><strong>{t('yahoo.step3Title')}</strong></li>
+          <li>{kind === 'yahoo' && <strong>{t('yahoo.step2Title')} </strong>}{t('yahoo.step2Body')}</li>
+          <li><strong>{t('gmx.step3Title')}</strong></li>
         </ol>
         <p className="onb-note"><strong>{t('yahoo.missingTitle')}</strong> {t('yahoo.missingBody')}</p>
       </div>
@@ -77,8 +77,8 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
     return (
       <div className="onb-provider" data-kind={kind}>
         <ol className="onb-checklist">
-          <li><strong>{t('gmx.step1Title', { provider })}</strong> {t('gmx.step1Body')} {ext('imap_setting', links.imap_setting, t('gmx.step1Link'))}</li>
-          <li><strong>{t('gmx.step2Title')}</strong> {t('gmx.step2Body', { provider })}</li>
+          <li><strong>{t('gmx.step1Title', { provider })}</strong> {ext('imap_setting', links.imap_setting, t('gmx.step1Link'))}</li>
+          <li>{ext('app_passwords', links.app_passwords, t('imap.appPasswordLink', { provider }))}</li>
           <li><strong>{t('gmx.step3Title')}</strong></li>
         </ol>
         <p className="onb-note"><strong>{t('gmx.missingTitle')}</strong> {t('gmx.missingBody', { provider })}</p>
@@ -102,19 +102,20 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
 
   // Fastmail, Zoho, Yandex and any other IMAP mailbox.
   const noteKey = panelNoteKey(settings);
-  const needsAppPassword = takesAppPassword(kind);
-  const instructions = kind === 'fastmail'
-    ? t('imap.fastmail')
-    : needsAppPassword ? t('fail.reason.app_password_required', { provider }) : t('imap.step1');
+  const custom = noteKey || settings?.requiresAppPassword || takesAppPassword(kind) || kind === 'zoho';
+  const instruction = noteKey ? t('imap.' + noteKey)
+    : kind === 'fastmail' ? t('imap.fastmail')
+    : kind === 'zoho' ? t('regional.hintZoho')
+    : kind === 'yandex' ? t('regional.hintYandex')
+    : custom ? t('fail.reason.app_password_required', { provider }) : t('imap.step1');
   return (
     <div className="onb-provider" data-kind={kind}>
-      {noteKey && <p className="onb-note">{t(`imap.${noteKey}`)}</p>}
       <ol className="onb-checklist">
-        <li>{instructions}</li>
-        <li>
-          {!needsAppPassword && t('imap.step2')}{' '}
-          {ext('app_passwords', links.app_passwords, t('imap.appPasswordLink', { provider }))}
-        </li>
+        <li>{instruction}</li>
+        {(!custom || links.app_passwords) && <li>
+          {!custom && t('imap.step2')}{' '}
+          {ext('app_passwords', links.app_passwords, kind === 'zoho' ? t('gmx.step1Link') : t('imap.appPasswordLink', { provider }))}
+        </li>}
       </ol>
       {settings?.imapHost && <p className="onb-note">{t('imap.servers', { host: settings.imapHost })}</p>}
     </div>

@@ -97,7 +97,7 @@ test('Fastmail asks for an app password even without two-factor authentication',
   const view = await render(t);
   await typeInto(q(view, '[data-testid="onb-email"]'), 'me@fastmail.com');
   await waitFor(() => q(view, '.onb-provider[data-kind="fastmail"]'), { message: 'Fastmail panel' });
-  assert.match(text(view), /use a Fastmail app password with Mail, Contacts & Calendars access/);
+  assert.match(text(view), /Use a Fastmail app password with email access/);
   assert.doesNotMatch(text(view), /password of the mailbox itself/);
   assert.ok(q(view, 'a[data-link="app_passwords"]'));
 });
@@ -462,4 +462,46 @@ test('a shared Microsoft mailbox regenerates the admin approval link for delegat
     assert.equal(q(view, '.onb-admin-url'), null);
   }
   assert.deepEqual(calls.filter(c => c.path.startsWith(path)).map(c => c.path), [path, path + '?shared=1']);
+});
+
+test('Zoho region and organization selection updates both servers and clears the prior password', async t => {
+  const calls = stubFetch(t, { '/api/inboxes/imap': () => ({ status: 200, json: { success: true } }) });
+  const view = await render(t, { returnTo: '/onboarding/mobile/inbox' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'person@zoho.eu');
+  await waitFor(() => q(view, '#onb-zoho-region'), { message: 'Zoho region' });
+  assert.equal(q(view, '#onb-zoho-region').value, 'eu');
+  assert.match(text(view), /imap\.zoho\.eu/);
+  for (const [selector, value] of [['#onb-zoho-region', 'ca'], ['#onb-zoho-type', 'organization']]) {
+    await typeInto(q(view, '[data-testid="onb-password"]'), 'synthetic');
+    await flush(() => {
+      const field = q(view, selector);
+      field.value = value;
+      field.dispatchEvent(new window.Event('change', { bubbles: true }));
+    });
+    assert.equal(q(view, '[data-testid="onb-password"]').value, '');
+  }
+  assert.match(text(view), /imappro\.zohocloud\.ca/);
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'updated');
+  await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  const { body } = calls.find(call => call.path === '/api/inboxes/imap');
+  assert.equal(body.imapHost, 'imappro.zohocloud.ca');
+  assert.equal(body.smtpHost, 'smtppro.zohocloud.ca');
+});
+
+test('provider-specific guides do not conflict with the generic mailbox password steps', async t => {
+  stubFetch(t, {});
+  const view = await render(t, { returnTo: '/onboarding/mobile/inbox' });
+  for (const [domain, expected, omitted] of [
+    ['aol.com', /AOL Mail Account Security/, /External connections|two weeks/],
+    ['web.de', /WEB.DE app password/, /normal WEB.DE password/],
+    ['fastmail.com', /Basic plans/, /Contacts & Calendars/],
+    ['yandex.ru', /OAuth tokens/, /hosting or control panel/],
+    ['t-online.de', /Passwort für E-Mail-Programme/, /hosting or control panel/],
+    ['yahoo.co.jp', /Yahoo! JAPAN/, /create an app password in your provider/],
+  ]) {
+    await typeInto(q(view, '[data-testid="onb-email"]'), 'qa@' + domain);
+    await waitFor(() => q(view, '.onb-provider'), { message: domain });
+    assert.match(text(view), expected);
+    assert.doesNotMatch(text(view), omitted);
+  }
 });

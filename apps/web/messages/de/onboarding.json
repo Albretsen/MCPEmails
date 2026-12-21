@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "Rechenzentrumsregion",
+        "zohoAccountTypeLabel": "Kontotyp",
+        "zohoAccountTypeHint": "Bezahlte Konten mit eigener Domain nutzen die Organisationsserver von Zoho (imappro).",
+        "zohoOrganization": "Eigene Domain / Organisation",
+        "zohoPersonal": "Privat (@zohomail.com)",
+        "hintYandex": "Aktivieren Sie in Yandex Mail → Einstellungen den IMAP-Zugriff sowie App-Passwörter und OAuth-Tokens. Beides ist erforderlich. Erzeugen Sie dann in Yandex ID ein App-Passwort.",
+        "hintZoho": "Prüfe den IMAP-Zugriff in Zoho Mail. Er hängt vom Tarif und den Admin-Richtlinien ab. Verwende für 2FA oder SAML ein App-Passwort."
+      },
       "mobile": {
         "connected": "Postfach verbunden",
         "returned": "Zurück von Microsoft",
@@ -84,7 +93,7 @@
         "step2Body": "Geben Sie MCPEmails ein und klicken Sie dann auf Passwort generieren.",
         "step3Title": "Fügen Sie die 16 Buchstaben unten ein.",
         "missingTitle": "Nicht da, oder heißt es, die Funktion sei gerade nicht verfügbar?",
-        "missingBody": "Aktivieren Sie die Bestätigung in zwei Schritten und laden Sie die Seite neu. Bei neuen Konten kann es bis zu zwei Wochen dauern. Nutzen Sie einen Browser, in dem Sie sich sonst anmelden, kein privates Fenster."
+        "missingBody": "Wenn App-Passwörter nicht verfügbar sind, prüfe die Kontosicherheit oder nutze ein anderes Postfach."
       },
       "gmx": {
         "step1Title": "IMAP bei {provider} einschalten.",
@@ -125,7 +134,7 @@
         "advanced": "Erweitert",
         "noteTOnline": "T-Online akzeptiert hier nur das Passwort für E-Mail-Programme, nicht Ihr Telekom Login-Passwort. Legen Sie es im E-Mail Center unter Einstellungen, dann Passwörter fest.",
         "noteYahooJapan": "Yahoo! JAPAN hat keine App-Passwörter. Erlauben Sie in den Mail-Einstellungen von Yahoo! JAPAN andere Mail-Apps, schalten Sie IMAP und SMTP ein und nutzen Sie dann das Passwort Ihrer Yahoo! JAPAN ID.",
-        "fastmail": "Für diese Einrichtung benötigt Fastmail auch ohne Bestätigung in zwei Schritten ein App-Passwort mit der Berechtigung „Mail, Contacts & Calendars“."
+        "fastmail": "Verwende ein Fastmail-App-Passwort mit E-Mail-Zugriff. Basic-Tarife enthalten kein IMAP oder SMTP."
       },
       "password": {
         "labelApp": "App-Passwort",

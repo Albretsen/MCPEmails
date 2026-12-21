@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "데이터 센터 지역",
+        "zohoAccountTypeLabel": "계정 유형",
+        "zohoAccountTypeHint": "자체 도메인을 쓰는 유료 계정은 Zoho의 조직용(imappro) 서버를 사용합니다.",
+        "zohoOrganization": "자체 도메인 / 조직",
+        "zohoPersonal": "개인(@zohomail.com)",
+        "hintYandex": "Yandex Mail → Settings에서 IMAP을 켜고 app passwords and OAuth tokens(앱 비밀번호 및 OAuth 토큰)도 켜세요. 둘 다 필요합니다. 그런 다음 Yandex ID에서 앱 비밀번호를 생성하세요.",
+        "hintZoho": "Zoho Mail에서 IMAP 접근을 확인하세요. 요금제와 관리자 정책에 따라 다릅니다. 2단계 인증이나 SAML 로그인에는 앱 비밀번호를 사용하세요."
+      },
       "mobile": {
         "connected": "받은편지함 연결 완료",
         "returned": "Microsoft에서 돌아왔습니다",
@@ -84,7 +93,7 @@
         "step2Body": "MCPEmails를 입력하고 Generate password를 누르세요.",
         "step3Title": "16자리 글자를 아래에 붙여넣으세요.",
         "missingTitle": "메뉴가 없거나 지금은 사용할 수 없다고 나오나요?",
-        "missingBody": "2단계 인증을 켜고 새로 고치세요. 새 계정은 최대 2주를 기다려야 할 수 있습니다. 시크릿 창이 아니라 평소 로그인하던 브라우저를 사용하세요."
+        "missingBody": "앱 비밀번호를 사용할 수 없다면 계정 보안을 확인하거나 다른 사서함을 사용하세요."
       },
       "gmx": {
         "step1Title": "{provider}에서 IMAP을 켜세요.",
@@ -125,7 +134,7 @@
         "advanced": "고급",
         "noteTOnline": "T-Online은 여기서 Telekom Login 비밀번호가 아닌 Passwort für E-Mail-Programme만 받습니다. E-Mail Center의 Einstellungen, Passwörter 순서로 들어가 설정하세요.",
         "noteYahooJapan": "Yahoo! JAPAN에는 앱 비밀번호가 없습니다. Yahoo! JAPAN 메일 설정에서 다른 메일 앱을 허용하고 IMAP과 SMTP를 켠 다음 Yahoo! JAPAN ID 비밀번호를 사용하세요.",
-        "fastmail": "여기서 Fastmail을 연결하려면 2단계 인증을 사용하지 않더라도 “Mail, Contacts & Calendars” 권한이 있는 앱 비밀번호를 사용하세요."
+        "fastmail": "메일 접근 권한이 있는 Fastmail 앱 비밀번호를 사용하세요. Basic 요금제는 IMAP과 SMTP를 지원하지 않습니다."
       },
       "password": {
         "labelApp": "앱 비밀번호",

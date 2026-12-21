@@ -15,6 +15,7 @@ import {
 } from '@/lib/onboarding/inbox-detect';
 import { appPasswordFormatWarning, passwordForSubmit, takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { describeConnectFailure } from '@/lib/onboarding/connect-failure';
+import { ZOHO_REGIONS, zohoHosts, zohoSettingsFromHost } from '@/lib/email-providers/imap-presets';
 import { emailDomain } from '@/lib/email-providers/host-presets';
 import { inboxReused, postOnboardingAction } from '../onboarding-actions';
 import { ProviderPanel } from './inbox/ProviderPanel';
@@ -220,12 +221,25 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
 
   const detectionFailed = Boolean(detected && detected.source === 'none' && !detected.settings);
   const kind = choice === 'mailbox.org' ? 'imap' : choice ?? (detected && !detectionFailed ? detected.kind : null) ?? urlKind ?? (detectionFailed ? 'imap' : null);
-  const detection = useMemo(() => {
+  const baseDetection = useMemo(() => {
     if (!kind) return null;
     if (choice === 'mailbox.org') return detectFromTable('mailbox.org');
     if (choice || !detected || detected.kind !== kind) return detectionForChoice(kind, email, detected);
     return detected;
   }, [kind, choice, detected, email]);
+  const zoho = kind === 'zoho' && baseDetection?.settings ? zohoSettingsFromHost(baseDetection.settings.imapHost) : null;
+  const domain = emailDomain(email);
+  const region = manual.region ?? (domain === 'zoho.eu' ? 'eu' : domain === 'zoho.in' ? 'in' : zoho?.region);
+  const accountType = manual.accountType ?? zoho?.accountType;
+  const detection = zoho ? { ...baseDetection, settings: {
+    ...baseDetection.settings, ...zohoHosts(region, accountType),
+  } } : baseDetection;
+  const changeZoho = fields => {
+    setManual(current => ({ ...current, ...fields }));
+    setPassword('');
+    setReveal(false);
+    setFailure(null);
+  };
   const funnelProvider = funnelProviderForKind(kind);
   const label = detection?.label || (kind ? t(`kinds.${kind}`) : '');
   const chooserVisible = showChooser || (detectionFailed && !choice && !urlKind);
@@ -240,6 +254,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }, [kind, funnelProvider]);
 
   const formatWarning = appPasswordFormatWarning(kind, password);
+  const appSecret = takesAppPassword(kind) || kind === 'web_de' || kind === 'gmx';
 
   const differentInbox = useCallback(() => {
     setEmail('');
@@ -437,6 +452,21 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           </div>
         )}
 
+        {zoho && !(mobile && showChooser) && <>
+          <label className="onb-label" htmlFor="onb-zoho-region">{t('regional.zohoRegionLabel')}</label>
+          <select className="input" id="onb-zoho-region" value={region}
+            onChange={event => changeZoho({ region: event.target.value })}>
+            {ZOHO_REGIONS.map(option => <option key={option.value} value={option.value}>{option.imapHost.replace('imap.', '')}</option>)}
+          </select>
+          <label className="onb-label" htmlFor="onb-zoho-type">{t('regional.zohoAccountTypeLabel')}</label>
+          <select className="input" id="onb-zoho-type" value={accountType}
+            onChange={event => changeZoho({ accountType: event.target.value })}>
+            <option value="personal">{t('regional.zohoPersonal')}</option>
+            <option value="organization">{t('regional.zohoOrganization')}</option>
+          </select>
+          <p className="onb-hint">{t('regional.zohoAccountTypeHint')}</p>
+        </>}
+
         {kind && !(mobile && showChooser) && (
           <ProviderPanel
             key={kind}
@@ -474,7 +504,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </div>
             )}
             <label className="onb-label" htmlFor="onb-mailbox-secret">
-              {takesAppPassword(kind) ? t('password.labelApp') : t('password.labelMailbox')}
+              {appSecret ? t('password.labelApp') : t('password.labelMailbox')}
             </label>
             <div className="onb-secret">
               <input
@@ -496,19 +526,16 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </button>
             </div>
             <p id="onb-secret-hint" className="onb-hint">{t('password.spaces')}</p>
-            {kind === 'yahoo' && (
-              <p className="onb-hint" data-testid="onb-yahoo-notice">{t('password.yahooNotice')}</p>
-            )}
             {formatWarning && (
               <p className="onb-warn" data-testid="onb-format-warning">
-                {formatWarning === 'account_password' ? t('password.warnAccount', { provider: label }) : t('password.warnLength')}{' '}
+                {kind === 'fastmail' ? t('imap.fastmail') : formatWarning === 'account_password' ? t('password.warnAccount', { provider: label }) : t('password.warnLength')}{' '}
                 {t('password.warnNote')}
               </p>
             )}
 
             <p className="onb-trust" data-testid="onb-trust">
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>
-              {takesAppPassword(kind) ? t('trust.appPassword') : t('trust.mailboxPassword')}
+              {appSecret ? t('trust.appPassword') : t('trust.mailboxPassword')}
             </p>
 
             {kind === 'imap' && (

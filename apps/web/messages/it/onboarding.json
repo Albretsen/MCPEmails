@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "Regione del data center",
+        "zohoAccountTypeLabel": "Tipo di account",
+        "zohoAccountTypeHint": "Gli account a pagamento su un dominio personalizzato usano i server di Zoho per le organizzazioni (imappro).",
+        "zohoOrganization": "Dominio personalizzato / organizzazione",
+        "zohoPersonal": "Personale (@zohomail.com)",
+        "hintYandex": "In Yandex Mail → Settings, attiva IMAP e abilita le password per le app e i token OAuth. Servono entrambi. Poi genera una password per le app in Yandex ID.",
+        "hintZoho": "Verifica l’accesso IMAP in Zoho Mail. Dipende dal piano e dalle regole dell’amministratore. Usa una password per le app se accedi con due fattori o SAML."
+      },
       "mobile": {
         "connected": "Casella collegata",
         "returned": "Di ritorno da Microsoft",
@@ -84,7 +93,7 @@
         "step2Body": "Scrivi MCPEmails, poi scegli Generate password (Genera password).",
         "step3Title": "Incolla le 16 lettere qui sotto.",
         "missingTitle": "Non c'è, o dice che al momento non è disponibile?",
-        "missingBody": "Attiva la verifica in due passaggi e ricarica la pagina. Per gli account nuovi l'attesa può arrivare a due settimane. Usa un browser con cui accedi di solito, non una finestra privata."
+        "missingBody": "Se le password per le app non sono disponibili, controlla la sicurezza dell’account o prova un’altra casella."
       },
       "gmx": {
         "step1Title": "Attiva IMAP in {provider}.",
@@ -125,7 +134,7 @@
         "advanced": "Avanzate",
         "noteTOnline": "Qui T-Online accetta solo la Passwort für E-Mail-Programme, non la password del tuo Telekom Login. La imposti nell'E-Mail Center, in Einstellungen, poi Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN non ha password per le app. Nelle impostazioni di posta di Yahoo! JAPAN, consenti le altre app di posta e attiva IMAP e SMTP, poi usa la password del tuo Yahoo! JAPAN ID.",
-        "fastmail": "Per collegare Fastmail qui, usa una password per le app con accesso a «Mail, Contacts & Calendars», anche se la verifica in due passaggi è disattivata."
+        "fastmail": "Usa una password per le app di Fastmail con accesso alla posta. I piani Basic non includono IMAP o SMTP."
       },
       "password": {
         "labelApp": "Password per le app",

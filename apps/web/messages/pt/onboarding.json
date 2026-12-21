@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "Região do data center",
+        "zohoAccountTypeLabel": "Tipo de conta",
+        "zohoAccountTypeHint": "Contas pagas em domínio próprio usam os servidores de organização do Zoho (imappro).",
+        "zohoOrganization": "Domínio próprio / organização",
+        "zohoPersonal": "Pessoal (@zohomail.com)",
+        "hintYandex": "No Yandex Mail → Settings, ative o IMAP e as senhas de app e tokens OAuth. Os dois são obrigatórios. Depois gere uma senha de app no Yandex ID.",
+        "hintZoho": "Verifique o acesso IMAP no Zoho Mail. Ele depende do plano e das políticas do administrador. Use uma senha de app para autenticação em dois fatores ou SAML."
+      },
       "mobile": {
         "connected": "Caixa de entrada conectada",
         "returned": "De volta da Microsoft",
@@ -84,7 +93,7 @@
         "step2Body": "Digite MCPEmails e depois Gerar senha.",
         "step3Title": "Cole as 16 letras abaixo.",
         "missingTitle": "Não aparece, ou diz que não está disponível no momento?",
-        "missingBody": "Ative a verificação em duas etapas e recarregue. Contas novas podem esperar até duas semanas. Use um navegador em que você normalmente faz login, não uma janela anônima."
+        "missingBody": "Se as senhas de app não estiverem disponíveis, verifique a segurança da conta ou tente outra caixa de entrada."
       },
       "gmx": {
         "step1Title": "Ative o IMAP no {provider}.",
@@ -125,7 +134,7 @@
         "advanced": "Avançado",
         "noteTOnline": "O T-Online aceita aqui só a Passwort für E-Mail-Programme, não a senha do Telekom Login. Defina-a no E-Mail Center em Einstellungen, depois Passwörter.",
         "noteYahooJapan": "O Yahoo! JAPAN não tem senhas de app. Nas configurações de e-mail do Yahoo! JAPAN, permita outros apps de e-mail e ative IMAP e SMTP; depois use a senha do seu Yahoo! JAPAN ID.",
-        "fastmail": "Nesta configuração, o Fastmail exige uma senha de app com acesso a “Mail, Contacts & Calendars”, mesmo sem verificação em duas etapas."
+        "fastmail": "Use uma senha de app do Fastmail com acesso ao e-mail. Os planos Basic não incluem IMAP nem SMTP."
       },
       "password": {
         "labelApp": "Senha de app",

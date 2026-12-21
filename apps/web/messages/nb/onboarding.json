@@ -15,6 +15,15 @@
   },
   "steps": {
     "inbox": {
+      "regional": {
+        "zohoRegionLabel": "Datasenterregion",
+        "zohoAccountTypeLabel": "Kontotype",
+        "zohoAccountTypeHint": "Betalte kontoer på eget domene bruker Zohos organisasjonsservere (imappro).",
+        "zohoOrganization": "Eget domene / organisasjon",
+        "zohoPersonal": "Privat (@zohomail.com)",
+        "hintYandex": "I Yandex Mail → Innstillinger, slå på IMAP og aktiver apppassord og OAuth-tokener. Begge kreves. Lag så et apppassord i Yandex ID.",
+        "hintZoho": "Sjekk IMAP-tilgangen i Zoho Mail. Den avhenger av abonnementet og administratorens regler. Bruk et app-passord ved tofaktorinnlogging eller SAML."
+      },
       "mobile": {
         "connected": "Innboks tilkoblet",
         "returned": "Tilbake fra Microsoft",
@@ -84,7 +93,7 @@
         "step2Body": "Skriv MCPEmails og trykk Generer passord.",
         "step3Title": "Lim inn de 16 bokstavene nedenfor.",
         "missingTitle": "Ikke der, eller står det at det ikke er tilgjengelig nå?",
-        "missingBody": "Slå på totrinnsbekreftelse og last inn siden på nytt. Nye kontoer kan måtte vente opptil to uker. Bruk en nettleser du vanligvis logger inn med, ikke et privat vindu."
+        "missingBody": "Hvis app-passord ikke er tilgjengelige, sjekk kontosikkerheten eller prøv en annen innboks."
       },
       "gmx": {
         "step1Title": "Slå på IMAP hos {provider}.",
@@ -125,7 +134,7 @@
         "advanced": "Avansert",
         "noteTOnline": "T-Online godtar bare Passwort für E-Mail-Programme her, ikke passordet til Telekom Login. Sett det i E-Mail Center under Einstellungen, deretter Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN har ikke apppassord. Tillat andre e-postapper og slå på IMAP og SMTP i e-postinnstillingene hos Yahoo! JAPAN, og bruk passordet til Yahoo! JAPAN ID-en din.",
-        "fastmail": "I dette oppsettet krever Fastmail et app-passord med tilgang til Mail, Contacts & Calendars, selv om totrinnsbekreftelse er slått av."
+        "fastmail": "Bruk et Fastmail-app-passord med tilgang til e-post. Basic-abonnementer har ikke IMAP eller SMTP."
       },
       "password": {
         "labelApp": "App-passord",

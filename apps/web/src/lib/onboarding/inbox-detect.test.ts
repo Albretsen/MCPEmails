@@ -210,3 +210,11 @@ test('T-Online and Yahoo! JAPAN get a note naming the password they want', () =>
 test('gmx.com is the GMX panel too', () => {
   assert.equal(detectFromAddress('a@gmx.com')?.kind, 'gmx');
 });
+
+test('regional IMAP help follows the account platform and mailbox.org exposes its dedicated guide', () => {
+  assert.equal(new URL(panelLinks('gmx', 'user@gmx.com').imap_setting!).hostname, 'support.gmx.com');
+  assert.equal(new URL(panelLinks('gmx', 'user@gmx.net').app_passwords!).hostname, 'hilfe.gmx.net');
+  assert.equal(new URL(panelLinks('web_de', 'user@web.de').app_passwords!).hostname, 'hilfe.web.de');
+  const box = detectFromAddress('user@mailbox.org')!;
+  assert.equal(new URL(panelLinks(box.kind, 'user@mailbox.org', box.settings).app_passwords!).hostname, 'kb.mailbox.org');
+});
