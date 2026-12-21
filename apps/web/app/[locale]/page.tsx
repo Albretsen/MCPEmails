@@ -11,6 +11,7 @@ import { routing } from '@/i18n/routing';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, homeJsonLd } from '@/i18n/seo';
+import Meeting from './Meeting';
 import HomeClient from '../../components/marketing/HomeClient';
 import { fillListingUrl } from '@/lib/connect/chatgpt.mjs';
 import { withBusinessSeatPrices } from '@/lib/stripe/business-seat-display';
@@ -83,7 +84,7 @@ export default async function HomePage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  requireLocale(locale);
+  const lang = requireLocale(locale);
   setRequestLocale(locale);
   // Keep the production route, alternates and indexability for both arms.
   const { pilot, air } = await homeVariant(locale);
@@ -125,7 +126,7 @@ export default async function HomePage({
       {/* EUR on (env switch or the completed launch, eur-launch.ts) as read at
           render; off renders exactly as before. */}
       {exposure}
-      <HomeClient stripePrices={stripePrices} eurEnabled={await eurDisplayEnabled()} businessSeat={businessSeat} />
+      <HomeClient meeting={<Meeting locale={lang} />} stripePrices={stripePrices} eurEnabled={await eurDisplayEnabled()} businessSeat={businessSeat} />
     </>
   );
 }

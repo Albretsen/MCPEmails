@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "MCPEmails reaches mail only: an app password is used for IMAP and SMTP alone. Drive, Calendar, Chat and Docs are not reached.",
+    "The Gmail app password is used only for IMAP and SMTP. Drive, Chat and Docs stay outside this connection. Google Calendar and Contacts require separate authorization where available.",
     "A Google Workspace administrator can close this route: app passwords may be unavailable to your account, and IMAP can be off or limited to named OAuth clients. Only an administrator can change those settings.",
     "Gmail stores labels, not folders, so a move adds one label and removes another, and delete moves a message to Gmail's Trash."
   ],

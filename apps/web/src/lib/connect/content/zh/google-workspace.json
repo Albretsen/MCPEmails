@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "MCPEmails 只触及邮件：应用专用密码只用于 IMAP 和 SMTP。Drive、Calendar、Chat 和 Docs 都无法访问。",
+    "Gmail 应用专用密码仅用于 IMAP 和 SMTP。此连接不包括云端硬盘、Chat 和文档。若支持 Google 日历和通讯录，需分别授权。",
     "Google Workspace 管理员可以关闭这条途径：你的账户可能无法使用应用专用密码，IMAP 也可能被关闭或仅限指定的 OAuth 客户端。只有管理员能更改这些设置。",
     "Gmail 存储的是标签而不是文件夹，所以移动邮件就是添加一个标签并移除另一个，而删除会把邮件移入 Gmail 的 Trash。"
   ],

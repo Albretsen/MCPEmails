@@ -11,6 +11,7 @@ import ConnectFolds, { ConnectFold } from './ConnectFolds';
 import { providerSetup } from '@/lib/connect/content.mjs';
 import { relatedProviders } from '@/lib/connect/release.mjs';
 import { providerDisplayName } from '@/lib/connect/display-name.mjs';
+import { organizerGuides } from '@/lib/connect/organizer-guides.mjs';
 import { guideLinksFor } from '@/lib/connect/guides.mjs';
 import { OAUTH_VERIFICATION_PENDING } from '@/lib/oauth/verification-status';
 import { withProvider } from '@/lib/connect/multi-mailbox.mjs';
@@ -64,6 +65,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
   // Only providers whose page exists in this locale: next-intl's Link adds the
   // locale prefix, so a provider missing here would be a link to a 404.
   const related = relatedProviders(provider.slug, 6, new Date(), locale);
+  const organizer = organizerGuides(provider.slug, locale);
   const guideLinks = guides ? guideLinksFor(content) : [];
   const { connectable, howToName } = providerSetup(t, provider, content);
   const primaryAction = connectable ? (
@@ -311,6 +313,15 @@ export default async function ConnectProviderView({ air = false, locale, provide
             <p className="how-guide-link" style={{ marginTop: 16 }}>
               {hubLink.intro}{' '}
               <Link href={hubLink.href}>{hubLink.label}</Link>
+            </p>
+          )}
+
+          {organizer && (
+            <p className="how-guide-link" style={{ marginTop: 16 }}>
+              {organizer.intro}
+              {organizer.links.map(({ href, label }) => (
+                <span key={href}> · <Link href={href}>{label}</Link></span>
+              ))}
             </p>
           )}
 

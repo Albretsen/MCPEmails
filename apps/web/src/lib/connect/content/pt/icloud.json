@@ -96,7 +96,7 @@
     },
     {
       "q": "Ele acessa Calendário, Contatos, Notas ou Drive do iCloud?",
-      "a": "Não. O MCPEmails cuida só de e-mail: sua caixa de entrada do iCloud e suas pastas, via IMAP e SMTP. Calendário, Contatos, Notas, Lembretes e iCloud Drive não são conectados, e a senha específica de app é usada para e-mail e nada mais."
+      "a": "A conexão de e-mail acessa apenas o correio. Se o seu espaço de trabalho oferecer essa opção, você pode conectar o Calendário e os Contatos do iCloud separadamente. Notas, Lembretes e iCloud Drive ficam de fora."
     }
   ],
   "ctaBand": {

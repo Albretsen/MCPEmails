@@ -64,7 +64,7 @@
     }
   ],
   "limits": [
-    "MCPEmails accede solo alla posta: la password per le app viene usata soltanto per IMAP e SMTP. Drive, Calendar, Chat e Documenti restano fuori.",
+    "La password per le app di Gmail serve solo per IMAP e SMTP. Questa connessione esclude Drive, Chat e Documenti. Google Calendar e Contatti richiedono autorizzazioni separate, se disponibili.",
     "Un amministratore di Google Workspace può disattivare le password per le app per il dominio dalla Console di amministrazione. Solo un amministratore può cambiare questa decisione.",
     "Eliminare sposta il messaggio nel Cestino di Gmail. L'eliminazione definitiva segue le impostazioni IMAP di Gmail: per impostazione predefinita rimuove solo l'etichetta da cui il messaggio è stato eliminato, mentre un expunge dal Cestino lo cancella."
   ],

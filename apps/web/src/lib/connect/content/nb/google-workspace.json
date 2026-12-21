@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "MCPEmails når bare e-post: et app-passord brukes bare til IMAP og SMTP. Drive, Calendar, Chat og Docs nås ikke.",
+    "App-passordet for Gmail brukes bare til IMAP og SMTP. Tilkoblingen gir ingen tilgang til Drive, Chat eller Dokumenter. Google Kalender og Kontakter krever egne tillatelser der de er tilgjengelige.",
     "En Google Workspace-administrator kan stenge denne veien: app-passord kan være utilgjengelige for kontoen din, og IMAP kan være slått av eller begrenset til navngitte OAuth-klienter. Bare en administrator kan endre disse innstillingene.",
     "Gmail lagrer etiketter, ikke mapper, så en flytting legger til én etikett og fjerner en annen, og sletting flytter en melding til Gmails papirkurv."
   ],

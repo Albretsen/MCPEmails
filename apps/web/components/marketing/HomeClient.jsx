@@ -16,6 +16,7 @@ const TWEAK_DEFAULTS = {
 
 /**
  * @param {{
+ *   meeting?: import('react').ReactNode,
  *   stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap,
  *   eurEnabled?: boolean,
  *   businessSeat?: import('@/lib/billing/business-seat-copy').BusinessSeatPageCopy | null,
@@ -24,7 +25,7 @@ const TWEAK_DEFAULTS = {
  * `businessSeat` is set only while Business is billed per person
  * (`business_seat_pricing` on); null renders the Business card as before.
  */
-export default function HomeClient({ stripePrices, eurEnabled = false, businessSeat = null }) {
+export default function HomeClient({ meeting, stripePrices, eurEnabled = false, businessSeat = null }) {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   // 'eur' only for an EU visitor while STRIPE_EUR_PRICES is on; see the hook.
   const currency = useDisplayCurrency(eurEnabled);
@@ -41,6 +42,7 @@ export default function HomeClient({ stripePrices, eurEnabled = false, businessS
         <Hero variant={t.heroVariant} onGetStarted={onGetStarted} />
         <FeaturedReview />
         <Trusted />
+        {meeting}
         <WhatIs />
         <Features />
         <DashboardPreview />

@@ -96,7 +96,7 @@
     },
     {
       "q": "Hva er forskjellen fra iCloud Mail-pluginen i ChatGPT?",
-      "a": "OpenAIs iCloud Mail-plugin kobler en iCloud-innboks til ChatGPT. MCPEmails kobler den til én gang for Claude, ChatGPT, Cursor og andre MCP-klienter, fungerer med adresser på et eget iCloud+-domene og holder iCloud ved siden av Gmail, Outlook, Yahoo eller jobbinnbokser i én connector. Den lagrer utkast i Utkast-mappen i iCloud, planlegger sending og flytter, flagger og arkiverer e-post. Den håndterer bare e-post, ikke Kalender, Kontakter eller iCloud Drive."
+      "a": "OpenAIs iCloud Mail-plugin kobler en iCloud-innboks til ChatGPT. MCPEmails kobler den til én gang for Claude, ChatGPT, Cursor og andre MCP-klienter, fungerer med adresser på et eget iCloud+-domene og holder iCloud ved siden av Gmail, Outlook, Yahoo eller jobbinnbokser i én connector. Den lagrer utkast i Utkast-mappen i iCloud, planlegger sending og flytter, flagger og arkiverer e-post. E-posttilkoblingen gir ikke tilgang til iCloud Drive. Der funksjonene er tilgjengelige, kan du koble til iCloud-kalenderen og kontaktene dine hver for seg."
     }
   ],
   "ctaBand": {

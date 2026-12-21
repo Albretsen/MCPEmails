@@ -1,5 +1,5 @@
 {
-  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "_rules": "Email, calendar and contacts. Each service needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
   "meta": {
     "title": "KI-assistent for team og felles innbokser",
     "description": "Bruk en felles innboks i Claude eller ChatGPT. Gi hver kollega egen innlogging, styr hvem som kan sende fra support@ og godkjenn svar før de går ut."
@@ -41,7 +41,8 @@
     "prompts": [
       "Finn e-post om refusjon 482 i support@. Hva ba kunden om, og hva har vi lovet?",
       "Lag et utkast som spør om bestillingsdato. Vis avsender og mottakere. Ikke send.",
-      "Vis dagens tråder der kunden skrev sist. Ta med tidspunkt og det vi har lovet å gjøre."
+      "Vis dagens tråder der kunden skrev sist. Ta med tidspunkt og det vi har lovet å gjøre.",
+      "Finn den siste e-posten fra Nina Park og lag et svarutkast med de to tidspunktene hun foreslo for tirsdag."
     ],
     "guide": {
       "href": "/blog/shared-inbox-chatgpt-claude",

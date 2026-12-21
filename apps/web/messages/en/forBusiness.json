@@ -42,7 +42,7 @@
       "Forward this month's invoices from invoices@ to our accountant, attachments included.",
       "Draft a reply from support@ to the delivery complaint, and match the tone of our last reply to that customer.",
       "Search every mailbox for anything from northwind-supplies.example and tell me where the order stands.",
-      "Move every supplier statement in invoices@ into a Statements folder.",
+      "Find Nina Park’s last email and draft a reply with the two times she suggested for Tuesday.",
       "Schedule the price update to go out from sales@ on Monday at 8am."
     ]
   },

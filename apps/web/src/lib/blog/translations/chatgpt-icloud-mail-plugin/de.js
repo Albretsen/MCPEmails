@@ -66,6 +66,8 @@ Um iCloud in Claude zu nutzen, fügen Sie einen MCP-Server hinzu, der die iCloud
 
 Claude kann Ihre iCloud-E-Mails dann lesen, durchsuchen, senden, beantworten, planen und ordnen, einschließlich des Verschiebens zwischen Ordnern.
 
+Die Verbindung mit iCloud Mail gibt Ihrem Assistenten nur Zugriff auf E-Mails. Wenn Ihr Arbeitsbereich es unterstützt, können Sie iCloud-Kalender und Kontakte separat verbinden.
+
 ## Wann das Plugin reicht, und wann nicht
 
 Nutzen Sie das Plugin von OpenAI, wenn iCloud Ihr einziges Postfach und ChatGPT Ihre einzige KI-App ist. Es ist in jedem Tarif kostenlos und in zwei Minuten eingerichtet.

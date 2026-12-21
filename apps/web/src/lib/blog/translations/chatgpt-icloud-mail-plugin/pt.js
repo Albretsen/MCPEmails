@@ -66,6 +66,8 @@ Para usar o iCloud no Claude, você adiciona um servidor MCP que guarda a conex�
 
 O Claude então consegue ler, pesquisar, enviar, responder, agendar e organizar seus e-mails do iCloud, inclusive mover mensagens entre pastas.
 
+A conexão com o Mail do iCloud só dá acesso aos e-mails. Se o seu espaço de trabalho permitir, você pode conectar o Calendário e os Contatos do iCloud separadamente.
+
 ## Quando o plugin basta, e quando não basta
 
 Use o plugin da OpenAI se o iCloud é sua única caixa e o ChatGPT é seu único app de IA. Ele é gratuito em todos os planos e leva dois minutos.

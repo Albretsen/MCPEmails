@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "O MCPEmails alcança só o e-mail: a senha de app é usada apenas para IMAP e SMTP. Drive, Agenda, Chat e Documentos não são acessados.",
+    "A senha de app do Gmail é usada apenas para IMAP e SMTP. Essa conexão não inclui Drive, Chat nem Documentos. Quando disponíveis, o Google Agenda e os Contatos exigem autorizações separadas.",
     "Um administrador do Google Workspace pode fechar esse caminho: as senhas de app podem ficar indisponíveis para a sua conta, e o IMAP pode estar desligado ou limitado a clientes OAuth específicos. Só um administrador pode mudar essas configurações.",
     "O Gmail armazena marcadores, não pastas, então mover adiciona um marcador e remove outro, e excluir move a mensagem para a Lixeira do Gmail."
   ],

@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Hosted email MCP server",
-    "lead": "Ask Claude, ChatGPT or Cursor to find unanswered emails, draft replies and send from your own address. Connect Gmail, Outlook or any supported IMAP mailbox.",
+    "lead": "Ask Claude, ChatGPT or Cursor to search Gmail, Outlook or IMAP and draft replies. Preview how calendars and contacts will help you plan meetings in chat.",
     "ctaPrimary": "Connect your inbox",
     "ctaSecondary": "Read the docs",
     "metaFreeInbox": "One inbox free",

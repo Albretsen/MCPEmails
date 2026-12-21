@@ -1,5 +1,6 @@
 'use client';
 
+import OrganizerLinks from './OrganizerLinks';
 import Syntax from '../Syntax';
 import { MCP_URL } from '@/lib/clients/mcp-url.mjs';
 import { useAir } from '@/components/AirProvider';
@@ -1556,6 +1557,7 @@ function repeatFragment(event) {
 /* ─── Page ───────────────────────────────────────────────────── */
 
 export default function DocsClient() {
+  const locale = useLocale();
   const air = useAir();
   // A visitor from Cursor opens on the Cursor tab (src/lib/clients/preferred.mjs).
   // Claude and ChatGPT visitors connect by OAuth, the default tab.
@@ -1622,6 +1624,7 @@ export default function DocsClient() {
             <div className="eye-label">{t('quickstart.eyebrow')}</div>
             <h2>{t('quickstart.heading')}</h2>
             <p className="sub">{t('quickstart.sub')}</p>
+            <OrganizerLinks locale={locale} className="sub" />
           </div>
           <div className="docs-steps">
             {QUICKSTART_STEPS.map(step => (

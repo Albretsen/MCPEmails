@@ -1,3 +1,4 @@
+import Meeting from '../../[locale]/Meeting';
 import { Mail, Permissions } from './Mail';
 import { getTranslations } from 'next-intl/server';
 import { fetchStripePrices } from '@/lib/stripe/getPrices';
@@ -34,6 +35,7 @@ export default async function Launch({ previewFlat = false }: { previewFlat?: bo
   return <div className={s.journey}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, '\\u003c') }}/>
     <Guide/>
+    <Meeting locale={locale} />
     <Mail/>
     <Letters/>
     <Permissions/>

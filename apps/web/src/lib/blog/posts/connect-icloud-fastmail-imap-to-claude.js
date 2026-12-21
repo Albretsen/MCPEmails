@@ -31,6 +31,8 @@ The app password becomes the one credential MCPEmails stores for that inbox, [en
 
 You'll need two-factor authentication turned on for your Apple Account; app-specific passwords aren't available without it. The IMAP host for iCloud is \`imap.mail.me.com\` and SMTP is \`smtp.mail.me.com\`, but MCPEmails fills those in for you when you pick iCloud as the provider, so you usually won't touch them. The [iCloud Mail settings page](/connect/icloud) lists the same values. ChatGPT now has an iCloud plugin of its own; [what ChatGPT's iCloud Mail plugin covers](/blog/chatgpt-icloud-mail-plugin) explains how it differs.
 
+Connecting iCloud Mail gives your assistant access to email only. If your workspace supports them, connect [iCloud Calendar](/connect/icloud/calendar) and [iCloud Contacts](/connect/icloud/contacts) separately.
+
 ## Generate an app password for Fastmail
 
 Skip this section if you use Sign in with Fastmail.

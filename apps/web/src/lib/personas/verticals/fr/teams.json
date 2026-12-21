@@ -1,5 +1,5 @@
 {
-  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "_rules": "Email, calendar and contacts. Each service needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
   "meta": {
     "title": "Assistant e-mail IA pour équipes et boîtes partagées",
     "description": "Utilisez une boîte partagée dans Claude ou ChatGPT. Donnez un compte à chacun, limitez les envois depuis support@ et vérifiez les réponses avant envoi."
@@ -41,7 +41,8 @@
     "prompts": [
       "Retrouve les messages sur le remboursement 482 dans support@. Résume la demande du client et nos engagements.",
       "Prépare un brouillon demandant la date de commande. Montre-moi l’expéditeur et les destinataires sans rien envoyer.",
-      "Liste les échanges du jour où le client a écrit en dernier. Indique l’heure et les suites promises."
+      "Liste les échanges du jour où le client a écrit en dernier. Indique l’heure et les suites promises.",
+      "Retrouve le dernier e-mail de Nina Park et prépare une réponse avec les deux créneaux proposés pour mardi."
     ],
     "guide": {
       "href": "/blog/shared-inbox-chatgpt-claude",

@@ -1,3 +1,4 @@
+import OrganizerLinks from '../../../components/marketing/OrganizerLinks';
 import '../../../styles/air/trust.css';
 import LegalReader, { LegalSection, TableScroll } from '../trust/LegalReader';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
@@ -122,6 +123,7 @@ export default async function SecurityPage({ params }) {
                 </table>
               </TableScroll>
               <p>{t('access.outro')}</p>
+              <OrganizerLinks locale={locale} />
             </LegalSection>
 
             {/* 3 - Verify, don't trust */}

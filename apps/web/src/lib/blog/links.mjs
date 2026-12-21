@@ -1,4 +1,5 @@
 import { clientGuideLocales } from '../connect/client-guides.mjs';
+import { organizerPaths, organizerLocales } from '../organizer/routes.mjs';
 import { VERTICALS } from '../personas/verticals.mjs';
 import { providerLocales } from '../connect/providers.mjs';
 import { clientLocales, getClient } from '../clients/clients.mjs';
@@ -44,6 +45,7 @@ export function pathLocales(path, { postLocales }) {
   if (UNLOCALIZED.test(path)) return null;
   // Static files (/llms.txt, /blog/cover-x.svg) are not pages.
   if (/\.[a-z0-9]+$/i.test(path)) return null;
+  if (organizerPaths.includes(path)) return organizerLocales;
   if (ENGLISH_ONLY.has(path)) return ['en'];
   const vertical = path.match(/^\/for\/([^/]+)$/);
   if (vertical && Object.hasOwn(VERTICALS, vertical[1])) return VERTICALS[vertical[1]].locales;

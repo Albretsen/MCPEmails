@@ -78,3 +78,18 @@ for (const locale of LOCALES) {
     }
   });
 }
+
+const { default: Meeting } = await import('../../app/[locale]/Meeting.tsx');
+
+for (const locale of LOCALES) {
+  test(`${locale}: meeting example links both setup pages in a supported language`, () => {
+    const html = renderToStaticMarkup(createElement(Meeting, { locale }));
+    const page = new JSDOM(html).window.document;
+    const prefix = ['nb', 'es', 'fr'].includes(locale) ? '/' + locale : '';
+    assert.deepEqual([...page.links].map(a => a.getAttribute('href')), [
+      prefix + '/calendar', prefix + '/contacts',
+    ]);
+    assert.ok(page.querySelector('blockquote')?.textContent.includes('Nina'));
+    assert.ok(page.querySelector('figcaption')?.textContent.trim());
+  });
+}

@@ -96,7 +96,7 @@
     },
     {
       "q": "Was ist der Unterschied zum iCloud-Mail-Plugin von ChatGPT?",
-      "a": "Das iCloud-Mail-Plugin von OpenAI verbindet ein iCloud-Postfach mit ChatGPT. MCPEmails verbindet es einmal für Claude, ChatGPT, Cursor und andere MCP-Clients, funktioniert mit Adressen auf einer eigenen iCloud+ Domain und hält iCloud neben Gmail, Outlook, Yahoo oder Postfächern der Arbeit in einem Connector. Es speichert Entwürfe in Ihrem iCloud-Ordner Entwürfe, plant Sendungen und verschiebt, markiert und archiviert E-Mails. Es verarbeitet nur E-Mails, nicht Kalender, Kontakte oder iCloud Drive."
+      "a": "Das iCloud-Mail-Plugin von OpenAI verbindet ein iCloud-Postfach mit ChatGPT. MCPEmails verbindet es einmal für Claude, ChatGPT, Cursor und andere MCP-Clients, funktioniert mit Adressen auf einer eigenen iCloud+ Domain und hält iCloud neben Gmail, Outlook, Yahoo oder Postfächern der Arbeit in einem Connector. Es speichert Entwürfe in Ihrem iCloud-Ordner Entwürfe, plant Sendungen und verschiebt, markiert und archiviert E-Mails. Die Mailverbindung umfasst kein iCloud Drive. Wenn in Ihrem Arbeitsbereich verfügbar, können Sie iCloud-Kalender und Kontakte separat verbinden."
     }
   ],
   "ctaBand": {

@@ -64,7 +64,7 @@
     }
   ],
   "limits": [
-    "MCPEmails는 메일에만 접근합니다. 앱 비밀번호는 IMAP과 SMTP에만 사용하며, Drive, Calendar, Chat, Docs에는 접근하지 않습니다.",
+    "Gmail 앱 비밀번호는 IMAP과 SMTP에만 사용됩니다. 이 연결에는 Drive, Chat, Docs가 포함되지 않습니다. Google Calendar와 연락처를 사용할 수 있는 경우 각각 별도로 권한을 부여해야 합니다.",
     "Google Workspace 관리자는 Admin console에서 도메인의 앱 비밀번호를 끌 수 있습니다. 이 결정은 관리자만 바꿀 수 있습니다.",
     "삭제하면 메일이 Gmail 휴지통으로 이동합니다. 영구 삭제는 Gmail의 IMAP 설정을 따릅니다. 기본값에서는 삭제한 위치의 라벨만 떼어 내고, 휴지통에서 완전 삭제(expunge)해야 메일이 지워집니다."
   ],

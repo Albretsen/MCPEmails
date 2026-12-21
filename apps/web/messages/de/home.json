@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Gehosteter E-Mail-MCP-Server",
-    "lead": "Lassen Sie Claude, ChatGPT oder Cursor unbeantwortete E-Mails finden, Antworten entwerfen und von Ihrer Adresse senden. Verbinden Sie Gmail, Outlook oder ein unterstütztes IMAP-Postfach.",
+    "lead": "Lassen Sie Claude, ChatGPT oder Cursor Gmail, Outlook oder IMAP durchsuchen und Antworten entwerfen. Sehen Sie, wie die Terminplanung mit Kalender und Kontakten aussehen wird.",
     "ctaPrimary": "Postfach verbinden",
     "ctaSecondary": "Zur Doku",
     "metaFreeInbox": "Ein Postfach gratis",

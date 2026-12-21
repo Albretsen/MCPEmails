@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "MCPEmails solo llega al correo: una contraseña de aplicación se usa únicamente para IMAP y SMTP. Drive, Calendar, Chat y Docs no son accesibles.",
+    "La contraseña de aplicación de Gmail solo se usa para IMAP y SMTP. Esta conexión no incluye Drive, Chat ni Documentos. Google Calendar y Contactos requieren permisos independientes cuando están disponibles.",
     "Un administrador de Google Workspace puede cerrar esta vía: puede que las contraseñas de aplicación no estén disponibles para tu cuenta, e IMAP puede estar desactivado o limitado a clientes OAuth concretos. Solo un administrador puede cambiar esos ajustes.",
     "Gmail guarda etiquetas, no carpetas, así que mover añade una etiqueta y quita otra, y eliminar mueve el mensaje a la Papelera de Gmail."
   ],

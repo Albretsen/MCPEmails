@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "MCPEmails n'atteint que le courrier : un mot de passe d'application sert uniquement à IMAP et SMTP. Drive, Agenda, Chat et Docs restent inaccessibles.",
+    "Le mot de passe d’application Gmail sert uniquement à IMAP et SMTP. Cette connexion exclut Drive, Chat et Docs. Google Agenda et Contacts nécessitent des autorisations distinctes lorsqu’ils sont disponibles.",
     "Un administrateur Google Workspace peut fermer cette voie : les mots de passe d'application peuvent être indisponibles pour votre compte, et l'IMAP peut être désactivé ou limité à certains clients OAuth nommés. Seul un administrateur peut modifier ces réglages.",
     "Gmail stocke des libellés, pas des dossiers : un déplacement ajoute donc un libellé et en retire un autre, et la suppression place le message dans la corbeille de Gmail."
   ],
