@@ -40,6 +40,9 @@ export function ProviderSignIn({
   const testLogin = auth?.signInDevelopment ?? (__DEV__ ? testSignInAction(require('./testMode').testMode, auth, onTestSignIn) : null);
   const busy = opening || auth?.status === 'submitting';
   const visible = testLogin ? providers : providers.filter(({ id }) => auth?.methods?.[id]);
+  const names = visible.map(({ name }) => name);
+  const choices = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
+  const pendingProvider = visible.find(({ id }) => auth?.submittingMethod === id)?.name;
   const loading = !testLogin && auth?.methods === undefined;
   const unavailable = !testLogin && auth && !loading && !visible.length && !auth.methods?.email;
   const canRegister = !!testLogin || auth?.methods?.signup === true;
@@ -108,6 +111,13 @@ export function ProviderSignIn({
             );
           })}
         </View>}
+        {!testLogin && !!visible.length && (
+          <Text style={[styles.context, { color: air.body }]} accessibilityLiveRegion="polite">
+            {pendingProvider
+              ? `Continuing with ${pendingProvider}…`
+              : `Use ${choices} to ${registration ? 'create your account' : 'sign in'}. Connecting an inbox is a separate step.`}
+          </Text>
+        )}
         {focused && !unavailable && !busy && !loading && <AuthNotice
           message={failed ? 'Couldn’t open the sign-up page. Try again.' : auth?.error}
           dismiss={() => { setFailed(false); auth?.clearError(); }} />}
@@ -144,6 +154,7 @@ const styles = StyleSheet.create({
   actions: { gap: space[12], paddingTop: space[32] },
   registration: { paddingTop: space[20], gap: space[12] },
   title: { marginTop: space[12], textAlign: 'center', fontSize: 28, letterSpacing: -.8, fontWeight: '700' },
+  context: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   cue: { fontSize: 15, fontWeight: '500', textAlign: 'center' },
   providers: { flexDirection: 'row', justifyContent: 'center', gap: space[16], flexWrap: 'wrap' },
   target: {

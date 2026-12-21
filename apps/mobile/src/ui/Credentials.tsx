@@ -1,10 +1,10 @@
 import { openPasswordRecovery, openSignupPage } from '../onboarding/services';
-import { isHosted } from '../auth/deployment.ts';
+import { isHosted, scheme } from '../auth/deployment.ts';
 import { Touch, space } from './Touch';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
-  AppState, Keyboard, StyleSheet, Text, TextInput, View,
+  AppState, Keyboard, Linking, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
 import { useIsFocused } from '@react-navigation/native';
@@ -41,6 +41,7 @@ function CredentialsForm({
   const [opening, setOpening] = useState<'recovery' | 'signup' | null>(null);
   const submitting = auth.status === 'submitting';
   const busy = !!opening || submitting;
+  const [recovery, setRecovery] = useState<'request' | 'browser' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [revealed, setRevealed] = useState(false);
@@ -54,6 +55,16 @@ function CredentialsForm({
     });
     return () => subscription.remove();
   }, []);
+
+  // A browser return only restores the sign-in form. It never establishes
+  // identity or reports that the password was changed.
+  useEffect(() => {
+    if (!recovery || !focused) return;
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      if (url === scheme + '://password/return') setRecovery(null);
+    });
+    return () => subscription.remove();
+  }, [focused, recovery]);
 
   function clearError() {
     if (invalid) setInvalid('');
@@ -69,6 +80,7 @@ function CredentialsForm({
     setOpening(task);
     const opened = await (task === 'recovery' ? openPasswordRecovery(auth) : openSignupPage(auth));
     setOpening(null);
+    if (opened && task === 'recovery') setRecovery('browser');
     if (!opened) setInvalid('Couldn’t open your browser. Try again.');
   }
 
@@ -92,6 +104,21 @@ function CredentialsForm({
   function frame(name: string) {
     return [styles.field, { borderColor: focus === name ? air.blue : air.line, backgroundColor: air.paper }];
   }
+
+  if (recovery) return (
+    <Page form environment={auth.environment}>
+      <Heading title={recovery === 'request' ? 'Reset your password' : 'Finish in your browser'}
+        detail={recovery === 'request'
+          ? 'Enter your account email in your browser to request a reset link. Open the email link in that same browser on this phone.'
+          : 'If you requested a link, open it in the browser you used to request it. After choosing a new password, sign in here.'} />
+      {focused && !busy && <AuthNotice message={invalid || auth.error} dismiss={clearError} />}
+      <Action testID="request-password-reset"
+        label={opening ? 'Opening…' : recovery === 'request' ? 'Request link in browser' : 'Request another link'}
+        secondary={recovery === 'browser'} busy={!!opening} disabled={busy} onPress={() => openBrowser('recovery')} />
+      <Action testID="recovery-sign-in" label="Back to sign in" secondary={recovery === 'request'}
+        disabled={busy} onPress={() => { clearError(); setRecovery(null); }} />
+    </Page>
+  );
 
   return (
     <Page openPreview={openPreview} form environment={auth.environment}>
@@ -181,7 +208,13 @@ function CredentialsForm({
         <View>
           {staging && !auth.automatic && (
             <Action testID="forgot-password" label="Forgot password?" secondary disabled={busy} busy={opening === 'recovery'}
-              onPress={() => openBrowser('recovery')} />
+              onPress={() => {
+                Keyboard.dismiss();
+                clearError();
+                setPassword('');
+                setRevealed(false);
+                setRecovery('request');
+              }} />
           )}
           {afterBrowserSignup && openRegistration && !auth.automatic && (
             <Action testID="resume-email-signup" label="Resume signup in browser" secondary disabled={busy} busy={opening === 'signup'}

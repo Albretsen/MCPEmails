@@ -7,7 +7,7 @@ const endpoint = origin + '/api/mobile/handoff';
 const publicTargets = {
   privacy: origin + '/privacy?view=reader',
   // The bare /customize/connectors opens Safari. Only use that path with the prefilled add modal.
-  claudeConnectors: 'https://claude.ai/settings/connectors',
+  claudeConnectors: 'https://claude.ai/customize/connectors',
   ...assistantLinks,
 };
 const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft', 'inbox', 'assistant'] as const;
@@ -25,7 +25,11 @@ export type SettingsSafari = {
 type Options = {
   appConsent?: boolean;
   onDismiss?: () => void;
+  onRetry?: () => void;
   externalAssistant?: boolean;
+  mailboxId?: string;
+  assistantClient?: string;
+  verifyInbox?: (signal: AbortSignal, until: number, attempt: string) => Promise<boolean>;
   onAssistantAttempt?: (attempt: string) => void;
   verifyAssistant?: (attempt: string, signal: AbortSignal, until: number) => Promise<boolean>;
   onVerified?: () => void;
@@ -45,11 +49,24 @@ function isLive(auth: Account) {
 }
 
 let opening = false;
+let generation = 0;
+
+export function retryMatches(context: string, url: string) {
+  const state = context.split('.')[2];
+  return /^[\w-]{22}$/.test(state) && url === scheme + '://browser/complete?retry=' + state;
+}
+
 export async function openSetupPage(auth: Account, target: SetupDestination, open = present, options: Options = {}) {
   if (opening || !isLive(auth) || auth?.status !== 'signedIn' || !auth.userId || typeof target !== 'string') return false;
   opening = true;
+  const id = ++generation;
   try {
-    const current = () => !options.signal?.aborted && options.current?.() !== false;
+    const current = () => id === generation && !options.signal?.aborted && options.current?.() !== false;
+    function watch(context: string, close?: () => void) {
+      if (open !== present || !options.onRetry || !options.signal) return;
+      return (require('./browser') as typeof import('./browser')).watchRecovery(
+        url => retryMatches(context, url), options.signal, current, options.onRetry, close);
+    }
     const { workspaceId } = options;
     if (!current()) return false;
     if (Object.hasOwn(publicTargets, target)) {
@@ -92,6 +109,15 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       return true;
     }
     if (!targets.some(t => t === target) || !auth.request) return false;
+    const details: Record<string, string> = {};
+    if (options.mailboxId !== undefined) {
+      if (target !== 'mailbox' || !workspaceId || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(options.mailboxId)) return false;
+      details.mailboxId = options.mailboxId;
+    }
+    if (options.assistantClient !== undefined) {
+      if (target !== 'assistant' || !['claude', 'chatgpt', 'chatgpt_existing', 'muse'].includes(options.assistantClient)) return false;
+      details.assistantClient = options.assistantClient;
+    }
     const provider = target === 'microsoft';
     const setup = target === 'inbox' || target === 'assistant';
     if ((provider || setup) && (options.external || !workspaceId)) return false;
@@ -103,7 +129,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
       const timer = setTimeout(() => controller.abort(), 15000);
       try {
         const result = await auth.request!<Context>('/handoff', {
-          method: 'POST', body: { target, workspaceId: workspaceId ?? null, ...body }, signal: controller.signal,
+          method: 'POST', body: { target, workspaceId: workspaceId ?? null, ...details, ...body }, signal: controller.signal,
         });
         if (controller.signal.aborted || !current() || result.user.id !== auth.userId ||
             (workspaceId && result.workspaceId !== workspaceId) || !result.context.startsWith(target + '.') ||
@@ -128,6 +154,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         controller.abort();
         void safari.cancelSettingsAsync(launch).catch(() => {});
       };
+      const recovery = watch(context, cancel);
       options.signal?.addEventListener('abort', cancel);
       try {
         const challenge = await safari.openSettingsAsync(launch);
@@ -146,10 +173,16 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         ]);
         if (!approved?.paired || approved.context !== context) return false;
         authorized = true;
-        if (target !== 'assistant' || !options.verifyAssistant || !current() || controller.signal.aborted ||
+        if (!current() || controller.signal.aborted ||
             typeof approved.attempt !== 'string' || !/^[\w-]{43}$/.test(approved.attempt)) return await closed;
-        options.onAssistantAttempt?.(approved.attempt);
-        const completion = options.verifyAssistant(approved.attempt, controller.signal, until).catch(() => false).then(ok => {
+        let verification: Promise<boolean>;
+        if (target === 'assistant' && options.verifyAssistant) {
+          options.onAssistantAttempt?.(approved.attempt);
+          verification = options.verifyAssistant(approved.attempt, controller.signal, until);
+        } else if (target === 'inbox' && options.verifyInbox) {
+          verification = options.verifyInbox(controller.signal, until, approved.attempt);
+        } else return await closed;
+        const completion = verification.catch(() => false).then(ok => {
           if (!ok || !current() || controller.signal.aborted || Date.now() >= until) return closed;
           verified = true;
           options.onVerified?.();
@@ -159,6 +192,7 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
         // reads. A late response cannot dismiss a subsequent presentation.
         return await Promise.race([closed, completion]);
       } finally {
+        recovery?.dispose();
         options.signal?.removeEventListener('abort', cancel);
         controller.abort();
         await safari.cancelSettingsAsync(launch);
@@ -178,12 +212,36 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     if ((provider || setup) && (!proof || result.paired !== true)) return false;
     if (target === 'assistant' && typeof result.attempt === 'string' && /^[\w-]{43}$/.test(result.attempt))
       options.onAssistantAttempt?.(result.attempt);
-    if (externalAssistant) {
-      await open(endpoint + '?context=' + result.context, 'external');
-      return true;
+    const recovery = watch(result.context);
+    const outside = externalAssistant || external;
+    try {
+      const callback = await open(endpoint + '?context=' + result.context, outside ? 'external' : proof ? 'paired' : 'browser');
+      if (callback) recovery?.receive(callback);
+      // Android returns from the system browser before a foreground-only
+      // read can run. The callback permits a read, never a success state.
+      if (target === 'inbox' && callback === scheme + '://browser/complete' && current() &&
+          options.verifyInbox && typeof result.attempt === 'string' && /^[\w-]{43}$/.test(result.attempt)) {
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        const until = Date.now() + 3000;
+        const timer = setTimeout(abort, 3000);
+        options.signal?.addEventListener('abort', abort);
+        try {
+          const verified = await options.verifyInbox(controller.signal, until, result.attempt).catch(() => false);
+          if (verified && current() && !controller.signal.aborted && Date.now() < until) options.onVerified?.();
+        } finally {
+          clearTimeout(timer);
+          options.signal?.removeEventListener('abort', abort);
+          controller.abort();
+        }
+      }
+      return !provider || (current() && callback === scheme + '://browser/complete');
+    } catch (error) {
+      recovery?.dispose();
+      throw error;
+    } finally {
+      if (!outside) recovery?.dispose();
     }
-    const callback = await open(endpoint + '?context=' + result.context, external ? 'external' : proof ? 'paired' : 'browser');
-    return !provider || (current() && callback === scheme + '://browser/complete');
   } catch {
     return false;
   } finally {
@@ -206,7 +264,7 @@ async function openSignedOutPage(auth: Account, task: 'signup' | 'recovery', ope
     if (task === 'recovery') {
       // The reset email must open in the browser that started recovery (PKCE).
       // Keep the browser's sign-in and dashboard navigation outside the app.
-      await open(origin + '/forgot-password', 'external');
+      await open(origin + '/forgot-password?from=mobile', 'external');
     } else {
       // An existing browser login would otherwise redirect straight to the dashboard.
       await open(origin + '/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser');

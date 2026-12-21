@@ -263,6 +263,7 @@
     "noCallData": "No hay datos de llamadas para este período."
   },
   "inboxes": {
+    "advancedConnect": "Configuración avanzada",
     "title": "Bandejas",
     "subWithCount": "{count} de {max} bandejas conectadas · Cuentas de correo que tus agentes pueden leer y a través de las que pueden enviar.",
     "subWithCountSingular": "{count} de {max} bandeja conectada · Cuentas de correo que tus agentes pueden leer y a través de las que pueden enviar.",
@@ -576,6 +577,7 @@
     }
   },
   "apiKeys": {
+    "identityAccess": "Identificar tu cuenta",
     "title": "Claves de API",
     "sub": "Usadas por los clientes MCP para autenticarse contra mcpemails.com.",
     "creating": "Creando…",

@@ -28,17 +28,17 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
       else setError(true);
       return;
     }
-    if (!await openSetupPage(auth ?? null, 'mailbox', undefined, { signal: browserSignal(), workspaceId: data.workspaceId })) setError(true);
+    if (!await openSetupPage(auth ?? null, 'mailbox', undefined, { signal: browserSignal(), workspaceId: data.workspaceId, mailboxId: box.id, onRetry: () => void connect() })) setError(true);
     else refresh();
   }
   return <Page refresh={refresh}>
     <Section label="Mailbox disconnected" note={data.noDelivery
       ? 'Restore this test mailbox without connecting a real email account.'
-      : 'Choose this address in your browser and select Reconnect. Close the browser when you’re done.'}>
+      : 'Check the address in your browser and select Reconnect. Close the browser when you’re done.'}>
       <Row title={box.email} detail={box.provider} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
     </Section>
     {error && <Text accessibilityRole="alert" style={{ color: air.error }}>Couldn’t reconnect. Check the mailbox and try again.</Text>}
-    <Action testID="reconnect-mailbox" label={stale ? 'Check connection' : data.noDelivery ? 'Reconnect mailbox' : 'Open inboxes'}
+    <Action testID="reconnect-mailbox" label={stale ? 'Check connection' : data.noDelivery ? 'Reconnect mailbox' : 'Open mailbox'}
       busy={saving} onPress={stale ? refresh : connect} />
     <Action secondary label="Go back" testID="request-close" onPress={back} />
   </Page>;

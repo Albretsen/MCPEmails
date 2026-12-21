@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "Innboks tilkoblet",
+        "returned": "Tilbake fra Microsoft",
+        "verify": "Sjekk adressen og tilkoblingen under Postbokser.",
+        "close": "Lukk vinduet for å gå tilbake til MCPEmails.",
+        "back": "Tilbake til MCPEmails",
+        "login": "Logg inn som {address}",
+        "editLogin": "Endre brukernavn",
+        "shared": "Delt eller delegert postboks",
+        "sharedNote": "Skriv inn den delte adressen ovenfor. Logg inn med din egen jobbkonto for Microsoft 365.",
+        "advanced": "Andre tilkoblingsvalg"
+      },
       "title": "Koble til innboksen din",
       "reuseTitle": "En innboks er allerede koblet til",
       "reuse": "Bruk {address}",

@@ -263,6 +263,7 @@
     "noCallData": "この期間の呼び出しデータはありません。"
   },
   "inboxes": {
+    "advancedConnect": "詳細設定",
     "title": "受信トレイ",
     "subWithCount": "{max}件中{count}件の受信トレイを接続済み · エージェントが読み取りと送信に使えるメールアカウントです。",
     "subWithCountSingular": "{max}件中{count}件の受信トレイを接続済み · エージェントが読み取りと送信に使えるメールアカウントです。",
@@ -576,6 +577,7 @@
     }
   },
   "apiKeys": {
+    "identityAccess": "アカウントの識別",
     "title": "APIキー",
     "sub": "MCPクライアントがmcpemails.comで認証するために使います。",
     "creating": "作成中…",

@@ -2,7 +2,15 @@ import { assistants, clientIds, type Assistant } from './model.ts';
 import type { Access } from '../auth/Account';
 import { isRecord } from '../settings/contract.ts';
 
+export type AssistantProfile = {
+  client: string;
+  authorizedAt?: string;
+  verifiedAt?: string;
+  inboxCount: number | null;
+};
+
 export type AssistantStatus = {
+  profiles?: AssistantProfile[];
   initialized: string[];
   connected?: boolean;
   connectedClient?: string;
@@ -74,6 +82,22 @@ export async function readAssistantSnapshot(
     if (!isRecord(row) || typeof row.completed !== 'boolean' ||
         !(row.resetAt === null || canonicalTime(row.resetAt))) throw failure();
     snapshot.milestone = { completed: row.completed, resetAt: row.resetAt };
+  }
+  if (Object.hasOwn(result, 'profiles')) {
+    const profiles: AssistantProfile[] = [];
+    if (!snapshot.milestone?.completed || !Array.isArray(result.profiles) || result.profiles.length > clients.size) throw failure();
+    for (const profile of result.profiles) {
+      if (!isRecord(profile)) throw failure();
+      const { client, authorizedAt, verifiedAt, inboxCount } = profile;
+      if (typeof client !== 'string' || !clients.has(client) || client === 'other' || profiles.some(row => row.client === client) ||
+        !(inboxCount === null || (typeof inboxCount === 'number' && Number.isSafeInteger(inboxCount) && inboxCount >= 0)) ||
+        (!authorizedAt && !verifiedAt) || (authorizedAt !== undefined && !canonicalTime(authorizedAt)) ||
+        (verifiedAt !== undefined && !canonicalTime(verifiedAt)) ||
+        (authorizedAt && verifiedAt && verifiedAt < authorizedAt) ||
+        (snapshot.milestone.resetAt && (authorizedAt ?? verifiedAt)! < snapshot.milestone.resetAt)) throw failure();
+      profiles.push({ client, authorizedAt, verifiedAt, inboxCount });
+    }
+    snapshot.status.profiles = profiles;
   }
   if (Object.hasOwn(result, 'connection')) {
     const row = result.connection;

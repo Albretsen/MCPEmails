@@ -143,3 +143,21 @@ test('revoked manual keys count only for verified activity since reset', async (
   name = call = null;
   assert.deepEqual(await (await read()).json(), empty);
 });
+
+test('only active grants expose counts and success on the newest credential for each client', async () => {
+  const grant = (id, host, created = connectedAt) => ({
+    id, created_at:created, inbox_ids:['private-inbox'],
+    oauth_refresh_tokens:[{ created_at:created, client_id:'https://' + host + '/oauth/client.json' }],
+    activity_log:[{ created_at:connectedAt }],
+  });
+  keys = [{ ...grant('fresh','chatgpt.com'), activity_log:[] }, grant('older','chatgpt.com'),
+    grant('claude','claude.ai'), { ...grant('deleted','cursor.com'), deleted_at:connectedAt }];
+  const result = await (await read()).json();
+  assert.deepEqual(result.profiles,[
+    {client:'chatgpt',authorizedAt:connectedAt,inboxCount:1},
+    {client:'claude',authorizedAt:connectedAt,verifiedAt:connectedAt,inboxCount:1},
+  ]);
+  assert.ok(!JSON.stringify(result).includes('private-inbox'));
+  for (const row of [['activity_log.user_id',userId],['activity_log.workspace_id',workspaceId],['activity_log.status','success']])
+    assert.ok(filters.some(([table,method,field,value])=>table==='api_keys' && method==='eq' && field===row[0] && value===row[1]));
+});

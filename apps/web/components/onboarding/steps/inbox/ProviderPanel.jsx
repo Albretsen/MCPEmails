@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { takesAppPassword } from '@/lib/onboarding/app-password-format';
-import { panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
+import { isCompleteAddress, panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 
 /**
@@ -15,14 +15,14 @@ import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
  * funnelProvider, onDifferentInbox, outlookError (code from the Microsoft
  * return, or null).
  */
-export function ProviderPanel({ kind, label, email, settings, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null }) {
+export function ProviderPanel({ onProviderVisit, kind, label, email, settings, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null }) {
   const t = useTranslations('onboarding.steps.inbox');
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
 
   const track = (link) => recordActivationEvent('app_password_link_clicked', { provider: funnelProvider, link });
   const ext = (link, url, text) => (url ? (
-    <a className="onb-ext-link" href={url} target="_blank" rel="noopener noreferrer" onClick={() => track(link)} data-link={link}>
+    <a className="onb-ext-link" href={url} target="_blank" rel="noopener noreferrer" onClick={() => { track(link); onProviderVisit?.(); }} data-link={link}>
       {text} <span aria-hidden="true">↗</span>
     </a>
   ) : null);
@@ -87,7 +87,7 @@ export function ProviderPanel({ kind, label, email, settings, funnelProvider, on
   }
 
   if (kind === 'outlook' || kind === 'microsoft365') {
-    return <MicrosoftPanel kind={kind} funnelProvider={funnelProvider} outlookError={outlookError} returnTo={returnTo} />;
+    return <MicrosoftPanel email={email} kind={kind} funnelProvider={funnelProvider} outlookError={outlookError} returnTo={returnTo} />;
   }
 
   if (kind === 'proton') {
@@ -121,8 +121,9 @@ export function ProviderPanel({ kind, label, email, settings, funnelProvider, on
   );
 }
 
-function MicrosoftPanel({ kind, funnelProvider, outlookError, returnTo = null }) {
+function MicrosoftPanel({ email, kind, funnelProvider, outlookError, returnTo = null }) {
   const t = useTranslations('onboarding.steps.inbox');
+  const [shared, setShared] = useState(false);
   const [admin, setAdmin] = useState({ state: 'idle', url: '' });
   const [copied, setCopied] = useState(false);
   const showAdmin = kind === 'microsoft365' || outlookError === 'admin_consent_required';
@@ -157,7 +158,7 @@ function MicrosoftPanel({ kind, funnelProvider, outlookError, returnTo = null })
     const start = returnTo
       ? `/auth/outlook?from=onboarding&return_to=${encodeURIComponent(returnTo)}`
       : '/auth/outlook?from=onboarding';
-    window.location.href = start;
+    window.location.href = shared ? start + '&shared=' + encodeURIComponent(email.trim()) : start;
   };
 
   return (
@@ -172,6 +173,13 @@ function MicrosoftPanel({ kind, funnelProvider, outlookError, returnTo = null })
         <li><strong>{t('microsoft.step2Title')}</strong></li>
       </ol>
       <p className="onb-note">{t('microsoft.note')}</p>
+      {returnTo === '/onboarding/mobile/inbox' && kind === 'microsoft365' && <>
+        <label className="shared-choice">
+          <input type="checkbox" checked={shared} onChange={event => setShared(event.target.checked)} />
+          {t('mobile.shared')}
+        </label>
+        {shared && <p className="onb-note">{t('mobile.sharedNote')}</p>}
+      </>}
       {showAdmin && (
         <div className="onb-note" data-testid="onb-admin-note">
           <strong>{t('microsoft.adminTitle')}</strong> {t('microsoft.adminBody')}
@@ -194,7 +202,7 @@ function MicrosoftPanel({ kind, funnelProvider, outlookError, returnTo = null })
         </div>
       )}
       <div className="onb-actions">
-        <button type="button" className="btn btn-primary" onClick={connect} data-testid="onb-microsoft-connect">
+        <button type="button" className="btn btn-primary" onClick={connect} disabled={shared && !isCompleteAddress(email)} data-testid="onb-microsoft-connect">
           {t('microsoft.connect')}
         </button>
       </div>

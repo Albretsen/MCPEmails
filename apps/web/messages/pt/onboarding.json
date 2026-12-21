@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "Caixa de entrada conectada",
+        "returned": "De volta da Microsoft",
+        "verify": "Verifique o endereço e o status da conexão em Caixas de correio.",
+        "close": "Feche esta janela para voltar ao MCPEmails.",
+        "back": "Voltar ao MCPEmails",
+        "login": "Entrar como {address}",
+        "editLogin": "Editar login",
+        "shared": "Caixa de correio compartilhada ou delegada",
+        "sharedNote": "Insira o endereço compartilhado acima. Entre com sua conta corporativa do Microsoft 365.",
+        "advanced": "Outras opções de conexão"
+      },
       "title": "Conecte sua caixa de entrada",
       "reuseTitle": "Já existe uma caixa de entrada conectada",
       "reuse": "Usar {address}",

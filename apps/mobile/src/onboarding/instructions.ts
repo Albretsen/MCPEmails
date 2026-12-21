@@ -3,6 +3,8 @@ import { clientIds, type Assistant } from './model.ts';
 import { chatGPT, commands, desktopLink, stagingServer } from './assistantLinks.ts';
 import { usesApiKey } from '../../../web/src/lib/onboarding/connect-steps.mjs';
 
+import { desktopSteps, createKey, header, keyAdvice, museSetupPrompt } from '../../../web/src/lib/onboarding/mobile-guides.mjs';
+
 export { clientIds };
 
 export function initializedClient(assistant: Assistant, initialized?: readonly string[]) {
@@ -20,27 +22,30 @@ export const displayName = (name: Assistant) => name === 'Other' ? 'Other MCP as
 type Guide = { platform: string; intro: string; steps: string[]; command?: string };
 const signIn = 'Sign in to MCPEmails and choose which inboxes to share.';
 const project = 'Open your project folder in Terminal and run the command below.';
-const createKey = 'On your computer, open API keys in MCPEmails and create a key with just the permissions you need.';
-const header = 'Set the Authorization header to “Bearer” followed by a space and your key. Keep the key private.';
-export const musePrompt = 'Create an MCPEmails connector for ' + stagingServer +
-  ' using Streamable HTTP and OAuth. Show me the sign-in link, then list my inboxes without opening any mail.';
+export const musePrompt = museSetupPrompt(stagingServer);
+export const chatGPTExisting = 'In ChatGPT, look under Plugins → Installed for ' + (production ? 'Any Mailbox' : 'MCPEmails STAGING') +
+  '. For another account, look under … for Change connection. Several accounts may stay linked. Check the account and inboxes before approving.';
 
 export const instructions: Record<Assistant, Guide> = {
   Claude: {
     platform: 'App or web',
-    intro: 'Claude opens with the server details filled in.',
+    intro: 'Check the server address in Claude before you connect.',
     steps: [
-      'In Claude, open Customize → Connectors → Add → Custom → Web.',
-      'Enter MCPEmails and the server URL below. Choose Continue.',
-      'Choose Sign in now, then Add. If MCPEmails is already listed, open it and tap Connect.',
+      'In Claude, look for MCPEmails in Plugins or Connectors. If it’s listed, check the server address and choose Connect if available.',
+      'For a new custom web connector, enter the server URL below and check the name. Choose OAuth if asked. If Claude says the URL already exists, cancel and search for MCPEmails.',
+      'If a banner hides Continue, dismiss the banner and scroll down.',
       'Review access in MCPEmails. Choose your inboxes and approve only the permissions you need.',
       'Return to Claude and try MCPEmails in a new chat.',
     ],
   },
   ChatGPT: {
-    platform: 'Web',
-    intro: production ? 'Connect Any Mailbox by MCPEmails in ChatGPT.' : 'Add MCPEmails as a custom plugin on ChatGPT’s website. You may need workspace permission.',
-    steps: chatGPT.steps,
+    platform: 'App or web',
+    intro: production ? 'Connect Any Mailbox by MCPEmails in ChatGPT.' : 'Look for MCPEmails STAGING in ChatGPT. Creating a new plugin requires web access and workspace permission.',
+    steps: production ? chatGPT.steps : [
+      'Use ChatGPT web on a computer. Links on your phone may open the app instead.',
+      ...chatGPT.steps,
+      'If + is missing, check your plan or ask your workspace admin for access.',
+    ],
   },
   Cursor: {
     platform: 'Desktop',
@@ -71,9 +76,9 @@ export const instructions: Record<Assistant, Guide> = {
     platform: 'Desktop',
     intro: 'Add MCPEmails in Codex settings or use the terminal command on your computer.',
     steps: [
-      'In Codex, open Settings → MCP servers → Add server.',
-      'Name it mcpemails, choose Streamable HTTP, paste the URL, save and restart.',
-      'Select Authenticate. ' + signIn,
+      'In Codex settings, look for MCP servers or use the terminal commands below.',
+      'For manual setup, add mcpemails with Streamable HTTP and the server URL. Save the server.',
+      'If prompted, select Authenticate. ' + signIn,
     ],
   },
   'Gemini CLI': {
@@ -85,47 +90,45 @@ export const instructions: Record<Assistant, Guide> = {
   Muse: {
     platform: 'Chat',
     intro: 'Ask Muse to create a connector with the setup prompt below.',
-    steps: ['Paste the setup prompt into Muse.', 'Open the sign-in link that Muse provides.', signIn],
+    steps: ['Paste the setup prompt into Muse.', 'If supported, check the sign-in address before continuing. Never send a key or password in chat.', signIn],
     command: musePrompt,
   },
   Windsurf: {
     platform: 'Desktop',
-    intro: 'Add MCPEmails to the MCP configuration in Cascade.',
-    steps: ['In Cascade, open the menu and choose Open MCP config file.',
-      'Merge the server below into mcpServers and save.', signIn],
+    intro: 'For Devin Local in Devin Desktop. Legacy Cascade uses a different format.',
+    steps: [desktopSteps.windsurf, 'Save the file. When asked, authorize MCPEmails.', signIn],
     command: commands.Windsurf,
   },
   Zed: {
     platform: 'Desktop',
     intro: 'Add an MCP server to the Agent Panel in Zed.',
-    steps: ['Open settings.json in Zed.', 'Merge the entry below into context_servers and save.', signIn],
+    steps: ['Open settings.json in Zed.', 'Merge the configuration below with your settings and save.', signIn],
     command: commands.Zed,
   },
   Raycast: {
     platform: 'Desktop',
     intro: 'Use the Install MCP Server command in Raycast.',
-    steps: ['Run Install MCP Server in Raycast.', 'Name it MCPEmails, choose HTTP and enter the server URL.',
-      'Choose Install MCP Server, then Sign In. ' + signIn],
+    steps: [desktopSteps.raycast, 'Install it and sign in when prompted. ' + signIn],
   },
   Warp: {
     platform: 'Desktop',
     intro: 'Connect MCPEmails in Warp’s agent settings.',
-    steps: ['Open Settings → Agents → MCP servers → Add.', 'Choose Streamable HTTP, paste the URL and confirm.', signIn],
+    steps: [desktopSteps.warp, signIn],
   },
   Cline: {
     platform: 'Desktop',
-    intro: 'Add a remote server in Cline with an API key you create on your computer.',
-    steps: [createKey, 'In Cline, open MCP Servers → Remote Servers. Add MCPEmails with the URL and Streamable HTTP.', header],
+    intro: 'Use a remote server in Cline. Check authentication options before creating a key.',
+    steps: [desktopSteps.cline, keyAdvice, 'For key access only: ' + createKey, header],
   },
   JetBrains: {
     platform: 'Desktop',
-    intro: 'Give AI Assistant access with a scoped API key on your computer.',
-    steps: [createKey, 'Open Settings → Tools → AI Assistant → Model Context Protocol. Add a Streamable HTTP server with the URL.', header],
+    intro: 'Check whether AI Assistant supports OAuth or private request headers.',
+    steps: [desktopSteps.jetbrains, keyAdvice, 'For key access only: ' + createKey, header],
   },
   'API / curl': {
     platform: 'Terminal',
     intro: 'Use a scoped API key to connect your own MCP client.',
-    steps: [createKey, 'Configure your client for Streamable HTTP at the address below.', header],
+    steps: [createKey, header, desktopSteps.curl],
   },
   Other: {
     platform: 'Remote MCP',
@@ -135,16 +138,19 @@ export const instructions: Record<Assistant, Guide> = {
 };
 
 export const testPrompt = 'Which inboxes can you access through MCPEmails?';
-export function desktopInstructions(name: Assistant) {
+export function desktopInstructions(name: Assistant, installed = false) {
   const guide = instructions[name];
   const link = desktopLink(name);
+  if (name === 'ChatGPT' && installed) {
+    return [chatGPTExisting, link, 'Check access in a new chat. “' + testPrompt + '”'].join('\n\n');
+  }
   return [
-    (production ? 'MCPEmails · ' : 'MCPEmails · Staging — ') + displayName(name),
+    (production ? 'MCPEmails · ' : 'MCPEmails · Staging · ') + displayName(name),
     ...(link ? [link] : []),
     ...guide.steps.map((step, i) => String(i + 1) + '. ' + step),
     ...(production && name === 'ChatGPT' ? [] : [guide.command ?? stagingServer]),
     ...(name === 'Codex' ? [commands.Codex, 'codex mcp login mcpemails'] : []),
-    ...(usesApiKey(clientIds[name]) ? ['Keep your API key on your computer. Never send it in a message.'] : []),
-    'To check access, ask your assistant “' + testPrompt + '”',
+    ...(usesApiKey(clientIds[name]) ? ['On your signed-in computer: ' + new URL('/dashboard/keys', stagingServer).href, 'Keep your API key on your computer. Never send it in a message.'] : []),
+    ...(name === 'API / curl' ? [] : ['To check access, ask your assistant “' + testPrompt + '”']),
   ].join('\n\n');
 }

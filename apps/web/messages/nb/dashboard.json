@@ -263,6 +263,7 @@
     "noCallData": "Ingen kalldata for denne perioden."
   },
   "inboxes": {
+    "advancedConnect": "Avansert oppsett",
     "title": "Innbokser",
     "subWithCount": "{count} av {max} innbokser tilkoblet · E-postkontoer agentene dine kan lese og sende gjennom.",
     "subWithCountSingular": "{count} av {max} innboks tilkoblet · E-postkontoer agentene dine kan lese og sende gjennom.",
@@ -576,6 +577,7 @@
     }
   },
   "apiKeys": {
+    "identityAccess": "Identifiser kontoen din",
     "title": "API-nøkler",
     "sub": "Brukes av MCP-klienter for å autentisere mot mcpemails.com.",
     "creating": "Oppretter…",

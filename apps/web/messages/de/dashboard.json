@@ -263,6 +263,7 @@
     "noCallData": "Keine Aufrufdaten für diesen Zeitraum."
   },
   "inboxes": {
+    "advancedConnect": "Erweiterte Einrichtung",
     "title": "Postfächer",
     "subWithCount": "{count} von {max} Postfächern verbunden · E-Mail-Konten, über die Ihre Agenten lesen und senden können.",
     "subWithCountSingular": "{count} von {max} Postfach verbunden · E-Mail-Konten, über die Ihre Agenten lesen und senden können.",
@@ -576,6 +577,7 @@
     }
   },
   "apiKeys": {
+    "identityAccess": "Dein Konto identifizieren",
     "title": "API-Schlüssel",
     "sub": "Mit diesen Schlüsseln authentifizieren sich MCP-Clients bei mcpemails.com.",
     "creating": "Wird erstellt…",

@@ -39,7 +39,7 @@ const MEMBERS = [
   { userId: VIEWER_ID, role: 'viewer', email: 'viewer@acme.test', displayName: 'Viewer' },
 ];
 
-async function renderKeys(t, { userRole, userId = ME, keys, airDashboard = false }) {
+async function renderKeys(t, { userRole, userId = ME, keys, airDashboard = false, taskView = false }) {
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -51,7 +51,7 @@ async function renderKeys(t, { userRole, userId = ME, keys, airDashboard = false
   };
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
-      initialRoute: 'keys',
+      initialRoute: 'keys', taskView,
       airDashboard,
       user: { displayName: 'Me', email: 'me@acme.test', initials: 'M', id: userId },
       workspace: { id: WS, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner' },
@@ -203,4 +203,20 @@ test('highlighted API key examples copy the original JSON and cURL', async (t) =
   assert.match(curl.textContent, /\n  -H "Authorization: Bearer YOUR_API_KEY"/);
   for (const code of [json, curl]) await flush(() => code.nextElementSibling.click());
   assert.deepEqual(copied, [json.textContent, curl.textContent]);
+});
+
+test('mobile grant details explain scopes and preview unsaved access without writing', async t => {
+  const view = await renderKeys(t, { airDashboard: true, taskView: true, userRole: 'member',
+    keys: [apiKey('mine', ME, ['read:email', 'openid'])] });
+  const mine = row(view, 'mine');
+  assert.ok(mine.querySelector('details').textContent.includes(en.apiKeys.scopes.readDesc));
+  assert.ok(mine.querySelector('details').textContent.includes(en.apiKeys.identityAccess));
+  await flush(async () => [...mine.querySelectorAll('button')].find(b => b.textContent.includes(en.apiKeys.editAccess)).click());
+  const dialog = view.container.querySelector('[data-access-editor]');
+  const search = [...dialog.querySelectorAll('label')].find(l => l.textContent.includes('search:email')).querySelector('input');
+  await flush(async () => search.click());
+  assert.match(dialog.querySelector('.access-summary').textContent, /\+ search:email/);
+  await flush(async () => search.click());
+  assert.doesNotMatch(dialog.querySelector('.access-summary').textContent, /search:email/);
+  assert.equal(view.requests.some(r => r.method === 'PATCH'), false);
 });

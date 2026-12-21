@@ -31,7 +31,7 @@ test('desktop instructions use staging and contain a check the user can run', ()
   for (const assistant of assistants) {
     const message = desktopInstructions(assistant);
     assert(message.includes(stagingServer));
-    assert(message.includes(testPrompt));
+    assert(message.includes(assistant === 'API / curl' ? 'inbox_list' : testPrompt));
     assert.doesNotMatch(message, /https:\/\/mcpemails\.com|access_token|Bearer |[?&]token=/i);
   }
   assert(desktopInstructions('ChatGPT').includes('https://chatgpt.com/plugins'));

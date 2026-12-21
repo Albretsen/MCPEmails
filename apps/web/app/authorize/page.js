@@ -537,6 +537,7 @@ export default async function AuthorizePage({ searchParams }) {
       requestedScopes={scopesWithMeta}
       clientRequestedScopes={clientRequestedScopes}
       clientCannotStepUp={clientCannotStepUp}
+      phoneSetup={Boolean(mobile) || /iPhone|iPad|iPod|Android|Macintosh.*Mobile/i.test((await headers()).get('user-agent') ?? '')}
       roleLimited={roleLimited}
       identityScopes={identityScopes}
       inboxes={inboxes}

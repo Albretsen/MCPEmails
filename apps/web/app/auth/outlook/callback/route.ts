@@ -499,6 +499,13 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
     return redirectWithError('save_failed');
   }
 
+  // Only a completed write from the paired setup flow may dismiss its sheet.
+  if (request.cookies?.get(ONBOARDING_RETURN_COOKIE)?.value === 'mobile-inbox') {
+    try {
+      const marker = request.cookies?.get('__Host-mcpe-inbox')?.value;
+      if (marker) await (await import('@/lib/mobile/inbox-receipt')).recordInbox(marker, user.id, oauthState.workspace_id, tokens.email);
+    } catch { /* Cache unavailable. The user can still close the sheet. */ }
+  }
   // 9. Redirect to the Inboxes page with a success indicator.
   await recordProductFunnelEvent(serviceClient, { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'success', category: 'outlook', phase: 'complete', connectionType: alreadyConnected ? 'reconnect' : 'first_connect' });
   // Business bills mailboxes past ten: bring the add-on quantity in step.

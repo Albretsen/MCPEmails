@@ -231,3 +231,17 @@ test('directory onboarding has OAuth links only, with no deferred or unrestricte
   assert.equal(links.some(h => /dashboard|password|gmail|yahoo/.test(h)), false);
   assert.match(container.textContent, /Gmail · Yahoo · Coming soon/);
 });
+
+test('phone starts narrow for a step-up limited client and explicitly confirms future inboxes', async t => {
+  const { container } = await render(t, ['one','two'].map(id => ({
+    id, email_address: id + '@example.test', status:'active', provider:'imap',
+  })), { phoneSetup:true, clientCannotStepUp:true,
+    requestedScopes: ['read:email','search:email','send:email','manage:drafts','manage:contacts','delete:email','manage:folders','schedule:email','manage:automations']
+      .map(scope => ({ scope, title:scope, icon:'inbox' })) });
+  assert.match(footer(container), /Read-only/);
+  assert.equal(allowButton(container).disabled, true);
+  container.querySelector('input[name="az-inbox-mode"]').click();
+  await flush();
+  assert.match(footer(container), /including ones you connect later/);
+  assert.equal(allowButton(container).disabled, false);
+});

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { verifyAssistantAttempt } from '../src/onboarding/assistantAttempt.ts';
-import { openPasswordRecovery, openSetupPage, openSignupPage, type SetupDestination } from '../src/onboarding/services.ts';
+import { retryMatches, openPasswordRecovery, openSetupPage, openSignupPage, type SetupDestination } from '../src/onboarding/services.ts';
 
 // This separate test process never imports React Native or opens a browser.
 const runtime = globalThis as typeof globalThis & { __DEV__: boolean };
@@ -49,7 +49,7 @@ test('password recovery opens only a fixed external URL for a signed-out hosted 
   const first = openPasswordRecovery(signedOut, open);
   assert.equal(await openPasswordRecovery(signedOut, open), false);
   assert.equal(await first, true);
-  assert.deepEqual(launches, [['https://staging.mcpemails.com/forgot-password', 'external']]);
+  assert.deepEqual(launches, [['https://staging.mcpemails.com/forgot-password?from=mobile', 'external']]);
 });
 
 test('guest, fixture, wrong auth state and untrusted destination cannot initiate handoff', async () => {
@@ -216,7 +216,7 @@ test('Claude uses verified HTTPS app dispatch with identical browser fallback. C
   assert.deepEqual(calls.splice(0), ['external ' + claude, 'browser ' + claude]);
   assert.ok(await openSetupPage(signedIn, 'Claude', open, { browserOnly: true }));
   assert.deepEqual(calls.splice(0), ['browser ' + claude]);
-  const existing = 'https://claude.ai/settings/connectors';
+  const existing = 'https://claude.ai/customize/connectors';
   assert.ok(await openSetupPage(signedIn, 'claudeConnectors', async (url, mode) => {
     calls.push(mode + ' ' + url);
   }));
@@ -464,5 +464,70 @@ test('paired browsers expose a scoped attempt but never certify it on return', a
       onAssistantAttempt: value => seen.push(value), onVerified: () => seen.push('verified'),
     }));
     assert.deepEqual(seen, [attempt]);
+  }
+});
+
+test('a retry hint must match the exact launch, environment and callback route', () => {
+  const url = 'mcpemails-dev://browser/complete?retry=' + 'r'.repeat(22);
+  assert.ok(retryMatches(context('inbox'), url));
+  for (const other of [url + '&more=1', url + '#', url.replace('-dev', ''), url.replace('complete', 'paired'), url.slice(0, -1)])
+    assert.equal(retryMatches(context('inbox'), other), false);
+  assert.equal(retryMatches(context('inbox').replace('r'.repeat(22), 'a'.repeat(22)), url), false);
+  assert.equal(retryMatches('invalid', url), false);
+});
+
+test('repair and assistant hints travel in authenticated requests only', async () => {
+  const mailboxId = '10000000-0000-4000-b000-000000000000';
+  const bodies: unknown[] = [];
+  const actor = { ...signedIn, async request<T>(path: string, opts: { body: unknown }) {
+    bodies.push(opts.body);
+    return signedIn.request<T>(path, opts);
+  } };
+  const open = async (url: string, kind: string) => {
+    assert.ok(!url.includes(mailboxId) && !url.includes('chatgpt'));
+    if (kind === 'pair') return 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + proof;
+  };
+  const opts = { workspaceId: 'workspace', nonce: async () => state };
+  assert.equal(await openSetupPage(actor, 'keys', open, { ...opts, mailboxId }), false);
+  assert.equal(await openSetupPage(actor, 'mailbox', open, { ...opts, assistantClient:'claude' }), false);
+  assert.equal(await openSetupPage(actor, 'assistant', open, { ...opts, assistantClient:'chatgpt&x=1' }), false);
+  assert.ok(await openSetupPage(actor, 'mailbox', open, { ...opts, mailboxId, external:true }));
+  assert.ok(await openSetupPage(actor, 'assistant', open, { ...opts, assistantClient:'chatgpt_existing' }));
+  assert.deepEqual(bodies, [
+    { target:'mailbox', workspaceId:'workspace', mailboxId },
+    { target:'assistant', workspaceId:'workspace', assistantClient:'chatgpt_existing', proof },
+  ]);
+});
+
+test('only a receipt for the current inbox flow may end its Safari presentation', async () => {
+  const expected = 'i'.repeat(43);
+  const { actor, safari } = safariFlow('inbox', expected);
+  let verified = false;
+  const opened = await openSetupPage(actor, 'inbox', async () => assert.fail(), {
+    safari, workspaceId: 'workspace',
+    verifyInbox: async (signal, until, attempt) => !signal.aborted && Date.now() < until && attempt === expected,
+    onVerified: () => { verified = true; },
+  });
+  assert.ok(opened && verified);
+});
+
+test('a paired inbox callback only highlights the mailbox after a verified read', async () => {
+  const actor = { ...signedIn, async request<T>(path: string, opts: { body: unknown }) {
+    return { ...await signedIn.request<object>(path, opts), attempt } as T;
+  } };
+  for (const outcome of ['cancel', 'missing', 'confirmed']) {
+    const seen: string[] = [];
+    assert.ok(await openSetupPage(actor, 'inbox', async (_url, mode) => {
+      if (mode === 'pair') return 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + proof;
+      if (outcome !== 'cancel') return 'mcpemails-dev://browser/complete';
+    }, {
+      workspaceId: 'workspace', nonce: async () => state,
+      verifyInbox: async (signal, until, id) => {
+        seen.push(id);
+        return outcome === 'confirmed' && !signal.aborted && Date.now() < until;
+      },
+      onVerified: () => seen.push('verified'),
+    }));
+    assert.deepEqual(seen, outcome === 'confirmed' ? [attempt, 'verified'] : outcome === 'missing' ? [attempt] : []);
   }
 });

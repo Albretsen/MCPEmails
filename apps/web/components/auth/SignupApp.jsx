@@ -395,8 +395,8 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
               </MBtn>
               <p className="auth-legal">
                 {t.rich('signup.legalNotice', {
-                  terms: (c) => <a href="/terms" target="_blank" rel="noopener noreferrer">{c}</a>,
-                  privacy: (c) => <a href="/privacy" target="_blank" rel="noopener noreferrer">{c}</a>,
+                  terms: (c) => <a href={redirectTo === '/onboarding/mobile/return' ? '/terms?view=reader' : '/terms'} target="_blank" rel="noopener noreferrer">{c}</a>,
+                  privacy: (c) => <a href={redirectTo === '/onboarding/mobile/return' ? '/privacy?view=reader' : '/privacy'} target="_blank" rel="noopener noreferrer">{c}</a>,
                 })}
               </p>
             </form>

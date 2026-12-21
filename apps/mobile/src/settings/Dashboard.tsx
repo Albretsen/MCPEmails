@@ -5,7 +5,9 @@ import { ConnectorConsent } from '../onboarding/ConnectorConsent';
 import type { ConsentLink } from '../onboarding/useConsentLink';
 import { useSetupBrowser } from '../onboarding/useSetupBrowser';
 import { Setup } from '../onboarding/Setup';
-import { initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
+import { AssistantPicker } from '../onboarding/AssistantPicker';
+import { displayName } from '../onboarding/instructions';
+import { type Assistant, initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
 import type { Guide } from '../onboarding/progress';
 import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
@@ -42,7 +44,7 @@ import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { useSettings } from './useSettings';
 
-type Routes = { Setup: SetupState & { revisit?: boolean }; Activity: { practice: true } | undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Activity: { practice: true } | undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -228,7 +230,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
           practice={live && offerFirstApproval(progress.completed, data.activity)
             ? () => navigation.push('Setup', approvals) : undefined}
           connect={live && canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined}
-          setup={live ? () => browser.start('assistant', navigation.isFocused) : undefined}
+          setup={live ? () => navigation.navigate('Assistants') : undefined}
           activity={() => navigation.navigate('Activity')}
           open={({ id, revision, createdAt, mailboxId, kind }) => {
             const key = { id, createdAt, mailboxId, kind: 'send' as const };
@@ -266,7 +268,7 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
       })}>
         {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={canConnect} grouped={groupedRules({ data, stale }, Platform.OS)}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
-          browser={{ pending: browser.pending, start: step => browser.start(step, navigation.isFocused) }}
+          browser={{ pending: browser.pending, start: step => step === 'assistant' ? navigation.navigate('Assistants') : browser.start(step, navigation.isFocused) }}
           onPracticeRejected={() => {
             if (navigation.isFocused()) navigation.push('Activity', { practice: true });
           }}
@@ -281,6 +283,13 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
             if (!route.params.revisit || !progress.completed) remember(route.params, true);
             navigation.popToTop();
           }} /> : null}
+      </Stack.Screen>
+      <Stack.Screen name="Assistants" options={({ route }) => ({
+        title: route.params ? displayName(route.params.client) : 'AI assistants',
+      })}>
+        {({ route, navigation }) => live ? <AssistantPicker key={data.workspaceId}
+          {...{ auth, browser, data }} focused={navigation.isFocused} client={route.params?.client}
+          choose={client => navigation.push('Assistants', { client })} /> : null}
       </Stack.Screen>
       <Stack.Screen name="Settings" options={({ route }) => ({ title: route.params?.name ?? 'Settings' })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
@@ -298,14 +307,12 @@ export function Dashboard({ auth, guide, switchAccount, onReady, consent }: {
             saveFailed,
             open: () => {
               if (!navigation.isFocused()) return;
-              if (progress.setup.step === 'assistant') return browser.start('assistant', navigation.isFocused);
+              if (progress.setup.step === 'assistant') return navigation.navigate('Assistants');
               const routes = [...navigation.getState().routes, ...setupRoutes(progress.completed ? initialSetup(true) : progress.setup)];
               navigation.reset({ routes, index: routes.length - 1 });
             },
             pending: browser.pending,
-            assistant: () => browser.start('assistant', navigation.isFocused),
-            attemptedAssistant: browser.attemptedAssistant,
-            externalAssistant: () => browser.start('assistant', navigation.isFocused, true),
+            assistant: () => navigation.navigate('Assistants'),
             connect: canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined,
           } : undefined}
           onExit={signOut} open={page => navigation.push('Settings', page)} />}

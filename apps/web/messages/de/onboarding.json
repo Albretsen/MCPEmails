@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "Postfach verbunden",
+        "returned": "Zurück von Microsoft",
+        "verify": "Prüfe die Adresse und den Verbindungsstatus unter Postfächer.",
+        "close": "Schließe dieses Fenster, um zu MCPEmails zurückzukehren.",
+        "back": "Zurück zu MCPEmails",
+        "login": "Anmelden als {address}",
+        "editLogin": "Anmeldung ändern",
+        "shared": "Freigegebenes oder delegiertes Postfach",
+        "sharedNote": "Gib oben die freigegebene Adresse ein. Melde dich mit deinem eigenen Microsoft 365-Geschäftskonto an.",
+        "advanced": "Weitere Verbindungsoptionen"
+      },
       "title": "Postfach verbinden",
       "reuseTitle": "Ein Postfach ist bereits verbunden",
       "reuse": "{address} verwenden",

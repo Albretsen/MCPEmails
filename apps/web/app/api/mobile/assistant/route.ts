@@ -1,4 +1,5 @@
 import { MobileError, mobileContext } from '@/lib/mobile/auth';
+import { identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { connectionAttempt, connectionId } from '@/lib/mobile/assistant-attempt';
 import { chipClientFromHandshakeName, chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { createBearerClient } from '@/lib/supabase/bearer';
@@ -28,8 +29,13 @@ export async function GET(request: Request) {
       db.from('workspaces').select('onboarding_reset_at').eq('id', workspaceId).is('deleted_at', null).single(),
       // RLS hides soft-deleted credentials and all refresh grants. Read only
       // this actor's key metadata and the oldest linked grant, never secrets.
-      service.from('api_keys').select('id,created_at,expires_at,deleted_at,oauth_refresh_tokens(created_at,client_id)')
+      service.from('api_keys').select('id,created_at,expires_at,deleted_at,inbox_ids,oauth_refresh_tokens(created_at,client_id),activity_log(created_at)')
         .eq('workspace_id', workspaceId).eq('created_by', userId).is('kind', null)
+        .eq('activity_log.workspace_id', workspaceId).eq('activity_log.user_id', userId)
+        .eq('activity_log.status', 'success').not('activity_log.tool_name', 'like', 'triage_%')
+        .lte('activity_log.created_at', now)
+        .order('created_at', { ascending: false, referencedTable: 'activity_log' })
+        .limit(1, { referencedTable: 'activity_log' })
         .eq('oauth_refresh_tokens.workspace_id', workspaceId).eq('oauth_refresh_tokens.user_id', userId)
         .order('created_at', { ascending: true, referencedTable: 'oauth_refresh_tokens' })
         .limit(1, { referencedTable: 'oauth_refresh_tokens' }).order('created_at', { ascending: false }),
@@ -67,10 +73,13 @@ export async function GET(request: Request) {
     const latest = redeemed.find(key => active.includes(key.id));
     const attempt = latest && Date.now() - Date.parse(latest.created_at) <= 300000
       ? await connectionAttempt(userId, workspaceId, latest.id, sessionId) : undefined;
+    function vendor(id: string) {
+      return identifyStepUpLimitedClient({ clientId: id, redirectUri: null }) ?? chipClientFromUrl(id);
+    }
     const connection = latest ? {
       id: connectionId(userId, workspaceId, latest.id),
       connectedAt: new Date(latest.created_at).toISOString(),
-      client: attempt?.client ?? chipClientFromUrl(latest.oauth_refresh_tokens[0].client_id) ?? 'other',
+      client: attempt?.client ?? vendor(latest.oauth_refresh_tokens[0].client_id) ?? 'other',
       attempt: attempt?.attempt,
     } : undefined;
     // Include revoked history only when needed to establish a milestone.
@@ -92,7 +101,28 @@ export async function GET(request: Request) {
     if (call.error || clients.error) throw new MobileError(503);
     milestone.completed ||= !!call.data || clients.data.length > 0;
     const initialized = [...new Set(clients.data.filter(row => active.includes(row.api_key_id)).map(row => clientId(row.client_name)))];
-    const status = { ...resultBase, connection, initialized: initialized.length ? initialized : undefined };
+    // Newest active credential per client. Keep earlier activity on an older
+    // grant from verifying its replacement. Return counts, never mailbox IDs.
+    const profiles = new Map<string, { client: string; authorizedAt?: string; verifiedAt?: string; inboxCount: number | null }>();
+    for (const key of keys.data) {
+      if (!active.includes(key.id)) continue;
+      const grant = redeemed.includes(key);
+      const sources = clients.data.filter(row => row.api_key_id === key.id);
+      const names = new Set(sources.map(row => clientId(row.client_name)));
+      const known = grant ? (key === latest ? attempt?.client : undefined) ?? vendor(key.oauth_refresh_tokens[0].client_id) : null;
+      const client = known ?? (names.size === 1 ? clientId(sources[0].client_name) : 'other');
+      if (client === 'other' || profiles.has(client)) continue;
+      const last = key.activity_log?.[0]?.created_at;
+      const event = last ? Date.parse(last) : NaN;
+      const verified = event >= floor && event >= Date.parse(key.created_at) && event <= Date.parse(now) &&
+        (known || (names.size === 1 && sources.some(row => Date.parse(row.first_seen) <= event)));
+      if (grant || verified) profiles.set(client, {
+        client, inboxCount: key.inbox_ids?.length ?? null,
+        authorizedAt: grant ? new Date(key.created_at).toISOString() : undefined,
+        verifiedAt: verified ? new Date(event).toISOString() : undefined,
+      });
+    }
+    const status = { ...resultBase, connection, profiles: profiles.size ? [...profiles.values()] : undefined, initialized: initialized.length ? initialized : undefined };
     const event = call.data;
     if (!event?.api_key_id || !active.includes(event.api_key_id)) return Response.json(status, { headers });
     // Preserve the v23 meaning of assistant. Never attribute a tool call to

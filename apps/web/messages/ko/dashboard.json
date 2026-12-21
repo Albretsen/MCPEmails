@@ -263,6 +263,7 @@
     "noCallData": "이 기간의 호출 데이터가 없습니다."
   },
   "inboxes": {
+    "advancedConnect": "고급 설정",
     "title": "메일함",
     "subWithCount": "메일함 {max}개 중 {count}개 연결됨 · 에이전트가 읽고 발송할 수 있는 이메일 계정입니다.",
     "subWithCountSingular": "메일함 {max}개 중 {count}개 연결됨 · 에이전트가 읽고 발송할 수 있는 이메일 계정입니다.",
@@ -576,6 +577,7 @@
     }
   },
   "apiKeys": {
+    "identityAccess": "계정 식별",
     "title": "API 키",
     "sub": "MCP 클라이언트가 mcpemails.com에 인증할 때 사용합니다.",
     "creating": "만드는 중…",

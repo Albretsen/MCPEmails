@@ -96,7 +96,7 @@ export default async function PrivacyPage({ params, searchParams }) {
     dpa: (c) => reader ? c : <Link href="/dpa">{c}</Link>,
   };
   return (
-    <div className="trust-page privacy-policy">
+    <div data-legal-reader={reader || undefined} className="trust-page privacy-policy">
       {!reader && <Nav />}
 
       {/* Hero */}
@@ -423,7 +423,7 @@ export default async function PrivacyPage({ params, searchParams }) {
       </section>
 
       {/* CTA band */}
-      <section className="pricing-cta-band">
+      {!reader && <section className="pricing-cta-band">
         <div className="container">
           <h2 className="pricing-cta-h">{t('cta.title')}</h2>
           <p className="pricing-cta-sub">{t('cta.sub')}</p>
@@ -436,7 +436,7 @@ export default async function PrivacyPage({ params, searchParams }) {
             </Link>}
           </div>
         </div>
-      </section>
+      </section>}
 
       {!reader && <Footer />}
 

@@ -62,3 +62,14 @@ test('status labels use active evidence and never infer a vendor from a separate
   assert.equal(connectedAssistant({ ...status, connectedClient: 'other' }), 'Other');
   assert.equal(connectionLabel('Other'), 'Assistant connected');
 });
+
+test('per-client history rejects malformed, stale, duplicate or ambiguous receipts', async () => {
+  const row = { client: 'chatgpt', authorizedAt: assistant.connectedAt, inboxCount: 1 };
+  const result = { user, workspaceId, milestone: { completed: true, resetAt:'2026-01-01T00:00:00.000Z' } };
+  const profile = { ...row, verifiedAt:'2026-12-16T10:00:00.123Z' };
+  assert.deepEqual((await probe({ ...result, profiles:[profile] })).profiles,[profile]);
+  for (const profiles of [[row,row],[{ ...row, client:'other' }],[{ ...row, inboxCount:-1 }],
+    [{ ...row, verifiedAt:'2026-12-12T10:00:00.123Z' }],[{...row,authorizedAt:'2025-12-12T10:00:00.123Z'}]]) {
+    await assert.rejects(probe({ ...result, profiles }));
+  }
+});

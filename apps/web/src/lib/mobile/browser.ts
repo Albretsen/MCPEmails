@@ -1,3 +1,4 @@
+import { mailboxAddress, outlookTarget } from '@/lib/email-providers/outlook-shared';
 import { mobileOrigin, productionMobileReady, productionProject } from './deployment';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { createBearerClient } from '@/lib/supabase/bearer';
@@ -17,6 +18,7 @@ export const targets = {
 } as const;
 export type Target = keyof typeof targets;
 export type Bridge = {
+  mailboxId?: string; assistantClient?: string;
   target: Target; user: string; workspace: string; session: string; token: string; expires: number;
 };
 
@@ -42,12 +44,17 @@ function accepts(target: Target, request: NextRequest) {
     ].includes(path);
     if (request.method !== 'GET') return false;
     if (path === targets.inbox || path === '/api/onboarding/detect') return true;
-    if (path === '/auth/outlook') return query.size === 2 && query.get('from') === 'onboarding' &&
-      query.get('return_to') === targets.inbox;
+    if (path === '/auth/outlook') {
+      if (query.get('from') !== 'onboarding' || query.get('return_to') !== targets.inbox) return false;
+      // Invalid addresses throw and are rejected by applyBrowserGrant.
+      return query.size === 2 || (query.size === 3 && query.has('shared') && !!mailboxAddress(query.get('shared')!));
+    }
     if (path === '/auth/outlook/admin-consent/link') return !query.size;
-    return path === '/auth/outlook/callback' && query.getAll('state').length === 1 &&
-      /^[\w-]{43}$/.test(query.get('state') ?? '') && !query.has('admin_consent');
+    if (path !== '/auth/outlook/callback' || query.getAll('state').length !== 1 || query.has('admin_consent')) return false;
+    const state = query.get('state')!;
+    return /^[\w-]{43}$/.test(state) || (/^shared\.[\w-]{43}\.[\w-]{40,380}$/.test(state) && !!outlookTarget(state));
   }
+  if (target === 'mailbox' && request.method === 'GET' && (path === '/api/onboarding/detect' || path === targets.inbox)) return true;
   if (path === targets[target].split('?')[0]) return true;
   switch (target) {
     case 'microsoft': return path === '/auth/outlook/callback';

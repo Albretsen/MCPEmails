@@ -11,7 +11,7 @@ import { Touch } from '../ui/Touch';
 import { SetupMark } from './SetupMark';
 import { useAssistantStatus } from './useAssistantStatus';
 import { commands, stagingServer } from './assistantLinks';
-import { initializedClient, matchesActivity, desktopInstructions, displayName, instructions, testPrompt } from './instructions';
+import { initializedClient, matchesActivity, desktopInstructions, displayName, instructions, testPrompt, chatGPTExisting } from './instructions';
 import type { Assistant } from './model';
 import { openSetupPage } from './services';
 import { supportsConnectorConsent } from './useConsentLink';
@@ -77,11 +77,12 @@ export function AssistantGuide(props: Props) {
   const recoverClaude = !!auth && assistant === 'Claude' && attempted && !match;
   const proceed = match || (attempted && !recoverClaude);
   const primary = proceed ? 'Continue' : recoverClaude ? 'Open Claude connectors' : direct
-    ? !auth ? 'Preview setup' : assistant === 'ChatGPT' ? 'Open ChatGPT on web' : 'Open ' + name
+    ? !auth ? 'Preview setup' : assistant === 'ChatGPT' ? 'Open ChatGPT' : 'Open ' + name
     : 'Share setup instructions';
   const subtitle = tested ? 'MCPEmails received a request from ' + name + '.' :
     match ? 'Try this question in a new chat to check inbox access.' :
     recoverClaude ? 'Finish signing in to give Claude access.' :
+    assistant === 'API / curl' ? guide.intro :
     attempted && auth ? 'Check access by asking your assistant the question below.' : guide.intro;
   const shareAll = () => void share(desktopInstructions(assistant), true);
   const link = (label: string, id: string, press: () => void) => (
@@ -111,19 +112,19 @@ export function AssistantGuide(props: Props) {
           </View>
           <View style={[panel, { backgroundColor: air.paper }]}>
             {recoverClaude ? <View style={s.body}>
-              <Text style={[s.instruction, { color: air.body }]}>In Claude, go to <Text style={s.bold}>Plugins → Connectors</Text>. Open MCPEmails and tap <Text style={s.bold}>Connect</Text>. Review permissions, then return to Claude.</Text>
+              <Text style={[s.instruction, { color: air.body }]}>{guide.steps[0]}</Text>
               <Text selectable style={[s.instruction, { color: air.ink }]}>Ask Claude “{testPrompt}”</Text>
-            </View> : !tested && (match || attempted && auth) ? <View style={s.body}>
+            </View> : assistant !== 'API / curl' && !tested && (match || attempted && auth) ? <View style={s.body}>
               <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
               {link('Share question', 'setup-share-prompt', () => void share(testPrompt))}
             </View> : !match && <View style={s.body}>
               {assistant === 'Claude' ?
                 <>
-                  <Text style={[s.instruction, { color: air.body }]}>Tap <Text style={s.bold}>Continue</Text>. Choose <Text style={s.bold}>Sign in now</Text> if offered. Review permissions to finish.</Text>
-                  <Text style={[s.instruction, { color: air.body }]}>Already added? Open MCPEmails in Claude’s connectors and tap <Text style={s.bold}>Connect</Text>.</Text>
+                  <Text style={[s.instruction, { color: air.body }]}>{guide.steps[1]}</Text>
+                  <Text style={[s.instruction, { color: air.body }]}>{guide.steps[0]}</Text>
                 </>
-                : directory ? <Text style={[s.instruction, { color: air.body }]}>Install <Text style={s.bold}>Any Mailbox</Text>, choose Connect and review access in MCPEmails.</Text>
-                : assistant === 'ChatGPT' ? <Text style={[s.instruction, { color: air.body }]}>Choose <Text style={s.bold}>+ → Add custom MCP server</Text>. Name it MCPEmails, use the URL below and select OAuth.</Text>
+                : directory ? <Text style={[s.instruction, { color: air.body }]}>{guide.steps[0]} {guide.steps[1]}</Text>
+                : assistant === 'ChatGPT' ? <Text style={[s.instruction, { color: air.body }]}>{guide.steps[0]} {chatGPTExisting}</Text>
                 : assistant === 'Muse' ? null :
                 <Text style={[s.instruction, { color: air.body }]}>{guide.steps[0]}</Text>}
               {!directory && (assistant === 'Muse' || assistant === 'ChatGPT' || guide.platform === 'Terminal') &&

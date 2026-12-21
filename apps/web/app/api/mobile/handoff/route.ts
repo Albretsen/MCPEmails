@@ -1,12 +1,13 @@
+import { clearBrowser, recovery } from './recovery.ts';
 import { markerCookie, sealMarker } from '@/lib/mobile/assistant-attempt';
 import { openingPage, stylePolicy } from './opening.ts';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { directStagingReady } from '@/lib/deploy/direct-staging';
 import { managedMobileReady, mobileOrigin, mobileScheme } from '@/lib/mobile/deployment';
-import { admit, mobileContext, MobileError } from '@/lib/mobile/auth';
+import { admit, mobileContext, MobileError, type MobileContext } from '@/lib/mobile/auth';
 import { createClient } from '@/lib/supabase/server';
-import { canManageInboxes } from '@/lib/workspace/roles';
+import { canManageInboxes, canManageMailbox } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { readBody } from '../settings/handler';
 import { browserCookie, pairCookie, targets, unseal, seal, type Bridge } from '@/lib/mobile/browser';
@@ -34,6 +35,22 @@ function fingerprint(prefix: string, user: string, workspace: string) {
   return createHmac('sha256', domainKey).update(JSON.stringify([
     process.env.NEXT_PUBLIC_SUPABASE_URL, prefix, user, workspace,
   ])).digest('base64url');
+}
+
+// Bind the selected subtask without adding personal identifiers to a launch URL.
+// A plain dashboard launch retains the original v1 context and ticket shape.
+function scoped(prefix: string, detail: { mailboxId?: string; assistantClient?: string }) {
+  if (detail.mailboxId) return prefix + ':repair:' + detail.mailboxId;
+  if (detail.assistantClient) return prefix + ':client:' + detail.assistantClient;
+  return prefix;
+}
+
+function taskPath(target: keyof typeof targets, detail?: Pick<Bridge, 'assistantClient' | 'mailboxId'>) {
+  if (target === 'mailbox' && detail?.mailboxId)
+    return targets.mailbox + '&repair=' + encodeURIComponent(detail.mailboxId);
+  if (target === 'assistant' && detail?.assistantClient)
+    return targets.assistant + '?client=' + encodeURIComponent(detail.assistantClient);
+  return targets[target];
 }
 
 const cookie = { secure: true, httpOnly: true, sameSite: 'lax', path: '/' } as const;
@@ -68,14 +85,34 @@ function verifyTicket(value: unknown) {
   return context;
 }
 
+async function canRepair(account: MobileContext, id: string) {
+  if (!account.inboxIds.includes(id) || !canManageInboxes(account.role)) return false;
+  const { data, error } = await account.db.from('inboxes').select('owner_user_id,visibility')
+    .eq('id', id).eq('workspace_id', account.workspaceId)
+    .is('deleted_at', null).is('parked_at', null).maybeSingle();
+  return !error && canManageMailbox(account.role, data, account.userId);
+}
+
 export async function POST(request: Request) {
   try {
+    if (new URL(request.url).search === '?recover=1') return await clearBrowser(request);
     const ctx = await mobileContext(request);
     if (ctx.fixture) throw new MobileError(403);
     const body = await readBody(request, 512) as Record<string, unknown>;
     if (!body || !destination(body.target) ||
-        !Object.hasOwn(body, 'workspaceId') || Object.keys(body).some(k => !['workspaceId','target','proof','safari','launch'].includes(k))) throw new MobileError(400);
+        !Object.hasOwn(body, 'workspaceId') || Object.keys(body).some(k => !['workspaceId','target','proof','safari','launch','mailboxId','assistantClient'].includes(k))) throw new MobileError(400);
     if (body.workspaceId !== null && body.workspaceId !== ctx.workspaceId) throw new MobileError(409);
+    const detail: Pick<Bridge, 'assistantClient' | 'mailboxId'> = {};
+    if (body.mailboxId !== undefined) {
+      if (body.target !== 'mailbox' || body.workspaceId !== ctx.workspaceId || typeof body.mailboxId !== 'string' ||
+          !await canRepair(ctx, body.mailboxId)) throw new MobileError(403);
+      detail.mailboxId = body.mailboxId;
+    }
+    if (body.assistantClient !== undefined) {
+      if (body.target !== 'assistant' || typeof body.assistantClient !== 'string' ||
+          !['claude', 'chatgpt', 'chatgpt_existing', 'muse'].includes(body.assistantClient)) throw new MobileError(400);
+      detail.assistantClient = body.assistantClient;
+    }
     const setup = body.target === 'assistant' || body.target === 'inbox';
     if (setup && (!managedMobileReady() || body.workspaceId !== ctx.workspaceId ||
         (!body.proof && body.safari !== true) || (body.target === 'inbox' && !canManageInboxes(ctx.role))))
@@ -83,7 +120,7 @@ export async function POST(request: Request) {
     if (body.target === 'microsoft' && (!managedMobileReady() || body.workspaceId !== ctx.workspaceId || !canManageInboxes(ctx.role) ||
         !body.proof || body.safari !== undefined || body.launch !== undefined)) throw new MobileError(403);
     const prefix = [body.target, Date.now() + lifetime, randomBytes(16).toString('base64url')].join('.');
-    let context = prefix + '.' + fingerprint(prefix, ctx.userId, ctx.workspaceId);
+    let context = prefix + '.' + fingerprint(scoped(prefix, detail), ctx.userId, ctx.workspaceId);
     if (body.safari !== undefined) {
       if (body.safari !== true || !managedMobileReady() || body.launch !== undefined || body.proof !== undefined ||
           !body.workspaceId) throw new MobileError(400);
@@ -94,7 +131,7 @@ export async function POST(request: Request) {
       context = verifyTicket(body.launch);
       const signedPrefix = context.slice(0, -44);
       if (!body.proof || !context.startsWith(body.target + '.') ||
-          !timingSafeEqual(Buffer.from(context.slice(-43)), Buffer.from(fingerprint(signedPrefix, ctx.userId, ctx.workspaceId))))
+          !timingSafeEqual(Buffer.from(context.slice(-43)), Buffer.from(fingerprint(scoped(signedPrefix, detail), ctx.userId, ctx.workspaceId))))
         throw new MobileError(403);
     }
     let paired = false;
@@ -107,7 +144,7 @@ export async function POST(request: Request) {
         const exp = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).exp;
         const expires = Math.min(Date.now() + lifetime, exp * 1000);
         if (Number.isSafeInteger(expires) && expires > Date.now() + 120000) {
-          const bridge: Bridge = { target: body.target, user: ctx.userId, workspace: ctx.workspaceId,
+          const bridge: Bridge = { ...detail, target: body.target, user: ctx.userId, workspace: ctx.workspaceId,
             session: ctx.sessionId, token, expires };
           const key = grantKey(body.launch ? 'safari.' + context : context, body.proof);
           paired = await grant(key, seal(bridge, 'exchange')) === 'ok';
@@ -115,7 +152,7 @@ export async function POST(request: Request) {
       }
     }
     if ((body.launch || setup || body.target === 'microsoft') && !paired) throw new MobileError(409);
-    const attempt = body.target === 'assistant' && paired ? fingerprint('attempt:' + context, ctx.userId, ctx.workspaceId) : undefined;
+    const attempt = setup && paired ? fingerprint('attempt:' + context, ctx.userId, ctx.workspaceId) : undefined;
     return Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, context, paired, attempt }, { headers });
   } catch (error) {
     return Response.json({}, { headers, status: error instanceof MobileError ? error.status : 503 });
@@ -129,14 +166,10 @@ function redirect(path: string) {
 export async function GET(request: NextRequest) {
   if (!directStagingReady() && !managedMobileReady()) return new Response(null, { status: 404, headers });
   if (managedMobileReady() && request.nextUrl.origin !== mobileOrigin()) return new Response(null, { status: 404, headers });
-  let setup = false;
-  const refused = () => setup ? new Response(
-    '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCPEmails</title>' +
-    '<main><h1>Open setup again</h1><p>This browser couldn’t confirm your account. Return to MCPEmails and try again.' +
-    ' For an assistant, open Settings and choose Connect an AI assistant. Use the same account on your phone and in your browser.</p>' +
-    '<a href="' + mobileScheme() + '://browser/complete">Return to MCPEmails</a></main>',
-    { status: 403, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } },
-  ) : redirect('/auth/error?reason=mobile_context');
+  let failedTask: keyof typeof targets | undefined;
+  let retry = '';
+  const refused = () => failedTask && managedMobileReady()
+    ? recovery(request, failedTask, retry) : redirect('/auth/error?reason=mobile_context');
   try {
     if (['iframe', 'frame', 'object', 'embed'].includes(request.headers.get('sec-fetch-dest') ?? '')) return refused();
     const { pathname, searchParams: params } = new URL(request.url);
@@ -158,6 +191,11 @@ export async function GET(request: NextRequest) {
       return reply;
     }
     let context = params.get('context') ?? '';
+    const hint = (params.get('wait') ?? context).split('.');
+    if (destination(hint[0]) && /^[\w-]{22}$/.test(hint[2] ?? '')) {
+      failedTask = hint[0];
+      retry = hint[2];
+    }
     let approved: string | null = null;
     if (params.has('launch') || params.has('challenge') || params.has('wait')) {
       const launch = params.get('launch') ?? params.get('challenge')?.slice(0, -44) ?? params.get('wait');
@@ -193,31 +231,34 @@ export async function GET(request: NextRequest) {
     const [target, expires, salt, digest] = context.split('.');
     if (!destination(target) || !/^[a-zA-Z]+\.\d{13}\.[\w-]{22}\.[\w-]{43}$/.test(context) ||
         Number(expires) <= Date.now() || Number(expires) > Date.now() + lifetime) return refused();
-    setup = target === 'assistant' || target === 'inbox';
+    const setup = target === 'assistant' || target === 'inbox';
     if (setup && !managedMobileReady()) return refused();
     function mark(reply: NextResponse, bridge: Bridge, source: string, web: boolean) {
-      if (bridge.target !== 'assistant') return;
+      if (bridge.target !== 'assistant' && bridge.target !== 'inbox') return;
       const attempt = fingerprint('attempt:' + context, bridge.user, bridge.workspace);
-      reply.cookies.set(markerCookie, sealMarker({ attempt, user: bridge.user, workspace: bridge.workspace,
+      reply.cookies.set(bridge.target === 'assistant' ? markerCookie : '__Host-mcpe-inbox', sealMarker({ attempt, user: bridge.user, workspace: bridge.workspace,
         session: bridge.session, source, web, safari: params.has('wait'), expires: bridge.expires }),
         { ...cookie, maxAge: Math.floor((bridge.expires - Date.now()) / 1000) });
     }
     const client = await createClient();
     const { data: { user } } = await client.auth.getUser();
     const secret = request.cookies.get(pairCookie)?.value;
+    let task: Bridge | undefined;
     const pairingRequired = setup || target === 'microsoft';
     if (approved || ((!user || pairingRequired) && managedMobileReady() && secret && /^[\w-]{43}$/.test(secret))) {
       const value = approved ?? await grant(grantKey(context, hash(secret!)), null);
       if (value) {
         approved = value;
         const bridge = unseal(value, 'exchange');
-        const expected = fingerprint([target, expires, salt].join('.'), bridge.user, bridge.workspace);
+        const expected = fingerprint(scoped([target, expires, salt].join('.'), bridge), bridge.user, bridge.workspace);
         if (target !== bridge.target || !timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
         const check = await mobileContext(new Request(mobileOrigin(), {
           headers: { Authorization: 'Bearer ' + bridge.token },
         }));
         if ((target === 'inbox' && !canManageInboxes(check.role)) || check.fixture || check.userId !== bridge.user || check.workspaceId !== bridge.workspace ||
             check.sessionId !== bridge.session) return refused();
+        if (bridge.mailboxId && !await canRepair(check, bridge.mailboxId)) return refused();
+        task = bridge;
         // If already signed into the site, continue with the full independent
         // session and workspace checks below. Never overwrite a web login.
         if (!user) {
@@ -227,7 +268,7 @@ export async function GET(request: NextRequest) {
             const prior = unseal(previous, 'browser');
             if (prior.user !== bridge.user || prior.workspace !== bridge.workspace) return refused();
           }
-          const reply = redirect(targets[target]);
+          const reply = redirect(taskPath(target, bridge));
           const maxAge = Math.floor((bridge.expires - Date.now()) / 1000);
           const sealed = seal(bridge, 'browser');
           if (maxAge <= 90 || sealed.length > 3800) return refused();
@@ -254,9 +295,22 @@ export async function GET(request: NextRequest) {
       (!s.not_after || Date.parse(s.not_after) > Date.now()))) return refused();
     const workspace = await resolveActiveWorkspaceId(client, user.id);
     if (!workspace || Number(expires) <= Date.now()) return refused();
-    const expected = fingerprint([target, expires, salt].join('.'), user.id, workspace);
-    if (!timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
-    const reply = redirect(targets[target]);
+    const prefix = [target, expires, salt].join('.');
+    const matches = (detail: Pick<Bridge, 'assistantClient' | 'mailboxId'>) =>
+      timingSafeEqual(Buffer.from(digest), Buffer.from(fingerprint(scoped(prefix, detail), user.id, workspace)));
+    let destinationPath = taskPath(target, task);
+    if (!matches(task ?? {})) {
+      // External browser launches have no sealed bridge. Resolve a repair
+      // only against this verified actor's currently visible mailboxes.
+      if (task || target !== 'mailbox') return refused();
+      const { reviewerContext } = await import('@/lib/mobile/auth');
+      const account = await reviewerContext(user);
+      if (account.fixture || workspace !== account.workspaceId || !canManageInboxes(account.role)) return refused();
+      const mailboxId = account.inboxIds.find(id => matches({ mailboxId: id }));
+      if (!mailboxId || !await canRepair(account, mailboxId) || Number(expires) <= Date.now()) return refused();
+      destinationPath = taskPath(target, { mailboxId });
+    }
+    const reply = redirect(destinationPath);
     if (approved) {
       mark(reply, unseal(approved, 'exchange'), claims.session_id, true);
       reply.cookies.set(pairCookie, '', { ...cookie, maxAge: 0 });

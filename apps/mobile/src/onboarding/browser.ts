@@ -1,7 +1,7 @@
 import { production, scheme } from '../auth/deployment.ts';
 import { requireOptionalNativeModule } from 'expo';
 import type { SettingsSafari } from './services';
-import { AppState, Linking, Platform } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
 import * as Browser from 'expo-web-browser';
 import * as Crypto from 'expo-crypto';
 import { fromByteArray } from 'base64-js';
@@ -47,4 +47,36 @@ export async function present(url: string, kind: 'pair' | 'paired' | 'browser' |
   if (result.type !== 'success') return;
   await foreground();
   return result.url;
+}
+
+// A return link has no authority to open a task on its own. It may only
+// offer a fresh, independently authenticated launch to the current screen.
+export function watchRecovery(matches: (url: string) => boolean, signal: AbortSignal,
+  current: () => boolean, retry: () => void, close?: () => void) {
+  let handled = false;
+  const subscription = Linking.addEventListener('url', event => receive(event.url));
+  const timeout = setTimeout(dispose, 10 * 60_000);
+  signal.addEventListener('abort', dispose);
+  function dispose() {
+    clearTimeout(timeout);
+    signal.removeEventListener('abort', dispose);
+    subscription.remove();
+  }
+  function receive(url: string) {
+    if (handled || !matches(url) || !current()) return;
+    handled = true;
+    dispose();
+    close?.();
+    // Wait for the browser to finish dismissing before presenting an alert.
+    setTimeout(() => {
+      void foreground().then(() => {
+        if (!current()) return;
+        Alert.alert('Open a fresh link?', 'Use the same MCPEmails account and workspace in your browser and the app.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Try again', onPress: () => { if (current()) retry(); } },
+        ]);
+      }).catch(() => {});
+    }, 500);
+  }
+  return { dispose, receive };
 }

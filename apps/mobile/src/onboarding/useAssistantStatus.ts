@@ -33,5 +33,5 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
     });
     return () => { current = false; clearInterval(timer); listener.remove(); };
   }, [cache, workspaceId, focused, fast, view.mismatch]);
-  return { ...view, retry: () => { void cache?.refresh(workspaceId, true); } };
+  return { ...view, retry: async () => { await cache?.refresh(workspaceId, true); } };
 }

@@ -1,3 +1,5 @@
+import { recentInbox } from '../onboarding/inboxAttempt';
+import { MailboxControls } from './MailboxControls';
 import { accountLabels } from './identity';
 import { PushPreference } from '../notifications/PushPreference';
 import { useState } from 'react';
@@ -53,7 +55,6 @@ type Props = {
 
 function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
   const { data, preview } = store;
-  const [external, setExternal] = useState(false);
   const labels = accountLabels(data);
   const total = data.mailboxes.length;
   const active = data.mailboxes.filter(box => box.status === 'active').length;
@@ -73,9 +74,6 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}
       <Row id="settings-assistant" disabled={!!setup.pending} title={setup.pending === 'assistant' ? 'Opening assistant setup…' : 'Connect an AI assistant'}
         icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
-      {setup.externalAssistant && (setup.attemptedAssistant || external) && <Row id="settings-retry-assistant"
-        title="Open in external browser" detail="For assistant sign-in that requires switching apps"
-        disabled={!!setup.pending} onPress={setup.externalAssistant} />}
     </Section>}
     <Section label="Email" note={preview ? 'Changes stay in this preview until you exit.' :
       data.canWrite ? 'Changes apply to this account.' : 'You have read-only access.'}>
@@ -98,7 +96,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         end={<Switch testID="verify-decisions-toggle" accessibilityLabel="Verify each decision"
           value={auth.verifyDecisions} onValueChange={auth.setVerifyDecisions} />} />
     </Section>}
-    {!preview && setup && auth && <WebSettings external={external} setExternal={setExternal} auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
+    {!preview && setup && auth && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
     {!preview && auth && switchAccount && <Section>
       <Row id="switch-account" title={auth.automatic ? 'Switch to real sign-in' : 'Switch to test account'}
         detail="Signs out of this account on this device" onPress={switchAccount}
@@ -129,12 +127,15 @@ export function Preferences(props: Props) {
     if (page.name === 'New mail') return <AlertsEditor box={box} store={store} />;
     const connected = box.status === 'active';
     const reconnect = props.reconnect;
+    const tools = props.auth && props.setup && data.canManageInboxes && !data.noDelivery;
     return <Page>
       <Section label="Connection" note={connected || reconnect ? undefined : 'Ask a workspace owner to reconnect this mailbox.'}>
         <Row title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />} detail={[box.displayName && box.email, health(box.status)].filter(Boolean).join(' · ')} />
-        {!connected && reconnect && <Row id="mailbox-reconnect" title="Reconnect mailbox" tone="blue"
+        {!connected && !tools && reconnect && <Row id="mailbox-reconnect" title="Reconnect mailbox" tone="blue"
           onPress={() => reconnect(box.id)} />}
       </Section>
+      {tools && props.auth && <MailboxControls key={data.user.id + data.workspaceId + box.id}
+        auth={props.auth} box={box} workspaceId={data.workspaceId} refresh={retry} />}
       <Section label="Controls">
         <Row title="Sending rule" id="mailbox-rule" detail={policyLabel(store, box, Platform.OS)}
           onPress={() => open({ name: 'Sending rule', mailboxId: box.id })} />
@@ -143,6 +144,7 @@ export function Preferences(props: Props) {
       </Section>
     </Page>;
   }
+  const connectedId = !store.preview && recentInbox(data.user.id, data.workspaceId);
   const approvals = page.name === 'Approvals';
   const alerts = page.name === 'Notifications';
   const route = approvals ? 'Sending rule' : alerts ? 'New mail' : 'Mailbox';
@@ -155,7 +157,7 @@ export function Preferences(props: Props) {
       {data.mailboxes.map((box, index) => (
         <Row key={box.id} title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />}
           id={'settings-mailbox-' + index} onPress={() => open({ name: route, mailboxId: box.id })}
-          detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? notificationLabel(store, box) : health(box.status)].filter(Boolean).join(' · ')} />
+          detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? notificationLabel(store, box) : connectedId === box.id && box.status === 'active' ? 'Just connected' : health(box.status)].filter(Boolean).join(' · ')} />
       ))}
     </Section> : <Section><Row title="No mailboxes" detail={data.canManageInboxes === false
       ? 'Ask a workspace owner to connect an inbox.' : 'This account has no mailboxes to manage.'} /></Section>}

@@ -12,12 +12,38 @@ import { displayedNotifications, canSelect, choice, displayedRule, groupedRules,
 
 type Props = { box: Mailbox; store: Store };
 
+function useSaveFeedback({ box, store }: Props) {
+  const generation = useRef(0);
+  const [saved, setSaved] = useState(false);
+  useLayoutEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 3500);
+    return () => clearTimeout(timer);
+  }, [saved]);
+  useLayoutEffect(() => {
+    setSaved(false);
+    return () => { generation.current++; };
+  }, [box.id, store.data.workspaceId, store.data.user.id]);
+  return {
+    saved: saved && !store.preview && !store.stale,
+    save(change: Parameters<Store['save']>[1]) {
+      const current = ++generation.current;
+      setSaved(false);
+      void store.save(box.id, change).then(ok => {
+        if (current === generation.current && ok) setSaved(true);
+      });
+    },
+  };
+}
+
 export function RuleEditor({ box, store }: Props) {
   return <Page><ImmediateRule box={box} store={store} showLabel /></Page>;
 }
 
 export function ImmediateRule({ box, store, showLabel }: Props & { showLabel?: boolean }) {
   const focused = useIsFocused();
+  const { saved, save } = useSaveFeedback({ box, store });
+  const air = useAttention();
   const selected = displayedRule(store, box);
   const grouped = groupedRules(store, Platform.OS);
   const blocked = store.stale || (store.saving && store.pendingRule?.id !== box.id);
@@ -36,7 +62,7 @@ export function ImmediateRule({ box, store, showLabel }: Props & { showLabel?: b
     function apply() {
       if (confirmation.current !== token) return;
       confirmation.current = null;
-      void store.save(box.id, { policy, expectedPolicy: selected });
+      save({ policy, expectedPolicy: selected });
     }
     if (!relaxesRule(store, box, policy)) return apply();
     const [title, detail] = ruleText(policy, grouped, store.data.chatEnabled);
@@ -61,6 +87,10 @@ export function ImmediateRule({ box, store, showLabel }: Props & { showLabel?: b
           }} />;
       })}
     </Section>
+    {!store.stale && (saved || store.pendingRule?.id === box.id) &&
+      <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', color: air.body }}>
+        {store.pendingRule?.id === box.id ? 'Saving…' : 'Saved'}
+      </Text>}
     {store.stale && <AuthNotice message="Connection interrupted. Check the latest rule before sending." />}
     {grouped && reviewing && <Section note={showLabel ? 'Phone alerts are optional. Turn them on separately in Notifications.' : undefined}>
       <Row title="Show review card in chat" detail="Available in supported assistants."
@@ -88,6 +118,7 @@ function Time({ value, label, disabled, onChange }: {
 export function AlertsEditor({ box, store }: Props) {
   const air = useAttention();
   const focused = useIsFocused();
+  const { saved, save } = useSaveFeedback({ box, store });
   const [invalid, setInvalid] = useState(false);
   const next = displayedNotifications(store, box);
   const quiet = next.quietStart !== null;
@@ -97,7 +128,7 @@ export function AlertsEditor({ box, store }: Props) {
     if (!focused || disabled) return;
     const valid = validSelection({ ...next, ...fields });
     setInvalid(!valid);
-    if (valid) void store.save(box.id, { notifications: fields });
+    if (valid) save({ notifications: fields });
   }
   return <Page>
     <Section label={box.email} note="For new email in subscribed browsers only. Phone notifications and approval alerts are separate.">
@@ -122,7 +153,7 @@ export function AlertsEditor({ box, store }: Props) {
       {store.refresh && <Action label="Try again" testID="retry-notifications" onPress={store.refresh} />}
     </> : invalid ? <ErrorText message="Choose different start and end times." />
       : store.data.canWrite && <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center', color: air.body }}>
-        {pending ? 'Saving…' : store.preview ? 'Changes stay in this preview.' : 'Changes save automatically.'}
+        {pending ? 'Saving…' : saved ? 'Saved' : store.preview ? 'Changes stay in this preview.' : 'Changes save automatically.'}
       </Text>}
   </Page>;
 }

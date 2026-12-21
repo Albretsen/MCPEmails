@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "Buzón conectado",
+        "returned": "De vuelta de Microsoft",
+        "verify": "Revisa la dirección y el estado de conexión en Buzones.",
+        "close": "Cierra esta ventana para volver a MCPEmails.",
+        "back": "Volver a MCPEmails",
+        "login": "Iniciar sesión como {address}",
+        "editLogin": "Cambiar usuario",
+        "shared": "Buzón compartido o delegado",
+        "sharedNote": "Escribe arriba la dirección compartida. Inicia sesión con tu propia cuenta de trabajo de Microsoft 365.",
+        "advanced": "Otras opciones de conexión"
+      },
       "title": "Conecta tu bandeja de entrada",
       "reuseTitle": "Ya hay una bandeja de entrada conectada",
       "reuse": "Usar {address}",

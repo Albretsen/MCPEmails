@@ -100,6 +100,6 @@ test('release dashboard links stay outside the app, privacy and signup avoid das
   assert.deepEqual(opened, [
     ['https://mcpemails.com/privacy?view=reader', 'browser'],
     ['https://mcpemails.com/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser'],
-    ['https://mcpemails.com/forgot-password', 'external'],
+    ['https://mcpemails.com/forgot-password?from=mobile', 'external'],
   ]);
 });

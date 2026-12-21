@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "받은편지함 연결 완료",
+        "returned": "Microsoft에서 돌아왔습니다",
+        "verify": "사서함에서 주소와 연결 상태를 확인하세요.",
+        "close": "이 창을 닫고 MCPEmails로 돌아가세요.",
+        "back": "MCPEmails로 돌아가기",
+        "login": "{address}(으)로 로그인",
+        "editLogin": "로그인 정보 수정",
+        "shared": "공유 또는 위임된 사서함",
+        "sharedNote": "위에 공유 주소를 입력하고 본인의 Microsoft 365 회사 계정으로 로그인하세요.",
+        "advanced": "기타 연결 옵션"
+      },
       "title": "메일함 연결",
       "reuseTitle": "이미 연결된 메일함이 있습니다",
       "reuse": "{address} 사용",

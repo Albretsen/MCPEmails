@@ -591,6 +591,7 @@ export function AuthorizeApp({
   resource = null,
   csrfToken,
   mobileReview = null,
+  phoneSetup = false,
   mobileWebSetup = null,
   preApproved = false,
   preferStandard = false,
@@ -625,14 +626,19 @@ export function AuthorizeApp({
   // that client cannot recover from a narrow grant. Computed once, at mount: it is the
   // DEFAULT, and the badge must keep pointing at it after the user clicks
   // elsewhere rather than chasing the selection.
-  const [defaultAccess] = useState(() =>
-    resolveDefaultAccess({
+  // On phones show a narrow starting point and disclose the lack of
+  // automatic permission upgrades. Never offer a capability outside the
+  // registered client's ceiling or the viewer's role.
+  const [defaultAccess] = useState(() => {
+    const read = presets.find(preset => preset.id === 'readOnly' && preset.available);
+    if (phoneSetup && read) return { mode: read.id, recommendedMode: read.id, scopes: read.effectiveScopes };
+    return resolveDefaultAccess({
       offeredScopes: offeredScopeIds,
       requestedScopes: clientRequestedScopes,
       clientCannotStepUp,
       preferStandard,
-    }),
-  );
+    });
+  });
 
   const [mode, setMode] = useState(defaultAccess.mode);
 
@@ -675,9 +681,9 @@ export function AuthorizeApp({
     setShowCustom(true);
   };
 
-  // All is the default. Keep a deliberate switch to Specific across mailbox setup.
+  // On phones, picking a mailbox never implies permission for future inboxes.
   const activeInboxes = inboxes.filter(working);
-  const [allInboxes, setAllInboxes] = useState(!directory && !resumeSpecific);
+  const [allInboxes, setAllInboxes] = useState(!directory && !resumeSpecific && !(phoneSetup && activeInboxes.length));
   const [changes, setGrantedInboxes] = useState(null);
   const grantedInboxes = changes ?? (activeInboxes.length === 1 ? { [activeInboxes[0].id]: true } : {});
   const [destination, setDestination] = useState(null);
@@ -1040,6 +1046,9 @@ export function AuthorizeApp({
                     {/* Preset cards (radiogroup) */}
                     <PresetCards presets={presets} mode={mode} recommendedMode={defaultAccess.recommendedMode} onSelect={selectPreset} roleLimited={roleLimited} />
 
+                    {phoneSetup && clientCannotStepUp && !roleLimited && (
+                      <p className="az-role-note">{t('authorize.permissionReminder')}</p>
+                    )}
                     {roleLimited && (
                       <div className="az-role-note" role="note" style={{
                         fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)',
@@ -1277,9 +1286,10 @@ export function AuthorizeApp({
                   <span>{selectedScopes.map(s => s.title || s.scope).join(' · ')}</span>
                 </div>
               )}
-              <div className="az-foot">
+              <div className="az-foot" style={phoneSetup ? { paddingBottom: 'calc(26px + env(safe-area-inset-bottom, 0px))' } : undefined}>
                 <div className="grow">
-                  {allInboxes ? (
+                  {phoneSetup && <strong style={{ display: 'block' }}>{t(`authorize.preset.${mode}.title`)}</strong>}
+                  {phoneSetup && allInboxes ? t('authorize.allInboxesDesc') : allInboxes ? (
                     t.rich('authorize.grantingAll', {
                       strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                     })
