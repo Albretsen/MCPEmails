@@ -29,9 +29,9 @@ const night = {
   line: '#52698a', wash: '#1d3050', paper: '#111d33', error: '#ffb1b8',
 };
 
-export function useAir() {
+export function useAir(overSky = false) {
   const sky = useContext(SkyContext);
-  return useColorScheme() === 'dark' ? night : sky ? skyDay : day;
+  return useColorScheme() === 'dark' ? night : (sky || overSky) ? skyDay : day;
 }
 
 export function Page({ children, sky, environment, welcome = false, registration = false, arrival, form = false, appleNeedsSetup = false, testLogin = false, openPreview }: {
@@ -55,7 +55,8 @@ export function Page({ children, sky, environment, welcome = false, registration
   const compact = height < 730;
   const showBrand = !form;
   const overSky = arrival === undefined;
-  const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) : compact ? .31 : .36;
+  const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) :
+    route?.name === 'SignIn' ? (compact ? .25 : .29) : compact ? .31 : .36;
   const artHeight = sky?.height ?? Math.min(400, Math.max(160, height * skyFraction));
   const departure = useContext(DepartingSky);
   useLayoutEffect(() => {

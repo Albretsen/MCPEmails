@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { SymbolView } from 'expo-symbols';
 import { Touch, space } from './Touch';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
@@ -38,7 +39,7 @@ type Props = {
 export function ProviderSignIn({
   auth, showWelcome, onTestSignIn, backToTest, openPassword, openPreview, registration, openRegistration, onSignIn, onNativeRegistration, onBrowserRegistration, onPreviewRegistration,
 }: Props) {
-  const air = useAir();
+  const air = useAir(true);
   const navigation = useNavigation();
   const focused = useIsFocused();
   const [opening, setOpening] = useState(false);
@@ -85,7 +86,7 @@ export function ProviderSignIn({
           <Text style={[styles.promise, { color: air.body }]}>{t("This preview uses sample data.")}</Text>
           {onPreviewRegistration && <Action label={t("Try sample setup")} testID="register-preview" onPress={onPreviewRegistration} />}
         </View>
-      ) : <View style={[styles.actions, registration && styles.registration]}>
+      ) : <View style={[styles.actions, registration ? styles.registration : styles.signIn]}>
         {loading && <ActivityIndicator accessibilityLabel={t("Checking sign-in methods")} color={air.blue} />}
         {closed && focused && <AuthNotice message={t("New accounts are unavailable right now. You can still sign in with an existing account.")} />}
         {unavailable && (
@@ -131,7 +132,7 @@ export function ProviderSignIn({
               ? t("Continuing with {name}…", { name: pendingProvider })
               : registration
                 ? t("Use {choices} to create your account. Connecting an inbox is a separate step.", { choices })
-                : t("Use {choices} to sign in. Connecting an inbox is a separate step.", { choices })}
+                : t("Connecting an inbox is a separate step.")}
           </Text>
         )}
         {focused && !unavailable && !busy && !loading && <AuthNotice
@@ -154,15 +155,34 @@ export function ProviderSignIn({
           </>
         ) : (
           <>
-          {(testLogin || auth?.methods?.email) && <Action label={t("Use password")} testID="password-sign-in" disabled={busy || (!testLogin && (!auth || !openPassword))}
-            secondary onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })} />}
-          {canRegister && openRegistration && (
-            <Action label={t("Create account")} testID="sign-in-register" secondary disabled={busy} onPress={openRegistration} />
-          )}
-          {showWelcome && <Action label={t("Explore examples")} testID="explore-examples" secondary disabled={busy}
-            onPress={showWelcome} />}
-          {backToTest && <Action label={t("Return to test account")} testID="return-test-account"
-            secondary disabled={busy} onPress={backToTest} />}
+            {(testLogin || auth?.methods?.email) && (
+              <Touch accessibilityRole="button" accessibilityLabel={t("Use password")} testID="password-sign-in"
+                disabled={busy || (!testLogin && (!auth || !openPassword))}
+                style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && styles.disabled]}
+                onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })}>
+                <SymbolView accessible={false} name={{ ios: 'key', android: 'key' }} size={19} tintColor={air.blue} />
+                <Text style={[styles.link, { color: air.blue }]}>{t("Use password")}</Text>
+              </Touch>
+            )}
+            {canRegister && openRegistration && (
+              <Touch accessibilityRole="button" accessibilityLabel={t("Create account")} testID="sign-in-register"
+                disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={openRegistration}>
+                <Text style={[styles.context, { color: air.body }]}>{t("New here?")}{' '}
+                  <Text style={{ fontWeight: '600', color: air.blue }}>{t("Create account")}</Text>
+                </Text>
+              </Touch>
+            )}
+            {showWelcome && (
+              <View style={styles.examples}>
+                <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"
+                  disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={showWelcome}>
+                  <SymbolView accessible={false} name={{ ios: 'play.circle', android: 'play_circle' }} size={18} tintColor={air.blue} />
+                  <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Text>
+                </Touch>
+              </View>
+            )}
+            {backToTest && <Action label={t("Return to test account")} testID="return-test-account"
+              secondary disabled={busy} onPress={backToTest} />}
           </>
         )}
         {focused && !testLogin && auth?.status === 'signedOut' && isHosted(auth.environment) && <JourneyChoice />}
@@ -172,7 +192,13 @@ export function ProviderSignIn({
 }
 
 const styles = StyleSheet.create({
-  // Keep the controls together with the introduction. Extra space belongs below them.
+  signIn: { flexGrow: 1 },
+  password: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52,
+    borderRadius: 32, paddingHorizontal: 18, paddingVertical: 12, marginTop: 6 },
+  inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44 },
+  link: { fontSize: 16, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
+  examples: { marginTop: 'auto', paddingTop: 12 },
+  disabled: { opacity: .56 },
   promise: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   actions: { gap: space[12], paddingTop: space[32] },
   registration: { paddingTop: space[20], gap: space[12] },
