@@ -44,8 +44,8 @@
       "p": "Klicken Sie im E-Mail & Office-Dashboard neben der Adresse auf Verwalten und legen Sie das E-Mail-Passwort fest oder setzen Sie es zurück. Das ist das eigene Passwort des Postfachs, nicht das Login Ihres GoDaddy-Kontos. Wird die Anmeldung weiter abgelehnt, prüfen Sie in den Sicherheitseinstellungen des Postfachs den Schalter für externe Mailprogramme, und beachten Sie, dass Titan externe Programme blockiert, solange die Zwei-Faktor-Authentifizierung für dieses Postfach eingeschaltet ist."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Tragen Sie Adresse und Passwort in MCPEmails ein, fügen Sie dann https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet im Postfach."
+      "h": "Zugriff testen",
+      "p": "Tragen Sie Adresse und Passwort in MCPEmails ein. Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

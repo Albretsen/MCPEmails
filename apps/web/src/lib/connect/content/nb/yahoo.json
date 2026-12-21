@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "Slik kobler Yahoo seg til: et app-passord",
-    "body": "Yahoo Mail kobles til via IMAP/SMTP med et <b>Yahoo-app-passord</b>. Generer et i Yahoo Account Security under External connections, og lim det så inn i MCPEmails sammen med Yahoo-adressen din. Ser du ikke valget, slår du på totrinnsbekreftelse og ser etter igjen. Ingen OAuth-dans, ingen popup-vinduer i nettleseren."
+    "body": "Yahoo Mail kobles til via IMAP/SMTP med et <b>Yahoo-app-passord</b>. Generer et i Yahoo Account Security under External connections, og lim det så inn i MCPEmails sammen med Yahoo-adressen din."
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "Generer et Yahoo-app-passord",
-      "p": "Generer et app-passord i Yahoo Account Security, under External connections. Finnes ikke valget der, slår du på totrinnsbekreftelse først."
+      "p": "Generer et app-passord i Yahoo Account Security, under External connections."
     },
     {
       "h": "Lim det inn i MCPEmails",
-      "p": "Legg til Yahoo-adressen din og app-passordet for å koble til innboksen trygt."
+      "p": "Velg <b>Koble til innboks</b> i MCPEmails, deretter <b>Yahoo Mail</b> og <b>Skriv inn legitimasjon</b>. Skriv inn hele adressen og app-passordet her, aldri i chatten."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "Fordi Yahoo ikke godtar kontopassordet ditt fra et tredjeparts e-postprogram. Du trenger et app-passord opprettet på Yahoo Account Security-siden under External connections. Kopier det når det vises, fordi Yahoo ikke viser det igjen. Har et gammelt app-passord sluttet å virke, generer et nytt i stedet for å gjenbruke det."
     },
     {
-      "q": "Trenger jeg totrinnsbekreftelse for å få et Yahoo-app-passord?",
-      "a": "Yahoo oppretter app-passord på Account Security-siden under External connections. Er det alternativet ikke synlig på kontoen din, slå på totrinnsbekreftelse og se igjen: Yahoo har flyttet og endret tilgangen til denne skjermen mer enn én gang gjennom årene. Generer passordet i en nettleser du har logget inn fra før, og ikke i et privat vindu."
+      "q": "Hva om Yahoo ikke lager et app-passord?",
+      "a": "Sjekk at du er logget på riktig Yahoo-konto. Se kontohjelpen hos Yahoo hvis valget mangler. Det vanlige passordet fungerer ikke her."
     },
     {
       "q": "Lagres Yahoo-e-posten min på serverne deres?",

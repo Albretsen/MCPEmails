@@ -44,8 +44,8 @@
       "p": "Sin salir de Mine Sider, establece la contraseña de la propia cuenta de correo. Las condiciones de Telenor para Online e-post indican que, cuando un cliente usa un programa de correo, la contraseña de la cuenta de e-post se configura en Mine Sider. Es una credencial distinta de tu inicio de sesión con TelenorID, y confundirlas es la causa más habitual de un inicio de sesión rechazado."
     },
     {
-      "h": "Pégala en MCPEmails y después pega la URL MCP en tu IA",
-      "p": "Elige IMAP / SMTP, escribe como nombre de usuario la parte anterior a <code>@online.no</code> y pega la contraseña de e-post. Los servidores y puertos de Telenor vienen rellenados y se verificaron con una conexión TLS real. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe como nombre de usuario la parte anterior a <code>@online.no</code> y pega la contraseña de e-post. Los servidores y puertos de Telenor vienen rellenados y se verificaron con una conexión TLS real. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

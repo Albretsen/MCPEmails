@@ -43,8 +43,8 @@
       "p": "Krystal-postkasser autentiserer med passordet som er satt på selve adressen, ikke innloggingen til Krystal-kundeområdet ditt. På delt hosting bruker du <b>Manage</b> på adresseraden i Email Accounts for å angi ett. Skriv det deretter inn i MCPEmails med hele adressen som brukernavn og vertsnavnet du kopierte."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

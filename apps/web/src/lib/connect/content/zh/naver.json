@@ -45,8 +45,8 @@
       "p": "前往 nid.naver.com，打开 보안설정（安全设置），如果尚未开启，请设置 2단계 인증（两步验证），然后点击 관리（管理）。在其中打开 애플리케이션 비밀번호 관리（应用密码管理）并点击 생성하기（生成）。选择直接输入选项，命名为 MCPEmails 之类的名称，复制 Naver 显示的密码。在 MCPEmails 中选择 IMAP / SMTP，输入完整的 Naver 地址，粘贴该应用密码，而不是你的 Naver 密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI 客户端",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理即可读取、搜索、发送、回复、转发、定时和整理该 Naver 邮箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

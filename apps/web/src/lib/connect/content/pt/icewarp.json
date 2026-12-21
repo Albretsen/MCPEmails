@@ -44,8 +44,8 @@
       "p": "Em Domains and Accounts, abra o usuário e veja a aba Options. A configuração <code>Mailbox: Type</code> precisa ser o valor combinado IMAP e POP3, não POP3 sozinho. Depois adicione a caixa de entrada no MCPEmails: escolha IMAP / SMTP, informe o hostname do seu IceWarp, o endereço completo e a senha da caixa de correio."
     },
     {
-      "h": "Cole a URL do MCP na sua IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente passa a ter a caixa de entrada."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

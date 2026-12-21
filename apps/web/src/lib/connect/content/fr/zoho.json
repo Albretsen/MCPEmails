@@ -43,8 +43,8 @@
       "p": "Ajoutez votre adresse Zoho et le mot de passe, et choisissez votre région Zoho si on vous le demande, pour connecter la boîte en toute sécurité."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -48,8 +48,8 @@
       "p": "Choisissez IMAP / SMTP ou Gmail, saisissez l'adresse complète sur votre domaine et collez le mot de passe d'application de 16 caractères. Les serveurs sont renseignés à partir de votre domaine."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, ChatGPT ou Cursor, autorisez l'accès, et votre agent dispose de la boîte. Répétez l'étape du mot de passe d'application pour chaque boîte de l'entreprise que vous voulez lui confier."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

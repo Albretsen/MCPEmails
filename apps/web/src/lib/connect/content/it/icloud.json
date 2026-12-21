@@ -22,7 +22,7 @@
     "meta0": "1 casella gratis, per sempre",
     "meta1": "Password specifica per l'app, niente OAuth",
     "meta2": "Email lette in tempo reale, mai salvate",
-    "answer": "Apple non offre OAuth per iCloud Mail e Claude non ha un connettore iCloud integrato. MCPEmails collega la tua casella iCloud via IMAP con una password specifica per l'app di Apple e la mette a disposizione di Claude, ChatGPT, Cursor o di qualsiasi client MCP attraverso un unico connettore che può contenere anche le tue altre caselle. La posta inviata a un dominio personalizzato di iCloud+ arriva nella stessa casella. La configurazione richiede circa due minuti e una casella è gratis."
+    "answer": "MCPEmails collega la tua casella iCloud via IMAP con una password specifica per l'app di Apple e la mette a disposizione di Claude, ChatGPT, Cursor o di qualsiasi client MCP attraverso un unico connettore che può contenere anche le tue altre caselle. La posta inviata a un dominio personalizzato di iCloud+ arriva nella stessa casella. La configurazione richiede circa due minuti e una casella è gratis."
   },
   "method": {
     "title": "Come si collega iCloud: una password specifica per l'app",
@@ -42,14 +42,14 @@
       "p": "Aggiungi il tuo indirizzo iCloud e la password specifica per l'app per collegare la casella in modo sicuro."
     },
     {
-      "h": "Incolla l'URL MCP nella tua AI",
-      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+      "h": "Verifica l’accesso",
+      "p": "In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [
     {
       "h": "L'autenticazione a due fattori è un requisito, non una preferenza",
-      "p": "Apple rilascia le password specifiche per le app solo a un Account Apple protetto dall'autenticazione a due fattori. Se in Accesso e sicurezza su account.apple.com manca Password specifiche per le app, il motivo è questo: attivare l'autenticazione a due fattori è il primo passo, non una misura di sicurezza facoltativa. Non c'è un'altra strada: Apple non offre OAuth per iCloud Mail e la normale password del tuo Account Apple non autentica un client di posta in nessuna configurazione."
+      "p": "Apple rilascia le password specifiche per le app solo a un Account Apple protetto dall'autenticazione a due fattori. Se in Accesso e sicurezza su account.apple.com manca Password specifiche per le app, il motivo è questo: attivare l'autenticazione a due fattori è il primo passo, non una misura di sicurezza facoltativa."
     },
     {
       "h": "Di solito il nome utente non è il tuo indirizzo email completo",
@@ -67,12 +67,12 @@
   "limits": [
     "iCloud non supporta IDLE, quindi la nuova posta viene trovata quando il tuo agente controlla, non notificata nel momento in cui arriva.",
     "Poiché manca l'estensione MOVE, uno spostamento non è atomico. Una connessione che cade durante l'operazione può lasciare per breve tempo un messaggio in due cartelle.",
-    "Apple non offre OAuth per iCloud Mail. Una password specifica per l'app è l'unico modo per accedere, e revocarla nel tuo Account Apple scollega subito la casella."
+    "Se cambi la password del tuo Apple Account, vengono revocate tutte le password specifiche per le app. Creane una nuova per MCPEmails e ricollega la casella."
   ],
   "faq": [
     {
       "q": "Claude funziona con iCloud Mail?",
-      "a": "Sì, tramite un connettore personalizzato. Claude non ha un connettore iCloud integrato e Apple non pubblica un'interfaccia OAuth per iCloud Mail. Collega la casella a MCPEmails via IMAP con una password specifica per l'app di Apple, aggiungi MCPEmails a Claude come connettore personalizzato, e Claude può leggere, cercare, scrivere bozze, inviare, programmare e organizzare quella posta. Lo stesso collegamento funziona da ChatGPT e Cursor."
+      "a": "Sì, tramite un connettore personalizzato. Collega la casella a MCPEmails via IMAP con una password specifica per l'app di Apple, aggiungi MCPEmails a Claude come connettore personalizzato, e Claude può leggere, cercare, scrivere bozze, inviare, programmare e organizzare quella posta. Lo stesso collegamento funziona da ChatGPT e Cursor."
     },
     {
       "q": "Claude può collegarsi ad Apple Mail?",

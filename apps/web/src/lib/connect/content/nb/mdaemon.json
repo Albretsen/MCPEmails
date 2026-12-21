@@ -45,8 +45,8 @@
       "p": "Åpne Account Manager, finn postkassen, og på Mail Services-skjermen dens sørger du for at <b>Enable IMAP access</b> er huket av. Legg deretter til innboksen i MCPEmails: velg IMAP / SMTP, skriv inn MDaemon-vertsnavnet ditt, hele adressen og kontopassordet."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -42,8 +42,8 @@
       "p": "Choisissez IMAP / SMTP et saisissez l'adresse complète, comme <code>nome@bol.com.br</code>, avec votre mot de passe BOL. Les serveurs et les ports sont préremplis et ont été confirmés par une connexion TLS réelle. Attention au port sortant : BOL utilise le TLS implicite sur le 465, ce qui n'est pas le réglage de son service jumeau."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser la boîte BOL."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -44,8 +44,8 @@
       "p": "Sous Domains and Accounts, ouvrez l'utilisateur et regardez l'onglet Options. Le réglage <code>Mailbox: Type</code> doit avoir la valeur combinée IMAP et POP3, et non POP3 seul. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez votre nom d'hôte IceWarp, l'adresse complète et le mot de passe de la boîte."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

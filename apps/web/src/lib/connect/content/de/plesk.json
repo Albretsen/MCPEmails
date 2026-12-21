@@ -44,8 +44,8 @@
       "p": "Öffnen Sie unter <b>Mail Accounts</b> die Adresse und setzen Sie dort ein Passwort. Dieses Passwort prüft IMAP, nicht Ihr Plesk-Login. Verwalten Sie den Server selbst, stellen Sie sicher, dass dem Mailserver unter <b>Tools & Settings</b>, dann <b>SSL/TLS Certificates</b> ein gültiges Zertifikat zugewiesen ist und dass der Name darauf zu dem Hostnamen passt, den Sie gleich verwenden."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet im Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

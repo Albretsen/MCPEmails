@@ -42,8 +42,8 @@
       "p": "Velg IMAP / SMTP, skriv inn hele <code>@comcast.net</code>-adressen din og passordet for den Xfinity ID-en. Comcast-vertene er forhåndsutfylt. Hvis kontoen din bruker totrinnsbekreftelse, fullfører du den i webmailen først, slik at påloggingen ikke fortsatt venter."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

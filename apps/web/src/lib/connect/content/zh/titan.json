@@ -46,8 +46,8 @@
       "p": "大多数 Titan 邮箱使用上方自动填好的服务器。如果你的域名通过 GoDaddy 管理，GoDaddy 的文档给出的则是 993 端口的 <code>imap.secureserver.net</code> 和 465 端口的 <code>smtpout.secureserver.net</code>。如果你是从 Blacknight、MonoVM、DomainDiscount24、Fluccs 或 Domain Central 购买的 Titan，Titan 文档给出的是 <code>imap0101.titan.email</code> 和 <code>smtp0101.titan.email</code>。在 MCPEmails 中选择 IMAP / SMTP，输入你完整的 Titan 地址及其密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

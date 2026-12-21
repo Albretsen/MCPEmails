@@ -41,8 +41,8 @@
       "p": "Velg IMAP / SMTP, skriv inn @yahoo.co.jp-adressen din og passordet til Yahoo! JAPAN ID-en. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling. Avvises adressen, prøv Yahoo! JAPAN ID-en i brukernavnfeltet i stedet, som er den andre formen Yahoo! JAPAN dokumenterer."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Yahoo! JAPAN-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -22,7 +22,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "App 专用密码，无需 OAuth",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "Apple 没有为 iCloud 邮件提供 OAuth，所以 Claude 无法直接连接它。MCPEmails 使用 Apple App 专用密码通过 IMAP 连接你的 iCloud 收件箱，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置大约只需两分钟，1 个收件箱免费。"
+    "answer": "MCPEmails 使用 Apple App 专用密码通过 IMAP 连接你的 iCloud 收件箱，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置大约只需两分钟，1 个收件箱免费。"
   },
   "method": {
     "title": "iCloud 如何连接：App 专用密码",
@@ -42,14 +42,14 @@
       "p": "填入你的 iCloud 地址和 App 专用密码，安全地连接收件箱。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [
     {
       "h": "双重认证是前提条件，而不是可选项",
-      "p": "Apple 只为受双重认证保护的 Apple 账户签发 App 专用密码。如果 account.apple.com 的 Sign-In and Security 中没有 App-Specific Passwords，原因就在这里，开启双重认证是第一步，而不是可有可无的加固措施。没有其他途径：Apple 没有为 iCloud 邮件提供 OAuth，而你的普通 Apple 账户密码在任何配置下都无法让邮件客户端通过认证。"
+      "p": "Apple 只为受双重认证保护的 Apple 账户签发 App 专用密码。如果 account.apple.com 的 Sign-In and Security 中没有 App-Specific Passwords，原因就在这里，开启双重认证是第一步，而不是可有可无的加固措施。"
     },
     {
       "h": "用户名通常不是你的完整邮箱地址",
@@ -67,12 +67,12 @@
   "limits": [
     "iCloud 不支持 IDLE，所以新邮件是在代理查询时发现的，而不是在到达的那一刻推送。",
     "由于没有 MOVE 扩展，移动操作不是原子的。操作中途连接断开，可能会让邮件短暂地出现在两个文件夹中。",
-    "Apple 没有为 iCloud 邮件提供 OAuth。App 专用密码是唯一的途径，在你的 Apple 账户中撤销它会立即断开收件箱。"
+    "更改 Apple 账户密码会撤销所有 App 专用密码。请为 MCPEmails 生成新密码并重新连接邮箱。"
   ],
   "faq": [
     {
       "q": "Claude 能用于 iCloud 邮件吗？",
-      "a": "不能单独使用。Claude 没有内置的 iCloud 连接器，Apple 也没有为 iCloud 邮件公布 OAuth 接口。使用 Apple App 专用密码，通过 IMAP 将 MCPEmails 这样的 MCP 服务器连接到邮箱后，Claude 就能读取、搜索、发送、回复、定时和整理邮件，而且同一个连接也可在 Cursor 和 ChatGPT 中使用。"
+      "a": "不能单独使用。使用 Apple App 专用密码，通过 IMAP 将 MCPEmails 这样的 MCP 服务器连接到邮箱后，Claude 就能读取、搜索、发送、回复、定时和整理邮件，而且同一个连接也可在 Cursor 和 ChatGPT 中使用。"
     },
     {
       "q": "Claude 能连接 Apple Mail 吗？",

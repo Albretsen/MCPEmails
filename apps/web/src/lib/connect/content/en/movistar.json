@@ -43,8 +43,8 @@
       "p": "Choose IMAP / SMTP and enter your full address and password. If the servers are not filled in for you, enter the IMAP host for your domain on port 993 and the SMTP host on port 25 with STARTTLS. If the sending check fails, open Advanced settings and set the connection type to Receive only."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search and organize your Movistar mail, and send it where Movistar's server accepts the connection."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

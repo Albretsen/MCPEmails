@@ -47,8 +47,8 @@
       "p": "With two-factor authentication enabled, your ordinary mail.com password stops working in clients. Click the <b>profile icon</b>, then <b>Security Options</b>, then <b>Manage application-specific passwords</b>, then <b>Create new application-specific password</b>. mail.com shows it once. Now choose IMAP / SMTP in MCPEmails and enter your full address, on whichever mail.com family domain it sits, with that password."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

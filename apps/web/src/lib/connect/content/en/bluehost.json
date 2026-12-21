@@ -48,8 +48,8 @@
       "p": "For cPanel Email: <b>Hosting</b>, then <b>cPanel Email</b>, then <b>Email Accounts</b>, then <b>Continue</b>, then <b>Connect Devices</b> next to the address. Use the Secure SSL/TLS block, IMAP on 993. For Professional Email, take the Titan hosts from Bluehost's Professional Email guide. In both cases the password is the one set on the mailbox."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

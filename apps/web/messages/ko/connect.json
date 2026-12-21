@@ -50,7 +50,7 @@
   ],
   "how": {
     "eyebrow": "설정",
-    "title": "4단계로 {provider} 연결하기",
+    "title": "{provider} 연결하기",
     "sub": "가입부터 AI가 처리하는 첫 이메일까지 몇 분이면 됩니다.",
     "alternative": "다른 메일함을 사용하는 방법"
   },

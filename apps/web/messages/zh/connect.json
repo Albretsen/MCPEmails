@@ -50,7 +50,7 @@
   ],
   "how": {
     "eyebrow": "设置",
-    "title": "四步连接 {provider}",
+    "title": "连接 {provider}",
     "sub": "从注册到第一封 AI 邮件，仅需几分钟。",
     "alternative": "如何使用其他邮箱"
   },

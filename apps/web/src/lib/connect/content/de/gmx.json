@@ -47,8 +47,8 @@
       "p": "Wählen Sie IMAP / SMTP und geben Sie Ihre vollständige GMX-Adresse und Ihr Passwort ein. Die Server oben sind vorausgefüllt. Ist bei Ihrem GMX-Konto die Zwei-Faktor-Authentifizierung aktiv, tragen Sie statt des Passworts ein App-Passwort ein (siehe unten)."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet in Ihrem GMX-Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

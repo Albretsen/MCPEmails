@@ -43,8 +43,8 @@
       "p": "Depuis une machine qui n'est pas votre serveur de messagerie, lancez <code>openssl s_client -connect mail.yourdomain.com:993</code>. Vous devez obtenir une chaîne qui se vérifie et un nom de sujet correspondant au serveur que vous saisirez dans MCPEmails. Ajoutez ensuite la boîte : choisissez IMAP / SMTP, saisissez votre nom d'hôte, l'identifiant de la boîte et son mot de passe."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a accès à la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

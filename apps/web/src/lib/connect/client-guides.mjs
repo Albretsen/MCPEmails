@@ -49,7 +49,7 @@ const CLIENT_LOCALES = Object.freeze({
 /** The guide each page links as its sibling assistant. */
 const SIBLING = Object.freeze({ claude: 'chatgpt', chatgpt: 'claude', gemini: 'claude' });
 /** Date of the last substantive copy change, for the sitemap. */
-export const CLIENT_GUIDES_UPDATED = '2026-12-07';
+export const CLIENT_GUIDES_UPDATED = '2026-12-21';
 
 export function clientGuidePath(providerSlug, client) {
   return `/connect/${providerSlug}/${client}`;

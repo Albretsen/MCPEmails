@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "So verbindet sich Yahoo: mit einem App-Passwort",
-    "body": "Yahoo Mail verbindet sich über IMAP/SMTP mit einem <b>Yahoo App-Passwort</b>. Erstellen Sie es in den Yahoo-Einstellungen zur Kontosicherheit im Bereich für externe Verbindungen und fügen Sie es zusammen mit Ihrer Yahoo-Adresse in MCPEmails ein. Ist die Option nicht sichtbar, aktivieren Sie die Bestätigung in zwei Schritten und sehen Sie erneut nach. Kein OAuth-Ablauf, keine Browser-Pop-ups."
+    "body": "Yahoo Mail verbindet sich über IMAP/SMTP mit einem <b>Yahoo App-Passwort</b>. Erstellen Sie es in den Yahoo-Einstellungen zur Kontosicherheit im Bereich für externe Verbindungen und fügen Sie es zusammen mit Ihrer Yahoo-Adresse in MCPEmails ein."
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "Yahoo App-Passwort erstellen",
-      "p": "Erstellen Sie in den Yahoo-Einstellungen zur Kontosicherheit, im Bereich für externe Verbindungen, ein App-Passwort. Fehlt die Option, aktivieren Sie zuerst die Bestätigung in zwei Schritten."
+      "p": "Erstellen Sie in den Yahoo-Einstellungen zur Kontosicherheit, im Bereich für externe Verbindungen, ein App-Passwort."
     },
     {
       "h": "In MCPEmails einfügen",
-      "p": "Tragen Sie Ihre Yahoo-Adresse und das App-Passwort ein, um das Postfach sicher zu verbinden."
+      "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>Yahoo Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT ein, autorisieren Sie den Zugriff, und Ihr Agent hat das Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "Weil Yahoo Ihr Kontopasswort von einer Mail-App eines Drittanbieters nicht akzeptiert. Sie brauchen ein App-Passwort, das Sie auf der Seite zur Kontosicherheit von Yahoo im Bereich für externe Verbindungen erstellen. Kopieren Sie es, sobald es angezeigt wird, denn Yahoo zeigt es nicht noch einmal an. Funktioniert ein altes App-Passwort nicht mehr, erstellen Sie ein neues, statt das alte wiederzuverwenden."
     },
     {
-      "q": "Brauche ich die Bestätigung in zwei Schritten für ein Yahoo App-Passwort?",
-      "a": "Yahoo erstellt App-Passwörter auf der Seite zur Kontosicherheit im Bereich für externe Verbindungen. Ist diese Option in Ihrem Konto nicht sichtbar, aktivieren Sie die Bestätigung in zwei Schritten und sehen Sie erneut nach: Yahoo hat diese Seite über die Jahre mehrmals verschoben und an neue Bedingungen geknüpft. Erstellen Sie das Passwort in einem Browser, in dem Sie sich schon früher angemeldet haben, und nicht in einem privaten Fenster."
+      "q": "Was tun, wenn Yahoo kein App-Passwort erstellt?",
+      "a": "Prüfen Sie, ob Sie im richtigen Yahoo-Konto angemeldet sind. Fehlt die Option, lesen Sie die Yahoo-Kontohilfe. Ihr normales Passwort funktioniert hier nicht."
     },
     {
       "q": "Werden meine Yahoo-E-Mails auf Ihren Servern gespeichert?",

@@ -45,11 +45,11 @@
     },
     {
       "h": "Paste it into MCPEmails",
-      "p": "Choose IMAP / SMTP or Gmail, type the full address on your domain, and paste the 16-character app password. The hosts are filled in from your domain."
+      "p": "Choose IMAP / SMTP or Gmail, type the full address on your domain, and paste the 16-character app password. Create a separate app password for each company mailbox."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, ChatGPT or Cursor, authorize, and your agent has the mailbox. Repeat the app password step for each company mailbox you want it to reach."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

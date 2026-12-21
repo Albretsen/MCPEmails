@@ -42,8 +42,8 @@
       "p": "Microsoft 페이지에서 Outlook.com, Hotmail, Live 또는 MSN 주소로 로그인하고 권한을 승인하세요. 메일함이 연결된 상태로 대시보드로 돌아옵니다."
     },
     {
-      "h": "AI 클라이언트에 MCP URL 붙여 넣기",
-      "p": "Claude, Cursor 또는 ChatGPT에 MCP URL https://mcpemails.com/api/mcp 를 붙여 넣고 승인하면 에이전트가 메일함을 사용할 수 있습니다."
+      "h": "접근 권한 확인하기",
+      "p": "ChatGPT에서는 Any Mailbox를 선택하세요. Claude에서는 https://mcpemails.com/api/mcp 를 사용자 지정 커넥터로 추가하세요. 먼저 읽기 전용 권한을 부여하고 어떤 메일함에 접근할 수 있는지 물어보세요."
     }
   ],
   "gotchas": [

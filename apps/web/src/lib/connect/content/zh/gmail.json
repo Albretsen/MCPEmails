@@ -41,8 +41,8 @@
       "p": "如果你的 Google 账户尚未开启两步验证，请先开启，然后前往 myaccount.google.com/apppasswords 创建一个。把这 16 个字符连同你的完整 Gmail 地址一起粘贴到 MCPEmails。代码中的空格无关紧要。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

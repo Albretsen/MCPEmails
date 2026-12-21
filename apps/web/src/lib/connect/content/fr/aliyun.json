@@ -45,8 +45,8 @@
       "p": "Ouvrez 设置, puis 查看更多设置 (view more settings), puis 账户与安全 (Account and security) et 账户安全 (Account safety), et regardez 三方客户端登录安全管理, la section de sécurité de connexion des clients tiers. Si 三方客户端安全密码 est désactivé, votre mot de passe de boîte est l'identifiant et il n'y a rien d'autre à faire. S'il est activé, ou si vous l'activez ici, cliquez sur 生成新密码 (generate new password), passez la vérification par mobile et copiez le mot de passe de 16 caractères. Alibaba ne l'affiche qu'une fois. Collez votre adresse complète et celui des deux mots de passe qui s'applique dans MCPEmails ; les serveurs sont préremplis."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser cette boîte Aliyun."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

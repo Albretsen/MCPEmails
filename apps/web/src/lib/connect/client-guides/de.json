@@ -58,11 +58,11 @@
       "prep": [
         {
           "h": "Yahoo App-Passwort erstellen",
-          "p": "Erstellen Sie in den Yahoo-Einstellungen zur Kontosicherheit, im Bereich für <b>externe Verbindungen</b>, ein App-Passwort und kopieren Sie es. Fehlt die Option, aktivieren Sie zuerst die Bestätigung in zwei Schritten. Ihr normales Yahoo-Passwort funktioniert nicht."
+          "p": "Erstellen Sie in den Yahoo-Einstellungen zur Kontosicherheit, im Bereich für <b>externe Verbindungen</b>, ein App-Passwort und kopieren Sie es. Ihr normales Yahoo-Passwort funktioniert nicht."
         },
         {
           "h": "Yahoo Mail mit MCPEmails verbinden",
-          "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte. Fügen Sie unter Dashboard, Postfächer Ihre vollständige Yahoo-Adresse und das App-Passwort hinzu."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>Yahoo Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat."
         }
       ]
     },
@@ -76,7 +76,7 @@
         },
         {
           "h": "iCloud Mail mit MCPEmails verbinden",
-          "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte. Fügen Sie unter Dashboard, Postfächer Ihre iCloud-Adresse und das App-spezifische Passwort hinzu."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>iCloud Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat. Die Server sind vorausgefüllt. Lehnt Apple die Anmeldung ab, versuchen Sie als Benutzernamen den Namensteil Ihrer Adresse ohne @icloud.com."
         }
       ]
     },
@@ -111,7 +111,7 @@
           },
           {
             "q": "Warum wird mein Yahoo-Passwort abgelehnt?",
-            "a": "Yahoo akzeptiert Ihr Kontopasswort nicht von fremden Apps. Erstellen Sie auf der Seite zur Kontosicherheit im Bereich für externe Verbindungen ein App-Passwort und verwenden Sie dieses. Fehlt die Option, aktivieren Sie zuerst die Bestätigung in zwei Schritten."
+            "a": "Yahoo akzeptiert Ihr Kontopasswort nicht von fremden Apps. Erstellen Sie auf der Seite zur Kontosicherheit im Bereich für externe Verbindungen ein App-Passwort und verwenden Sie dieses."
           },
           {
             "q": "Funktioniert es in Claude Desktop und im kostenlosen Claude-Tarif?",
@@ -137,7 +137,7 @@
           },
           {
             "q": "Warum wird mein Yahoo-Passwort abgelehnt?",
-            "a": "Yahoo akzeptiert Ihr Kontopasswort nicht von fremden Apps. Erstellen Sie auf der Seite zur Kontosicherheit im Bereich für externe Verbindungen ein App-Passwort und verwenden Sie dieses. Fehlt die Option, aktivieren Sie zuerst die Bestätigung in zwei Schritten."
+            "a": "Yahoo akzeptiert Ihr Kontopasswort nicht von fremden Apps. Erstellen Sie auf der Seite zur Kontosicherheit im Bereich für externe Verbindungen ein App-Passwort und verwenden Sie dieses."
           },
           {
             "q": "Kann ich dasselbe Yahoo-Postfach in Claude nutzen?",
@@ -157,7 +157,7 @@
           "description": "iCloud Mail in fünf Schritten mit Claude verbinden: App-spezifisches Passwort von Apple, MCPEmails und ein Custom Connector in Claude. Kein Mac nötig."
         },
         "h1": "iCloud Mail mit Claude verbinden",
-        "answer": "Claude hat keinen eingebauten iCloud-Connector, und Apple bietet für iCloud Mail kein OAuth an. Verbinden Sie Ihr iCloud-Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie MCPEmails dann in Claude als Custom Connector mit der URL https://mcpemails.com/api/mcp hinzu. Danach kann Claude die E-Mails, die Sie in Apple Mail sehen, lesen, durchsuchen, entwerfen, senden und sortieren.",
+        "answer": "Verbinden Sie Ihr iCloud-Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie MCPEmails dann in Claude als Custom Connector mit der URL https://mcpemails.com/api/mcp hinzu. Danach kann Claude die E-Mails, die Sie in Apple Mail sehen, lesen, durchsuchen, entwerfen, senden und sortieren.",
         "faq": [
           {
             "q": "Funktioniert Claude mit iCloud Mail?",

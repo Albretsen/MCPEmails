@@ -48,8 +48,8 @@
       "p": "Todavía bajo <b>Mailboxes</b>, pulsa <b>Manage</b> junto a la dirección y usa <b>Edit password</b>. El webmail ofrece lo mismo bajo <b>Settings</b>, <b>Password</b>. Esta contraseña del buzón es la que IMAP comprueba, no tu acceso a My Combell."
     },
     {
-      "h": "Introdúcelos en MCPEmails y pega la URL MCP en tu IA",
-      "p": "Elige IMAP / SMTP, introduce la dirección completa, por ejemplo info@uwbedrijf.be, y la contraseña del buzón. Los hosts <code>imap.mailprotect.be</code> y <code>smtp-auth.mailprotect.be</code> vienen rellenados con 993 y 465 y se verificaron con una conexión TLS real. Después pega https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tiene el buzón."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, introduce la dirección completa, por ejemplo info@uwbedrijf.be, y la contraseña del buzón. Los hosts <code>imap.mailprotect.be</code> y <code>smtp-auth.mailprotect.be</code> vienen rellenados con 993 y 465 y se verificaron con una conexión TLS real. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

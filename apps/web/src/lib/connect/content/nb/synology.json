@@ -44,8 +44,8 @@
       "p": "I Control Panel, Security, Certificate skaffer du et Let's Encrypt-sertifikat for det offentlige navnet, og bruker så sertifikatets tjenestetildeling til å peke <b>MailPlus Server</b> mot det. Å skaffe et sertifikat knytter det ikke til noe. Legg så til innboksen i MCPEmails: velg IMAP / SMTP, skriv inn det offentlige navnet, hele e-postadressen og DSM-passordet."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

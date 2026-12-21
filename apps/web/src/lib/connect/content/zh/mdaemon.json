@@ -45,8 +45,8 @@
       "p": "打开 Account Manager，找到该邮箱，在其 Mail Services 页面上确认已勾选 <b>Enable IMAP access</b>。然后在 MCPEmails 中添加收件箱：选择 IMAP / SMTP，输入你的 MDaemon 主机名、完整地址和账户密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

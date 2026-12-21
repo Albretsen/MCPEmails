@@ -43,8 +43,8 @@
       "p": "如果 Microsoft 允许你自行批准，接受权限后收件箱即完成连接。如果你的组织要求管理员批准，控制台会给你一个审批链接，供你发给 IT 管理员。管理员打开该链接，使用 Microsoft 登录，并为整个组织批准一次该应用；管理员无需 MCPEmails 账户。然后再次点击“使用 Microsoft 连接”。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

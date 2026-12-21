@@ -43,8 +43,8 @@
       "p": "IMAP autentiserer mot passordet som er satt på selve e-postadressen. Hvis du ikke har det, klikker du <b>Manage</b> ved siden av adressen i Email Accounts og setter et nytt. Det finnes ikke noe eget app-passord å generere for A2 Hosting-e-post."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

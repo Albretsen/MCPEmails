@@ -42,8 +42,8 @@
       "p": "En MCPEmails elige IMAP / SMTP e introduce la dirección exactamente como la escribe Spark, por ejemplo <code>joe.bloggs@xtra.co.nz</code>, con la contraseña que usas para iniciar sesión en el webmail de Xtra. Los servidores y puertos indicados arriba ya vienen rellenados y se verificaron con una conexión TLS real."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

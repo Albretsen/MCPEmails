@@ -1970,22 +1970,22 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
   .imap-guide-block dl div { grid-template-columns: 1fr; }
 }
 
-.imap-guide-setup {
+.connect-guide-setup {
   max-width: 840px;
   margin-inline: auto;
   overflow-wrap: anywhere;
 }
-.imap-guide-setup .how-steps {
+.connect-guide-setup .how-steps {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
-.imap-guide-setup .step {
+.connect-guide-setup .step {
   padding: 20px 0 20px 48px;
   border: 0;
   border-top: 1px solid var(--border-1);
   background: transparent;
   border-radius: 0;
 }
-.imap-guide-setup .num { position: absolute; left: 0; top: 22px; }
-.imap-guide-setup h3 { margin: 0 0 6px; }
-.imap-guide-setup .step p { font-size: 16px; color: var(--fg-2); }
+.connect-guide-setup .num { position: absolute; left: 0; top: 22px; }
+.connect-guide-setup h3 { margin: 0 0 6px; }
+.connect-guide-setup .step p { font-size: 16px; color: var(--fg-2); }

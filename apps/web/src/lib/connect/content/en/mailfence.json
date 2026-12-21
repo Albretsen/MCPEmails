@@ -44,8 +44,8 @@
       "p": "Under <b>Settings</b>, <b>Account</b>, <b>Security</b>, <b>Services access</b>, create a password scoped to IMAP and one for SMTP rather than reusing your account password, and disable POP, xDAV and any other protocol you are not using. Mailfence's own hardening advice is to do exactly this. Then add the mailbox in MCPEmails with your <b>primary</b> address or username and that password."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

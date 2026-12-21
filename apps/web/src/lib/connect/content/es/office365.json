@@ -43,8 +43,8 @@
       "p": "Si Microsoft te permite aprobar, acepta los permisos y la bandeja se conecta. Si tu organización exige la aprobación de un administrador, el panel te da un enlace de aprobación para enviar a tu administrador de TI. Tu administrador lo abre, inicia sesión con Microsoft y aprueba la aplicación una vez para toda la organización; no necesita una cuenta de MCPEmails. Después, vuelve a hacer clic en Conectar con Microsoft."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

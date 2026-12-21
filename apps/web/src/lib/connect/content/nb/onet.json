@@ -45,8 +45,8 @@
       "p": "Onet sier at app-passord er nødvendige når du bruker totrinnsverifisering sammen med e-postklienter. Åpne <b>Bezpieczeństwo</b> i innstillingene for Onet Konto (konto.onet.pl), opprett et app-passord og kall det MCPEmails. Sletter du det senere, avsluttes det programmets tilgang, som er den ryddige måten å koble fra på. Med totrinnsverifisering av virker det vanlige Onet-passordet ditt som det er."
     },
     {
-      "h": "Lim adressen og passordet inn i MCPEmails, så MCP-URL-en inn i AI-en",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nazwa@onet.pl, og lim inn passordet. Onet-vertene og -portene er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nazwa@onet.pl, og lim inn passordet. Onet-vertene og -portene er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

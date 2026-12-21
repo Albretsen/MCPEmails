@@ -43,8 +43,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen, inkludert <code>@centurylink.net</code>, <code>@centurytel.net</code> eller <code>@embarqmail.com</code>, sammen med e-postpassordet ditt. Vertene og den blandede kombinasjonen av 993 med TLS og 587 med STARTTLS er forhåndsutfylt."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

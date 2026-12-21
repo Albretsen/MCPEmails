@@ -44,8 +44,8 @@
       "p": "I <b>Mail Accounts</b> åpner du adressen og setter et passord der. Det passordet er det IMAP sjekker, ikke Plesk-innloggingen din. Er verten selvadministrert, sørg for at et gyldig sertifikat er tildelt e-postserveren under <b>Tools & Settings</b>, så <b>SSL/TLS Certificates</b>, og at navnet på det stemmer med vertsnavnet du skal bruke."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

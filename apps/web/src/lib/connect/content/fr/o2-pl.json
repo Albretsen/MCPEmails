@@ -42,8 +42,8 @@
       "p": "o2 indique qu'avec la double authentification activée, vous ne devez pas utiliser le mot de passe saisi dans le navigateur. Vous créez à la place un <b>hasło do programu pocztowego</b>, un mot de passe dédié pour chaque client externe utilisant IMAP ou POP3. C'est la valeur dont MCPEmails a besoin. Si la connexion en deux étapes est désactivée, votre mot de passe de compte habituel fonctionne tel quel."
     },
     {
-      "h": "Collez-le dans MCPEmails, puis collez l'URL MCP dans votre IA",
-      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple nazwa@o2.pl, et collez le mot de passe. Les serveurs et ports sont préremplis et ont été vérifiés par une connexion TLS réelle. Mettez ensuite https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple nazwa@o2.pl, et collez le mot de passe. Les serveurs et ports sont préremplis et ont été vérifiés par une connexion TLS réelle. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

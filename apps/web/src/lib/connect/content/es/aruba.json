@@ -58,8 +58,8 @@
       "p": "La guía de Aruba indica que IMAP solo funciona si el servicio adicional de IMAP está activo en el dominio. Viene incluido en todos los paquetes actuales, así que esto solo afecta a un plan Hosting Basic activado antes de junio de 2017, donde IMAP se compraba por separado. En uno de esos planes, un inicio de sesión rechazado es cosa del servicio adicional, no de la contraseña."
     },
     {
-      "h": "Pega la dirección y la contraseña en MCPEmails",
-      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo info@tuodominio.it, e introduce la contraseña del buzón. Los servidores y puertos vienen rellenados con los valores verificados de esta página. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá el buzón."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo info@tuodominio.it, e introduce la contraseña del buzón. Los servidores y puertos vienen rellenados con los valores verificados de esta página. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

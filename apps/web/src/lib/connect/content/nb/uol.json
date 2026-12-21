@@ -44,8 +44,8 @@
       "p": "Velg IMAP / SMTP, og skriv så inn postkasseadressen og UOL-passordet ditt. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling. Avvises hele adressen ved innlogging, prøv innloggingsnavnet alene uten <code>@uol.com.br</code>: UOL dokumenterer brukernavnet i den kortere formen, og noen av postkassene deres godtar det bare slik."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere UOL-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

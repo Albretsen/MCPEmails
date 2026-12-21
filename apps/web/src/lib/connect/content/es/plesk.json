@@ -44,8 +44,8 @@
       "p": "En <b>Mail Accounts</b>, abre la dirección y configura ahí una contraseña. Esa contraseña es la que comprueba IMAP, no tu acceso a Plesk. Si tu servidor es autogestionado, asegúrate de que el servidor de correo tiene asignado un certificado válido en <b>Tools & Settings</b>, luego <b>SSL/TLS Certificates</b>, y de que el nombre que figura en él coincide con el nombre de servidor que vas a usar."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

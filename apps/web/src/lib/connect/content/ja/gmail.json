@@ -41,8 +41,8 @@
       "p": "Googleアカウントで2 段階認証プロセスがまだ有効でなければ有効にし、myaccount.google.com/apppasswordsを開いて作成します。16文字をGmailアドレス全体と一緒にMCPEmailsに貼り付けます。コードの中のスペースは気にしなくて構いません。"
     },
     {
-      "h": "MCP URLをAIに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントが受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

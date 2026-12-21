@@ -43,8 +43,8 @@
       "p": "If Microsoft lets you approve, accept the permissions and the inbox connects. If your organisation requires admin approval, the dashboard gives you an approval link to send to your IT admin. Your admin opens it, signs in with Microsoft and approves the app once for the whole organisation; they do not need an MCPEmails account. Then click Connect with Microsoft again."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

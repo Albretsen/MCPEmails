@@ -58,8 +58,8 @@
       "p": "Arubas veiledning sier at IMAP bare virker hvis IMAP-tilleggstjenesten er aktiv på domenet. Den er inkludert i alle nåværende pakker, så dette gjelder bare en Hosting Basic-plan aktivert før juni 2017, der IMAP måtte kjøpes separat. En avvist innlogging på en slik plan skyldes tillegget, ikke passordet."
     },
     {
-      "h": "Lim adressen og passordet inn i MCPEmails",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel info@tuodominio.it, og skriv inn postkassepassordet. Vertene og portene er forhåndsutfylt med de verifiserte verdiene på denne siden. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel info@tuodominio.it, og skriv inn postkassepassordet. Vertene og portene er forhåndsutfylt med de verifiserte verdiene på denne siden. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

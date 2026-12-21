@@ -42,8 +42,8 @@
       "p": "Choose IMAP / SMTP, enter your full <code>@comcast.net</code> address and the password for that Xfinity ID. The Comcast hosts are prefilled. If your account uses two step verification, complete it in webmail first so the sign in is not still pending."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorise, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

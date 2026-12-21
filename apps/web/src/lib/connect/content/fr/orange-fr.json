@@ -42,8 +42,8 @@
       "p": "Connectez-vous à votre Espace client sur orange.fr et ouvrez la rubrique <b>Connexion et sécurité</b>. Le mot de passe dédié qui y figure est celui qu'Orange prévoit pour POP, IMAP et SMTP. Il est distinct du mot de passe qui vous sert à vous connecter à orange.fr, et Orange le recommande spécifiquement pour les logiciels de messagerie."
     },
     {
-      "h": "Collez-le dans MCPEmails, puis collez l'URL MCP dans votre IA",
-      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple nom@orange.fr, et collez le mot de passe dédié. Les serveurs et ports Orange sont préremplis. Mettez ensuite https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple nom@orange.fr, et collez le mot de passe dédié. Les serveurs et ports Orange sont préremplis. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

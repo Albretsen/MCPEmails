@@ -43,8 +43,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez l'adresse en entier, y compris la partie après l'arobase, et collez le mot de passe qui s'applique. Les serveurs et ports sont préremplis à partir des valeurs vérifiées sur cette page."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

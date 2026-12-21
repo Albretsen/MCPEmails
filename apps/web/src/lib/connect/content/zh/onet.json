@@ -45,8 +45,8 @@
       "p": "Onet 说明，同时使用两步验证和邮件客户端时，必须使用应用密码。在 Onet Konto 设置（konto.onet.pl）中打开 <b>Bezpieczeństwo</b>，创建一个应用密码并命名为 MCPEmails。以后删除它就会终止该程序的访问，这是干净的断开方式。未开启两步验证时，直接使用普通的 Onet 密码即可。"
     },
     {
-      "h": "把地址和密码粘贴到 MCPEmails，再把 MCP URL 粘贴到你的 AI",
-      "p": "选择 IMAP / SMTP，输入完整地址（例如 nazwa@onet.pl）并粘贴密码。Onet 的服务器和端口已自动填好，并已通过实时 TLS 连接验证。然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "选择 IMAP / SMTP，输入完整地址（例如 nazwa@onet.pl）并粘贴密码。Onet 的服务器和端口已自动填好，并已通过实时 TLS 连接验证。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

@@ -43,8 +43,8 @@
       "p": "同一组服务器服务于 @sfr.fr、@neuf.fr、@cegetel.net、@club-internet.fr、@9online.fr 和 @9business.fr 地址。@numericable.fr 或 @noos.fr 邮箱则使用 imap.numericable.fr 和 smtps.numericable.fr，见 SFR 页面的 Numericable 章节。无论什么来连接，都必须支持 TLS 1.2 或 1.3，MCPEmails 支持。"
     },
     {
-      "h": "在 MCPEmails 中添加邮箱",
-      "p": "选择 IMAP / SMTP，输入完整地址（例如 prenom.nom@sfr.fr）和你的 SFR 密码。SFR 的主机和端口已自动填好，并已通过实时 TLS 连接验证。然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，授权，你的代理就拥有了这个收件箱。"
+      "h": "测试访问权限",
+      "p": "选择 IMAP / SMTP，输入完整地址（例如 prenom.nom@sfr.fr）和你的 SFR 密码。SFR 的主机和端口已自动填好，并已通过实时 TLS 连接验证。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

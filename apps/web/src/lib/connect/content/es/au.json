@@ -41,8 +41,8 @@
       "p": "Elige IMAP / SMTP e introduce tu dirección de correo de au. Abre Configuración avanzada, pon el ユーザー名 de au en Usuario (opcional) y pega la contraseña generada. Los servidores y puertos ya vienen rellenados y se confirmaron con una conexión TLS real."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de au."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

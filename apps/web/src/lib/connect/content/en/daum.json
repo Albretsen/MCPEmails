@@ -45,8 +45,8 @@
       "p": "Go to accounts.kakao.com and open 계정 보안 (Account security), then 2단계 인증 (two-step verification), then 앱 비밀번호 (app password). The same screen is reachable in KakaoTalk under 설정, 카카오계정, 2단계 인증, 앱 비밀번호. Two-step verification has to be on before an app password can be created. Generate one, then in MCPEmails choose IMAP / SMTP, enter your full Daum or Hanmail address, and paste the app password rather than your Kakao password. Since the Daum service split on 1 December 2025, Kakao's help says the app password setting for Daum Mail is found in Daum member management (다음 회원 관리), so look there if the option is not in your Kakao account."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize that Daum mailbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

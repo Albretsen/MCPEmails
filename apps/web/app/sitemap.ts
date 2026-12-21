@@ -87,7 +87,8 @@ const later = (a: string, b: string) => (b > a ? b : a);
 function providerLastModified(p: ReturnType<typeof releasedProviders>[number]): string {
   const probed = p.evidence.verifiedOn;
   const edited = (p as { contentUpdatedOn?: string }).contentUpdatedOn;
-  return edited && edited > probed ? edited : probed;
+  const setupUpdated = p.category === 'blocked' ? '' : '2026-12-21';
+  return [probed, edited ?? '', setupUpdated].sort().pop()!;
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -214,7 +215,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...CLIENT_GUIDE_PROVIDERS.flatMap((provider) =>
       CLIENT_GUIDE_CLIENTS.map((client) => ({
         path: clientGuidePath(provider, client),
-        lastModified: provider === 'imap' || client === 'chatgpt' ? '2026-12-21' : CLIENT_GUIDES_UPDATED,
+        lastModified: CLIENT_GUIDES_UPDATED,
         priority: 0.8,
         locales: clientGuideLocales(provider, client),
       })),

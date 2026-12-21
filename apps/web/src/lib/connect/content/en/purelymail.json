@@ -54,8 +54,8 @@
       "p": "If multi-factor authentication is on for that user, open the user, scroll to <b>App Passwords</b>, click <b>Add New</b>, give it a name and copy the code. Purelymail displays it once. Now choose IMAP / SMTP in MCPEmails, enter the full address and that password. The hosts above are prefilled."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

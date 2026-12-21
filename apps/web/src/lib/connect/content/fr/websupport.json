@@ -60,8 +60,8 @@
       "p": "Sous <b>Emaily</b>, <b>Prihlasovacie údaje</b> dans WebAdmin se trouvent les noms IMAP et SMTP de la boîte et l'option pour changer son mot de passe. Le mot de passe est celui de la boîte, pas votre identifiant WebAdmin. Websupport suggère de le tester d'abord dans le webmail, ce qui confirme aussi que la liste de pays est correcte."
     },
     {
-      "h": "Saisissez-les dans MCPEmails et collez l'URL MCP dans votre IA",
-      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple info@vasafirma.sk, et le mot de passe de la boîte. Les hôtes <code>imap.m1.websupport.sk</code> et <code>smtp.m1.websupport.sk</code> sont préremplis avec 993 et 465 et ont été vérifiés par une connexion TLS réelle ; changez-les si Prihlasovacie údaje affiche d'autres noms. Puis collez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple info@vasafirma.sk, et le mot de passe de la boîte. Les hôtes <code>imap.m1.websupport.sk</code> et <code>smtp.m1.websupport.sk</code> sont préremplis avec 993 et 465 et ont été vérifiés par une connexion TLS réelle ; changez-les si Prihlasovacie údaje affiche d'autres noms. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

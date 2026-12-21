@@ -22,7 +22,7 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Appspesifikt passord, ingen OAuth",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Apple tilbyr ikke OAuth for iCloud Mail, og Claude har ingen innebygd iCloud-connector. MCPEmails kobler iCloud-innboksen din til over IMAP med et appspesifikt passord fra Apple og gjør den tilgjengelig for Claude, ChatGPT, Cursor eller en hvilken som helst MCP-klient gjennom én connector som også kan romme de andre innboksene dine. E-post til et eget iCloud+-domene kommer i samme innboks. Oppsettet tar rundt to minutter, og én innboks er gratis."
+    "answer": "MCPEmails kobler iCloud-innboksen din til over IMAP med et appspesifikt passord fra Apple og gjør den tilgjengelig for Claude, ChatGPT, Cursor eller en hvilken som helst MCP-klient gjennom én connector som også kan romme de andre innboksene dine. E-post til et eget iCloud+-domene kommer i samme innboks. Oppsettet tar rundt to minutter, og én innboks er gratis."
   },
   "method": {
     "title": "Slik kobles iCloud til: et appspesifikt passord",
@@ -39,17 +39,17 @@
     },
     {
       "h": "Lim det inn i MCPEmails",
-      "p": "Legg inn iCloud-adressen din og det appspesifikke passordet for å koble til innboksen på en sikker måte."
+      "p": "Velg <b>Koble til innboks</b> i MCPEmails, deretter <b>iCloud Mail</b> og <b>Skriv inn legitimasjon</b>. Skriv inn hele adressen og app-passordet her, aldri i chatten."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [
     {
       "h": "Tofaktorautentisering er et krav, ikke en preferanse",
-      "p": "Apple utsteder appspesifikke passord bare til en Apple-konto som er beskyttet med tofaktorautentisering. Mangler App-Specific Passwords under Sign-In and Security på account.apple.com, er det grunnen, og å slå på 2FA er første steg, ikke et valgfritt sikkerhetstiltak. Det finnes ingen annen vei: Apple tilbyr ingen OAuth for iCloud Mail, og det vanlige passordet til Apple-kontoen din vil ikke autentisere en e-postklient uansett oppsett."
+      "p": "Apple utsteder appspesifikke passord bare til en Apple-konto som er beskyttet med tofaktorautentisering. Mangler App-Specific Passwords under Sign-In and Security på account.apple.com, er det grunnen, og å slå på 2FA er første steg, ikke et valgfritt sikkerhetstiltak."
     },
     {
       "h": "Brukernavnet er vanligvis ikke hele e-postadressen din",
@@ -67,12 +67,12 @@
   "limits": [
     "iCloud støtter ikke IDLE, så ny e-post blir funnet når agenten ser etter, ikke dyttet ut i det øyeblikket den kommer.",
     "Fordi det ikke finnes noen MOVE-utvidelse, er en flytting ikke atomisk. En tilkobling som brytes midt i operasjonen, kan en kort stund etterlate en melding i to mapper.",
-    "Apple tilbyr ingen OAuth for iCloud Mail. Et appspesifikt passord er den eneste veien inn, og tilbakekaller du det i Apple-kontoen din, kobles innboksen fra umiddelbart."
+    "Når du endrer passordet til Apple-kontoen, blir alle appspesifikke passord tilbakekalt. Lag et nytt for MCPEmails og koble til på nytt."
   ],
   "faq": [
     {
       "q": "Fungerer Claude med iCloud Mail?",
-      "a": "Ja, gjennom en egendefinert connector. Claude har ingen innebygd iCloud-connector, og Apple tilbyr ikke OAuth for iCloud Mail. Koble innboksen til MCPEmails over IMAP med et appspesifikt passord fra Apple, legg til MCPEmails i Claude som egendefinert connector, så kan Claude lese, søke i, skrive utkast til, sende, planlegge og organisere e-posten. Den samme tilkoblingen fungerer i ChatGPT og Cursor."
+      "a": "Ja, gjennom en egendefinert connector. Koble innboksen til MCPEmails over IMAP med et appspesifikt passord fra Apple, legg til MCPEmails i Claude som egendefinert connector, så kan Claude lese, søke i, skrive utkast til, sende, planlegge og organisere e-posten. Den samme tilkoblingen fungerer i ChatGPT og Cursor."
     },
     {
       "q": "Kan Claude kobles til Apple Mail?",

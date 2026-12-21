@@ -42,8 +42,8 @@
       "p": "Elige IMAP / SMTP e introduce tu dirección <code>@comcast.net</code> completa y la contraseña de ese Xfinity ID. Los servidores de Comcast ya vienen rellenados. Si tu cuenta usa verificación en dos pasos, complétala antes en el webmail para que el inicio de sesión no quede pendiente."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

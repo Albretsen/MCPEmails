@@ -44,8 +44,8 @@
       "p": "在 Email & Office 控制台中点击该地址旁的 Manage，设置或重置其邮箱密码。这是邮箱自己的密码，不是你的 GoDaddy 账户登录密码。如果登录仍被拒绝，请在邮箱的安全设置中检查第三方或外部邮件客户端开关，并注意：当该邮箱开启了双重身份验证时，Titan 会阻止外部客户端。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "在 MCPEmails 中添加你的地址和密码，然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 MCPEmails 中添加你的地址和密码。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

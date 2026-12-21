@@ -45,8 +45,8 @@
       "p": "Åpne 设置, deretter 查看更多设置 (view more settings), så 账户与安全 (Account and security) og 账户安全 (Account safety), og se på 三方客户端登录安全管理, delen for påloggingssikkerhet for tredjepartsklienter. Hvis 三方客户端安全密码 er av, er postkassepassordet ditt påloggingsopplysningen, og du trenger ikke gjøre noe mer. Hvis det er på, eller hvis du slår det på her, klikker du 生成新密码 (generate new password), fullfører mobilbekreftelsen og kopierer passordet på 16 tegn. Alibaba viser det bare én gang. Lim inn hele adressen din og det av de to passordene som gjelder, i MCPEmails; vertene er forhåndsutfylt."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere i Aliyun-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

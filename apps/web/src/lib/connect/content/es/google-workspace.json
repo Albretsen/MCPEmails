@@ -48,8 +48,8 @@
       "p": "Elige IMAP / SMTP o Gmail, escribe la dirección completa de tu dominio y pega la contraseña de aplicación de 16 caracteres. Los servidores se rellenan a partir de tu dominio."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, ChatGPT o Cursor, autoriza, y tu agente tendrá el buzón. Repite el paso de la contraseña de aplicación con cada buzón de la empresa al que quieras que llegue."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

@@ -22,7 +22,7 @@
     "meta0": "1 Postfach dauerhaft kostenlos",
     "meta1": "App-spezifisches Passwort, kein OAuth",
     "meta2": "E-Mails live abgerufen, nie gespeichert",
-    "answer": "Apple bietet für iCloud Mail kein OAuth an, und Claude hat keinen eingebauten iCloud-Connector. MCPEmails verbindet Ihr iCloud-Postfach per IMAP mit einem App-spezifischen Passwort von Apple und stellt es Claude, ChatGPT, Cursor oder jedem MCP-Client über einen Connector bereit, der auch Ihre anderen Postfächer enthalten kann. E-Mails an eine eigene iCloud+ Domain landen im selben Postfach. Die Einrichtung dauert etwa zwei Minuten, ein Postfach ist dauerhaft kostenlos."
+    "answer": "MCPEmails verbindet Ihr iCloud-Postfach per IMAP mit einem App-spezifischen Passwort von Apple und stellt es Claude, ChatGPT, Cursor oder jedem MCP-Client über einen Connector bereit, der auch Ihre anderen Postfächer enthalten kann. E-Mails an eine eigene iCloud+ Domain landen im selben Postfach. Die Einrichtung dauert etwa zwei Minuten, ein Postfach ist dauerhaft kostenlos."
   },
   "method": {
     "title": "So verbindet sich iCloud: mit einem App-spezifischen Passwort",
@@ -39,17 +39,17 @@
     },
     {
       "h": "In MCPEmails einfügen",
-      "p": "Tragen Sie Ihre iCloud-Adresse und das App-spezifische Passwort ein. Die Server sind vorausgefüllt. Lehnt Apple die Anmeldung ab, versuchen Sie als Benutzernamen den Namensteil Ihrer Adresse ohne @icloud.com."
+      "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>iCloud Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat. Die Server sind vorausgefüllt. Lehnt Apple die Anmeldung ab, versuchen Sie als Benutzernamen den Namensteil Ihrer Adresse ohne @icloud.com."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet in Ihrem iCloud-Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [
     {
       "h": "Zwei-Faktor-Authentifizierung ist Voraussetzung, keine Option",
-      "p": "Apple stellt App-spezifische Passwörter nur für einen Apple Account aus, der mit Zwei-Faktor-Authentifizierung geschützt ist. Fehlt der Punkt App-spezifische Passwörter unter Anmelden und Sicherheit auf account.apple.com, liegt es daran: 2FA einschalten ist dann der erste Schritt, keine optionale Härtung. Einen anderen Weg gibt es nicht. Apple bietet für iCloud Mail kein OAuth an, und Ihr normales Apple-Account-Passwort meldet einen Mail-Client in keiner Konfiguration an. Sie können bis zu 25 aktive App-spezifische Passwörter haben; ändern Sie Ihr Apple-Account-Passwort, widerruft Apple alle davon, und Sie erstellen ein neues für MCPEmails."
+      "p": "Apple stellt App-spezifische Passwörter nur für einen Apple Account aus, der mit Zwei-Faktor-Authentifizierung geschützt ist. Fehlt der Punkt App-spezifische Passwörter unter Anmelden und Sicherheit auf account.apple.com, liegt es daran: 2FA einschalten ist dann der erste Schritt, keine optionale Härtung. Einen anderen Weg gibt es nicht. Sie können bis zu 25 aktive App-spezifische Passwörter haben; ändern Sie Ihr Apple-Account-Passwort, widerruft Apple alle davon, und Sie erstellen ein neues für MCPEmails."
     },
     {
       "h": "Der Benutzername ist meist nicht Ihre vollständige E-Mail-Adresse",
@@ -67,12 +67,12 @@
   "limits": [
     "iCloud unterstützt kein IDLE. Neue E-Mails werden gefunden, wenn Ihr Agent nachsieht, nicht sofort beim Eingang gepusht.",
     "Da es keine MOVE-Erweiterung gibt, ist Verschieben nicht atomar. Bricht die Verbindung mitten im Vorgang ab, kann eine Nachricht kurz in zwei Ordnern liegen.",
-    "Apple bietet für iCloud Mail kein OAuth an. Ein App-spezifisches Passwort ist der einzige Zugang, und wenn Sie es in Ihrem Apple Account widerrufen oder Ihr Apple-Account-Passwort ändern, ist das Postfach sofort getrennt."
+    "Wenn Sie Ihr Apple-Account-Passwort ändern, werden alle App-spezifischen Passwörter widerrufen. Erstellen Sie ein neues für MCPEmails und verbinden Sie das Postfach erneut."
   ],
   "faq": [
     {
       "q": "Kann man Claude mit iCloud verbinden?",
-      "a": "Ja, über einen Custom Connector. Claude hat keinen eingebauten iCloud-Connector, und Apple bietet für iCloud Mail keine OAuth-Schnittstelle. Verbinden Sie das Postfach per IMAP mit einem App-spezifischen Passwort mit MCPEmails, fügen Sie MCPEmails in Claude als Custom Connector hinzu, und Claude kann diese E-Mails lesen, durchsuchen, entwerfen, senden, planen und sortieren. Dieselbe Verbindung funktioniert in ChatGPT und Cursor."
+      "a": "Ja, über einen Custom Connector. Verbinden Sie das Postfach per IMAP mit einem App-spezifischen Passwort mit MCPEmails, fügen Sie MCPEmails in Claude als Custom Connector hinzu, und Claude kann diese E-Mails lesen, durchsuchen, entwerfen, senden, planen und sortieren. Dieselbe Verbindung funktioniert in ChatGPT und Cursor."
     },
     {
       "q": "Kann man Apple Mail mit Claude verbinden?",

@@ -46,8 +46,8 @@
       "p": "Die meisten Titan-Postfächer nutzen die oben vorausgefüllten Server. Wird Ihre Domain über GoDaddy verwaltet, dokumentiert GoDaddy stattdessen <code>imap.secureserver.net</code> auf 993 und <code>smtpout.secureserver.net</code> auf 465. Haben Sie Titan bei Blacknight, MonoVM, DomainDiscount24, Fluccs oder Domain Central gekauft, nennt Titan <code>imap0101.titan.email</code> und <code>smtp0101.titan.email</code>. Wählen Sie in MCPEmails IMAP / SMTP und geben Sie Ihre vollständige Titan-Adresse und das Passwort des Postfachs ein."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet im Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

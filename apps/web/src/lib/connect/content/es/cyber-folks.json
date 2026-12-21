@@ -58,8 +58,8 @@
       "p": "La contraseña pertenece a cada buzón y se fijó al crearlo en <b>MAIL</b>, <b>LISTA KONT</b> dentro de cyber_Admin (o en <b>Konta e-mail</b> en DirectAdmin). No es la contraseña del Panel Klienta. Si no la conoces, pon una nueva a ese buzón; nada más se ve afectado."
     },
     {
-      "h": "Introdúcelos en MCPEmails y pega la URL MCP en tu IA",
-      "p": "Elige IMAP / SMTP, introduce la dirección completa, por ejemplo biuro@twojadomena.pl, la contraseña del buzón y el nombre de tu servidor, con 993 y SSL para IMAP y 465 y SSL para SMTP. Después pega https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tiene el buzón."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, introduce la dirección completa, por ejemplo biuro@twojadomena.pl, la contraseña del buzón y el nombre de tu servidor, con 993 y SSL para IMAP y 465 y SSL para SMTP. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

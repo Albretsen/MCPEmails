@@ -56,8 +56,8 @@
       "p": "TIM utsteder ikke noe eget passord for e-postprogrammer. Logg inn med adressen skrevet helt ut, inkludert domenet, og passordet du bruker på mail.tim.it. Har du glemt det, tilbakestiller TIMs side <b>Recupera Username e Password</b> det, forutsatt at et mobilnummer for gjenoppretting er registrert på postkassen; uten det ber TIM om et signert skjema og kopi av legitimasjon."
     },
     {
-      "h": "Lim adressen og passordet inn i MCPEmails",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen og skriv inn passordet. Vertene, STARTTLS-portene og sikkerhetsmodusen er forhåndsutfylt med de verifiserte verdiene på denne siden for ditt domene. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen og skriv inn passordet. Vertene, STARTTLS-portene og sikkerhetsmodusen er forhåndsutfylt med de verifiserte verdiene på denne siden for ditt domene. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

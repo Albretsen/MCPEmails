@@ -44,8 +44,8 @@
       "p": "Velg IMAP / SMTP, skriv inn den fullstendige adressen og passordet til Soverin-kontoen din. Vertene er forhåndsutfylt som <code>imap.soverin.net</code> og <code>smtp.soverin.net</code> og ble verifisert via en direkte TLS-tilkobling. Ikke erstatt dem med et vertsnavn bygd fra ditt eget domene; sertifikatet er utstedt for Soverins eget navn, og en klient som validerer strengt, vil avvise det."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

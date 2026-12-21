@@ -45,8 +45,8 @@
       "p": "Ouvrez Configure, puis Class of Service, puis la classe à laquelle appartient le compte, et regardez les options POP/IMAP sous Preferences. Une classe dont l'IMAP est désactivé refuse tous ses comptes. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez le nom de votre serveur Zimbra, l'adresse complète et le mot de passe de la boîte."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

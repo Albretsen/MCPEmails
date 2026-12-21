@@ -42,8 +42,8 @@
       "p": "Elige IMAP / SMTP e introduce la dirección completa, como contato@suaempresa.com.br, junto con la contraseña del buzón. El servidor <code>email-ssl.com.br</code> y los puertos ya vienen rellenados y se confirmaron con una conexión TLS real. Usa la misma dirección para el lado de salida; Locaweb exige que el usuario SMTP y el remitente coincidan."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar el buzón de Locaweb."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

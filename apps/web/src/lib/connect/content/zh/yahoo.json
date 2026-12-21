@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "Yahoo 如何连接：应用密码",
-    "body": "Yahoo Mail 通过 IMAP/SMTP 使用 <b>Yahoo 应用密码</b>连接。在 Yahoo Account Security 的 External connections 下生成应用密码，然后连同 Yahoo 地址一起粘贴到 MCPEmails。如果看不到这个选项，请开启两步验证后再查看。没有 OAuth 流程，也没有浏览器弹窗。"
+    "body": "Yahoo Mail 通过 IMAP/SMTP 使用 <b>Yahoo 应用密码</b>连接。在 Yahoo Account Security 的 External connections 下生成应用密码，然后连同 Yahoo 地址一起粘贴到 MCPEmails。"
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "生成 Yahoo 应用密码",
-      "p": "在 Yahoo Account Security 的 External connections 下生成应用密码。如果那里没有这个选项，请先开启两步验证。"
+      "p": "在 Yahoo Account Security 的 External connections 下生成应用密码。"
     },
     {
       "h": "粘贴到 MCPEmails",
       "p": "填入你的 Yahoo 地址和应用密码，安全连接收件箱。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "因为 Yahoo 不接受第三方邮件应用使用你的账户密码。你需要在 Yahoo Account Security 页面的 External connections 下创建的应用密码。显示时请立即复制，因为 Yahoo 不会再次显示。如果旧的应用密码不能用了，请生成一个新的，而不是重复使用旧的。"
     },
     {
-      "q": "获取 Yahoo 应用密码需要两步验证吗？",
-      "a": "Yahoo 在 Account Security 页面的 External connections 下创建应用密码。如果你的账户上看不到该选项，请开启两步验证后再看一次：多年来 Yahoo 已不止一次移动过这个页面并更改其前置条件。请在你以前登录过的浏览器中生成密码，不要使用隐私窗口。"
+      "q": "Yahoo 无法生成应用密码怎么办？",
+      "a": "请确认已登录正确的 Yahoo 账号。如果没有此选项，请查看 Yahoo 账号帮助。这里不能使用普通登录密码。"
     },
     {
       "q": "我的 Yahoo 邮件会存储在你们的服务器上吗？",

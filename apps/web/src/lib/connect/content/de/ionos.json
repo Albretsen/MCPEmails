@@ -51,8 +51,8 @@
       "p": "Wählen Sie IMAP / SMTP und geben Sie Ihre IONOS-Adresse und das Passwort der Adresse ein. Die oben gezeigten Server sind die von ionos.com: Für ein Postfach von ionos.de tragen Sie stattdessen imap.ionos.de und smtp.ionos.de ein, für ionos.co.uk die .co.uk-Namen. Österreichische und Schweizer Kunden nehmen die Namen der IONOS-Website, über die sie gekauft haben."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet im Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

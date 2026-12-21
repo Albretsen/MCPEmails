@@ -44,8 +44,8 @@
       "p": "<b>Mail Accounts</b>でアドレスを開き、そこでパスワードを設定します。IMAPが照合するのはそのパスワードで、Pleskのログインではありません。自己管理のサーバーなら、<b>ツールと設定</b>（Tools & Settings）の<b>SSL/TLS 証明書</b>でメールサーバーに有効な証明書が割り当てられていること、そしてその名前がこれから使うホスト名と一致していることを確認してください。"
     },
     {
-      "h": "MCP URLをAIクライアントに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

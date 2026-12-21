@@ -42,8 +42,8 @@
       "p": "SAPO no emite contraseñas específicas de aplicación. La credencial es tu contraseña normal de SAPO con la dirección completa como nombre de usuario, tanto para el correo entrante como para el saliente. Si el webmail la acepta y el cliente no, es casi seguro que la cuenta está en el nivel Base y no en Premium."
     },
     {
-      "h": "Pégala en MCPEmails y luego pega la URL MCP en tu IA",
-      "p": "Elige IMAP / SMTP, escribe la dirección completa, como nome@sapo.pt, e introduce la contraseña. Los servidores y puertos de SAPO vienen rellenados y se verificaron mediante una conexión TLS real. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe la dirección completa, como nome@sapo.pt, e introduce la contraseña. Los servidores y puertos de SAPO vienen rellenados y se verificaron mediante una conexión TLS real. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

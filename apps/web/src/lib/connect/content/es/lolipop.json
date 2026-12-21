@@ -42,8 +42,8 @@
       "p": "Elige IMAP / SMTP, introduce la dirección de correo completa y pega la メールパスワード. Si los servidores no se rellenan automáticamente, introduce imap.lolipop.jp y smtp.lolipop.jp. Ambos se confirmaron con una conexión TLS real."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Lolipop."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

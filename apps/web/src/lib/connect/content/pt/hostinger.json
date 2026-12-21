@@ -43,8 +43,8 @@
       "p": "Escolha IMAP / SMTP, adicione seu endereço da Hostinger, os hosts acima e a senha para conectar a caixa de entrada com segurança."
     },
     {
-      "h": "Cole a URL do MCP na sua IA",
-      "p": "Coloque https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente passa a ter a caixa de entrada."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

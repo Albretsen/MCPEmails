@@ -47,8 +47,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen, for eksempel info@jouwdomein.nl, med postkassepassordet. Vertene <code>imap.transip.email</code> og <code>smtp.transip.email</code> er forhåndsutfylt med 993 og 465, begge SSL, og ble bekreftet via en direkte TLS-tilkobling."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en din",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, godkjenn, og agenten din har postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

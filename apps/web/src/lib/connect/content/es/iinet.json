@@ -41,8 +41,8 @@
       "p": "En MCPEmails elige IMAP / SMTP y rellena el servidor, el puerto y la contraseña exactamente como los documente tu proveedor, con la dirección completa como nombre de usuario. Solo publicamos ajustes con los que hemos abierto nosotros mismos una conexión, así que aquí no mostramos los nombres de servidor de The Messaging Company. Tómalos de su material de soporte y no de un blog de terceros."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

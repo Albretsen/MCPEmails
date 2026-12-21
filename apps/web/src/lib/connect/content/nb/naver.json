@@ -45,8 +45,8 @@
       "p": "Gå til nid.naver.com, åpne 보안설정 (sikkerhetsinnstillinger), og sett opp 2단계 인증 (totrinnsbekreftelse) hvis den ikke allerede er på, og klikk så 관리 (administrer). Der inne åpner du 애플리케이션 비밀번호 관리 (administrasjon av programpassord) og klikker 생성하기 (generer). Velg alternativet for direkte inntasting, gi det et navn som MCPEmails, og kopier passordet Naver viser deg. I MCPEmails velger du IMAP / SMTP, skriver inn hele Naver-adressen din og limer inn programpassordet i stedet for Naver-passordet."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Naver-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

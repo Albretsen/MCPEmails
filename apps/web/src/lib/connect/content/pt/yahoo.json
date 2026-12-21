@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "Como o Yahoo se conecta: uma senha de app",
-    "body": "O Yahoo Mail se conecta via IMAP/SMTP com uma <b>senha de app do Yahoo</b>. Gere uma em Segurança da conta do Yahoo, em Conexões externas, e cole no MCPEmails junto com seu endereço do Yahoo. Se a opção não aparecer, ative a verificação em duas etapas e procure de novo. Sem OAuth, sem pop-ups no navegador."
+    "body": "O Yahoo Mail se conecta via IMAP/SMTP com uma <b>senha de app do Yahoo</b>. Gere uma em Segurança da conta do Yahoo, em Conexões externas, e cole no MCPEmails junto com seu endereço do Yahoo."
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "Gere uma senha de app do Yahoo",
-      "p": "Em Segurança da conta do Yahoo, em Conexões externas, gere uma senha de app. Se a opção não estiver lá, ative primeiro a verificação em duas etapas."
+      "p": "Em Segurança da conta do Yahoo, em Conexões externas, gere uma senha de app."
     },
     {
       "h": "Cole a senha no MCPEmails",
       "p": "Adicione seu endereço do Yahoo e a senha de app para conectar a caixa de entrada com segurança."
     },
     {
-      "h": "Cole a URL do MCP na sua IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente passa a ter a caixa de entrada."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "Porque o Yahoo não aceita a senha da sua conta vinda de um aplicativo de e-mail de terceiros. Você precisa de uma senha de app criada na página Segurança da conta do Yahoo, em Conexões externas. Copie-a quando aparecer, porque o Yahoo não a mostra de novo. Se uma senha de app antiga parou de funcionar, gere uma nova em vez de reutilizá-la."
     },
     {
-      "q": "Preciso da verificação em duas etapas para ter uma senha de app do Yahoo?",
-      "a": "O Yahoo cria senhas de app na página Segurança da conta, em Conexões externas. Se essa opção não aparece na sua conta, ative a verificação em duas etapas e procure de novo: o Yahoo já moveu e restringiu essa tela mais de uma vez ao longo dos anos. Gere a senha em um navegador no qual você já fez login antes, e não em uma janela anônima."
+      "q": "E se o Yahoo não gerar uma senha de app?",
+      "a": "Confira se você entrou na conta certa do Yahoo. Se a opção não aparecer, consulte a ajuda do Yahoo. A senha normal não funciona aqui."
     },
     {
       "q": "Meu e-mail do Yahoo fica armazenado nos seus servidores?",

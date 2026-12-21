@@ -44,8 +44,8 @@
       "p": "NetEase muestra un código QR que redacta un SMS de verificación en tu teléfono, con una opción de envío manual debajo. Envía el mensaje, espera un momento y confirma que lo has enviado. El código de autorización de 16 caracteres aparece una sola vez y no vuelve a mostrarse. Cópialo, elige IMAP / SMTP en MCPEmails, escribe tu dirección 126 completa y pega el código en el campo de contraseña. Los servidores de 126 vienen rellenados."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar ese buzón 126."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

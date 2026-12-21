@@ -48,8 +48,8 @@
       "p": "选择 IMAP / SMTP 或 Gmail，输入你域名下的完整地址，然后粘贴 16 个字符的应用专用密码。服务器地址会根据你的域名自动填入。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、ChatGPT 或 Cursor 中，完成授权，代理便拥有该邮箱。想让它访问的每个公司邮箱，都重复一次创建应用专用密码的步骤。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

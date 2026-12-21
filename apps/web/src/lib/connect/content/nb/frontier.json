@@ -42,8 +42,8 @@
       "p": "På sikkerhetssiden for Yahoo-kontoen finner du <b>External connections</b> og velger <b>Create app password</b>. Kall det <code>mcpemails</code>, kopier koden som vises, og lim den inn i MCPEmails sammen med hele frontier.com-adressen din. Frontier-vertene ovenfor er forhåndsutfylt."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

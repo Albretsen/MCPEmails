@@ -43,8 +43,8 @@
       "p": "I MCPEmails velger du IMAP / SMTP, skriver inn hele AT&T-adressen din og limer inn secure mail key i passordfeltet. Alle AT&T-domener bruker <code>imap.mail.att.net</code> og <code>smtp.mail.att.net</code>, så vertene er forhåndsutfylt for deg."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

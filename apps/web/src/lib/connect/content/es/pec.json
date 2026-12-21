@@ -66,8 +66,8 @@
       "p": "En Aruba PEC, el webmail tiene <b>Impostazioni</b> en el menú de usuario, luego <b>SMTP/POP/IMAP</b>, con una pestaña <b>Accessi</b>. Los protocolos están activados por defecto, y Aruba avisa de que desactivarlos todos bloquea cualquier programa de correo; la contraseña para programas de correo ni siquiera se puede generar hasta que al menos un protocolo esté activado. En Legalmail, cada Application Password lleva su propia fecha de caducidad, que aparece a su lado en la lista Password applicative."
     },
     {
-      "h": "Pega el acceso en MCPEmails y después la URL MCP en tu IA",
-      "p": "Elige IMAP / SMTP, escribe la dirección PEC (o el User ID en Legalmail, en Avanzado) y pega la contraseña. Los servidores y puertos vienen rellenados para las direcciones de Aruba, Legalmail y Poste. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá el buzón PEC."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe la dirección PEC (o el User ID en Legalmail, en Avanzado) y pega la contraseña. Los servidores y puertos vienen rellenados para las direcciones de Aruba, Legalmail y Poste. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

@@ -44,8 +44,8 @@
       "p": "在 <b>Mail Accounts</b> 中打开该地址并在那里设置密码。IMAP 检查的是这个密码，而不是你的 Plesk 登录密码。如果服务器由你自行管理，请确认已在 <b>Tools & Settings</b> 的 <b>SSL/TLS Certificates</b> 中为邮件服务器分配了有效证书，且证书上的名称与你即将使用的主机名一致。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

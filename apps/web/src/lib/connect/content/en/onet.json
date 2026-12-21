@@ -45,8 +45,8 @@
       "p": "Onet states that app passwords are necessary when you use two-step verification together with mail clients. Open <b>Bezpieczeństwo</b> in the Onet Konto settings (konto.onet.pl), create an app password and name it MCPEmails. Deleting it later ends that program's access, which is the clean way to disconnect. With two-step verification off, your ordinary Onet password works as it is."
     },
     {
-      "h": "Paste the address and password into MCPEmails, then the MCP URL into your AI",
-      "p": "Choose IMAP / SMTP, enter the full address such as nazwa@onet.pl, and paste the password. The Onet hosts and ports are prefilled and were verified from a live TLS connection. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as nazwa@onet.pl, and paste the password. The Onet hosts and ports are prefilled and were verified from a live TLS connection. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

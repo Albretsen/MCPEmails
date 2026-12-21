@@ -38,11 +38,11 @@
     },
     {
       "h": "Google App-Passwort erstellen",
-      "p": "Aktivieren Sie in Ihrem Google-Konto die Bestätigung in zwei Schritten, falls sie noch nicht aktiv ist. Öffnen Sie dann myaccount.google.com/apppasswords und erstellen Sie ein App-Passwort. Fügen Sie die 16 Zeichen zusammen mit Ihrer vollständigen Gmail-Adresse in MCPEmails ein. Leerzeichen im Code spielen keine Rolle."
+      "p": "Aktivieren Sie in Ihrem Google-Konto die Bestätigung in zwei Schritten, falls sie noch nicht aktiv ist. Öffnen Sie dann myaccount.google.com/apppasswords und erstellen Sie ein App-Passwort. Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>Gmail</b> und <b>Zugangsdaten eingeben</b>. Fügen Sie die 16 Zeichen zusammen mit Ihrer vollständigen Gmail-Adresse in MCPEmails ein. Verwenden Sie das 16-stellige App-Passwort anstelle Ihres Google-Passworts."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT ein, autorisieren Sie den Zugriff, und Ihr Agent hat das Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

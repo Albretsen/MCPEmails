@@ -44,8 +44,8 @@
       "p": "Choisissez IMAP / SMTP. Saisissez votre adresse Runbox <b>principale</b> comme nom d'utilisateur, c'est-à-dire l'adresse affichée en haut à droite du webmail Runbox lorsque vous êtes connecté, et collez l'App Password. Le serveur est prérempli avec <code>mail.runbox.com</code> dans les deux sens et a été vérifié par une connexion TLS réelle."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

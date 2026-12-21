@@ -48,8 +48,8 @@
       "p": "Escolha IMAP / SMTP ou Gmail, digite o endereço completo no seu domínio e cole a senha de app de 16 caracteres. Os hosts são preenchidos a partir do seu domínio."
     },
     {
-      "h": "Cole a URL do MCP na sua IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no ChatGPT ou no Cursor, autorize, e seu agente passa a ter a caixa de correio. Repita a etapa da senha de app para cada caixa da empresa que você quer que ele alcance."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

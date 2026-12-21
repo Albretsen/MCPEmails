@@ -42,8 +42,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple taro_s@aa2.so-net.ne.jp, et collez le メールアドレスパスワード. Les serveurs et les ports sont préremplis, y compris le serveur d'envoi distinct, et ont été confirmés par une connexion TLS réelle."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier So-net."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

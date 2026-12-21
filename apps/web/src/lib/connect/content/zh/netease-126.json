@@ -44,8 +44,8 @@
       "p": "网易会显示一个二维码，扫码后手机上会生成一条验证短信，下方还有手动发送的备选方式。发送短信，稍等片刻，然后确认已发送。16 位授权码只会显示一次，之后不再显示。复制它，在 MCPEmails 中选择 IMAP / SMTP，输入完整的 126 地址，把授权码粘贴到密码栏。126 的服务器地址已自动填好。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI 客户端",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理即可读取、搜索、发送、回复、转发、定时和整理该 126 邮箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

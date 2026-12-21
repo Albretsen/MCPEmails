@@ -43,8 +43,8 @@
       "p": "Elige IMAP / SMTP e introduce tu dirección de Hushmail completa. En el campo de contraseña escribe tu contraseña de Hushmail, luego un espacio y luego los cuatro grupos del código exactamente como aparecen, con sus espacios y sin espacio al final. Los servidores ya vienen rellenados con <code>imap.hushmail.com</code> y <code>smtp.hushmail.com</code>."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

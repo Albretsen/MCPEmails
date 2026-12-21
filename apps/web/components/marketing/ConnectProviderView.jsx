@@ -341,7 +341,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
       {!air && capabilities}
 
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
-        <div className={imap && !air ? 'container imap-guide-setup' : 'container'}>
+        <div className={connectable && !air ? 'container connect-guide-setup' : 'container'}>
           <div className="section-head">
             <div className="eye-label">{t('how.eyebrow')}</div>
             <h2>{howToName}</h2>

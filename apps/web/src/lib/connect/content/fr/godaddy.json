@@ -44,8 +44,8 @@
       "p": "Dans le tableau de bord Email & Office, ouvrez Manage à côté de l'adresse et définissez ou réinitialisez son mot de passe de messagerie. C'est le mot de passe propre à la boîte, pas l'identifiant de votre compte GoDaddy. Si la connexion est toujours refusée, vérifiez dans les paramètres de sécurité de la boîte l'option relative aux clients mail tiers ou externes, et sachez que Titan bloque les clients externes tant que l'authentification à deux facteurs est activée pour cette boîte."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez votre adresse et votre mot de passe dans MCPEmails, puis collez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Ajoutez votre adresse et votre mot de passe dans MCPEmails. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

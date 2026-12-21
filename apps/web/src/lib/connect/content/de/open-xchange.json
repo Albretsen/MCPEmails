@@ -45,8 +45,8 @@
       "p": "Melden Sie sich in einem Mailprogramm auf dem Rechner an oder prüfen Sie <code>com.openexchange.mail.loginSource</code> in der Middleware-Konfiguration, um zu sehen, ob das Backend die vollständige E-Mail-Adresse oder einen eigenen Login-Namen erwartet. Fügen Sie das Postfach dann in MCPEmails hinzu: IMAP / SMTP wählen, diesen Host, den Login-Namen und das Postfach-Passwort eintragen."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet im Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

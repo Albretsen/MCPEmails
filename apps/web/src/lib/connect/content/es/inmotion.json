@@ -43,8 +43,8 @@
       "p": "IMAP comprueba la contraseña de la dirección concreta, no tu acceso a AMP. En cPanel abre <b>Email Accounts</b>, haz clic en <b>Manage</b> en la dirección y define una contraseña. Después introdúcela en MCPEmails con la dirección completa como nombre de usuario y <code>secureNN.inmotionhosting.com</code> como servidor."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

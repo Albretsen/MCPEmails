@@ -38,11 +38,11 @@
     },
     {
       "h": "Créez un mot de passe d'application Google",
-      "p": "Activez la validation en deux étapes dans votre compte Google si ce n'est pas déjà fait, puis rendez-vous sur myaccount.google.com/apppasswords et créez-en un. Collez les 16 caractères dans MCPEmails avec votre adresse Gmail complète. Les espaces dans le code n'ont pas d'importance."
+      "p": "Activez la validation en deux étapes dans votre compte Google si ce n'est pas déjà fait, puis rendez-vous sur myaccount.google.com/apppasswords et créez-en un. Dans MCPEmails, choisissez <b>Connecter la boîte</b>, puis <b>Gmail</b> et <b>Saisir les identifiants</b>. Collez les 16 caractères dans MCPEmails avec votre adresse Gmail complète. Utilisez le mot de passe d’application à 16 caractères à la place du mot de passe Google."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

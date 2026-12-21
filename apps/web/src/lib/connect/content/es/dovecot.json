@@ -43,8 +43,8 @@
       "p": "Desde una máquina que no sea tu servidor de correo, ejecuta <code>openssl s_client -connect mail.yourdomain.com:993</code>. Quieres una cadena que se verifique y un nombre de sujeto que coincida con el servidor que vas a escribir en MCPEmails. Después añade la bandeja: elige IMAP / SMTP e introduce tu nombre de servidor, el usuario del buzón y su contraseña."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

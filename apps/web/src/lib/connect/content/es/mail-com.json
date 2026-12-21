@@ -47,8 +47,8 @@
       "p": "Con la autenticación en dos factores activada, tu contraseña normal de mail.com deja de funcionar en los clientes. Haz clic en el <b>profile icon</b>, luego <b>Security Options</b>, luego <b>Manage application-specific passwords</b> y luego <b>Create new application-specific password</b>. mail.com la muestra una sola vez. Ahora elige IMAP / SMTP en MCPEmails e introduce tu dirección completa, en el dominio de la familia mail.com que tenga, con esa contraseña."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

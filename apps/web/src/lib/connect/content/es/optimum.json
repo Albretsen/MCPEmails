@@ -44,8 +44,8 @@
       "p": "En MCPEmails elige IMAP / SMTP, escribe la dirección completa en el campo de usuario, por ejemplo <code>name@optonline.net</code>, y usa la contraseña de ese Optimum ID. Si la dirección completa se rechaza, introduce solo el Optimum ID, la parte anterior a la @, en Avanzado, que es la forma que da la página de datos del servidor de Optimum. El servidor viene rellenado en ambos sentidos y se verificó con una conexión TLS en vivo."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

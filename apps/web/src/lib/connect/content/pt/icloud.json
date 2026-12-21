@@ -22,7 +22,7 @@
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "Senha específica de app, sem OAuth",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "A Apple não oferece OAuth para o iCloud Mail, então o Claude não consegue se conectar a ele diretamente. O MCPEmails conecta sua caixa de entrada do iCloud via IMAP com uma senha específica de app da Apple, o que permite ao Claude, ao Cursor ou a qualquer cliente MCP ler, pesquisar, enviar e organizar esses e-mails. A configuração leva uns dois minutos, e uma caixa de entrada é grátis."
+    "answer": "O MCPEmails conecta sua caixa de entrada do iCloud via IMAP com uma senha específica de app da Apple, o que permite ao Claude, ao Cursor ou a qualquer cliente MCP ler, pesquisar, enviar e organizar esses e-mails. A configuração leva uns dois minutos, e uma caixa de entrada é grátis."
   },
   "method": {
     "title": "Como o iCloud se conecta: uma senha específica de app",
@@ -42,14 +42,14 @@
       "p": "Adicione seu endereço do iCloud e a senha específica de app para conectar a caixa de entrada com segurança."
     },
     {
-      "h": "Cole a URL do MCP na sua IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente passa a ter a caixa de entrada."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [
     {
       "h": "A autenticação de dois fatores é um pré-requisito, não uma preferência",
-      "p": "A Apple só emite senhas específicas de app para uma Conta Apple protegida com autenticação de dois fatores. Se Senhas específicas de apps não aparece em Início de sessão e segurança em account.apple.com, esse é o motivo, e ativar a autenticação de dois fatores é o primeiro passo, não uma medida opcional de reforço. Não existe outro caminho: a Apple não oferece OAuth para o iCloud Mail, e sua senha comum da Conta Apple não autentica um cliente de e-mail em nenhuma configuração."
+      "p": "A Apple só emite senhas específicas de app para uma Conta Apple protegida com autenticação de dois fatores. Se Senhas específicas de apps não aparece em Início de sessão e segurança em account.apple.com, esse é o motivo, e ativar a autenticação de dois fatores é o primeiro passo, não uma medida opcional de reforço."
     },
     {
       "h": "O nome de usuário geralmente não é seu endereço de e-mail completo",
@@ -67,12 +67,12 @@
   "limits": [
     "O iCloud não suporta IDLE, então e-mails novos são encontrados quando seu agente olha, e não enviados por push no momento em que chegam.",
     "Como não há a extensão MOVE, mover não é atômico. Uma conexão derrubada no meio da operação pode deixar uma mensagem brevemente em duas pastas.",
-    "A Apple não oferece OAuth para o iCloud Mail. Uma senha específica de app é a única forma de entrar, e revogá-la na sua Conta Apple desconecta a caixa de entrada imediatamente."
+    "Alterar a senha da Conta Apple revoga as senhas específicas de apps. Crie uma nova para o MCPEmails e reconecte a caixa."
   ],
   "faq": [
     {
       "q": "O Claude funciona com o iCloud Mail?",
-      "a": "Não sozinho. O Claude não tem um conector integrado para o iCloud, e a Apple não publica interface OAuth para o iCloud Mail. Conectar um servidor MCP como o MCPEmails à caixa de correio via IMAP, com uma senha específica de app da Apple, dá ao Claude acesso para ler, pesquisar, enviar, responder, agendar e organizar, e a mesma conexão funciona no Cursor e no ChatGPT."
+      "a": "Não sozinho. Conectar um servidor MCP como o MCPEmails à caixa de correio via IMAP, com uma senha específica de app da Apple, dá ao Claude acesso para ler, pesquisar, enviar, responder, agendar e organizar, e a mesma conexão funciona no Cursor e no ChatGPT."
     },
     {
       "q": "O Claude consegue se conectar ao Apple Mail?",

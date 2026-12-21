@@ -77,11 +77,11 @@
       "prep": [
         {
           "h": "Create a Yahoo app password",
-          "p": "In Yahoo Account Security, under <b>External connections</b>, create an app password and copy it. If the option is missing, turn on two-step verification first. Your normal Yahoo password will not work."
+          "p": "In Yahoo Account Security, under <b>External connections</b>, create an app password and copy it. Your normal Yahoo password will not work."
         },
         {
           "h": "Connect Yahoo Mail to MCPEmails",
-          "p": "Sign up at mcpemails.com, no card needed. Under Dashboard, Inboxes, add your full Yahoo address and the app password."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>Yahoo Mail</b> and <b>Enter credentials</b>. Enter the full address and the app password here. Keep the password out of chat."
         }
       ],
       "short": "Yahoo Mail"
@@ -95,7 +95,7 @@
         },
         {
           "h": "Connect iCloud Mail to MCPEmails",
-          "p": "Sign up at mcpemails.com, no card needed. Under Dashboard, Inboxes, add your iCloud address and the app-specific password."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>iCloud Mail</b> and <b>Enter credentials</b>. Enter the full address and the app password here. Keep the password out of chat."
         }
       ],
       "short": "iCloud Mail"
@@ -131,7 +131,7 @@
           },
           {
             "q": "Why is my Yahoo password rejected?",
-            "a": "Yahoo does not accept your account password from outside apps. Create an app password under External connections on the Yahoo Account Security page and use that. If the option is missing, turn on two-step verification first."
+            "a": "Yahoo does not accept your account password from outside apps. Create an app password under External connections on the Yahoo Account Security page and use that."
           },
           {
             "q": "Does it work in Claude Desktop and on the free Claude plan?",
@@ -157,7 +157,7 @@
           },
           {
             "q": "Why is my Yahoo password rejected?",
-            "a": "Yahoo does not accept your account password from outside apps. Create an app password under External connections on the Yahoo Account Security page and use that. If the option is missing, turn on two-step verification first."
+            "a": "Yahoo does not accept your account password from outside apps. Create an app password under External connections on the Yahoo Account Security page and use that."
           },
           {
             "q": "Can I use the same Yahoo inbox in Claude?",
@@ -203,7 +203,7 @@
           "description": "Connect iCloud Mail to Claude in five steps: an Apple app-specific password, MCPEmails, and a custom connector in claude.ai or Claude Desktop. No Mac needed."
         },
         "h1": "Connect iCloud Mail to Claude",
-        "answer": "Claude has no built-in iCloud connector and Apple offers no OAuth for iCloud Mail. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. Claude can then read, search, draft, send and organize the mail you see in Apple Mail.",
+        "answer": "Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. Claude can then read, search, draft, send and organize the mail you see in Apple Mail.",
         "faq": [
           {
             "q": "Does Claude work with iCloud Mail?",

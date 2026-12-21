@@ -1,5 +1,5 @@
 import imapGuide from '@/lib/connect/imap-guide.json';
-import { ImapGuide, ImapLinks } from './ImapGuide';
+import { GuidePlans, ImapGuide, ImapLinks } from './ImapGuide';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
@@ -55,7 +55,7 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
       </section>
 
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
-        <div className={imap && !air ? 'container imap-guide-setup' : 'container'}>
+        <div className={!air ? 'container connect-guide-setup' : 'container'}>
           <div className="section-head">
             <h2>{guide.stepsTitle}</h2>
           </div>
@@ -75,7 +75,7 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
         </div>
       </section>
 
-      {imap && <ImapGuide locale={locale} />}
+      {imap ? <ImapGuide locale={locale} /> : <GuidePlans locale={locale} />}
 
       <section className="section" id="faq">
         <div className="container">

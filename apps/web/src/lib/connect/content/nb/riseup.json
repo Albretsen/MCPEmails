@@ -45,8 +45,8 @@
       "p": "Velg IMAP / SMTP. I brukernavnfeltet skriver du Riseup-kontonavnet ditt <b>uten</b> <code>@riseup.net</code>, og skriver inn kontopassordet. Verten er forhåndsutfylt som <code>mail.riseup.net</code> for begge retninger og ble verifisert via en direkte TLS-tilkobling. La alternativer merket sikker autentisering, kryptert passord eller CRAM-MD5 stå avslått; Riseup ber deg ikke bruke dem."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

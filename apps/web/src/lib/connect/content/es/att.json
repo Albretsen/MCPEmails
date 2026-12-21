@@ -43,8 +43,8 @@
       "p": "En MCPEmails elige IMAP / SMTP, introduce tu dirección de AT&T completa y pega la secure mail key en el campo de contraseña. Todos los dominios de AT&T usan <code>imap.mail.att.net</code> y <code>smtp.mail.att.net</code>, así que los servidores ya vienen rellenados."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

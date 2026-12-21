@@ -48,8 +48,8 @@
       "p": "Para cPanel Email: <b>Hosting</b>, luego <b>cPanel Email</b>, luego <b>Email Accounts</b>, luego <b>Continue</b> y luego <b>Connect Devices</b> junto a la dirección. Usa el bloque Secure SSL/TLS, IMAP en el 993. Para Professional Email, toma los servidores de Titan de la guía de Professional Email de Bluehost. En ambos casos la contraseña es la definida en el buzón."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

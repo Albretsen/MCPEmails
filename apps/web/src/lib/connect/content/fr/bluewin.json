@@ -42,8 +42,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez votre adresse <code>@bluewin.ch</code> complète et collez le mot de passe e-mail plutôt que votre mot de passe de login Swisscom. Les serveurs Bluewin sont préremplis, y compris les lettres finales faciles à mal taper."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

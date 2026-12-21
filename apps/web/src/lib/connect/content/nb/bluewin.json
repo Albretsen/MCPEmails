@@ -42,8 +42,8 @@
       "p": "Velg IMAP / SMTP, skriv inn hele <code>@bluewin.ch</code>-adressen din, og lim inn e-postpassordet i stedet for passordet til Swisscom-påloggingen. Bluewin-vertene er forhåndsutfylt, inkludert de avsluttende bokstavene som er lette å skrive feil."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

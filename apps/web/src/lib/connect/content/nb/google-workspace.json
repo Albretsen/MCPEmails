@@ -48,8 +48,8 @@
       "p": "Velg IMAP / SMTP eller Gmail, skriv inn hele adressen på domenet ditt, og lim inn app-passordet på 16 tegn. Vertene fylles inn ut fra domenet ditt."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, ChatGPT eller Cursor, autoriser, så har agenten postkassen. Gjenta app-passord-steget for hver firmapostkasse du vil at den skal nå."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

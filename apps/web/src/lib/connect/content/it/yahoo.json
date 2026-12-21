@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "Come si collega Yahoo: una password per le app",
-    "body": "Yahoo Mail si collega via IMAP/SMTP con una <b>password per le app di Yahoo</b>. Generane una nella pagina Sicurezza dell'account di Yahoo, in External connections, poi incollala in MCPEmails insieme al tuo indirizzo Yahoo. Se l'opzione non è visibile, attiva la verifica in due passaggi e controlla di nuovo. Niente trafila OAuth, niente finestre pop-up del browser."
+    "body": "Yahoo Mail si collega via IMAP/SMTP con una <b>password per le app di Yahoo</b>. Generane una nella pagina Sicurezza dell'account di Yahoo, in External connections, poi incollala in MCPEmails insieme al tuo indirizzo Yahoo."
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "Genera una password per le app di Yahoo",
-      "p": "Nella pagina Sicurezza dell'account di Yahoo, in External connections, genera una password per le app. Se l'opzione non c'è, attiva prima la verifica in due passaggi."
+      "p": "Nella pagina Sicurezza dell'account di Yahoo, in External connections, genera una password per le app."
     },
     {
       "h": "Incollala in MCPEmails",
       "p": "Aggiungi il tuo indirizzo Yahoo e la password per le app per collegare la casella in modo sicuro."
     },
     {
-      "h": "Incolla l'URL MCP nella tua AI",
-      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+      "h": "Verifica l’accesso",
+      "p": "In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "Perché Yahoo non accetta la password dell'account da un'applicazione di posta di terze parti. Ti serve una password per le app creata nella pagina Sicurezza dell'account di Yahoo, in External connections. Copiala quando viene mostrata, perché Yahoo non la mostra più. Se una vecchia password per le app ha smesso di funzionare, generane una nuova invece di riutilizzarla."
     },
     {
-      "q": "Mi serve la verifica in due passaggi per ottenere una password per le app di Yahoo?",
-      "a": "Yahoo crea le password per le app nella pagina Sicurezza dell'account, in External connections. Se l'opzione non è visibile nel tuo account, attiva la verifica in due passaggi e controlla di nuovo: negli anni Yahoo ha spostato questa schermata e ne ha cambiato i requisiti di accesso più di una volta. Genera la password in un browser da cui hai già effettuato l'accesso in passato, e non in una finestra privata."
+      "q": "Cosa fare se Yahoo non genera una password per le app?",
+      "a": "Controlla di aver effettuato l’accesso all’account Yahoo corretto. Se manca l’opzione, consulta la guida di Yahoo. La password abituale non funziona qui."
     },
     {
       "q": "La mia posta Yahoo viene salvata sui vostri server?",

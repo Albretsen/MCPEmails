@@ -44,8 +44,8 @@
       "p": "I cPanel går du til <b>Email</b>, så <b>Email Accounts</b>, og klikker <b>Connect Devices</b> på raden for adressen. Bla ned til <b>Mail Client Manual Settings</b> og bruk blokken <b>Secure SSL/TLS Settings</b>, ikke standardblokken. Kopier innkommende server nøyaktig slik den står, med IMAP på 993 og SMTP på 465. Har ingen postkassepassordet, klikker du <b>Manage</b> ved siden av adressen og setter et nytt; cPanel-e-post har ingen mekanisme for app-passord."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Legg til postkassen i MCPEmails med hele adressen og det passordet, lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Legg til postkassen i MCPEmails med hele adressen og det passordet. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

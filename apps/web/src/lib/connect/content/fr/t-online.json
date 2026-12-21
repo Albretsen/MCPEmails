@@ -45,8 +45,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple name@t-online.de, et collez le mot de passe pour logiciels de messagerie. Les serveurs et ports Telekom sont préremplis et ont été vérifiés via une connexion TLS réelle."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

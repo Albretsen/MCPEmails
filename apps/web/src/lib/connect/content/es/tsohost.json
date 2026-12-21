@@ -44,8 +44,8 @@
       "p": "En cPanel ve a <b>Email</b>, luego <b>Email Accounts</b>, y pulsa <b>Connect Devices</b> en la fila de la dirección. Baja hasta <b>Mail Client Manual Settings</b> y usa el bloque <b>Secure SSL/TLS Settings</b>, no el estándar. Copia el servidor entrante exactamente como aparece, con IMAP en el 993 y SMTP en el 465. Si nadie tiene la contraseña del buzón, pulsa <b>Manage</b> junto a la dirección y establece una nueva; el correo de cPanel no tiene mecanismo de contraseñas de aplicación."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Añade el buzón en MCPEmails con la dirección completa y esa contraseña, y luego pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Añade el buzón en MCPEmails con la dirección completa y esa contraseña. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

@@ -44,8 +44,8 @@
       "p": "Under <b>Settings</b>, <b>Account</b>, <b>Security</b>, <b>Services access</b> oppretter du et passord avgrenset til IMAP og ett for SMTP i stedet for å gjenbruke kontopassordet, og deaktiverer POP, xDAV og andre protokoller du ikke bruker. Mailfences egne råd om sikring er å gjøre nettopp dette. Legg deretter til postkassen i MCPEmails med den <b>primære</b> adressen eller brukernavnet ditt og det passordet."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

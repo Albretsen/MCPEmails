@@ -45,8 +45,8 @@
       "p": "Sign in to a desktop mail client, or check <code>com.openexchange.mail.loginSource</code> in the middleware config, to see whether the backend expects the full email address or a separate login name. Then add the inbox in MCPEmails: choose IMAP / SMTP, enter that host, the login name and the mailbox password."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

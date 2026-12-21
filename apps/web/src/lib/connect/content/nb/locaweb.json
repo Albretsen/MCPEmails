@@ -42,8 +42,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen, for eksempel contato@suaempresa.com.br, sammen med postkassepassordet. Verten <code>email-ssl.com.br</code> og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling. Bruk den samme adressen på utgående side; Locaweb krever at SMTP-innloggingen og avsenderen er like."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Locaweb-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

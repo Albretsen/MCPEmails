@@ -43,8 +43,8 @@
       "p": "Under Mail then Users, confirm the address exists and set a password you know. Then add the inbox in MCPEmails: choose IMAP / SMTP, use <code>box.yourdomain.com</code> as the host, and enter the full address and that password."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

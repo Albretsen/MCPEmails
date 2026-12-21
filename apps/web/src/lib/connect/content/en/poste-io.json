@@ -44,8 +44,8 @@
       "p": "In the Poste.io admin interface, open the TLS certificate settings and confirm a Let's Encrypt certificate was actually issued rather than the self-signed one still being served. Then add the inbox in MCPEmails: choose IMAP / SMTP, enter the container hostname, the full mailbox address and its password from the admin interface."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

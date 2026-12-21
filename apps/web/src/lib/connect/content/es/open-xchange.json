@@ -45,8 +45,8 @@
       "p": "Inicia sesión en un cliente de correo de escritorio, o revisa <code>com.openexchange.mail.loginSource</code> en la configuración del middleware, para ver si el backend espera la dirección de correo completa o un nombre de inicio de sesión aparte. Después añade la bandeja en MCPEmails: elige IMAP / SMTP y escribe ese servidor, el nombre de inicio de sesión y la contraseña del buzón."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

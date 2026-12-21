@@ -42,8 +42,8 @@
       "p": "SAPO utsteder ikke programspesifikke passord. Påloggingen er det vanlige SAPO-passordet ditt med hele adressen som brukernavn, brukt på både innkommende og utgående side. Godtar webmailen det og klienten ikke, er kontoen nesten helt sikkert på Base-nivået og ikke Premium."
     },
     {
-      "h": "Lim det inn i MCPEmails, og lim så MCP-URL-en inn i AI-en",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nome@sapo.pt, og skriv inn passordet. SAPO-vertene og -portene er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nome@sapo.pt, og skriv inn passordet. SAPO-vertene og -portene er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

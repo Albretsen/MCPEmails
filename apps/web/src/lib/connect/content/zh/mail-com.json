@@ -47,8 +47,8 @@
       "p": "开启双重身份验证后，你的普通 mail.com 密码在客户端中将失效。依次点击 <b>profile icon</b>、<b>Security Options</b>、<b>Manage application-specific passwords</b>、<b>Create new application-specific password</b>。mail.com 只显示一次。然后在 MCPEmails 中选择 IMAP / SMTP，输入你的完整地址（无论它位于 mail.com 系列的哪个域名）以及该密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

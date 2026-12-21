@@ -43,8 +43,8 @@
       "p": "Elige IMAP / SMTP e introduce tu dirección completa y la contraseña del correo. Pon tu servidor como servidor IMAP en el puerto 993 y el mismo nombre como servidor SMTP en el puerto 587, salvo que ya aparezcan rellenados correctamente para tu dominio."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Spectrum."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

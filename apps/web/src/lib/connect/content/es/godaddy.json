@@ -44,8 +44,8 @@
       "p": "En el panel Email & Office, abre Manage junto a la dirección y define o restablece su contraseña de correo. Es la contraseña propia del buzón, no el acceso a tu cuenta de GoDaddy. Si el inicio de sesión se sigue rechazando, revisa en los ajustes de seguridad del buzón el interruptor de clientes de correo de terceros o externos, y ten en cuenta que Titan bloquea los clientes externos mientras la autenticación en dos factores esté activada en ese buzón."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Añade tu dirección y tu contraseña en MCPEmails, pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Añade tu dirección y tu contraseña en MCPEmails. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

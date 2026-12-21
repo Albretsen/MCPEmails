@@ -43,8 +43,8 @@
       "p": "Med tjenesten på klikker du 生成授权码 (generer autorisasjonskode) og fullfører identitetssjekken Tencent ber om, som er enten QQ-passordet ditt eller en skanning fra QQ- eller WeChat-appen. Tencent viser koden på 16 tegn én gang og viser den ikke igjen. Kopier den, velg IMAP / SMTP i MCPEmails, skriv inn hele QQ-adressen din og lim koden inn i passordfeltet. Vertene er forhåndsutfylt."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere den QQ-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

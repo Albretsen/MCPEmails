@@ -45,8 +45,8 @@
       "p": "Åpne brukeren og bekreft at IMAP er slått på i Service Access-innstillingene. Legg så til innboksen i MCPEmails: velg IMAP / SMTP, skriv inn SmarterMail-vertsnavnet ditt, hele postkasseadressen og passordet. Er du domeneadministrator og ikke systemadministrator, er dette skjermen du selv har tilgang til."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

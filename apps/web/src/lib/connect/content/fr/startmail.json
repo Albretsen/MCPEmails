@@ -43,8 +43,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez votre adresse StartMail complète comme nom d'utilisateur et collez le mot de passe d'appareil généré. Utilisez la même valeur pour le courrier sortant : StartMail authentifie la soumission avec l'identifiant de l'appareil, pas avec le mot de passe de votre compte. Les serveurs sont préremplis avec <code>imap.startmail.com</code> et <code>smtp.startmail.com</code> et ont été vérifiés via une connexion TLS réelle."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -43,8 +43,8 @@
       "p": "メールサーバーではないマシンから<code>openssl s_client -connect mail.yourdomain.com:993</code>を実行します。検証に通るチェーンと、MCPEmailsに入力するホストと一致するサブジェクト名が返ってくるのが望ましい状態です。その後、受信トレイを追加します。IMAP / SMTPを選び、ホスト名、メールボックスのログイン名、そのパスワードを入力してください。"
     },
     {
-      "h": "MCP URLをAIに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

@@ -45,8 +45,8 @@
       "p": "Go to nid.naver.com, open 보안설정 (Security settings), and set up 2단계 인증 (two-step verification) if it is not already on, then click 관리 (manage). Inside, open 애플리케이션 비밀번호 관리 (application password management) and click 생성하기 (generate). Choose the direct-input option, name it something like MCPEmails, and copy the password Naver shows you. In MCPEmails, choose IMAP / SMTP, enter your full Naver address, and paste that application password rather than your Naver password."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize the Naver mailbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

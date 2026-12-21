@@ -48,8 +48,8 @@
       "p": "Scegli IMAP / SMTP oppure Gmail, digita l'indirizzo completo sul tuo dominio e incolla la password per le app di 16 caratteri. Gli host vengono compilati in base al tuo dominio."
     },
     {
-      "h": "Incolla l'URL MCP nella tua AI",
-      "p": "Incolla https://mcpemails.com/api/mcp in Claude, ChatGPT o Cursor, autorizza, e il tuo agente ha accesso alla casella. Ripeti il passaggio della password per le app per ogni casella aziendale che vuoi rendergli accessibile."
+      "h": "Verifica l’accesso",
+      "p": "In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [

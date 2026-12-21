@@ -45,8 +45,8 @@
       "p": "Abre 设置, luego 查看更多设置 (ver más ajustes), luego 账户与安全 (Account and security) y 账户安全 (Account safety), y busca 三方客户端登录安全管理, la sección de seguridad del inicio de sesión de clientes de terceros. Si 三方客户端安全密码 está desactivada, tu contraseña del buzón es la credencial y no hay que hacer nada más. Si está activada, o si la activas aquí, haz clic en 生成新密码 (generar nueva contraseña), supera la verificación por móvil y copia la contraseña de 16 caracteres. Alibaba la muestra una sola vez. Pega en MCPEmails tu dirección completa y la contraseña que corresponda de las dos; los servidores ya vienen rellenados."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar ese buzón de Aliyun."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

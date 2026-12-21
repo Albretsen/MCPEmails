@@ -43,8 +43,8 @@
       "p": "Los mismos servidores atienden las direcciones @sfr.fr, @neuf.fr, @cegetel.net, @club-internet.fr, @9online.fr y @9business.fr. Un buzón @numericable.fr o @noos.fr usa en cambio imap.numericable.fr y smtps.numericable.fr, de la sección de Numericable de la página de SFR. Lo que se conecte debe hablar TLS 1.2 o 1.3, y MCPEmails lo hace."
     },
     {
-      "h": "Añade el buzón en MCPEmails",
-      "p": "Elige IMAP / SMTP, introduce la dirección completa, por ejemplo prenom.nom@sfr.fr, y tu contraseña de SFR. Los hosts y puertos de SFR vienen rellenados y se verificaron con una conexión TLS real. Después pega https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tiene la bandeja de entrada."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, introduce la dirección completa, por ejemplo prenom.nom@sfr.fr, y tu contraseña de SFR. Los hosts y puertos de SFR vienen rellenados y se verificaron con una conexión TLS real. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

@@ -48,8 +48,8 @@
       "p": "cPanel Email：依次打开 <b>Hosting</b>、<b>cPanel Email</b>、<b>Email Accounts</b>、<b>Continue</b>，然后点击地址旁的 <b>Connect Devices</b>。使用 Secure SSL/TLS 区块，IMAP 端口 993。Professional Email：从 Bluehost 的 Professional Email 指南中获取 Titan 的服务器地址。两种情况下，密码都是邮箱本身设置的密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

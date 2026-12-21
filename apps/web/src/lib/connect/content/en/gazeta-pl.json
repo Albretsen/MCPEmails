@@ -42,8 +42,8 @@
       "p": "The Gazeta.pl sign-in page offers <b>logowanie dwustopniowe</b>. Gazeta.pl's help does not say how a mail program signs in once it is on, and documents no app password, so if two-step login is enabled and the IMAP login is refused, that is the first thing to look at. With it off, the account password is the credential."
     },
     {
-      "h": "Paste the address and password into MCPEmails",
-      "p": "Choose IMAP / SMTP, enter the full address such as login@gazeta.pl, and enter the password. The hosts and ports are prefilled from the verified values on this page. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as login@gazeta.pl, and enter the password. The hosts and ports are prefilled from the verified values on this page. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

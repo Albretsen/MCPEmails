@@ -44,8 +44,8 @@
       "p": "In cPanel go to <b>Email</b>, then <b>Email Accounts</b>, and click <b>Connect Devices</b> on the row for the address. Scroll to <b>Mail Client Manual Settings</b> and use the <b>Secure SSL/TLS Settings</b> block, not the standard one. Copy the incoming server exactly as printed, with IMAP on 993 and SMTP on 465. If nobody has the mailbox password, click <b>Manage</b> beside the address and set a new one; cPanel mail has no app-password mechanism."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Add the mailbox in MCPEmails with the full address and that password, then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Add the mailbox in MCPEmails with the full address and that password. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

@@ -41,8 +41,8 @@
       "p": "In MCPEmails choose IMAP / SMTP and fill in the host, port and password exactly as your provider documents them, with the full address as the username. We publish only settings we have opened a connection to ourselves, so we do not print The Messaging Company's hostnames here. Take them from their support material rather than from a third party blog."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorise, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

@@ -42,8 +42,8 @@
       "p": "Choose IMAP / SMTP and enter the full address, such as contato@suaempresa.com.br, together with the mailbox password. The host <code>email-ssl.com.br</code> and the ports are prefilled and were confirmed from a live TLS connection. Use the same address for the outgoing side; Locaweb requires the SMTP login and the sender to match."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize the Locaweb mailbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

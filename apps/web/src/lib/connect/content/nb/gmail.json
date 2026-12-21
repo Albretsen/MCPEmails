@@ -38,11 +38,11 @@
     },
     {
       "h": "Lag et Google-app-passord",
-      "p": "Slå på totrinnsbekreftelse i Google-kontoen din hvis det ikke allerede er på, gå så til myaccount.google.com/apppasswords og lag et. Lim de 16 tegnene inn i MCPEmails sammen med hele Gmail-adressen din. Mellomrom i koden spiller ingen rolle."
+      "p": "Slå på totrinnsbekreftelse i Google-kontoen din hvis det ikke allerede er på, gå så til myaccount.google.com/apppasswords og lag et. Velg <b>Koble til innboks</b> i MCPEmails, deretter <b>Gmail</b> og <b>Skriv inn legitimasjon</b>. Lim de 16 tegnene inn i MCPEmails sammen med hele Gmail-adressen din. Bruk app-passordet på 16 tegn i stedet for Google-passordet."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

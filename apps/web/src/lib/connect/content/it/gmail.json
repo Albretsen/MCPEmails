@@ -41,8 +41,8 @@
       "p": "Attiva la verifica in due passaggi nel tuo Account Google, se non è già attiva, poi vai su myaccount.google.com/apppasswords e creane una. Incolla i 16 caratteri in MCPEmails insieme al tuo indirizzo Gmail completo. Gli spazi nel codice non contano."
     },
     {
-      "h": "Incolla l'URL MCP nella tua AI",
-      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+      "h": "Verifica l’accesso",
+      "p": "In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [

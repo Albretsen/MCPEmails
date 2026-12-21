@@ -42,8 +42,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple nome@tiscali.it, et entrez votre mot de passe Tiscali. Les serveurs et ports sont préremplis à partir des valeurs vérifiées sur cette page. La vérification de connexion passe ; la vérification d'envoi est refusée par Tiscali, et MCPEmails propose alors de connecter la boîte en lecture seule. Acceptez cette option."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, résumer et organiser la boîte, et rédiger des brouillons que vous envoyez vous-même depuis Tiscali."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

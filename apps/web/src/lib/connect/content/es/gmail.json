@@ -38,11 +38,11 @@
     },
     {
       "h": "Crea una contraseña de aplicación de Google",
-      "p": "Activa la verificación en dos pasos en tu cuenta de Google si aún no lo está, ve a myaccount.google.com/apppasswords y crea una. Pega los 16 caracteres en MCPEmails junto con tu dirección de Gmail completa. Los espacios del código no importan."
+      "p": "Activa la verificación en dos pasos en tu cuenta de Google si aún no lo está, ve a myaccount.google.com/apppasswords y crea una. En MCPEmails, elige <b>Conectar bandeja de entrada</b>, luego <b>Gmail</b> y <b>Introducir credenciales</b>. Pega los 16 caracteres en MCPEmails junto con tu dirección de Gmail completa. Usa la contraseña de aplicación de 16 caracteres en lugar de la contraseña de Google."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

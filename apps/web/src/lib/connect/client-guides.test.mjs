@@ -88,3 +88,20 @@ test('the provider page links both guides where they exist, nothing elsewhere', 
   assert.equal(await clientGuideLinksFor('icloud', 'fr'), null);
   assert.equal(await clientGuideLinksFor('gmail', 'en'), null);
 });
+
+test('every supported mailbox guide separates the ChatGPT listing from the Claude URL', async () => {
+  const { readdirSync } = await import('node:fs');
+  const root = new URL('./content/', import.meta.url);
+  for (const locale of readdirSync(root)) {
+    const dir = new URL(locale + '/', root);
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+      const { auth, setup } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+      if (auth.method === 'none') continue;
+      const step = setup.at(-1).p;
+      for (const term of ['ChatGPT', 'Any Mailbox', 'Claude', 'https://mcpemails.com/api/mcp']) {
+        assert.ok(step.includes(term), locale + '/' + file + ' missing ' + term);
+      }
+      assert.ok(step.indexOf('Any Mailbox') < step.indexOf('https://'), locale + '/' + file);
+    }
+  }
+});

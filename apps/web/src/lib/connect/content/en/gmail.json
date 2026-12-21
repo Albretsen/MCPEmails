@@ -38,11 +38,11 @@
     },
     {
       "h": "Create a Google app password",
-      "p": "Switch on 2-Step Verification in your Google account if it is not already on, then go to myaccount.google.com/apppasswords and create one. Paste the 16 characters into MCPEmails with your full Gmail address. Spaces in the code do not matter."
+      "p": "Switch on 2-Step Verification in your Google account if it is not already on, then go to myaccount.google.com/apppasswords and create one. In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>Gmail</b> and <b>Enter credentials</b>. Paste the 16 characters into MCPEmails with your full Gmail address. Use the 16-character app password instead of your Google Account password."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

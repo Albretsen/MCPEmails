@@ -42,8 +42,8 @@
       "p": "Inicia sesión en tu Espace client en orange.fr y abre la sección <b>Connexion et sécurité</b>. La contraseña dedicada que aparece ahí es la que Orange quiere que uses para POP, IMAP y SMTP. Es un valor distinto de la contraseña con la que inicias sesión en orange.fr, y Orange la recomienda específicamente para programas de correo."
     },
     {
-      "h": "Pégala en MCPEmails y luego pega la URL MCP en tu IA",
-      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo nom@orange.fr, y pega la contraseña dedicada. Los servidores y puertos de Orange ya vienen rellenados. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo nom@orange.fr, y pega la contraseña dedicada. Los servidores y puertos de Orange ya vienen rellenados. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

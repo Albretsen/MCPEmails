@@ -43,8 +43,8 @@
       "p": "From a machine that is not your mail server, run <code>openssl s_client -connect mail.yourdomain.com:993</code>. You want a chain that verifies and a subject name matching the host you will type into MCPEmails. Then add the inbox: choose IMAP / SMTP, enter your hostname, the mailbox login and its password."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

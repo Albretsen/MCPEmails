@@ -42,8 +42,8 @@
       "p": "IMAP / SMTPを選び、AOL Mailのアドレス、上記のホスト、パスワードを入力して、受信トレイを安全に接続します。"
     },
     {
-      "h": "MCPのURLをAIに貼り付け",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて承認すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

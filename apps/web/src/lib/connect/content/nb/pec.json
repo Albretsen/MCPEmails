@@ -66,8 +66,8 @@
       "p": "På Aruba PEC har webmailen <b>Impostazioni</b> under brukermenyen, så <b>SMTP/POP/IMAP</b>, med en <b>Accessi</b>-fane. Protokollene er på som standard, og Aruba advarer om at å slå av alle blokkerer alle e-postprogrammer; passordet for e-postprogrammer kan ikke engang genereres før minst én protokoll er på. Hos Legalmail har hvert Application Password sin egen utløpsdato, vist ved siden av i listen Password applicative."
     },
     {
-      "h": "Lim påloggingen inn i MCPEmails, så MCP-URL-en inn i AI-en",
-      "p": "Velg IMAP / SMTP, skriv inn PEC-adressen (eller User ID hos Legalmail, under Avansert), og lim inn passordet. Vertene og portene er forhåndsutfylt for Aruba-, Legalmail- og Poste-adresser. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten PEC-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn PEC-adressen (eller User ID hos Legalmail, under Avansert), og lim inn passordet. Vertene og portene er forhåndsutfylt for Aruba-, Legalmail- og Poste-adresser. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

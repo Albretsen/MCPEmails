@@ -43,8 +43,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen og e-postpassordet. Skriv inn serveren din som IMAP-vert på port 993 og det samme navnet som SMTP-vert på port 587, med mindre de allerede er riktig fylt ut for domenet ditt."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Spectrum-e-posten din."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

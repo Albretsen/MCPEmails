@@ -42,8 +42,8 @@
       "p": "Escolha IMAP / SMTP e digite o endereço completo, como contato@suaempresa.com.br, junto com a senha da caixa de correio. O host <code>email-ssl.com.br</code> e as portas já vêm preenchidos e foram confirmados em uma conexão TLS ao vivo. Use o mesmo endereço no lado de saída; a Locaweb exige que o login SMTP e o remetente sejam iguais."
     },
     {
-      "h": "Cole a URL do MCP no seu cliente de IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente consegue ler, pesquisar, enviar, responder, encaminhar, agendar e organizar a caixa de correio da Locaweb."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

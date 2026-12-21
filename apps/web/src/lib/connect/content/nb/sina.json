@@ -44,8 +44,8 @@
       "p": "Etter bekreftelsen viser Sina autorisasjonskoden på 16 tegn én gang. Kopier den før du lukker noe. I samme dialog finnes en egen avkrysningsboks for 开启pop/imap/smtp服务, å slå på POP-, IMAP- og SMTP-tjenesten. Kryss av for den. Sinas egen hjelp sier eksplisitt at det å ha koden uten å slå på tjenesten ikke lar deg logge inn fra en tredjepartsklient. Velg så IMAP / SMTP i MCPEmails, skriv inn hele Sina-adressen din og lim inn koden som passord."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Sina-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -45,8 +45,8 @@
       "p": "Abre el Account Manager, busca el buzón y, en su pantalla Mail Services, asegúrate de que <b>Enable IMAP access</b> está marcado. Después añade la bandeja en MCPEmails: elige IMAP / SMTP e introduce el nombre de tu servidor MDaemon, la dirección completa y la contraseña de la cuenta."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

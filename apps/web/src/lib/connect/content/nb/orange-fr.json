@@ -42,8 +42,8 @@
       "p": "Logg inn i Espace client på orange.fr og åpne delen <b>Connexion et sécurité</b>. Det egne passordet som vises der, er det Orange mener du skal bruke for POP, IMAP og SMTP. Det er en annen verdi enn passordet du logger inn på orange.fr med, og Orange anbefaler det spesielt for e-postprogrammer."
     },
     {
-      "h": "Lim det inn i MCPEmails, og lim så MCP-URL-en inn i AI-en",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nom@orange.fr, og lim inn det egne passordet. Orange-vertene og -portene er forhåndsutfylt. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nom@orange.fr, og lim inn det egne passordet. Orange-vertene og -portene er forhåndsutfylt. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

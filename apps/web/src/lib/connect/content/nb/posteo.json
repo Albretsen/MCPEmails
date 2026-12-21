@@ -45,8 +45,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele Posteo-adressen din, så passordet. Verten er forhåndsutfylt som <code>posteo.de</code> for begge retninger, verifisert via en direkte TLS-tilkobling, og det utgående passordet må fylles ut i tillegg til det innkommende, fordi Posteo alltid autentiserer innsending."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -54,8 +54,8 @@
       "p": "Si l'authentification multifacteur est active pour cet utilisateur, ouvrez-le, descendez jusqu'à <b>App Passwords</b>, cliquez sur <b>Add New</b>, donnez-lui un nom et copiez le code. Purelymail ne l'affiche qu'une fois. Choisissez ensuite IMAP / SMTP dans MCPEmails, saisissez l'adresse complète et ce mot de passe. Les serveurs ci-dessus sont préremplis."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

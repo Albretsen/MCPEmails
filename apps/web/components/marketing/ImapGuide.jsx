@@ -16,7 +16,6 @@ export function ImapLinks({ locale }) {
 
 export function ImapGuide({ locale }) {
   const copy = imapGuide[locale];
-  const plans = [PLANS.free, PLANS.personal, PLANS.solo];
   return (
     <div className="container">
       <section id="imap-settings" className="imap-guide-block">
@@ -29,17 +28,29 @@ export function ImapGuide({ locale }) {
         <h3>{copy.exampleTitle}</h3>
         <p>{copy.example}</p>
       </section>
-      <section id="imap-plans" className="imap-guide-block">
-        <h2>{copy.plansTitle}</h2>
-        <p>{copy.plansBody}</p>
-        <dl>{plans.map((plan) => (
-          <div key={plan.id}>
-            <dt>{plan.name} · ${plan.monthlyPriceCents / 100}{copy.month}</dt>
-            <dd><strong>{plan.limits.maxInboxes} {plan.id === 'free' ? copy.inbox : copy.inboxes}</strong>. {copy[plan.id]}</dd>
-          </div>
-        ))}</dl>
-        <Link href="/pricing">{copy.compare}</Link>
-      </section>
+      <PlanComparison copy={copy} />
     </div>
+  );
+}
+
+export function GuidePlans({ locale }) {
+  const copy = imapGuide[locale];
+  return copy ? <div className="container"><PlanComparison copy={copy} /></div> : null;
+}
+
+function PlanComparison({ copy }) {
+  const plans = [PLANS.free, PLANS.personal, PLANS.solo];
+  return (
+    <section id="imap-plans" className="imap-guide-block">
+      <h2>{copy.plansTitle}</h2>
+      <p>{copy.plansBody}</p>
+      <dl>{plans.map((plan) => (
+        <div key={plan.id}>
+          <dt>{plan.name} · ${plan.monthlyPriceCents / 100}{copy.month}</dt>
+          <dd><strong>{plan.limits.maxInboxes} {plan.id === 'free' ? copy.inbox : copy.inboxes}</strong>. {copy[plan.id]}</dd>
+        </div>
+      ))}</dl>
+      <Link href="/pricing">{copy.compare}</Link>
+    </section>
   );
 }

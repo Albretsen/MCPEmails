@@ -42,8 +42,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez cette adresse principale et votre mot de passe Kolab Now. Les serveurs sont préremplis avec <code>imap.kolabnow.com</code> et <code>smtp.kolabnow.com</code>, qui sont corrects quel que soit le domaine de votre adresse. Les identifiants sont chiffrés au repos ; le courrier est récupéré en direct à chaque requête et n'est pas conservé."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

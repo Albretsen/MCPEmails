@@ -58,8 +58,8 @@
       "p": "Aruba's guide says IMAP works only if the IMAP add-on service is active on the domain. It is included in every current package, so this only concerns a Hosting Basic plan activated before June 2017, where IMAP had to be bought separately. A rejected login on such a plan is the add-on, not the password."
     },
     {
-      "h": "Paste the address and password into MCPEmails",
-      "p": "Choose IMAP / SMTP, enter the full address such as info@tuodominio.it, and enter the mailbox password. The hosts and ports are prefilled from the verified values on this page. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the mailbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as info@tuodominio.it, and enter the mailbox password. The hosts and ports are prefilled from the verified values on this page. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

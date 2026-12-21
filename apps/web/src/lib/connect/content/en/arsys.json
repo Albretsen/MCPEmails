@@ -47,8 +47,8 @@
       "p": "Choose IMAP / SMTP and enter the full address, such as info@tudominio.es, with the mailbox password. The hosts <code>imap.serviciodecorreo.es</code> and <code>smtp.serviciodecorreo.es</code> are prefilled with 993 and 465, both SSL/TLS, and were verified from a live TLS connection."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the mailbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

@@ -43,8 +43,8 @@
       "p": "IMAP authenticates against the password set on the email address itself. If you do not have it, click <b>Manage</b> next to the address in Email Accounts and set a new one. There is no separate app password to generate for A2 Hosting mail."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

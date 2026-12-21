@@ -22,7 +22,7 @@
     "meta0": "1 inbox free, forever",
     "meta1": "App-specific password, no OAuth",
     "meta2": "Email fetched live, never stored",
-    "answer": "Apple offers no OAuth for iCloud Mail, and Claude has no built-in iCloud connector. MCPEmails connects your iCloud inbox over IMAP with an Apple app-specific password and serves it to Claude, ChatGPT, Cursor or any MCP client through one connector that can also hold your other inboxes. Mail sent to an iCloud+ custom domain arrives in the same inbox. Setup takes about two minutes and one inbox is free."
+    "answer": "MCPEmails connects your iCloud inbox over IMAP with an Apple app-specific password and serves it to Claude, ChatGPT, Cursor or any MCP client through one connector that can also hold your other inboxes. Mail sent to an iCloud+ custom domain arrives in the same inbox. Setup takes about two minutes and one inbox is free."
   },
   "method": {
     "title": "How iCloud connects: an app-specific password",
@@ -39,17 +39,17 @@
     },
     {
       "h": "Paste it into MCPEmails",
-      "p": "Add your iCloud address and the app-specific password to connect the inbox securely."
+      "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>iCloud Mail</b> and <b>Enter credentials</b>. Enter the full address and the app password here. Keep the password out of chat."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [
     {
       "h": "Two-factor authentication is a prerequisite, not a preference",
-      "p": "Apple issues app-specific passwords only to an Apple Account that is protected with two-factor authentication. If App-Specific Passwords is missing from Sign-In and Security at account.apple.com, that is why, and turning 2FA on is the first step rather than an optional hardening measure. There is no other route: Apple offers no OAuth for iCloud Mail and your ordinary Apple Account password will not authenticate a mail client under any configuration."
+      "p": "Apple issues app-specific passwords only to an Apple Account that is protected with two-factor authentication. If App-Specific Passwords is missing from Sign-In and Security at account.apple.com, that is why, and turning 2FA on is the first step rather than an optional hardening measure."
     },
     {
       "h": "The username is usually not your full email address",
@@ -67,12 +67,12 @@
   "limits": [
     "iCloud does not support IDLE, so new mail is found when your agent looks rather than pushed the moment it arrives.",
     "Because there is no MOVE extension, a move is not atomic. A dropped connection mid-operation can briefly leave a message in two folders.",
-    "Apple offers no OAuth for iCloud Mail. An app-specific password is the only way in, and revoking it in your Apple Account disconnects the inbox immediately."
+    "Changing your Apple Account password revokes existing app-specific passwords. Generate a new one for MCPEmails and reconnect."
   ],
   "faq": [
     {
       "q": "Does Claude work with iCloud Mail?",
-      "a": "Yes, through a custom connector. Claude has no built-in iCloud connector and Apple publishes no OAuth interface for iCloud Mail. Connect the mailbox to MCPEmails over IMAP with an Apple app-specific password, add MCPEmails to Claude as a custom connector, and Claude can read, search, draft, send, schedule and organize that mail. The same connection works from ChatGPT and Cursor."
+      "a": "Yes, through a custom connector. Connect the mailbox to MCPEmails over IMAP with an Apple app-specific password, add MCPEmails to Claude as a custom connector, and Claude can read, search, draft, send, schedule and organize that mail. The same connection works from ChatGPT and Cursor."
     },
     {
       "q": "Can Claude connect to Apple Mail?",

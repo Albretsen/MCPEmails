@@ -66,8 +66,8 @@
       "p": "Su Aruba PEC, la webmail ha <b>Impostazioni</b> nel menu utente, poi <b>SMTP/POP/IMAP</b>, con una scheda <b>Accessi</b>. I protocolli sono attivi per impostazione predefinita, e Aruba avverte che disattivarli tutti blocca ogni programma di posta; la password per programmi di posta non si può nemmeno generare finché almeno un protocollo non è attivo. Su Legalmail, ogni Application Password ha la propria data di scadenza, mostrata accanto nell'elenco Password applicative."
     },
     {
-      "h": "Incolla le credenziali in MCPEmails, poi l'URL MCP nella tua AI",
-      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo PEC (o la User ID su Legalmail, sotto Avanzate) e incolla la password. Host e porte sono già compilati per gli indirizzi Aruba, Legalmail e Poste. Poi incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella PEC."
+      "h": "Verifica l’accesso",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo PEC (o la User ID su Legalmail, sotto Avanzate) e incolla la password. Host e porte sono già compilati per gli indirizzi Aruba, Legalmail e Poste. In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [

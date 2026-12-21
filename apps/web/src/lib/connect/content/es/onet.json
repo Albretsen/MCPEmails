@@ -45,8 +45,8 @@
       "p": "Onet afirma que las contraseñas de aplicación son necesarias cuando usas la verificación en dos pasos junto con clientes de correo. Abre <b>Bezpieczeństwo</b> en los ajustes de Onet Konto (konto.onet.pl), crea una contraseña de aplicación y llámala MCPEmails. Eliminarla más adelante corta el acceso de ese programa, que es la forma limpia de desconectarlo. Con la verificación en dos pasos desactivada, tu contraseña normal de Onet funciona tal cual."
     },
     {
-      "h": "Pega la dirección y la contraseña en MCPEmails, y después la URL MCP en tu IA",
-      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo nazwa@onet.pl, y pega la contraseña. Los servidores y puertos de Onet vienen rellenados y se verificaron mediante una conexión TLS real. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo nazwa@onet.pl, y pega la contraseña. Los servidores y puertos de Onet vienen rellenados y se verificaron mediante una conexión TLS real. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [
