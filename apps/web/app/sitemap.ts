@@ -1,3 +1,4 @@
+import { paths as organizerPaths, locales as organizerLocales } from '@/lib/organizer/catalog';
 import { MetadataRoute } from 'next';
 import { GUIDE_ROUTES, PATH as INVOICE_PATH, LOCALES as INVOICE_LOCALES, UPDATED as INVOICE_UPDATED } from '@/lib/invoices/landing.mjs';
 import { localePath, languageAlternates, languageAlternatesFor } from '@/i18n/seo';
@@ -175,6 +176,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // today; zh may be absent for a client added after the freeze). The
   // comparison is English-only by design.
   const partialLocaleEntries: MetadataRoute.Sitemap = [
+    ...organizerPaths.map(path => ({ path, lastModified: '2026-12-21', priority: 0.8, locales: organizerLocales })),
     { path: '/docs/clients', lastModified: '2026-12-13', priority: 0.9, locales: clientHubLocales() },
     // 2026-09-26: every client page now names Outlook / Microsoft 365 among the
     // mailboxes it can reach.

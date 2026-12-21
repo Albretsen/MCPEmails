@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "ホスト型メールMCPサーバー",
-    "lead": "Claude、ChatGPT、Cursorに未返信のメールを探してもらい、返信の下書きや自分のアドレスからの送信を依頼できます。Gmail、Outlook、対応するIMAPアカウントを接続しましょう。",
+    "lead": "Claude、ChatGPT、Cursor に Gmail、Outlook、IMAP のメール検索や返信の下書きを頼めます。カレンダーと連絡先を接続すれば、同じチャットで日程も調整できます。",
     "ctaPrimary": "受信トレイを接続する",
     "ctaSecondary": "ドキュメントを読む",
     "metaFreeInbox": "受信トレイ1件無料",

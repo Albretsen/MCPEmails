@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "MCPEmails accede solo alla posta: la password per le app viene usata soltanto per IMAP e SMTP. Drive, Calendar, Chat e Documenti restano fuori.",
+    "La password per le app di Gmail serve solo per IMAP e SMTP. Questa connessione esclude Drive, Chat e Documenti. Google Calendar e Contatti richiedono autorizzazioni separate, se disponibili.",
     "Un amministratore di Google Workspace può chiudere questa strada: le password per le app possono non essere disponibili per il tuo account, e IMAP può essere disattivato o limitato ai client OAuth indicati per nome. Solo un amministratore può cambiare queste impostazioni.",
     "Gmail salva etichette, non cartelle: spostare un messaggio significa aggiungere un'etichetta e toglierne un'altra, ed eliminarlo significa spostarlo nel Cestino di Gmail."
   ],

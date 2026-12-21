@@ -24,6 +24,8 @@ Le mot de passe d’application devient l’unique identifiant que MCPEmails con
 
 Vous aurez besoin de l’authentification à deux facteurs activée sur votre Apple Account : les mots de passe d’application ne sont pas disponibles sans elle. L’hôte IMAP d’iCloud est \`imap.mail.me.com\` et le SMTP est \`smtp.mail.me.com\`, mais MCPEmails les remplit pour vous lorsque vous choisissez iCloud comme fournisseur, vous n’aurez donc généralement pas à y toucher. La [page des réglages iCloud Mail](/connect/icloud) reprend les mêmes valeurs.
 
+La connexion à Mail iCloud donne uniquement accès aux e-mails. Si votre espace de travail le permet, connectez séparément [Calendrier iCloud](/connect/icloud/calendar) et [Contacts iCloud](/connect/icloud/contacts).
+
 ## Générer un mot de passe d’application pour Fastmail
 
 Passez cette section si vous utilisez Se connecter avec Fastmail.

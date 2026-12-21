@@ -33,8 +33,8 @@
       },
       {
         "data": "Kontakter / adressebok",
-        "accessed": "Skannes i sanntid fra nylig e-post når det blir bedt om",
-        "stored": "Aldri. Det finnes ingen lagret adressebok"
+        "accessed": "Nyere e-post og adressebøker med egen tillatelse",
+        "stored": "Navn og e-postadresser fra vCard-importer lagres kryptert til du kobler fra importen."
       },
       {
         "data": "OAuth-token eller app-passord",

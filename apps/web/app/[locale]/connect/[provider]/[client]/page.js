@@ -1,3 +1,4 @@
+import Organizer, { organizerMetadata } from '../../../../../components/marketing/Organizer';
 import '../../../../../styles/air/connect.css';
 import { airJourney } from '@/lib/experiments/air-journey';
 import { notFound } from 'next/navigation';
@@ -26,6 +27,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { locale, provider, client } = await params;
   requireLocale(locale);
+  if (client === 'calendar' || client === 'contacts') return organizerMetadata(locale, provider + '/' + client);
   const guide = await getClientGuide(locale, provider, client);
   if (!guide) return {};
   const path = clientGuidePath(provider, client);
@@ -54,6 +56,9 @@ export async function generateMetadata({ params }) {
 export default async function ConnectClientGuidePage({ params }) {
   const { locale, provider, client } = await params;
   requireLocale(locale);
+  if (client === 'calendar' || client === 'contacts') {
+    return <Organizer locale={locale} pageKey={provider + '/' + client} />;
+  }
   const guide = await getClientGuide(locale, provider, client);
   if (!guide) notFound();
   setRequestLocale(locale);

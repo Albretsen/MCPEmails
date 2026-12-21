@@ -33,8 +33,8 @@
       },
       {
         "data": "Contatos / catálogo de endereços",
-        "accessed": "Levantados em tempo real a partir dos e-mails recentes, quando solicitado",
-        "stored": "Nunca. Não existe catálogo de endereços armazenado"
+        "accessed": "Mensagens recentes e agendas autorizadas separadamente",
+        "stored": "Nomes e endereços de e-mail importados de vCard ficam armazenados de forma criptografada até você desconectar a importação."
       },
       {
         "data": "Token OAuth ou senha de app",

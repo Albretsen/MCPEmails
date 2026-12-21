@@ -96,7 +96,7 @@
     },
     {
       "q": "In cosa è diverso dal plugin iCloud Mail di ChatGPT?",
-      "a": "Il plugin iCloud Mail di OpenAI collega una casella iCloud a ChatGPT. MCPEmails la collega una volta sola per Claude, ChatGPT, Cursor e gli altri client MCP, funziona con gli indirizzi con dominio personalizzato di iCloud+ e tiene iCloud accanto alle caselle Gmail, Outlook, Yahoo o di lavoro in un unico connettore. Salva le bozze nella cartella Bozze di iCloud, programma gli invii e sposta, contrassegna e archivia la posta. Gestisce solo la posta, non Calendario, Contatti o iCloud Drive."
+      "a": "Il plugin iCloud Mail di OpenAI collega una casella iCloud a ChatGPT. MCPEmails la collega una volta sola per Claude, ChatGPT, Cursor e gli altri client MCP, funziona con gli indirizzi con dominio personalizzato di iCloud+ e tiene iCloud accanto alle caselle Gmail, Outlook, Yahoo o di lavoro in un unico connettore. Salva le bozze nella cartella Bozze di iCloud, programma gli invii e sposta, contrassegna e archivia la posta. La connessione alla posta non include iCloud Drive. Se disponibili, puoi collegare separatamente Calendario e Contatti di iCloud."
     }
   ],
   "ctaBand": {

@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Serveur MCP e-mail hébergé",
-    "lead": "Demandez à Claude, ChatGPT ou Cursor de retrouver les e-mails sans réponse, de préparer des brouillons et de répondre depuis votre adresse. Connectez Gmail, Outlook ou une boîte IMAP compatible.",
+    "lead": "Demandez à Claude, ChatGPT ou Cursor de chercher dans Gmail, Outlook ou IMAP et de préparer des réponses. Ajoutez votre agenda et vos contacts pour organiser vos réunions dans le même chat.",
     "ctaPrimary": "Connecter votre boîte de réception",
     "ctaSecondary": "Lire la documentation",
     "metaFreeInbox": "Une boîte gratuite",

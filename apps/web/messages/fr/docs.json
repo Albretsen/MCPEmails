@@ -492,7 +492,7 @@
     },
     "contact_search": {
       "title": "Rechercher des contacts",
-      "desc": "Trouvez des correspondants par nom ou e-mail grâce à une analyse en direct de votre boîte : il n'y a pas de liste de contacts stockée. Chaque appel analyse une fenêtre récente de courrier correspondant et renvoie les personnes qui correspondent, triées par contact le plus récent, chacune avec son nom affiché, son e-mail, le nombre de messages correspondants et l'horodatage du dernier contact. Les nombres reflètent les messages correspondants dans cette fenêtre, pas tout votre historique, et rien n'est stocké entre les appels.",
+      "desc": "Recherchez un nom ou une adresse dans les messages récents et les carnets autorisés séparément. Le décompte couvre uniquement les messages récents consultés.",
       "params": {
         "query": "Fragment de nom ou d'e-mail, comparé sans tenir compte de la casse au nom affiché et à l'adresse. Au moins 1 caractère.",
         "inbox_id": "Facultatif. Restreindre l'analyse en direct à une seule boîte. Omettez-le pour analyser les boîtes auxquelles la clé a accès (un nombre limité).",

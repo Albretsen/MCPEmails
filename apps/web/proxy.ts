@@ -47,6 +47,8 @@ const intlMiddleware = createMiddleware(routing);
  * goes to Supabase updateSession with its existing behaviour fully intact.
  */
 const MARKETING_PATHS = new Set([
+  '/calendar',
+  '/contacts',
   '/',
   '/pricing',
   '/blog',

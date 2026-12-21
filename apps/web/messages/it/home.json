@@ -22,7 +22,7 @@
   "hero": {
     "eyebrow": "Server MCP gestito per email",
     "title": "Collega il tuo assistente AI alla tua <accent>casella di posta.</accent>",
-    "lead": "Chiedi a Claude, ChatGPT o Cursor di trovare le email a cui non hai risposto, preparare le risposte e inviarle dal tuo indirizzo. Collega Gmail, Outlook o una casella IMAP supportata.",
+    "lead": "Chiedi a Claude, ChatGPT o Cursor di cercare in Gmail, Outlook o IMAP e preparare le risposte. Collega calendario e contatti per organizzare riunioni nella stessa chat.",
     "ctaPrimary": "Collega la tua casella",
     "ctaSecondary": "Leggi la documentazione",
     "metaFreeInbox": "Una casella gratis",

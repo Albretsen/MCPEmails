@@ -64,7 +64,7 @@
     }
   ],
   "limits": [
-    "MCPEmails greift nur auf E-Mails zu: Ein App-Passwort wird ausschließlich für IMAP und SMTP genutzt. Drive, Calendar, Chat und Docs bleiben unberührt.",
+    "Das Gmail-App-Passwort wird nur für IMAP und SMTP verwendet. Diese Verbindung umfasst weder Drive noch Chat oder Docs. Google Kalender und Kontakte benötigen jeweils eine eigene Freigabe, sofern verfügbar.",
     "Ein Google Workspace-Administrator kann App-Passwörter für die Domain in der Admin-Konsole abschalten. Nur ein Administrator kann diese Entscheidung ändern.",
     "Löschen verschiebt eine Nachricht in Gmails Papierkorb. Ein endgültiges Löschen folgt Gmails IMAP-Einstellungen: Standardmäßig entfernt es nur das Label, aus dem die Nachricht gelöscht wurde, und ein Expunge aus dem Papierkorb löscht sie endgültig."
   ],

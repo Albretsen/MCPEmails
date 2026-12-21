@@ -492,7 +492,7 @@
     },
     "contact_search": {
       "title": "Cerca contatti",
-      "desc": "Trova i corrispondenti per nome o email con una scansione in tempo reale della tua casella: non esiste una rubrica salvata. Ogni chiamata analizza una finestra recente di posta corrispondente e restituisce le persone trovate, ordinate dal contatto più recente, ciascuna con nome visualizzato, email, numero di messaggi corrispondenti e data e ora dell'ultimo contatto. I conteggi riguardano i messaggi corrispondenti in quella finestra, non l'intera cronologia, e tra una chiamata e l'altra non viene salvato nulla.",
+      "desc": "Cerca per nome o indirizzo nei messaggi recenti e nelle rubriche autorizzate separatamente. Il conteggio riguarda solo i messaggi recenti esaminati.",
       "params": {
         "query": "Frammento di nome o di email, confrontato con il nome visualizzato e con l'indirizzo senza distinguere tra maiuscole e minuscole. Almeno 1 carattere.",
         "inbox_id": "Facoltativo. Limita la scansione in tempo reale a una sola casella. Omettilo per analizzare le caselle a cui la chiave ha accesso (in numero limitato).",

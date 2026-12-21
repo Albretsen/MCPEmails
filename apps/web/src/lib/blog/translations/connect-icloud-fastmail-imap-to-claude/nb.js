@@ -24,6 +24,8 @@ App-passordet blir den ene legitimasjonen MCPEmails lagrer for den innboksen, [k
 
 Du må ha tofaktorautentisering slått på for Apple-kontoen din; app-spesifikke passord er ikke tilgjengelige uten det. IMAP-verten for iCloud er \`imap.mail.me.com\` og SMTP er \`smtp.mail.me.com\`, men MCPEmails fyller dem inn for deg når du velger iCloud som leverandør, så du trenger vanligvis ikke å røre dem. [Innstillingssiden for iCloud Mail](/connect/icloud) viser de samme verdiene.
 
+Når du kobler til iCloud Mail, får assistenten bare tilgang til e-post. Hvis arbeidsområdet ditt støtter det, kan du koble til [iCloud-kalenderen](/connect/icloud/calendar) og [iCloud-kontaktene](/connect/icloud/contacts) hver for seg.
+
 ## Generer et app-passord for Fastmail
 
 Hopp over denne delen hvis du bruker Logg inn med Fastmail.

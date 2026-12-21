@@ -492,7 +492,7 @@
     },
     "contact_search": {
       "title": "Søk i kontakter",
-      "desc": "Finn korrespondenter etter navn eller e-post med en sanntidsskanning av postkassen din. Det finnes ingen lagret kontaktliste. Hvert kall skanner et nylig vindu med matchende e-post og returnerer personene som matcher, sortert etter sist kontaktet, hver med visningsnavn, e-post, antall matchende meldinger og tidspunkt for siste kontakt. Antallene gjenspeiler matchende meldinger i det vinduet, ikke hele historikken din, og ingenting lagres mellom kall.",
+      "desc": "Søk etter navn eller e-postadresse i nyere meldinger og adressebøker med egen tilgang. Antall meldinger gjelder bare perioden som ble undersøkt.",
       "params": {
         "query": "Navn- eller e-postfragment, matchet ikke-skiller-mellom-store-og-små-bokstaver mot visningsnavn og adresse. Minst 1 tegn.",
         "inbox_id": "Valgfritt. Begrens sanntidsskanningen til én innboks. Utelat for å skanne innboksene nøkkelen har tilgang til (et begrenset antall).",

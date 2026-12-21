@@ -24,6 +24,8 @@ La contraseña de aplicación se convierte en la única credencial que MCPEmails
 
 Necesitarás tener activada la autenticación de doble factor en tu Cuenta de Apple: las contraseñas específicas de aplicación no están disponibles sin ella. El host IMAP de iCloud es \`imap.mail.me.com\` y el SMTP es \`smtp.mail.me.com\`, pero MCPEmails los rellena por ti cuando eliges iCloud como proveedor, así que normalmente no tendrás que tocarlos. La [página de ajustes de iCloud Mail](/connect/icloud) recoge los mismos valores.
 
+La conexión de iCloud Mail solo da acceso al correo. Si tu espacio de trabajo lo permite, conecta por separado [Calendario de iCloud](/connect/icloud/calendar) y [Contactos de iCloud](/connect/icloud/contacts).
+
 ## Genera una contraseña de aplicación para Fastmail
 
 Sáltate esta sección si usas Iniciar sesión con Fastmail.

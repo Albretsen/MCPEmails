@@ -28,7 +28,7 @@ export const examples = [
 export const copy = {
   title: 'Connect your inbox',
   emphasis: 'to your AI assistant.',
-  body: 'Use ChatGPT, Claude or Cursor to search mail, read attachments and draft replies. Connect Gmail, Outlook, iCloud or your own IMAP mailbox.',
+  body: 'Ask ChatGPT, Claude or Cursor to search Gmail, Outlook or IMAP and draft replies. Connect your calendar and contacts to plan meetings in the same chat.',
   start: 'Connect your inbox',
   free: '1 inbox free · 150 actions/month · No card',
   setup: 'How it works',

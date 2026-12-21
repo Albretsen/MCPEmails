@@ -492,7 +492,7 @@
     },
     "contact_search": {
       "title": "Search Contacts",
-      "desc": "Find correspondents by name or email with a live scan of your mailbox: there is no stored contact list. Each call scans a recent window of matching mail and returns the people who match, sorted by most-recently-contacted, each with display name, email, matched-message count, and last-contacted timestamp. Counts reflect matched messages in that window, not your full history, and nothing is stored between calls.",
+      "desc": "Search by name or email in recent messages and separately authorized address books. Message counts cover the recent mail searched, not your full history.",
       "params": {
         "query": "Name or email fragment, matched case-insensitively against display name and address. At least 1 character.",
         "inbox_id": "Optional. Restrict the live scan to one inbox. Omit to scan the inboxes the key can access (a bounded number).",

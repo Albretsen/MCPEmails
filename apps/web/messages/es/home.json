@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Servidor MCP de correo alojado",
-    "lead": "Pide a Claude, ChatGPT o Cursor que encuentre correos sin responder, prepare borradores y envíe respuestas desde tu dirección. Conecta Gmail, Outlook o una cuenta IMAP compatible.",
+    "lead": "Pide a Claude, ChatGPT o Cursor que busque en Gmail, Outlook o IMAP y redacte respuestas. Conecta tu calendario y tus contactos para organizar reuniones en el mismo chat.",
     "ctaPrimary": "Conecta tu bandeja de entrada",
     "ctaSecondary": "Lee la documentación",
     "metaFreeInbox": "Una bandeja gratis",

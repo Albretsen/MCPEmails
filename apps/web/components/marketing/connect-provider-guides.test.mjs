@@ -63,9 +63,9 @@ const { guideLinksFor, getGuideCopy } = await import('../../src/lib/connect/guid
 
 const NOW = new Date('2026-12-01T00:00:00.000Z');
 
-async function renderPage(locale, provider, guides) {
+async function renderPage(locale, provider, guides, air = false) {
   const content = await getProviderContent(locale, provider.slug);
-  const page = await ConnectProviderView({ locale, provider, content, guides });
+  const page = await ConnectProviderView({ locale, provider, content, guides, air });
   const kept = Children.toArray(page.props.children).filter((c) => c?.type !== Nav && c?.type !== Footer);
   const html = renderToStaticMarkup(cloneElement(page, {}, ...kept));
   return { content, document: parser.parseFromString(html, 'text/html') };
@@ -113,5 +113,21 @@ test('connectable pages link the client setup pages and, outside zh, the setting
     }
     assert.ok(hrefs.includes('/docs/clients'), `${locale}: no client hub link`);
     assert.equal(hrefs.includes('/tools/email-settings-lookup'), locale !== 'zh', `${locale}: lookup link`);
+  }
+});
+
+test('both provider layouts link only to translated calendar and address book guides', async () => {
+  for (const air of [false, true]) {
+    for (const [slug, target] of Object.entries({ icloud: 'icloud', fastmail: 'fastmail', gmail: 'google', outlook: 'outlook', yahoo: 'yahoo' })) {
+      const provider = PROVIDERS.find((p) => p.slug === slug);
+      for (const locale of provider.locales) {
+        const { document } = await renderPage(locale, provider, null, air);
+        for (const feature of ['calendar', 'contacts']) {
+          const expected = ['en', 'fr', 'es', 'nb'].includes(locale) && !(slug === 'yahoo' && feature === 'calendar');
+          const link = document.querySelector(`a[data-intl-link][href="/connect/${target}/${feature}"]`);
+          assert.equal(Boolean(link), expected, `${locale}/${slug} ${feature}, air=${air}`);
+        }
+      }
+    }
   }
 });

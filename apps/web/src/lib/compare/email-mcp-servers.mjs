@@ -62,7 +62,7 @@ import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
 
 
 /** Date of the last substantive edit to this page. Feeds the visible "Updated" line, JSON-LD dateModified and the sitemap. */
-export const PAGE_UPDATED = '2026-12-07';
+export const PAGE_UPDATED = '2026-12-21';
 
 /** First published (under the old slug, /email-mcp-servers-compared). */
 export const DATE_PUBLISHED = '2026-09-08';
@@ -227,7 +227,7 @@ export const entries = [
     ],
     cons: [
       'Gmail connects with a Google app password, not a Google sign-in. Fluxmail offers the sign-in.',
-      'No calendar, and no stored address book: contacts are scanned live out of recent mail. Mailbox MCP, anymailmcp and MailMCP all do calendars or contacts.',
+      'Calendar and saved contacts need separate connections. Available providers depend on your workspace.',
       'In the ChatGPT plugin directory our listing is called Any Mailbox, not MCPEmails, so search for that name.',
       'For three to five mailboxes, anymailmcp is cheaper; for ten, Fluxmail is; for one mailbox on a long term, MailMCP is; and Andock is free for one.',
       'One region: data stored in Stockholm, mail processed live in US East. No security certification of our own.',
@@ -243,7 +243,7 @@ export const entries = [
     price: 'Free: 5 MCP calls per mailbox in any rolling 24 hours. Pro is GBP 34.99 + VAT a year per mailbox (GBP 2.92 a month) for up to 1,000 calls a day, with larger tiers up to 10,000 calls a day at GBP 399.99 a year; there is no monthly option. Team Access is extra, from GBP 119.99 + VAT a year.',
     pros: [
       'Microsoft 365 and Outlook.com over a Microsoft sign-in, Gmail with an app password, iCloud, Yahoo, GMX and WEB.DE, and any IMAP host.',
-      'Calendar (Microsoft 365, Google Calendar or CalDAV) and address book tools, which we do not have.',
+      'Calendar (Microsoft 365, Google Calendar or CalDAV) and address book tools.',
       'Three permission levels per connection: Read only, Draft and file, or Send and delete. Messages are not copied into their database.',
       'Listed in the ChatGPT plugin directory (since 1 October 2026, per its pricing page), and Cyber Essentials certified.',
     ],
@@ -619,7 +619,7 @@ export const rows = [
   },
   {
     label: 'Calendar and contacts',
-    us: 'Live contact lookup. No calendar.',
+    us: 'Recent mail lookup, plus optional address books and calendar availability in supported workspaces.',
     mailboxmcp: 'Calendar and address book.',
     fluxmail: NOT_STATED,
     anymailmcp: 'CalDAV and CardDAV.',
@@ -654,6 +654,14 @@ export const rows = [
 
 export const tableFootnote = `"${NOT_STATED}" means the pages we read did not answer that question, not that the capability is missing. Tool counts are absent on purpose: every server groups its tools differently, so a bigger number is not a better server.`;
 
+export const scheduling = {
+  title: 'Which MCP servers work with both email and calendars?',
+  text: 'If your mail and calendar both live in Fastmail, its own server covers both. For an IMAP inbox and a separate CalDAV calendar, compare Mailbox MCP, anymailmcp and MCPEmails. Check which accounts each supports before you connect.',
+  example: 'Suppose a customer emails your work address and your family appointments live in iCloud. In a supported MCPEmails workspace, connect the work inbox and share just your busy times from iCloud. Ask for two openings and a draft reply. Your assistant can suggest times without reading the appointment titles.',
+  calendar: 'Check calendar access',
+  contacts: 'Look up saved contacts',
+};
+
 export const faq = {
   // No eyebrow: every section heading on this page is a plain .providers-h2
   // with a .providers-sub under it, and one section wearing an extra label
@@ -663,7 +671,7 @@ export const faq = {
   items: [
     {
       q: 'Which email MCP server is best?',
-      a: 'MCPEmails, for most people: several mailboxes behind one MCP URL, a scoped OAuth connection instead of a shared mailbox credential, a hold on our server before an agent can send, and an AGPL-3.0 self-host path if you want off. Pick Mailbox MCP if you want calendar and contacts too, Fluxmail if Gmail must connect with a Google sign-in, anymailmcp for the lowest price on up to five IMAP mailboxes, MailMCP for one mailbox on a long EU-hosted term, Andock for one free mailbox outside Gmail and Microsoft 365, Mailopoly if you want a whole new email app, and Wh1isper/mcp-email-server if you want no hosted party at all.',
+      a: 'MCPEmails, for most people: several mailboxes behind one MCP URL, a scoped OAuth connection instead of a shared mailbox credential, a hold on our server before an agent can send, and an AGPL-3.0 self-host path if you want off. Pick Mailbox MCP for calendar and contacts through its ChatGPT listing, Fluxmail if Gmail must connect with a Google sign-in, anymailmcp for the lowest price on up to five IMAP mailboxes, MailMCP for one mailbox on a long EU-hosted term, Andock for one free mailbox outside Gmail and Microsoft 365, Mailopoly if you want a whole new email app, and Wh1isper/mcp-email-server if you want no hosted party at all.',
     },
     {
       q: 'How do I connect iCloud or Yahoo mail to ChatGPT or Claude?',

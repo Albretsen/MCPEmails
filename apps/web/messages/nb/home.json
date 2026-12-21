@@ -21,7 +21,7 @@
   },
   "hero": {
     "eyebrow": "Vertsbasert MCP-server for e-post",
-    "lead": "Be Claude, ChatGPT eller Cursor finne ubesvarte e-poster, skrive utkast og sende svar fra din egen adresse. Koble til Gmail, Outlook eller en støttet IMAP-konto.",
+    "lead": "Be Claude, ChatGPT eller Cursor søke i Gmail, Outlook eller IMAP og skrive svarutkast. Koble til kalender og kontakter for å planlegge møter i samme samtale.",
     "ctaPrimary": "Koble til innboksen din",
     "ctaSecondary": "Les dokumentasjonen",
     "metaFreeInbox": "Én gratis innboks",

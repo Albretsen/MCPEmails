@@ -1,0 +1,32 @@
+.meeting {
+  --accent: var(--blue, var(--cobalt-700));
+  width: min(1050px, 90%);
+  margin: clamp(52px, 7vw, 100px) auto;
+  display: grid;
+  grid-template-columns: 4fr 5fr;
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  font-size: 17px;
+  line-height: 1.55;
+}
+.meeting h2 { margin: 0; text-wrap: balance; }
+.meeting > div p { margin: 16px 0; color: var(--body, var(--fg-2)); }
+.links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.links a { color: var(--accent); font-weight: 500; }
+.meeting .exchange { margin: 0; }
+.meeting .exchange blockquote {
+  margin: 0 0 20px 10%;
+  padding: 18px 24px;
+  border-radius: 22px 22px 4px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.exchange figcaption {
+  padding: 0 10% 0 40px;
+  background: url('/logo-mark.svg') no-repeat left 2px / 28px;
+  color: var(--body, var(--fg-2));
+}
+@media (max-width: 760px) {
+  .meeting { grid-template-columns: 1fr; font-size: 16px; }
+}
+
+:global(html[data-theme="dark"]) .meeting { --accent: var(--cobalt-300); }

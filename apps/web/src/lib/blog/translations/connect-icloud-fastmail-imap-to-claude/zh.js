@@ -24,6 +24,8 @@ Fastmail 让你二选一：**使用 Fastmail 登录**，在 Fastmail 自己的�
 
 你需要为 Apple Account 开启双重认证——没有它就用不了应用专用密码。iCloud 的 IMAP 主机是 \`imap.mail.me.com\`，SMTP 是 \`smtp.mail.me.com\`，但当你选择 iCloud 作为服务商时，MCPEmails 会帮你自动填好，所以通常你不用碰它们。[iCloud Mail 设置页面](/connect/icloud)列出了同样的参数。
 
+连接 iCloud 邮件只会授予助手访问邮件的权限。如果工作区支持，你可以分别连接 iCloud 日历和通讯录。
+
 ## 为 Fastmail 生成应用密码
 
 如果你用“使用 Fastmail 登录”，可以跳过这一节。

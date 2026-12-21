@@ -1,3 +1,4 @@
+import { organizerPaths } from '../organizer/routes.mjs';
 import { VERTICAL_SLUGS, verticalPath } from '../personas/verticals.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -112,7 +113,7 @@ function staticRoutes(dir = localeAppDir, prefix = '') {
  * link that 404s or redirects fails here instead of in Search Console.
  */
 test('every internal blog link resolves to a page that exists in its locale', () => {
-  const routes = new Set(['/', ...staticRoutes(), ...VERTICAL_SLUGS.map(verticalPath)]);
+  const routes = new Set(['/', ...staticRoutes(), ...organizerPaths, ...VERTICAL_SLUGS.map(verticalPath)]);
   const exists = (path, locale) => {
     const locales = pathLocales(path, opts);
     if (locales === null) return true; // app route or file, not a localized page

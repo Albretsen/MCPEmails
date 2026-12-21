@@ -492,7 +492,7 @@
     },
     "contact_search": {
       "title": "Kontakte suchen",
-      "desc": "Findet Korrespondenzpartner nach Name oder E-Mail-Adresse per Live-Scan Ihres Postfachs: Es gibt keine gespeicherte Kontaktliste. Jeder Aufruf durchsucht ein aktuelles Zeitfenster passender E-Mails und gibt die passenden Personen zurück, sortiert nach dem jüngsten Kontakt, jeweils mit Anzeigename, E-Mail-Adresse, Anzahl passender Nachrichten und Zeitpunkt des letzten Kontakts. Die Zahlen beziehen sich auf die passenden Nachrichten in diesem Zeitfenster, nicht auf Ihren gesamten Verlauf, und zwischen den Aufrufen wird nichts gespeichert.",
+      "desc": "Suchen Sie nach Namen oder E-Mail-Adressen in aktuellen Nachrichten und separat freigegebenen Adressbüchern. Die Anzahl bezieht sich nur auf die durchsuchten Nachrichten.",
       "params": {
         "query": "Teil eines Namens oder einer E-Mail-Adresse, ohne Beachtung der Groß- und Kleinschreibung mit Anzeigename und Adresse abgeglichen. Mindestens 1 Zeichen.",
         "inbox_id": "Optional. Beschränkt den Live-Scan auf ein Postfach. Weglassen, um die Postfächer zu durchsuchen, auf die der Schlüssel zugreifen kann (eine begrenzte Anzahl).",

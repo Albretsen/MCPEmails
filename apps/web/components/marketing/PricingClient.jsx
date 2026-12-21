@@ -1,5 +1,6 @@
 'use client';
 
+import OrganizerLinks from './OrganizerLinks';
 import { useCallback, useEffect, useState, Fragment, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -822,6 +823,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
           <p className="pricing-footnote" style={{ marginTop: 24 }}>
             {t('cardsFootnote.all')}
           </p>
+          <OrganizerLinks locale={locale} className="pricing-footnote" />
           {/* A company reading these cards has to find out that Pro is the
               plan for one person running several company mailboxes. The FAQ
               says so too; this is the line people see. */}

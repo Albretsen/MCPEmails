@@ -421,6 +421,18 @@ export default function EmailMcpServersView({ locales }) {
         </div>
       </section>
 
+      <section className="section" id="email-and-calendar">
+        <div className="container">
+          <h2 className="providers-h2">{C.scheduling.title}</h2>
+          <p className="providers-sub">{C.scheduling.text}</p>
+          <p className="providers-sub">{C.scheduling.example}</p>
+          <p className="how-guide-link">
+            <Link href="/calendar">{C.scheduling.calendar} →</Link>{' '}
+            <Link href="/contacts">{C.scheduling.contacts} →</Link>
+          </p>
+        </div>
+      </section>
+
       {/* FAQ. Static markup, not the accordion: this page is server-rendered,
           and every answer here is something we want indexed and quotable. */}
       <section className="section" id="faq">

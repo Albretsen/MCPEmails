@@ -93,6 +93,8 @@ To use iCloud in Claude, you add an MCP server that holds the iCloud connection,
 
 Claude can then read, search, send, reply, schedule and organize your iCloud mail, including moving messages between folders.
 
+Connecting iCloud Mail gives your assistant access to email only. If your workspace supports them, connect [iCloud Calendar](/connect/icloud/calendar) and [iCloud Contacts](/connect/icloud/contacts) separately.
+
 ## When the plugin is enough, and when it is not
 
 Use OpenAI's plugin if iCloud is your only mailbox and ChatGPT is your only AI app. It is free on every plan and takes two minutes.

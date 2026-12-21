@@ -1,5 +1,5 @@
 {
-  "_rules": "Email only. Each inbox needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
+  "_rules": "Email, calendar and contacts. Each service needs a supported connection and permission to use it. Keep human review explicit. Team sharing requires Business. Do not imply access to external systems, compliance guarantees or automatic decisions.",
   "meta": {
     "title": "AI Email Assistant for Teams and Shared Inboxes",
     "description": "Use a shared inbox in Claude or ChatGPT. Give teammates separate logins, control who sends from support@ and review replies before they go out."
@@ -41,7 +41,8 @@
     "prompts": [
       "Find the messages about refund 482 in support@. Summarize what the customer asked for and what we have already promised.",
       "Save a reply asking for the missing order date. Show the sender and recipients and leave the reply as a draft.",
-      "List support threads from today where the last message came from a customer. Include the time and any next step we promised."
+      "List support threads from today where the last message came from a customer. Include the time and any next step we promised.",
+      "Find Nina Park in my contacts. Check my calendar and draft an email offering her two times on Tuesday."
     ],
     "guide": {
       "href": "/blog/shared-inbox-chatgpt-claude",
