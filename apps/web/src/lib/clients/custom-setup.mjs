@@ -78,7 +78,7 @@ export function customChatGPTSetup(client, mcpUrl, locale) {
     label: 'ChatGPT Plugins ↗',
     guide: 'https://help.openai.com/en/articles/12584461',
     // Keep the name consistent with the installed-plugin recovery guide.
-    steps: [mcpUrl === 'https://staging.mcpemails.com/api/mcp'
+    steps: [process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && mcpUrl === 'https://staging.mcpemails.com/api/mcp'
       ? copy[0].replace('MCPEmails', 'MCPEmails STAGING') : copy[0], copy[1], copy[2]],
     note: copy[3],
   };
