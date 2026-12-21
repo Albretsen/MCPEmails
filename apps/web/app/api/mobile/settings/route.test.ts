@@ -56,7 +56,7 @@ function request(body?: unknown) {
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
-  authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
+  automation?: boolean; authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
   quiet?: boolean; archived?: boolean; reads?: URL[]; changedOwner?: boolean; worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -144,9 +144,12 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
       push_preferences: [], scheduled_sends: opts.scheduled &&
         (!u.searchParams.get('status') || u.searchParams.get('status')!.includes(String(opts.scheduled.status))) ? [opts.scheduled] : [], send_approvals: opts.worker ? [{
         id: session, workspace_id: workspace, inbox_id: mailboxId, created_at: createdAt,
-        revision: opts.worker === 'edited' ? 2 : 1, requested_by: userId, operation: 'email_send',
+        revision: opts.worker === 'edited' ? 2 : 1, requested_by: userId,
+        operation: opts.automation ? 'email_forward' : 'email_send', triage_rule_name: opts.automation ? 'Receipts' : null,
         status: 'pending', expires_at: '2099-01-01', payload_encrypted: true,
-        payload: opts.production ? { v: 1, data: encryptToken(JSON.stringify({
+        payload: opts.automation ? { v: 1, data: encryptToken(JSON.stringify({
+          inbox_id: mailboxId, message_id: 'original', to: ['a@fixture.invalid'],
+        })) } : opts.production ? { v: 1, data: encryptToken(JSON.stringify({
           inbox_id: mailboxId, subject: 'Secret', to: ['a@fixture.invalid'], body: 'Private message',
         })) } : {},
         dispatch_scheduled_send_id: null, api_key_id: opts.production ? 'key' : null, request_notice_at: createdAt,
@@ -180,6 +183,27 @@ function reviewRequest(body: unknown = notification) {
   return new Request(url + '/review', { method: 'POST', body: JSON.stringify(body),
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
 }
+
+test('rule forward without a note reaches the private push worker and opens the same review as Attention', async t => {
+  const writes = backend(t, { automation: true, worker: 'ready' });
+  Object.assign(process.env, {
+    MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com', MOBILE_FCM_PROJECT_ID: 'mcpemails-staging',
+    ENCRYPTION_KEY: 'cd'.repeat(32),
+    MOBILE_FCM_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+  });
+  const opened = await review(reviewRequest());
+  assert.equal(opened.status, 200);
+  const [item] = (await opened.json()).attention;
+  assert.equal(item.canDecide, true);
+  assert.equal(item.draft.editable, false);
+  assert.match(item.draft.body, /Receipts/);
+  const home = await GET(request());
+  assert.equal(home.status, 200);
+  assert.deepEqual((await home.json()).attention, [item]);
+  await drain();
+  assert.deepEqual(writes.map(w => w.p_operation ?? 'provider'), ['claim', 'verify', 'provider', 'finish', 'claim']);
+  assert.doesNotMatch(JSON.stringify(writes), /Receipts|Secret|fixture.invalid|original/);
+});
 
 test('notification review reads only the exact authorized draft and mailbox without scanning history', async t => {
   const reads: URL[] = [];
