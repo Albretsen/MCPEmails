@@ -380,3 +380,19 @@ test('a paid connection waits for approval and cancel keeps the credentials form
   await flush(async () => buttonNamed(view, 'Connect and pay $26.15').click());
   assert.deepEqual(requests, [undefined, undefined, 'approved']);
 });
+
+test('Google sign-in explains the warning and links to Google without advising a bypass', async t => {
+  const view = await mount(createElement(AppLocaleProvider, null, createElement(ToastProvider, null,
+    createElement(ConnectModal, {
+      reconnect: null, onClose: () => {}, onConnect: () => {}, preselect: { card: 'gmail' },
+      gmailOauthAllowed: true, atInboxLimit: false, planName: 'Pro', inboxCount: 0, maxInboxes: null,
+      stripePrices: null, businessShaped: false,
+    }))));
+  t.after(() => view.unmount());
+  const toggle = buttonNamed(view, chrome.connect.gmailOauthToggle);
+  assert.ok(toggle);
+  await flush(() => toggle.click());
+  assert.match(view.container.textContent, /stop and review the requested access/);
+  assert.doesNotMatch(view.container.textContent, /choose advanced|\(unsafe\)|click past/i);
+  assert.ok(view.container.querySelector('a[href="https://support.google.com/accounts/answer/14013600"]'));
+});

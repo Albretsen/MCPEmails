@@ -76,8 +76,8 @@
     "label": "Consulta la matriz de compatibilidad de proveedores de correo"
   },
   "verificationNote": {
-    "title": "Google muestra una pantalla de aplicación no verificada",
-    "body": "Esto solo afecta al inicio de sesión con Google, disponible en los planes Pro y Business; la conexión predeterminada con contraseña de aplicación no muestra ninguna pantalla de Google. Google revisa las aplicaciones que solicitan acceso a Gmail, y mcpemails.com no ha pasado por esa revisión, así que al iniciar sesión con Google verás una pantalla de <b>aplicación no verificada</b>, con los pasos para continuar. La conexión en sí no caduca: una vez conectada, la bandeja sigue conectada hasta que revoques el acceso."
+    "title": "Google no ha verificado esta aplicación.",
+    "body": "Si Google muestra una advertencia, detente y revisa el acceso solicitado. Cancela si no confías en el desarrollador o no entiendes los permisos."
   },
   "hub": {
     "meta": {

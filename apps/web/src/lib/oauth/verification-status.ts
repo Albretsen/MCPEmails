@@ -2,9 +2,8 @@
  * Single source of truth for whether mcpemails.com is an unverified Google
  * OAuth app.
  *
- * While this is `true`, the Gmail connect flow shows a walkthrough of the
- * "Google hasn't verified this app" screen and the exact buttons needed to get
- * past it.
+ * While this is true, explain the warning before Google sign-in and link
+ * to Google’s guidance on reviewing third-party access.
  *
  * Two things this flag no longer means, both of which it used to:
  *

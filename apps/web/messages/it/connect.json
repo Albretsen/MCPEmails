@@ -76,8 +76,8 @@
     "label": "Vedi la tabella di compatibilità dei provider di posta"
   },
   "verificationNote": {
-    "title": "Google mostra la schermata di un'app non verificata",
-    "body": "Vale solo per l'accesso con Google, disponibile nei piani Pro e Business; il collegamento predefinito con password per le app non mostra nessuna schermata di Google. Google esamina le app che chiedono l'accesso a Gmail, e mcpemails.com non ha completato quell'esame, quindi l'accesso con Google mostra la schermata di <b>un'app non verificata</b>, con i passaggi per proseguire. Il collegamento in sé non ha scadenza: una volta collegata, una casella resta collegata finché non la revochi."
+    "title": "Google non ha verificato questa app.",
+    "body": "Se Google mostra un avviso, fermati e controlla l’accesso richiesto. Annulla se non ti fidi dello sviluppatore o non comprendi le autorizzazioni."
   },
   "hub": {
     "meta": {

@@ -76,8 +76,8 @@
     "label": "Ver a matriz de compatibilidade de provedores de e-mail"
   },
   "verificationNote": {
-    "title": "O Google mostra uma tela de app não verificado",
-    "body": "Isso vale só para o login com o Google, oferecido nos planos Pro e Business; a conexão padrão por senha de app não mostra nenhuma tela do Google. O Google analisa apps que pedem acesso ao Gmail, e o mcpemails.com não passou por essa análise, por isso o login com o Google mostra uma tela de <b>app não verificado</b>, com as etapas para continuar. A conexão em si não tem prazo: depois de conectada, uma caixa de entrada continua conectada até você revogar."
+    "title": "O Google não verificou este app.",
+    "body": "Se o Google exibir um aviso, pare e verifique o acesso solicitado. Cancele se não confiar no desenvolvedor ou não entender as permissões."
   },
   "hub": {
     "meta": {

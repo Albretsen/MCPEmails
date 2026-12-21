@@ -993,10 +993,7 @@ function ConnectAttempt({
   // the next keystroke, which is unrecoverable when the field is dots.
   const selectPasswordOnFocus = useRef(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
-  // Whether the secondary Gmail route (Google sign-in) is expanded. Closed by
-  // default: it is the option the app-password default exists to move traffic
-  // away from, and the walkthrough of Google's unverified-app screens inside
-  // it is three paragraphs that nobody taking the default has to read.
+  // Show the Google sign-in guidance when that route is expanded.
   const [gmailOauthOpen, setGmailOauthOpen] = useState(false);
   const [appPwHelpOpen, setAppPwHelpOpen] = useState(false);
   // "More help" under the provider picker, and the locked server fields on a
@@ -3934,76 +3931,14 @@ function ConnectAttempt({
                             fontFamily: 'var(--font-sans)',
                           }}
                         >
-                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
-                            {tr('connect.googleStepsTitle')}
-                          </div>
-                          <p style={{ margin: '0 0 12px', fontSize: 12.5, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+                          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
+                            <strong>{tr('connect.googleStepsTitle')}</strong>{' '}
                             {tr('connect.googleStepsIntro')}
                           </p>
-
-                          {/* This asset is the icon registered on our Google OAuth
-                              consent screen, so it is the mark the user is about to see
-                              on Google's own page. Shown at badge size next to a line
-                              saying exactly that: it helps the user confirm they are in
-                              the right flow. It is deliberately NOT presented as a
-                              screenshot of Google's screen, which is not what it is. */}
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            marginBottom: 12,
-                            padding: '8px 10px',
-                            background: 'var(--bg-surface)',
-                            border: '1px solid var(--border-1)',
-                            borderRadius: 6,
-                          }}>
-                            <img
-                              src="/google-consent-logo.png"
-                              alt=""
-                              width={28}
-                              height={28}
-                              style={{ flexShrink: 0, borderRadius: 4 }}
-                            />
-                            <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--fg-2)' }}>
-                              {tr('connect.googleConsentAlt')}
-                            </span>
-                          </div>
-
-                          <ol style={{
-                            margin: 0,
-                            paddingLeft: 18,
-                            fontSize: 12.5,
-                            lineHeight: 1.55,
-                            color: 'var(--fg-2)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 6,
-                          }}>
-                            <li>{tr('connect.googleStep1')}</li>
-                            <li>{tr('connect.googleStep2')}</li>
-                            <li>{tr('connect.googleStep3')}</li>
-                          </ol>
-
-                          <p style={{
-                            margin: '12px 0 0',
-                            paddingTop: 12,
-                            borderTop: '1px solid var(--border-1)',
-                            fontSize: 12,
-                            lineHeight: 1.55,
-                            color: 'var(--fg-3)',
-                          }}>
-                            {tr('connect.googleStepsWhy')}
-                          </p>
-                          {/* The old copy claimed access expired "roughly every 7 days".
-                              It does not. Access tokens last an hour and are renewed by
-                              a background job the user never sees; the refresh token
-                              behind them is only invalidated if the user revokes it.
-                              Production bears this out: the oldest Gmail inbox has been
-                              connected and healthy for 82 days, and of 41 Gmail inboxes
-                              the only 3 in an error state were explicit revocations.
-                              The 7-day figure applies to Google projects left in
-                              "Testing" publishing status, which is a different thing
-                              from being unverified. */}
+                          <a href="https://support.google.com/accounts/answer/14013600" target="_blank" rel="noopener noreferrer"
+                            style={{ display: 'inline-block', paddingBlock: 10 }}>
+                            {tr('connect.googleReview')}
+                          </a>
                           <p style={{ margin: '8px 0 0', fontSize: 12, lineHeight: 1.55, color: 'var(--fg-3)' }}>
                             {tr('connect.googleStepsDuration')}
                           </p>
