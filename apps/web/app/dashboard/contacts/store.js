@@ -1,3 +1,4 @@
+import { invalidateGrantListings } from '@/lib/mcp/card-listing';
 import 'server-only';
 import {grantRows,keySnapshot} from './key-selection.mjs';
 import {authorizationOptions, canConnect} from '../provider-setup.mjs';
@@ -27,7 +28,10 @@ export async function save(ctx, key, label, provider, credentials) {
   if (!rows.length) return false;
   // One atomic insert. Each key retains independent revocation and review binding.
   const { error } = await ctx.db.from('address_book_connections').insert(rows);
-  if (!error) await recordCalendarAudit(ctx, 'address_book_connected');
+  if (!error) {
+    await invalidateGrantListings(ctx, rows.map(row => row.api_key_id));
+    await recordCalendarAudit(ctx, 'address_book_connected');
+  }
   return !error;
 }
 
@@ -64,6 +68,7 @@ async function updateAccess(ctx, book, write, credentials, reauthorize = false) 
     .match({...ctx.owner,id:book.id,provider:book.provider,api_key_id:book.api_key_id,
       grant_revision:book.grant_revision,writes:reauthorize ? write : !write}).select('id').maybeSingle();
   if (!data) return false;
+  await invalidateGrantListings(ctx, [book.api_key_id]);
   await recordWorkspaceAuditEvent(ctx.db,{workspaceId:ctx.owner.workspace_id,actorUserId:ctx.owner.user_id,
     kind:'address_book_connected',details:{operation:reauthorize ? 'reauthorize' : 'change_access',writes:write}});
   return true;
