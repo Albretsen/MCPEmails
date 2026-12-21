@@ -1,4 +1,5 @@
 'use server';
+import { invalidateGrantListings } from '@/lib/mcp/card-listing';
 import {authorizationOptions, canConnect} from '../provider-setup.mjs';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -27,9 +28,10 @@ export async function manage(form) {
   const action = form.get('action');
   const id = form.get('id');
   if (action === 'disconnect') {
-    const { error } = await db.from('calendar_connections').delete().match(owner).eq('id', id)
-      .eq('grant_revision', form.get('revision')).select('id').single();
-    if (error) return fail();
+    const { data, error } = await db.from('calendar_connections').delete().match(owner).eq('id', id)
+      .eq('grant_revision', form.get('revision')).select('api_key_id').single();
+    if (error || !data) return fail();
+    await invalidateGrantListings(ctx, [data.api_key_id]);
     await recordCalendarAudit(ctx, 'calendar_disconnected');
     redirect(path + '?status=disconnected');
   }
@@ -68,6 +70,7 @@ export async function manage(form) {
     const { error } = await db.from('calendar_connections').update({calendar_grants: {}})
       .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('id').single();
     if (error) return fail();
+    await invalidateGrantListings(ctx, [connection.api_key_id]);
     await recordCalendarAudit(ctx, 'calendar_permissions_changed');
     redirect(path + '?status=revoked');
   }
@@ -145,6 +148,7 @@ async function saveGrants(ctx, connection, form) {
   const { data, error } = await db.from('calendar_connections').update({ calendar_grants: grants })
     .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('grant_revision,calendar_grants').single();
   if (error) return false;
+  await invalidateGrantListings(ctx, [connection.api_key_id]);
   await recordCalendarAudit(ctx, 'calendar_permissions_changed');
   return data;
 }
@@ -233,7 +237,10 @@ export async function confirmDavAccess(challenge) {
     .eq('id',pending.id).eq('provider','caldav').eq('account',pending.account)
     .eq('api_key_id',pending.key).eq('grant_revision',pending.revision)
     .eq('can_write',!pending.write).select('id').maybeSingle();
-  if (data) await recordCalendarAudit(current, 'calendar_permissions_changed');
+  if (data) {
+    await invalidateGrantListings(current, [live.api_key_id]);
+    await recordCalendarAudit(current, 'calendar_permissions_changed');
+  }
   // The DB rotates the revision and purges old approvals on can_write changes.
   return {status:data ? 'saved' : 'stale'};
 }

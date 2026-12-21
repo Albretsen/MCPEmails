@@ -1,3 +1,4 @@
+import { invalidateGrantListings } from '@/lib/mcp/card-listing';
 import 'server-only';
 import { stagingReauthorizationKeys } from '../contacts/access.mjs';
 import { isAdminEmail } from '@/lib/admin/require-admin';
@@ -74,6 +75,7 @@ export async function connect(ctx, key, write, provider, account, credentials, r
       .eq('api_key_id', key).eq('provider', provider).eq('account', account)
     : source.insert({ ...ctx.owner, api_key_id: key, provider, account, can_write: write, secret });
   const { data } = await query.select('id').single();
+  if (data?.id && replacement) await invalidateGrantListings(ctx, [key]);
   if (data?.id) await recordCalendarAudit(ctx, replacement ? 'calendar_reconnected' : 'calendar_connected');
   return data?.id;
 }

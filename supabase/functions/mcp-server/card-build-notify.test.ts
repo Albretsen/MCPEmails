@@ -11,6 +11,7 @@ import {
   type CardBuildUpdateBuilder,
   claimListingNotification,
   decideBuildNotification,
+  listingBuildId,
   predatesBuildTracking,
   sseResponse,
   TOOLS_LIST_CHANGED_NOTIFICATION,
@@ -1501,4 +1502,25 @@ Deno.test("an OpenAI key reading NULL is notified even when the key is new", () 
     { notify: false, record: "bbbbbbbbbbbb" },
     "tools/list still records only",
   );
+});
+
+Deno.test("catalog and grant changes reach a non-card call once without changing the card", async () => {
+  const old = [{ name: "contact_search", inputSchema: { properties: { query: {} } } }];
+  const updated = [{ name: "contact_search", inputSchema: { properties: { query: {}, source: {} } } }];
+  const before = await listingBuildId(REVIEW_CARD_BUILD_ID, old);
+  const schema = await listingBuildId(REVIEW_CARD_BUILD_ID, updated);
+  const catalog = [...updated, { name: "calendar_list" }];
+  const currentBuild = await listingBuildId(REVIEW_CARD_BUILD_ID, catalog);
+  assert(before !== schema && schema !== currentBuild, "both argument and tool changes must move the catalog");
+  const call = { ...BASE, currentBuild, cardBearingTool: false };
+  for (const notifiedBuild of [REVIEW_CARD_BUILD_ID, before, schema, CARD_LISTING_STALE, null]) {
+    const input = { ...call, notifiedBuild, clientReusesListings: true };
+    assertEquals(decideBuildNotification(input), { notify: true, record: currentBuild }, "invalidate cached list");
+    assertEquals(decideBuildNotification({ ...input, acceptsEventStream: false }),
+      { notify: false, record: null }, "do not consume an undeliverable notification");
+  }
+  for (const notifiedBuild of [currentBuild, await listingBuildId("new-card", catalog)]) {
+    assertEquals(decideBuildNotification({ ...call, notifiedBuild }), { notify: false, record: null },
+      "no repeat or card-only invalidation on a non-card tool");
+  }
 });

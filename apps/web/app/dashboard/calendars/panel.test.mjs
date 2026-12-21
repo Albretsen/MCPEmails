@@ -288,6 +288,7 @@ test('CardDAV asks for an explicit server and clears credentials on server or ke
     field(name).value = value;
     field(name).dispatchEvent(new window.Event('change',{bubbles:true}));
   });
+  await select('key','k');
   assert.equal(field('host').value,'');
   assert.equal(field('password'),null);
   await select('host','contacts.icloud.com');
@@ -313,6 +314,10 @@ test('address book opt-ins reset with the key and snapshot imports cannot reques
     field(name).dispatchEvent(new window.Event('change',{bubbles:true}));
   });
   const choose=(name,value)=>flush(()=>view.container.querySelector('[name="'+name+'"][value="'+value+'"]').click());
+  assert.equal(field('key').value,'');
+  assert.equal(field('key').required,true);
+  assert.equal(view.container.querySelector('button[type=submit]').disabled,true);
+  await change('key','k');
   await choose('provider','graph');
   assert.equal(field('write'),null);
   for (const name of ['directory','orgContacts','folders']) assert.equal(field(name).checked,false);
@@ -668,4 +673,48 @@ test('Outlook settings offer read-only renewal during a pause only after removin
   assert.match(button.textContent,/Switch to read only/);
   assert.equal(button.form.querySelector('[name=revision]').value,connection.grant_revision);
   assert.equal(root.querySelector('[value=upgrade]'),null);
+});
+
+test('calendar setup with multiple keys requires an explicit choice and never switches silently',async t=>{
+  const second={id:'b',label:'Second'};
+  const render=items=>h(Calendars,{...props,keys:items,connections:[],writes:false});
+  const view=await mount(render([...keys,second]));
+  t.after(view.unmount);
+  const root=view.container;
+  await flush(()=>root.querySelector('button[value="graph"]').click());
+  const key=root.querySelector('select[name=key]');
+  const signIn=root.querySelector('fieldset .btn-primary');
+  assert.equal(key.value,'');
+  assert.equal(signIn.disabled,true);
+  assert.doesNotMatch(root.textContent,/Changes to events always/);
+  await flush(()=>{key.value='b';key.dispatchEvent(new win.Event('change',{bubbles:true}));});
+  assert.equal(signIn.disabled,false);
+  assert.equal(root.querySelector('.access-key').textContent,'Second');
+  await view.update(render(keys));
+  assert.equal(key.value,'');
+  assert.equal(signIn.disabled,true);
+});
+
+test('read-only rollout explains contact editing without asking for broader scopes',async t=>{
+  const view=await mount(h(Contacts,{view:'setup',keys,providers:['graph'],connections:[],contactWrites:false}));
+  t.after(view.unmount);
+  assert.match(view.container.textContent,/Contact editing is unavailable/);
+  assert.doesNotMatch(view.container.textContent,/manage:contacts/);
+});
+
+test('successful OAuth callback notifies the original calendar tab even after early focus',async t=>{
+  const channels=new Set();
+  class Channel {
+    constructor(name){this.name=name;channels.add(this);}
+    postMessage(data){for(const c of channels)if(c!==this && c.name===this.name)c.onmessage?.({data});}
+    close(){channels.delete(this);}
+  }
+  win.BroadcastChannel=Channel;
+  t.after(()=>{delete win.BroadcastChannel;});
+  const refresh=t.mock.fn();
+  const opener=await mount(h(Calendars,{...props,connections:[],refresh}));
+  t.after(opener.unmount);
+  const callback=await mount(h(Calendars,{...props,configure:'c',status:'connected'}));
+  t.after(callback.unmount);
+  assert.equal(refresh.mock.callCount(),1);
 });
