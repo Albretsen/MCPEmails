@@ -11,6 +11,12 @@ const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now(
 const user = { id: 'test-owner', email: 'owner@example.invalid', email_confirmed_at: '2026-01-01', app_metadata: {} };
 const workspace = 'test-workspace';
 const session = 'test-session';
+const mailboxId = '10000000-0000-4000-b000-000000000000';
+let owner;
+const db = {
+  from() { return this; }, select() { return this; }, eq() { return this; }, is() { return this; },
+  async maybeSingle() { return { data: { owner_user_id:owner, visibility:'private' } }; },
+};
 let browserSession;
 const grants = new Map();
 Object.assign(process.env, {
@@ -29,10 +35,11 @@ const server = {
 mock.module('@/lib/mobile/auth', { namedExports: {
   MobileError: class extends Error { constructor(status) { super(); this.status = status; } },
   admit: () => false,
+  reviewerContext: async () => ({ userId: user.id, db, workspaceId: active, role, fixture, inboxIds: [mailboxId] }),
   mobileContext: async request => {
     assert.equal(request.headers.get('authorization'), 'Bearer ' + token);
     if (revoked) throw Error();
-    return { userId: user.id, sessionId: session, workspaceId: active, role, fixture };
+    return { sessionId: session, userId: user.id, db, workspaceId: active, role, fixture, inboxIds: [mailboxId] };
   },
 } });
 mock.module('@/lib/workspace/active', { namedExports: { resolveActiveWorkspaceId: async () => active } });
@@ -69,6 +76,7 @@ const { applyBrowserGrant, browserCookie, pairCookie } = await import('@/lib/mob
 test.beforeEach(() => {
   browser = null;
   browserSession = session;
+  owner = user.id;
   role = 'owner';
   bearerUser = user;
   active = workspace;
@@ -112,8 +120,11 @@ test('the link alone cannot sign in, and only one browser redemption succeeds', 
 
 test('existing browser sessions must match both account and workspace', async () => {
   const { context } = await (await issue({ target: 'security', workspaceId: workspace })).json();
-  const check = async value => (await GET(new NextRequest(endpoint + '?context=' + value))).headers.get('location');
-  const refused = origin + '/auth/error?reason=mobile_context';
+  const check = async value => {
+    const response = await GET(new NextRequest(endpoint + '?context=' + value));
+    return response.headers.get('location') ?? response.status;
+  };
+  const refused = 403;
   browser = user;
   assert.equal(await check(context), origin + '/dashboard/security?view=task');
   assert.equal(await check(context.replace('security', 'keys')), refused);
@@ -165,8 +176,8 @@ test('only the paired surface gets a nonrenewable internal session, revoked or w
   assert.equal(await read('/dashboard/inboxes'), undefined);
 });
 
-async function safari(target = 'mailbox') {
-  const body = { target, workspaceId: workspace };
+async function safari(target = 'mailbox', extra = {}) {
+  const body = { target, workspaceId: workspace, ...extra };
   const { launch, context } = await (await issue({ ...body, safari: true })).json();
   const link = endpoint + '?launch=' + launch;
   const start = await GET(new NextRequest(link));
@@ -226,7 +237,8 @@ test('Safari waits for app approval and consumes the scoped grant exactly once i
   assert.equal(response.context, context);
   for (const url of [challenge, wait]) {
     const missing = await GET(new NextRequest(url));
-    assert.match(missing.headers.get('location'), /auth\/error/);
+    if (url === wait) assert.equal(missing.status, 403);
+    else assert.match(missing.headers.get('location'), /auth\/error/);
   }
   const legacy = await GET(new NextRequest(endpoint + '?context=' + context, { headers }));
   assert.equal(legacy.cookies.has(browserCookie), false);
@@ -252,8 +264,11 @@ test('Safari refuses cross-account, revoked, stale-cookie and changed-workspace 
     if (mode === 'existing') browser = user;
     const result = await redeem();
     assert.equal(result.cookies.has(browserCookie), false);
-    assert.equal(result.headers.get('location'), origin +
-      (mode === 'existing' ? '/dashboard/inboxes?view=task' : '/auth/error?reason=mobile_context'));
+    if (mode === 'existing') assert.equal(result.headers.get('location'), origin + '/dashboard/inboxes?view=task');
+    else {
+      assert.equal(result.status, 403);
+      assert.equal(result.headers.get('location'), null);
+    }
   }
 });
 
@@ -438,6 +453,144 @@ test('assistant Safari receipt and sealed marker match only the initiating user 
     assert.equal(marker.session, session);
     assert.equal(marker.attempt, approved.attempt);
     assert.equal(result.cookies.has(browserCookie), !signedIn);
+  }
+});
+
+test('repair hints survive web sign-in and are limited to the current workspace and visible mailbox', async () => {
+  const detail = { target: 'mailbox', workspaceId: workspace, mailboxId };
+  const url = origin + '/dashboard/inboxes?view=task&repair=' + mailboxId;
+  assert.equal((await issue({ ...detail, mailboxId: 'unknown' })).status, 403);
+  assert.equal((await issue({ ...detail, target: 'keys' })).status, 403);
+  const flow = await safari('mailbox', { mailboxId });
+  assert.ok(!flow.link.includes(mailboxId));
+  assert.equal((await flow.approve({ mailboxId: undefined })).status, 403);
+  assert.ok((await flow.approve()).ok);
+  assert.equal((await flow.redeem()).headers.get('location'), url);
+  const { context } = await (await issue(detail)).json();
+  const request = () => GET(new NextRequest(endpoint + '?context=' + context));
+  assert.match((await request()).headers.get('location'), /login/);
+  browser = user;
+  assert.equal((await request()).headers.get('location'), url);
+  owner = 'another-member';
+  assert.equal((await request()).status, 403);
+  assert.equal((await issue(detail)).status, 403);
+  owner = user.id;
+  role = 'viewer';
+  assert.equal((await request()).status, 403);
+});
+
+test('assistant selection is signed and inbox receipts are scoped to the launch', async () => {
+  const { readMarker } = await import('@/lib/mobile/assistant-attempt');
+  for (const assistantClient of ['claude','chatgpt','chatgpt_existing','muse']) {
+    const flow = await safari('assistant', { assistantClient });
+    assert.equal((await flow.approve({ assistantClient: undefined })).status, 403);
+    assert.ok((await flow.approve()).ok);
+    const response = await flow.redeem();
+    assert.equal(response.headers.get('location'), origin + '/onboarding/mobile/assistant?client=' + assistantClient);
+  }
+  assert.equal((await issue({ target:'assistant', workspaceId:workspace, safari:true, assistantClient:'../keys' })).status, 400);
+  const inbox = await safari('inbox');
+  const { attempt } = await (await inbox.approve()).json();
+  const result = await inbox.redeem();
+  assert.match(attempt, /^[\w-]{43}$/);
+  assert.equal(readMarker(result.cookies.get('__Host-mcpe-inbox').value).attempt, attempt);
+  assert.equal(result.cookies.has('__Host-mcpe-assistant'), false);
+});
+
+test('recovery never falls through to a mismatched dashboard, clears only this browser on explicit same-origin POST', async () => {
+  const { url } = await pair('inbox');
+  const cookie = cookieName + '.0=old; sb-other-auth-token=another';
+  const page = await GET(new NextRequest(url, { headers: { cookie } }));
+  assert.equal(page.status, 403);
+  const html = await page.text();
+  assert.match(html, /Connect an inbox/);
+  assert.doesNotMatch(html, /assistant|dashboard|<script|old;|another/);
+  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(page.cookies.has(cookieName + '.0'), false);
+  const nonce = page.cookies.get('__Host-mcpe-recover');
+  assert.ok(nonce.httpOnly && nonce.secure);
+  const form = new URLSearchParams([...html.matchAll(/name="(proof|state)" value="([\w-]+)"/g)].map(m => [m[1],m[2]]));
+  assert.equal(form.size, 2);
+  const body = form.toString();
+  const post = (extra = {}) => POST(new NextRequest(endpoint + '?recover=1', {
+    method: 'POST', body, headers: { origin, 'content-length':String(body.length),
+      'content-type':'application/x-www-form-urlencoded', cookie:cookie + '; ' + nonce.name + '=' + nonce.value, ...extra },
+  }));
+  for (const extra of [{origin:'https://example.invalid'}, {cookie}, {'sec-fetch-site':'cross-site'},
+    {cookie:cookie.replace('old','new') + '; ' + nonce.name + '=' + nonce.value}]) {
+    const denied = await post(extra);
+    assert.equal(denied.status,403);
+    assert.equal(denied.headers.get('set-cookie'), null);
+    assert.match(denied.headers.get('content-type'), /^text\/html/);
+    const message = await denied.text();
+    assert.match(message, /Couldn’t confirm browser sign-out/);
+    assert.match(message, /Return to MCPEmails/);
+    assert.doesNotMatch(message, /<form|sign-in cleared|\?retry=/);
+  }
+  const success = await post();
+  assert.equal(success.status, 200);
+  assert.equal(success.cookies.get(cookieName + '.0').maxAge,0);
+  assert.equal(success.cookies.has('sb-other-auth-token'),false);
+  assert.match(await success.text(), /Browser sign-in cleared/);
+});
+
+test('browser recovery tolerates Web Request adapters and streamed Safari posts without trusting length or origin', async () => {
+  const { url } = await pair('inbox');
+  const auth = cookieName + '.0=first; ' + cookieName + '.1=second';
+  const page = await GET(new NextRequest(url, { headers: { cookie: auth + '; ' + browserCookie + '=old' } }));
+  const nonce = page.cookies.get('__Host-mcpe-recover');
+  const form = new URLSearchParams([...(await page.text()).matchAll(/name="(proof|state)" value="([\w-]+)"/g)].map(m => [m[1], m[2]]));
+  const cookie = nonce.name + '=' + nonce.value + '; ' + auth;
+  const post = (headers, body = form.toString()) => POST(new Request(endpoint + '?recover=1', {
+    method: 'POST', body, headers: { cookie, 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8', ...headers },
+  }));
+  for (const headers of [{ origin }, { referer: origin + '/', 'sec-fetch-site': 'same-origin' }]) {
+    const response = await post(headers);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/html/);
+    assert.match(await response.text(), /Browser sign-in cleared/);
+    for (const name of [cookieName + '.0', cookieName + '.1', nonce.name]) assert.equal(response.cookies.get(name).maxAge, 0);
+  }
+  for (const [headers, body] of [
+    [{}, undefined],
+    [{ referer: origin + '.invalid/' }, undefined],
+    [{ origin: 'null', referer: origin }, undefined],
+    [{ origin, 'content-type': 'application/json' }, undefined],
+    [{ origin, 'content-length': '1' }, form.toString() + 'a'.repeat(300)],
+    [{ origin }, form.toString() + '&state=extra'],
+    [{ origin }, 'state=' + form.get('state') + '&proof=' + '0'.repeat(64)],
+  ]) {
+    const denied = await post(headers, body);
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get('set-cookie'), null);
+    assert.match(await denied.text(), /Couldn’t confirm browser sign-out/);
+  }
+});
+
+test('shared inbox onboarding accepts only an exact delegated request and a well-formed state', async () => {
+  const { outlookState } = await import('@/lib/email-providers/outlook-shared');
+  const { redeem } = await pair('inbox');
+  const response = await redeem();
+  const start = '/auth/outlook?from=onboarding&return_to=%2Fonboarding%2Fmobile%2Finbox&shared=';
+  const admin = '/auth/outlook/admin-consent/link';
+  assert.ok(await authenticates(response, admin));
+  assert.ok(await authenticates(response, admin + '?shared=1'));
+  for (const suffix of ['?shared=0', '?shared=1&shared=1', '?shared=1&other=x'])
+    assert.equal(await authenticates(response, admin + suffix), false);
+  assert.equal(await authenticates(response, admin + '?shared=1', 'POST'), false);
+  const address = 'team@example.invalid';
+  assert.ok(await authenticates(response, start + address));
+  for (const value of ['', 'not-an-email', address + '&shared=' + address, address + '&admin_consent=true'])
+    assert.equal(await authenticates(response, start + value), false);
+  const callback = '/auth/outlook/callback?state=';
+  const state = outlookState('S'.repeat(43), address);
+  assert.ok(await authenticates(response, callback + state));
+  for (const suffix of ['.extra', '&admin_consent=1', '&state=' + state])
+    assert.equal(await authenticates(response, callback + state + suffix), false);
+  const mailbox = await (await pair('mailbox')).redeem();
+  for (const path of ['/api/onboarding/detect?domain=example.invalid', '/onboarding/mobile/inbox']) {
+    assert.equal(await authenticates(mailbox, path), true);
+    assert.equal(await authenticates(mailbox, path, 'POST'), false);
   }
 });
 

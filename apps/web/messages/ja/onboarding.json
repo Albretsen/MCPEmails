@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "受信トレイを接続しました",
+        "returned": "Microsoft から戻りました",
+        "verify": "メールボックスでアドレスと接続状態を確認してください。",
+        "close": "このウィンドウを閉じて MCPEmails に戻ります。",
+        "back": "MCPEmails に戻る",
+        "login": "{address} としてサインイン",
+        "editLogin": "ログイン情報を編集",
+        "shared": "共有または委任されたメールボックス",
+        "sharedNote": "上に共有アドレスを入力し、ご自身の Microsoft 365 職場アカウントでサインインしてください。",
+        "advanced": "その他の接続オプション"
+      },
       "title": "受信トレイを接続",
       "reuseTitle": "接続済みの受信トレイがあります",
       "reuse": "{address}を使う",

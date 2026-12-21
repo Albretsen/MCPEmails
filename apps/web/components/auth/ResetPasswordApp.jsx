@@ -88,16 +88,18 @@ function Spinner() {
  *  5. On success, signs out and redirects to /login so the user can sign in
  *     cleanly with their new credentials.
  */
-export function ResetPasswordApp() {
+export function ResetPasswordApp({ expired = false, appReturn = null, expected = null }) {
   const router = useRouter();
   const resume = useConnectorReturn();
+  const mobile = !resume && appReturn;
   const t = useTranslations('auth');
 
+  const [recoveryUserId, setRecoveryUserId] = useState(null);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmError, setConfirmError] = useState('');
-  const [step, setStep] = useState('checking'); // 'checking' | 'form' | 'submitting' | 'success' | 'expired' | 'error'
+  const [step, setStep] = useState(expired ? 'expired' : 'checking'); // 'checking' | 'form' | 'submitting' | 'success' | 'expired' | 'error'
   const [serverError, setServerError] = useState('');
 
   /**
@@ -106,19 +108,25 @@ export function ResetPasswordApp() {
    * (expired link, already used, etc.), we show the expired state.
    */
   useEffect(() => {
+    // A used recovery link stays expired even if another session is present.
+    if (expired) return;
+    let current = true;
     async function checkSession() {
       const supabase = createClient();
       const { data: { user }, error } = await supabase.auth.getUser();
 
-      if (error || !user) {
+      if (!current) return;
+      if (error || !user?.id || (appReturn && user.id !== expected)) {
         setStep('expired');
       } else {
+        setRecoveryUserId(user.id);
         setStep('form');
       }
     }
 
     checkSession();
-  }, []);
+    return () => { current = false; };
+  }, [expired, expected, appReturn]);
 
   /** Validate form fields; returns true if all valid. */
   function validate() {
@@ -154,6 +162,15 @@ export function ResetPasswordApp() {
 
     const supabase = createClient();
 
+    // Another tab may have changed the browser session since the form opened.
+    // Leave the replacement session alone and require a fresh recovery link.
+    const { data: { user }, error: identityError } = await supabase.auth.getUser();
+    if (identityError || !recoveryUserId || user?.id !== recoveryUserId) {
+      setPassword('');
+      setConfirmPassword('');
+      setStep('expired');
+      return;
+    }
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
@@ -166,7 +183,10 @@ export function ResetPasswordApp() {
     // their new credentials. This also invalidates the recovery session.
     await supabase.auth.signOut();
 
+    setPassword('');
+    setConfirmPassword('');
     setStep('success');
+    if (mobile) return;
 
     // Give the success state a moment to render, then redirect to login.
     setTimeout(() => {
@@ -190,9 +210,9 @@ export function ResetPasswordApp() {
       <div className="auth-wrap">
         {/* Back link only shown on the form and error states */}
         {(step === 'form' || step === 'error') && (
-          <a className="auth-back" href={connectorLogin(resume)}>
+          <a className="auth-back" href={mobile || connectorLogin(resume)}>
             <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
-            {t('reset.backToSignIn')}
+            {t(mobile ? 'mobileRecovery.back' : 'reset.backToSignIn')}
           </a>
         )}
 
@@ -252,14 +272,14 @@ export function ResetPasswordApp() {
               <MBtn
                 variant="primary"
                 className="auth-submit"
-                onClick={() => router.push('/forgot-password' + connectorFragment(resume))}
+                onClick={() => router.push(mobile ? '/forgot-password?from=mobile' : '/forgot-password' + connectorFragment(resume))}
               >
                 {t('reset.requestNewLink')}
               </MBtn>
             </div>
 
             <div className="auth-footer" style={{ marginTop: 16 }}>
-              <a href={connectorLogin(resume)}>{t('reset.backToSignIn')}</a>
+              <a href={mobile || connectorLogin(resume)}>{t(mobile ? 'mobileRecovery.back' : 'reset.backToSignIn')}</a>
             </div>
           </div>
         )}
@@ -392,8 +412,9 @@ export function ResetPasswordApp() {
             </div>
             <h1>{t('reset.successTitle')}</h1>
             <p className="sub">
-              {t('reset.successBody')}
+              {t(mobile ? 'mobileRecovery.finish' : 'reset.successBody')}
             </p>
+            {mobile && <div className="auth-footer"><a href={mobile}>{t('mobileRecovery.back')}</a></div>}
           </div>
         )}
       </div>

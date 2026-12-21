@@ -60,3 +60,18 @@ body:has(.mobile-setup .setup-stage) div[role="note"][aria-label="Staging enviro
   margin-left: auto; border-radius: 7px; padding: 3px 8px; background: #ffe4e2; color: #a1222b;
   font: 700 11px/16px system-ui, sans-serif; letter-spacing: .08em;
 }
+
+.mobile-setup .assistant-choices {
+  display: flex; gap: 4px; padding: 4px; margin-block: 16px;
+  background: #deebfc; border-radius: 16px;
+}
+.mobile-setup .assistant-choices button {
+  flex: 1; min-height: 46px; border-radius: 12px; font: inherit;
+  color: var(--fg-2); background: transparent; border: none; cursor: pointer;
+}
+.mobile-setup .assistant-choices button[aria-pressed="true"] {
+  font-weight: 600; color: var(--brand); background: white;
+  box-shadow: 0 2px 5px #15396617;
+}
+.mobile-setup .setup-existing p { margin-bottom: 0; }
+.mobile-setup .onb-copy-value { word-break: normal; overflow-wrap: anywhere; }

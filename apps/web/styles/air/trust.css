@@ -164,3 +164,12 @@ html[data-air="air"] .trust-page {
     & :is(.legal-table-wrap,.dpa-table-wrap) { overflow: visible; }
   }
 }
+
+.trust-page[data-legal-reader] {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.trust-page[data-legal-reader] .pricing-page-hero {
+  padding-top: clamp(24px, 5vh, 52px);
+  background-image: none;
+}

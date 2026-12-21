@@ -74,7 +74,7 @@ export default async function PrivacyPage({ params, searchParams }) {
     dpa: (c) => reader ? c : <Link href="/dpa">{c}</Link>,
   };
   return (
-    <div className="trust-page">
+    <div data-legal-reader={reader || undefined} className="trust-page">
       {!reader && <Nav />}
 
       {/* Hero */}
@@ -151,6 +151,7 @@ export default async function PrivacyPage({ params, searchParams }) {
               <h4>{t('dataWeCollect.cookiesTitle')}</h4>
               <p>{t.rich('dataWeCollect.cookiesP', richTags)}</p>
               <h4>{t('dataWeCollect.productAnalyticsTitle')}</h4>
+              <p>{t('dataWeCollect.mobileSetupP')}</p>
               <p>{t.rich('dataWeCollect.productAnalyticsP', { ...richTags, link: (chunks) => <a href="https://vercel.com/docs/analytics" target="_blank" rel="noopener noreferrer">{chunks}</a> })}</p>
             </LegalSection>
 
@@ -461,7 +462,7 @@ export default async function PrivacyPage({ params, searchParams }) {
       </section>
 
       {/* CTA band */}
-      <section className="pricing-cta-band">
+      {!reader && <section className="pricing-cta-band">
         <div className="container">
           <h2 className="pricing-cta-h">{t('cta.title')}</h2>
           <p className="pricing-cta-sub">{t('cta.sub')}</p>
@@ -474,7 +475,7 @@ export default async function PrivacyPage({ params, searchParams }) {
             </Link>}
           </div>
         </div>
-      </section>
+      </section>}
 
       {!reader && <Footer />}
 

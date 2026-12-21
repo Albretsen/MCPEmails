@@ -1,14 +1,21 @@
 'use client';
 
 import { CHATGPT_DIRECTORY_LISTING_URL } from '@/lib/connect/chatgpt.mjs';
-import { useState } from 'react';
-import { InboxStep } from '../../../../components/onboarding/steps/InboxStep';
+import { useState, useSyncExternalStore } from 'react';
+import { useLocale } from 'next-intl';
+import { assistantCopy } from './assistant-copy.mjs';
+import { MobileInbox } from './MobileInbox';
 import { ClientLogo } from '../../../../components/onboarding/ClientLogo';
 import { CopyField } from '../../../../components/onboarding/steps/ConnectParts';
 import { getInstallAction, claudeInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { configSnippet, openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
+import { inboxCountCommand, clineCommand, mobileConfig, museSetupPrompt, desktopSteps, header, createKey, keyAdvice } from '@/lib/onboarding/mobile-guides.mjs';
+import { openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { CHIP_CLIENT_LABELS } from '@/lib/onboarding/clients.mjs';
+
+const subscribe = () => () => {};
+const canUseShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+const serverShare = () => false;
 
 const clients = { ...CHIP_CLIENT_LABELS, codex: 'Codex', other: 'Other MCP assistant' };
 const primary = ['claude', 'chatgpt', 'cursor', 'vscode', 'claude_code', 'codex', 'gemini'];
@@ -19,71 +26,102 @@ function Logo({ client, size }) {
   return <span aria-hidden="true" className="setup-icon" style={{ width: size, height: size }}>{client === 'codex' ? '>_' : '•••'}</span>;
 }
 
-function Guide({ client, back, safari, server }) {
+function Guide({ client, back, safari, server, existing }) {
+  const locale = useLocale();
+  const t = assistantCopy(locale);
+  const [installed, setInstalled] = useState(existing);
+  const [fallback, setFallback] = useState(false);
+  const canShare = useSyncExternalStore(subscribe, canUseShare, serverShare);
+  const share = async text => {
+    try { await navigator.share({ title: 'MCPEmails', text }); }
+    catch (error) { if (error?.name !== 'AbortError') setFallback(true); }
+  };
   // The fragment excludes this URL from Claude's Apple app-site association.
   const addClaude = claudeInstallHref(server) + '#no_universal_links';
   const name = clients[client];
-  const action = getInstallAction(client, { mcpUrl: server });
-  const chat = customChatGPTSetup(client, server, 'en');
-  const snippet = configSnippet(client, server);
+  const action = getInstallAction(client, { mcpUrl: server, locale });
+  const chat = customChatGPTSetup(client, server, locale);
+  const snippet = mobileConfig(client, server);
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
   const link = client === 'claude' ? addClaude : chat?.href ?? openClientHref(client);
-  const command = action?.command ?? snippet?.text ?? desktop ?? server;
-  const closeHint = safari && <p className="setup-hint">This window closes automatically once connected.</p>;
-  const copy = <CopyField label={desktop ? 'Installation link' : action?.command ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
-    value={command} multiline={!!snippet} testId="setup-copy" />;
+  const cli = client === 'curl' ? inboxCountCommand(server) : client === 'cline' ? clineCommand(server) : action?.command;
+  const command = cli ?? snippet?.text ?? desktop ?? server;
+  const step = desktopSteps[client] ?? (desktop ? 'Send this install link to your computer and open it there.' :
+    action?.command ? 'On your computer, run this command in Terminal from your project folder.' :
+    snippet ? 'Merge this configuration into ' + snippet.file + ' on your computer.' :
+    'Add MCPEmails as a Streamable HTTP server using the address below.');
+  const key = client === 'curl' ? 'Use API keys on your signed-in computer. Revoke the test key when finished.'
+    : usesApiKey(client) ? [keyAdvice, 'For key access only: ' + createKey, header].join(' ') : '';
+  const note = client === 'claude_code' ? 'Run claude mcp login mcpemails in that folder. For a terminal without a browser, use claude mcp login --no-browser mcpemails.'
+    : action?.note;
+  const shareSteps = [name, step, command, key, key && new URL('/dashboard/keys', server).href, note, desktop && server].filter(Boolean).join('\n\n');
+  const closeHint = <p className="setup-hint">{safari ? t.retry : t.back}</p>;
+  const copy = <CopyField label={desktop ? 'Installation link' : cli ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
+    value={command} multiline={!!snippet || client === 'curl'} testId="setup-copy" />;
   return <>
     <button className="setup-back" type="button" onClick={back}>‹ All assistants</button>
     <Logo client={client} size={54} />
     <h1>Connect {name}</h1>
     {client === 'claude' ? <>
-      <p>Open Claude in this browser. The MCPEmails server address is filled in for you.</p>
-      <ol>
-        <li>Choose <strong>Continue</strong>, then <strong>Sign in now</strong> and <strong>Add</strong>.</li>
-        <li>Choose the inboxes and permissions you want to share. Review access before allowing it.</li>
-      </ol>
+      <p><strong>{new URL(server).hostname}</strong> · {t.review}</p>
       <a className="btn btn-primary" href={link} data-testid="add-claude">Add MCPEmails to Claude</a>
       {closeHint}
       <div className="setup-existing">
-        <strong>Already added MCPEmails?</strong>
-        <p>Find MCPEmails in your connectors and choose <strong>Connect</strong>.</p>
+        <strong>{t.existing}</strong>
         <a href={safari ? connectors + '#no_universal_links' : connectors} data-testid="existing-claude">Open Claude connectors ↗</a>
+        <p>{t.duplicate}</p>
       </div>
-    </> : client === 'chatgpt' && !chat ? <>
-      <a className="btn btn-primary" href={CHATGPT_DIRECTORY_LISTING_URL}>Open ChatGPT Plugins</a>
+      <p>{t.banner}</p>
+    </> : client === 'chatgpt' ? <>
+      <div className="assistant-choices">
+        <button type="button" aria-pressed={!installed} onClick={() => setInstalled(false)}>{t.first}</button>
+        <button type="button" aria-pressed={installed} onClick={() => setInstalled(true)}>{t.installed}</button>
+      </div>
+      {installed ? <>
+        <p><strong>{chat ? 'MCPEmails STAGING' : 'Any Mailbox'}</strong></p>
+        <p>{t.switch}</p>
+      </> : chat ? <>
+        <p>{t.app}</p>
+        {copy}
+        {canShare && <button className="btn btn-secondary" type="button" onClick={() =>
+          share([t.app, chat.href, ...chat.steps, server, chat.note].join('\n\n'))}>{t.share}</button>}
+        {fallback && <p>{chat.href}</p>}
+        <ol>{chat.steps.map(step => <li key={step}>{step}</li>)}</ol>
+        <p>{chat.note} <a href={chat.guide}>{t.help}</a></p>
+      </> : <p>{t.directory}</p>}
+      <a className="btn btn-primary" href={chat?.href ?? CHATGPT_DIRECTORY_LISTING_URL}>Open ChatGPT Plugins</a>
       {closeHint}
-    </> : chat ? <>
-      <ol>{chat.steps.map(step => <li key={step}>{step}</li>)}</ol>
-      <a className="btn btn-primary" href={link}>Open ChatGPT Plugins</a>
-      {closeHint}
-      <p>{chat.note}</p>
+      {installed && <aside className="setup-existing" data-testid="chatgpt-linked">
+        <strong>“{t.linked}”</strong>
+        <p>{t.cancel}</p>
+        <CopyField label="ChatGPT" value={t.count} testId="chatgpt-count" multiline />
+        <p>{t.change}</p>
+      </aside>}
     </> : <>
       {client === 'muse' ? <>
-        <p>Open Muse and add MCPEmails as a Streamable HTTP connector with OAuth. Use the address below.</p>
+        <p>{t.muse}</p>
+        {copy}
+        <CopyField label="Setup prompt" value={museSetupPrompt(server)} multiline testId="setup-prompt" />
         <a className="btn btn-primary" href={link}>Open Muse</a>
-      </> : <p>{desktop ? 'Send this install link to your computer and open it there.' :
-        action?.command ? 'On your computer, run this command in Terminal.' :
-        snippet ? 'Merge this configuration into ' + snippet.file + ' on your computer.' :
-        'Add MCPEmails as a Streamable HTTP server using the address below.'}</p>}
-      {usesApiKey(client) && <p>Create a key in API keys on your computer with only the permissions you need. Keep the key private and use it as a Bearer token.</p>}
-      {action?.note && <p>{action.note}</p>}
-      {safari && <p className="setup-hint">Close this window to return to MCPEmails.</p>}
+        {closeHint}
+      </> : <p>{step}</p>}
+      {key && <p>{key}</p>}
+      {note && <p>{note}</p>}
+      {(desktop || client === 'cline') && <CopyField label="Server address" value={server} testId="setup-server" />}
+      {safari && !link && <p className="setup-hint">Close this window to return to MCPEmails.</p>}
     </>}
     {client === 'claude' ? <details className="setup-manual">
       <summary>Manual setup</summary>
-      <p>In Claude, open Customize → Connectors → Add → Custom → Web. Enter MCPEmails and paste the server address.</p>
+      <p>{t.manual}</p>
       {copy}
-    </details> : copy}
-    {!link && <button className="btn btn-secondary" type="button" onClick={async () => {
-      try { await navigator.share({ title: 'MCPEmails for ' + name, text: command }); } catch { /* Copy stays available. */ }
-    }} hidden={typeof navigator !== 'undefined' && !navigator.share}>Share setup details</button>}
-    {link && !safari && <p className="setup-hint">Stay in this browser for sign-in. After connecting, close this tab to return to MCPEmails.</p>}
+    </details> : client !== 'chatgpt' && client !== 'muse' && copy}
+    {!link && canShare && <button className="btn btn-secondary" type="button" onClick={() => share(shareSteps)}>{t.share}</button>}
   </>;
 }
 
-function Assistant({ safari, server }) {
-  const [client, choose] = useState(null);
-  if (client) return <Guide server={server} safari={safari} client={client} back={() => choose(null)} />;
+function Assistant({ safari, server, initialClient }) {
+  const [client, choose] = useState(['claude', 'chatgpt', 'muse', 'chatgpt_existing'].includes(initialClient) ? initialClient : null);
+  if (client) return <Guide server={server} safari={safari} client={client === 'chatgpt_existing' ? 'chatgpt' : client} existing={client === 'chatgpt_existing'} back={() => { choose(null); window.scrollTo(0, 0); }} />;
   const item = id => <button key={id} type="button" data-testid={'choose-' + id}
     onClick={() => { choose(id); window.scrollTo(0, 0); }}>
     <Logo client={id} size={36} />{clients[id]}<span aria-hidden="true">›</span>
@@ -100,20 +138,17 @@ function Assistant({ safari, server }) {
   </>;
 }
 
-export function MobileSetup({ scheme, server, task, returned, safari }) {
-  const [done, setDone] = useState(false);
+export function MobileSetup({ scheme, server, task, returned, safari, initialClient }) {
   return <main className="onb-root mobile-setup" data-testid={'mobile-' + task}>
     <div className="setup-sheet">
       <div className="setup-brand">
         <img src="/logo-mark.svg" width="36" height="36" alt="" /> MCPEmails
         {scheme === 'mcpemails-dev' && <span className="setup-stage" role="note" aria-label="Staging environment">STAGING</span>}
       </div>
-      {task === 'assistant' ? <Assistant server={server} safari={safari} /> : done || returned ? <>
-        <h1>{done ? 'Inbox connected' : 'Back from Microsoft'}</h1>
-        <p>Return to MCPEmails to check the connection and continue setup.</p>
-      </> : <InboxStep step="inbox" returnTo="/onboarding/mobile/inbox" onProof={() => setDone(true)} />}
-      {safari && task !== 'assistant' && <p className="setup-hint">Close this window to return to MCPEmails.</p>}
-      {!safari && <a className="setup-return" href={scheme + '://browser/complete'}>Return to MCPEmails</a>}
+      {task === 'assistant' ? <>
+        <Assistant initialClient={initialClient} server={server} safari={safari} />
+        {!safari && <a className="setup-return" href={scheme + '://browser/complete'}>Return to MCPEmails</a>}
+      </> : <MobileInbox scheme={scheme} safari={safari} returned={returned} />}
     </div>
   </main>;
 }

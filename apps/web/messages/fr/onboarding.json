@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "Boîte connectée",
+        "returned": "Retour de Microsoft",
+        "verify": "Vérifiez l’adresse et la connexion dans Boîtes mail.",
+        "close": "Fermez cette fenêtre pour revenir à MCPEmails.",
+        "back": "Revenir à MCPEmails",
+        "login": "Se connecter avec {address}",
+        "editLogin": "Modifier l’identifiant",
+        "shared": "Boîte partagée ou déléguée",
+        "sharedNote": "Saisissez l’adresse partagée ci-dessus. Connectez-vous avec votre propre compte professionnel Microsoft 365.",
+        "advanced": "Autres options de connexion"
+      },
       "title": "Connectez votre boîte de réception",
       "reuseTitle": "Une boîte de réception est déjà connectée",
       "reuse": "Utiliser {address}",

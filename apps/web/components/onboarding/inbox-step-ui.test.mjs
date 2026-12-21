@@ -241,3 +241,212 @@ test('onProof fires once the inbox connects (a chat link skips straight to "Go b
   await waitFor(() => proofs === 1, { message: 'onProof', timeout: 6000 });
   assert.equal(proofs, 1);
 });
+
+const { MobileSetup } = await import('../../app/onboarding/mobile/[task]/MobileSetup.jsx');
+async function mobileSetup(t, props) {
+  const view = await mount(createElement(OnboardingLocaleProvider, null, createElement(MobileSetup, { scheme: 'mcpemails-dev', server: 'https://staging.mcpemails.com/api/mcp', ...props })));
+  t.after(() => view.unmount());
+  return view;
+}
+
+test('the paired inbox page opens the web form directly and Safari has a single exit instruction', async t => {
+  const calls = stubFetch(t, {
+    '/api/onboarding/detect': () => ({ status: 200, json: { detection: {
+      kind: 'imap', label: null, source: 'none', settings: null, customDomain: true,
+    } } }),
+  });
+  const view = await mobileSetup(t, { task: 'inbox', safari: true });
+  assert.ok(text(view).includes('Close this window to return to MCPEmails.'));
+  assert.notEqual(document.activeElement, q(view, '[data-testid="onb-email"]'));
+  assert.equal(q(view, 'a[href^="mcpemails-dev:"]'), null);
+  assert.equal(q(view, '[data-testid="onb-use-signup"]'), null);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'demo@example.invalid');
+  await waitFor(() => q(view, '[data-testid="onb-manual-servers"]'));
+  assert.ok(calls.some(call => call.path === '/api/onboarding/detect?domain=example.invalid'));
+  assert.equal(calls.some(call => call.path.startsWith('/api/inboxes')), false);
+});
+
+test('the paired assistant page leaves both new and existing Claude setup under user control', async t => {
+  const calls = stubFetch(t, {});
+  const scroll = window.scrollTo;
+  window.scrollTo = () => {};
+  t.after(() => { window.scrollTo = scroll; });
+  const view = await mobileSetup(t, { task: 'assistant' });
+  assert.equal(q(view, 'a[href*="claude.ai"]'), null);
+  await flush(() => q(view, '[data-testid="choose-claude"]').click());
+  const install = q(view, '[data-testid="add-claude"]');
+  const add = new URL(install.href);
+  assert.equal(add.origin + add.pathname, 'https://claude.ai/customize/connectors');
+  assert.equal(add.hash, '#no_universal_links');
+  assert.deepEqual([...add.searchParams], [
+    ['modal', 'add-custom-connector'],
+    ['connectorName', 'MCPEmails'],
+    ['connectorUrl', 'https://staging.mcpemails.com/api/mcp'],
+  ]);
+  assert.ok(q(view, '.setup-manual').textContent.includes('https://staging.mcpemails.com/api/mcp'));
+  assert.equal(install.target, '');
+  assert.equal(q(view, '[data-testid="existing-claude"]').href, 'https://claude.ai/customize/connectors');
+  assert.equal(q(view, '.setup-manual').open, false);
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-codex"]').click());
+  assert.match(text(view), /codex mcp add .*https:\/\/staging\.mcpemails\.com\/api\/mcp/);
+  assert.deepEqual(calls, []);
+});
+
+test('production assistant setup uses only the production MCP server', async t => {
+  const scroll = window.scrollTo;
+  window.scrollTo = () => {};
+  t.after(() => { window.scrollTo = scroll; });
+  const server = 'https://mcpemails.com/api/mcp';
+  const view = await mobileSetup(t, { task: 'assistant', server, scheme: 'mcpemails' });
+  await flush(() => q(view, '[data-testid="choose-claude"]').click());
+  assert.equal(new URL(q(view, '[data-testid="add-claude"]').href).searchParams.get('connectorUrl'), server);
+  assert.doesNotMatch(text(view), /staging\.mcpemails/);
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-codex"]').click());
+  assert.ok(text(view).includes(server));
+});
+
+test('paired Safari shows a return hint beside the action only after choosing an assistant', async t => {
+  const scroll = window.scrollTo;
+  window.scrollTo = () => {};
+  t.after(() => { window.scrollTo = scroll; });
+  const view = await mobileSetup(t, { task: 'assistant', safari: true });
+  assert.equal(q(view, '.setup-hint'), null);
+  await flush(() => q(view, '[data-testid="choose-claude"]').click());
+  const hint = q(view, '[data-testid="add-claude"] + .setup-hint');
+  assert.match(hint.textContent, /return to MCPEmails and check the connection/);
+  assert.equal(hint.nextElementSibling, q(view, '.setup-existing'));
+  assert.equal(q(view, 'a[href^="mcpemails-dev:"]'), null);
+  for (const id of ['add-claude', 'existing-claude']) {
+    const link = q(view, '[data-testid="' + id + '"]');
+    assert.equal(link.target, '');
+    assert.equal(link.hash, '#no_universal_links');
+  }
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-codex"]').click());
+  assert.match(text(view), /Close this window to return to MCPEmails/);
+  assert.doesNotMatch(text(view), /closes automatically/);
+  await flush(() => q(view, '.setup-back').click());
+  await flush(() => q(view, '[data-testid="choose-chatgpt"]').click());
+  assert.match(q(view, '.btn-primary + .setup-hint').textContent, /return to MCPEmails and check the connection/);
+});
+
+test('phone ChatGPT distinguishes installed staging plugin, desktop creation and production listing', async t => {
+  const view = await mobileSetup(t, { task:'assistant', initialClient:'chatgpt_existing', safari:true });
+  assert.match(text(view), /MCPEmails STAGING/);
+  assert.match(text(view), /Change connection.*Choose Connect if prompted/);
+  assert.match(text(view), /This account is already connected.*Choose Cancel/);
+  assert.match(text(view), /existing MCPEmails connection.*Return only the number.*Do not read any messages/);
+  assert.match(text(view), /first switch accounts in the MCPEmails app and restart setup/);
+  assert.doesNotMatch(text(view), /Choose another account/);
+  assert.doesNotMatch(text(view), /Add custom MCP server/);
+  assert.equal(q(view,'.btn-primary').href, 'https://chatgpt.com/plugins');
+  await flush(() => q(view,'.assistant-choices button').click());
+  assert.equal(q(view, '[data-testid="chatgpt-linked"]'), null);
+  assert.match(text(view), /may open the ChatGPT app/);
+  assert.match(text(view), /Add custom MCP server.*MCPEmails STAGING/);
+  assert.match(text(view), /on a computer/);
+  assert.ok(text(view).indexOf('https://staging.mcpemails.com/api/mcp') < text(view).indexOf('Open ChatGPT Plugins'));
+  assert.doesNotMatch(text(view), /closes automatically/);
+  const prod = await mobileSetup(t, { task:'assistant', initialClient:'chatgpt', server:'https://mcpemails.com/api/mcp', scheme:'mcpemails' });
+  assert.match(text(prod), /Any Mailbox/);
+  assert.match(q(prod,'.btn-primary').href, /^https:\/\/chatgpt.com\/plugins\/plugin_/);
+  assert.doesNotMatch(text(prod), /STAGING|staging\.mcpemails|custom plugin/);
+});
+
+test('localized duplicate guidance keeps the recovery actions and a non-sensitive prompt', async () => {
+  const { assistantCopy } = await import('../../app/onboarding/mobile/[task]/assistant-copy.mjs');
+  const prompts = new Set();
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de']) {
+    const copy = assistantCopy(locale);
+    assert.match(copy.switch, /Change connection.*Connect/);
+    assert.match(copy.cancel, /Cancel.*ChatGPT/);
+    assert.ok(copy.linked.length);
+    assert.match(copy.change, /MCPEmails/);
+    assert.match(copy.count, /MCPEmails/);
+    assert.doesNotMatch(copy.count, /@|https:|Bearer/);
+    prompts.add(copy.count);
+  }
+  assert.equal(prompts.size, 5);
+});
+
+test('all mobile assistant guides render from the picker with isolated links and no remote actions', async t => {
+  const calls = stubFetch(t, {});
+  const scroll = window.scrollTo;
+  window.scrollTo = () => {};
+  t.after(() => { window.scrollTo = scroll; });
+  const view = await mobileSetup(t, { task:'assistant', initialClient:'constructor', safari:true });
+  const ids = Array.from(view.container.querySelectorAll('[data-testid^="choose-"]'), item => item.dataset.testid);
+  assert.equal(ids.length,16);
+  for (const id of ids) {
+    await flush(() => q(view, '[data-testid="' + id + '"]').click());
+    assert.match(q(view,'h1').textContent,/^Connect /);
+    assert.doesNotMatch(text(view), /https:\/\/mcpemails.com\/api\/mcp/);
+    const expected = {
+      'choose-muse': /custom MCPEmails connector.*If supported.*Do not read mail/,
+      'choose-windsurf': /Devin Local 3\.6.*mcp_config.json/,
+      'choose-chatgpt': /on a computer/,
+      'choose-claude': /duplicate URL/,
+      'choose-cursor': /cursor.com\/install-mcp/,
+      'choose-vscode': /insiders.vscode.dev\/redirect/,
+      'choose-gemini': /mcp auth mcpemails/,
+      'choose-codex': /codex mcp login mcpemails/,
+      'choose-claude_code': /claude mcp add --transport http/,
+      'choose-jetbrains': /only if your client supports private request headers/,
+      'choose-cline': /only if your client supports private request headers/,
+      'choose-curl': /inbox_list/,
+      'choose-zed': /context_servers/,
+      'choose-raycast': /Install MCP Server/,
+      'choose-warp': /Open MCP Servers/,
+      'choose-other': /Streamable HTTP and OAuth/,
+    };
+    assert.match(text(view), expected[id]);
+    assert.doesNotMatch(text(view), /serverUrl|codeium\/windsurf/);
+    assert.doesNotMatch(text(view), /closes automatically/);
+    await flush(() => q(view,'.setup-back').click());
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('mobile provider chooser preserves the address and clears credentials for each changed destination', async t => {
+  stubFetch(t, {});
+  const view = await render(t, { returnTo: '/onboarding/mobile/inbox' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@fastmail.com');
+  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'fastmail panel' });
+  for (const target of ['zoho', 'yandex', 'mailbox.org', 'icloud', 'yahoo', 'gmx', 'aol', 'web_de', 'gmail', 'imap', 'fastmail', 'outlook', 'microsoft365']) {
+    const password = q(view, '[data-testid="onb-password"]');
+    if (password) await typeInto(password, 'synthetic');
+    await flush(() => q(view, '.onb-detected button').click());
+    await flush(() => q(view, '[data-testid="onb-chooser"] [data-kind="' + target + '"]').click());
+    assert.equal(q(view, '[data-testid="onb-email"]').value, 'me@fastmail.com');
+    assert.equal(q(view, '[data-testid="onb-password"]')?.value ?? '', '');
+    if (target === 'mailbox.org') assert.ok(text(view).includes('imap.mailbox.org'));
+  }
+  assert.ok(q(view, '.shared-choice input'));
+  assert.ok(q(view, '[data-testid="onb-admin-note"]'));
+  await flush(() => q(view, '.shared-choice input').click());
+  assert.ok(text(view).includes('shared address'));
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'shared@');
+  assert.equal(q(view, '[data-testid="onb-microsoft-connect"]').disabled, true);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'shared@example.com');
+  assert.equal(q(view, '.shared-choice input').checked, true);
+  assert.equal(q(view, '[data-testid="onb-microsoft-connect"]').disabled, false);
+});
+
+test('a shared Microsoft mailbox regenerates the admin approval link for delegated permissions', async t => {
+  const path = '/auth/outlook/admin-consent/link';
+  const calls = stubFetch(t, { [path]: (_, url) => ({ status: 200, json: { url: 'https://example.invalid/' + (url.includes('shared=1') ? 'shared' : 'work') } }) });
+  const view = await render(t, { returnTo: '/onboarding/mobile/inbox' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'test@outlook.com');
+  await waitFor(() => q(view, '.onb-detected button'), { message: 'outlook panel' });
+  await flush(() => q(view, '.onb-detected button').click());
+  await flush(() => q(view, '[data-kind="microsoft365"]').click());
+  for (const mode of ['work', 'shared']) {
+    await flush(() => q(view, '[data-testid="onb-admin-note"] button').click());
+    assert.equal(q(view, '.onb-admin-url').value, 'https://example.invalid/' + mode);
+    await flush(() => q(view, '.shared-choice input').click());
+    assert.equal(q(view, '.onb-admin-url'), null);
+  }
+  assert.deepEqual(calls.filter(c => c.path.startsWith(path)).map(c => c.path), [path, path + '?shared=1']);
+});

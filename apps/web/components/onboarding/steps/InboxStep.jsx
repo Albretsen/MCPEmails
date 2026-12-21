@@ -6,6 +6,7 @@ import { hasReusableInbox } from '@/lib/onboarding/flow';
 import {
   connectRequestFor,
   detectFromAddress,
+  detectFromTable,
   detectionForChoice,
   funnelProviderForKind,
   isCompleteAddress,
@@ -47,7 +48,7 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  * MCPEmails password, but can still fill the mail app password (see
  * NOT_A_LOGIN_FIELD in components/dashboard/ConnectModal.jsx for the numbers).
  */
-const CHOOSER_KINDS = ['gmail', 'icloud', 'yahoo', 'outlook', 'microsoft365', 'gmx', 'imap'];
+const CHOOSER_KINDS = ['gmail', 'icloud', 'yahoo', 'outlook', 'microsoft365', 'gmx', 'fastmail', 'zoho', 'yandex', 'mailbox.org', 'aol', 'web_de', 'imap'];
 const DEFAULT_MANUAL = { imapHost: '', imapPort: 993, smtpHost: '', smtpPort: 465, username: '' };
 
 export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null }) {
@@ -123,6 +124,7 @@ function readOutlookError() {
 
 function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
   const t = useTranslations('onboarding.steps.inbox');
+  const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
   const urlKind = useMemo(() => kindFromProviderSlug(provider), [provider]);
   const [outlookError, setOutlookError] = useState(null);
@@ -147,6 +149,22 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const selectedRef = useRef(new Set());
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
+  const visitingProvider = useRef(false);
+  useEffect(() => {
+    if (!mobile) return;
+    const restore = () => {
+      if (document.hidden || !visitingProvider.current) return;
+      visitingProvider.current = false;
+      passwordRef.current?.scrollIntoView?.({ block: 'center' });
+    };
+    window.addEventListener('focus', restore);
+    document.addEventListener('visibilitychange', restore);
+    return () => {
+      window.removeEventListener('focus', restore);
+      document.removeEventListener('visibilitychange', restore);
+    };
+  }, [mobile]);
+
 
   // The Microsoft sign-in came back with a refusal or a cancel.
   useEffect(() => {
@@ -193,9 +211,10 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }, [email]);
 
   const detectionFailed = Boolean(detected && detected.source === 'none' && !detected.settings);
-  const kind = choice ?? (detected && !detectionFailed ? detected.kind : null) ?? urlKind ?? (detectionFailed ? 'imap' : null);
+  const kind = choice === 'mailbox.org' ? 'imap' : choice ?? (detected && !detectionFailed ? detected.kind : null) ?? urlKind ?? (detectionFailed ? 'imap' : null);
   const detection = useMemo(() => {
     if (!kind) return null;
+    if (choice === 'mailbox.org') return detectFromTable('mailbox.org');
     if (choice || !detected || detected.kind !== kind) return detectionForChoice(kind, email, detected);
     return detected;
   }, [kind, choice, detected, email]);
@@ -229,6 +248,11 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }, []);
 
   const pick = (next) => {
+    // Changing the destination must never send an old credential to a new host.
+    setPassword('');
+    setReveal(false);
+    setAdvanced(false);
+    setManual(DEFAULT_MANUAL);
     setChoice(next);
     setShowChooser(false);
     setFailure(null);
@@ -255,7 +279,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     try {
       const res = await fetch(request.endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(mobile ? { 'x-mcpemails-setup': 'mobile-inbox' } : {}) },
         body: JSON.stringify(request.body),
       });
       const data = await res.json().catch(() => null);
@@ -306,7 +330,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     setChecks({ server: true, signedIn: true, read: Boolean(proofData?.available) });
     setProof(proofData?.available ? proofData : { available: false });
     setPhase('proof');
-    onProof?.();
+    if (mobile) onProof?.(address);
+    else onProof?.();
   };
 
   if (phase === 'proof') {
@@ -326,7 +351,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }
 
   const microsoft = isMicrosoftKind(kind);
-  const canSubmit = Boolean(kind) && !microsoft && kind !== 'proton' && isCompleteAddress(email) && password.trim().length > 0
+  const canSubmit = !(mobile && showChooser) && Boolean(kind) && !microsoft && kind !== 'proton' && isCompleteAddress(email) && password.trim().length > 0
     && (!needsManual || (manual.imapHost.trim() && manual.smtpHost.trim()));
 
   return (
@@ -347,7 +372,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           if (canSubmit) submit(false);
         }}
       >
-        <label className="onb-label onb-sr" htmlFor="onb-mailbox-address">{t('emailLabel')}</label>
+        <label className={mobile ? 'onb-label' : 'onb-label onb-sr'} htmlFor="onb-mailbox-address">{t('emailLabel')}</label>
         <input
           id="onb-mailbox-address"
           ref={emailRef}
@@ -358,11 +383,18 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           inputMode="email"
           spellCheck={false}
           placeholder={t('emailPlaceholder')}
-          autoFocus
+          autoFocus={!mobile}
           value={email}
           onChange={(e) => {
+            setDetected(null);
+            setPassword('');
+            setReveal(false);
+            setManual(DEFAULT_MANUAL);
+            setAdvanced(false);
             setEmail(e.target.value);
-            setChoice(null);
+            // A delegated address can have a custom domain. Preserve the
+            // explicit work-account choice while its target is edited.
+            if (!mobile || choice !== 'microsoft365') setChoice(null);
             setFailure(null);
             setOutlookError(null);
           }}
@@ -370,7 +402,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
         />
         {userEmail && email.trim().toLowerCase() !== userEmail.toLowerCase() && (
           <div className="onb-chips">
-            <button type="button" className="onb-chip-btn" onClick={() => setEmail(userEmail)} data-testid="onb-use-signup">
+            <button type="button" className="onb-chip-btn" onClick={() => { differentInbox(); setEmail(userEmail); }} data-testid="onb-use-signup">
               {t('useSignup', { address: userEmail })}
             </button>
           </div>
@@ -389,16 +421,18 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             <p className="onb-muted">{t('chooseLead')}</p>
             <div className="onb-chips">
               {CHOOSER_KINDS.map((k) => (
-                <button key={k} type="button" className={`onb-chip-btn${k === kind ? ' is-selected' : ''}`} onClick={() => pick(k)} data-kind={k}>
-                  {t(`kinds.${k}`)}
+                <button key={k} type="button" className={`onb-chip-btn${(choice || kind) === k ? ' is-selected' : ''}`} onClick={() => pick(k)} data-kind={k}>
+                  {k === 'mailbox.org' ? k : t(`kinds.${k}`)}
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {kind && (
+        {kind && !(mobile && showChooser) && (
           <ProviderPanel
+            key={kind}
+            onProviderVisit={mobile ? () => { visitingProvider.current = true; } : undefined}
             kind={kind}
             label={label}
             email={email}
@@ -410,7 +444,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           />
         )}
 
-        {kind && !microsoft && kind !== 'proton' && (
+        {kind && !(mobile && showChooser) && !microsoft && kind !== 'proton' && (
           <>
             {needsManual && (
               <div className="onb-servers" data-testid="onb-manual-servers">
@@ -422,6 +456,15 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </div>
             )}
 
+            {mobile && kind === 'imap' && (
+              <div className="mailbox-login">
+                <span>{t('mobile.login', { address: manual.username.trim() || email.trim() })}</span>
+                <button className="onb-link-btn" type="button" onClick={() => {
+                  setAdvanced(true);
+                  requestAnimationFrame(() => document.getElementById('onb-mailbox-login')?.focus());
+                }}>{t('mobile.editLogin')}</button>
+              </div>
+            )}
             <label className="onb-label" htmlFor="onb-mailbox-secret">
               {takesAppPassword(kind) ? t('password.labelApp') : t('password.labelMailbox')}
             </label>
@@ -472,6 +515,12 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </div>
             )}
 
+            {mobile && failure?.passwordProblem && kind === 'imap' && (
+              <button type="button" className="onb-link-btn" onClick={() => {
+                setAdvanced(true);
+                requestAnimationFrame(() => document.getElementById('onb-mailbox-login')?.focus());
+              }}>{t('mobile.editLogin')}</button>
+            )}
             {failure && (
               <FailurePanel
                 failure={failure}

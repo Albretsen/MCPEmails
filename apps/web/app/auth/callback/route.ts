@@ -64,6 +64,9 @@ export async function GET(request: Request) {
   const acquisition = acquisitionFromParams(searchParams);
   const recovery = recoveryReturn(searchParams, request.headers.get('cookie'));
   const connector = connectorReturn(next);
+  const phoneReset = next === '/reset-password' && !recovery && searchParams.get('mobile') === '1';
+  const expiredReset = '/reset-password?expired=1' + (phoneReset ? '&from=mobile' : connectorFragment(recovery));
+  if (phoneReset && !code) return NextResponse.redirect(origin + expiredReset);
   async function authFailure(reason: string) {
     if (connector) {
       const entry = new URL('/login', origin);
@@ -103,6 +106,7 @@ export async function GET(request: Request) {
   const { data: exchanged, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
+    if (phoneReset) return NextResponse.redirect(origin + expiredReset);
     // Common causes: code already used, link expired (>60 min), or PKCE
     // verifier mismatch. Surface a clear error page.
     return authFailure(error.message);
@@ -282,6 +286,12 @@ export async function GET(request: Request) {
     next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\');
   let redirectPath = isSafeNext ? next + connectorFragment(recovery) : '/dashboard';
 
+  // supabase-js tags verifiers created by resetPasswordForEmail with /recovery.
+  // An ordinary OAuth callback must not present the phone reset form.
+  const phoneRecovery = phoneReset && exchangedUser && exchanged &&
+    'redirectType' in exchanged && exchanged.redirectType === 'recovery';
+  if (phoneReset) redirectPath = phoneRecovery ? '/reset-password?from=mobile' : expiredReset;
+
   // Onboarding arms (src/lib/onboarding/variant.ts), assigned the moment an
   // OAuth signup creates its workspace. A workspace in the new flow goes to
   // /onboarding instead of the first-run dashboard; any other destination
@@ -316,6 +326,12 @@ export async function GET(request: Request) {
   }
 
   const response = NextResponse.redirect(`${origin}${redirectPath}`);
+  // A phone reset may reopen in a browser with another account. Remember
+  // the verified exchange identity only on this host, never in a return URL.
+  if (phoneRecovery && exchangedUser?.id) {
+    response.headers.append('set-cookie',
+      `__Host-mcpe-reset=${encodeURIComponent(exchangedUser.id)}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600`);
+  }
   if (consentVersion) {
     response.headers.append(
       'set-cookie',

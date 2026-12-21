@@ -257,6 +257,7 @@
     "noCallData": "此期间没有调用数据。"
   },
   "inboxes": {
+    "advancedConnect": "高级设置",
     "title": "收件箱",
     "subWithCount": "已连接 {count}／{max} 个收件箱 · 你的智能体可读取和发送邮件的邮箱账户。",
     "subWithCountSingular": "已连接 {count}／{max} 个收件箱 · 你的智能体可读取和发送邮件的邮箱账户。",
@@ -418,6 +419,7 @@
     "capCtaBusiness": "升级到 Business，每月 39 美元"
   },
   "apiKeys": {
+    "identityAccess": "识别你的账户",
     "title": "API 密钥",
     "sub": "由 MCP 客户端用于对 mcpemails.com 进行身份验证。",
     "creating": "正在创建…",

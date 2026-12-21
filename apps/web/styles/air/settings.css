@@ -80,3 +80,23 @@
     width: 100%;
   }
 }
+
+/* An app handoff opens one security task at a time. Keep mounted sections
+   alive so pagination, drafts and the active session list survive switches. */
+.air-security[data-task-section] .security-jumps button[aria-pressed="true"] {
+  background: var(--air-blue);
+  color: white;
+}
+.air-security[data-task-section] .security-jumps button[aria-pressed="true"] svg { color: inherit; }
+.air-security[data-task-section]:not([data-task-section="sessions"]) #security-sessions,
+.air-security[data-task-section]:not([data-task-section="events"]) #security-events,
+.air-security[data-task-section]:not([data-task-section="calls"]) #security-calls,
+.air-security[data-task-section]:not([data-task-section="sso"]) #security-sso { display: none; }
+.member-privacy {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--dash-tint, var(--bg-surface));
+  color: var(--fg-2);
+  line-height: 1.5;
+}

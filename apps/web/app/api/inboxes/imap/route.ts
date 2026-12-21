@@ -714,6 +714,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // the user is still looking at.
   // MCPE-16: the same address is also live in an account this person is not
   // a member of, usually their own second account. A warning, never a block.
+  // Only a completed write from the paired setup flow may dismiss its sheet.
+  if (request.headers?.get('x-mcpemails-setup') === 'mobile-inbox') {
+    try {
+      const marker = request.cookies?.get('__Host-mcpe-inbox')?.value;
+      if (marker) await (await import('@/lib/mobile/inbox-receipt')).recordInbox(marker, user.id, workspaceId, email);
+    } catch { /* Cache unavailable. The user can still close the sheet. */ }
+  }
   const connectedElsewhere = await connectedInAnotherAccount(db, user.id, email);
   return NextResponse.json({
     success: true,

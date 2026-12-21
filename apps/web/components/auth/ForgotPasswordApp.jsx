@@ -87,8 +87,9 @@ function Spinner() {
  * so the callback route exchanges the code for a recovery session and then
  * redirects the user to /reset-password to enter their new password.
  */
-export function ForgotPasswordApp() {
+export function ForgotPasswordApp({ appReturn = null }) {
   const resume = useConnectorReturn();
+  const mobile = !resume && appReturn;
   const t = useTranslations('auth');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -119,7 +120,7 @@ export function ForgotPasswordApp() {
 
     // The reset link will redirect the user to /auth/callback, which exchanges
     // the code for a recovery session, and then forwards them to /reset-password.
-    const redirectTo = recoveryCallback(window.location.origin, resume);
+    const redirectTo = recoveryCallback(window.location.origin, resume) + (mobile ? '&mobile=1' : '');
 
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,
@@ -156,10 +157,10 @@ export function ForgotPasswordApp() {
     <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
-        <a className="auth-back" href={connectorLogin(resume)}>
+        {(!mobile || step !== 'sent') && <a className="auth-back" href={mobile || connectorLogin(resume)}>
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
-          {t('shared.backToSignIn')}
-        </a>
+          {t(mobile ? 'mobileRecovery.back' : 'shared.backToSignIn')}
+        </a>}
 
         <div className="auth-brand">
           <Wordmark />
@@ -170,7 +171,7 @@ export function ForgotPasswordApp() {
           <div className="auth-card">
             <h1>{t('forgot.title')}</h1>
             <p className="sub">
-              {t('forgot.intro')}
+              {t('forgot.intro')} {mobile && t('mobileRecovery.sameBrowser')}
             </p>
 
             {serverError && (
@@ -223,10 +224,10 @@ export function ForgotPasswordApp() {
               </MBtn>
             </form>
 
-            <div className="auth-footer">
+            {!mobile && <div className="auth-footer">
               {t('forgot.rememberPrefix')}
               <a href={connectorLogin(resume)}>{t('forgot.signIn')}</a>
-            </div>
+            </div>}
           </div>
         )}
 
@@ -277,6 +278,7 @@ export function ForgotPasswordApp() {
               <MIcon name="mail" size={22} color="var(--mint-600)" />
             </div>
             <h1>{t('shared.checkYourEmail')}</h1>
+            {mobile && <p className="sub">{t('mobileRecovery.sameBrowser')}</p>}
             <p className="sub">
               {t.rich('forgot.sentLead', {
                 email,
@@ -314,7 +316,7 @@ export function ForgotPasswordApp() {
             </div>
 
             <div className="auth-footer" style={{ marginTop: 24 }}>
-              <a href={connectorLogin(resume)}>{t('forgot.backToSignIn')}</a>
+              <a href={mobile || connectorLogin(resume)}>{t(mobile ? 'mobileRecovery.back' : 'forgot.backToSignIn')}</a>
             </div>
           </div>
         )}

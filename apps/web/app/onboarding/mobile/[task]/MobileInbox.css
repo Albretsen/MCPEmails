@@ -1,0 +1,21 @@
+.phone-mailbox .onb-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.phone-mailbox .onb-form > * { margin-block: 0; }
+.phone-mailbox .onb-label { display: block; font-size: 15px; font-weight: 600; }
+.phone-mailbox .onb-form .input { padding: 12px; border-radius: 12px; scroll-margin-block: 100px; }
+.phone-mailbox .onb-provider { padding: 16px; background: #f3f7ff; border: 0; border-radius: 14px; }
+.phone-mailbox .onb-provider ol { margin: 0; }
+.phone-mailbox .onb-provider li { font-size: 15px; line-height: 1.45; padding-block: 6px; }
+.phone-mailbox .onb-checklist li::marker { color: #2349d9; font-weight: 700; }
+.phone-mailbox .onb-chooser .onb-chips { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(118px,100%),1fr)); gap: 8px; }
+.phone-mailbox .onb-chip-btn { white-space: normal; padding: 8px; }
+.phone-mailbox .onb-detect:empty { display: none; }
+.phone-mailbox .onb-form .onb-secret { display: flex; align-items: center; gap: 8px; }
+.phone-mailbox .onb-form .onb-secret .input { flex: 1; }
+.phone-mailbox .onb-form .onb-actions { padding-bottom: 14px; scroll-margin-bottom: 96px; }
+.phone-mailbox .onb-form .onb-note, .phone-mailbox .onb-hint { font-size: 14px; line-height: 1.45; }
+.phone-mailbox .mailbox-login { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; }
+.phone-mailbox .mailbox-login span { min-width: 0; overflow-wrap: anywhere; }
+.phone-mailbox .onb-provider .shared-choice { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.phone-mailbox .shared-choice input { flex-shrink: 0; width: 20px; height: 20px; }
+.phone-mailbox .onb-form:focus-within { padding-bottom: 26px; }
+.phone-mailbox .setup-hint { text-align: center; }

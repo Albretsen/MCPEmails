@@ -32,7 +32,7 @@ const en = (await import('../../messages/en/dashboard.json', { with: { type: 'js
 
 const WORKSPACE_ID = 'ws-0001';
 
-async function renderPending(t, { route, userRole = 'owner' }) {
+async function renderPending(t, { route, userRole = 'owner', taskView = false }) {
   const requests = [];
   const previousFetch = globalThis.fetch;
   // Every GET stays pending for the whole test: the cold first load.
@@ -42,7 +42,7 @@ async function renderPending(t, { route, userRole = 'owner' }) {
   };
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
-      initialRoute: route,
+      initialRoute: route, taskView, airDashboard: taskView,
       user: { displayName: 'Ada', email: 'ada@acme.com', initials: 'A', id: 'u-0001' },
       workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', displayName: 'Acme', isOwner: userRole === 'owner' },
       workspaces: [],
@@ -141,4 +141,17 @@ test('Security: the SSO section is last, after every other card', async (t) => {
   assert.ok(sso, 'the SSO region renders (pending) for an owner');
   assert.equal(sso.textContent, '', 'no SSO card or loading line before /api/sso answers');
   assert.equal(sso.nextElementSibling, null, 'nothing comes after it, so it can never push content down');
+});
+
+test('mobile security separates audit and sessions without exposing administrator controls', async t => {
+  const view = await renderPending(t, { route: 'security', userRole: 'member', taskView: true });
+  const page = view.container.querySelector('[data-task-section]');
+  assert.equal(page.dataset.taskSection, 'sessions');
+  assert.equal(page.querySelector('[aria-controls="security-events"]'), null);
+  const audit = page.querySelector('[aria-controls="security-calls"]');
+  await flush(async () => audit.click());
+  assert.equal(page.dataset.taskSection, 'calls');
+  assert.equal(audit.getAttribute('aria-pressed'), 'true');
+  await flush(async () => page.querySelector('[aria-controls="security-sessions"]').click());
+  assert.equal(page.dataset.taskSection, 'sessions');
 });

@@ -79,3 +79,89 @@ test('rate limit and provider failures only expose safe issues', async () => {
   response = Response.json({ error: body.appPassword, error_code: 'auth_failed' }, { status: 422 });
   assert.deepEqual(await (await send(connect)).json(), { user, workspaceId, issue: 'password' });
 });
+
+const records = new Map();
+let session = 'browser-session';
+const marker = { web: true, session: 'native-session', user: user.id, source: session, workspace: workspaceId, attempt: 'a'.repeat(43), expires: Date.now() + 60000 };
+server.auth.getClaims = async () => ({ data: { claims: { role: 'authenticated', session_id: session, sub: user.id } } });
+mock.module('@vercel/functions', { namedExports: { getCache: () => ({ set: (k, v) => records.set(k, v), get: k => records.get(k) }) } });
+mock.module('@/lib/mobile/assistant-attempt', { namedExports: {
+  readMarker: raw => raw === 'ok' ? marker : undefined,
+  connectionId: (...parts) => JSON.stringify(parts),
+} });
+mock.module('../../inboxes/[id]/check/route', { namedExports: { POST: async req => {
+  const account = await inboxSession(req);
+  assert.equal(account.user.id, user.id);
+  assert.equal(account.workspaceId, workspaceId);
+  return Response.json({ ok: true, lastError: 'private' });
+} } });
+const { recordInbox } = await import('@/lib/mobile/inbox-receipt');
+const { POST: mailbox } = await import('../mailbox/route.ts');
+const boxId = 'box';
+const manage = data => mailbox(new Request('https://staging.mcpemails.com/api/mobile/mailbox', {
+  method: 'POST', headers: { Authorization: 'Bearer example', 'Content-Type': 'application/json' },
+  body: JSON.stringify({ workspaceId, mailboxId: boxId, ...data }),
+}));
+function configure() {
+  const box = { id: boxId, email_address: 'me@example.org', display_name: 'Name', draft_editor_hidden: true,
+    visibility: 'private', owner_user_id: user.id, updated_at: 'original' };
+  const workspace = { draft_editor_enabled: true, draft_editor_hidden: false };
+  ctx.sessionId = marker.session;
+  ctx.inboxIds = [boxId];
+  ctx.db = { from(table) {
+    const chain = {
+      select: () => chain, eq: () => chain, is: () => chain, in: () => chain,
+      then(resolve) { resolve({ data: [box] }); },
+      single: () => ({ data: workspace }), maybeSingle: () => ({ data: box }),
+      update: fields => { if (table === 'inboxes') Object.assign(box, fields); return chain; },
+    };
+    return chain;
+  } };
+  return { box, workspace };
+}
+test('mailbox controls require visible managed rows and never echo provider messages', async () => {
+  const { box } = configure();
+  const input = { action: 'check' };
+  assert.equal((await manage({ ...input, workspaceId: 'switched' })).status, 409);
+  assert.equal((await manage({ ...input, mailboxId: 'other' })).status, 403);
+  box.owner_user_id = 'other';
+  assert.equal((await manage(input)).status, 403);
+  box.owner_user_id = user.id;
+  ctx.role = 'viewer';
+  assert.equal((await manage(input)).status, 403);
+  ctx.role = 'owner';
+  assert.deepEqual(await (await manage(input)).json(), { user, workspaceId, mailboxId: boxId, health: 'healthy' });
+  limited = true;
+  assert.equal((await manage(input)).status, 429);
+  ctx.fixture = true;
+  assert.equal((await manage(input)).status, 403);
+});
+test('sender normalization, stale updates and draft rollout match dashboard policy', async () => {
+  const { box, workspace } = configure();
+  const sender = { action: 'sender', name: 'Example\n<team>', previous: 'Name' };
+  assert.equal((await manage(sender)).status, 200);
+  assert.equal(box.display_name, 'Exampleteam');
+  assert.equal((await manage(sender)).status, 409);
+  const draft = { action: 'draft', previous: false, showDraft: true };
+  workspace.draft_editor_hidden = true;
+  assert.equal((await manage(draft)).status, 400);
+  workspace.draft_editor_hidden = false;
+  assert.equal((await manage(draft)).status, 200);
+  assert.equal(box.draft_editor_hidden, false);
+});
+test('a mobile receipt requires a matching browser session, app session, attempt and active mailbox', async () => {
+  const { box } = configure();
+  const verify = async (attempt = marker.attempt) => (await (await manage({ action: 'verify', attempt })).json()).mailboxId;
+  session = 'wrong-browser';
+  await recordInbox('ok', user.id, workspaceId, box.email_address);
+  assert.equal(await verify(), undefined);
+  session = marker.source;
+  await recordInbox('ok', user.id, workspaceId, box.email_address);
+  assert.equal(await verify(), boxId);
+  assert.equal(await verify('b'.repeat(43)), undefined);
+  ctx.sessionId = 'another-session';
+  assert.equal(await verify(), undefined);
+  ctx.sessionId = marker.session;
+  box.email_address = 'another@example.org';
+  assert.equal(await verify(), undefined);
+});

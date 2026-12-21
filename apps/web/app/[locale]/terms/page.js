@@ -65,7 +65,8 @@ const COMPANY_ADDRESS = 'Håsteins gate 9, 5160 Laksevåg, Norway';
 
 /* ─── Page ───────────────────────────────────────────────────── */
 
-export default async function TermsPage({ params }) {
+export default async function TermsPage({ params, searchParams }) {
+  const reader = (await searchParams)?.view === 'reader';
   const { locale } = await params;
   requireLocale(locale);
   setRequestLocale(locale);
@@ -86,8 +87,8 @@ export default async function TermsPage({ params }) {
     dpa: (c) => <Link href="/dpa">{c}</Link>,
   };
   return (
-    <div className="trust-page">
-      <Nav />
+    <div data-legal-reader={reader || undefined} className="trust-page">
+      {!reader && <Nav />}
 
       {/* Hero */}
       <section className="pricing-page-hero" style={{ paddingBottom: 48 }}>
@@ -396,7 +397,7 @@ export default async function TermsPage({ params }) {
       </section>
 
       {/* CTA band */}
-      <section className="pricing-cta-band">
+      {!reader && <section className="pricing-cta-band">
         <div className="container">
           <h2 className="pricing-cta-h">{t('cta.title')}</h2>
           <p className="pricing-cta-sub">{t('cta.sub')}</p>
@@ -409,9 +410,9 @@ export default async function TermsPage({ params }) {
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <Footer />
+      {!reader && <Footer />}
 
       <style>{`
         /* ─── Legal page styles ─────────────────────────────────── */
