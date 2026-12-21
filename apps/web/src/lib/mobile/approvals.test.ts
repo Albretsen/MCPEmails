@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
 import { changeApproval, notificationApproval, readApprovals } from './approvals';
+import { readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
 import type { MobileContext } from './auth';
 
@@ -25,7 +26,7 @@ const seal = (v: unknown) => ({ v: 1, data: encryptToken(JSON.stringify(v)) });
 const source = { ...draft, html_body: 'Hello', inbox_id: key.mailboxId, include_signature: false };
 
 // Real Supabase query encoding against an isolated PostgREST transport. No network.
-function setup(fixture = true, patch: Record<string, unknown> = {}) {
+function setup(fixture = true, patch: Record<string, unknown> = {}, remaining = 1) {
   const row = {
     id: key.id, inbox_id: key.mailboxId, workspace_id: workspaceId, requested_by: userId, revision: key.revision,
     created_at: key.createdAt, status: 'pending', operation: 'email_send', api_key_id: fixture ? null : 'key',
@@ -43,6 +44,8 @@ function setup(fixture = true, patch: Record<string, unknown> = {}) {
       const url = new URL(String(input));
       const path = url.pathname.split('/').pop();
       calls.push(init?.method + ' ' + path);
+      if (path === 'workspace_action_allowance') return Response.json({ cap: 1, remaining });
+      if (path === 'scheduled_sends' && init?.method === 'GET') return Response.json([]);
       if (path !== 'send_approvals') return new Response(null, { status: 201 });
       const headers = { 'content-type': 'application/json', 'content-range': '0-0/1' };
       const query = url.searchParams;
@@ -178,4 +181,104 @@ test('notification approval follows live push eligibility, visibility, operation
   ]) await assert.rejects(notificationApproval(setup(false, patch).ctx, locator), { status: 409 });
   for (const denied of [{ ...ctx, role: 'viewer' }, { ...ctx, inboxIds: [] }, { ...ctx, inboxIds: [userId] }])
     await assert.rejects(notificationApproval(denied, locator), { status: 409 });
+});
+
+const forward = { inbox_id: key.mailboxId, message_id: 'original-id', to: ['finance@example.org'],
+  original_ref: { id: 'private-locator' } };
+const rule = { operation: 'email_forward', triage_rule_name: 'Receipts', triage_rule_id: null,
+  summary: seal({ subject: 'Fwd: Receipt', to: forward.to, forward_carries_original: true }), payload: seal(forward) };
+
+test('rule forwards keep original attachments by default, even without a note or a surviving rule ID', async () => {
+  for (const action of ['approve', 'reject']) {
+    const { ctx, calls, row } = setup(false, rule);
+    const [item] = await readApprovals(ctx);
+    assert.equal(item.subject, 'Fwd: Receipt');
+    assert.equal(item.canDecide, true);
+    assert.deepEqual(item.recipients, forward.to);
+    assert.match(item.draft!.body, /Automation · Receipts\n\nForwards the original message and its attachments/);
+    assert.doesNotMatch(JSON.stringify(item), /private-locator|original-id/);
+    assert.equal(item.draft!.editable, false);
+    await assert.rejects(changeApproval(ctx, { ...key, action: 'edit', draft }), { status: 403 });
+    await assert.rejects(changeApproval(ctx, { ...key, action, revision: 2 }), { status: 409 });
+    await changeApproval(ctx, { ...key, action });
+    assert.deepEqual(readPayload(row), forward);
+    assert.equal(row.status, action === 'approve' ? 'approved' : 'rejected');
+    assert.equal(calls.includes('POST workspace_action_allowance'), action === 'approve');
+    assert.equal(calls.filter(c => c === 'POST scheduled_sends').length, action === 'approve' ? 1 : 0);
+    await assert.rejects(changeApproval(ctx, { ...key, action }));
+  }
+});
+
+test('forward notes, copy recipients, added files and original attachment opt-out survive review', async () => {
+  const { ctx } = setup(false, { ...rule, payload: seal({ ...forward, body: 'For your records',
+    include_attachments: false, cc: ['copy@example.org'], bcc: ['hidden@example.org'],
+    attachments: [{ filename: file.name, data: file.base64, mime_type: file.mime }] }) });
+  const [item] = await readApprovals({ ...ctx, language: 'nb' });
+  assert.match(item.draft!.body, /uten vedlegg/);
+  assert.match(item.draft!.body, /For your records/);
+  assert.deepEqual(item.draft!.cc, ['copy@example.org']);
+  assert.deepEqual(item.draft!.bcc, ['hidden@example.org']);
+  assert.deepEqual(item.draft!.attachments, [metadata]);
+  assert.deepEqual(await readAttachment(ctx, { ...key, attachmentId: '0' }), file);
+});
+
+const reply = { operation: 'email_reply', payload: seal({ inbox_id: key.mailboxId, message_id: 'source',
+  body: 'Thanks', bcc: ['hidden@example.org'] }), summary: seal({ subject: 'Re: Meeting', to: ['Sam <sam@example.org>'] }) };
+const snapshot = { v: 1, subject: 'Meeting', body_text: 'Thanks', body_html: null, body_truncated: false,
+  to: ['sam@example.org'], cc: [], bcc: ['hidden@example.org'], reply_to: [], attachments: [] };
+const saved = { inbox_id: key.mailboxId, draft_id: 'draft-id', draft_digest: 'a'.repeat(64), draft_snapshot: snapshot };
+
+test('threaded replies and saved drafts use the same guarded decision without editing or converting the payload', async () => {
+  for (const patch of [reply, { operation: 'draft_send', payload: seal(saved) }]) {
+    const { ctx, row, calls } = setup(false, patch);
+    const [item] = await readApprovals(ctx);
+    assert.deepEqual(item.recipients, ['sam@example.org']);
+    assert.deepEqual(item.draft!.bcc, ['hidden@example.org']);
+    assert.equal(item.draft!.body, 'Thanks');
+    assert.equal(item.draft!.editable, false);
+    await assert.rejects(changeApproval(ctx, { ...key, action: 'edit', draft }));
+    await changeApproval(ctx, { ...key, action: 'approve' });
+    assert.deepEqual(row.payload, patch.payload);
+    assert.equal(calls.filter(c => c === 'POST scheduled_sends').length, 1);
+  }
+});
+
+test('ambiguous snapshots, viewer access, expired requests and changed mailboxes cannot authorize a send', async () => {
+  for (const patch of [{ ...rule, expires_at: key.createdAt }, { ...rule, payload: seal({ ...forward, inbox_id: userId }) },
+    { ...rule, payload: seal({ ...forward, message_id: undefined }) }, { ...rule, payload: seal({ ...forward, html_body: '<p>Other</p>' }) },
+    { ...rule, inboxes: { visibility: 'private', owner_user_id: workspaceId } },
+    { ...reply, summary: seal({ subject: 'Re: Meeting', to: [] }) },
+    { operation: 'draft_send', payload: seal({ ...saved, draft_digest: null }) },
+    { operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_truncated: true } }) },
+    { operation: 'unknown', payload: seal(source) }]) {
+    const { ctx, calls } = setup(false, patch);
+    assert.ok(!(await readApprovals(ctx))[0]?.canDecide);
+    await assert.rejects(changeApproval(ctx, { ...key, action: 'approve' }));
+    assert.ok(!calls.includes('POST scheduled_sends'));
+  }
+  const { ctx } = setup(false, rule);
+  assert.ok(!(await readApprovals({ ...ctx, role: 'viewer' }))[0].canDecide);
+  assert.equal((await readApprovals({ ...ctx, fixture: true })).length, 0);
+});
+
+test('exhausted automation allowance keeps a request pending and still allows denial with a receipt', async () => {
+  const { ctx, row, calls } = setup(false, rule, 0);
+  await assert.rejects(changeApproval(ctx, { ...key, action: 'approve' }), { status: 409 });
+  assert.equal(row.status, 'pending');
+  await changeApproval(ctx, { ...key, action: 'reject' });
+  const [receipt] = await readActivity(ctx, [{ id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' }]);
+  assert.equal(receipt.status, 'rejected');
+  assert.match(receipt.body!, /Automation · Receipts/);
+  assert.deepEqual(receipt.recipients, forward.to);
+  assert.doesNotMatch(JSON.stringify(receipt), /private-locator|original-id/);
+  assert.ok(!calls.includes('POST scheduled_sends'));
+});
+
+test('one approval covering several forwards must disclose the additional messages', async () => {
+  const payload = seal({ ...forward, message_id: undefined, message_ids: ['first', 'second'] });
+  for (const visible of [true, false]) {
+    const summary = seal({ subject: 'Fwd: Receipt' + (visible ? ' (and 1 more)' : '') });
+    const { ctx } = setup(false, { ...rule, payload, summary });
+    assert.equal((await readApprovals(ctx))[0].canDecide, visible);
+  }
 });
