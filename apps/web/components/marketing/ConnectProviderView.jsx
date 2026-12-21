@@ -1,3 +1,5 @@
+import imapGuide from '@/lib/connect/imap-guide.json';
+import { ImapGuide, ImapLinks } from './ImapGuide';
 import { getTranslations } from 'next-intl/server';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Link } from '@/i18n/navigation';
@@ -200,6 +202,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
     </section>
   );
 
+  const imap = provider.slug === 'imap' && Object.hasOwn(imapGuide, locale);
   const intro = (
     <>
       {air && <Link className="air-guide-back" href="/connect">← {t('hub.breadcrumb')}</Link>}
@@ -225,6 +228,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
         {primaryAction}
         <Link className="btn btn-secondary btn-lg" href="/docs">{t('cta.secondary')}</Link>
       </div>
+      {imap && <ImapLinks locale={locale} />}
     </>
   );
 
@@ -321,20 +325,12 @@ export default async function ConnectProviderView({ air = false, locale, provide
         </div>
       </section>
 
-      {/*
-        The exact endpoints. Generic IMAP succeeds only about a quarter of the
-        time and the recorded failures are people guessing at a port, so the
-        four values the connect form asks for are the most directly useful
-        thing on the page. The verification line under it is the part no
-        competing page has: these hosts were not copied from a directory, they
-        answered a TLS handshake under exactly this name on that date.
-      */}
       {!settingsTop && settingsSection}
 
       {!air && capabilities}
 
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
-        <div className="container">
+        <div className={imap && !air ? 'container imap-guide-setup' : 'container'}>
           <div className="section-head">
             <div className="eye-label">{t('how.eyebrow')}</div>
             <h2>{howToName}</h2>
@@ -460,6 +456,8 @@ export default async function ConnectProviderView({ air = false, locale, provide
           </div>
         </section>
       )}
+
+      {imap && <ImapGuide locale={locale} />}
 
       {/*
         Every mailbox the company runs on this host, on one agent. Only on

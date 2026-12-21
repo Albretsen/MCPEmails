@@ -44,15 +44,15 @@
     },
     {
       "h": "Rassemblez vos réglages IMAP et SMTP",
-      "p": "Votre fournisseur les publie, le plus souvent sous la forme imap.yourdomain.com et smtp.yourdomain.com sur les ports 993 et 465. Si votre fournisseur exige un mot de passe d'application pour les clients mail, générez-en un maintenant."
+      "p": "Relevez les noms des serveurs et les ports indiqués par votre fournisseur pour les logiciels de messagerie. Votre nom de domaine ne suffit pas pour les déduire. Activez IMAP si nécessaire."
     },
     {
       "h": "Collez-les dans MCPEmails",
-      "p": "Choisissez IMAP / SMTP, ajoutez votre adresse, les deux serveurs et le mot de passe. Les ports et les modes de sécurité se trouvent sous Advanced, préremplis avec les valeurs standard."
+      "p": "Choisissez IMAP / SMTP. Vérifiez les serveurs et les ports auprès du fournisseur et saisissez le mot de passe de la boîte ou de l’application. Les réglages avancés permettent de préciser un autre identifiant ou de configurer la réception seule."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

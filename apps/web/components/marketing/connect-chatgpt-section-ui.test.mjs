@@ -125,3 +125,39 @@ test('a locale the post is not translated into links the English post with no pr
   assert.equal(blog.getAttribute('href'), `/blog/${CHATGPT_BLOG_SLUG}`);
   assert.equal(blog.hasAttribute('data-intl-link'), false);
 });
+
+test('IMAP guides expose the settings and current plans in both layouts', async () => {
+  const { default: ClientGuide } = await import('./ConnectClientGuideView.jsx');
+  const { getClientGuide } = await import('../../src/lib/connect/client-guides.mjs');
+  const { PLANS } = await import('../../src/lib/stripe/plans.ts');
+  for (const locale of ['en', 'de']) {
+    const guide = await getClientGuide(locale, 'imap', 'chatgpt');
+    for (const air of [false, true]) {
+      const page = ClientGuide({ air, locale, providerSlug: 'imap', guide });
+      const kept = Children.toArray(page.props.children).filter((c) => c?.type !== Nav && c?.type !== Footer);
+      const html = renderToStaticMarkup(cloneElement(page, {}, ...kept));
+      const doc = new JSDOM(html).window.document;
+      assert.ok(doc.querySelector('a[href="' + CHATGPT_DIRECTORY_LISTING_URL + '"]'));
+      assert.match(doc.querySelector('h1').textContent, /ChatGPT.*IMAP/);
+      assert.match(doc.querySelector('#how').textContent, /Read-only.*Specific inboxes/);
+      for (const id of ['how', 'imap-settings', 'imap-plans']) {
+        assert.ok(doc.querySelector('a[href="#' + id + '"]'));
+        assert.equal(doc.querySelectorAll('#' + id).length, 1);
+      }
+      for (const plan of [PLANS.personal, PLANS.solo]) {
+        assert.ok(doc.querySelector('#imap-plans').textContent.includes('$' + plan.monthlyPriceCents / 100));
+      }
+    }
+  }
+});
+
+test('IMAP settings and pricing anchors resolve in each published guide language', async () => {
+  for (const locale of ['en', 'de', 'nb', 'es', 'fr']) {
+    const { document } = await render(locale, 'imap');
+    for (const id of ['imap-settings', 'imap-plans']) {
+      assert.ok(document.querySelector('a[href="#' + id + '"]'));
+      assert.equal(document.querySelectorAll('#' + id).length, 1);
+    }
+    assert.ok(document.querySelector('#imap-settings a[href="/tools/email-settings-lookup"]'));
+  }
+});

@@ -79,7 +79,7 @@ Since 27 October 2026 there is also an iCloud Mail plugin, on every ChatGPT plan
 ## What the built-in apps do not cover
 
 - **Yahoo Mail and AOL.** OpenAI's pages list no Yahoo app.
-- **Company mailboxes on an IMAP host**: Fastmail, Zoho Mail, IONOS, STRATO, a cPanel host or your own server.
+- **Company mailboxes on an IMAP host**: Fastmail, Zoho Mail, IONOS, STRATO, a cPanel host or your own server. Follow the [ChatGPT IMAP connector guide](/connect/imap/chatgpt) to verify one mailbox before enabling sends.
 - **Personal Outlook.com, Hotmail and Live**, as far as OpenAI documents.
 - **Several providers in one answer**, so that one question searches info@, your own address and a Yahoo account together.
 - **Sending on Free and Go.** The release note lists Plus, Pro, Business and Enterprise for sending.

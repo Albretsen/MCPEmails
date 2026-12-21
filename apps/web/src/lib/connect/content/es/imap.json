@@ -44,15 +44,15 @@
     },
     {
       "h": "Reúne tus ajustes IMAP y SMTP",
-      "p": "Tu proveedor los publica, casi siempre como imap.yourdomain.com y smtp.yourdomain.com en los puertos 993 y 465. Si tu proveedor exige una contraseña de aplicación para los clientes de correo, genérala ahora."
+      "p": "Usa los nombres de servidor y los puertos que indica tu proveedor para las aplicaciones de correo. No deduzcas los servidores a partir de tu dominio. Activa IMAP si es necesario."
     },
     {
       "h": "Pégalos en MCPEmails",
-      "p": "Elige IMAP / SMTP y añade tu dirección, los dos servidores y la contraseña. Los puertos y los modos de seguridad están en Configuración avanzada, ya rellenados con los valores estándar."
+      "p": "Elige IMAP / SMTP. Comprueba los servidores y puertos con tu proveedor y usa la contraseña del buzón o la de aplicación, según corresponda. En los ajustes avanzados puedes indicar otro usuario o configurar solo la recepción."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

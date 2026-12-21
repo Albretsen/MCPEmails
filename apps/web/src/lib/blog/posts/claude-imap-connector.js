@@ -7,14 +7,14 @@ const post = {
   coverAlt: 'Claude connected to an IMAP and SMTP mailbox through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-08-05T09:00:00.000Z',
-  updatedAt: '2026-08-05T09:00:00.000Z',
+  updatedAt: '2026-12-21T09:00:00.000Z',
   tags: ['Claude', 'IMAP', 'MCP', 'Tutorial'],
   featured: false,
   content: `A **Claude IMAP connector** lets Claude work with mailboxes that do not have a native Claude integration: Fastmail, iCloud Mail, Yahoo, Zoho, Yandex, a mailbox on your own domain, or almost any provider that exposes IMAP and SMTP.
 
 Claude does not log in to the mail server or handle your mailbox password directly. MCPEmails sits between them. It connects to the provider over IMAP for incoming mail and SMTP for outgoing mail, then presents a consistent set of [Model Context Protocol](https://modelcontextprotocol.io) tools to Claude. That distinction matters: IMAP and SMTP handle the mailbox, while MCP gives Claude safe, structured actions such as read, search, reply, and move.
 
-This guide covers the generic connector and the Claude side of the setup. If you use iCloud or Fastmail and want their exact app-password screens and server names, keep the [provider-specific iCloud, Fastmail, and IMAP guide](/blog/connect-icloud-fastmail-imap-to-claude) open alongside it.
+For a quick setup, follow the [Claude IMAP connector guide](/connect/imap/claude). If you use both assistants, the [ChatGPT IMAP connector](/connect/imap/chatgpt) can use the same mailbox with separate permissions. If you use iCloud or Fastmail and want their exact app-password screens and server names, keep the [provider-specific iCloud, Fastmail, and IMAP guide](/blog/connect-icloud-fastmail-imap-to-claude) open alongside it.
 
 ## What the Claude IMAP connector actually does
 
@@ -40,23 +40,23 @@ Do not guess the server names from the domain if your provider publishes setting
 
 Use an **app password** whenever the provider supports one. It is separate from your primary account password and can be revoked without changing the password you use to sign in. Providers commonly require two-factor authentication before they let you create one. Some also require you to enable IMAP access in mail settings first.
 
-MCPEmails includes presets for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), and [Yandex](/connect/yandex), plus a dedicated [Fastmail](/connect/fastmail) flow with Sign in with Fastmail or an app password. Those choices fill the known hosts and ports for you. Choose **Generic IMAP** for another provider or your own mail server and enter the values yourself. See the [generic IMAP setup page](/connect/imap).
+MCPEmails includes presets for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), and [Yandex](/connect/yandex), plus a dedicated [Fastmail](/connect/fastmail) flow with Sign in with Fastmail or an app password. Those choices fill the known hosts and ports for you. Choose **IMAP / SMTP** for another provider or your own mail server and enter the values yourself. See the [generic IMAP setup page](/connect/imap).
 
 ## Step 1: connect the IMAP/SMTP mailbox
 
 1. [Create or sign in to your MCPEmails account](/signup), then open **Dashboard → Inboxes → Connect Inbox**.
 2. Select the named provider when one is available. Otherwise select **IMAP / SMTP**.
-3. Enter the email address and app password. For the generic connector, also enter the IMAP host and port, SMTP host and port, and a separate login username if your host gave you one.
+3. Choose **Enter credentials**. Check the hosts and ports, then enter the mailbox or app password. Open **Advanced settings** for a separate username or **Receive only (IMAP)** if you have no SMTP account.
 4. Save the connection. MCPEmails validates the credential against the IMAP server before storing the inbox, so a rejected login or unreachable TLS endpoint fails here instead of surfacing later in Claude.
 
-The normal secure defaults are IMAP \`993\`, then SMTP \`465\` or \`587\`. They are not interchangeable: use the port and security mode documented by the provider. MCPEmails treats SMTP port \`587\` as STARTTLS and other configured SMTP ports as implicit TLS. Connections that do not support TLS are rejected.
+Use the port and security mode specified by your provider. Common choices are 993 for IMAP and 465 for SMTP with implicit TLS, or 143 and 587 respectively with STARTTLS.
 
 ## Step 2: add MCPEmails as a Claude connector
 
 After the mailbox is connected, point Claude at MCPEmails:
 
 1. In claude.ai, open **Customize → Connectors**.
-2. Choose **Add connector** and enter \`https://www.mcpemails.com/api/mcp\`.
+2. Choose **+ Add**, then **Add custom connector** and enter \`https://mcpemails.com/api/mcp\`.
 3. Select **Connect**, sign in to MCPEmails, and approve only the permissions the workflow needs.
 
 For example, a summarizer needs read and search access but not send or delete access. A reply workflow needs send access. Folder management and permanent deletion have their own scopes, so you can keep destructive actions unavailable until they are genuinely useful. See the [Claude email connection walkthrough](/blog/connect-claude-to-email) for the client-side flow in more detail.
@@ -97,7 +97,7 @@ An IMAP connector is broad, but it does not make every provider identical.
 
 ### “Authentication failed” when connecting the inbox
 
-Use an app password, not the password you use on the provider's website. Confirm that two-factor authentication and IMAP access are enabled if the provider requires them. Re-copy the generated password without leading or trailing spaces. If the address is on a custom domain, verify whether the login username is the full email address or a separate account name.
+Check whether your provider requires an app password and whether the login name matches your email address. Confirm that two-factor authentication and IMAP access are enabled if the provider requires them. Re-copy the generated password without leading or trailing spaces. If the address is on a custom domain, verify whether the login username is the full email address or a separate account name.
 
 ### The server times out or TLS fails
 
@@ -123,9 +123,9 @@ The clean boundary is the main reason to use an MCP bridge instead of pasting ma
 
 ## The short version
 
-A Claude IMAP connector is an IMAP/SMTP mailbox connection presented to Claude as MCP tools. Gather the secure server settings, create a revocable app password, connect the inbox in MCPEmails, and add \`https://www.mcpemails.com/api/mcp\` in Claude. Test read-only access first, add send or destructive scopes deliberately, and use the troubleshooting checklist above if the provider rejects the connection.
+A Claude IMAP connector is an IMAP/SMTP mailbox connection presented to Claude as MCP tools. Gather the secure server settings, create a revocable app password, connect the inbox in MCPEmails, and add \`https://mcpemails.com/api/mcp\` in Claude. Test read-only access first, add send or destructive scopes deliberately, and use the troubleshooting checklist above if the provider rejects the connection.
 
-Ready to try it? [Connect an IMAP inbox](/signup), or use the [provider-specific setup guide](/blog/connect-icloud-fastmail-imap-to-claude) for iCloud and Fastmail details.`,
+Ready to try it? [Connect an IMAP inbox](/signup?provider=imap), or use the [provider-specific setup guide](/blog/connect-icloud-fastmail-imap-to-claude) for iCloud and Fastmail details.`,
 };
 
 export default post;

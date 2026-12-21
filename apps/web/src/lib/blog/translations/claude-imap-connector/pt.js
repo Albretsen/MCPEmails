@@ -49,7 +49,7 @@ Os padrões seguros habituais são IMAP \`993\` e SMTP \`465\` ou \`587\`. Eles 
 Com a caixa de e-mail conectada, aponte o Claude para o MCPEmails:
 
 1. No claude.ai, abra **Personalizar → Conectores**.
-2. Escolha **Add connector** (Adicionar conector) e informe \`https://www.mcpemails.com/api/mcp\`.
+2. Escolha **Add connector** (Adicionar conector) e informe \`https://mcpemails.com/api/mcp\`.
 3. Selecione **Conectar**, faça login no MCPEmails e aprove apenas as permissões que o fluxo de trabalho precisa.
 
 Por exemplo, um resumidor precisa de acesso de leitura e busca, mas não de envio ou exclusão. Um fluxo de resposta precisa de acesso de envio. O gerenciamento de pastas e a exclusão permanente têm escopos próprios, então você pode manter as ações destrutivas indisponíveis até que sejam realmente úteis. Veja o [passo a passo de conexão do Claude ao e-mail](/blog/connect-claude-to-email) para o fluxo do lado do cliente em mais detalhes.
@@ -116,7 +116,7 @@ Esse limite claro é o principal motivo para usar uma ponte MCP em vez de colar 
 
 ## Resumindo
 
-Um conector IMAP para o Claude é uma conexão IMAP/SMTP com uma caixa de e-mail, apresentada ao Claude como ferramentas MCP. Reúna as configurações seguras do servidor, crie uma senha de app revogável, conecte a caixa de entrada no MCPEmails e adicione \`https://www.mcpemails.com/api/mcp\` no Claude. Teste primeiro o acesso somente leitura, adicione escopos de envio ou destrutivos de forma consciente e use a lista de solução de problemas acima se o provedor recusar a conexão.
+Um conector IMAP para o Claude é uma conexão IMAP/SMTP com uma caixa de e-mail, apresentada ao Claude como ferramentas MCP. Reúna as configurações seguras do servidor, crie uma senha de app revogável, conecte a caixa de entrada no MCPEmails e adicione \`https://mcpemails.com/api/mcp\` no Claude. Teste primeiro o acesso somente leitura, adicione escopos de envio ou destrutivos de forma consciente e use a lista de solução de problemas acima se o provedor recusar a conexão.
 
 Quer testar? [Conecte uma caixa de entrada IMAP](/signup) ou use o [guia de configuração por provedor](/blog/connect-icloud-fastmail-imap-to-claude) para os detalhes de iCloud e Fastmail.`,
 };

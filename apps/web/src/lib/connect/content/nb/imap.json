@@ -44,15 +44,15 @@
     },
     {
       "h": "Finn fram IMAP- og SMTP-innstillingene dine",
-      "p": "Leverandøren din publiserer dem, oftest som imap.yourdomain.com og smtp.yourdomain.com på portene 993 og 465. Hvis leverandøren krever app-passord for e-postklienter, genererer du et nå."
+      "p": "Bruk servernavnene og portene leverandøren oppgir for e-postprogrammer. Du kan ikke utlede dem fra domenet alene. Aktiver IMAP ved behov."
     },
     {
       "h": "Lim dem inn i MCPEmails",
-      "p": "Velg IMAP / SMTP, og legg inn adressen, de to vertene og passordet. Porter og sikkerhetsmoduser ligger under Advanced, forhåndsutfylt med standardverdiene."
+      "p": "Velg IMAP / SMTP. Sjekk servernavn og porter hos leverandøren, og bruk passordet til postkassen eller et app-passord. Under avanserte innstillinger kan du angi et annet brukernavn eller velge kun mottak."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

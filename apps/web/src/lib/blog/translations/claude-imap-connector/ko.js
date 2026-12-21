@@ -49,7 +49,7 @@ MCPEmails에는 [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/conn
 메일함을 연결했으면 Claude가 MCPEmails를 가리키게 합니다.
 
 1. claude.ai에서 **Customize → Connectors**를 엽니다.
-2. **Add connector**를 선택하고 \`https://www.mcpemails.com/api/mcp\`를 입력합니다.
+2. **Add connector**를 선택하고 \`https://mcpemails.com/api/mcp\`를 입력합니다.
 3. **Connect**를 선택하고 MCPEmails에 로그인한 다음, 워크플로에 필요한 권한만 승인합니다.
 
 예를 들어 요약 작업에는 읽기와 검색 권한이 필요하지만 발송이나 삭제 권한은 필요 없습니다. 답장 워크플로에는 발송 권한이 필요합니다. 폴더 관리와 영구 삭제에는 각각 별도의 권한이 있으므로, 정말 쓸모가 생길 때까지 파괴적인 작업을 막아 둘 수 있습니다. 클라이언트 쪽 흐름은 [Claude 이메일 연결 안내](/blog/connect-claude-to-email)에서 더 자세히 볼 수 있습니다.
@@ -116,7 +116,7 @@ MCPEmails는 이후 호출에 필요한 OAuth 토큰 또는 IMAP 앱 비밀번�
 
 ## 요약
 
-Claude IMAP 커넥터는 IMAP/SMTP 메일함 연결을 MCP 도구 형태로 Claude에 제공하는 것입니다. 보안 서버 설정을 모으고, 폐기할 수 있는 앱 비밀번호를 만들고, MCPEmails에서 메일함을 연결한 다음, Claude에 \`https://www.mcpemails.com/api/mcp\`를 추가하세요. 읽기 전용 접근부터 테스트하고, 발송이나 파괴적인 권한은 신중하게 추가하며, 서비스가 연결을 거부하면 위의 문제 해결 목록을 활용하세요.
+Claude IMAP 커넥터는 IMAP/SMTP 메일함 연결을 MCP 도구 형태로 Claude에 제공하는 것입니다. 보안 서버 설정을 모으고, 폐기할 수 있는 앱 비밀번호를 만들고, MCPEmails에서 메일함을 연결한 다음, Claude에 \`https://mcpemails.com/api/mcp\`를 추가하세요. 읽기 전용 접근부터 테스트하고, 발송이나 파괴적인 권한은 신중하게 추가하며, 서비스가 연결을 거부하면 위의 문제 해결 목록을 활용하세요.
 
 바로 시작해 볼까요? [IMAP 메일함을 연결](/signup)하거나, iCloud와 Fastmail의 세부 내용은 [서비스별 설정 가이드](/blog/connect-icloud-fastmail-imap-to-claude)를 참고하세요.`,
 };

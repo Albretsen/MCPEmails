@@ -34,20 +34,21 @@
       "stepsTitle": "How to connect {provider} to ChatGPT",
       "steps": [
         {
-          "h": "Install Any Mailbox in ChatGPT",
-          "p": "In ChatGPT, open <b>Plugins</b>, find <b>Any Mailbox</b> in the plugin directory and click <b>Install plugin</b>, then <b>Connect</b>. Any Mailbox is the MCPEmails plugin."
+          "h": "Open Any Mailbox in ChatGPT",
+          "p": "Open <b>Any Mailbox</b> by MCPEmails in ChatGPT’s plugin directory. Select <b>Install plugin</b> if shown. Choose <b>Connect</b>, then confirm <b>Connect to Any Mailbox</b> if prompted."
         },
         {
-          "h": "Sign in to MCPEmails",
-          "p": "Sign in with the MCPEmails account you connected the mailbox to, and choose which mailboxes ChatGPT can reach."
+          "h": "Choose what ChatGPT can access",
+          "p": "Sign in to the same MCPEmails account. Choose <b>Read-only</b> and <b>Specific inboxes</b>. All boxes may still be checked. Uncheck every other mailbox and verify the count shows one before selecting <b>Grant access</b>."
         },
         {
-          "h": "Use it in a chat",
-          "p": "Type <b>@</b> in a chat and pick Any Mailbox, then ask about your mail. Pick it again when a follow-up needs your mail."
+          "h": "Check the connection",
+          "p": "Type <b>@Any</b> and select <b>Any Mailbox</b>. Ask “How many inboxes can you access? List only the count and provider types.” If the result matches, ask for the three latest subjects in your Inbox."
         }
       ],
-      "note": "If Any Mailbox cannot be installed in your account, add MCPEmails as a custom MCP server on chatgpt.com instead: Plugins, Personal, Add, Add custom MCP server, paste https://mcpemails.com/api/mcp and choose OAuth. OpenAI lists Business and Enterprise/Edu for this, with read-only access on Pro.",
-      "docsLink": "Full ChatGPT setup guide"
+      "note": "Can’t install Any Mailbox? Availability depends on your ChatGPT plan, workspace, role and region. If your workspace allows custom MCP servers, the full guide covers that option.",
+      "docsLink": "Full ChatGPT setup guide",
+      "listingLabel": "Open Any Mailbox in ChatGPT"
     },
     "gemini": {
       "eyebrow": "{short} + Gemini",
@@ -103,12 +104,12 @@
       "name": "your IMAP mailbox",
       "prep": [
         {
-          "h": "Find your mail settings",
-          "p": "You need your address, your password (or an app password if your provider requires one) and your IMAP and SMTP hosts, which your provider or hosting panel lists."
+          "h": "Check your mail provider’s settings",
+          "p": "Look up the incoming IMAP and outgoing SMTP servers and ports in your provider’s mail app settings. Enable IMAP if required. If your provider requires an app password, generate one there."
         },
         {
-          "h": "Connect the mailbox to MCPEmails",
-          "p": "Sign up at mcpemails.com, no card needed. Under Dashboard, Inboxes, choose IMAP / SMTP and type your address: MCPEmails fills in hosts and ports for the providers it recognises. Add the password and connect."
+          "h": "Add your mailbox in MCPEmails",
+          "p": "In the dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter your address, check the server settings and add the password here. For a separate login name, open <b>Advanced settings</b>. Select <b>Connect inbox</b>."
         }
       ],
       "short": "IMAP"
@@ -278,67 +279,79 @@
     "imap": {
       "claude": {
         "meta": {
-          "title": "Connect Any IMAP Mailbox to Claude",
-          "description": "Connect any IMAP mailbox to Claude: add it to MCPEmails with your host and password, then add a custom connector in claude.ai or Claude Desktop. One inbox free."
+          "title": "Claude IMAP Connector for Your Existing Mailbox",
+          "description": "Connect IMAP email to Claude with the MCPEmails custom connector. Find your server settings, test read access and control outgoing mail."
         },
-        "h1": "Connect any IMAP mailbox to Claude",
-        "answer": "Claude has no IMAP client of its own. Connect your mailbox to MCPEmails with your address, IMAP and SMTP hosts and password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. Claude can then read, search, draft, send and organize that mail, whoever hosts it.",
+        "h1": "Claude IMAP Connector for Your Existing Mailbox",
+        "answer": "Add your mailbox to MCPEmails, then add https://mcpemails.com/api/mcp as a custom connector in Claude. Start with read access and ask Claude to list your inboxes. To send replies, connect SMTP and grant send permission.",
         "faq": [
           {
-            "q": "Does Claude support IMAP?",
-            "a": "Not directly. Claude reaches mail through connectors, and its built-in ones cover Gmail and Microsoft 365. A custom connector pointing at MCPEmails gives Claude any mailbox that speaks IMAP and SMTP on the standard ports."
+            "q": "Can I limit Claude to one mailbox?",
+            "a": "Yes. Choose Specific inboxes when you authorize Claude. All inboxes includes mailboxes you add later. Connect a mailbox once even if several aliases deliver to it."
           },
           {
-            "q": "Which ports does it use?",
-            "a": "IMAP on 993 or 143 and SMTP on 465 or 587. MCPEmails tries the standard transport and falls back to the other one on its own."
+            "q": "How do I find an invoice attachment in Claude?",
+            "a": "Ask Claude to search by sender and date, then inspect the attachments on the matching messages. Generic IMAP ignores the attachment-only search filter. Ask for the invoice number and amount from the matching PDF."
           },
           {
-            "q": "Can I connect several company mailboxes?",
-            "a": "Yes. One connector holds every mailbox you add, such as info@, sales@ and your own. The free plan connects one inbox; Personal connects three and Pro up to ten."
+            "q": "Why is my IMAP password rejected?",
+            "a": "Check that IMAP is enabled and that you used the login name your host specifies. Some providers require a separate app password even when webmail accepts your usual password. For Outlook.com or Microsoft 365, choose Outlook and sign in with Microsoft."
           },
           {
-            "q": "Is my mail stored?",
-            "a": "No. Messages are fetched live from your server for each request. The password is stored encrypted, and changing it at your provider ends access."
+            "q": "Why can Claude read email but not send it?",
+            "a": "Check that SMTP is connected and Claude has send permission. Read-only excludes sending. If you enabled an approval hold, check Approvals in MCPEmails for a pending request."
+          },
+          {
+            "q": "Is receive-only the same as read-only?",
+            "a": "No. Receive only skips SMTP. IMAP can still change messages or folders. Select Read-only when authorizing the assistant to limit it to reading and searching."
           }
         ]
       },
       "chatgpt": {
         "meta": {
-          "title": "Connect Any IMAP Mailbox to ChatGPT",
-          "description": "Connect any IMAP mailbox to ChatGPT with Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory. Bring host and password. One inbox free."
+          "title": "ChatGPT IMAP Connector with Any Mailbox",
+          "description": "Connect an existing IMAP inbox to ChatGPT with Any Mailbox. Check server settings, limit access to one inbox and test it before enabling sends."
         },
-        "h1": "Connect any IMAP mailbox to ChatGPT",
-        "answer": "Connect your mailbox to MCPEmails with your address, IMAP and SMTP hosts and password, then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. Type @ in a chat, pick Any Mailbox, and ChatGPT can read, search, draft, send and organize that mail.",
+        "h1": "ChatGPT IMAP Connector with Any Mailbox",
+        "answer": "Use Any Mailbox, the MCPEmails plugin for ChatGPT, to search an existing work or personal inbox. Enter your IMAP password in MCPEmails and choose which inboxes ChatGPT can read. Sending also needs SMTP and send permission.",
         "faq": [
           {
-            "q": "Can ChatGPT connect to an IMAP mailbox?",
-            "a": "Yes, through a plugin. Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, connects ChatGPT to any mailbox that speaks IMAP and SMTP on the standard ports, once you have connected it to MCPEmails."
+            "q": "Can I limit ChatGPT to one mailbox?",
+            "a": "Yes. Choose Specific inboxes when you authorize ChatGPT. All inboxes includes mailboxes you add later. Connect a mailbox once even if several aliases deliver to it."
           },
           {
-            "q": "Which ports does it use?",
-            "a": "IMAP on 993 or 143 and SMTP on 465 or 587. MCPEmails tries the standard transport and falls back to the other one on its own."
+            "q": "Why does ChatGPT show the wrong inbox?",
+            "a": "Check which MCPEmails account you connected. In ChatGPT, open Plugins, then Installed and Any Mailbox. Look for Change connection in the menu. Select the intended account and test again in a new chat. If the address is still missing, check the inbox selection in the grant."
           },
           {
-            "q": "Can I connect several company mailboxes?",
-            "a": "Yes. One plugin reaches every mailbox you add, such as info@, sales@ and your own, and you choose which ones ChatGPT can use. The free plan connects one inbox; Personal connects three and Pro up to ten."
+            "q": "Which ChatGPT permissions do I need after the test?",
+            "a": "Standard adds drafting and sending. Full access also allows scheduling, folder management and deletion. Choose Custom to grant individual permissions. If the connection lacks a permission, reconnect and review the selection."
           },
           {
-            "q": "Is my mail stored?",
-            "a": "No. Messages are fetched live from your server for each request. The password is stored encrypted, and changing it at your provider ends access."
+            "q": "Why is my IMAP password rejected?",
+            "a": "Check that IMAP is enabled and that you used the login name your host specifies. Some providers require a separate app password even when webmail accepts your usual password. For Outlook.com or Microsoft 365, choose Outlook and sign in with Microsoft."
+          },
+          {
+            "q": "Why can ChatGPT read email but not send it?",
+            "a": "Check that SMTP is connected and ChatGPT has send permission. Read-only excludes sending. If you enabled an approval hold, check Approvals in MCPEmails for a pending request."
+          },
+          {
+            "q": "Is receive-only the same as read-only?",
+            "a": "No. Receive only skips SMTP. IMAP can still change messages or folders. Select Read-only when authorizing the assistant to limit it to reading and searching."
           }
         ]
       },
       "gemini": {
         "meta": {
-          "title": "Connect Any IMAP Mailbox to Gemini",
-          "description": "Connect any IMAP mailbox to Gemini: add it to MCPEmails with your host and password, then add a custom connector in the Gemini web app. One inbox free."
+          "title": "Connect IMAP Email to Gemini",
+          "description": "Connect your IMAP mailbox to Gemini with a custom connector. Check account eligibility, server settings and permissions before you send."
         },
-        "h1": "Connect any IMAP mailbox to Gemini",
-        "answer": "Gemini has no IMAP client of its own. Connect your mailbox to MCPEmails with your address, IMAP and SMTP hosts and password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp under Customize, Connectors. Gemini can then read, search, draft, send and organize that mail, whoever hosts it.",
+        "h1": "Connect IMAP Email to Gemini",
+        "answer": "If your Gemini account offers custom connectors, add your inbox to MCPEmails and enter https://mcpemails.com/api/mcp in Gemini. Start with read access. Sending requires SMTP and send permission.",
         "faq": [
           {
             "q": "Does Gemini support IMAP?",
-            "a": "Not directly. Gemini's built-in mail access is Gmail. A custom connector pointing at MCPEmails gives Gemini any mailbox that speaks IMAP and SMTP on the standard ports."
+            "a": "Use a custom connector where available. MCPEmails connects to a publicly reachable IMAP host using a mailbox or app password."
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
@@ -349,8 +362,8 @@
             "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings empty and paste nothing secret."
           },
           {
-            "q": "Can Gemini send IMAP email without asking me?",
-            "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
+            "q": "How do I prevent outgoing mail?",
+            "a": "Grant Read-only access in MCPEmails. If you later enable sending, you can require approval for that inbox in the dashboard."
           }
         ]
       }

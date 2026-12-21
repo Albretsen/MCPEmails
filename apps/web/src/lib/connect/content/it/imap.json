@@ -44,15 +44,15 @@
     },
     {
       "h": "Recupera le tue impostazioni IMAP e SMTP",
-      "p": "Le pubblica il tuo provider, il più delle volte come imap.yourdomain.com e smtp.yourdomain.com sulle porte 993 e 465. Se il tuo provider richiede una password per le app per i client di posta, generala adesso."
+      "p": "Controlla i server e le porte indicati dal provider per le app di posta. Il dominio da solo non basta per ricavare i nomi dei server. Attiva IMAP se necessario."
     },
     {
       "h": "Incollale in MCPEmails",
-      "p": "Scegli IMAP / SMTP, aggiungi il tuo indirizzo, i due host e la password. Porte e modalità di sicurezza si trovano sotto Avanzate, già compilate con i valori standard."
+      "p": "Seleziona IMAP / SMTP. Verifica server e porte con il provider e inserisci la password della casella o quella per le app. Nelle impostazioni avanzate puoi indicare un nome utente diverso o configurare la sola ricezione."
     },
     {
-      "h": "Incolla l'URL MCP nella tua AI",
-      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+      "h": "Verifica l’accesso",
+      "p": "In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [

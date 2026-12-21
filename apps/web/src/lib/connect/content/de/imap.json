@@ -16,17 +16,17 @@
   },
   "meta": {
     "title": "IMAP-Postfach mit Claude, ChatGPT und Cursor verbinden",
-    "description": "Jedes IMAP-Postfach mit Claude, Cursor und MCP-Clients verbinden. Host und Passwort genügen: IMAP 993 oder 143 und SMTP 465 oder 587 werden automatisch erkannt."
+    "description": "Verbinden Sie Ihr IMAP-Postfach mit ChatGPT, Claude oder Cursor. Prüfen Sie Serverdaten und App-Passwort und legen Sie fest, wer senden darf."
   },
   "hero": {
     "eyebrow": "IMAP + KI",
-    "titleLine1": "Der IMAP-MCP-Server für jedes Postfach,",
-    "titleLine2": "in Claude, Cursor, ChatGPT und jedem MCP-Client",
-    "lead": "Verbinden Sie jedes Postfach Ihres Unternehmens, egal wo es gehostet wird: info@, vertrieb@, rechnungen@ und Ihr eigenes. Ihr KI-Agent liest, sucht, sendet, beantwortet, plant und sortiert diese E-Mails über ganz normales IMAP und SMTP, und dieselben Postfächer funktionieren in jedem MCP-Client, nicht nur in einem.",
+    "titleLine1": "Ihr IMAP-Postfach in ChatGPT,",
+    "titleLine2": "Claude und Cursor",
+    "lead": "Suchen Sie eine Rechnung, lesen Sie den PDF-Anhang und lassen Sie eine Antwort entwerfen. Auf Wunsch geben Sie jede ausgehende Nachricht selbst frei.",
     "meta0": "1 Postfach dauerhaft kostenlos",
-    "meta1": "Jeder IMAP-Host, keine OAuth-Einrichtung",
+    "meta1": "Ohne eigenen MCP-Server",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Claude hat keinen eigenen IMAP-Client. MCPEmails ist ein gehosteter IMAP-MCP-Server, der sich per IMAP und SMTP an Ihrem Mailserver anmeldet, mit der Adresse, dem Host und dem Passwort, die Sie von Ihrem Anbieter ohnehin haben. So können Claude, Cursor oder jeder MCP-Client diese E-Mails lesen, suchen, senden und sortieren. Jeder Host, der IMAP spricht, funktioniert, Funktionsadressen eines Unternehmens verbinden sich genauso wie eine private, und ein Postfach ist kostenlos."
+    "answer": "MCPEmails liest und organisiert E-Mails über IMAP und versendet sie über SMTP. Verbinden Sie jedes Postfach einmal und erteilen Sie jeder KI-App separat Zugriff. Geben Sie das Passwort nur bei MCPEmails ein."
   },
   "persona": {
     "intro": "Sie betreuen mehrere Firmenpostfächer?",
@@ -34,25 +34,25 @@
     "href": "/for/business"
   },
   "method": {
-    "title": "So verbindet sich ein beliebiges IMAP-Postfach",
-    "body": "Sie brauchen vier Dinge: Ihre Adresse, Ihren Mailserver, Ihr Passwort und, falls Ihr Anbieter es verlangt, ein App-Passwort. Geben Sie zuerst Ihre Adresse ein: MCPEmails erkennt die gängigen Hosting-Anbieter und trägt beide Hosts, beide Ports und die Verschlüsselungsart für Sie ein. Antwortet die gewählte Verbindungsart nicht, probiert es von selbst die andere Standardvariante, <b>993 oder 143</b> für IMAP und <b>465 oder 587</b> für SMTP. Niemand muss also bei STARTTLS raten."
+    "title": "Funktioniert mein Postfach?",
+    "body": "Der Mailserver muss öffentlich erreichbar sein und ein Passwort oder App-Passwort akzeptieren. Für Microsoft 365 und Outlook.com wählen Sie <b>Outlook</b> und melden sich bei Microsoft an."
   },
   "setup": [
     {
-      "h": "Kostenloses Konto erstellen",
-      "p": "Registrieren Sie sich bei MCPEmails, ohne Kreditkarte. Der Free-Tarif verbindet ein Postfach, dauerhaft. Bezahlte Tarife bieten mehr: drei Postfächer mit Personal, bis zu 10 mit Pro und so viele, wie Sie brauchen, mit Business."
+      "h": "Zugang prüfen",
+      "p": "Aktivieren Sie bei Bedarf IMAP. Prüfen Sie bei Ihrem Anbieter die Servernamen und Ports. Erstellen Sie ein App-Passwort, falls erforderlich."
     },
     {
-      "h": "IMAP- und SMTP-Einstellungen heraussuchen",
-      "p": "Ihr Anbieter veröffentlicht sie, meist als imap.yourdomain.com und smtp.yourdomain.com auf den Ports 993 und 465. Verlangt Ihr Anbieter ein App-Passwort für Mail-Clients, erstellen Sie jetzt eines."
+      "h": "Postfach hinzufügen",
+      "p": "Wählen Sie im Dashboard <b>IMAP / SMTP</b>. Geben Sie Ihre Adresse ein und prüfen Sie die vorgeschlagenen Server und Ports."
     },
     {
-      "h": "In MCPEmails einfügen",
-      "p": "Wählen Sie IMAP / SMTP und tragen Sie Ihre Adresse, die beiden Hosts und das Passwort ein. Ports und Verschlüsselungsart finden Sie unter Erweitert, vorausgefüllt mit den Standardwerten."
+      "h": "Anmeldung prüfen",
+      "p": "Geben Sie das Passwort ein. In den erweiterten Einstellungen können Sie einen abweichenden Benutzernamen eintragen oder nur den Empfang per IMAP einrichten. Verbinden Sie das Postfach."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT ein, autorisieren Sie den Zugriff, und Ihr Agent hat das Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [
@@ -80,8 +80,8 @@
   ],
   "faq": [
     {
-      "q": "Funktioniert Claude mit jedem IMAP-Postfach?",
-      "a": "Claude hat keinen eigenen IMAP-Client, also nicht direkt. Richten Sie einen MCP-Server wie MCPEmails mit Ihrer Adresse, Ihrem Host und Ihrem Passwort auf das Postfach ein, dann kann Claude diese E-Mails lesen, suchen, senden, beantworten, planen und sortieren. Jeder Server, der IMAP und SMTP auf den Standardports spricht, funktioniert, egal wer ihn hostet, und dieselbe Verbindung klappt dann auch in Cursor und ChatGPT."
+      "q": "Kann ich IMAP ohne SMTP verwenden?",
+      "a": "Ja. Wählen Sie in den erweiterten Einstellungen nur den Empfang aus. Damit kann die Verbindung keine Nachrichten senden. Wenn die KI auch keine Nachrichten ändern soll, erteilen Sie ihr zusätzlich nur Lesezugriff."
     },
     {
       "q": "Wie finde ich meine IMAP-Servereinstellungen?",
@@ -100,13 +100,13 @@
       "a": "Das hängt ganz vom Anbieter ab. Apples iCloud, Yahoo, AOL, Fastmail, Yandex und Mail.ru lehnen das Kontopasswort von einem Mail-Client ab und verlangen ein eigenes. Zoho verlangt eines, wenn die Zwei-Faktor-Authentifizierung aktiv ist. Die meisten unabhängigen Hosting-Anbieter und cPanel-Server akzeptieren das Postfach-Passwort direkt. Wird ein scheinbar korrektes Passwort abgelehnt, prüfen Sie zuerst, ob ein App-Passwort nötig ist."
     },
     {
-      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
-      "a": "Nein. Nachrichten werden bei jeder Anfrage live per IMAP von Ihrem Server abgerufen und an Ihren KI-Client übergeben. Zugangsdaten werden verschlüsselt gespeichert, und Nachrichteninhalte werden nicht aufbewahrt. Ändern Sie das Postfach-Passwort bei Ihrem Anbieter, wird das Postfach getrennt, bis Sie das neue eingeben. Das ist der schnellste Weg, den Zugriff zu beenden."
+      "q": "Welche Daten erhält meine KI-App?",
+      "a": "MCPEmails speichert die Zugangsdaten verschlüsselt und ruft Nachrichten bei Bedarf ab. Die KI-App erhält die Ergebnisse ihrer Anfragen, etwa Nachrichtentexte und Inhalte aus Anhängen. Prüfen Sie vor der Freigabe die Datenschutzeinstellungen der App."
     }
   ],
   "ctaBand": {
     "title": "Geben Sie Ihrer KI die Postfächer, die Ihr Unternehmen bereits nutzt",
-    "sub": "Jedes IMAP-Postfach in wenigen Minuten verbinden. Ein Postfach dauerhaft kostenlos, ohne Kreditkarte."
+    "sub": "Ein Postfach kostenlos verbinden. Keine Kreditkarte erforderlich."
   },
   "guide": {
     "intro": "Lieber eine Anleitung mit Screenshots?",

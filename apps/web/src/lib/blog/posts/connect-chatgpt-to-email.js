@@ -2,16 +2,16 @@ const post = {
   slug: 'connect-chatgpt-to-email',
   title: 'Connect ChatGPT to Your Email: Yahoo, iCloud, Outlook, IMAP',
   description:
-    'Step by step: connect Gmail, Outlook, iCloud, Fastmail or any IMAP inbox to ChatGPT with a custom MCP connector, and to OpenAI Codex with a scoped key. No email stored.',
+    'Connect an existing inbox to ChatGPT with Any Mailbox, choose permissions and test IMAP access. Includes a custom MCP setup and Codex instructions.',
   cover: '/blog/cover-email-for-ai-agents-cursor-cline-vscode.svg',
   coverAlt:
     'Connect ChatGPT and OpenAI Codex to Gmail, Outlook, iCloud, Fastmail and IMAP email with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-12-15T00:00:00.000Z',
+  updatedAt: '2026-12-21T00:00:00.000Z',
   tags: ['ChatGPT', 'Codex', 'MCP', 'Email', 'Tutorial'],
   featured: false,
-  content: `ChatGPT cannot reach a mailbox on its own. It needs an MCP server in front of your email, and MCPEmails is that server: connect an inbox once, point ChatGPT at a single URL, and it gets the same email tools whether the mail lives in Gmail, Outlook or Microsoft 365, iCloud, Fastmail, Yahoo, Zoho or a self-hosted IMAP server.
+  content: `For a mailbox on your own domain, use the [ChatGPT IMAP connector](/connect/imap/chatgpt). Add the inbox to MCPEmails, then choose **Any Mailbox** in ChatGPT. For Gmail or Outlook, check whether your workspace already offers the access you need.
 
 Two OpenAI surfaces are involved, and they authenticate differently. ChatGPT runs an OAuth flow in the browser, so there is no API key to paste. OpenAI Codex runs in your terminal and uses a scoped bearer key instead. Same endpoint, same tools.
 
@@ -29,7 +29,7 @@ If orders@ forwards to your personal address, connecting that inbox could also e
 
 ## What you need
 
-- **A paid ChatGPT plan, on the web.** OpenAI's [help page on custom MCP servers](https://help.openai.com/en/articles/12584461) lists them for Business and Enterprise/Edu workspaces on chatgpt.com, with read and fetch tools only on Pro; it does not mention Go or Plus. You cannot add one in the mobile app. On Business and Enterprise, an admin or owner adds and publishes it for the workspace.
+- **Access to Any Mailbox in ChatGPT.** Availability depends on your plan, workspace, role and region. [Custom MCP servers](https://help.openai.com/en/articles/12584461) have separate requirements.
 - **A free MCPEmails account.** [Create one here](/signup). The free plan holds one connected inbox and needs no card.
 - **One mailbox.** Gmail, Outlook or Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex, or anything that speaks IMAP and SMTP.
 
@@ -53,13 +53,13 @@ Outlook connects with Sign in with Microsoft, not an app password: choose **Outl
 
 ### Any other IMAP mailbox
 
-Choose **IMAP** and enter the address and app password. Common settings are detected automatically; a custom domain may need the host, port and security mode from your provider. The [provider matrix](/docs/providers) lists what each one supports, and there is a page per provider under [connect](/connect), including [Gmail](/connect/gmail), [Outlook](/connect/outlook), [Microsoft 365](/connect/office365), [iCloud](/connect/icloud) and [generic IMAP](/connect/imap).
+Choose **IMAP / SMTP**, then **Enter credentials**. Check the server names and ports against your host’s settings. Use a mailbox or app password as required. Under **Advanced settings** you can enter a separate username or choose **Receive only**. See the [provider matrix](/docs/providers) and [setup guides](/connect).
 
 Connect more than one mailbox if your plan allows it. ChatGPT discovers them with \`inbox_list\`, so you never paste a mailbox id into a prompt.
 
 ## Step 2: Add the connector in ChatGPT
 
-**Quickest route: the plugin directory.** Since 16 November 2026, MCPEmails is in the ChatGPT plugin directory as **Any Mailbox**. In ChatGPT, open **Plugins**, search for Any Mailbox, click **Install plugin**, then **Connect**, and sign in to MCPEmails. Whether a plugin can be installed depends on your ChatGPT plan, workspace, role and region. If you cannot install it, add a custom MCP server with the steps below.
+**Quickest route: the plugin directory.** Since 16 November 2026, MCPEmails is in the ChatGPT plugin directory as **Any Mailbox**. In ChatGPT, open **Plugins**, search for Any Mailbox, choose **Install plugin** if shown, then **Connect** when prompted, and sign in to MCPEmails. Whether a plugin can be installed depends on your ChatGPT plan, workspace, role and region. If you cannot install it, add a custom MCP server with the steps below.
 
 1. On chatgpt.com, open **Plugins**, then **Personal**, and click **Add** at the top right.
 2. Choose **Add custom MCP server** and name it MCPEmails.
@@ -97,13 +97,11 @@ For repeatable routines, start from the [inbox triage playbook](/blog/ai-agent-t
 
 ## What ChatGPT can do once it is connected
 
-MCPEmails hands ChatGPT focused tools rather than a password or a raw IMAP socket:
+Try these tasks in order. Each requires the matching permissions.
 
-- **Read and search:** \`email_read\` covers list, read, read_batch, search and attachment. Search uses structured fields such as sender, subject, date and unread state, and Gmail labels show up as folders.
-- **Send, reply and forward:** \`email_compose\` sends through your own provider and address.
-- **Organize:** \`email_organize\`, \`email_search_and_move\` and \`email_delete\`.
-- **Drafts, folders and scheduling:** \`draft\`, \`draft_list\`, \`folder\`, \`folder_list\`, \`schedule\` and \`schedule_list\`.
-- **The rest:** \`contact_search\`, \`signature_get\`, \`signature_set\`, plus \`automation\` and \`automation_read\` for recurring rules.
+- **Read-only**. Ask which inboxes are connected, then search one address for a sender and subject. Ask for text from a supported attachment.
+- **Standard**. Save a reply as a draft and review it in your mail app. Sending also requires SMTP.
+- **Full access or custom permissions**. Move a message to an existing folder or schedule a reply. Check the inbox approval settings before relying on automatic delivery.
 
 One limit to plan around: inside a chat, ChatGPT checks for new mail when you ask it to, not the moment a message lands. Nothing in the connector wakes ChatGPT on its own. (Your own code can be woken: Pro and Business workspaces can add a webhook under API Keys that posts to your URL when new mail arrives.)
 
@@ -123,8 +121,8 @@ Scope the key tightly. Read-only is usually correct for a coding agent: one that
 
 - **No option to add a custom MCP server.** Custom MCP servers are added on chatgpt.com in a browser, not in the mobile app. OpenAI lists them for Business and Enterprise/Edu, with read and fetch tools only on Pro, so on a Business or Enterprise workspace an admin or owner may need to add it.
 - **The connector fails on its first tool call.** It was probably created with no authentication. Delete it and recreate it with OAuth.
-- **The connector is created, but ChatGPT answers without touching your mail.** MCPEmails was not picked for that message. Type **@**, pick MCPEmails, and ask again.
-- **The provider rejects your password.** Use a provider-generated app password, not your web sign-in password. Some providers only issue one once two-factor authentication is on.
+- **The connector is created, but ChatGPT answers without touching your mail.** Type **@** and select **Any Mailbox**, or the name you chose for your custom server.
+- **The provider rejects your password.** Check the login name and whether your provider requires an app password. Some providers only issue one once two-factor authentication is on.
 - **A custom IMAP connection times out.** Confirm the host, port and TLS mode. Port 993 normally uses implicit TLS; port 143 normally uses STARTTLS.
 - **ChatGPT connects but sees no mail.** Check the inbox is active in the dashboard, confirm the connection holds \`read:email\`, and ask ChatGPT to call \`inbox_list\` first.
 
@@ -140,14 +138,14 @@ No. Choose OAuth and ChatGPT registers itself and completes the flow. API keys a
 No. Codex is a terminal surface, so it uses a scoped API key on an \`Authorization: Bearer\` header instead of the browser OAuth flow. Same endpoint, same tools.
 
 **Is my email stored on your servers?**
-No. Every message is fetched live from your provider for the request that asked for it, then discarded. Only the encrypted provider credential is retained. [Why never storing email matters](/blog/why-email-never-stored-matters) explains the reasoning.
+MCPEmails fetches messages from your provider when requested. It encrypts mailbox credentials and can retain content needed for features such as pending approvals and scheduled sends. ChatGPT receives the tool results under your workspace’s data settings.
 
 **What does it cost?**
 Free covers one connected inbox, with the limits listed on the [pricing page](/pricing). Paid plans add inboxes.
 
 ## Next step
 
-[Start free](/signup), connect an inbox, add \`https://mcpemails.com/api/mcp\` to ChatGPT, and ask it to summarize your unread mail. The [ChatGPT setup page](/docs/chatgpt) has the current click path; the [documentation](/docs) has the full tool reference.`,
+[Start free](/signup), add the mailbox and open Any Mailbox in ChatGPT. Ask which inboxes it can access. See the [ChatGPT setup guide](/docs/chatgpt) or the [tool reference](/docs).`,
 };
 
 export default post;

@@ -1932,3 +1932,60 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 .compact-comparison { padding-block: 28px; }
 .compact-comparison summary { cursor: pointer; font-size: 20px; font-weight: 600; }
 .compact-comparison[open] summary { margin-bottom: 20px; }
+
+/* IMAP provider and assistant setup guides */
+.imap-guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.imap-guide-links a, .imap-guide-block a {
+  color: var(--cobalt-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.imap-guide-block {
+  max-width: 800px;
+  margin: 0 auto;
+  padding-top: 44px;
+  scroll-margin-top: 56px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+.imap-guide-block h2 { font-size: clamp(23px, 3vw, 32px); line-height: 1.2; }
+.imap-guide-block p { margin: 12px 0 20px; }
+.imap-guide-block dl { margin: 16px 0 24px; }
+.imap-guide-block dl div {
+  padding: 14px 0;
+  border-top: 1px solid var(--border-1);
+  display: grid;
+  grid-template-columns: minmax(180px, 28%) 1fr;
+  gap: 4px 16px;
+}
+.imap-guide-block dt, .imap-guide-block h2 { color: var(--fg-1); font-weight: 600; }
+.imap-guide-block dd { margin: 0; }
+@media (max-width: 600px) {
+  .imap-guide-block dl div { grid-template-columns: 1fr; }
+}
+
+.imap-guide-setup {
+  max-width: 840px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.imap-guide-setup .how-steps {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.imap-guide-setup .step {
+  padding: 20px 0 20px 48px;
+  border: 0;
+  border-top: 1px solid var(--border-1);
+  background: transparent;
+  border-radius: 0;
+}
+.imap-guide-setup .num { position: absolute; left: 0; top: 22px; }
+.imap-guide-setup h3 { margin: 0 0 6px; }
+.imap-guide-setup .step p { font-size: 16px; color: var(--fg-2); }

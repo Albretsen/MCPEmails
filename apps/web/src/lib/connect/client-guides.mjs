@@ -1,3 +1,4 @@
+import { CHATGPT_DIRECTORY_LISTING_URL } from './chatgpt.mjs';
 import { getProvider } from './providers.mjs';
 import { isViewable } from './release.mjs';
 
@@ -104,6 +105,8 @@ export async function getClientGuide(locale, providerSlug, client) {
   const sibling = SIBLING[client];
   return {
     meta: page.meta,
+    listing: client === 'chatgpt' && CHATGPT_DIRECTORY_LISTING_URL
+      ? { href: CHATGPT_DIRECTORY_LISTING_URL, label: shared.listingLabel } : null,
     h1: page.h1,
     answer: page.answer,
     eyebrow: fill(shared.eyebrow),

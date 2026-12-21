@@ -1,3 +1,4 @@
+import { hasClientGuide } from '../connect/client-guides.mjs';
 import { VERTICAL_SLUGS, verticalPath } from '../personas/verticals.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -122,6 +123,8 @@ test('every internal blog link resolves to a page that exists in its locale', ()
     // A static page beside /connect/[provider] (/connect/custom-domain) wins
     // over the dynamic segment, so it is checked first.
     if (routes.has(path)) return true;
+    const guide = path.match(/^\/connect\/([^/]+)\/([^/]+)$/);
+    if (guide) return hasClientGuide(guide[1], guide[2], locale);
     const provider = path.match(/^\/connect\/([^/]+)$/);
     if (provider) return Boolean(getProvider(provider[1]));
     const client = path.match(/^\/docs\/([^/]+)$/);
@@ -152,4 +155,11 @@ test('every internal blog link resolves to a page that exists in its locale', ()
     }
   }
   assert.deepEqual(broken, []);
+});
+
+test('IMAP guide links only use published assistant locales', () => {
+  const chat = '/connect/imap/chatgpt';
+  assert.equal(localizeHref(chat, 'de', opts), '/de' + chat);
+  assert.equal(localizeHref(chat, 'nb', opts), chat);
+  assert.equal(localizeHref('/connect/imap/gemini', 'de', opts), '/connect/imap/gemini');
 });

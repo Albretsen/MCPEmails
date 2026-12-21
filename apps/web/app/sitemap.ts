@@ -212,7 +212,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...CLIENT_GUIDE_PROVIDERS.flatMap((provider) =>
       CLIENT_GUIDE_CLIENTS.map((client) => ({
         path: clientGuidePath(provider, client),
-        lastModified: CLIENT_GUIDES_UPDATED,
+        lastModified: provider === 'imap' || client === 'chatgpt' ? '2026-12-21' : CLIENT_GUIDES_UPDATED,
         priority: 0.8,
         locales: clientGuideLocales(provider, client),
       })),

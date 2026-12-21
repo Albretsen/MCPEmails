@@ -34,20 +34,21 @@
       "stepsTitle": "So verbinden Sie {provider} mit ChatGPT",
       "steps": [
         {
-          "h": "Any Mailbox in ChatGPT installieren",
-          "p": "Öffnen Sie in ChatGPT <b>Plugins</b>, suchen Sie <b>Any Mailbox</b> im Plugin-Verzeichnis und klicken Sie auf <b>Install plugin</b> (Plugin installieren), dann auf <b>Connect</b> (Verbinden). Any Mailbox ist das Plugin von MCPEmails."
+          "h": "Any Mailbox in ChatGPT öffnen",
+          "p": "Öffnen Sie <b>Any Mailbox</b> von MCPEmails im Plugin-Verzeichnis von ChatGPT. Wählen Sie <b>Install plugin</b>, falls angezeigt, dann <b>Connect</b>. Bestätigen Sie die Verbindung, wenn Sie dazu aufgefordert werden."
         },
         {
-          "h": "Bei MCPEmails anmelden",
-          "p": "Melden Sie sich mit dem MCPEmails-Konto an, mit dem Sie das Postfach verbunden haben, und wählen Sie, welche Postfächer ChatGPT erreichen darf."
+          "h": "Zugriff begrenzen",
+          "p": "Melden Sie sich mit demselben MCPEmails-Konto an. Wählen Sie <b>Read-only</b> und <b>Specific inboxes</b>. Anfangs können alle Postfächer markiert sein. Entfernen Sie alle anderen Häkchen und prüfen Sie vor der Freigabe, dass nur ein Postfach ausgewählt ist."
         },
         {
-          "h": "Im Chat verwenden",
-          "p": "Tippen Sie im Chat <b>@</b> und wählen Sie Any Mailbox, dann fragen Sie nach Ihren E-Mails. Wählen Sie es erneut, wenn eine Folgefrage Ihre E-Mails braucht."
+          "h": "Verbindung testen",
+          "p": "Geben Sie <b>@Any</b> ein und wählen Sie <b>Any Mailbox</b>. Fragen Sie „Auf wie viele Postfächer hast du Zugriff? Nenne nur Anzahl und Anbietertypen.“ Prüfen Sie das Ergebnis und fragen Sie dann nach den drei neuesten Betreffzeilen."
         }
       ],
-      "note": "Lässt sich Any Mailbox in Ihrem Konto nicht installieren, fügen Sie MCPEmails stattdessen auf chatgpt.com als benutzerdefinierten MCP-Server hinzu: Plugins, Persönlich, Hinzufügen, Benutzerdefinierten MCP-Server hinzufügen, https://mcpemails.com/api/mcp einfügen und OAuth wählen. OpenAI nennt dafür Business und Enterprise/Edu, mit Lesezugriff unter Pro.",
-      "docsLink": "Vollständige Anleitung für ChatGPT"
+      "note": "Fehlt Any Mailbox? Prüfen Sie Tarif und Freigaben im Arbeitsbereich. Die Anleitung erklärt auch die Einrichtung als eigener MCP-Server, sofern verfügbar.",
+      "docsLink": "Vollständige Anleitung für ChatGPT",
+      "listingLabel": "Any Mailbox in ChatGPT öffnen"
     }
   },
   "providers": {
@@ -84,12 +85,12 @@
       "short": "IMAP",
       "prep": [
         {
-          "h": "Mail-Einstellungen bereitlegen",
-          "p": "Sie brauchen Ihre Adresse, Ihr Passwort (oder ein App-Passwort, wenn Ihr Anbieter eines verlangt) und Ihre IMAP- und SMTP-Server, die Ihr Anbieter oder Ihr Hosting-Panel angibt."
+          "h": "Zugangsdaten prüfen",
+          "p": "Öffnen Sie die Einstellungen für Mailprogramme bei Ihrem Anbieter. Prüfen Sie den IMAP-Zugang, die Servernamen und die Ports. Erstellen Sie ein App-Passwort, falls der Anbieter eines verlangt."
         },
         {
-          "h": "Postfach mit MCPEmails verbinden",
-          "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte. Wählen Sie unter Dashboard, Postfächer IMAP / SMTP und geben Sie Ihre Adresse ein: Für bekannte Anbieter füllt MCPEmails Server und Ports selbst aus. Passwort eintragen und verbinden."
+          "h": "Postfach in MCPEmails hinzufügen",
+          "p": "Wählen Sie im Dashboard <b>Connect inbox</b>, <b>IMAP / SMTP</b> und <b>Enter credentials</b>. Prüfen Sie nach Eingabe der Adresse die Serverdaten. Geben Sie das Passwort nur hier ein. Unter <b>Advanced settings</b> können Sie einen abweichenden Benutzernamen angeben. Klicken Sie auf <b>Connect inbox</b>."
         }
       ]
     }
@@ -206,53 +207,65 @@
     "imap": {
       "claude": {
         "meta": {
-          "title": "Beliebiges IMAP-Postfach mit Claude verbinden",
-          "description": "Jedes IMAP-Postfach mit Claude verbinden: mit Server und Passwort zu MCPEmails hinzufügen, dann als Custom Connector in Claude anlegen. Ein Postfach kostenlos."
+          "title": "IMAP-Postfach mit Claude verbinden",
+          "description": "So richten Sie den IMAP-Zugang für Claude ein, testen den Lesezugriff und behalten die Kontrolle über den Versand."
         },
-        "h1": "Beliebiges IMAP-Postfach mit Claude verbinden",
-        "answer": "Claude hat keinen eigenen IMAP-Client. Verbinden Sie Ihr Postfach mit Adresse, IMAP- und SMTP-Server und Passwort mit MCPEmails und fügen Sie MCPEmails dann in Claude als Custom Connector mit der URL https://mcpemails.com/api/mcp hinzu. Danach kann Claude diese E-Mails lesen, durchsuchen, entwerfen, senden und sortieren, egal wer sie hostet.",
+        "h1": "IMAP-Postfach mit Claude verbinden",
+        "answer": "Verbinden Sie Ihr Postfach mit MCPEmails. Fügen Sie https://mcpemails.com/api/mcp in Claude als Custom Connector hinzu. Testen Sie zuerst den Lesezugriff. Zum Versenden brauchen Sie SMTP und eine Sendeberechtigung.",
         "faq": [
           {
-            "q": "Unterstützt Claude IMAP?",
-            "a": "Nicht direkt. Claude erreicht E-Mails über Connectors, und die eingebauten decken Gmail und Microsoft 365 ab. Ein Custom Connector, der auf MCPEmails zeigt, gibt Claude jedes Postfach, das IMAP und SMTP auf den Standardports spricht."
+            "q": "Kann ich nur ein Postfach freigeben?",
+            "a": "Ja. Wählen Sie bei der Freigabe für Claude die Option „Specific inboxes“. „All inboxes“ schließt auch später hinzugefügte Postfächer ein."
           },
           {
-            "q": "Welche Ports werden verwendet?",
-            "a": "IMAP auf 993 oder 143 und SMTP auf 465 oder 587. MCPEmails versucht den Standardweg und wechselt bei Bedarf selbst auf den anderen."
+            "q": "Wie finde ich eine Rechnung als Anhang?",
+            "a": "Suchen Sie zuerst nach dem Absender und dem Zeitraum. Bitten Sie Claude, die Anhänge der passenden Nachrichten zu prüfen. Der Filter für Nachrichten mit Anhang funktioniert bei generischem IMAP nicht."
           },
           {
-            "q": "Kann ich mehrere Firmenpostfächer verbinden?",
-            "a": "Ja. Ein Connector enthält jedes Postfach, das Sie hinzufügen, etwa info@, vertrieb@ und Ihr eigenes. Der Free-Tarif verbindet ein Postfach, Personal drei und Pro bis zu zehn."
+            "q": "Warum wird mein Passwort abgelehnt?",
+            "a": "Prüfen Sie, ob IMAP aktiv ist und Ihr Anbieter ein App-Passwort verlangt. Als Benutzername dient meist die vollständige E-Mail-Adresse. Für Outlook.com und Microsoft 365 wählen Sie Outlook und melden sich bei Microsoft an."
           },
           {
-            "q": "Werden meine E-Mails gespeichert?",
-            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Ihrem Server abgerufen. Das Passwort wird verschlüsselt gespeichert, und wenn Sie es bei Ihrem Anbieter ändern, endet der Zugriff."
+            "q": "Warum funktioniert Lesen, aber Senden nicht?",
+            "a": "Prüfen Sie zuerst, ob SMTP eingerichtet ist. Für den Versand braucht die Verbindung außerdem die Sendeberechtigung. Eine aktivierte Freigabepflicht hält Nachrichten bis zur Bestätigung zurück."
+          },
+          {
+            "q": "Kann ich den Zugang auf das Lesen beschränken?",
+            "a": "Ja. „Read-only“ erlaubt Lesen und Suchen. Bei „Receive only“ fehlt dagegen nur der SMTP-Zugang. Änderungen an Nachrichten über IMAP können weiterhin erlaubt sein."
           }
         ]
       },
       "chatgpt": {
         "meta": {
-          "title": "Beliebiges IMAP-Postfach mit ChatGPT verbinden",
-          "description": "Jedes IMAP-Postfach mit ChatGPT verbinden: über Any Mailbox, das MCPEmails-Plugin im Plugin-Verzeichnis von ChatGPT. Server und Passwort genügen."
+          "title": "ChatGPT mit IMAP verbinden über Any Mailbox",
+          "description": "IMAP-Postfach mit ChatGPT verbinden, Serverdaten prüfen und den Zugriff von Any Mailbox auf ein einzelnes Postfach begrenzen."
         },
-        "h1": "Beliebiges IMAP-Postfach mit ChatGPT verbinden",
-        "answer": "Verbinden Sie Ihr Postfach mit Adresse, IMAP- und SMTP-Server und Passwort mit MCPEmails, installieren Sie dann Any Mailbox, das MCPEmails-Plugin im Plugin-Verzeichnis von ChatGPT, und melden Sie sich an. Tippen Sie im Chat @, wählen Sie Any Mailbox, und ChatGPT kann diese E-Mails lesen, durchsuchen, entwerfen, senden und sortieren.",
+        "h1": "ChatGPT mit IMAP verbinden über Any Mailbox",
+        "answer": "Mit Any Mailbox von MCPEmails kann ChatGPT Ihr bestehendes Postfach durchsuchen. Das Passwort geben Sie nur bei MCPEmails ein. Sie wählen, welche Postfächer ChatGPT lesen darf. Zum Senden brauchen Sie SMTP und eine Sendeberechtigung.",
         "faq": [
           {
-            "q": "Kann ChatGPT sich mit einem IMAP-Postfach verbinden?",
-            "a": "Ja, über ein Plugin. Any Mailbox, das MCPEmails-Plugin im Plugin-Verzeichnis von ChatGPT, verbindet ChatGPT mit jedem Postfach, das IMAP und SMTP auf den Standardports spricht, sobald Sie es mit MCPEmails verbunden haben."
+            "q": "Kann ich nur ein Postfach freigeben?",
+            "a": "Ja. Wählen Sie bei der Freigabe für ChatGPT die Option „Specific inboxes“. „All inboxes“ schließt auch später hinzugefügte Postfächer ein."
           },
           {
-            "q": "Welche Ports werden verwendet?",
-            "a": "IMAP auf 993 oder 143 und SMTP auf 465 oder 587. MCPEmails versucht den Standardweg und wechselt bei Bedarf selbst auf den anderen."
+            "q": "Warum zeigt ChatGPT das falsche Postfach?",
+            "a": "Prüfen Sie, welches MCPEmails-Konto verbunden ist. Öffnen Sie in ChatGPT unter „Plugins“ und „Installed“ den Eintrag „Any Mailbox“. Suchen Sie im Menü nach „Change connection“. Wählen Sie das richtige Konto und testen Sie es in einem neuen Chat. Prüfen Sie bei Bedarf die freigegebenen Postfächer."
           },
           {
-            "q": "Kann ich mehrere Firmenpostfächer verbinden?",
-            "a": "Ja. Ein Plugin erreicht jedes Postfach, das Sie hinzufügen, etwa info@, vertrieb@ und Ihr eigenes, und Sie wählen, welche ChatGPT nutzen darf. Der Free-Tarif verbindet ein Postfach, Personal drei und Pro bis zu zehn."
+            "q": "Was wähle ich nach dem ersten Test?",
+            "a": "Mit „Standard“ können Sie Entwürfe erstellen und senden. „Full access“ erlaubt auch das Löschen und Planen von Nachrichten. Unter „Custom“ können Sie Berechtigungen einzeln vergeben. Prüfen Sie die Auswahl, bevor Sie den Zugriff erteilen."
           },
           {
-            "q": "Werden meine E-Mails gespeichert?",
-            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Ihrem Server abgerufen. Das Passwort wird verschlüsselt gespeichert, und wenn Sie es bei Ihrem Anbieter ändern, endet der Zugriff."
+            "q": "Warum wird mein Passwort abgelehnt?",
+            "a": "Prüfen Sie, ob IMAP aktiv ist und Ihr Anbieter ein App-Passwort verlangt. Als Benutzername dient meist die vollständige E-Mail-Adresse. Für Outlook.com und Microsoft 365 wählen Sie Outlook und melden sich bei Microsoft an."
+          },
+          {
+            "q": "Warum funktioniert Lesen, aber Senden nicht?",
+            "a": "Prüfen Sie zuerst, ob SMTP eingerichtet ist. Für den Versand braucht die Verbindung außerdem die Sendeberechtigung. Eine aktivierte Freigabepflicht hält Nachrichten bis zur Bestätigung zurück."
+          },
+          {
+            "q": "Kann ich den Zugang auf das Lesen beschränken?",
+            "a": "Ja. „Read-only“ erlaubt Lesen und Suchen. Bei „Receive only“ fehlt dagegen nur der SMTP-Zugang. Änderungen an Nachrichten über IMAP können weiterhin erlaubt sein."
           }
         ]
       }

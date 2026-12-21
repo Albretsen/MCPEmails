@@ -49,7 +49,7 @@ De vanlige sikre standardene er IMAP \`993\`, deretter SMTP \`465\` eller \`587\
 Når postkassen er tilkoblet, peker du Claude mot MCPEmails:
 
 1. Åpne **Customize → Connectors** i claude.ai.
-2. Velg **Add connector** og skriv inn \`https://www.mcpemails.com/api/mcp\`.
+2. Velg **Add connector** og skriv inn \`https://mcpemails.com/api/mcp\`.
 3. Velg **Connect**, logg inn på MCPEmails og godkjenn bare tillatelsene arbeidsflyten trenger.
 
 En oppsummeringsflyt trenger for eksempel lese- og søketilgang, men ikke sende- eller slettetilgang. En svarflyt trenger sendetilgang. Mappehåndtering og permanent sletting har egne tilganger, slik at du kan holde destruktive handlinger utilgjengelige til de faktisk er nyttige. Se [veiledningen for å koble Claude til e-post](/blog/connect-claude-to-email) for en mer detaljert gjennomgang på klientsiden.
@@ -116,7 +116,7 @@ Det tydelige skillet er hovedgrunnen til å bruke en MCP-bro i stedet for å lim
 
 ## Kortversjonen
 
-En Claude IMAP-kobling er en IMAP-/SMTP-postkassetilkobling som presenteres for Claude som MCP-verktøy. Finn de sikre serverinnstillingene, opprett et tilbakekallbart app-passord, koble innboksen til i MCPEmails og legg til \`https://www.mcpemails.com/api/mcp\` i Claude. Test skrivebeskyttet tilgang først, legg til sende- eller destruktive tilganger med omtanke, og bruk feilsøkingssjekklisten ovenfor hvis leverandøren avviser tilkoblingen.
+En Claude IMAP-kobling er en IMAP-/SMTP-postkassetilkobling som presenteres for Claude som MCP-verktøy. Finn de sikre serverinnstillingene, opprett et tilbakekallbart app-passord, koble innboksen til i MCPEmails og legg til \`https://mcpemails.com/api/mcp\` i Claude. Test skrivebeskyttet tilgang først, legg til sende- eller destruktive tilganger med omtanke, og bruk feilsøkingssjekklisten ovenfor hvis leverandøren avviser tilkoblingen.
 
 Klar til å prøve? [Koble til en IMAP-innboks](/signup), eller bruk den [leverandørspesifikke oppsettsveiledningen](/blog/connect-icloud-fastmail-imap-to-claude) for detaljer om iCloud og Fastmail.`,
 };

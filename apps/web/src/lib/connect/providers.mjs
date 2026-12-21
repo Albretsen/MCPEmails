@@ -52,7 +52,7 @@ export const PROVIDERS = [
     imap: null,
     smtp: null,
     evidence: {"verifiedOn": "2026-08-31", "reachable": false, "authMechs": [], "saslIr": null, "move": null, "idle": null, "uidplus": null, "specialUse": null, "banner": null, "smtpAuthMechs": [], "smtpStarttls": null, "smtpMaxSize": null},
-    contentUpdatedOn: "2026-12-15",
+    contentUpdatedOn: "2026-12-21",
     locales: ["en", "nb", "es", "fr", "zh", "de", "pt", "ja", "it", "ko"],
   },
   {

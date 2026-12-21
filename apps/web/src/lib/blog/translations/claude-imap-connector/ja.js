@@ -49,7 +49,7 @@ MCPEmailsには[iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/con
 メールボックスを接続したら、ClaudeをMCPEmailsに向けます。
 
 1. claude.aiで**カスタマイズ → コネクタ**を開きます。
-2. **コネクタを追加**を選び、\`https://www.mcpemails.com/api/mcp\`を入力します。
+2. **コネクタを追加**を選び、\`https://mcpemails.com/api/mcp\`を入力します。
 3. **接続**を選び、MCPEmailsにログインして、ワークフローに必要な権限だけを承認します。
 
 たとえば要約用なら読み取りと検索のアクセスは必要ですが、送信や削除のアクセスは不要です。返信のワークフローには送信アクセスが必要です。フォルダー管理と完全削除には独自のスコープがあるので、本当に必要になるまで破壊的な操作を使えないままにしておけます。クライアント側の流れの詳細は[Claudeのメール接続ガイド](/blog/connect-claude-to-email)をご覧ください。
@@ -116,7 +116,7 @@ MCPEmailsは、今後の呼び出しに必要なOAuthトークンまたはIMAP�
 
 ## まとめ
 
-Claude IMAPコネクタとは、IMAP/SMTPのメールボックス接続をMCPツールとしてClaudeに提示するものです。安全なサーバー設定を集め、取り消し可能なアプリ パスワードを作り、MCPEmailsで受信トレイを接続し、Claudeに\`https://www.mcpemails.com/api/mcp\`を追加します。まず読み取り専用のアクセスを試し、送信や破壊的なスコープは意図して追加し、プロバイダーが接続を拒否する場合は上のトラブルシューティングのチェックリストを使ってください。
+Claude IMAPコネクタとは、IMAP/SMTPのメールボックス接続をMCPツールとしてClaudeに提示するものです。安全なサーバー設定を集め、取り消し可能なアプリ パスワードを作り、MCPEmailsで受信トレイを接続し、Claudeに\`https://mcpemails.com/api/mcp\`を追加します。まず読み取り専用のアクセスを試し、送信や破壊的なスコープは意図して追加し、プロバイダーが接続を拒否する場合は上のトラブルシューティングのチェックリストを使ってください。
 
 試してみますか？[IMAPの受信トレイを接続する](/signup)か、iCloudとFastmailの詳細は[プロバイダー別の設定ガイド](/blog/connect-icloud-fastmail-imap-to-claude)をご覧ください。`,
 };

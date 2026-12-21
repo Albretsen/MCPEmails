@@ -44,15 +44,15 @@
     },
     {
       "h": "Reúna suas configurações de IMAP e SMTP",
-      "p": "Seu provedor as publica, quase sempre como imap.yourdomain.com e smtp.yourdomain.com nas portas 993 e 465. Se o provedor exige uma senha de app para clientes de e-mail, gere uma agora."
+      "p": "Consulte os nomes dos servidores e as portas nas instruções do provedor para aplicativos de e-mail. Não tente adivinhar os servidores pelo domínio. Ative o IMAP se necessário."
     },
     {
       "h": "Cole tudo no MCPEmails",
-      "p": "Escolha IMAP / SMTP, adicione seu endereço, os dois hosts e a senha. As portas e os modos de segurança ficam em Avançado, já preenchidos com os valores padrão."
+      "p": "Selecione IMAP / SMTP. Confira os servidores e as portas com seu provedor e use a senha da caixa ou a senha de aplicativo exigida. Nas configurações avançadas, você pode informar outro nome de usuário ou configurar apenas o recebimento."
     },
     {
-      "h": "Cole a URL do MCP na sua IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente passa a ter a caixa de entrada."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

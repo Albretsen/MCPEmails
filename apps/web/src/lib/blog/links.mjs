@@ -1,3 +1,4 @@
+import { clientGuideLocales } from '../connect/client-guides.mjs';
 import { VERTICALS } from '../personas/verticals.mjs';
 import { providerLocales } from '../connect/providers.mjs';
 import { clientLocales, getClient } from '../clients/clients.mjs';
@@ -49,6 +50,8 @@ export function pathLocales(path, { postLocales }) {
   if (path === LOOKUP_PATH) return LOOKUP_LOCALES;
   const blog = path.match(/^\/blog\/([^/]+)$/);
   if (blog) return postLocales(blog[1]);
+  const guide = path.match(/^\/connect\/([^/]+)\/([^/]+)$/);
+  if (guide) return clientGuideLocales(guide[1], guide[2]);
   const provider = path.match(/^\/connect\/([^/]+)$/);
   if (provider) return providerLocales(provider[1]);
   // /docs/<client> is a dynamic segment beside the static /docs pages.

@@ -1,3 +1,5 @@
+import imapGuide from '@/lib/connect/imap-guide.json';
+import { ImapGuide, ImapLinks } from './ImapGuide';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
@@ -12,6 +14,7 @@ import RichText from './RichText';
  */
 export default function ConnectClientGuideView({ air = false, locale, providerSlug, guide, locales }) {
   const signup = withReadingLang(`/signup?provider=${providerSlug}`, locale);
+  const imap = providerSlug === 'imap' && Object.hasOwn(imapGuide, locale);
   const intro = (
     <>
       {air && <Link className="air-guide-back" href={guide.parent.href}>← {guide.providerShort}</Link>}
@@ -20,8 +23,14 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
       <p className="pricing-page-lead">{guide.answer}</p>
       <div className="hero-cta" style={{ marginTop: 24 }}>
         <a className="btn btn-primary btn-lg" href={signup}>{guide.ui.ctaPrimary}</a>
+        {guide.listing && (
+          <a className="btn btn-secondary btn-lg" href={guide.listing.href}>
+            {guide.listing.label}
+          </a>
+        )}
       </div>
       <p className="how-guide-link" style={{ marginTop: 12 }}>{guide.ui.ctaNote}</p>
+      {imap && <ImapLinks locale={locale} />}
     </>
   );
 
@@ -46,7 +55,7 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
       </section>
 
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
-        <div className="container">
+        <div className={imap && !air ? 'container imap-guide-setup' : 'container'}>
           <div className="section-head">
             <h2>{guide.stepsTitle}</h2>
           </div>
@@ -65,6 +74,8 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
           </p>
         </div>
       </section>
+
+      {imap && <ImapGuide locale={locale} />}
 
       <section className="section" id="faq">
         <div className="container">

@@ -15,18 +15,18 @@
     "status": "active"
   },
   "meta": {
-    "title": "IMAP MCP Server: Connect Any Mailbox to Claude",
-    "description": "Connect business email to Claude and ChatGPT with a hosted IMAP MCP server. Search multiple inboxes, draft replies and review sends. One mailbox free."
+    "title": "IMAP MCP Server for ChatGPT, Claude and Cursor",
+    "description": "Connect an existing email account to AI. Check IMAP and SMTP settings, fix rejected passwords and choose who can send. One inbox free with MCPEmails."
   },
   "hero": {
     "eyebrow": "IMAP + AI",
-    "titleLine1": "The IMAP MCP server for any mailbox,",
-    "titleLine2": "in Claude, Cursor, ChatGPT and any MCP client",
-    "lead": "Connect every mailbox your company runs over IMAP, even if different hosts handle sales@ and support@. Ask your AI agent in Claude, ChatGPT or Cursor which customers are waiting, then draft replies from the right inbox.",
+    "titleLine1": "Connect your IMAP inbox",
+    "titleLine2": "to ChatGPT, Claude or Cursor",
+    "lead": "Use the email address you already have. Search for an invoice, read the attached PDF and draft a reply from the same mailbox. You can require approval before it goes out.",
     "meta0": "1 inbox free, forever",
-    "meta1": "Any IMAP host, no OAuth setup",
-    "meta2": "Email fetched live, never stored",
-    "answer": "MCPEmails connects to your mail host over IMAP to read and organize mail and over SMTP to send it. Enter the full email address and the mailbox or app password for each inbox. If several addresses are aliases for the same inbox, connect that mailbox once. You can verify additional sender addresses under Send As."
+    "meta1": "No server to install",
+    "meta2": "Choose which inboxes to share",
+    "answer": "MCPEmails is a hosted IMAP MCP server. It reads and organizes mail over IMAP and sends through SMTP. Connect your mailbox once, then authorize each AI app separately. Your mailbox password goes in MCPEmails. Never paste it into a chat."
   },
   "persona": {
     "intro": "Running several company mailboxes?",
@@ -34,43 +34,43 @@
     "href": "/for/business"
   },
   "method": {
-    "title": "How a generic IMAP mailbox connects",
-    "body": "You need four things: your address, your mail host, your password and, if your provider requires one, an app password. Type your address first: MCPEmails recognises the common hosting providers and fills in both hosts, both ports and the security modes for you. If the transport it tries does not answer, it tries the other standard one on its own, <b>993 or 143</b> for IMAP and <b>465 or 587</b> for SMTP, so nobody has to guess at STARTTLS."
+    "title": "Will my mailbox work?",
+    "body": "Your mail server must be reachable over the public internet and accept a mailbox or app password. Check the mail app settings from your host. For an account that requires Microsoft sign-in, choose <b>Outlook</b>."
   },
   "setup": [
     {
-      "h": "Create a free account",
-      "p": "Sign up for MCPEmails, no card required. The free plan connects one inbox, forever. Paid plans add the rest: three mailboxes on Personal, up to 10 on Pro, and as many as you need on Business."
+      "h": "Find your login details",
+      "p": "Enable IMAP if your host requires it. Get the server names and ports from your provider. Generate an app password if required. Your webmail password may work in a browser and still fail here."
     },
     {
-      "h": "Collect your IMAP and SMTP settings",
-      "p": "Your provider publishes them, most often as imap.yourdomain.com and smtp.yourdomain.com on ports 993 and 465. If your provider requires an app password for mail clients, generate one now."
+      "h": "Add the inbox",
+      "p": "Sign in to MCPEmails. In the dashboard, select <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter the address and check any suggested hosts and ports."
     },
     {
-      "h": "Paste them into MCPEmails",
-      "p": "Choose IMAP / SMTP, add your address, the two hosts and the password. Ports and security modes sit under Advanced, prefilled with the standard values."
+      "h": "Check the connection",
+      "p": "Enter your password. Under <b>Advanced settings</b>, add a separate username if required or choose <b>Receive only</b> if you have no SMTP account. Select <b>Connect inbox</b>."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [
     {
-      "h": "Finding your real hostname, in the order that actually works",
-      "p": "There are four places to look, cheapest first. <b>One</b>, your provider's own help page, searched for your provider's name plus the words IMAP settings; that is what the other provider pages on this site exist for. <b>Two</b>, the control panel: in cPanel it is Email Accounts, then Connect Devices, then the manual settings block; in Plesk it is Mail, then the address, then the connect-to-mailbox screen; most hosting panels have an equivalent screen and it is authoritative for your account. <b>Three</b>, DNS: a provider that follows RFC 6186 publishes an <code>_imaps._tcp.yourdomain.com</code> SRV record naming the host and port outright. <b>Four</b>, your MX record, which names the machine that receives your mail and is very often in the same family of names as the IMAP host. What does not work is guessing <code>imap.yourdomain.com</code> and hoping: plenty of hosts serve your mail on a name that has nothing to do with your domain."
+      "h": "Where do I find the server name?",
+      "p": "In cPanel, open <b>Email Accounts</b> and choose <b>Connect Devices</b>. Use the secure manual settings. If your host publishes an <code>_imaps._tcp.yourdomain.com</code> record, it can identify the incoming server. Avoid guessing <code>imap.yourdomain.com</code> from your address."
     },
     {
-      "h": "The certificate is what breaks a vanity hostname",
-      "p": "Most hosting companies will happily let you point <code>mail.yourdomain.com</code> at their mail server, and it works in a client that does not check carefully. The server presents a certificate issued for the hosting company's own name, something like <code>server24.hostingprovider.net</code> or a wildcard on their domain, not for yours. A client that validates TLS properly refuses the connection with a <b>hostname mismatch</b>, which is a different failure from a rejected password even though most interfaces blur the two. Turning validation off is not an acceptable fix for a mailbox an AI agent can send from. The cure is to connect to the shared hostname the certificate is genuinely issued for, which is the name your provider documents, and which is the name we use."
+      "h": "The certificate name does not match",
+      "p": "A custom name like <code>mail.yourdomain.com</code> may point to a shared server with a certificate for <code>server24.hostingprovider.net</code>. Use the exact secure hostname in your provider’s settings. Ask the host to correct any remaining mismatch."
     },
     {
-      "h": "993 or 143, 465 or 587, and what a provider means by \"SSL\" or \"TLS\"",
-      "p": "RFC 8314 tells providers to prefer implicit TLS, meaning the connection is encrypted from the first byte: port <code>993</code> for IMAP and <code>465</code> for submission. Older configurations use <code>143</code> and <code>587</code>, which start in the clear and upgrade with STARTTLS. Providers label these inconsistently, and the labels are the main source of confusion: \"SSL/TLS\" in a settings table almost always means implicit TLS on 993 or 465, while \"TLS\" or \"STARTTLS\" almost always means 143 or 587. You do not have to work it out. Type your address and MCPEmails fills in both hosts, both ports and both security modes for the hosts it recognises, and if the transport it tries does not answer it retries the other standard one by itself."
+      "h": "Incoming mail works but sending fails",
+      "p": "Check the outgoing server separately. Common implicit TLS ports are <code>993</code> for IMAP and <code>465</code> for SMTP. For STARTTLS, providers commonly list <code>143</code> and <code>587</code> respectively. Check whether your host allows authenticated SMTP."
     },
     {
-      "h": "Three server capabilities decide how your mailbox behaves, and no two servers agree",
-      "p": "<b>SASL-IR</b> (RFC 4959): a server that does not advertise it rejects credentials sent on the same line as the <code>AUTHENTICATE</code> command and answers with a bare <code>BAD</code> and no explanation, which reads exactly like a wrong password. MCPEmails detects that and retries the two-step exchange, which is why some hosts work here and fail in other tooling. <b>MOVE</b> (RFC 6851): without it a message cannot be moved atomically, so a move becomes a copy, a flag update and an expunge, and a connection dropped in the middle can leave the message in both folders. <b>SPECIAL-USE</b> (RFC 6154): without it the server does not label Sent, Drafts, Trash and Junk by role, so folders are matched by name, and a mailbox created in German, Norwegian or Russian has system folders under names your agent will not recognise unless you name them. When a folder operation behaves strangely, one of these three is usually the reason."
+      "h": "The server rejects my login",
+      "p": "Verify the username, IMAP access and app password first. If the server returns <code>BAD</code> during <code>AUTHENTICATE</code>, ask your host which login methods it allows. Share the error and hostname with support. Keep the password private."
     }
   ],
   "limits": [
@@ -80,37 +80,37 @@
   ],
   "faq": [
     {
-      "q": "Does Claude work with any IMAP mailbox?",
-      "a": "Claude has no IMAP client of its own, so not directly. Point an MCP server such as MCPEmails at the mailbox with your address, host and password and Claude can read, search, send, reply, schedule and organize that mail. Any server that speaks IMAP and SMTP on the standard ports works, whoever hosts it, and the same connection then works from Cursor and ChatGPT too."
+      "q": "Can I use IMAP without SMTP?",
+      "a": "Yes. Under Advanced settings, choose Receive only (IMAP). This skips outgoing mail setup. IMAP can still change folders and messages, so choose Read-only when authorizing your AI app if it should only read and search."
     },
     {
-      "q": "How do I find my IMAP server settings?",
-      "a": "Start with your provider's own help page, then your hosting control panel, where cPanel and Plesk both print the exact hosts and ports for each address. If neither is available, a provider following RFC 6186 publishes an _imaps._tcp SRV record for your domain, and your MX record names the machine that accepts your mail, which is usually related to the IMAP host. Do not guess from your domain name."
+      "q": "Do aliases count as extra inboxes?",
+      "a": "If several addresses deliver to the same mailbox, connect it once. Verify additional sender addresses under Send As. Connect separate mailboxes individually."
     },
     {
-      "q": "Should I use port 993 or 143?",
-      "a": "Use 993 unless your provider says otherwise. Port 993 is implicit TLS, encrypted from the first byte, and is what current standards recommend. Port 143 starts unencrypted and upgrades with STARTTLS, which still works but is the older pattern. For sending, the same distinction is 465 for implicit TLS and 587 for STARTTLS. MCPEmails tries the standard pair and falls back to the other on its own."
+      "q": "What if my mail is only reachable through a VPN?",
+      "a": "The hosted connector needs a public mail endpoint. Ask your administrator whether the provider offers one before signing up."
     },
     {
-      "q": "Why does my mail client connect but this login fails?",
-      "a": "Three usual causes. Your client is pointed at a vanity hostname whose certificate is issued for a different name, and it is not validating strictly. Your provider requires an app password for anything that is not its own app. Or the server rejects one-step SASL authentication and answers with a bare BAD that looks like bad credentials. Try the hostname your provider documents rather than one built from your domain."
+      "q": "Can I review outgoing messages?",
+      "a": "Yes. Enable the approval hold for the inbox. Review pending requests in Approvals. If you only need summaries, grant Read-only access instead."
     },
     {
-      "q": "Do I need an app password?",
-      "a": "It depends entirely on the provider. Apple's iCloud, Yahoo, AOL, Fastmail, Yandex and Mail.ru all refuse the account password from a mail client and require a dedicated one. Zoho requires one when two-factor authentication is on. Most independent hosting providers and cPanel servers accept the mailbox password directly. If a correct-looking password is refused, an app-password requirement is the first thing to check."
+      "q": "Can I connect the same account to more than one AI app?",
+      "a": "Yes. You can let Claude read a work inbox and give ChatGPT access to a different inbox in the same workspace. Check the mailbox selection and permissions for each connection."
     },
     {
-      "q": "Is my mail stored on your servers?",
-      "a": "No. Messages are fetched live from your server over IMAP for each request and handed to your AI client. Credentials are encrypted at rest and message bodies are not retained. Changing the mailbox password at your provider disconnects the inbox until you enter the new one, which is the fastest way to cut access off."
+      "q": "Who receives my mail data?",
+      "a": "MCPEmails stores the mailbox credential encrypted and fetches mail from your provider. The AI app receives the data returned by its tools, which may include message and attachment text. Check your AI workspace’s data settings before sharing sensitive mail."
     }
   ],
   "ctaBand": {
-    "title": "Give your AI the mailboxes your company already runs",
-    "sub": "Connect any IMAP mailbox in minutes. One inbox free forever, no card required."
+    "title": "Try one mailbox with read-only access",
+    "sub": "Start free with one inbox. No card required."
   },
   "guide": {
-    "intro": "Prefer a walkthrough with screenshots?",
-    "label": "Claude IMAP Connector: Connect Any IMAP Inbox to Claude",
+    "intro": "Using Claude?",
+    "label": "IMAP settings and troubleshooting for Claude",
     "href": "/blog/claude-imap-connector"
   },
   "seeAlso": {

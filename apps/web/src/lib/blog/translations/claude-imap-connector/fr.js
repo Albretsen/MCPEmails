@@ -49,7 +49,7 @@ Les valeurs sécurisées habituelles sont IMAP \`993\`, puis SMTP \`465\` ou \`5
 Une fois la boîte connectée, dirigez Claude vers MCPEmails :
 
 1. Dans claude.ai, ouvrez **Customize → Connectors**.
-2. Choisissez **Add connector** et saisissez \`https://www.mcpemails.com/api/mcp\`.
+2. Choisissez **Add connector** et saisissez \`https://mcpemails.com/api/mcp\`.
 3. Sélectionnez **Connect**, connectez-vous à MCPEmails et n’approuvez que les autorisations nécessaires au workflow.
 
 Par exemple, un outil de synthèse a besoin d’un accès en lecture et en recherche, mais pas des droits d’envoi ou de suppression. Un workflow de réponse a besoin de l’accès en envoi. La gestion des dossiers et la suppression définitive disposent de leurs propres scopes ; vous pouvez ainsi laisser les actions destructrices indisponibles jusqu’à ce qu’elles soient réellement utiles. Consultez le [guide de connexion de Claude à la messagerie](/blog/connect-claude-to-email) pour davantage de détails sur le parcours côté client.
@@ -116,7 +116,7 @@ Cette séparation nette est la principale raison d’utiliser un pont MCP au lie
 
 ## En bref
 
-Un connecteur IMAP Claude est une connexion à une boîte IMAP/SMTP présentée à Claude sous forme d’outils MCP. Rassemblez les paramètres sécurisés du serveur, créez un mot de passe d’application révocable, connectez la boîte dans MCPEmails, puis ajoutez \`https://www.mcpemails.com/api/mcp\` dans Claude. Testez d’abord l’accès en lecture seule, ajoutez délibérément les scopes d’envoi ou destructeurs, et utilisez la liste de dépannage ci-dessus si le fournisseur refuse la connexion.
+Un connecteur IMAP Claude est une connexion à une boîte IMAP/SMTP présentée à Claude sous forme d’outils MCP. Rassemblez les paramètres sécurisés du serveur, créez un mot de passe d’application révocable, connectez la boîte dans MCPEmails, puis ajoutez \`https://mcpemails.com/api/mcp\` dans Claude. Testez d’abord l’accès en lecture seule, ajoutez délibérément les scopes d’envoi ou destructeurs, et utilisez la liste de dépannage ci-dessus si le fournisseur refuse la connexion.
 
 Prêt à essayer ? [Connectez une boîte IMAP](/signup), ou utilisez le [guide de configuration propre au fournisseur](/blog/connect-icloud-fastmail-imap-to-claude) pour les détails concernant iCloud et Fastmail.`,
 };

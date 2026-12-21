@@ -1,10 +1,10 @@
 const translation = {
   title: 'ChatGPT mit E-Mail verbinden: Yahoo, iCloud, Outlook und IMAP',
   description:
-    'Schritt für Schritt: Gmail, Outlook, iCloud, Fastmail oder jedes IMAP-Postfach über einen benutzerdefinierten MCP-Konnektor mit ChatGPT verbinden, und mit OpenAI Codex über einen eingeschränkten Schlüssel. Keine E-Mail wird gespeichert.',
+    'Verbinden Sie Ihr Postfach über Any Mailbox mit ChatGPT. Prüfen Sie IMAP-Zugang und Berechtigungen. Mit Anleitung für eigene MCP-Server und Codex.',
   coverAlt:
     'ChatGPT und OpenAI Codex mit Gmail, Outlook, iCloud, Fastmail und IMAP-E-Mail verbinden, mit MCPEmails',
-  content: `ChatGPT kann ein Postfach nicht von sich aus erreichen. Es braucht einen MCP-Server vor Ihren E-Mails, und MCPEmails ist dieser Server: Sie verbinden ein Postfach einmal, geben ChatGPT eine einzige URL, und es erhält dieselben E-Mail-Tools, egal ob Ihre E-Mails bei Gmail, Outlook oder Microsoft 365, iCloud, Fastmail, Yahoo, Zoho oder auf einem selbst betriebenen IMAP-Server liegen.
+  content: `Für eine eigene Domain folgen Sie der [IMAP-Anleitung für ChatGPT](/connect/imap/chatgpt). Verbinden Sie Ihr Postfach mit MCPEmails und wählen Sie in ChatGPT **Any Mailbox**. Prüfen Sie bei Gmail und Outlook zunächst die verfügbaren Apps in Ihrem Arbeitsbereich.
 
 Zwei Oberflächen von OpenAI sind beteiligt, und sie authentifizieren sich unterschiedlich. ChatGPT durchläuft einen OAuth-Ablauf im Browser, Sie müssen also keinen API-Schlüssel einfügen. OpenAI Codex läuft in Ihrem Terminal und nutzt stattdessen einen Bearer-Schlüssel mit eingeschränkten Berechtigungen. Gleicher Endpunkt, gleiche Tools.
 
@@ -12,7 +12,7 @@ Zwei Oberflächen von OpenAI sind beteiligt, und sie authentifizieren sich unter
 
 ## Was Sie brauchen
 
-- **Ein kostenpflichtiger ChatGPT-Tarif, im Web.** Die [Hilfeseite von OpenAI zu benutzerdefinierten MCP-Servern](https://help.openai.com/en/articles/12584461) führt sie für Business- und Enterprise/Edu-Workspaces auf chatgpt.com auf, mit Lese- und Abruf-Tools nur in Pro; Go und Plus erwähnt sie nicht. In der Mobil-App lässt sich keiner hinzufügen. Bei Business und Enterprise fügt ihn ein Admin oder Owner für den Workspace hinzu und veröffentlicht ihn.
+- **Zugriff auf Any Mailbox in ChatGPT.** Die Verfügbarkeit hängt von Tarif, Arbeitsbereich, Rolle und Region ab. Für [eigene MCP-Server](https://help.openai.com/en/articles/12584461) gelten gesonderte Voraussetzungen.
 - **Ein kostenloses MCPEmails-Konto.** [Hier erstellen](/signup). Der kostenlose Tarif umfasst ein verbundenes Postfach und braucht keine Karte.
 - **Ein Postfach.** Gmail, Outlook oder Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex oder alles, was IMAP und SMTP spricht.
 
@@ -36,7 +36,7 @@ Outlook verbindet sich über „Mit Microsoft anmelden“, nicht mit einem App-P
 
 ### Jedes andere IMAP-Postfach
 
-Wählen Sie **IMAP** und geben Sie Adresse und App-Passwort ein. Gängige Einstellungen werden automatisch erkannt; bei einer eigenen Domain brauchen Sie unter Umständen Host, Port und Sicherheitsmodus von Ihrem Anbieter. Die [Anbieter-Übersicht](/docs/providers) zeigt, was jeder Anbieter unterstützt, und unter [connect](/connect) gibt es eine Seite pro Anbieter, darunter [Gmail](/connect/gmail), [Outlook](/connect/outlook), [Microsoft 365](/connect/office365), [iCloud](/connect/icloud) und [allgemeines IMAP](/connect/imap).
+Wählen Sie **IMAP / SMTP**. Prüfen Sie Servernamen und Ports bei Ihrem Anbieter. Verwenden Sie das Postfachpasswort oder bei Bedarf ein App-Passwort. In den erweiterten Einstellungen können Sie einen anderen Benutzernamen angeben oder nur den Empfang einrichten. Siehe [Anbieterübersicht](/docs/providers) und [Anleitungen](/connect).
 
 Verbinden Sie mehr als ein Postfach, wenn Ihr Tarif das erlaubt. ChatGPT findet sie über \`inbox_list\`, Sie fügen also nie eine Postfach-ID in einen Prompt ein.
 
@@ -80,13 +80,11 @@ Für wiederkehrende Abläufe beginnen Sie mit dem [Playbook zur Posteingangs-Tri
 
 ## Was ChatGPT nach der Verbindung kann
 
-MCPEmails gibt ChatGPT gezielte Tools statt eines Passworts oder einer rohen IMAP-Verbindung:
+Welche Aufgaben möglich sind, hängt von Ihren Berechtigungen ab.
 
-- **Lesen und suchen:** \`email_read\` umfasst list, read, read_batch, search und attachment. Die Suche nutzt strukturierte Felder wie Absender, Betreff, Datum und Ungelesen-Status, und Gmail-Labels erscheinen als Ordner.
-- **Senden, antworten und weiterleiten:** \`email_compose\` sendet über Ihren eigenen Anbieter und Ihre eigene Adresse.
-- **Organisieren:** \`email_organize\`, \`email_search_and_move\` und \`email_delete\`.
-- **Entwürfe, Ordner und Planung:** \`draft\`, \`draft_list\`, \`folder\`, \`folder_list\`, \`schedule\` und \`schedule_list\`.
-- **Der Rest:** \`contact_search\`, \`signature_get\`, \`signature_set\`, dazu \`automation\` und \`automation_read\` für wiederkehrende Regeln.
+- **Lesezugriff**. Fragen Sie nach den verbundenen Postfächern und suchen Sie in einem davon nach Absender oder Betreff.
+- **Standard**. Speichern Sie eine Antwort als Entwurf. Zum Senden brauchen Sie auch SMTP.
+- **Vollzugriff oder eigene Berechtigungen**. Verschieben Sie Nachrichten oder planen Sie den Versand. Prüfen Sie, ob eine Freigabe erforderlich ist.
 
 Eine Grenze sollten Sie einplanen: Im Chat sieht ChatGPT nach neuen E-Mails, wenn Sie darum bitten, nicht in dem Moment, in dem eine Nachricht eintrifft. Nichts im Konnektor weckt ChatGPT von selbst. (Eigener Code lässt sich dagegen wecken: Pro- und Business-Workspaces können unter API-Schlüssel einen Webhook anlegen, der bei neuen E-Mails einen POST an Ihre URL schickt.)
 
@@ -123,14 +121,14 @@ Nein. Wählen Sie OAuth, dann registriert sich ChatGPT selbst und schließt den 
 Nein. Codex ist eine Terminal-Oberfläche und nutzt deshalb einen API-Schlüssel mit eingeschränkten Berechtigungen in einem \`Authorization: Bearer\`-Header statt des OAuth-Ablaufs im Browser. Gleicher Endpunkt, gleiche Tools.
 
 **Werden meine E-Mails auf Ihren Servern gespeichert?**
-Nein. Jede Nachricht wird für die Anfrage, die sie braucht, live von Ihrem Anbieter abgerufen und danach verworfen. Gespeichert bleibt nur die verschlüsselte Zugangsberechtigung für den Anbieter. [Warum es wichtig ist, E-Mails nie zu speichern](/blog/why-email-never-stored-matters), erklärt die Gründe.
+MCPEmails ruft Nachrichten bei Bedarf ab und speichert die Zugangsdaten verschlüsselt. Für ausstehende Freigaben und geplante Sendungen können Inhalte gespeichert werden. ChatGPT erhält die Ergebnisse der Anfragen.
 
 **Was kostet es?**
 Free umfasst ein verbundenes Postfach, mit den Limits, die auf der [Preisseite](/pricing) stehen. Kostenpflichtige Tarife bieten mehr Postfächer.
 
 ## Nächster Schritt
 
-[Kostenlos starten](/signup), ein Postfach verbinden, \`https://mcpemails.com/api/mcp\` zu ChatGPT hinzufügen und ChatGPT bitten, Ihre ungelesenen E-Mails zusammenzufassen. Die [Einrichtungsseite für ChatGPT](/docs/chatgpt) zeigt den aktuellen Klickpfad, die [Dokumentation](/docs) enthält die vollständige Tool-Referenz.`,
+[Kostenlos starten](/signup), Postfach verbinden und Any Mailbox in ChatGPT öffnen. Fragen Sie nach den verfügbaren Postfächern. Weitere Informationen finden Sie in der [Anleitung](/docs/chatgpt) und der [Dokumentation](/docs).`,
 };
 
 export default translation;

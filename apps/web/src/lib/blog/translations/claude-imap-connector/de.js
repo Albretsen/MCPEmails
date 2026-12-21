@@ -49,7 +49,7 @@ Die üblichen sicheren Standardwerte sind IMAP \`993\`, dazu SMTP \`465\` oder \
 Wenn das Postfach verbunden ist, richten Sie Claude auf MCPEmails aus:
 
 1. Öffnen Sie in claude.ai **Anpassen → Konnektoren**.
-2. Wählen Sie **Konnektor hinzufügen** und geben Sie \`https://www.mcpemails.com/api/mcp\` ein.
+2. Wählen Sie **Konnektor hinzufügen** und geben Sie \`https://mcpemails.com/api/mcp\` ein.
 3. Wählen Sie **Verbinden**, melden Sie sich bei MCPEmails an und genehmigen Sie nur die Berechtigungen, die der Workflow braucht.
 
 Ein Zusammenfassungs-Workflow braucht zum Beispiel Lese- und Suchzugriff, aber keinen Sende- oder Löschzugriff. Ein Antwort-Workflow braucht Sendezugriff. Ordnerverwaltung und endgültiges Löschen haben eigene Berechtigungen, sodass destruktive Aktionen gesperrt bleiben, bis Sie sie wirklich brauchen. Der Ablauf auf der Client-Seite steht ausführlicher in der [Anleitung zur Verbindung von Claude mit E-Mail](/blog/connect-claude-to-email).
@@ -116,7 +116,7 @@ Diese klare Grenze ist der Hauptgrund, eine MCP-Brücke zu nutzen, statt Zugangs
 
 ## Kurz zusammengefasst
 
-Ein Claude IMAP-Konnektor ist eine IMAP/SMTP-Verbindung zu einem Postfach, die Claude als MCP-Tools angeboten wird. Sammeln Sie die sicheren Servereinstellungen, erstellen Sie ein widerrufbares App-Passwort, verbinden Sie das Postfach in MCPEmails und fügen Sie \`https://www.mcpemails.com/api/mcp\` in Claude hinzu. Testen Sie zuerst den Lesezugriff, fügen Sie Sende- oder destruktive Berechtigungen bewusst hinzu, und nutzen Sie die Checkliste zur Fehlerbehebung oben, wenn der Anbieter die Verbindung ablehnt.
+Ein Claude IMAP-Konnektor ist eine IMAP/SMTP-Verbindung zu einem Postfach, die Claude als MCP-Tools angeboten wird. Sammeln Sie die sicheren Servereinstellungen, erstellen Sie ein widerrufbares App-Passwort, verbinden Sie das Postfach in MCPEmails und fügen Sie \`https://mcpemails.com/api/mcp\` in Claude hinzu. Testen Sie zuerst den Lesezugriff, fügen Sie Sende- oder destruktive Berechtigungen bewusst hinzu, und nutzen Sie die Checkliste zur Fehlerbehebung oben, wenn der Anbieter die Verbindung ablehnt.
 
 Bereit für einen Versuch? [Verbinden Sie ein IMAP-Postfach](/signup) oder nutzen Sie die [Anleitung für einzelne Anbieter](/blog/connect-icloud-fastmail-imap-to-claude) für Details zu iCloud und Fastmail.`,
 };

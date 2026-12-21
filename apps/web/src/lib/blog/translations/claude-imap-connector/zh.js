@@ -49,7 +49,7 @@ MCPEmails 内置 [iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/c
 邮箱连接完成后，将 Claude 指向 MCPEmails：
 
 1. 在 claude.ai 中打开 **Customize → Connectors**。
-2. 选择 **Add connector**，然后输入 \`https://www.mcpemails.com/api/mcp\`。
+2. 选择 **Add connector**，然后输入 \`https://mcpemails.com/api/mcp\`。
 3. 选择 **Connect**，登录 MCPEmails，并且只批准该工作流程所需的权限。
 
 例如，邮件摘要工作流需要读取和搜索权限，但不需要发送或删除权限；回复工作流则需要发送权限。文件夹管理和永久删除各自具有独立的 scope，因此在真正需要之前，您可以一直禁用破坏性操作。有关客户端流程的更多细节，请参阅 [Claude 邮件连接操作指南](/blog/connect-claude-to-email)。
@@ -116,7 +116,7 @@ MCPEmails 会保存后续调用所需的 OAuth token 或 IMAP 应用专用密码
 
 ## 简要总结
 
-Claude IMAP 连接器就是以 MCP 工具形式呈现给 Claude 的 IMAP/SMTP 邮箱连接。准备好安全服务器设置，创建可撤销的应用专用密码，在 MCPEmails 中连接邮箱，然后在 Claude 中添加 \`https://www.mcpemails.com/api/mcp\`。请先测试只读访问，再有意添加发送或破坏性 scope；如果服务商拒绝连接，请按照上述清单排查。
+Claude IMAP 连接器就是以 MCP 工具形式呈现给 Claude 的 IMAP/SMTP 邮箱连接。准备好安全服务器设置，创建可撤销的应用专用密码，在 MCPEmails 中连接邮箱，然后在 Claude 中添加 \`https://mcpemails.com/api/mcp\`。请先测试只读访问，再有意添加发送或破坏性 scope；如果服务商拒绝连接，请按照上述清单排查。
 
 准备好试用了吗？[连接 IMAP 邮箱](/signup)，或者使用[服务商专用设置指南](/blog/connect-icloud-fastmail-imap-to-claude)查看 iCloud 和 Fastmail 的详细设置。`,
 };

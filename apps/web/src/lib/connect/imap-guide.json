@@ -1,0 +1,172 @@
+{
+  "en": {
+    "nav": "IMAP guide",
+    "setup": "Setup",
+    "settings": "Server settings",
+    "pricing": "Pricing",
+    "personal": "Manage work and personal mailboxes under one login.",
+    "solo": "Search all your inboxes at once and get a reminder when nobody replies to a sent message.",
+    "settingsTitle": "IMAP and SMTP settings",
+    "settingsBody": "Copy the hostnames and ports from your provider’s mail app settings. A custom email domain can use a different server name. These are common secure settings.",
+    "lookup": "Look up mail settings for your domain",
+    "exampleTitle": "After the connection test",
+    "example": "Try a search by sender and date. For a recurring task, preview which messages a rule would match in MCPEmails Automations before enabling it. For example, move a weekly newsletter to a Reading folder.",
+    "plansTitle": "How much does MCPEmails cost?",
+    "plansBody": "Even on Free, you can extract text from an attachment, draft a reply and schedule a send. Enable the approval hold for that inbox to review outgoing messages in the dashboard before they go out.",
+    "month": "/month",
+    "inbox": "inbox",
+    "inboxes": "inboxes",
+    "compare": "Compare all plans and limits",
+    "rows": [
+      [
+        "Incoming (IMAP)",
+        "Use 993 with implicit TLS or 143 with STARTTLS. Check that your provider has enabled IMAP for this mailbox."
+      ],
+      [
+        "Outgoing (SMTP)",
+        "Use 465 with implicit TLS or 587 with STARTTLS. If you only need incoming mail, select Receive only under Advanced settings."
+      ],
+      [
+        "Login rejected",
+        "Start with the full email address. If your host lists a different username, enter it under Advanced settings. Check whether you need an app password."
+      ]
+    ],
+    "free": "Read, search and prepare replies. No card required."
+  },
+  "de": {
+    "nav": "IMAP-Anleitung",
+    "setup": "Einrichtung",
+    "settings": "Serverdaten",
+    "pricing": "Preise",
+    "personal": "Berufliche und private Postfächer mit einem Login verwalten.",
+    "solo": "Alle Postfächer auf einmal durchsuchen und sich an unbeantwortete Nachrichten erinnern lassen.",
+    "settingsTitle": "IMAP- und SMTP-Einstellungen",
+    "settingsBody": "Übernehmen Sie die Servernamen und Ports aus den Einstellungen für Mailprogramme bei Ihrem Anbieter. Hier sind die gängigen Kombinationen.",
+    "lookup": "Serverdaten für Ihre Domain suchen",
+    "exampleTitle": "Nach dem Verbindungstest",
+    "example": "Testen Sie zuerst eine Suche nach Absender und Datum. Für wiederkehrende Aufgaben können Sie in MCPEmails eine Automatisierung einrichten, etwa um Newsletter regelmäßig in einen Ordner zu verschieben. Prüfen Sie vorher die Treffer in der Vorschau.",
+    "plansTitle": "Was kostet MCPEmails?",
+    "plansBody": "Schon mit Free können Sie einen Anhang auslesen, eine Antwort entwerfen und den Versand planen. Aktivieren Sie die Freigabe für das Postfach, um ausgehende Nachrichten vor dem Versand zu prüfen.",
+    "month": "/Monat",
+    "inbox": "Postfach",
+    "inboxes": "Postfächer",
+    "compare": "Alle Tarife vergleichen",
+    "rows": [
+      [
+        "IMAP",
+        "993 mit implizitem TLS oder 143 mit STARTTLS."
+      ],
+      [
+        "SMTP",
+        "465 mit implizitem TLS oder 587 mit STARTTLS. Ohne SMTP können Sie nur den Empfang einrichten."
+      ],
+      [
+        "Anmeldung",
+        "Meist die vollständige E-Mail-Adresse. Prüfen Sie bei abgelehntem Passwort zuerst den Benutzernamen und ob ein App-Passwort erforderlich ist."
+      ]
+    ],
+    "free": "E-Mails lesen, suchen und Antworten vorbereiten. Keine Kreditkarte erforderlich."
+  },
+  "nb": {
+    "nav": "IMAP-veiledning",
+    "setup": "Oppsett",
+    "settings": "Serverinnstillinger",
+    "pricing": "Priser",
+    "personal": "Samle jobbpost og privat e-post under én innlogging.",
+    "solo": "Søk i alle innboksene samtidig og få en påminnelse hvis ingen svarer.",
+    "settingsTitle": "Innstillinger for IMAP og SMTP",
+    "settingsBody": "Bruk servernavn og porter fra leverandørens veiledning for e-postprogrammer. Her er de vanligste kombinasjonene.",
+    "lookup": "Finn e-postinnstillingene for domenet ditt",
+    "exampleTitle": "Etter tilkoblingen",
+    "example": "Prøv å søke etter avsender og dato. Hvis du vil flytte nyhetsbrev automatisk til en egen mappe, kan du forhåndsvise hvilke meldinger regelen treffer før du aktiverer den.",
+    "plansTitle": "Hva koster MCPEmails?",
+    "plansBody": "Med Free kan du hente tekst fra vedlegg, skrive utkast og planlegge sendinger. Slå på godkjenning for innboksen hvis du vil se gjennom meldinger før de sendes.",
+    "month": "/md.",
+    "inbox": "innboks",
+    "inboxes": "innbokser",
+    "compare": "Sammenlign alle abonnementer",
+    "free": "Les, søk og lag utkast. Ingen kort kreves.",
+    "rows": [
+      [
+        "IMAP",
+        "993 (TLS) / 143 (STARTTLS)"
+      ],
+      [
+        "SMTP",
+        "465 (TLS) / 587 (STARTTLS)"
+      ],
+      [
+        "Innlogging",
+        "Bruk vanligvis hele e-postadressen. Sjekk om du trenger eget brukernavn eller app-passord."
+      ]
+    ]
+  },
+  "es": {
+    "nav": "Guía de IMAP",
+    "setup": "Configuración",
+    "settings": "Servidores",
+    "pricing": "Precios",
+    "personal": "Gestiona el correo personal y el del trabajo con una sola cuenta.",
+    "solo": "Busca en todos tus buzones a la vez y recibe un aviso si nadie responde.",
+    "settingsTitle": "Configuración de IMAP y SMTP",
+    "settingsBody": "Consulta los servidores y puertos que recomienda tu proveedor para las aplicaciones de correo. Estas son las combinaciones más habituales.",
+    "lookup": "Buscar la configuración de tu dominio",
+    "exampleTitle": "Después de conectar el buzón",
+    "example": "Prueba a buscar por remitente y fecha. Si quieres mover los boletines a una carpeta automáticamente, comprueba qué mensajes coinciden antes de activar la regla.",
+    "plansTitle": "¿Cuánto cuesta MCPEmails?",
+    "plansBody": "Con Free puedes extraer texto de adjuntos, preparar borradores y programar envíos. Activa la aprobación para revisar los mensajes antes de enviarlos.",
+    "month": "/mes",
+    "inbox": "buzón",
+    "inboxes": "buzones",
+    "compare": "Comparar todos los planes",
+    "free": "Lee, busca y prepara respuestas sin tarjeta de crédito.",
+    "rows": [
+      [
+        "IMAP",
+        "993 (TLS) / 143 (STARTTLS)"
+      ],
+      [
+        "SMTP",
+        "465 (TLS) / 587 (STARTTLS)"
+      ],
+      [
+        "Acceso",
+        "Usa tu dirección completa. Comprueba si necesitas otro nombre de usuario o una contraseña de aplicación."
+      ]
+    ]
+  },
+  "fr": {
+    "nav": "Guide IMAP",
+    "setup": "Configuration",
+    "settings": "Serveurs",
+    "pricing": "Tarifs",
+    "personal": "Gérez vos boîtes personnelles et professionnelles avec un seul compte.",
+    "solo": "Recherchez dans toutes vos boîtes à la fois et recevez un rappel en l’absence de réponse.",
+    "settingsTitle": "Paramètres IMAP et SMTP",
+    "settingsBody": "Consultez les noms des serveurs et les ports indiqués par votre fournisseur pour les logiciels de messagerie. Voici les combinaisons courantes.",
+    "lookup": "Rechercher les paramètres de votre domaine",
+    "exampleTitle": "Après la connexion",
+    "example": "Testez une recherche par expéditeur et par date. Pour classer automatiquement les newsletters dans un dossier, vérifiez les messages concernés avant d’activer la règle.",
+    "plansTitle": "Combien coûte MCPEmails ?",
+    "plansBody": "Avec Free, vous pouvez extraire le texte des pièces jointes, rédiger des brouillons et programmer des envois. Activez la validation pour relire les messages avant leur envoi.",
+    "month": "/mois",
+    "inbox": "boîte",
+    "inboxes": "boîtes",
+    "compare": "Comparer les offres",
+    "free": "Lisez, recherchez et préparez vos réponses sans carte bancaire.",
+    "rows": [
+      [
+        "IMAP",
+        "993 (TLS) / 143 (STARTTLS)"
+      ],
+      [
+        "SMTP",
+        "465 (TLS) / 587 (STARTTLS)"
+      ],
+      [
+        "Identifiant",
+        "Utilisez votre adresse complète. Vérifiez si un identifiant distinct ou un mot de passe d’application est nécessaire."
+      ]
+    ]
+  }
+}

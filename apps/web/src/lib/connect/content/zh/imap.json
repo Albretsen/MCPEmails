@@ -44,15 +44,15 @@
     },
     {
       "h": "收集你的 IMAP 和 SMTP 设置",
-      "p": "你的服务商会公布这些设置，最常见的是端口 993 和 465 上的 imap.yourdomain.com 和 smtp.yourdomain.com。如果你的服务商要求邮件客户端使用应用专用密码，现在就生成一个。"
+      "p": "请在服务商的邮件客户端设置中查找服务器名称和端口。不要根据邮箱域名猜测服务器地址。如有需要，请先启用 IMAP。"
     },
     {
       "h": "粘贴到 MCPEmails",
-      "p": "选择 IMAP / SMTP，填入你的地址、两台服务器和密码。端口和加密方式位于 Advanced 下，已预填标准值。"
+      "p": "选择 IMAP / SMTP，核对服务商提供的服务器名称和端口，按要求输入邮箱密码或应用专用密码。在高级设置中可以指定其他登录用户名，也可以选择仅接收邮件。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [
