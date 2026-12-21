@@ -565,12 +565,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft mostrerà una schermata di consenso con l'elenco di ciò che MCPEmails può fare: leggere e modificare la posta, inviare posta e restare collegato.",
-        "line2": "Accettala per collegare la casella. La password di Microsoft la inserisci solo nella pagina di Microsoft.",
+        "line2": "Controlla l’account e le autorizzazioni richieste. Accetta solo se sei d’accordo.",
         "line3": "Un account di lavoro potrebbe invece richiedere l'approvazione dell'amministratore. In quel caso, torna qui e ottieni il link per il tuo amministratore."
       },
       "outlookCancelled": {
         "title": "Hai annullato nella pagina di Microsoft",
-        "body": "Non è stato collegato nulla. Per collegare la tua casella Outlook, accetta la schermata di consenso quando Microsoft la mostra.",
+        "body": "Nessuna casella collegata. Controlla l’account e le autorizzazioni richieste. Accetta solo se sei d’accordo.",
         "tryAgain": "Riprova",
         "adminBody": "Usi un account di lavoro o della scuola? Se Microsoft ha indicato che serve l'approvazione dell'amministratore, il tuo amministratore IT deve approvare MCPEmails una volta sola. Inviagli il link di approvazione.",
         "adminAction": "Ottieni il link per l'IT"

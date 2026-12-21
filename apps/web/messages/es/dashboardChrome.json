@@ -565,12 +565,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft mostrará una pantalla de consentimiento con lo que MCPEmails puede hacer: leer y cambiar el correo, enviar correo y seguir conectado.",
-        "line2": "Acéptala para conectar. Tu contraseña de Microsoft solo se escribe en la página de Microsoft.",
+        "line2": "Revisa la cuenta y los permisos solicitados. Acepta solo si estás de acuerdo.",
         "line3": "Una cuenta de trabajo puede pedir la aprobación de un administrador. Si pasa, vuelve aquí y consigue el enlace para tu administrador."
       },
       "outlookCancelled": {
         "title": "Cancelaste en la página de Microsoft",
-        "body": "No se conectó nada. Para conectar tu buzón de Outlook, acepta la pantalla de consentimiento cuando Microsoft la muestre.",
+        "body": "No se conectó ninguna cuenta. Revisa la cuenta y los permisos solicitados. Acepta solo si estás de acuerdo.",
         "tryAgain": "Intentar de nuevo",
         "adminBody": "¿Usas una cuenta del trabajo o de un centro educativo? Si Microsoft indicó que necesitas la aprobación de un administrador, tu administrador de TI tiene que aprobar MCPEmails una vez. Envíale el enlace de aprobación.",
         "adminAction": "Obtener el enlace para TI"

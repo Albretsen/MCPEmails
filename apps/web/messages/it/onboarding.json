@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Premi Collega con Microsoft e accedi nella pagina di Microsoft.",
-        "step2Title": "Accetta la schermata dei permessi.",
+        "step2Title": "Controlla l’account e le autorizzazioni richieste. Accetta solo se sei d’accordo.",
         "note": "Qui non serve nessuna password. Accedi direttamente nella pagina di Microsoft.",
         "connect": "Collega con Microsoft",
         "adminTitle": "Account di lavoro o della scuola?",

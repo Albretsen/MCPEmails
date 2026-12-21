@@ -565,12 +565,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft viser en samtykkeside med det MCPEmails får lov til: lese og endre e-post, sende e-post og holde seg tilkoblet.",
-        "line2": "Godta for å koble til. Microsoft-passordet skriver du bare inn på Microsofts side.",
+        "line2": "Sjekk kontoen og tillatelsene det bes om. Godkjenn bare hvis du er enig.",
         "line3": "En jobbkonto kan be om godkjenning fra en administrator i stedet. Skjer det, kommer du tilbake hit og henter lenken til administratoren."
       },
       "outlookCancelled": {
         "title": "Du avbrøt på Microsofts side",
-        "body": "Ingenting ble koblet til. For å koble til Outlook-innboksen godtar du samtykkesiden når Microsoft viser den.",
+        "body": "Ingen konto ble koblet til. Sjekk kontoen og tillatelsene det bes om. Godkjenn bare hvis du er enig.",
         "tryAgain": "Prøv igjen",
         "adminBody": "Bruker du en jobb- eller skolekonto? Hvis Microsoft sa at du trenger godkjenning fra en administrator, må IT-administratoren godkjenne MCPEmails én gang. Send dem godkjenningslenken.",
         "adminAction": "Hent lenken til IT"

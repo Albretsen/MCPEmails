@@ -565,12 +565,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft zeigt eine Zustimmungsseite, auf der steht, was MCPEmails darf: Mails lesen und ändern, Mails senden und verbunden bleiben.",
-        "line2": "Stimmen Sie zu, um zu verbinden. Ihr Microsoft-Passwort geben Sie nur auf der Seite von Microsoft ein.",
+        "line2": "Prüfe das Konto und die angeforderten Berechtigungen. Stimme nur zu, wenn du einverstanden bist.",
         "line3": "Bei einem Arbeitskonto kann stattdessen eine Administratorfreigabe verlangt werden. Dann kommen Sie hierher zurück und holen den Link für Ihren Administrator."
       },
       "outlookCancelled": {
         "title": "Sie haben auf der Microsoft-Seite abgebrochen",
-        "body": "Es wurde nichts verbunden. Um Ihr Outlook-Postfach zu verbinden, stimmen Sie auf der Zustimmungsseite von Microsoft zu.",
+        "body": "Es wurde nichts verbunden. Prüfe das Konto und die angeforderten Berechtigungen. Stimme nur zu, wenn du einverstanden bist.",
         "tryAgain": "Erneut versuchen",
         "adminBody": "Nutzen Sie ein Geschäfts-, Schul- oder Unikonto? Wenn Microsoft eine Administratorgenehmigung verlangt hat, muss Ihre IT-Abteilung MCPEmails einmal genehmigen. Senden Sie ihr den Genehmigungslink.",
         "adminAction": "Link für die IT abrufen"

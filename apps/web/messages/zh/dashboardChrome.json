@@ -540,12 +540,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft 会显示一个授权页面，列出 MCPEmails 可以做的事：读取和更改邮件、发送邮件以及保持连接。",
-        "line2": "接受即可连接。你的 Microsoft 密码只在 Microsoft 的页面上输入。",
+        "line2": "检查帐户和请求的权限。仅在同意时批准。",
         "line3": "工作账号可能会要求管理员批准。如果出现这种情况，请回到这里获取发给管理员的链接。"
       },
       "outlookCancelled": {
         "title": "你在 Microsoft 页面上取消了",
-        "body": "没有连接任何内容。要连接 Outlook 收件箱，请在 Microsoft 显示授权页面时选择接受。",
+        "body": "未连接任何帐户。 检查帐户和请求的权限。仅在同意时批准。",
         "tryAgain": "重试",
         "adminBody": "使用的是工作或学校帐户？如果 Microsoft 提示需要管理员批准，则需要 IT 管理员批准 MCPEmails 一次。请把批准链接发给管理员。",
         "adminAction": "获取给 IT 的链接"

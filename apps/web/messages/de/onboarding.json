@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Klicken Sie auf Mit Microsoft verbinden und melden Sie sich auf der Seite von Microsoft an.",
-        "step2Title": "Bestätigen Sie die Berechtigungen.",
+        "step2Title": "Prüfe das Konto und die angeforderten Berechtigungen. Stimme nur zu, wenn du einverstanden bist.",
         "note": "Hier ist kein Passwort nötig. Sie melden sich auf der Seite von Microsoft an.",
         "connect": "Mit Microsoft verbinden",
         "adminTitle": "Arbeits- oder Schulkonto?",

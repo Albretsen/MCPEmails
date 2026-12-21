@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Press Connect with Microsoft and sign in on Microsoft's page.",
-        "step2Title": "Accept the permissions screen.",
+        "step2Title": "Check the account and requested permissions. Approve only if you agree.",
         "note": "No password needed here. You sign in on Microsoft's own page.",
         "connect": "Connect with Microsoft",
         "adminTitle": "Work or school account?",

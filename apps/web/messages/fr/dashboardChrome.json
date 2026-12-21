@@ -565,12 +565,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft affichera un écran de consentement indiquant ce que MCPEmails peut faire : lire et modifier le courrier, envoyer du courrier et rester connecté.",
-        "line2": "Acceptez-le pour vous connecter. Vous saisissez votre mot de passe Microsoft uniquement sur la page de Microsoft.",
+        "line2": "Vérifiez le compte et les autorisations demandées. Acceptez uniquement si vous êtes d’accord.",
         "line3": "Un compte professionnel peut demander l’approbation d’un administrateur. Dans ce cas, revenez ici pour obtenir le lien à envoyer à votre administrateur."
       },
       "outlookCancelled": {
         "title": "Vous avez annulé sur la page de Microsoft",
-        "body": "Rien n’a été connecté. Pour connecter votre boîte Outlook, acceptez l’écran de consentement quand Microsoft l’affiche.",
+        "body": "Aucune connexion n’a été établie. Vérifiez le compte et les autorisations demandées. Acceptez uniquement si vous êtes d’accord.",
         "tryAgain": "Réessayer",
         "adminBody": "Vous utilisez un compte professionnel ou scolaire ? Si Microsoft a indiqué qu'une approbation de l'administrateur est nécessaire, votre administrateur informatique doit approuver MCPEmails une fois. Envoyez-lui le lien d'approbation.",
         "adminAction": "Obtenir le lien pour l'informatique"

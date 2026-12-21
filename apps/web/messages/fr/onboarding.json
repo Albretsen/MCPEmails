@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Cliquez sur Se connecter avec Microsoft et connectez-vous sur la page de Microsoft.",
-        "step2Title": "Acceptez l'écran des autorisations.",
+        "step2Title": "Vérifiez le compte et les autorisations demandées. Acceptez uniquement si vous êtes d’accord.",
         "note": "Aucun mot de passe à saisir ici. Vous vous connectez sur la page de Microsoft.",
         "connect": "Se connecter avec Microsoft",
         "adminTitle": "Compte professionnel ou scolaire ?",

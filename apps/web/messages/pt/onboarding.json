@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Pressione Conectar com a Microsoft e entre na página da Microsoft.",
-        "step2Title": "Aceite a tela de permissões.",
+        "step2Title": "Confira a conta e as permissões solicitadas. Aprove apenas se concordar.",
         "note": "Não precisa de senha aqui. Você entra na própria página da Microsoft.",
         "connect": "Conectar com a Microsoft",
         "adminTitle": "Conta corporativa ou de estudante?",

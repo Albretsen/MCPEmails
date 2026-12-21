@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "点击使用 Microsoft 连接，并在 Microsoft 页面上登录。",
-        "step2Title": "接受权限页面。",
+        "step2Title": "检查帐户和请求的权限。仅在同意时批准。",
         "note": "这里不需要密码。你会在 Microsoft 自己的页面上登录。",
         "connect": "使用 Microsoft 连接",
         "adminTitle": "工作或学校帐户？",

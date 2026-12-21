@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "「Microsoftで接続」を押して、Microsoftのページでログインします。",
-        "step2Title": "アクセス許可の画面で承諾します。",
+        "step2Title": "アカウントと要求された権限を確認し、同意する場合にのみ承認してください。",
         "note": "ここではパスワードは不要です。ログインはMicrosoftのページで行います。",
         "connect": "Microsoftで接続",
         "adminTitle": "職場または学校のアカウントですか",

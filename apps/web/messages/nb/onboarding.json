@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Trykk Koble til med Microsoft og logg inn på Microsofts side.",
-        "step2Title": "Godta tillatelsene.",
+        "step2Title": "Sjekk kontoen og tillatelsene det bes om. Godkjenn bare hvis du er enig.",
         "note": "Her trengs ikke noe passord. Du logger inn på Microsofts egen side.",
         "connect": "Koble til med Microsoft",
         "adminTitle": "Jobb- eller skolekonto?",

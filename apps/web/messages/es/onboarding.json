@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Pulsa Conectar con Microsoft e inicia sesión en la página de Microsoft.",
-        "step2Title": "Acepta la pantalla de permisos.",
+        "step2Title": "Revisa la cuenta y los permisos solicitados. Acepta solo si estás de acuerdo.",
         "note": "Aquí no hace falta contraseña. Inicias sesión en la propia página de Microsoft.",
         "connect": "Conectar con Microsoft",
         "adminTitle": "¿Cuenta de trabajo o de un centro educativo?",

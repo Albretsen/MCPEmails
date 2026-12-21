@@ -107,7 +107,7 @@
       },
       "microsoft": {
         "step1Title": "Microsoft로 연결을 누르고 Microsoft 페이지에서 로그인하세요.",
-        "step2Title": "권한 화면에서 동의하세요.",
+        "step2Title": "계정과 요청한 권한을 확인하세요. 동의하는 경우에만 승인하세요.",
         "note": "여기서는 비밀번호가 필요 없습니다. Microsoft의 자체 페이지에서 로그인합니다.",
         "connect": "Microsoft로 연결",
         "adminTitle": "회사 또는 학교 계정인가요?",
