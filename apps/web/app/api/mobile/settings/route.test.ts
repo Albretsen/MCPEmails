@@ -8,7 +8,7 @@ import { isAllowlistedAddress, recipientAllowlist } from '@/lib/env/app-env';
 import { createHash, createHmac, generateKeyPairSync } from 'node:crypto';
 import { drain } from '@/lib/mobile/push';
 import { encryptToken, decryptToken } from '@/lib/crypto';
-import { configured, deliver, payloads } from '@/lib/mobile/providers';
+import { configured, deliver, iosAlert, payloads } from '@/lib/mobile/providers';
 import { approvalVersion } from '@/lib/mobile/events';
 import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
@@ -425,6 +425,8 @@ test('push payload allowlists opaque revision identity and no mail fields', () =
   assert.deepEqual(data.ios.review, ref);
   assert.deepEqual(JSON.parse(data.android.data.review), ref);
   assert.equal(data.ios.aps.category, 'MCP_APPROVAL_REVIEW_V1');
+  assert.deepEqual(data.ios.aps.alert, { title: 'MCPEmails', 'loc-key': 'An approval is ready for review.' });
+  assert.deepEqual(iosAlert('test'), { title: 'MCPEmails', 'loc-key': 'Your test notification arrived.' });
   assert.ok(!JSON.stringify(data).includes('private'));
   assert.equal(data.collapse, payloads(ref).collapse);
   assert.notEqual(data.collapse, payloads({ ...ref, revision: '3' }).collapse);
