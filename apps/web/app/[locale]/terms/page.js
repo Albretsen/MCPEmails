@@ -79,8 +79,8 @@ export default async function TermsPage({ params, searchParams }) {
   const showFounderClause = await founderTermsVisible({ locale });
   const richTags = {
     b: (c) => <strong>{c}</strong>,
-    privacy: (c) => <Link href="/privacy">{c}</Link>,
-    pricing: (c) => <Link href="/pricing">{c}</Link>,
+    privacy: (c) => <Link href={reader ? '/privacy?view=reader' : '/privacy'}>{c}</Link>,
+    pricing: (c) => reader ? c : <Link href="/pricing">{c}</Link>,
     email: () => <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>,
     withdrawal: (c) => <Link href="/withdrawal">{c}</Link>,
     cancel: (c) => <Link href="/cancel">{c}</Link>,
@@ -108,7 +108,7 @@ export default async function TermsPage({ params, searchParams }) {
 
       {/* Body */}
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <LegalReader>
+        <LegalReader reader={reader}>
 
             {/* 1 - Agreement */}
             <LegalSection id="agreement" title={t('agreement.title')}>

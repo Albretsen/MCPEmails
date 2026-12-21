@@ -117,7 +117,7 @@ export default async function PrivacyPage({ params, searchParams }) {
 
       {/* Body */}
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <LegalReader>
+        <LegalReader reader={reader}>
 
             {/* 1 - Who we are */}
             <LegalSection id="who-we-are" title={t('whoWeAre.title')}>

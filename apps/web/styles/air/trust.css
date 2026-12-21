@@ -173,3 +173,37 @@ html[data-air="air"] .trust-page {
   padding-top: clamp(24px, 5vh, 52px);
   background-image: none;
 }
+
+/* The app opens both documents in a narrow browser, independently of the
+   marketing design assignment. Keep the translated index within reach. */
+.trust-page[data-legal-reader] .reader-document {
+  max-width: 760px;
+}
+.reader-document .legal-section { scroll-margin-top: calc(76px + env(safe-area-inset-top)); }
+.reader-index {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  margin-bottom: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-1);
+  border-radius: 14px;
+  font: 500 16px/1.4 var(--font-sans);
+  color: var(--fg-1);
+}
+.reader-index summary { cursor: pointer; padding: 14px 16px; }
+.reader-index ul {
+  max-height: 55svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0 16px 8px;
+  list-style: none;
+}
+.reader-index a {
+  display: block;
+  padding-block: 12px;
+  border-top: 1px solid var(--border-1);
+  color: var(--brand);
+}
+@media print { .reader-index { display: none; } }
