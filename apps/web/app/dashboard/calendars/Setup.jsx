@@ -131,8 +131,8 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
       <h2>{t.connectAccount}</h2>
       {selected && <button className="btn btn-ghost" type="button" disabled={busy || !!opening} onClick={() => choose('')}>← {t.pick}</button>}
     </div>
-    {!keys.length ? <p><a href="/dashboard/keys" target="_blank" rel="noreferrer"
-      onClick={() => { refreshOnFocus.current = true; }}>{t.empty} ↗</a></p>
+    {!keys.length ? <p>{t.noKeys} <a href="/dashboard/keys" target="_blank" rel="noreferrer"
+      onClick={() => { refreshOnFocus.current = true; }}>{t.refreshKey} ↗</a></p>
       : !selected ? <div className="calendar-providers">
         {oauth.map(([id, label]) => <button type="button" value={id} key={id} onClick={() => choose(id)}>
           <Brand kind={id}/>{label}

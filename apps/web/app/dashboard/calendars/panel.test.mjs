@@ -643,3 +643,12 @@ test('calendar help describes notification rules for the configured host',async(
     assert.notEqual(production.writes,guideCopy(lang,'https://staging.mcpemails.com').writes);
   }
 });
+
+test('calendar setup and unavailable reviews explain the account and workspace boundary',async t=>{
+  const view=await mount(h(Calendars,{...props,keys:[],connections:[],status:'reviewUnavailable'}));
+  t.after(view.unmount);
+  assert.match(view.container.textContent,/account and workspace/);
+  assert.match(view.container.querySelector('#connect').textContent,/your own MCP key in this workspace/);
+  assert.ok(view.container.querySelector('#connect a[href="/dashboard/keys"]'));
+  assert.equal(view.container.querySelector('#connect button[value="graph"]'),null);
+});

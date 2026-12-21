@@ -7,6 +7,7 @@ import { cards, filterRows, directoryRows } from './directory.mjs';
 import { directoryCopy } from './directory-copy.mjs';
 import {RefreshButton} from '../AccessFeedback';
 import Access, {AccessUpdates,BookName,Mark} from './Access.jsx';
+import {connectionCopy} from '../calendars/connection-copy.mjs';
 import {guideCopy} from '../calendars/access-guide.mjs';
 import {providers} from './policy.mjs';
 import { copy } from './copy.mjs';
@@ -223,7 +224,9 @@ export default function Directory(initial) {
     close();
   }
 
+  const needsKey=!props.keys.length && !connections.length;
   const directory=view==='directory';
+  const showDirectory=directory || (needsKey && view==='books');
   const heading=review || directory?t.contacts:view==='setup'?t.addBook:view==='guide'?guide.summary:t.title;
   const keyLabel=c=>props.keys.find(k=>k.id===c.api_key_id)?.label ?? t.inactive;
   return <AccessUpdates.Provider value={accessChanged}><main className="page contact-page" ref={page}>
@@ -238,13 +241,13 @@ export default function Directory(initial) {
         {directory && !!writable.length && (!book || writable.some(c=>c.id===book)) && <button className="book-primary" disabled={loading} onClick={()=>setModal({action:'create'})}><Icon name="plus"/>{t.create}</button>}
         {view==='books' && <>
           <button className="ct-link" onClick={()=>navigate('guide')}>{guide.summary}</button>
-          <button className="book-primary" onClick={()=>navigate('setup')}><Icon name="plus"/>{t.addBook}</button>
+          {!needsKey && <button className="book-primary" onClick={()=>navigate('setup')}><Icon name="plus"/>{t.addBook}</button>}
         </>}
       </div>}
     </div>
     {notice && <div className="ct-toast" role="status"><Icon name="check"/>{notice}</div>}
     {shown && <p role={['error','accessError','invalidVcf','reviewUnavailable'].includes(shown)?'alert':'status'}>{t[shown]}</p>}
-    {review || !directory ? <Panel {...props} view={view}
+    {review || !showDirectory ? <Panel {...props} view={view}
       googleComingSoon={requested===initial.connections && props.googleComingSoon ? 'pending' : props.googleComingSoon}
       onRequested={()=>setRequested(initial.connections)} open={id=>navigate('directory',id)}/> : <>
     {!!props.pending?.length && <section className="book-actions">
@@ -254,8 +257,9 @@ export default function Directory(initial) {
       </a>)}
     </section>}
     {!connections.length ?
-      <section className="book-empty ct-card"><Icon name="users" size={32}/><h2>{t.empty}</h2>
-        <button className="book-primary" onClick={()=>navigate('setup')}><Icon name="plus"/>{t.addBook}</button>
+      <section className="book-empty ct-card"><Icon name="users" size={32}/><h2>{needsKey?t.noKeys:t.empty}</h2>
+        {needsKey ? <a href="/dashboard/keys">{connectionCopy(locale).refreshKey} →</a> :
+          <button className="book-primary" onClick={()=>navigate('setup')}><Icon name="plus"/>{t.addBook}</button>}
       </section> : <>
       {current && <div className="ct-current"><Access key={current.revision || current.id} book={current} t={t} keyLabel={keyLabel(current)}/></div>}
       <div className="book-actions book-filters">

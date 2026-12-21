@@ -185,6 +185,7 @@ test('stale review and malformed import alerts give different recovery steps',as
   t.after(view.unmount);
   const message=()=>view.container.querySelector('[role=alert]').textContent;
   assert.match(message(),/new proposal/);
+  assert.match(message(),/account and workspace/);
   await view.update(h(Directory,{...props,status:'invalidVcf'}));
   assert.match(message(),/UTF-8 vCard/);
 });
@@ -199,4 +200,16 @@ test('a multi-key import counts once, without merging unrelated books or ambiguo
   assert.deepEqual(directoryRows([read,write],'','read'),rows);
   assert.deepEqual(directoryRows([read,write],'a',''),rows);
   assert.deepEqual(directoryRows([{...read,error:true,rows:[]},write],'',''),write.rows);
+});
+
+test('a member without a personal workspace key sees the prerequisite before setup',async t=>{
+  const empty={connections:[],keys:[],providers:['graph']};
+  const view=await mount(h(Directory,empty));
+  t.after(view.unmount);
+  const root=view.container;
+  assert.match(root.querySelector('.book-empty').textContent,/your own MCP key in this workspace/);
+  assert.ok(root.querySelector('.book-empty a[href="/dashboard/keys"]'));
+  assert.equal(root.querySelector('.book-empty button'),null);
+  await view.update(h(Directory,{...empty,keys:[{id:'mine',label:'Mine'}]}));
+  assert.match(root.querySelector('.book-empty button').textContent,/Add address book/);
 });

@@ -1,6 +1,6 @@
+import {connectionCopy} from '../calendars/connection-copy.mjs';
 const labels = {
   en: {
-    reviewUnavailable: 'This review is no longer available. It may have expired or already been handled. Ask your assistant for a new proposal if needed.',
     invalidVcf: 'Could not read this file. Use a UTF-8 vCard 3 or 4 with valid email addresses, up to 512 KiB and 1,000 addresses.',
     allKeys: 'All my keys', keyScope: 'Each current key gets a separate connection. Future keys are excluded. Editing requires write access on every selected key.',
     vcf: 'Import a read-only snapshot from Proton or another provider. Only names and email addresses are stored, encrypted until disconnected. No sync. UTF-8 vCard 3 or 4, up to 512 KiB and 1,000 addresses.',
@@ -27,12 +27,11 @@ const labels = {
     extraRead: 'The additional sources you select are read-only.',
     google: 'Search saved Google contacts.', graph: 'Search the default Outlook contacts folder.',
     carddav: 'Search all accessible address books on this account. Use a dedicated app password. The provider may grant it broader access.',
-    inactive: 'Key unavailable', noKeys: 'An active key you own and workspace member access are required.',
+    inactive: 'Key unavailable',
     error: 'Check the key, label, credentials and provider permissions. Try again with a unique label.',
     connected: 'Connected. Refresh the tools in your MCP client.', disconnected: 'Address book disconnected.',
   },
   nb: {
-    reviewUnavailable: 'Denne forespørselen er utløpt, behandlet eller utilgjengelig. Be assistenten om et nytt forslag ved behov.',
     invalidVcf: 'Kunne ikke lese filen. Bruk vCard 3 eller 4 i UTF-8 med gyldige e-postadresser, maks 512 KiB og 1 000 adresser.',
     allKeys: 'Alle nøklene mine', keyScope: 'Hver nåværende nøkkel får en egen tilkobling. Nye nøkler får ikke tilgang. Redigering krever skrivetilgang for alle valgte nøkler.',
     vcf: 'Importer en skrivebeskyttet kopi fra Proton eller en annen leverandør. Bare navn og e-postadresser lagres kryptert til du kobler fra. Ingen synkronisering. UTF-8 vCard 3 eller 4, maks 512 KiB og 1 000 adresser.',
@@ -59,12 +58,11 @@ const labels = {
     extraRead: 'Ekstra kilder du velger gir bare lesetilgang.',
     google: 'Søk i lagrede Google-kontakter.', graph: 'Søk i standardmappen for Outlook-kontakter.',
     carddav: 'Søk i alle tilgjengelige adressebøker på kontoen. Bruk et eget app-passord. Leverandøren kan gi passordet utvidet tilgang.',
-    inactive: 'Nøkkelen er utilgjengelig', noKeys: 'Du må eie en aktiv nøkkel og være medlem av arbeidsområdet.',
+    inactive: 'Nøkkelen er utilgjengelig',
     error: 'Kontroller nøkkel, navn, innlogging og tillatelser. Prøv igjen med et unikt navn.',
     connected: 'Tilkoblet. Oppdater verktøyene i MCP-klienten.', disconnected: 'Adresseboken er koblet fra.',
   },
   es: {
-    reviewUnavailable: 'La solicitud ya no está disponible. Puede haber caducado o haberse procesado. Pide otra propuesta si la necesitas.',
     invalidVcf: 'No se pudo leer el archivo. Usa vCard 3 o 4 en UTF-8 con correos válidos, hasta 512 KiB y 1000 direcciones.',
     allKeys: 'Todas mis claves', keyScope: 'Cada clave actual tendrá su propia conexión. Las claves futuras quedan excluidas. Todas necesitan permiso de escritura para editar.',
     vcf: 'Importa una copia de solo lectura de Proton u otro proveedor. Solo se guardan nombres y correos cifrados hasta la desconexión. Sin sincronización. UTF-8 vCard 3 o 4, hasta 512 KiB y 1000 direcciones.',
@@ -91,12 +89,11 @@ const labels = {
     extraRead: 'Las fuentes adicionales elegidas son de solo lectura.',
     google: 'Busca en los contactos guardados de Google.', graph: 'Busca en la carpeta predeterminada de contactos de Outlook.',
     carddav: 'Busca en todas las libretas disponibles de la cuenta. Usa una contraseña de aplicación exclusiva. El proveedor puede concederle más permisos.',
-    inactive: 'Clave no disponible', noKeys: 'Necesitas una clave activa propia y acceso como miembro del espacio de trabajo.',
+    inactive: 'Clave no disponible',
     error: 'Comprueba la clave, el nombre, las credenciales y los permisos. Vuelve a intentarlo con un nombre único.',
     connected: 'Conectado. Actualiza las herramientas del cliente MCP.', disconnected: 'Libreta desconectada.',
   },
   fr: {
-    reviewUnavailable: 'Cette demande est indisponible, expirée ou déjà traitée. Demandez une nouvelle proposition si nécessaire.',
     invalidVcf: 'Fichier illisible. Utilisez une vCard 3 ou 4 UTF-8 avec des adresses valides, au maximum 512 Kio et 1 000 adresses.',
     allKeys: 'Toutes mes clés', keyScope: 'Chaque clé actuelle aura sa propre connexion. Les futures clés sont exclues. Chaque clé doit autoriser les modifications pour activer cette option.',
     vcf: 'Importez une copie en lecture seule depuis Proton ou un autre fournisseur. Seuls les noms et adresses e-mail sont conservés chiffrés jusqu’à la déconnexion. Aucune synchronisation. UTF-8 vCard 3 ou 4, 512 Kio et 1 000 adresses maximum.',
@@ -123,12 +120,11 @@ const labels = {
     extraRead: 'Les sources supplémentaires choisies sont en lecture seule.',
     google: 'Recherchez dans les contacts Google enregistrés.', graph: 'Recherchez dans le dossier de contacts Outlook par défaut.',
     carddav: 'Recherchez dans tous les carnets accessibles du compte. Utilisez un mot de passe d’application dédié. Le fournisseur peut lui accorder des droits supplémentaires.',
-    inactive: 'Clé indisponible', noKeys: 'Vous devez posséder une clé active et être membre de l’espace de travail.',
+    inactive: 'Clé indisponible',
     error: 'Vérifiez la clé, le nom, les identifiants et les autorisations. Réessayez avec un nom unique.',
     connected: 'Connexion établie. Actualisez les outils du client MCP.', disconnected: 'Carnet déconnecté.',
   },
   de: {
-    reviewUnavailable: 'Diese Anfrage ist nicht verfügbar, abgelaufen oder bereits bearbeitet. Bitte bei Bedarf um einen neuen Vorschlag.',
     invalidVcf: 'Datei nicht lesbar. Verwende vCard 3 oder 4 in UTF-8 mit gültigen E-Mail-Adressen, höchstens 512 KiB und 1.000 Adressen.',
     allKeys: 'Alle meine Schlüssel', keyScope: 'Jeder aktuelle Schlüssel erhält eine eigene Verbindung. Neue Schlüssel sind ausgeschlossen. Zum Bearbeiten brauchen alle ausgewählten Schlüssel Schreibzugriff.',
     vcf: 'Schreibgeschützte Kopie aus Proton oder anderen Diensten importieren. Nur Namen und E-Mail-Adressen werden bis zur Trennung verschlüsselt gespeichert. Keine Synchronisierung. UTF-8 vCard 3 oder 4, maximal 512 KiB und 1.000 Adressen.',
@@ -155,9 +151,9 @@ const labels = {
     extraRead: 'Die ausgewählten zusätzlichen Quellen sind schreibgeschützt.',
     google: 'Gespeicherte Google-Kontakte durchsuchen.', graph: 'Den Standardkontaktordner in Outlook durchsuchen.',
     carddav: 'Alle zugänglichen Adressbücher dieses Kontos durchsuchen. Ein eigenes App-Passwort verwenden. Der Anbieter kann dafür weitere Rechte gewähren.',
-    inactive: 'Schlüssel nicht verfügbar', noKeys: 'Ein eigener aktiver Schlüssel und die Mitgliedschaft im Arbeitsbereich sind erforderlich.',
+    inactive: 'Schlüssel nicht verfügbar',
     error: 'Schlüssel, Namen, Anmeldedaten und Berechtigungen prüfen. Mit einem eindeutigen Namen erneut versuchen.',
     connected: 'Verbunden. Tools im MCP-Client aktualisieren.', disconnected: 'Adressbuch getrennt.',
   },
 };
-export const copy = locale => labels[locale] ?? labels.en;
+export const copy = locale => ({...(labels[locale] ?? labels.en),noKeys:connectionCopy(locale).noKeys,reviewUnavailable:connectionCopy(locale).reviewUnavailable});

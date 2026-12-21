@@ -2,7 +2,8 @@
 // dashboard independent of the provider setup and review translations.
 const labels = {
   en: {
-    reviewUnavailable: 'This review is no longer available. It may have expired or already been handled. Ask your assistant for a new proposal if needed.',
+    noKeys: 'You need your own MCP key in this workspace.',
+    reviewUnavailable: 'Review unavailable. Check that you’re using the same account and workspace as in chat. If the request expired or was already handled, ask for a new proposal if needed.',
     settings: 'Settings', calendars: 'Calendars', contacts: 'Address books',
     paused: 'Access is paused. You can still disconnect this account.',
     writesPaused: 'Calendar changes are paused. Existing read access continues.',
@@ -18,7 +19,8 @@ const labels = {
     davHint: 'Select a provider again to add another account.',
   },
   nb: {
-    reviewUnavailable: 'Denne forespørselen er utløpt, behandlet eller utilgjengelig. Be assistenten om et nytt forslag ved behov.',
+    noKeys: 'Du trenger en egen MCP-nøkkel i dette arbeidsområdet.',
+    reviewUnavailable: 'Forespørselen er utilgjengelig. Sjekk at du bruker samme konto og arbeidsområde som i chatten. Be om et nytt forslag ved behov hvis forespørselen er utløpt eller behandlet.',
     settings: 'Innstillinger', calendars: 'Kalendere', contacts: 'Adressebøker',
     paused: 'Tilgangen er satt på pause. Du kan fortsatt koble fra kontoen.',
     writesPaused: 'Kalenderendringer er satt på pause. Eksisterende lesetilgang gjelder fortsatt.',
@@ -34,7 +36,8 @@ const labels = {
     davHint: 'Velg samme leverandør igjen for å legge til en konto til.',
   },
   es: {
-    reviewUnavailable: 'La solicitud ya no está disponible. Puede haber caducado o haberse procesado. Pide otra propuesta si la necesitas.',
+    noKeys: 'Necesitas tu propia clave MCP en este espacio de trabajo.',
+    reviewUnavailable: 'Solicitud no disponible. Comprueba que usas la misma cuenta y el mismo espacio de trabajo que en el chat. Si caducó o ya se gestionó, pide otra propuesta si la necesitas.',
     settings: 'Configuración', calendars: 'Calendarios', contacts: 'Libretas de direcciones',
     paused: 'El acceso está en pausa. Aún puedes desconectar esta cuenta.',
     writesPaused: 'Los cambios en el calendario están en pausa. Se mantiene el acceso de lectura.',
@@ -50,7 +53,8 @@ const labels = {
     davHint: 'Vuelve a seleccionar el proveedor para añadir otra cuenta.',
   },
   fr: {
-    reviewUnavailable: 'Cette demande est indisponible, expirée ou déjà traitée. Demandez une nouvelle proposition si nécessaire.',
+    noKeys: 'Vous avez besoin de votre propre clé MCP dans cet espace de travail.',
+    reviewUnavailable: 'Demande indisponible. Vérifiez que vous utilisez le même compte et le même espace de travail que dans le chat. Si la demande a expiré ou a déjà été traitée, demandez une nouvelle proposition si nécessaire.',
     settings: 'Paramètres', calendars: 'Calendriers', contacts: 'Carnets d’adresses',
     paused: 'L’accès est suspendu. Vous pouvez toujours déconnecter ce compte.',
     writesPaused: 'Les modifications de calendrier sont suspendues. L’accès en lecture reste actif.',
@@ -66,7 +70,8 @@ const labels = {
     davHint: 'Sélectionnez à nouveau le fournisseur pour ajouter un autre compte.',
   },
   de: {
-    reviewUnavailable: 'Diese Anfrage ist nicht verfügbar, abgelaufen oder bereits bearbeitet. Bitte bei Bedarf um einen neuen Vorschlag.',
+    noKeys: 'Du brauchst einen eigenen MCP-Schlüssel in diesem Arbeitsbereich.',
+    reviewUnavailable: 'Anfrage nicht verfügbar. Prüfe, ob du dasselbe Konto und denselben Arbeitsbereich wie im Chat verwendest. Ist die Anfrage abgelaufen oder bereits bearbeitet, bitte bei Bedarf um einen neuen Vorschlag.',
     settings: 'Einstellungen', calendars: 'Kalender', contacts: 'Adressbücher',
     paused: 'Der Zugriff ist pausiert. Du kannst das Konto weiterhin trennen.',
     writesPaused: 'Kalenderänderungen sind pausiert. Bestehender Lesezugriff bleibt erhalten.',
