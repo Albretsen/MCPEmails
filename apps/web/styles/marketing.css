@@ -1643,6 +1643,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
    --------------------------------------------------------------------------- */
 
 .connect-callout {
+  overflow-wrap: anywhere;
   border: 1px solid var(--border-1); border-radius: 12px;
   background: var(--bg-surface, #fff); padding: 20px 22px;
   display: flex; gap: 14px; align-items: flex-start;
@@ -1723,7 +1724,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
   color: var(--fg-3); font-size: 18px; line-height: 1;
 }
 .connect-fold[open] summary::after { content: '\2013'; }
-.connect-fold-body { padding: 0 20px 18px 49px; }
+.connect-fold-body { overflow-wrap: anywhere; padding: 0 20px 18px 49px; }
 .connect-fold-body p,
 .connect-fold-body li { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--fg-2); }
 .connect-fold-body ul { margin: 0; padding-left: 18px; }

@@ -25,7 +25,7 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "Googleのアプリ パスワードで接続",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "Gmail MCPサーバーのURLはhttps://mcpemails.com/api/mcpです。MCPEmailsはホスト型のMCPサーバーです。Googleのアプリ パスワードを作成し、ダッシュボードでGmailを一度接続したら、そのURLをClaude、ChatGPT、Cursorに貼り付けます。Cursorでは~/.cursor/mcp.jsonのmcpServersにurlフィールドで追加すると、Cursorがログインを求めます。APIキーは不要です。FreeプランではGmail受信トレイ1つをカード登録なしでずっと接続でき、個人のGoogleアカウントでもGoogle Workspaceでも使えます。"
+    "answer": "Gmail MCPサーバーのURLはhttps://mcpemails.com/api/mcpです。MCPEmailsはホスト型のMCPサーバーです。Googleのアプリ パスワードを作成し、ダッシュボードでGmailを一度接続したら、そのURLをClaude、Cursorに貼り付けます。ChatGPT では Any Mailbox を選びます。Cursorでは~/.cursor/mcp.jsonのmcpServersにurlフィールドで追加すると、Cursorがログインを求めます。APIキーは不要です。FreeプランではGmail受信トレイ1つをカード登録なしでずっと接続でき、個人のGoogleアカウントでもGoogle Workspaceでも使えます。"
   },
   "method": {
     "title": "Gmailの接続方法：Googleのアプリ パスワード",

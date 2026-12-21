@@ -25,7 +25,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "用 Google 应用专用密码连接",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "Gmail MCP 服务器的 URL 是 https://mcpemails.com/api/mcp 。MCPEmails 是托管的 MCP 服务器：创建一个 Google 应用专用密码，在控制台中连接一次 Gmail，然后把这个 URL 粘贴到 Claude、ChatGPT 或 Cursor。在 Cursor 中，把它加到 ~/.cursor/mcp.json 的 mcpServers 下，字段名为 url，Cursor 会提示你登录，无需 API 密钥。Free 套餐永久免费连接一个 Gmail 邮箱，无需绑卡，个人 Google 账户和 Google Workspace 都可以。"
+    "answer": "Gmail MCP 服务器的 URL 是 https://mcpemails.com/api/mcp 。MCPEmails 是托管的 MCP 服务器：创建一个 Google 应用专用密码，在控制台中连接一次 Gmail，然后把这个 URL 粘贴到 Claude 或 Cursor。在 ChatGPT 中选择 Any Mailbox。在 Cursor 中，把它加到 ~/.cursor/mcp.json 的 mcpServers 下，字段名为 url，Cursor 会提示你登录，无需 API 密钥。Free 套餐永久免费连接一个 Gmail 邮箱，无需绑卡，个人 Google 账户和 Google Workspace 都可以。"
   },
   "method": {
     "title": "Gmail 如何连接：Google 应用专用密码",

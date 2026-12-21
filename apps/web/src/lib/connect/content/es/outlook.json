@@ -22,7 +22,7 @@
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Inicio de sesión con Microsoft, sin contraseña de aplicación",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",
-    "answer": "Sí. MCPEmails es un servidor MCP alojado que conecta una cuenta Microsoft personal, una dirección que termina en outlook.com, hotmail.com, live.com o msn.com, a través de Microsoft Graph. Haces clic en Conectar con Microsoft, inicias sesión y apruebas el acceso en la pantalla de consentimiento de Microsoft, donde MCPEmails aparece como editor verificado. No hay contraseña de aplicación ni ajustes IMAP que introducir, y en una cuenta personal no interviene ningún administrador. Pega una URL en Claude, ChatGPT, Cursor o cualquier cliente MCP y el agente podrá leer, buscar, enviar, responder, reenviar, programar y archivar tu correo. Una bandeja es gratis, para siempre."
+    "answer": "Sí. MCPEmails es un servidor MCP alojado que conecta una cuenta Microsoft personal, una dirección que termina en outlook.com, hotmail.com, live.com o msn.com, a través de Microsoft Graph. Haces clic en Conectar con Microsoft, inicias sesión y apruebas el acceso en la pantalla de consentimiento de Microsoft, donde MCPEmails aparece como editor verificado. No hay contraseña de aplicación ni ajustes IMAP que introducir, y en una cuenta personal no interviene ningún administrador. Pega una URL en Claude, Cursor o cualquier cliente MCP y el agente podrá leer, buscar, enviar, responder, reenviar, programar y archivar tu correo. En ChatGPT, elige Any Mailbox. Una bandeja es gratis, para siempre."
   },
   "method": {
     "title": "Cómo se conecta Outlook.com: inicio de sesión con Microsoft",

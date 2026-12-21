@@ -22,7 +22,7 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "Microsoftでサインイン、アプリ パスワード不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "はい。MCPEmailsはホスト型のMCPサーバーで、outlook.com、hotmail.com、live.com、msn.comで終わる個人のMicrosoftアカウントをMicrosoft Graph経由で接続します。「Microsoftで接続」をクリックしてサインインし、Microsoftの同意画面でアクセスを承認します。その画面でMCPEmailsは確認済み発行元として表示されます。アプリ パスワードもIMAP設定の入力もなく、個人アカウントでは管理者も関与しません。URLを1つClaude、ChatGPT、Cursor、その他のMCPクライアントに貼り付ければ、エージェントがメールの閲覧、検索、送信、返信、転送、予約送信、振り分けをできるようになります。受信トレイ1つはずっと無料です。"
+    "answer": "はい。MCPEmailsはホスト型のMCPサーバーで、outlook.com、hotmail.com、live.com、msn.comで終わる個人のMicrosoftアカウントをMicrosoft Graph経由で接続します。「Microsoftで接続」をクリックしてサインインし、Microsoftの同意画面でアクセスを承認します。その画面でMCPEmailsは確認済み発行元として表示されます。アプリ パスワードもIMAP設定の入力もなく、個人アカウントでは管理者も関与しません。URLを1つClaude、Cursor、その他のMCPクライアントに貼り付ければ、エージェントがメールの閲覧、検索、送信、返信、転送、予約送信、振り分けをできるようになります。ChatGPT では Any Mailbox を選びます。受信トレイ1つはずっと無料です。"
   },
   "method": {
     "title": "Outlook.comの接続方法：Microsoftでサインイン",

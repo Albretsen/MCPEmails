@@ -22,7 +22,7 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Connexion avec Microsoft, sans mot de passe d'application",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Oui. MCPEmails est un serveur MCP hébergé qui connecte un compte Microsoft personnel, une adresse se terminant par outlook.com, hotmail.com, live.com ou msn.com, via Microsoft Graph. Vous cliquez sur Se connecter avec Microsoft, vous vous identifiez, puis vous approuvez l'accès sur l'écran de consentement de Microsoft, où MCPEmails apparaît comme éditeur vérifié. Aucun mot de passe d'application ni paramètre IMAP à saisir, et aucun administrateur n'intervient pour un compte personnel. Collez une URL dans Claude, ChatGPT, Cursor ou tout client MCP, et l'agent peut lire, rechercher, envoyer, répondre, transférer, planifier et classer vos e-mails. Une boîte est gratuite, pour toujours."
+    "answer": "Oui. MCPEmails est un serveur MCP hébergé qui connecte un compte Microsoft personnel, une adresse se terminant par outlook.com, hotmail.com, live.com ou msn.com, via Microsoft Graph. Vous cliquez sur Se connecter avec Microsoft, vous vous identifiez, puis vous approuvez l'accès sur l'écran de consentement de Microsoft, où MCPEmails apparaît comme éditeur vérifié. Aucun mot de passe d'application ni paramètre IMAP à saisir, et aucun administrateur n'intervient pour un compte personnel. Collez une URL dans Claude, Cursor ou tout client MCP, et l'agent peut lire, rechercher, envoyer, répondre, transférer, planifier et classer vos e-mails. Dans ChatGPT, choisissez Any Mailbox. Une boîte est gratuite, pour toujours."
   },
   "method": {
     "title": "Comment Outlook.com se connecte : connexion avec Microsoft",

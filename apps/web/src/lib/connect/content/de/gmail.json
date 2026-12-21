@@ -25,7 +25,7 @@
     "meta0": "1 Postfach dauerhaft kostenlos",
     "meta1": "Verbindung per Google App-Passwort",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Die URL des Gmail-MCP-Servers lautet https://mcpemails.com/api/mcp. MCPEmails ist ein gehosteter MCP-Server: Erstellen Sie ein Google-App-Passwort, verbinden Sie Gmail einmal im Dashboard und fügen Sie die URL dann in Claude, ChatGPT oder Cursor ein. In Cursor tragen Sie sie unter mcpServers in ~/.cursor/mcp.json im Feld url ein, und Cursor fordert Sie zur Anmeldung auf, ohne API-Schlüssel. Der Free-Plan verbindet ein Gmail-Postfach dauerhaft und ohne Karte, mit einem privaten Google-Konto oder mit Google Workspace."
+    "answer": "Die URL des Gmail-MCP-Servers lautet https://mcpemails.com/api/mcp. MCPEmails ist ein gehosteter MCP-Server: Erstellen Sie ein Google-App-Passwort, verbinden Sie Gmail einmal im Dashboard und fügen Sie die URL dann in Claude oder Cursor ein. Wählen Sie in ChatGPT Any Mailbox. In Cursor tragen Sie sie unter mcpServers in ~/.cursor/mcp.json im Feld url ein, und Cursor fordert Sie zur Anmeldung auf, ohne API-Schlüssel. Der Free-Plan verbindet ein Gmail-Postfach dauerhaft und ohne Karte, mit einem privaten Google-Konto oder mit Google Workspace."
   },
   "method": {
     "title": "So verbindet sich Gmail: mit einem Google App-Passwort",

@@ -25,7 +25,7 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Connexion avec un mot de passe d'application Google",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "L'URL du serveur MCP Gmail est https://mcpemails.com/api/mcp. MCPEmails est un serveur MCP hébergé : créez un mot de passe d'application Google, connectez Gmail une fois dans le tableau de bord, puis collez cette URL dans Claude, ChatGPT ou Cursor. Dans Cursor, ajoutez-la sous mcpServers dans ~/.cursor/mcp.json avec le champ url, et Cursor vous demande de vous connecter, sans clé API. Le plan Free connecte une boîte Gmail pour toujours, sans carte, avec un compte Google personnel ou Google Workspace."
+    "answer": "L'URL du serveur MCP Gmail est https://mcpemails.com/api/mcp. MCPEmails est un serveur MCP hébergé : créez un mot de passe d'application Google, connectez Gmail une fois dans le tableau de bord, puis collez cette URL dans Claude ou Cursor. Dans ChatGPT, choisissez Any Mailbox. Dans Cursor, ajoutez-la sous mcpServers dans ~/.cursor/mcp.json avec le champ url, et Cursor vous demande de vous connecter, sans clé API. Le plan Free connecte une boîte Gmail pour toujours, sans carte, avec un compte Google personnel ou Google Workspace."
   },
   "method": {
     "title": "Comment Gmail se connecte : un mot de passe d'application Google",

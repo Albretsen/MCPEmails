@@ -22,7 +22,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "使用 Microsoft 登录，无需应用专用密码",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "可以。MCPEmails 是一个托管的 MCP 服务器，通过 Microsoft Graph 连接个人 Microsoft 账户，即以 outlook.com、hotmail.com、live.com 或 msn.com 结尾的地址。你点击“使用 Microsoft 连接”，登录，然后在 Microsoft 的同意屏幕上批准访问，MCPEmails 在该屏幕上显示为已验证发布者。无需输入应用专用密码或 IMAP 设置，个人账户也不涉及任何管理员。把一个 URL 粘贴到 Claude、ChatGPT、Cursor 或任意 MCP 客户端，代理即可阅读、搜索、发送、回复、转发、定时发送和归档你的邮件。1 个收件箱永久免费。"
+    "answer": "可以。MCPEmails 是一个托管的 MCP 服务器，通过 Microsoft Graph 连接个人 Microsoft 账户，即以 outlook.com、hotmail.com、live.com 或 msn.com 结尾的地址。你点击“使用 Microsoft 连接”，登录，然后在 Microsoft 的同意屏幕上批准访问，MCPEmails 在该屏幕上显示为已验证发布者。无需输入应用专用密码或 IMAP 设置，个人账户也不涉及任何管理员。把一个 URL 粘贴到 Claude、Cursor 或任意 MCP 客户端，代理即可阅读、搜索、发送、回复、转发、定时发送和归档你的邮件。在 ChatGPT 中选择 Any Mailbox。1 个收件箱永久免费。"
   },
   "method": {
     "title": "Outlook.com 如何连接：使用 Microsoft 登录",

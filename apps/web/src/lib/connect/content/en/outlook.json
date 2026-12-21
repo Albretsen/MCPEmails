@@ -22,7 +22,7 @@
     "meta0": "1 inbox free, forever",
     "meta1": "Sign in with Microsoft, no app password",
     "meta2": "Email fetched live, never stored",
-    "answer": "Yes. MCPEmails is a hosted MCP server that connects a personal Microsoft account, an address ending in outlook.com, hotmail.com, live.com or msn.com, through Microsoft Graph. You click Connect with Microsoft, sign in, and approve access on Microsoft's consent screen, where MCPEmails appears as a verified publisher. There is no app password and no IMAP setting to enter, and no administrator is involved for a personal account. Paste one URL into Claude, ChatGPT, Cursor or any MCP client and the agent can read, search, send, reply, forward, schedule and file your mail. One inbox is free, forever."
+    "answer": "Yes. MCPEmails is a hosted MCP server that connects a personal Microsoft account, an address ending in outlook.com, hotmail.com, live.com or msn.com, through Microsoft Graph. You click Connect with Microsoft, sign in, and approve access on Microsoft's consent screen, where MCPEmails appears as a verified publisher. There is no app password and no IMAP setting to enter, and no administrator is involved for a personal account. Paste one URL into Claude, Cursor or any MCP client and the agent can read, search, send, reply, forward, schedule and file your mail. In ChatGPT, connect Any Mailbox. One inbox is free, forever."
   },
   "method": {
     "title": "How Outlook.com connects: Sign in with Microsoft",

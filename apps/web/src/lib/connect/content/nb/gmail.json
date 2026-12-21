@@ -25,7 +25,7 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Kobles til med et Google-app-passord",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "URL-en til Gmail MCP-serveren er https://mcpemails.com/api/mcp. MCPEmails er en driftet MCP-server: lag et Google-apppassord, koble til Gmail én gang i dashbordet, og lim deretter inn URL-en i Claude, ChatGPT eller Cursor. I Cursor legger du den under mcpServers i ~/.cursor/mcp.json med feltet url, og Cursor ber deg logge inn, uten API-nøkkel. Free-planen kobler til én Gmail-innboks for alltid, uten kort, og fungerer med en privat Google-konto eller Google Workspace."
+    "answer": "URL-en til Gmail MCP-serveren er https://mcpemails.com/api/mcp. MCPEmails er en driftet MCP-server: lag et Google-apppassord, koble til Gmail én gang i dashbordet, og lim deretter inn URL-en i Claude eller Cursor. Velg Any Mailbox i ChatGPT. I Cursor legger du den under mcpServers i ~/.cursor/mcp.json med feltet url, og Cursor ber deg logge inn, uten API-nøkkel. Free-planen kobler til én Gmail-innboks for alltid, uten kort, og fungerer med en privat Google-konto eller Google Workspace."
   },
   "method": {
     "title": "Slik kobles Gmail til: et Google-app-passord",

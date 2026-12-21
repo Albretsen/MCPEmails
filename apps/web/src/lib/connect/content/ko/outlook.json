@@ -22,7 +22,7 @@
     "meta0": "메일함 1개 계속 무료",
     "meta1": "Microsoft로 로그인, 앱 비밀번호 불필요",
     "meta2": "메일은 실시간으로 가져오며 저장하지 않습니다",
-    "answer": "네. MCPEmails는 호스팅형 MCP 서버로, outlook.com, hotmail.com, live.com, msn.com으로 끝나는 개인 Microsoft 계정을 Microsoft Graph로 연결합니다. Microsoft로 연결을 클릭해 로그인한 다음 Microsoft 동의 화면에서 접근 권한을 승인하면 되며, 이 화면에 MCPEmails는 확인된 게시자로 표시됩니다. 앱 비밀번호도, 입력할 IMAP 설정도 없고, 개인 계정이라면 관리자가 관여할 일도 없습니다. URL 하나를 Claude, ChatGPT, Cursor 등 MCP 클라이언트에 붙여 넣으면 에이전트가 메일 읽기, 검색, 보내기, 답장, 전달, 예약 발송, 분류를 할 수 있습니다. 메일함 1개는 계속 무료입니다."
+    "answer": "네. MCPEmails는 호스팅형 MCP 서버로, outlook.com, hotmail.com, live.com, msn.com으로 끝나는 개인 Microsoft 계정을 Microsoft Graph로 연결합니다. Microsoft로 연결을 클릭해 로그인한 다음 Microsoft 동의 화면에서 접근 권한을 승인하면 되며, 이 화면에 MCPEmails는 확인된 게시자로 표시됩니다. 앱 비밀번호도, 입력할 IMAP 설정도 없고, 개인 계정이라면 관리자가 관여할 일도 없습니다. URL 하나를 Claude, Cursor 등 MCP 클라이언트에 붙여 넣으면 에이전트가 메일 읽기, 검색, 보내기, 답장, 전달, 예약 발송, 분류를 할 수 있습니다. ChatGPT에서는 Any Mailbox를 선택하세요. 메일함 1개는 계속 무료입니다."
   },
   "method": {
     "title": "Outlook.com 연결 방식: Microsoft로 로그인",

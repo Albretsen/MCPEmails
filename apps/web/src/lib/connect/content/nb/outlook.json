@@ -22,7 +22,7 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Logg inn med Microsoft, uten app-passord",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Ja. MCPEmails er en driftet MCP-server som kobler til en personlig Microsoft-konto, en adresse som slutter på outlook.com, hotmail.com, live.com eller msn.com, via Microsoft Graph. Du klikker Koble til med Microsoft, logger inn og godkjenner tilgangen på Microsofts samtykkeskjerm, der MCPEmails vises som verifisert utgiver. Det finnes ikke noe app-passord eller IMAP-innstilling å skrive inn, og ingen administrator er involvert for en personlig konto. Lim én URL inn i Claude, ChatGPT, Cursor eller en annen MCP-klient, så kan agenten lese, søke i, sende, svare på, videresende, planlegge og arkivere e-posten din. Én innboks er gratis, for alltid."
+    "answer": "Ja. MCPEmails er en driftet MCP-server som kobler til en personlig Microsoft-konto, en adresse som slutter på outlook.com, hotmail.com, live.com eller msn.com, via Microsoft Graph. Du klikker Koble til med Microsoft, logger inn og godkjenner tilgangen på Microsofts samtykkeskjerm, der MCPEmails vises som verifisert utgiver. Det finnes ikke noe app-passord eller IMAP-innstilling å skrive inn, og ingen administrator er involvert for en personlig konto. Lim én URL inn i Claude, Cursor eller en annen MCP-klient, så kan agenten lese, søke i, sende, svare på, videresende, planlegge og arkivere e-posten din. Velg Any Mailbox i ChatGPT. Én innboks er gratis, for alltid."
   },
   "method": {
     "title": "Slik kobles Outlook.com til: innlogging med Microsoft",

@@ -25,7 +25,7 @@
     "meta0": "메일함 1개 계속 무료",
     "meta1": "Google 앱 비밀번호로 연결",
     "meta2": "메일은 실시간으로 가져오며 저장하지 않습니다",
-    "answer": "Gmail MCP 서버 URL은 https://mcpemails.com/api/mcp 입니다. MCPEmails는 호스팅형 MCP 서버입니다. Google 앱 비밀번호를 만들고 대시보드에서 Gmail을 한 번 연결한 다음, 이 URL을 Claude, ChatGPT 또는 Cursor에 붙여 넣으면 됩니다. Cursor에서는 ~/.cursor/mcp.json의 mcpServers 아래에 url 필드로 추가하면 Cursor가 로그인을 요청하며, API 키는 필요 없습니다. Free 요금제는 Gmail 메일함 1개를 카드 등록 없이 계속 무료로 연결할 수 있고, 개인 Google 계정과 Google Workspace 모두에서 동작합니다."
+    "answer": "Gmail MCP 서버 URL은 https://mcpemails.com/api/mcp 입니다. MCPEmails는 호스팅형 MCP 서버입니다. Google 앱 비밀번호를 만들고 대시보드에서 Gmail을 한 번 연결한 다음, 이 URL을 Claude 또는 Cursor에 붙여 넣으면 됩니다. ChatGPT에서는 Any Mailbox를 선택하세요. Cursor에서는 ~/.cursor/mcp.json의 mcpServers 아래에 url 필드로 추가하면 Cursor가 로그인을 요청하며, API 키는 필요 없습니다. Free 요금제는 Gmail 메일함 1개를 카드 등록 없이 계속 무료로 연결할 수 있고, 개인 Google 계정과 Google Workspace 모두에서 동작합니다."
   },
   "method": {
     "title": "Gmail 연결 방식: Google 앱 비밀번호",

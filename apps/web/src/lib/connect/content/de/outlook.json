@@ -22,7 +22,7 @@
     "meta0": "1 Postfach dauerhaft kostenlos",
     "meta1": "Mit Microsoft anmelden, kein App-Passwort",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Ja. MCPEmails ist ein gehosteter MCP-Server, der ein privates Microsoft-Konto, also eine Adresse mit outlook.com, hotmail.com, live.com oder msn.com, über Microsoft Graph verbindet. Sie klicken auf Mit Microsoft verbinden, melden sich an und erteilen den Zugriff auf Microsofts Zustimmungsbildschirm, wo MCPEmails als verifizierter Herausgeber erscheint. Es gibt kein App-Passwort und keine IMAP-Einstellung, und bei einem privaten Konto ist kein Administrator beteiligt. Fügen Sie eine URL in Claude, ChatGPT, Cursor oder einen anderen MCP-Client ein, und der Agent kann Ihre E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen. Ein Postfach ist dauerhaft kostenlos."
+    "answer": "Ja. MCPEmails ist ein gehosteter MCP-Server, der ein privates Microsoft-Konto, also eine Adresse mit outlook.com, hotmail.com, live.com oder msn.com, über Microsoft Graph verbindet. Sie klicken auf Mit Microsoft verbinden, melden sich an und erteilen den Zugriff auf Microsofts Zustimmungsbildschirm, wo MCPEmails als verifizierter Herausgeber erscheint. Es gibt kein App-Passwort und keine IMAP-Einstellung, und bei einem privaten Konto ist kein Administrator beteiligt. Fügen Sie eine URL in Claude, Cursor oder einen anderen MCP-Client ein, und der Agent kann Ihre E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen. Wählen Sie in ChatGPT Any Mailbox. Ein Postfach ist dauerhaft kostenlos."
   },
   "method": {
     "title": "So verbindet sich Outlook.com: Anmeldung mit Microsoft",

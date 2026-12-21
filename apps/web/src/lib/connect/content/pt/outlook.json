@@ -22,7 +22,7 @@
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "Entre com a Microsoft, sem senha de app",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "Sim. O MCPEmails é um servidor MCP hospedado que conecta uma conta Microsoft pessoal, um endereço terminado em outlook.com, hotmail.com, live.com ou msn.com, pelo Microsoft Graph. Você clica em Conectar com a Microsoft, entra e aprova o acesso na tela de consentimento da Microsoft, onde o MCPEmails aparece como editor verificado. Não há senha de app nem configuração de IMAP para digitar, e nenhum administrador participa quando a conta é pessoal. Cole uma URL no Claude, no ChatGPT, no Cursor ou em qualquer cliente MCP e o agente consegue ler, pesquisar, enviar, responder, encaminhar, agendar e arquivar seus e-mails. Uma caixa de entrada é grátis, para sempre."
+    "answer": "Sim. O MCPEmails é um servidor MCP hospedado que conecta uma conta Microsoft pessoal, um endereço terminado em outlook.com, hotmail.com, live.com ou msn.com, pelo Microsoft Graph. Você clica em Conectar com a Microsoft, entra e aprova o acesso na tela de consentimento da Microsoft, onde o MCPEmails aparece como editor verificado. Não há senha de app nem configuração de IMAP para digitar, e nenhum administrador participa quando a conta é pessoal. Cole uma URL no Claude, no Cursor ou em qualquer cliente MCP e o agente consegue ler, pesquisar, enviar, responder, encaminhar, agendar e arquivar seus e-mails. No ChatGPT, escolha Any Mailbox. Uma caixa de entrada é grátis, para sempre."
   },
   "method": {
     "title": "Como o Outlook.com se conecta: Entrar com a Microsoft",
