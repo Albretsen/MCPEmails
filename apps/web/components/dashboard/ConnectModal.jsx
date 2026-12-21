@@ -902,6 +902,11 @@ function ConnectAttempt({
     isReconnect && reconnectProvider === 'yandex' ? (reconnect.username ?? '') : (restoredSnapshot?.yandexLogin ?? '')
   );
   const [yandexAccountType, setYandexAccountType] = useState(restoredSnapshot?.yandexAccountType ?? 'personal');
+  // Reconnect pre-fills the stored identity and server settings. Cancel
+  // should protect edits, including clearing a stored override.
+  const [initialReconnect] = useState(() => isReconnect && !restoredSnapshot ? {
+    form, relayMode, zohoRegion, zohoAccountType, yandexLogin, yandexAccountType,
+  } : null);
   const [lastFailure, setLastFailure] = useState({ code: null, count: 0 });
   // Set when a connect route answers 402 inbox_limit_reached. The client-side
   // `atInboxLimit` prop is computed from the inbox list this page loaded with,
@@ -2561,13 +2566,19 @@ function ConnectAttempt({
       // happened. It now counts as unsaved input in its own right, so the same
       // confirmation stands in front of it, with copy that says what is at
       // stake (see `confirmingCloseDuringCheck` below).
-      submitting ||
-        form.email.trim() ||
+      submitting || (initialReconnect
+        ? Object.keys(form).some(key => form[key] !== initialReconnect.form[key]) ||
+          relayMode !== initialReconnect.relayMode ||
+          zohoRegion !== initialReconnect.zohoRegion ||
+          zohoAccountType !== initialReconnect.zohoAccountType ||
+          yandexLogin !== initialReconnect.yandexLogin ||
+          yandexAccountType !== initialReconnect.yandexAccountType
+        : form.email.trim() ||
         form.username.trim() ||
         form.password ||
         form.imapHost.trim() ||
         form.smtpHost.trim() ||
-        yandexLogin.trim()
+        yandexLogin.trim())
     );
 
   /**

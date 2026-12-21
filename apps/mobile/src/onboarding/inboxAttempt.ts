@@ -12,7 +12,7 @@ export function recentInbox(account: string, workspace: string) {
 }
 
 export async function verifyInboxAttempt(auth: ReturnType<typeof useAuth>, workspaceId: string,
-  signal: AbortSignal, until: number, attempt: string) {
+  signal: AbortSignal, until: number, attempt: string, once = false) {
   if (!auth.userId || !workspaceId || !/^[\w-]{43}$/.test(attempt)) return false;
   const active = () => decisionForeground(() => !signal.aborted && Date.now() < until).catch(() => false);
   const body = { workspaceId, attempt, action: 'verify' };
@@ -25,7 +25,14 @@ export async function verifyInboxAttempt(auth: ReturnType<typeof useAuth>, works
     }
     first = false;
     if (signal.aborted || Date.now() >= until) return false;
-    if (!await active()) continue;
+    if (once) {
+      // Let Android settle after switching activities. Never issue a
+      // background request and do not poll a dismissed browser.
+      while (!signal.aborted && Date.now() < until && !await active()) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      if (signal.aborted || Date.now() >= until) return false;
+    } else if (!await active()) continue;
     const controller = new AbortController();
     const stop = () => controller.abort();
     const timeout = setTimeout(stop, 8000);
@@ -45,6 +52,7 @@ export async function verifyInboxAttempt(auth: ReturnType<typeof useAuth>, works
       clearTimeout(timeout);
       signal.removeEventListener('abort', stop);
     }
+    if (once) return false;
   }
   return false;
 }

@@ -47,7 +47,7 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
       if (assistant) cache?.beginSetup(workspaceId);
       const opened = await openSetupPage(auth, target, undefined, {
         signal, workspaceId, current, externalAssistant, assistantClient,
-        verifyInbox: !assistant ? (abort, until, attempt) => verifyInboxAttempt(auth, workspaceId, abort, until, attempt) : undefined,
+        verifyInbox: !assistant ? (abort, until, attempt, once) => verifyInboxAttempt(auth, workspaceId, abort, until, attempt, once) : undefined,
         onRetry: () => void present(),
         onDismiss: () => { dismissed = true; },
         onAssistantAttempt: id => cache?.expectSetup(workspaceId, id),

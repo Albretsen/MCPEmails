@@ -515,19 +515,20 @@ test('a paired inbox callback only highlights the mailbox after a verified read'
   const actor = { ...signedIn, async request<T>(path: string, opts: { body: unknown }) {
     return { ...await signedIn.request<object>(path, opts), attempt } as T;
   } };
-  for (const outcome of ['cancel', 'missing', 'confirmed']) {
+  for (const outcome of ['cancel', 'missing', 'confirmed', 'foreground-first', 'unrelated']) {
     const seen: string[] = [];
     assert.ok(await openSetupPage(actor, 'inbox', async (_url, mode) => {
       if (mode === 'pair') return 'mcpemails-dev://browser/paired?state=' + state + '&proof=' + proof;
-      if (outcome !== 'cancel') return 'mcpemails-dev://browser/complete';
+      if (outcome === 'unrelated') return 'mcpemails-dev://browser/complete?other';
+      if (outcome === 'confirmed' || outcome === 'missing') return 'mcpemails-dev://browser/complete';
     }, {
       workspaceId: 'workspace', nonce: async () => state,
-      verifyInbox: async (signal, until, id) => {
-        seen.push(id);
-        return outcome === 'confirmed' && !signal.aborted && Date.now() < until;
+      verifyInbox: async (signal, until, id, once) => {
+        if (once) seen.push(id);
+        return (outcome === 'confirmed' || outcome === 'foreground-first') && !signal.aborted && Date.now() < until;
       },
       onVerified: () => seen.push('verified'),
     }));
-    assert.deepEqual(seen, outcome === 'confirmed' ? [attempt, 'verified'] : outcome === 'missing' ? [attempt] : []);
+    assert.deepEqual(seen, outcome === 'confirmed' || outcome === 'foreground-first' ? [attempt, 'verified'] : outcome === 'unrelated' ? [] : [attempt]);
   }
 });

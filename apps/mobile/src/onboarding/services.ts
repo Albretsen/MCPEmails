@@ -29,7 +29,7 @@ type Options = {
   externalAssistant?: boolean;
   mailboxId?: string;
   assistantClient?: string;
-  verifyInbox?: (signal: AbortSignal, until: number, attempt: string) => Promise<boolean>;
+  verifyInbox?: (signal: AbortSignal, until: number, attempt: string, once?: boolean) => Promise<boolean>;
   onAssistantAttempt?: (attempt: string) => void;
   verifyAssistant?: (attempt: string, signal: AbortSignal, until: number) => Promise<boolean>;
   onVerified?: () => void;
@@ -217,17 +217,18 @@ export async function openSetupPage(auth: Account, target: SetupDestination, ope
     try {
       const callback = await open(endpoint + '?context=' + result.context, outside ? 'external' : proof ? 'paired' : 'browser');
       if (callback) recovery?.receive(callback);
-      // Android returns from the system browser before a foreground-only
-      // read can run. The callback permits a read, never a success state.
-      if (target === 'inbox' && callback === scheme + '://browser/complete' && current() &&
+      // On Android, Expo races the app foreground event against Linking.
+      // Either can win even for the same legitimate return. A plain browser
+      // dismissal may trigger a read but cannot fabricate a receipt.
+      if (target === 'inbox' && proof && (!callback || callback === scheme + '://browser/complete') && current() &&
           options.verifyInbox && typeof result.attempt === 'string' && /^[\w-]{43}$/.test(result.attempt)) {
         const controller = new AbortController();
         const abort = () => controller.abort();
-        const until = Date.now() + 3000;
-        const timer = setTimeout(abort, 3000);
+        const until = Date.now() + 9000;
+        const timer = setTimeout(abort, 9000);
         options.signal?.addEventListener('abort', abort);
         try {
-          const verified = await options.verifyInbox(controller.signal, until, result.attempt).catch(() => false);
+          const verified = await options.verifyInbox(controller.signal, until, result.attempt, true).catch(() => false);
           if (verified && current() && !controller.signal.aborted && Date.now() < until) options.onVerified?.();
         } finally {
           clearTimeout(timer);
