@@ -151,6 +151,17 @@ jobs:
           supabase functions deploy "$FN" \
             --project-ref "$PROJECT_REF" \
             --no-verify-jwt
+      - name: Remind publisher to refresh the OpenAI tool catalog
+        if: inputs.target == 'production' && inputs.function == 'mcp-server'
+        continue-on-error: true
+        run: |
+          echo "::warning::If tools, schemas or rollout visibility changed, rescan Any Mailbox in the OpenAI publisher portal and verify a fresh ChatGPT conversation."
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### OpenAI tool catalog
+          If this release changed tool names, schemas or visibility, open [Any Mailbox](https://platform.openai.com/plugins) → MCP → Rescan Any Mailbox.
+          Check the scan time and findings, then verify discovery in a fresh ChatGPT conversation.
+          Repeat after any subsequent policy-only rollout. See [release steps](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/tools/openai-review/plugin/README.md#refresh-the-published-tool-catalog).
+          EOF
       # Automation Preview authenticates the site to mcp-server, and a failure
       # there breaks nothing else that would be noticed. 404 means the site has
       # not shipped the route yet, which is not a broken preview.
