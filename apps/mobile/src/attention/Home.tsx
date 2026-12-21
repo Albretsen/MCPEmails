@@ -140,7 +140,7 @@ function Status({ scenario, retry, openRecent }: { scenario: AttentionState['sce
             style={[{ position: 'absolute', right: -span * .14, bottom: 4, width: span * .66, height: span * .298 }, cloud]} />
           <Animated.Image source={air.dark ? require('../ui/bank-night.png') : require('../ui/bank-day.png')}
             style={[{ position: 'absolute', left: -span * .17, bottom: -4, width: span * .8, height: span * .375 }, bank]} />
-          <View style={{ position: 'absolute', top: '39%', marginTop: -145, left: (width - span) / 2 }}>
+          <View style={{ position: 'absolute', top: '39%', width: span, height: 340, marginTop: -145, left: (width - span) / 2 }}>
             <Flight width={span * 2.44} height={340} wind={wind} dark={air.dark} />
           </View>
         </View>
