@@ -90,7 +90,8 @@ export const instructions: Record<Assistant, Guide> = {
   Muse: {
     platform: 'Chat',
     intro: 'Copy the setup prompt into a new Muse chat. If the web link asks you to sign in, open Muse yourself and start a side chat.',
-    steps: ['Paste the setup prompt into Muse.', 'If supported, check the sign-in address before continuing. Never send a key or password in chat.', signIn],
+    steps: ['Paste the setup prompt into Muse.', 'If supported, check the sign-in address before continuing. Never send a key or password in chat.', signIn,
+      'If Muse repeats a request, review the details. Always allow can cover the domain and all subdomains. You can stop instead.'],
     command: musePrompt,
   },
   Windsurf: {
@@ -140,7 +141,7 @@ export const instructions: Record<Assistant, Guide> = {
   },
 };
 
-export const testPrompt = 'Which inboxes can you access through MCPEmails?';
+export const testPrompt = 'Use the existing MCPEmails connection. Count the inboxes you can access. Return only the number. Do not read any messages.';
 export function desktopInstructions(name: Assistant, installed = false) {
   const guide = instructions[name];
   const link = desktopLink(name);

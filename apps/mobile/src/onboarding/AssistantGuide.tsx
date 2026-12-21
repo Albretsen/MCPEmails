@@ -116,6 +116,7 @@ export function AssistantGuide(props: Props) {
               <Text selectable style={[s.instruction, { color: air.ink }]}>Ask Claude “{testPrompt}”</Text>
             </View> : assistant !== 'API / curl' && !tested && (match || attempted && auth) ? <View style={s.body}>
               <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
+              {assistant === 'Muse' && !details && <Text style={[s.instruction, { color: air.body }]}>{guide.steps[guide.steps.length - 1]}</Text>}
               {link('Share question', 'setup-share-prompt', () => void share(testPrompt))}
             </View> : !match && <View style={s.body}>
               {assistant === 'Claude' ?

@@ -47,6 +47,7 @@ test('an existing initialization matches only its own client, independent of sub
 
 test('staging ChatGPT setup distinguishes a computer-only install from changing a connection', () => {
   const first = desktopInstructions('ChatGPT');
+  assert.match(first, /install the plugin.*type @/);
   assert.match(first, /on a computer/);
   assert.match(first, /If \+ is missing/);
   assert.match(first, /Add custom MCP server.*MCPEmails STAGING/);
@@ -68,6 +69,8 @@ test('shares keep vendor formats, privacy constraints and fallbacks intact', () 
   assert.match(desktopInstructions('Claude Code'), /claude mcp login --no-browser mcpemails/);
   assert.match(desktopInstructions('Gemini CLI'), /trusted project folder/);
   assert.match(desktopInstructions('Muse'), /Do not read mail/);
+  assert.match(desktopInstructions('Muse'), /Always allow.*subdomains/);
+  assert.match(desktopInstructions('Muse'), /Return only the number/);
   assert.match(desktopInstructions('Claude'), /URL already exists/);
   assert.doesNotMatch(desktopInstructions('API / curl'), /ask your assistant/);
   for (const client of ['Cline', 'JetBrains', 'API / curl'] as const)

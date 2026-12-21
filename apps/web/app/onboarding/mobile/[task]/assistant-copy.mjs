@@ -18,7 +18,7 @@ const en = {
   directory: 'Look for Any Mailbox by MCPEmails. Install or connect if prompted, then review inbox access.',
   share: 'Share instructions',
   help: 'ChatGPT setup help',
-  muse: 'Copy the prompt into a new Muse chat. If Muse offers OAuth, check the sign-in address and review permissions.',
+  muse: 'Copy the prompt into a new Muse chat. If Muse offers OAuth, check the sign-in address and review permissions. If requests repeat, check the details. Always allow can cover the domain and all subdomains. You can stop instead.',
   back: 'Return to MCPEmails after authorization and check the connection.',
 };
 const nb = {
@@ -39,7 +39,7 @@ const nb = {
   directory: 'Se etter Any Mailbox fra MCPEmails. Installer eller koble til hvis du blir bedt om det, og sjekk tilgangen til innboksene.',
   share: 'Del veiledning',
   help: 'Hjelp med ChatGPT',
-  muse: 'Lim inn teksten i en ny Muse-chat. Hvis Muse tilbyr OAuth, sjekk innloggingsadressen og tillatelsene.',
+  muse: 'Lim inn teksten i en ny Muse-chat. Hvis Muse tilbyr OAuth, sjekk innloggingsadressen og tillatelsene. Hvis forespørslene gjentas, sjekk detaljene. Alltid tillat kan gjelde domenet og alle underdomener. Du kan stoppe her.',
   back: 'Gå tilbake til MCPEmails etter godkjenning og sjekk tilkoblingen.',
 };
 const es = {
@@ -60,7 +60,7 @@ const es = {
   directory: 'Busca Any Mailbox de MCPEmails. Instálalo o conéctalo si se solicita y revisa el acceso a los buzones.',
   share: 'Compartir instrucciones',
   help: 'Ayuda de ChatGPT',
-  muse: 'Copia el mensaje en un chat nuevo de Muse. Si ofrece OAuth, revisa la dirección de inicio de sesión y los permisos.',
+  muse: 'Copia el mensaje en un chat nuevo de Muse. Si ofrece OAuth, revisa la dirección de inicio de sesión y los permisos. Si se repite la solicitud, revisa los detalles. Permitir siempre puede incluir el dominio y todos los subdominios. Puedes cancelar.',
   back: 'Después de autorizar, vuelve a MCPEmails para comprobar la conexión.',
 };
 const fr = {
@@ -81,7 +81,7 @@ const fr = {
   directory: 'Recherchez Any Mailbox de MCPEmails. Installez-le ou connectez-le si nécessaire et vérifiez les accès aux boîtes.',
   share: 'Partager les instructions',
   help: 'Aide ChatGPT',
-  muse: 'Collez ce message dans une nouvelle conversation Muse. Si OAuth est proposé, vérifiez l’adresse de connexion et les autorisations.',
+  muse: 'Collez ce message dans une nouvelle conversation Muse. Si OAuth est proposé, vérifiez l’adresse de connexion et les autorisations. Si la demande se répète, vérifiez les détails. Toujours autoriser peut couvrir le domaine et tous ses sous-domaines. Vous pouvez annuler.',
   back: 'Après autorisation, revenez à MCPEmails pour vérifier la connexion.',
 };
 const de = {
@@ -102,7 +102,7 @@ const de = {
   directory: 'Suche Any Mailbox von MCPEmails. Installiere oder verbinde es bei Bedarf und prüfe den Postfachzugriff.',
   share: 'Anleitung teilen',
   help: 'Hilfe zu ChatGPT',
-  muse: 'Kopiere den Text in einen neuen Muse-Chat. Falls OAuth angeboten wird, prüfe die Anmeldeadresse und die Berechtigungen.',
+  muse: 'Kopiere den Text in einen neuen Muse-Chat. Falls OAuth angeboten wird, prüfe die Anmeldeadresse und die Berechtigungen. Bei wiederholten Anfragen prüfen Sie die Details. Immer erlauben kann die Domain und alle Subdomains umfassen. Sie können abbrechen.',
   back: 'Kehre nach der Freigabe zu MCPEmails zurück und prüfe die Verbindung.',
 };
 export function assistantCopy(locale) {
