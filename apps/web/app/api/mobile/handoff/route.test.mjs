@@ -521,12 +521,50 @@ test('recovery never falls through to a mismatched dashboard, clears only this b
     const denied = await post(extra);
     assert.equal(denied.status,403);
     assert.equal(denied.headers.get('set-cookie'), null);
+    assert.match(denied.headers.get('content-type'), /^text\/html/);
+    const message = await denied.text();
+    assert.match(message, /Couldn’t confirm browser sign-out/);
+    assert.match(message, /Return to MCPEmails/);
+    assert.doesNotMatch(message, /<form|sign-in cleared|\?retry=/);
   }
   const success = await post();
   assert.equal(success.status, 200);
   assert.equal(success.cookies.get(cookieName + '.0').maxAge,0);
   assert.equal(success.cookies.has('sb-other-auth-token'),false);
   assert.match(await success.text(), /Browser sign-in cleared/);
+});
+
+test('browser recovery tolerates Web Request adapters and streamed Safari posts without trusting length or origin', async () => {
+  const { url } = await pair('inbox');
+  const auth = cookieName + '.0=first; ' + cookieName + '.1=second';
+  const page = await GET(new NextRequest(url, { headers: { cookie: auth + '; ' + browserCookie + '=old' } }));
+  const nonce = page.cookies.get('__Host-mcpe-recover');
+  const form = new URLSearchParams([...(await page.text()).matchAll(/name="(proof|state)" value="([\w-]+)"/g)].map(m => [m[1], m[2]]));
+  const cookie = nonce.name + '=' + nonce.value + '; ' + auth;
+  const post = (headers, body = form.toString()) => POST(new Request(endpoint + '?recover=1', {
+    method: 'POST', body, headers: { cookie, 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8', ...headers },
+  }));
+  for (const headers of [{ origin }, { referer: origin + '/', 'sec-fetch-site': 'same-origin' }]) {
+    const response = await post(headers);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/html/);
+    assert.match(await response.text(), /Browser sign-in cleared/);
+    for (const name of [cookieName + '.0', cookieName + '.1', nonce.name]) assert.equal(response.cookies.get(name).maxAge, 0);
+  }
+  for (const [headers, body] of [
+    [{}, undefined],
+    [{ referer: origin + '.invalid/' }, undefined],
+    [{ origin: 'null', referer: origin }, undefined],
+    [{ origin, 'content-type': 'application/json' }, undefined],
+    [{ origin, 'content-length': '1' }, form.toString() + 'a'.repeat(300)],
+    [{ origin }, form.toString() + '&state=extra'],
+    [{ origin }, 'state=' + form.get('state') + '&proof=' + '0'.repeat(64)],
+  ]) {
+    const denied = await post(headers, body);
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get('set-cookie'), null);
+    assert.match(await denied.text(), /Couldn’t confirm browser sign-out/);
+  }
 });
 
 test('shared inbox onboarding accepts only an exact delegated request and a well-formed state', async () => {

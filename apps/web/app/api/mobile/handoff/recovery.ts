@@ -6,6 +6,7 @@ import { markerCookie } from '@/lib/mobile/assistant-attempt';
 
 const messages = {
   en: {
+    denied: 'Couldn’t confirm browser sign-out',
     inbox: 'Connect an inbox', assistant: 'Connect an AI assistant', settings: 'Open settings',
     title: 'Check your account', info: 'This link expired or the account or workspace in this browser differs from the one in the app.',
     clear: 'Sign out in this browser', note: 'This clears the MCPEmails sign-in in this browser only. Your app stays signed in.',
@@ -13,6 +14,7 @@ const messages = {
     retry: 'Return to the app to open a fresh link. If you’re in a browser sheet, close it and choose the same task again.',
   },
   nb: {
+    denied: 'Kunne ikke bekrefte utlogging i nettleseren',
     inbox: 'Koble til en innboks', assistant: 'Koble til en KI-assistent', settings: 'Åpne innstillinger',
     title: 'Sjekk kontoen din', info: 'Lenken er utløpt, eller du bruker en annen konto eller et annet arbeidsområde i nettleseren enn i appen.',
     clear: 'Logg ut i denne nettleseren', note: 'Du logges bare ut av MCPEmails i denne nettleseren. Du er fortsatt logget inn i appen.',
@@ -20,6 +22,7 @@ const messages = {
     retry: 'Gå tilbake til appen for å åpne en ny lenke. Hvis du er i et nettleservindu i appen, lukker du det og velger samme oppgave på nytt.',
   },
   es: {
+    denied: 'No se pudo confirmar el cierre de sesión en el navegador',
     inbox: 'Conectar un buzón', assistant: 'Conectar un asistente de IA', settings: 'Abrir ajustes',
     title: 'Comprueba tu cuenta', info: 'El enlace ha caducado o la cuenta o el espacio de trabajo del navegador no coincide con el de la aplicación.',
     clear: 'Cerrar sesión en este navegador', note: 'Solo se cerrará tu sesión de MCPEmails en este navegador. La sesión de la aplicación seguirá abierta.',
@@ -27,6 +30,7 @@ const messages = {
     retry: 'Vuelve a la aplicación para abrir un enlace nuevo. Si estás en una ventana del navegador dentro de la aplicación, ciérrala y vuelve a elegir la misma tarea.',
   },
   fr: {
+    denied: 'Déconnexion du navigateur non confirmée',
     inbox: 'Connecter une boîte mail', assistant: 'Connecter un assistant IA', settings: 'Ouvrir les réglages',
     title: 'Vérifiez votre compte', info: 'Ce lien a expiré ou le compte ou l’espace de travail du navigateur diffère de celui de l’application.',
     clear: 'Se déconnecter dans ce navigateur', note: 'Seule la session MCPEmails de ce navigateur sera fermée. Votre session dans l’application reste ouverte.',
@@ -34,6 +38,7 @@ const messages = {
     retry: 'Revenez dans l’application pour ouvrir un nouveau lien. Si le navigateur est intégré à l’application, fermez-le et choisissez à nouveau la même tâche.',
   },
   de: {
+    denied: 'Abmeldung im Browser nicht bestätigt',
     inbox: 'Postfach verbinden', assistant: 'KI-Assistenten verbinden', settings: 'Einstellungen öffnen',
     title: 'Konto prüfen', info: 'Der Link ist abgelaufen oder das Konto oder der Arbeitsbereich im Browser stimmt nicht mit der App überein.',
     clear: 'In diesem Browser abmelden', note: 'Du wirst nur in diesem Browser von MCPEmails abgemeldet. In der App bleibst du angemeldet.',
@@ -68,52 +73,91 @@ function binding(req: NextRequest, state: string, secret: string) {
   // present. Bind to the effective account even across that cookie cleanup.
   const cookies = sessions(req);
   const full = cookies.filter(c => c.name !== browserCookie);
-  const effective = (full.length ? full : cookies).sort((a,b) => a.name.localeCompare(b.name));
+  const effective = (full.length ? full : cookies)
+    .map(({ name, value }) => ({ name, value }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return createHash('sha256').update(JSON.stringify([state, secret, effective])).digest('hex');
 }
 
 // Never echo an incoming URL, ticket or account identifier. The salt only
 // lets a still-mounted app match a retry request to its own presentation.
-export function recovery(req: NextRequest, target: Target, state: string, cleared = false) {
-  const tag = req.headers.get('accept-language')?.slice(0, 2).toLowerCase() ?? '';
+export function recovery(req: NextRequest, target: Target, state: string) {
+  return page(req.headers, target, state, 'mismatch', req);
+}
+
+function page(headers: Headers, target: Target, state: string, result: 'mismatch' | 'denied' | 'cleared', req?: NextRequest) {
+  const tag = headers.get('accept-language')?.slice(0, 2).toLowerCase() ?? '';
   const lang = (['nb','fr','es','de'] as const).find(k => k === tag) ?? 'en';
   const t = messages[lang];
   const label = target === 'assistant' || target === 'inbox' ? t[target] : t.settings;
-  const secret = !cleared && sessions(req).length && code.test(state) ? randomBytes(32).toString('hex') : '';
-  const reset = secret ? `<form action="/api/mobile/handoff?recover=1" method="post">
+  const secret = req && sessions(req).length && code.test(state) ? randomBytes(32).toString('hex') : '';
+  const reset = req && secret ? `<form action="/api/mobile/handoff?recover=1" method="post">
 <input type="hidden" name="state" value="${state}"><input type="hidden" name="proof" value="${binding(req,state,secret)}">
 <small>${t.note}</small><button type="submit">${t.clear}</button></form>` : '';
   const retry = code.test(state) ? '?retry=' + state : '';
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>MCPEmails</title><style>${css}</style></head>
-<body><main><header>MCPEmails</header>${cleared ? '' : '<small>' + label + '</small>'}
-<h1>${cleared ? t.done : t.title}</h1>${cleared ? '' : '<p>' + t.info + '</p>'}
+<body><main><header>MCPEmails</header>${result === 'mismatch' ? '<small>' + label + '</small>' : ''}
+<h1>${result === 'cleared' ? t.done : result === 'denied' ? t.denied : t.title}</h1>${result === 'mismatch' ? '<p>' + t.info + '</p>' : ''}
 <p>${t.retry}</p><a href="${mobileScheme()}://browser/complete${retry}">${t.back}</a>${reset}</main></body></html>`;
-  const result = new NextResponse(html, { status: cleared ? 200 : 403, headers: {
+  const response = new NextResponse(html, { status: result === 'cleared' ? 200 : 403, headers: {
     'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': policy, 'Cache-Control': 'private, no-store',
     'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin', 'X-Robots-Tag': 'noindex',
   } });
-  if (secret) result.cookies.set(nonce, secret, { ...local, maxAge: 300 });
-  return result;
+  if (secret) response.cookies.set(nonce, secret, { ...local, maxAge: 300 });
+  return response;
+}
+
+// Safari and intermediaries can omit Content-Length. Bound the actual bytes
+// even if a sender provides a smaller length or streams the request.
+async function readForm(request: Request) {
+  const length = request.headers.get('content-length');
+  const limit = 256;
+  if (!request.body || (length !== null && (!/^\d+$/.test(length) || Number(length) > limit))) return;
+  const reader = request.body.getReader();
+  const body = new Uint8Array(limit);
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (size + value.byteLength > limit) {
+      void reader.cancel().catch(() => {});
+      return;
+    }
+    body.set(value, size);
+    size += value.byteLength;
+  }
+  return new URLSearchParams(new TextDecoder('utf-8', { fatal: true }).decode(body.subarray(0, size)));
 }
 
 export async function clearBrowser(request: Request) {
-  const deny = () => new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
-  if (!(request instanceof NextRequest) || !managedMobileReady() || request.nextUrl.origin !== mobileOrigin() ||
-      request.headers.get('origin') !== mobileOrigin() || request.headers.has('authorization') ||
-      request.headers.get('content-type') !== 'application/x-www-form-urlencoded' ||
-      !/^\d{1,3}$/.test(request.headers.get('content-length') ?? '') ||
-      (request.headers.get('sec-fetch-site') ?? 'same-origin') !== 'same-origin') return deny();
-  const form = new URLSearchParams(await request.text());
-  const state = form.get('state') ?? '';
-  const proof = form.get('proof') ?? '';
-  const secret = request.cookies.get(nonce)?.value ?? '';
-  if (form.size !== 2 || !code.test(state) || !/^[a-f0-9]{64}$/.test(secret) || !/^[a-f0-9]{64}$/.test(proof) ||
-      !timingSafeEqual(Buffer.from(proof), Buffer.from(binding(request,state,secret)))) return deny();
-  const reply = recovery(request, 'attention', state, true);
-  for (const name of new Set([...sessions(request).map(c => c.name), pairCookie, nonce, markerCookie,
-    '__Host-mcpe-inbox', '__Host-mcpe-consent', 'mcpe_active_ws'])) {
-    reply.cookies.set(name, '', { ...local, maxAge: 0 });
-  }
-  return reply;
+  // An empty response on a browser navigation can trigger a file download.
+  // Denials never mint a new proof, change cookies or imply sign-out.
+  const deny = () => page(request.headers, 'attention', '', 'denied');
+  try {
+    const origin = mobileOrigin();
+    const source = request.headers.get('origin');
+    const referer = request.headers.get('referer');
+    if (!managedMobileReady() || request.method !== 'POST' || new URL(request.url).origin !== origin ||
+        (source !== null ? source !== origin : !referer || new URL(referer).origin !== origin) ||
+        request.headers.has('authorization') ||
+        !/^application\/x-www-form-urlencoded(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('content-type') ?? '') ||
+        (request.headers.get('sec-fetch-site') ?? 'same-origin') !== 'same-origin') return deny();
+    const form = await readForm(request);
+    if (!form || form.size !== 2) return deny();
+    const state = form.get('state') ?? '';
+    const proof = form.get('proof') ?? '';
+    // A route may receive a Web Request, or NextRequest from a different
+    // bundle. Read the submitted cookies without relying on class identity.
+    const submitted = new NextRequest(request.url, { headers: request.headers });
+    const secret = submitted.cookies.get(nonce)?.value ?? '';
+    if (!code.test(state) || !/^[a-f0-9]{64}$/.test(secret) || !/^[a-f0-9]{64}$/.test(proof) ||
+        !timingSafeEqual(Buffer.from(proof), Buffer.from(binding(submitted, state, secret)))) return deny();
+    const reply = page(request.headers, 'attention', state, 'cleared');
+    for (const name of new Set([...sessions(submitted).map(c => c.name), pairCookie, nonce, markerCookie,
+      '__Host-mcpe-inbox', '__Host-mcpe-consent', 'mcpe_active_ws'])) {
+      reply.cookies.set(name, '', { ...local, maxAge: 0 });
+    }
+    return reply;
+  } catch { return deny(); }
 }
