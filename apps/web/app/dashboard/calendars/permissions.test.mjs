@@ -2,7 +2,7 @@ import {authorizationOptions} from '../provider-setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { davAccessCopy } from './dav-access-copy.mjs';
-import { renewableKeys, usableKeys, requestedGrants, mayReview, davAccessChange, validDavConfirmation } from './permissions.mjs';
+import { ownedKeys, renewableKeys, usableKeys, requestedGrants, mayReview, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { googleScopes, davAccount } from './providers.mjs';
 import { calendarCopy } from './copy.mjs';
 import { davCalendars, googleCalendars, graphCalendars } from './discovery.mjs';
@@ -16,6 +16,24 @@ function choose(entries) {
   }
   return form;
 }
+
+test('calendar and contact setup only offers personal keys for this workspace, excluding directory clients', () => {
+  const rows = [
+    {id:'personal',workspace_id:'team',created_by:'alice',deleted_at:null,directory_grant:null},
+    {id:'teammate',workspace_id:'team',created_by:'bob',deleted_at:null,directory_grant:null},
+    {id:'elsewhere',workspace_id:'other',created_by:'alice',deleted_at:null,directory_grant:null},
+    {id:'directory',workspace_id:'team',created_by:'alice',deleted_at:null,directory_grant:['inbox']},
+    {id:'revoked',workspace_id:'team',created_by:'alice',deleted_at:'2026-12-12',directory_grant:null},
+  ];
+  const db = {
+    from(table){assert.equal(table,'api_keys');return this;},
+    select(){this.data = rows;return this;},
+    eq(field,value){this.data = this.data.filter(row => row[field] === value);return this;},
+    is(field,value){return this.eq(field,value);},
+  };
+  const {data} = ownedKeys(db,{workspace_id:'team',user_id:'alice'});
+  assert.deepEqual(data.map(row => row.id),['personal']);
+});
 
 test('only active keys are usable, and calendar access is independent of mail scopes', () => {
   const rows = [

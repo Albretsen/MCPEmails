@@ -2,6 +2,12 @@
 // whether the creator may grant access, independently of the key's mail scopes.
 // Access tokens rotate in place. The connection can still be configured by
 // its owner between rotations. MCP authentication still requires a live token.
+export function ownedKeys(db, owner) {
+  return db.from('api_keys').select('id,name,key_prefix,expires_at,scopes')
+    .eq('workspace_id', owner.workspace_id).eq('created_by', owner.user_id)
+    .is('deleted_at', null).is('directory_grant', null);
+}
+
 export async function renewableKeys(db, owner, rows, now) {
   const expired = rows.filter(k => !k.deleted_at && Date.parse(k.expires_at) <= now).map(k => k.id);
   if (!expired.length) return new Set();

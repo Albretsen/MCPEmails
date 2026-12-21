@@ -17,7 +17,7 @@ import { outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { davCalendars, graphCalendars, googleCalendars, GoogleCalendarError } from './discovery.mjs';
 import { googleScopes } from './providers.mjs';
 import { customDav } from './custom-dav';
-import { renewableKeys, usableKeys } from './permissions.mjs';
+import { ownedKeys, renewableKeys, usableKeys } from './permissions.mjs';
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL;
 export const calendarAvailable = calendarEnabled(appUrl, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE);
@@ -45,8 +45,7 @@ export async function context() {
   const role = await fetchWorkspaceRole(db, workspace, user.id);
   if (!role) return null;
   const owner = { workspace_id: workspace, user_id: user.id };
-  const { data, error } = await db.from('api_keys').select('id,name,key_prefix,expires_at,scopes')
-    .eq('workspace_id', workspace).eq('created_by', user.id).is('deleted_at', null);
+  const { data, error } = await ownedKeys(db, owner);
   if (error) throw new Error('Calendar keys unavailable');
   const operator = canOperateWorkspace(role);
   const now = Date.now();

@@ -3840,13 +3840,20 @@ alter table public.calendar_connections
     )),
   add column if not exists grant_revision uuid not null default gen_random_uuid();
 
--- Do not resurrect an approved operation if access is revoked and restored.
--- Provider-only refresh token rotations leave the selections and approvals alone.
+-- Reviews cannot survive losing and regaining authority. Keep credentials and
+-- calendar selections intact. Routine OAuth token rotation does not change
+-- grant_revision and must not interrupt another user's review.
 create or replace function public.calendar_permissions_changed()
 returns trigger language plpgsql security invoker set search_path = '' as $$
 begin
   if old.calendar_grants is distinct from new.calendar_grants
-      or old.can_write is distinct from new.can_write then
+      or old.can_write is distinct from new.can_write
+      or old.grant_revision is distinct from new.grant_revision
+      or old.api_key_id is distinct from new.api_key_id
+      or old.workspace_id is distinct from new.workspace_id
+      or old.user_id is distinct from new.user_id
+      or old.provider is distinct from new.provider
+      or old.account is distinct from new.account then
     new.grant_revision := gen_random_uuid();
     delete from public.calendar_reviews where connection_id = old.id;
   end if;
@@ -3855,9 +3862,9 @@ end
 $$;
 revoke all on function public.calendar_permissions_changed() from public, anon, authenticated;
 grant execute on function public.calendar_permissions_changed() to service_role;
-drop trigger if exists calendar_permissions_changed on public.calendar_connections;
-create trigger calendar_permissions_changed
-  before update of calendar_grants, can_write on public.calendar_connections
+create or replace trigger calendar_permissions_changed
+  before update of calendar_grants, can_write, grant_revision, api_key_id,
+    workspace_id, user_id, provider, account on public.calendar_connections
   for each row execute function public.calendar_permissions_changed();
 
 alter table public.calendar_connections
@@ -3873,10 +3880,11 @@ create table if not exists public.address_book_connections (
   provider text not null check (provider in ('google','graph','carddav','vcf')),
   label text not null check (char_length(trim(label)) between 1 and 80),
   secret text not null,
-  writes boolean not null default false check (provider <> 'vcf' or not writes),
-  grant_revision uuid not null default gen_random_uuid(),
   unique(api_key_id, provider, label)
 );
+alter table public.address_book_connections
+  add column if not exists writes boolean not null default false check (provider <> 'vcf' or not writes),
+  add column if not exists grant_revision uuid not null default gen_random_uuid();
 alter table public.address_book_connections enable row level security;
 revoke all on public.address_book_connections from public, anon, authenticated;
 grant select, insert, update, delete on public.address_book_connections to service_role;
@@ -3900,14 +3908,108 @@ CREATE TABLE IF NOT EXISTS public.calendar_rollout (
     array['graph','google','fastmail','icloud','migadu','zoho','mailbox','custom']),
   contact_providers text[] not null default '{}' check (contact_providers <@
     array['graph','google','carddav']),
-  contact_imports boolean not null default false,
-  contact_writes boolean not null default false,
   writes boolean not null default false,
   workspace_ids uuid[]
 );
+alter table public.calendar_rollout
+  add column if not exists contact_imports boolean not null default false,
+  add column if not exists contact_writes boolean not null default false;
 alter table public.calendar_rollout enable row level security;
 revoke all on public.calendar_rollout from public, anon, authenticated, service_role;
 grant select on public.calendar_rollout to service_role;
+
+-- Token rotation leaves grants intact. Changes of authority invalidate all reviews.
+create or replace function public.contact_grant_changed() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  new.grant_revision := gen_random_uuid();
+  delete from public.contact_reviews where connection_id = old.id;
+  return new;
+end
+$$;
+revoke all on function public.contact_grant_changed() from public, anon, authenticated, service_role;
+create or replace trigger contact_grant_changed before update of
+  writes, grant_revision, user_id, workspace_id, api_key_id, provider, label
+on public.address_book_connections for each row execute function public.contact_grant_changed();
+
+create or replace function public.contact_rollout_changed() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new is not distinct from old then return null; end if;
+  update public.address_book_connections set grant_revision = gen_random_uuid() where writes;
+  return null;
+end
+$$;
+revoke all on function public.contact_rollout_changed() from public, anon, authenticated, service_role;
+create or replace trigger contact_rollout_changed after update of
+  enabled, contact_providers, contact_writes, workspace_ids or delete
+on public.calendar_rollout for each row execute function public.contact_rollout_changed();
+
+-- A pause and resume must never reactivate a previously approved change.
+-- Rotate the revisions for in-flight confirmations, and remove pending reviews.
+create or replace function public.calendar_rollout_changed()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if tg_op='UPDATE' and new is not distinct from old then return null; end if;
+  update public.calendar_connections set grant_revision = gen_random_uuid() where id is not null;
+  delete from public.calendar_reviews where id is not null;
+  return null;
+end
+$$;
+revoke all on function public.calendar_rollout_changed() from public, anon, authenticated, service_role;
+drop trigger if exists calendar_rollout_changed on public.calendar_rollout;
+create trigger calendar_rollout_changed
+after update of enabled, calendar_providers, writes, workspace_ids or delete
+on public.calendar_rollout for each row execute function public.calendar_rollout_changed();
+
+-- Membership and key transitions also invalidate any confirmation that has
+-- already consumed a review but is still checking the provider snapshot.
+create or replace function public.invalidate_member_reviews()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.calendar_connections set grant_revision = gen_random_uuid()
+    where workspace_id = old.workspace_id and user_id = old.user_id;
+  update public.address_book_connections set grant_revision = gen_random_uuid()
+    where workspace_id = old.workspace_id and user_id = old.user_id;
+  return null;
+end
+$$;
+revoke all on function public.invalidate_member_reviews() from public, anon, authenticated, service_role;
+create or replace trigger member_left_invalidate_reviews
+  after delete on public.workspace_members
+  for each row execute function public.invalidate_member_reviews();
+create or replace trigger member_changed_invalidate_reviews
+  after update of role, user_id, workspace_id on public.workspace_members
+  for each row when (
+    old.user_id is distinct from new.user_id or old.workspace_id is distinct from new.workspace_id
+    or (old.role in ('owner','admin','member') and new.role not in ('owner','admin','member'))
+  ) execute function public.invalidate_member_reviews();
+
+create or replace function public.invalidate_key_reviews()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.deleted_at is distinct from new.deleted_at
+      or old.created_by is distinct from new.created_by
+      or old.workspace_id is distinct from new.workspace_id
+      or old.directory_grant is distinct from new.directory_grant then
+    update public.calendar_connections set grant_revision = gen_random_uuid()
+      where api_key_id = old.id;
+  end if;
+  update public.address_book_connections set grant_revision = gen_random_uuid()
+    where api_key_id = old.id;
+  return null;
+end
+$$;
+revoke all on function public.invalidate_key_reviews() from public, anon, authenticated, service_role;
+create or replace trigger key_changed_invalidate_reviews
+  after update of deleted_at, created_by, workspace_id, directory_grant, scopes on public.api_keys
+  for each row when (
+    old.deleted_at is distinct from new.deleted_at
+    or old.created_by is distinct from new.created_by
+    or old.workspace_id is distinct from new.workspace_id
+    or old.directory_grant is distinct from new.directory_grant
+    or (old.scopes @> array['manage:contacts'] and not new.scopes @> array['manage:contacts'])
+  ) execute function public.invalidate_key_reviews();
 
 -- Workspace audit events for confirmed calendar changes. No browser reads
 -- or writes on self-host installations. Service role inserts only.
