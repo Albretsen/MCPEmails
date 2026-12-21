@@ -23,6 +23,54 @@ export function destinationName(d) {
   return d.type === 'email' ? d.value : CLOUD_PROVIDER_NAMES[d.type] + ' / ' + d.value;
 }
 
+const aliasNames = value => value.split('\n').map(name => name.trim()).filter(Boolean);
+function Aliases({ c, value, change }) {
+  return <label>{c.aliases}
+    <textarea className="input inv-aliases" rows={2} value={value} onChange={e => change(e.target.value)} />
+  </label>;
+}
+
+const sameTarget = (a, b) => a.type === b.type && a.value === b.value;
+function SupplierRules({ c, rules, targets, change }) {
+  const patch = (index, values) => change(rules.map((r, i) => index === i ? { ...r, ...values } : r));
+  return <section className="inv-stack">
+    <strong>{c.rules}</strong>
+    <div className="inv-sub">{c.ruleHint}</div>
+    {rules.map((rule, i) => <div className="inv-target inv-rule" key={i}>
+      <div className="inv-inline">
+        <label className="inv-grow">{c.sender}
+          <input type="email" className="input" required maxLength={254} value={rule.sender}
+            onChange={e => patch(i, { sender: e.target.value })} />
+        </label>
+        <Btn variant="ghost" icon="x" aria-label={c.removeRule} size="sm"
+          onClick={() => change(rules.filter((_, j) => i !== j))} />
+      </div>
+      <div className="inv-inline">
+        {['invoice', 'receipt', 'credit', 'refund'].map(kind => <label className="inv-check" key={kind}>
+          <input type="checkbox" value={kind} checked={rule.kinds.includes(kind)}
+            onChange={() => patch(i, { kinds: toggle(rule.kinds, kind) })} />{c[kind]}
+        </label>)}
+      </div>
+      <fieldset className="inv-options">
+        <legend>{c.destinations}</legend>
+        {targets.map((target, j) => <label key={j}>
+          <input type="checkbox" checked={rule.destinations.some(d => sameTarget(d, target))}
+            disabled={!target.value.trim()} onChange={e => patch(i, {
+              destinations: e.target.checked ? [...rule.destinations, target] :
+                rule.destinations.filter(d => !sameTarget(d, target)),
+            })} />
+          <bdi>{destinationName(target)}</bdi>
+        </label>)}
+        {!targets.length && <span className="inv-sub">{c.needDestination}</span>}
+      </fieldset>
+    </div>)}
+    {rules.length < 100 && <div><Btn variant="secondary" icon="plus" size="sm"
+      disabled={!targets.length} onClick={() => change([...rules, { sender: '', kinds: ['invoice'], destinations: [] }])}>
+      {c.addRule}
+    </Btn></div>}
+  </section>;
+}
+
 function Sources({ c, data, selected, onChange }) {
   return <fieldset className="inv-options">
     <legend>{c.inboxes}</legend>
@@ -67,6 +115,7 @@ export function ScanForm({ c, locale, data, run, pending, close, error }) {
   const [ocrLanguages, setOcrLanguages] = useOcrLanguages(locale, data.settings.ocrLanguages);
   const [ids, setIds] = useState(() => initialSelection(data));
   const [company, setCompany] = useState(data.settings.company);
+  const [aliases, setAliases] = useState(() => (data.settings.companyAliases ?? []).join('\n'));
   const [now] = useState(() => Date.now());
   const day = offset => scanDay(now, offset);
   const [period] = useState(() => scanPeriod(now));
@@ -75,7 +124,7 @@ export function ScanForm({ c, locale, data, run, pending, close, error }) {
 
   return <form onSubmit={event => {
     event.preventDefault();
-    run({ action: 'scan', inboxIds: ids, from, to, company, ocrLanguages });
+    run({ action: 'scan', inboxIds: ids, from, to, company, companyAliases: aliasNames(aliases), ocrLanguages });
   }}>
     <div className="modal-body">
       <Sources c={c} data={data} selected={ids} onChange={setIds} />
@@ -83,6 +132,7 @@ export function ScanForm({ c, locale, data, run, pending, close, error }) {
         <input className="input" type="text" value={company} maxLength={160} placeholder={c.optional}
           onChange={e => setCompany(e.target.value)} />
       </label>
+      <Aliases c={c} value={aliases} change={setAliases} />
       <div>
         <strong>{c.period}</strong>
         <div className="inv-pair">
@@ -167,6 +217,8 @@ export function CollectionForm({ c, locale, data, pending, run, close, error }) 
   const [ocrLanguages, setOcrLanguages] = useOcrLanguages(locale, data.settings.ocrLanguages);
   const [s, set] = useState(() => ({
     ...data.settings,
+    companyAliases: (data.settings.companyAliases ?? []).join('\n'),
+    supplierRules: data.settings.supplierRules ?? [],
     enabled: data.settings.enabled || !(data.configured ?? data.settings.inboxIds.length),
     inboxIds: initialSelection(data),
     trustedSenders: data.settings.trustedSenders.join(', '),
@@ -175,7 +227,17 @@ export function CollectionForm({ c, locale, data, pending, run, close, error }) 
   const [confirmed, setConfirmed] = useState([]);
   const [warning, setWarning] = useState('');
   const [keys, setKeys] = useState(() => s.destinations.map((_, i) => i));
-  const update = patch => { setWarning(''); set(prev => ({ ...prev, ...patch })); };
+  const update = patch => {
+    setWarning('');
+    // Editing a target invalidates its previous selection. Never silently
+    // redirect a supplier to a replacement address at the same index.
+    set(prev => ({
+      ...prev, ...patch,
+      ...(patch.destinations && { supplierRules: prev.supplierRules.map(rule => ({
+        ...rule, destinations: rule.destinations.filter(d => patch.destinations.some(t => sameTarget(t, d))),
+      })) }),
+    }));
+  };
   const check = (name, label) => <label className="inv-check">
     <input type="checkbox" checked={!!s[name]} onChange={e => update({ [name]: e.target.checked })} />{label}
   </label>;
@@ -199,7 +261,14 @@ export function CollectionForm({ c, locale, data, pending, run, close, error }) 
     try {
       destinations(targets);
     } catch { return setWarning(c.saveError); }
-    run({ action: 'save', settings: { ...s, ocrLanguages, destinations: targets,
+    const supplierRules = s.supplierRules.map(rule => ({
+      sender: rule.sender.trim().toLowerCase(), kinds: rule.kinds,
+      destinations: targets.filter((_, i) => rule.destinations.some(d => sameTarget(d, s.destinations[i]))),
+    }));
+    if (supplierRules.some(rule => !rule.kinds.length || !rule.destinations.length || !isAddress(rule.sender)) ||
+        new Set(supplierRules.map(rule => rule.sender)).size !== supplierRules.length) return setWarning(c.ruleError);
+    run({ action: 'save', settings: { ...s, ocrLanguages, destinations: targets, supplierRules,
+      companyAliases: aliasNames(s.companyAliases),
       trustedSenders: addressList(s.trustedSenders), excludedSenders: addressList(s.excludedSenders),
     }, confirmedEmails });
   };
@@ -210,6 +279,7 @@ export function CollectionForm({ c, locale, data, pending, run, close, error }) 
         <input className="input" type="text" required={automatic} minLength={automatic ? 3 : undefined}
           maxLength={160} value={s.company} onChange={e => update({ company: e.target.value })} />
       </label>
+      <Aliases c={c} value={s.companyAliases} change={companyAliases => update({ companyAliases })} />
       <div className="inv-pair">
         <label>{c.behavior}
           <select className="input" value={s.mode} onChange={e => update({ mode: e.target.value })}>
@@ -262,11 +332,15 @@ export function CollectionForm({ c, locale, data, pending, run, close, error }) 
         })}
       </div>}
       <OcrLanguages c={c} locale={locale} value={ocrLanguages} onChange={setOcrLanguages} />
+      <SupplierRules c={c} rules={s.supplierRules} targets={s.destinations}
+        change={supplierRules => update({ supplierRules })} />
+      <div className="inv-sub">{c.pairHint}</div>
       <details className="inv-advanced">
         <summary>{c.advanced}</summary>
         <div className="inv-stack">
           {check('receipts', c.receipts)}
           {check('creditNotes', c.credits)}
+          {check('refunds', c.refunds)}
           {check('monthlySummary', c.monthly)}
           <label>{c.exclude}<input className="input" type="email" multiple value={s.excludedSenders}
             onChange={e => update({ excludedSenders: e.target.value })} /></label>

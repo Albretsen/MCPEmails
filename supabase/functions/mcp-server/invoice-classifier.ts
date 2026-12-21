@@ -9,6 +9,7 @@ export type InvoiceScan = {
   since: string;
   until: string;
   company: string;
+  companyAliases?: string[];
   cursor?: string;
 };
 export type InvoiceDestination = {
@@ -26,7 +27,8 @@ export type InvoiceCandidate = InvoiceSource & {
   sender: string;
   supplier?: string;
   date: string;
-  kind: "invoice" | "receipt" | "credit" | "unknown";
+  kind: "invoice" | "receipt" | "credit" | "refund" | "unknown";
+  linkedInvoiceNumber?: string;
   number: string | null;
   amount: string | null;
   currency: string | null;
@@ -158,6 +160,10 @@ const nextField =
 const clean = (v: string) => v.normalize("NFKC").toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim();
 
 export function documentKind(text: string): InvoiceCandidate["kind"] {
+  if (
+    /^ *(?:refund(?: receipt)? *$|refund (?:number|amount|date|#)|amount refunded|your refund\b)|\brefunded on\b|^refund[-_.]/im
+      .test(text)
+  ) return "refund";
   if (credit.test(text)) return "credit";
   if (receipt.test(text.replace(/(?:on|upon|after) receipt/gi, ""))) {
     return "receipt";
@@ -171,19 +177,24 @@ export function likelyDocument(text: string) {
     !sensitive.test(text);
 }
 
-function matchesCompany(text: string, name: string) {
+function matchesCompany(text: string, name: string, aliases: string[] = []) {
   const company = clean(name);
   if (company.length < 3) return false;
+  // Preserve punctuation in approved aliases, especially email-based names.
+  const exact = (value: string) => value.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim();
   const names = new Set<string>();
   for (const match of text.matchAll(customer)) {
     const line = text.slice(
       match.index + match[0].length,
       match.index + match[0].length + 240,
     );
-    names.add(clean(line.split(nextField, 1)[0]));
+    const billed = line.split(nextField, 1)[0];
+    if (billed.length === 240) return false;
+    names.add(exact(billed));
     if (names.size > 1) return false;
   }
-  return names.size === 1 && names.has(company);
+  return names.size === 1 &&
+    (clean([...names][0]) === company || aliases.some((alias) => clean(alias).length >= 3 && names.has(exact(alias))));
 }
 
 function validDate(value: string | undefined): string | null {
@@ -321,12 +332,53 @@ function columnFields(text: string, number: string | null) {
   };
 }
 
+// Stripe repeats the original payment total and invoice number on refund
+// PDFs. Only take the refund's own identity, amount and date. A bare dollar
+// sign remains ambiguous, even when the original payment has a currency.
+function refundFields(text: string) {
+  const lines: string[] = [];
+  const explicitNumber = /^ *refund (?:number|no\.?|#)[: ]/im.test(text);
+  for (const row of text.split("\n")) {
+    const line = row.trim();
+    if (/^refund (?:number|no\.?|#)[: ]/i.test(line)) lines.push(line.replace(/^refund/i, "Receipt"));
+    else if (!explicitNumber && /^receipt (?:number|no\.?|#)[: ]/i.test(line)) lines.push(line);
+    else if (/^(?:refund date|date refunded|date issued)[: ]/i.test(line)) {
+      lines.push(line.replace(/^(refund date|date refunded)/i, "Date issued"));
+    } else if (/^(?:amount refunded|refund amount|total refunded)[: ]/i.test(line)) {
+      lines.push(line.replace(/^(amount refunded|refund amount|total refunded)/i, "Total"));
+    } else {
+      const m = /^(?:[\w-]+ · )?([^·]{1,35}) refunded on (.{1,40})$/i.exec(line);
+      if (m) lines.push("Total " + m[1], "Date issued " + m[2]);
+    }
+  }
+  return lines.join("\n");
+}
+
+// A linked receipt may be paired only when it has its own identity.
+// Allow simple label substitutions here, never calculated or repaired values.
+function labelledReceipt(text: string, fields: string) {
+  return /^ *receipt *$/im.test(text) && /^ *receipt (?:number|no\.?|#)[: ]/im.test(text) &&
+    fields === text.replace(/invoice (?:number|no\.?|#)(?=[:\s])/giu, "Reference")
+        .replace(/^(?:date paid|payment date)(?=[:\s])/gimu, "Receipt date")
+        .replace(/^(?:amount paid|total paid)(?=[:\s])/gimu, "Total");
+}
+
+function receiptReference(text: string) {
+  const ids = new Set(
+    Array.from(text.matchAll(numberLabel))
+      .filter((m) => /^invoice\b/i.test(m[0])).map((m) => m[1]),
+  );
+  const [id] = ids;
+  return ids.size === 1 && /\d/.test(id) ? id : undefined;
+}
+
 export type Evidence = {
   subject: string;
   filename: string;
   text: string;
   verified: boolean;
   company: string;
+  companyAliases?: string[];
   // A non-null obstacle always disables automatic delivery.
   obstacle?:
     | "locked"
@@ -365,7 +417,7 @@ export function classifyInvoice(input: Evidence) {
   const mixed = documentKind(head) === "receipt" && /^invoice *$/im.test(head) &&
     /invoice (?:no\.?|number|#)[: ]/i.test(head) && !/^(?:receipt|kvittering)(?:$| (?:number|no|nr))/im.test(head);
   const title = mixed ? "invoice" : documentKind(head);
-  const kind = title === "unknown" ? documentKind(hints) : title;
+  const kind = documentKind(input.filename) === "refund" ? "refund" : title === "unknown" ? documentKind(hints) : title;
   if (
     (kind === "unknown" &&
       !(input.obstacle === "image" && input.allowUnlabelledImage)) ||
@@ -374,7 +426,8 @@ export function classifyInvoice(input: Evidence) {
   ) {
     return null;
   }
-  const fields = regionalFields(text, kind);
+  const fields = kind === "refund" ? refundFields(text) : regionalFields(text, kind);
+  const linkedInvoiceNumber = kind === "receipt" ? receiptReference(text) : undefined;
   const numbers = new Set(
     Array.from(fields.matchAll(numberLabel), (match) => match[1]).filter((n) => /\d/.test(n)),
   );
@@ -384,7 +437,7 @@ export function classifyInvoice(input: Evidence) {
     id && !/^(?:\d{1,2}[./-]\d{1,2}[./-](?:19|20)\d{2}|(?:19|20)\d{2}[./-]\d{1,2}[./-]\d{1,2})(?:date|dato)?$/i.test(id)
       ? id
       : null;
-  const columns = columnFields(text, number);
+  const columns = kind === "refund" ? null : columnFields(text, number);
   const dates = Array.from(fields.matchAll(new RegExp(dateLabel.source, "giu")));
   const labelled = dates.filter((match) => !/^(?:date|dato)\b(?! of issue| issued)/i.test(match[0]));
   const values = new Set((labelled.length ? labelled : dates).map((match) => match[1]));
@@ -395,13 +448,20 @@ export function classifyInvoice(input: Evidence) {
     (paid ? validDate(paid[1] + " " + paid[2]) : null);
   const direct = totals(fields);
   const { amount, currency } = direct ?? columns?.total ?? { amount: null, currency: null };
-  const recovered = footerReference || mixed || fields !== text || raw !== text || !dated || !!columns ||
+  const altered = kind === "refund"
+    ? title !== "refund" || !/^ *refund(?: receipt)? *$/im.test(head)
+    : fields !== text && !(linkedInvoiceNumber && labelledReceipt(text, fields));
+  const recovered = footerReference || mixed || altered || raw !== text || !dated || !!columns ||
     direct?.review ||
     /invoice reference\b/i.test(text);
-  const billMatches = matchesCompany(text, input.company);
+  const billMatches = matchesCompany(text, input.company, input.companyAliases);
+  // A Stripe receipt email can also carry the original invoice. Trust its
+  // distinct heading only with an exact file/number match.
+  const receiptInvoice = title === "invoice" && kind === "invoice" && /^ *invoice *$/im.test(head) &&
+    documentKind(input.subject) === "receipt" && number && input.filename === "Invoice-" + number + ".pdf";
   const complete = title !== "unknown" && number && issueDate && amount &&
     currency &&
-    (documentKind(hints) === "unknown" || documentKind(hints) === title);
+    (receiptInvoice || documentKind(hints) === "unknown" || documentKind(hints) === title);
   const reason = input.obstacle ??
     (!complete
       ? "incomplete"
@@ -416,6 +476,7 @@ export function classifyInvoice(input: Evidence) {
       : "matched");
   return {
     kind,
+    ...(linkedInvoiceNumber ? { linkedInvoiceNumber } : {}),
     number,
     issueDate,
     amount,

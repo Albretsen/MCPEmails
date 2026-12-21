@@ -415,3 +415,79 @@ test('a preview can withdraw an inconsistent old OCR total without another usage
   assert.equal(await used(await f.context()), 1);
   assert.equal(f.deliveries.length, 0);
 });
+
+const linkedReceipt: InvoiceCandidate = {
+  ...invoice, kind: 'receipt', number: 'REC-567', linkedInvoiceNumber: 'inv-123',
+  attachmentId: '2', hash: 'd'.repeat(64), amount: '14,00',
+};
+
+for (const first of ['invoice', 'receipt']) {
+  test('linked documents on different pages send only the invoice, first page ' + first, async t => {
+    const f = fixture(t, { receipts: true });
+    f.provider.scan = async ({ scan }) => scan.cursor
+      ? { items: [first === 'invoice' ? linkedReceipt : invoice] }
+      : { items: [first === 'invoice' ? invoice : linkedReceipt], cursor: 'next' };
+    await f.run();
+    const proof = f.docs.find(d => open<Payload>(workspace, d.payload).item.kind === 'receipt')!;
+    assert.equal(proof.status, 'skipped');
+    assert.equal(proof.reason, 'paired_receipt');
+    assert.equal(proof.auto_revision, null);
+    assert.equal(proof.deliver_after, null);
+    assert.equal(f.docs.find(d => d !== proof)?.status, 'sent');
+    assert.equal(f.deliveries.length, 1);
+    t.mock.timers.tick(900_000);
+    await f.run();
+    assert.equal(f.deliveries.length, 1);
+  });
+}
+
+test('an invoice arriving after a submitted receipt waits for review', async t => {
+  const f = fixture(t, { receipts: true });
+  f.provider.scan = async () => ({ items: [linkedReceipt] });
+  await f.run();
+  f.provider.scan = async () => ({ items: [invoice] });
+  t.mock.timers.tick(900_000);
+  await f.run();
+  assert.deepEqual(f.docs.map(d => d.status), ['sent', 'review']);
+  assert.equal(f.deliveries.length, 1);
+});
+
+test('partial payments require review and refund or unrelated receipt documents remain independent', async t => {
+  const f = fixture(t, { receipts: true, refunds: true });
+  f.provider.scan = async () => ({ items: [
+    invoice,
+    { ...linkedReceipt, amount: '7.00' },
+    { ...linkedReceipt, number: 'R2', attachmentId: '3', kind: 'refund', hash: 'e'.repeat(64) },
+    { ...linkedReceipt, number: 'R3', attachmentId: '4', linkedInvoiceNumber: undefined, hash: 'f'.repeat(64) },
+  ] });
+  await f.run();
+  assert.deepEqual(f.docs.map(d => d.status), ['sent', 'review', 'sent', 'sent']);
+  assert.equal(f.deliveries.length, 3);
+});
+
+test('approved aliases reach scheduled scans and supplier destinations govern both manual and automatic sends', async t => {
+  const f = fixture(t, {
+    companyAliases: ['Example Ltd'], destinations: [email, drive],
+    supplierRules: [{ sender: invoice.sender, kinds: ['invoice'], destinations: [drive] }],
+  });
+  f.provider.deliver = async () => 503;
+  await f.run();
+  assert.deepEqual((f.scans[0].scan as Record<string, unknown>).companyAliases, ['Example Ltd']);
+  assert.equal(f.docs[0].status, 'failed');
+  f.provider.deliver = async () => 204;
+  assert.equal(await sendDocument(await f.context(), f.row, f.docs[0], true), true);
+  assert.deepEqual(f.deliveries.map(d => [d.destination.type, d.manual]), [
+    ['google_drive', false], ['google_drive', true],
+  ]);
+});
+
+test('review mode pairs authenticated receipts but keeps other senders and unverifiable files separate', async t => {
+  const f = fixture(t, { mode: 'review', receipts: true, trustedSenders: [] });
+  f.provider.scan = async () => ({ items: [invoice, linkedReceipt,
+    { ...linkedReceipt, attachmentId: '3', sender: 'other@example.test', hash: 'e'.repeat(64) },
+    { ...linkedReceipt, attachmentId: '4', number: 'R4', confident: false, reason: 'unverified_sender', hash: 'f'.repeat(64) },
+  ] });
+  await f.run();
+  assert.deepEqual(f.docs.map(d => d.status), ['review', 'skipped', 'review', 'review']);
+  assert.equal(f.deliveries.length, 0);
+});

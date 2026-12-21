@@ -1,7 +1,7 @@
 import { limitedStagingFeatures } from '../env/app-env.ts';
 import { previewLimit } from './limits.ts';
 import { createResend } from '@/lib/email/resend';
-import { classify, nextMonday, plans, requireInput, validateSettings } from './policy.ts';
+import { classify, destinationsFor, nextMonday, plans, requireInput, validateSettings } from './policy.ts';
 import { deliverInvoice, enrichInvoice, scanInvoices, type InvoiceCandidate } from './engine.ts';
 import {
   access,
@@ -41,17 +41,19 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
   if (limitedStagingFeatures()) return false;
   const cfg = config(row);
   const s = cfg.settings;
+  const payload = open<Payload>(c.workspace, doc.payload);
+  const targets = destinationsFor(s, payload.item.sender);
   requireInput(
-    c.plan !== 'free' &&
+    targets.length &&
+      c.plan !== 'free' &&
       s.destinations.length &&
       allowed(c, [doc.inbox_id]) &&
       (c.plan !== 'personal' || s.destinations.length === 1) &&
       storageMatches(c, cfg) &&
-      (row.user_id === c.user || s.destinations.every((d) => d.type === 'email')),
+      (row.user_id === c.user || targets.every((d) => d.type === 'email')),
     'Check your saved destinations.',
   );
   requireInput(manual || (row.enabled && s.mode === 'automatic' && doc.auto_revision === row.revision));
-  const payload = open<Payload>(c.workspace, doc.payload);
   requireInput(
     payload.item.attachmentId &&
       (manual || (doc.status === 'ready' && classify(payload.item, s, false, false).status === 'ready')) &&
@@ -74,7 +76,7 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
   );
   if (!won) return false;
   try {
-    for (const target of s.destinations) {
+    for (const target of targets) {
       const key = JSON.stringify(target);
       if (payload.delivered.includes(key)) continue;
       const fresh = await collector(c);
@@ -100,6 +102,69 @@ export async function sendDocument(c: Context, row: Collector, doc: Document, ma
     await event(c.db, c.workspace, 'delivery_error');
     return false;
   }
+}
+
+// Only an authenticated receipt explicitly naming a particular invoice can
+// link to it. Use the existing invoice business key so earlier invoices are
+// discoverable too. Never index raw supplier names or references.
+function receiptKey(workspace: string, item: InvoiceCandidate) {
+  return item.kind === 'receipt' && item.linkedInvoiceNumber && item.confident && item.reason === 'matched'
+    ? fingerprint(workspace, item.sender.toLowerCase(), 'invoice', item.linkedInvoiceNumber.toLowerCase())
+    : null;
+}
+
+// The classifier accepts grouped or ungrouped totals and either decimal
+// separator. Compare minor units without floating-point rounding.
+function cents(value: string) {
+  return value.replace(/[., ]/g, '') + (/[.,]\d{2}$/.test(value) ? '' : '00');
+}
+
+async function reconcilePair(c: Context, item: InvoiceCandidate) {
+  const receipt = receiptKey(c.workspace, item);
+  const invoice = item.kind === 'invoice' && item.number && item.confident && item.reason === 'matched'
+    ? fingerprint(c.workspace, item.sender.toLowerCase(), 'invoice', item.number.toLowerCase())
+    : null;
+  const key = receipt ?? invoice;
+  if (!key) return;
+  const documents = () => c.db.from('invoice_documents');
+  const find = async (column: 'business_key' | 'pairing_key') => (checked(await documents()
+    .select('id,status,reason,updated_at,payload,inbox_id')
+    .eq('workspace_id', c.workspace).eq(column, key)
+    .in('inbox_id', c.inboxes.map(i => i.id))
+    .in('status', ['ready', 'review', 'sending', 'sent', 'failed'])
+    .order('created_at')) ?? []).filter(doc => doc.status !== 'review' || doc.reason === 'matched');
+  const receipts = await find('pairing_key');
+  if (!receipts.length) return;
+  const invoices = await find('business_key');
+  if (!invoices.length) return;
+  const bill = invoices[0];
+  const proof = receipts[0];
+  const a = open<Payload>(c.workspace, bill.payload).item;
+  const b = open<Payload>(c.workspace, proof.payload).item;
+  if (!a.confident || a.reason !== 'matched' || a.kind !== 'invoice' || receiptKey(c.workspace, b) !== key) return;
+  const exact = invoices.length === 1 && receipts.length === 1 &&
+    a.amount && b.amount && a.currency && a.currency === b.currency && cents(a.amount) === cents(b.amount);
+  // An earlier or uncertain receipt delivery takes precedence over an invoice
+  // that arrived later. Never silently suppress an ambiguous partial payment.
+  const pending = (doc: {status: string}) => doc.status === 'ready' || doc.status === 'review';
+  const candidates = receipts.every(pending) ? receipts : [...invoices, ...receipts];
+  const held = new Set<string>();
+  for (const doc of candidates) {
+    if (!pending(doc)) continue;
+    const skip = exact && doc === proof && (pending(bill) || bill.status === 'sent');
+    const changed = checked(await documents()
+      .update({
+        status: skip ? 'skipped' : 'review', reason: skip ? 'paired_receipt' : 'possible_duplicate',
+        auto_revision: null, deliver_after: null, updated_at: time(),
+      })
+      .eq('workspace_id', c.workspace).eq('id', doc.id)
+      .eq('status', doc.status).eq('updated_at', doc.updated_at).select('id').maybeSingle());
+    // A competing manual send may have claimed the receipt. Re-evaluate
+    // both documents on the next pass before allowing automatic delivery.
+    if (!changed) throw new Error('Pair changed during scan');
+    held.add(doc.id);
+  }
+  return held;
 }
 
 async function record(
@@ -168,6 +233,7 @@ async function record(
     item, delivered: [], ...(item.reason === 'ocr_review' ? { ocrLanguages, ocrVersion } : {}),
   });
   const business = item.number ? key(item.sender.toLowerCase(), item.kind, item.number.toLowerCase()) : null;
+  const pairing_key = receiptKey(c.workspace, item);
   const similar =
     !!business &&
     !duplicate &&
@@ -200,7 +266,7 @@ async function record(
     if (delta > 0 && full) return 'full';
     const changed = checked(await c.db.from('invoice_documents')
       .update({
-        ...decision, counted, payload, business_key: business, updated_at: time(),
+        ...decision, counted, payload, business_key: business, pairing_key, updated_at: time(),
         auto_revision: null, deliver_after: null,
       })
       .eq('workspace_id', c.workspace).eq('id', existing.id)
@@ -215,7 +281,7 @@ async function record(
     if (decision.status === 'skipped') return 'known';
     const revived = checked(await c.db.from('invoice_documents')
       .update({
-        ...decision, counted, business_key: business, updated_at: time(), payload,
+        ...decision, counted, business_key: business, pairing_key, updated_at: time(), payload,
         ...(existing.counted ? {} : { created_at: time(), free_preview: c.plan === 'free' }),
       })
       .eq('workspace_id', c.workspace).eq('id', existing.id)
@@ -229,7 +295,7 @@ async function record(
     inbox_id: inbox,
     source_key: source,
     fingerprint: hash,
-    business_key: business,
+    business_key: business, pairing_key,
     payload,
     ...decision,
     counted,
@@ -353,6 +419,7 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
         since: row.checkpoint ?? time(-delay),
         until: time(),
         company: s.company,
+        companyAliases: s.companyAliases,
         ocrLanguages: s.ocrLanguages,
         preview: false,
       };
@@ -363,7 +430,8 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
       if (!(await update({ job: seal(workspace, job) }))) return;
       const page = await scanInvoices(
         { workspaceId: workspace, userId: c.user, inboxId: job.inboxIds[0] },
-        { since: job.since, until: job.until, company: job.company, cursor: job.cursor },
+        { since: job.since, until: job.until, company: job.company, cursor: job.cursor,
+          companyAliases: job.companyAliases ?? s.companyAliases },
       );
       // Retire only specific, positively re-evaluated portal hints. A missing
       // search result is not evidence: a provider page may be incomplete.
@@ -375,6 +443,7 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
           full = true;
           break;
         }
+        if (outcome !== 'ignored') await reconcilePair(c, item);
         if (outcome === 'counted') count++;
         if (outcome === 'released') count--;
         if (item.attachmentId && outcome !== 'ignored') dismissed.add(item.messageId);
@@ -431,12 +500,17 @@ export async function runCollector(db: Db, workspace: string, budget = 165000) {
             .order('created_at')
             .limit(26),
         ) ?? [];
+      const held = new Set<string>();
       for (const doc of due) {
+        if (held.has(doc.id)) continue;
         if (Date.now() >= end) {
           await update({ next_run: time() });
           break;
         }
-        if (!(await sendDocument(c, row, doc, false))) failed = true;
+        // Also reconcile resumed jobs after an interruption between writes.
+        const changed = await reconcilePair(c, open<Payload>(workspace, doc.payload).item);
+        changed?.forEach(id => held.add(id));
+        if (!held.has(doc.id) && !(await sendDocument(c, row, doc, false))) failed = true;
       }
       if (due.length === 26) await update({ next_run: time() });
       if (failed) await update({ error_code: 'delivery_failed' });
