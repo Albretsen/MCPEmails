@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { useEffect, type Dispatch } from 'react';
+import { useCallback, useEffect, type Dispatch } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text } from 'react-native';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,15 +14,23 @@ const duration = 3500;
 type Props = { message: string; activity: Activity; dispatch: Dispatch<AttentionAction> };
 
 export function DecisionToast({ message, activity, dispatch }: Props) {
+  const dismiss = useCallback(() => dispatch({ type: 'clearReceipt', activity }), [activity, dispatch]);
+  return <ResultToast message={message} dismiss={dismiss} />;
+}
+
+export function ResultToast({ message, dismiss, persistent = false }: {
+  message: string; dismiss: () => void; persistent?: boolean;
+}) {
   const air = useAttention();
   const reduced = useReducedMotion();
   const { bottom } = useSafeAreaInsets();
   useEffect(() => {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+    if (persistent) return;
     let visible = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     function schedule(ms: number) {
-      if (visible) timer = setTimeout(() => dispatch({ type: 'clearReceipt', activity }), Math.max(duration, ms));
+      if (visible) timer = setTimeout(dismiss, Math.max(duration, ms));
     }
     if (Platform.OS === 'android') {
       void AccessibilityInfo.getRecommendedTimeoutMillis(duration).then(schedule, () => schedule(duration));
@@ -33,9 +41,8 @@ export function DecisionToast({ message, activity, dispatch }: Props) {
       visible = false;
       clearTimeout(timer);
     };
-  }, [activity, dispatch, message]);
+  }, [dismiss, message, persistent]);
 
-  const dismiss = () => dispatch({ type: 'clearReceipt', activity });
   return (
     <Animated.View entering={reduced ? undefined : enter} exiting={reduced ? undefined : exit}
       style={{ position: 'absolute', alignSelf: 'center', maxWidth: '92%', bottom: bottom + 12 }}>

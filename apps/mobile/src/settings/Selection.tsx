@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from 'expo-symbols';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { validateDraft } from '../approval/fixture';
@@ -18,7 +18,8 @@ export type BatchProps = { decide: Decide; verifyDecisions: boolean; blocked: bo
 export function useSelection(data: AppData, stale: boolean) {
   const focused = useIsFocused();
   const [keys, select] = useState<string[]>();
-  const [notice, report] = useState('');
+  const [notice, report] = useState<{ message: string; persistent: boolean }>();
+  const dismiss = useCallback(() => report(undefined), []);
   const air = useAttention();
   const [pending, freeze] = useState<AttentionItem[]>();
   const available = eligible(data);
@@ -27,8 +28,8 @@ export function useSelection(data: AppData, stale: boolean) {
   const reset = () => { freeze(undefined); select(undefined); };
   useLayoutEffect(() => {
     if (keys && !active) reset();
-    if (!focused) report('');
-  }, [active, keys, focused]);
+    if (!focused) dismiss();
+  }, [active, keys, focused, dismiss]);
   useLayoutEffect(() => {
     if (!active) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { reset(); return true; });
@@ -36,7 +37,7 @@ export function useSelection(data: AppData, stale: boolean) {
     return () => { back.remove(); listener.remove(); };
   }, [active]);
   function toggle(item: AttentionItem) {
-    report('');
+    dismiss();
     const key = selectionKey(item);
     select(previous => previous?.includes(key) ? previous.filter(k => k !== key) : [...(previous ?? []), key]);
   }
@@ -44,12 +45,12 @@ export function useSelection(data: AppData, stale: boolean) {
   const control = available.length > 0 && <Touch accessibilityRole="button" testID="batch-select"
     style={s.link} onPress={() => {
       feedback();
-      report('');
+      dismiss();
       select(active && !all ? available.map(selectionKey) : []);
     }}>
     <Text style={[s.linkText, { color: air.blue }]}>{!active ? t('Select') : all ? t('Clear all') : t('Select all')}</Text>
   </Touch>;
-  return { active, freeze, control, selected, toggle, available, reset, notice, report };
+  return { active, freeze, control, selected, toggle, available, reset, notice, dismiss, report };
 }
 
 type Selection = ReturnType<typeof useSelection>;
@@ -86,8 +87,10 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
       selection.freeze(selected);
       const done = await decideSelection(selected, action, decide, current, setCompleted);
       if (current()) {
-        report((deny ? t('Rejected') : t('Approved')) + ' · ' + done + '/' + count +
-          (done < count ? '\n' + t('Check Attention for the latest decision before retrying.') : ''));
+        const outcome = done === 1 ? (deny ? t('Draft rejected') : t('Draft approved'))
+          : deny ? t('{count} drafts denied', { count: done }) : t('{count} drafts approved', { count: done });
+        const warning = t('Check Attention for the latest decision before retrying.');
+        report({ message: done === count ? outcome : done ? outcome + '\n' + warning : warning, persistent: done < count });
         reset();
       }
       return done === count;

@@ -1,5 +1,7 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
+  "{count} drafts approved": ["{count} utkast godkjent","{count} borradores aprobados","{count} brouillons approuvés","已批准 {count} 份草稿","{count} Entwürfe freigegeben","{count} rascunhos aprovados","下書き {count} 件を承認しました","{count} bozze approvate","초안 {count}개 승인됨"],
+  "{count} drafts denied": ["{count} utkast avvist","{count} borradores rechazados","{count} brouillons refusés","已拒绝 {count} 份草稿","{count} Entwürfe abgelehnt","{count} rascunhos recusados","下書き {count} 件を却下しました","{count} bozze rifiutate","초안 {count}개 거절됨"],
   "Select": ["Velg","Seleccionar","Sélectionner","选择","Auswählen","Selecionar","選択","Seleziona","선택"],
   "Select all": ["Velg alle","Seleccionar todo","Tout sélectionner","全选","Alle auswählen","Selecionar tudo","すべて選択","Seleziona tutto","전체 선택"],
   "Clear all": ["Fjern alle valg","Desmarcar todo","Tout désélectionner","取消全选","Auswahl aufheben","Desmarcar tudo","すべて解除","Deseleziona tutto","선택 해제"],

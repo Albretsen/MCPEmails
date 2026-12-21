@@ -1,3 +1,4 @@
+import { ResultToast } from '../attention/DecisionToast';
 import { SelectionBar, useSelection, type BatchProps } from './Selection';
 import { t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
@@ -86,7 +87,6 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
         {stale ? <Section label={t('Updates paused')}>
           <Row title={t('Try again')} tone="blue" detail={t('Couldn’t check for new requests.')} onPress={refresh} />
         </Section> : <>
-          {!!selection.notice && <Text accessibilityLiveRegion="polite" style={{ color: air.body }}>{selection.notice}</Text>}
           {blocks.map(([label, items], group) => items.length ? <Section label={label} key={label} action={!group && selection.control}>
             {items.map((item, index) => {
               const mailbox = data.mailboxes.find(box => box.id === item.mailboxId);
@@ -142,6 +142,7 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
         </>}
       </View>
     </SkyScrollView>
+    {selection.notice && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}
     {selection.active && <SelectionBar {...batch} data={data} selection={selection} />}
     </>
   );
