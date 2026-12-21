@@ -333,6 +333,7 @@ import {
   type CardBuildClient,
   claimListingNotification,
   decideBuildNotification,
+  listingBuildId,
   predatesBuildTracking,
   sseResponse,
   TOOLS_LIST_CHANGED_NOTIFICATION,
@@ -11934,6 +11935,19 @@ for (const tool of TOOL_REGISTRY) {
 const PER_OPERATION_LISTING: ToolDefinition[] = PER_OPERATION_TOOLS.filter(
   (tool) => !PER_OPERATION_UNLISTED.has(tool.name),
 );
+
+// Compute once per isolate. A tool or argument can change while the card
+// bundle stays byte-identical. Keep card metadata out of the catalog hash
+// so a card-only deploy still waits for the first card-bearing call.
+const listingBuild = listingBuildId(REVIEW_CARD_BUILD_ID, {
+  release: calendarAvailable ? Deno.env.get("CALENDAR_CONTACTS_RELEASE") ?? "staging" : "off",
+  tools: [...TOOL_REGISTRY, ...PER_OPERATION_LISTING, ...calendarTools, ...contactTools]
+    .map((tool) => {
+      const listed = serializeToolForList(tool);
+      delete listed._meta;
+      return listed;
+    }),
+});
 
 /** Per-operation tools `tools/call` cannot find in TOOL_REGISTRY, by name. */
 const PER_OPERATION_ONLY_TOOLS = new Map(
@@ -46038,7 +46052,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       ),
     acceptsEventStream: acceptsEventStream(req.headers.get("Accept")),
     notifiedBuild: observedBuild,
-    currentBuild: REVIEW_CARD_BUILD_ID,
+    currentBuild: await listingBuild,
     // A NULL column on a key that predates the column is a cached listing we
     // cannot see, not an empty cache. See CARD_BUILD_TRACKING_SINCE.
     keyPredatesBuildTracking: predatesBuildTracking(apiKey.created_at),
@@ -46095,7 +46109,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       console.log("[mcp-server] tools/list_changed", {
         key_id: apiKey.id,
         from_build: observedBuild,
-        to_build: REVIEW_CARD_BUILD_ID,
+        to_build: notifyDecision.record,
         on_method: rpcRequest.method,
       });
       return withSession(withRateLimitHeaders(
