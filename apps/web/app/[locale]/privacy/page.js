@@ -153,6 +153,10 @@ export default async function PrivacyPage({ params, searchParams }) {
               <h4>{t('dataWeCollect.productAnalyticsTitle')}</h4>
               <p>{t('dataWeCollect.mobileSetupP')}</p>
               <p>{t.rich('dataWeCollect.productAnalyticsP', { ...richTags, link: (chunks) => <a href="https://vercel.com/docs/analytics" target="_blank" rel="noopener noreferrer">{chunks}</a> })}</p>
+
+              <h4>{t('dataWeCollect.mobileTitle')}</h4>
+              <p>{t('dataWeCollect.mobileContacts')}</p>
+              <p>{t('dataWeCollect.mobileAlerts')}</p>
             </LegalSection>
 
             {/* 3 - How we use data */}
@@ -352,6 +356,8 @@ export default async function PrivacyPage({ params, searchParams }) {
                   </tbody>
                 </table>
               </TableScroll>
+
+              <p>{t('thirdParties.mobileDelivery')}</p>
 
               <h4>{t('thirdParties.emailProvidersTitle')}</h4>
               <p>{t('thirdParties.emailProvidersP')}</p>
