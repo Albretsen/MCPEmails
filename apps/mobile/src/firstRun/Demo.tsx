@@ -75,14 +75,15 @@ function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | '
   }, [clock, reduced]);
   useEffect(() => {
     void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
-    AccessibilityInfo.announceForAccessibility(receipt + ' No email was sent. You’re all caught up.');
+    AccessibilityInfo.announceForAccessibility(receipt + ' No email was sent.');
   }, [receipt]);
   return (
     <Sky>
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
-        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>You’re all caught up</Text>
+        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>You decide what goes out</Text>
         <Text style={[s.receipt, { color: air.dark ? air.body : '#284767' }]}>{receipt} No email was sent.</Text>
+        <Text style={[s.next, { color: air.ink }]}>Connect your inbox and AI assistant to review real requests here.</Text>
         <Action label="Create account" testID="demo-register" onPress={onRegister} />
         <AccountLink testID="demo-sign-in" onPress={onSignIn} />
       </Animated.View>
@@ -123,7 +124,7 @@ export function Demo({ choiceId, review, decision, onChoose, onReview, onDecisio
         </Touch>
       </View>
       <ScrollView contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[s.body, { paddingTop: choice ? space[20] : space[48], paddingBottom: inset.bottom + 24 }]}>
+        contentContainerStyle={[s.body, { paddingTop: space[20], paddingBottom: inset.bottom + 24 }]}>
         {review ? <Draft decide={onDecision} />
           : choice ? <Answer scenario={choice} onRegister={onRegister} onReview={onReview} />
           : <Choices choose={item => onChoose(item.id)} />}
@@ -152,5 +153,6 @@ const s = StyleSheet.create({
   reject: { minHeight: 50, justifyContent: 'center', alignItems: 'center', flexDirection: 'row' },
   disclaimer: { fontSize: 14, textAlign: 'center' },
   title: { fontSize: 31, textAlign: 'center', fontWeight: '700', letterSpacing: -1.05, marginTop: 20 },
-  receipt: { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 9, marginBottom: 33 },
+  next: { fontSize: 18, lineHeight: 25, textAlign: 'center', marginVertical: 22 },
+  receipt: { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 9 },
 });

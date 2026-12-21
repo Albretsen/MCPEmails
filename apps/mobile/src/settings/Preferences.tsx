@@ -2,6 +2,7 @@ import { recentInbox } from '../onboarding/inboxAttempt';
 import { MailboxControls } from './MailboxControls';
 import { accountLabels } from './identity';
 import { PushPreference } from '../notifications/PushPreference';
+import { JourneyChoice } from '../journey/JourneyChoice';
 import { useState } from 'react';
 import type { useAuth } from '../auth/useAuth';
 import { WebSettings } from './WebSettings';
@@ -96,6 +97,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         end={<Switch testID="verify-decisions-toggle" accessibilityLabel="Verify each decision"
           value={auth.verifyDecisions} onValueChange={auth.setVerifyDecisions} />} />
     </Section>}
+    {!preview && auth && !auth.automatic && <JourneyChoice settings />}
     {!preview && setup && auth && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
     {!preview && auth && switchAccount && <Section>
       <Row id="switch-account" title={auth.automatic ? 'Switch to real sign-in' : 'Switch to test account'}

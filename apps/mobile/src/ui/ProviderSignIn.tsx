@@ -5,6 +5,9 @@ import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'reac
 import type { useAuth } from '../auth/useAuth';
 import { openSignupPage } from '../onboarding/services';
 import { providerAction, testSignInAction } from './registration';
+import { recordStep } from '../journey/events';
+import { JourneyChoice } from '../journey/JourneyChoice';
+import { isHosted } from '../auth/deployment';
 import { AuthNotice } from './AuthNotice';
 import { Action, Page, rounded, useAir } from './Air';
 
@@ -22,15 +25,17 @@ type Props = {
   onTestSignIn?: () => void;
   openPassword?: () => void;
   registration?: boolean;
+  showWelcome?: () => void;
   openRegistration?: () => void;
   onSignIn?: () => void;
+  onNativeRegistration?: () => void;
   onBrowserRegistration?: (startedAt: number) => void;
   backToTest?: () => void;
   onPreviewRegistration?: () => void;
 };
 
 export function ProviderSignIn({
-  auth, onTestSignIn, backToTest, openPassword, openPreview, registration, openRegistration, onSignIn, onBrowserRegistration, onPreviewRegistration,
+  auth, showWelcome, onTestSignIn, backToTest, openPassword, openPreview, registration, openRegistration, onSignIn, onNativeRegistration, onBrowserRegistration, onPreviewRegistration,
 }: Props) {
   const air = useAir();
   const navigation = useNavigation();
@@ -39,18 +44,22 @@ export function ProviderSignIn({
   const [failed, setFailed] = useState(false);
   const testLogin = auth?.signInDevelopment ?? (__DEV__ ? testSignInAction(require('./testMode').testMode, auth, onTestSignIn) : null);
   const busy = opening || auth?.status === 'submitting';
-  const visible = testLogin ? providers : providers.filter(({ id }) => auth?.methods?.[id]);
+  const canRegister = !!testLogin || auth?.methods?.signup === true;
+  const closed = registration && auth?.methods && !canRegister;
+  const visible = testLogin ? providers : providers.filter(({ id }) => !closed && auth?.methods?.[id]);
+  const loading = !testLogin && auth?.methods === undefined;
+  const unavailable = !testLogin && auth && !loading && !closed && !visible.length && !auth.methods?.email;
   const names = visible.map(({ name }) => name);
   const choices = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
   const pendingProvider = visible.find(({ id }) => auth?.submittingMethod === id)?.name;
-  const loading = !testLogin && auth?.methods === undefined;
-  const unavailable = !testLogin && auth && !loading && !visible.length && !auth.methods?.email;
-  const canRegister = !!testLogin || auth?.methods?.signup === true;
+  const nativeEmail = !!onNativeRegistration && auth?.methods?.nativeSignup;
 
   async function registerByEmail() {
-    if (busy || !auth || !registration) return;
+    if (busy || !auth || !registration || !canRegister || !auth.methods?.email) return;
     auth.clearError();
     setFailed(false);
+    if (!testLogin) recordStep('register');
+    if (nativeEmail) return onNativeRegistration?.();
     setOpening(true);
     const startedAt = Date.now();
     const opened = await openSignupPage(auth);
@@ -77,6 +86,7 @@ export function ProviderSignIn({
         </View>
       ) : <View style={[styles.actions, registration && styles.registration]}>
         {loading && <ActivityIndicator accessibilityLabel="Checking sign-in methods" color={air.blue} />}
+        {closed && focused && <AuthNotice message="New accounts are unavailable right now. You can still sign in with an existing account." />}
         {unavailable && (
           <>
             {focused && <AuthNotice message="Can’t load sign-in options. Check your connection and try again." />}
@@ -99,7 +109,11 @@ export function ProviderSignIn({
                 accessibilityLabel={registration ? `Continue with ${name}` : `Sign in with ${name}`}
                 accessibilityState={{ busy: pending, disabled: busy || !start }}
                 disabled={busy || !start}
-                onPress={() => { setFailed(false); void start?.(); }}
+                onPress={() => {
+                  if (registration && !testLogin) recordStep('register');
+                  setFailed(false);
+                  void start?.();
+                }}
                 style={styles.target}
                 testID={`${id}-sign-in`}
               >
@@ -124,8 +138,13 @@ export function ProviderSignIn({
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (
-              <Action label={opening ? 'Opening…' : testLogin ? 'Sign up with email' : 'Sign up with email in browser'}
+              <Action label={opening ? 'Opening…' : testLogin || nativeEmail ? 'Sign up with email' : 'Sign up with email in browser'}
                 testID="register-email" secondary disabled={busy} busy={opening} onPress={testLogin ?? registerByEmail} />
+            )}
+            {!testLogin && !nativeEmail && canRegister && auth?.methods?.email && (
+              <Text style={{ color: air.body, textAlign: 'center' }}>
+                Create your account in the browser, confirm your email if asked, then sign in here.
+              </Text>
             )}
             {onSignIn && (
               <Action label="Already have an account? Sign in" testID="register-sign-in"
@@ -139,10 +158,13 @@ export function ProviderSignIn({
           {canRegister && openRegistration && (
             <Action label="Create account" testID="sign-in-register" secondary disabled={busy} onPress={openRegistration} />
           )}
+          {showWelcome && <Action label="Explore examples" testID="explore-examples" secondary disabled={busy}
+            onPress={showWelcome} />}
           {backToTest && <Action label="Return to test account" testID="return-test-account"
             secondary disabled={busy} onPress={backToTest} />}
           </>
         )}
+        {focused && !testLogin && auth?.status === 'signedOut' && isHosted(auth.environment) && <JourneyChoice />}
       </View>}
     </Page>
   );

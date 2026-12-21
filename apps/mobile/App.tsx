@@ -1,3 +1,4 @@
+import { clearJourney } from './src/journey/events';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
@@ -260,7 +261,7 @@ function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth
   }
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
     <AssistantCache.Provider value={assistant}>
-      <Dashboard consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
+      <Dashboard joined={newAccount} consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
       {ready && assistant && <AssistantNotice cache={assistant} />}
     </AssistantCache.Provider>
   </Account.Provider>;
@@ -286,6 +287,14 @@ function AppContent({ preview, exit, mode, changeMode }: {
   preview: Preview | null; exit: () => void; mode: typeof defaultMode; changeMode?: () => void;
 }) {
   const auth = useAuth(mode);
+  const hadAccount = useRef(false);
+  useEffect(() => {
+    if (auth.status === 'signedIn') hadAccount.current = true;
+    if (auth.status === 'signingOut' || (auth.status === 'signedOut' && hadAccount.current)) {
+      hadAccount.current = false;
+      clearJourney();
+    }
+  }, [auth.status]);
   useEffect(() => {
     if (auth.status === 'signingOut' || auth.status === 'signedOut') void hints.clear();
   }, [auth.status]);
