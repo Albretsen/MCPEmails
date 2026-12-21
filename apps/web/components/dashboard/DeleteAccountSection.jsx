@@ -5,35 +5,17 @@ import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 
-// Dashboard and the mobile deletion handoff share the same confirmation.
-// Never derive an account from a link. The API checks the current session.
-export default function DeleteAccountSection({ email, onDeleted }) {
+// Both surfaces confirm the address from the signed-in session. The server
+// independently verifies it in case the active session changed during review.
+export function useAccountDeletion(email, onDeleted) {
   const t = useTranslations('dashboard');
   // The confirmation email is written in the interface language.
   const { locale } = useAppLocale();
-  const [open, setOpen] = useState(false);
-  const [confirmValue, setConfirmValue] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
 
-  const emailMatches =
-    Boolean(email?.trim()) && confirmValue.trim().toLowerCase() === email.toLowerCase();
-
-  function handleOpen() {
-    setConfirmValue('');
-    setError(null);
-    setOpen(true);
-  }
-
-  function handleCancel() {
-    if (deleting) return;
-    setOpen(false);
-    setConfirmValue('');
-    setError(null);
-  }
-
-  async function handleConfirm() {
-    if (!emailMatches || deleting) return;
+  async function confirm(confirmValue) {
+    if (!email?.trim() || deleting || confirmValue.trim().toLowerCase() !== email.toLowerCase()) return;
     setDeleting(true);
     setError(null);
     try {
@@ -61,6 +43,32 @@ export default function DeleteAccountSection({ email, onDeleted }) {
       setError(t('settings.deleteAccount.networkError'));
       setDeleting(false);
     }
+  }
+
+  return { deleting, error, setError, confirm };
+}
+
+export default function DeleteAccountSection({ email, onDeleted }) {
+  const t = useTranslations('dashboard');
+  const [open, setOpen] = useState(false);
+  const [confirmValue, setConfirmValue] = useState('');
+  const { deleting, error, setError, confirm } = useAccountDeletion(email, onDeleted);
+  const handleConfirm = () => confirm(confirmValue);
+
+  const emailMatches =
+    Boolean(email?.trim()) && confirmValue.trim().toLowerCase() === email.toLowerCase();
+
+  function handleOpen() {
+    setConfirmValue('');
+    setError(null);
+    setOpen(true);
+  }
+
+  function handleCancel() {
+    if (deleting) return;
+    setOpen(false);
+    setConfirmValue('');
+    setError(null);
   }
 
   return (

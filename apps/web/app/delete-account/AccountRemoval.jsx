@@ -2,40 +2,77 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import DeleteAccountSection from '../../components/dashboard/DeleteAccountSection';
-import { useMobileViewport } from '../../components/useMobileViewport';
+import { useAccountDeletion } from '../../components/dashboard/DeleteAccountSection';
+import { Icon } from '../../components/Primitives';
 import { copy } from './copy.mjs';
 
+function SignedIn({ email, onDeleted, strings }) {
+  const t = useTranslations('dashboard.settings.deleteAccount');
+  const [review, setReview] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const { deleting, error, setError, confirm } = useAccountDeletion(email, onDeleted);
+  function changeStep(next) {
+    if (deleting) return;
+    setAccepted(false);
+    setError(null);
+    setReview(next);
+  }
+  return (
+    <>
+      <h1 aria-live="polite">{t(review ? 'dialogTitle' : 'title')}</h1>
+      <div className="removal-identity"><Icon name="mail" size={20} /><bdi>{email}</bdi></div>
+      <p>{t('sub')}</p>
+      {!review ? <button type="button" onClick={() => changeStep(true)}>{strings.proceed}</button> : (
+        <>
+          <label>
+            <input type="checkbox" checked={accepted} disabled={deleting}
+              onChange={event => setAccepted(event.target.checked)} />
+            {strings.acknowledge}
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <button type="button" className="removal-delete" disabled={!accepted || deleting}
+            onClick={() => accepted && confirm(email)}>{t(deleting ? 'deleting' : 'button')}</button>
+          <button type="button" className="removal-cancel" disabled={deleting}
+            onClick={() => changeStep(false)}>{t('cancel')}</button>
+        </>
+      )}
+    </>
+  );
+}
+
 export default function AccountRemoval({ email }) {
-  useMobileViewport();
   const locale = useLocale();
   const t = useTranslations('dashboard.settings.deleteAccount');
   const login = useTranslations('auth.login');
   const [closed, setClosed] = useState(false);
-  const { instructions, retention, confirmation, disconnect } = copy[locale] ?? copy.en;
-
+  const strings = copy[locale] ?? copy.en;
+  const retention = <a href={locale === 'en' ? '/security#deletion' : `/${locale}/security#deletion`}>{strings.retention} ↗</a>;
   return (
-    <main className="account-removal" style={{ maxWidth: 680, padding: 'clamp(20px, 6vw, 56px) 20px', margin: 'auto', lineHeight: 1.55 }}>
-      <strong>MCPEmails</strong>
-      <h1>{t('title')}</h1>
+    <main className="account-removal">
+      <div className="removal-brand"><Icon name="trash" size={20} /> MCPEmails</div>
       {closed ? (
         <div role="status">
-          <p>{confirmation}</p>
-          <a href="https://support.apple.com/102571" rel="noreferrer">{disconnect} ↗</a>
+          <p>{strings.confirmation}</p>
+          <a href="https://support.apple.com/102571" rel="noreferrer">{strings.disconnect} ↗</a>
+          {retention}
         </div>
-      ) : <p>{instructions}</p>}
-      <p><a href={locale === 'en' ? '/security#deletion' : `/${locale}/security#deletion`}>{retention} ↗</a></p>
-      {!closed && (email ? (
+      ) : email ? (
         <>
-          <strong style={{ overflowWrap: 'anywhere' }}>{email}</strong>
-          <DeleteAccountSection email={email} onDeleted={() => setClosed(true)} />
+          <SignedIn key={email} email={email} onDeleted={() => setClosed(true)} strings={strings} />
+          <details>
+            <summary>{strings.retention}</summary>
+            <p>{t('dialogSub')}</p>
+            {retention}
+          </details>
         </>
       ) : (
         <>
-          <p>{t('sub')}</p>
+          <h1>{t('title')}</h1>
+          <p>{strings.instructions}</p>
+          {retention}
           <a className="btn btn-primary" href="/login?redirect=%2Fdelete-account">{login('title')}</a>
         </>
-      ))}
+      )}
     </main>
   );
 }
