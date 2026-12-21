@@ -18,6 +18,7 @@
     },
     "plugins": [
       "./plugins/withPrivateRecents",
+      "./plugins/withAndroidLocales",
       [
         "expo-dev-client",
         {
