@@ -251,7 +251,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
 
   function act(change: ApprovalChange, focused?: () => boolean) {
     const value = current.current;
-    if (!value || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
+    if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
+        value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
     return run(change, false, focused);
   }
 

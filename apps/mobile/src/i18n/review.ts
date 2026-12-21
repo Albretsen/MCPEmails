@@ -1,5 +1,13 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
+  "Select": ["Velg","Seleccionar","Sélectionner","选择","Auswählen","Selecionar","選択","Seleziona","선택"],
+  "Select all": ["Velg alle","Seleccionar todo","Tout sélectionner","全选","Alle auswählen","Selecionar tudo","すべて選択","Seleziona tutto","전체 선택"],
+  "Clear all": ["Fjern alle valg","Desmarcar todo","Tout désélectionner","取消全选","Auswahl aufheben","Desmarcar tudo","すべて解除","Deseleziona tutto","선택 해제"],
+  "{count} selected": ["{count} valgt","Selección ({count})","Sélection ({count})","已选 {count} 项","{count} ausgewählt","Seleção ({count})","{count} 件選択中","Selezione ({count})","{count}개 선택됨"],
+  "Deny": ["Avvis","Rechazar","Refuser","拒绝","Ablehnen","Recusar","却下","Rifiuta","거절"],
+  "Deny selected drafts?": ["Avvise valgte utkast?","¿Rechazar los borradores seleccionados?","Refuser les brouillons sélectionnés ?","拒绝所选草稿？","Ausgewählte Entwürfe ablehnen?","Recusar os rascunhos selecionados?","選択した下書きを却下しますか？","Rifiutare le bozze selezionate?","선택한 초안을 거절할까요?"],
+  "Approve selected drafts?": ["Godkjenne valgte utkast?","¿Aprobar los borradores seleccionados?","Approuver les brouillons sélectionnés ?","批准所选草稿？","Ausgewählte Entwürfe freigeben?","Aprovar os rascunhos selecionados?","選択した下書きを承認しますか？","Approvare le bozze selezionate?","선택한 초안을 승인할까요?"],
+  "Unscheduled drafts send immediately.": ["Utkast uten planlagt tidspunkt sendes straks.","Los borradores sin programar se envían de inmediato.","Les brouillons sans envoi programmé sont envoyés immédiatement.","未定时的草稿将立即发送。","Entwürfe ohne Zeitplan werden sofort gesendet.","Rascunhos sem agendamento são enviados imediatamente.","送信予約のない下書きはすぐに送信されます。","Le bozze non programmate vengono inviate subito.","예약되지 않은 초안은 즉시 전송됩니다."],
   "Approved": ["Godkjent","Aprobado","Approuvé","已批准","Freigegeben","Aprovado","承認済み","Approvata","승인됨"],
   "Sent": ["Sendt","Enviado","Envoyé","已发送","Gesendet","Enviado","送信済み","Inviato","발송됨"],
   "Scheduled": ["Planlagt","Programada","Programmée","计划触发","Geplant","Agendada","スケジュール","Programmato","예약"],

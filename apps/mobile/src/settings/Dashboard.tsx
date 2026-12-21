@@ -240,7 +240,15 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     <Stack.Navigator screenOptions={{ headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
       headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' }}>
       <Stack.Screen name="Attention" options={{ headerShown: false }}>
-        {({ navigation }) => <><Feed {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
+        {({ navigation }) => <><Feed key={JSON.stringify([data.workspaceId, data.user.id, data.noDelivery, auth.verifyDecisions])}
+          decide={async (change, current) => {
+            const focused = () => current() && navigation.isFocused();
+            if (!focused() || !await state.act(change, focused)) return false;
+            if (live && focused()) recordStep('review');
+            return true;
+          }}
+          verifyDecisions={auth.verifyDecisions} blocked={state.saving || state.revalidating}
+          {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
           settings={() => navigation.navigate('Settings')}
           opening={!!browser.pending}
           access={live ? access : undefined}

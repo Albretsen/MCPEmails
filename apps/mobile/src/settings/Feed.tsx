@@ -1,3 +1,4 @@
+import { SelectionBar, useSelection, type BatchProps } from './Selection';
 import { t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
 import { useAssistantStatus } from '../onboarding/useAssistantStatus';
@@ -37,7 +38,7 @@ function AssistantSkeleton() {
 
 const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
 
-export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access }: {
+export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, ...batch }: BatchProps & {
   access?: ReturnType<typeof inboxAccess>;
   practice?: () => void;
   opening?: boolean;
@@ -58,11 +59,13 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
   const showSetup = assistant.completed === false;
   const unknown = assistant.completed === undefined;
   const pull = usePullRefresh(() => { assistant.retry(); refresh(); }, refreshing);
+  const selection = useSelection(data, stale);
   const blocks = [
     [t('For approval'), data.attention.filter(item => item.kind === 'approval')],
     [t('Needs a fix'), data.attention.filter(item => item.kind !== 'approval')],
   ] as const;
   return (
+    <>
     <SkyScrollView testID="home"
       contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
       refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
@@ -83,12 +86,23 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
         {stale ? <Section label={t('Updates paused')}>
           <Row title={t('Try again')} tone="blue" detail={t('Couldn’t check for new requests.')} onPress={refresh} />
         </Section> : <>
-          {blocks.map(([label, items]) => items.length ? <Section label={label} key={label}>
+          {!!selection.notice && <Text accessibilityLiveRegion="polite" style={{ color: air.body }}>{selection.notice}</Text>}
+          {blocks.map(([label, items], group) => items.length ? <Section label={label} key={label} action={!group && selection.control}>
             {items.map((item, index) => {
               const mailbox = data.mailboxes.find(box => box.id === item.mailboxId);
-              return <Row key={item.id} icon={<ItemIcon kind={item.kind} />} title={attentionSubject(item)}
+              const selectable = selection.available.includes(item);
+              const choosing = selection.active && selectable;
+              const checked = selection.selected.includes(item);
+              const toggle = () => selection.toggle(item);
+              return <Row key={item.id} icon={choosing
+                ? <View style={{ width: 36, alignItems: 'center' }}>
+                  <SymbolView name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
+                    : { ios: 'circle', android: 'radio_button_unchecked' }} size={27} tintColor={checked ? air.blue : air.muted} />
+                </View> : <ItemIcon kind={item.kind} />} title={attentionSubject(item)}
+                onLongPress={selectable ? toggle : undefined} selected={choosing ? checked : undefined}
+                end={choosing ? false : undefined}
                 detail={item.recipients.length ? t('To') + " " + item.recipients.join(', ') : mailbox?.email}
-                id={'attention-' + item.kind + '-' + index} onPress={() => open(item)} />;
+                id={'attention-' + item.kind + '-' + index} onPress={choosing ? toggle : () => open(item)} />;
             })}
           </Section> : null)}
           {!data.attention.length && <View style={s.clear}>
@@ -128,6 +142,8 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
         </>}
       </View>
     </SkyScrollView>
+    {selection.active && <SelectionBar {...batch} data={data} selection={selection} />}
+    </>
   );
 }
 
