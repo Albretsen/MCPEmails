@@ -348,10 +348,15 @@ test('paired Safari shows a return hint beside the action only after choosing an
 test('phone ChatGPT distinguishes installed staging plugin, desktop creation and production listing', async t => {
   const view = await mobileSetup(t, { task:'assistant', initialClient:'chatgpt_existing', safari:true });
   assert.match(text(view), /MCPEmails STAGING/);
-  assert.match(text(view), /Change connection/);
+  assert.match(text(view), /Change connection.*Choose Connect if prompted/);
+  assert.match(text(view), /This account is already connected.*Choose Cancel/);
+  assert.match(text(view), /existing MCPEmails connection.*Return only the number.*Do not read any messages/);
+  assert.match(text(view), /first switch accounts in the MCPEmails app and restart setup/);
+  assert.doesNotMatch(text(view), /Choose another account/);
   assert.doesNotMatch(text(view), /Add custom MCP server/);
   assert.equal(q(view,'.btn-primary').href, 'https://chatgpt.com/plugins');
   await flush(() => q(view,'.assistant-choices button').click());
+  assert.equal(q(view, '[data-testid="chatgpt-linked"]'), null);
   assert.match(text(view), /may open the ChatGPT app/);
   assert.match(text(view), /Add custom MCP server.*MCPEmails STAGING/);
   assert.match(text(view), /on a computer/);
@@ -361,6 +366,22 @@ test('phone ChatGPT distinguishes installed staging plugin, desktop creation and
   assert.match(text(prod), /Any Mailbox/);
   assert.match(q(prod,'.btn-primary').href, /^https:\/\/chatgpt.com\/plugins\/plugin_/);
   assert.doesNotMatch(text(prod), /STAGING|staging\.mcpemails|custom plugin/);
+});
+
+test('localized duplicate guidance keeps the recovery actions and a non-sensitive prompt', async () => {
+  const { assistantCopy } = await import('../../app/onboarding/mobile/[task]/assistant-copy.mjs');
+  const prompts = new Set();
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de']) {
+    const copy = assistantCopy(locale);
+    assert.match(copy.switch, /Change connection.*Connect/);
+    assert.match(copy.cancel, /Cancel.*ChatGPT/);
+    assert.ok(copy.linked.length);
+    assert.match(copy.change, /MCPEmails/);
+    assert.match(copy.count, /MCPEmails/);
+    assert.doesNotMatch(copy.count, /@|https:|Bearer/);
+    prompts.add(copy.count);
+  }
+  assert.equal(prompts.size, 5);
 });
 
 test('all mobile assistant guides render from the picker with isolated links and no remote actions', async t => {

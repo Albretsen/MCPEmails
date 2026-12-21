@@ -88,6 +88,12 @@ function Guide({ client, back, safari, server, existing }) {
       </> : <p>{t.directory}</p>}
       <a className="btn btn-primary" href={chat?.href ?? CHATGPT_DIRECTORY_LISTING_URL}>Open ChatGPT Plugins</a>
       {closeHint}
+      {installed && <aside className="setup-existing" data-testid="chatgpt-linked">
+        <strong>“{t.linked}”</strong>
+        <p>{t.cancel}</p>
+        <CopyField label="ChatGPT" value={t.count} testId="chatgpt-count" multiline />
+        <p>{t.change}</p>
+      </aside>}
     </> : <>
       {client === 'muse' ? <>
         <p>{t.muse}</p>
