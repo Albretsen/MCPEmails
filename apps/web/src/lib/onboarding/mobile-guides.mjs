@@ -14,8 +14,11 @@ export function mobileConfig(client, url) {
 // https://www.meta.com/help/superintelligence/1687253048996149/
 // Meta documents custom requests in chat. Protocol support can vary.
 export function museSetupPrompt(server) {
-  return 'Can you create a custom MCPEmails connector for ' + server +
-    ' using Streamable HTTP and OAuth? If supported, show me how to sign in securely. Otherwise stop. Do not read mail or request passwords or keys in chat.';
+  const origin = new URL(server).origin;
+  return 'Create a custom MCPEmails connector for ' + server +
+    ' using Streamable HTTP and OAuth with PKCE S256. Use dynamic registration at ' + origin +
+    '/api/oauth/register and the token endpoint ' + origin +
+    '/api/oauth/token. Request read:email only. If supported, show me how to sign in securely. Otherwise stop. Do not read mail or request passwords or keys in chat.';
 }
 
 export const desktopSteps = {

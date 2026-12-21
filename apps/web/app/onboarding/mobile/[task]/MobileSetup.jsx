@@ -50,7 +50,9 @@ function Guide({ client, back, safari, server, existing }) {
     snippet ? 'Merge this configuration into ' + snippet.file + ' on your computer.' :
     'Add MCPEmails as a Streamable HTTP server using the address below.');
   const key = usesApiKey(client) ? [client === 'curl' ? '' : keyAdvice, createKey, header].filter(Boolean).join(' ') : '';
-  const note = client === 'gemini' ? 'If sign-in is needed, run /mcp auth mcpemails inside Gemini CLI.' : action?.note;
+  const note = client === 'gemini' ? 'Use a trusted project folder. Sign in to Gemini CLI in that folder, then run /mcp auth mcpemails inside Gemini CLI.'
+    : client === 'claude_code' ? 'Run claude mcp login mcpemails in that folder. For a terminal without a browser, use claude mcp login --no-browser mcpemails.'
+    : action?.note;
   const shareSteps = [name, step, command, key, key && new URL('/dashboard/keys', server).href, note, desktop && server].filter(Boolean).join('\n\n');
   const closeHint = <p className="setup-hint">{safari ? t.retry : t.back}</p>;
   const copy = <CopyField label={desktop ? 'Installation link' : action?.command ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}

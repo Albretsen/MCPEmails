@@ -24,7 +24,7 @@ const signIn = 'Sign in to MCPEmails and choose which inboxes to share.';
 const project = 'Open your project folder in Terminal and run the command below.';
 export const musePrompt = museSetupPrompt(stagingServer);
 export const chatGPTExisting = 'In ChatGPT, look under Plugins → Installed for ' + (production ? 'Any Mailbox' : 'MCPEmails STAGING') +
-  '. For another account, look under … for Change connection. Several accounts may stay linked. Check the account and inboxes before approving.';
+  '. For another account, look under … for Change connection. Choose Connect if prompted. Several accounts may stay linked. If ChatGPT says this account is already connected, cancel and test it in a new chat. Check the account and inboxes before approving.';
 
 export const instructions: Record<Assistant, Guide> = {
   Claude: {
@@ -69,7 +69,7 @@ export const instructions: Record<Assistant, Guide> = {
   'Claude Code': {
     platform: 'Terminal',
     intro: 'Add MCPEmails to a project on your computer.',
-    steps: [project, 'Start Claude Code in that folder. Type /mcp and choose mcpemails.', signIn],
+    steps: [project, 'Run claude mcp login mcpemails in that folder. For a terminal without a browser, use claude mcp login --no-browser mcpemails.', signIn],
     command: commands['Claude Code'],
   },
   Codex: {
@@ -84,12 +84,12 @@ export const instructions: Record<Assistant, Guide> = {
   'Gemini CLI': {
     platform: 'Terminal',
     intro: 'Add MCPEmails to a project on your computer.',
-    steps: [project, 'Start Gemini CLI in that folder and run /mcp auth mcpemails.', signIn],
+    steps: [project, 'Use a trusted project folder. Sign in to Gemini CLI in that folder, then run /mcp auth mcpemails inside Gemini CLI.', signIn],
     command: commands['Gemini CLI'],
   },
   Muse: {
     platform: 'Chat',
-    intro: 'Ask Muse to create a connector with the setup prompt below.',
+    intro: 'Copy the setup prompt into a new Muse chat. If the web link asks you to sign in, open Muse yourself and start a side chat.',
     steps: ['Paste the setup prompt into Muse.', 'If supported, check the sign-in address before continuing. Never send a key or password in chat.', signIn],
     command: musePrompt,
   },

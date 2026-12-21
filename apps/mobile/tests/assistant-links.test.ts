@@ -63,6 +63,10 @@ test('shares keep vendor formats, privacy constraints and fallbacks intact', () 
   assert.doesNotMatch(desktopInstructions('Windsurf'), /codeium|serverUrl/);
   assert.deepEqual(JSON.parse(commands.Zed), { context_servers: { mcpemails: { url: stagingServer } } });
   assert.match(desktopInstructions('Muse'), /If supported/);
+  for (const route of ['register', 'token'])
+    assert.ok(desktopInstructions('Muse').includes('https://staging.mcpemails.com/api/oauth/' + route));
+  assert.match(desktopInstructions('Claude Code'), /claude mcp login --no-browser mcpemails/);
+  assert.match(desktopInstructions('Gemini CLI'), /trusted project folder/);
   assert.match(desktopInstructions('Muse'), /Do not read mail/);
   assert.match(desktopInstructions('Claude'), /URL already exists/);
   assert.doesNotMatch(desktopInstructions('API / curl'), /ask your assistant/);
