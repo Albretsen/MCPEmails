@@ -446,3 +446,20 @@ test('mobile provider chooser preserves the address and clears credentials for e
   assert.equal(q(view, '.shared-choice input').checked, true);
   assert.equal(q(view, '[data-testid="onb-microsoft-connect"]').disabled, false);
 });
+
+test('a shared Microsoft mailbox regenerates the admin approval link for delegated permissions', async t => {
+  const path = '/auth/outlook/admin-consent/link';
+  const calls = stubFetch(t, { [path]: (_, url) => ({ status: 200, json: { url: 'https://example.invalid/' + (url.includes('shared=1') ? 'shared' : 'work') } }) });
+  const view = await render(t, { returnTo: '/onboarding/mobile/inbox' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'test@outlook.com');
+  await waitFor(() => q(view, '.onb-detected button'), { message: 'outlook panel' });
+  await flush(() => q(view, '.onb-detected button').click());
+  await flush(() => q(view, '[data-kind="microsoft365"]').click());
+  for (const mode of ['work', 'shared']) {
+    await flush(() => q(view, '[data-testid="onb-admin-note"] button').click());
+    assert.equal(q(view, '.onb-admin-url').value, 'https://example.invalid/' + mode);
+    await flush(() => q(view, '.shared-choice input').click());
+    assert.equal(q(view, '.onb-admin-url'), null);
+  }
+  assert.deepEqual(calls.filter(c => c.path.startsWith(path)).map(c => c.path), [path, path + '?shared=1']);
+});

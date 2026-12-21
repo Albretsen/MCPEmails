@@ -49,7 +49,7 @@ function accepts(target: Target, request: NextRequest) {
       // Invalid addresses throw and are rejected by applyBrowserGrant.
       return query.size === 2 || (query.size === 3 && query.has('shared') && !!mailboxAddress(query.get('shared')!));
     }
-    if (path === '/auth/outlook/admin-consent/link') return !query.size;
+    if (path === '/auth/outlook/admin-consent/link') return !query.size || (query.size === 1 && query.get('shared') === '1');
     if (path !== '/auth/outlook/callback' || query.getAll('state').length !== 1 || query.has('admin_consent')) return false;
     const state = query.get('state')!;
     return /^[\w-]{43}$/.test(state) || (/^shared\.[\w-]{43}\.[\w-]{40,380}$/.test(state) && !!outlookTarget(state));

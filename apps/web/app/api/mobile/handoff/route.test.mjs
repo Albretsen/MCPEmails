@@ -572,6 +572,12 @@ test('shared inbox onboarding accepts only an exact delegated request and a well
   const { redeem } = await pair('inbox');
   const response = await redeem();
   const start = '/auth/outlook?from=onboarding&return_to=%2Fonboarding%2Fmobile%2Finbox&shared=';
+  const admin = '/auth/outlook/admin-consent/link';
+  assert.ok(await authenticates(response, admin));
+  assert.ok(await authenticates(response, admin + '?shared=1'));
+  for (const suffix of ['?shared=0', '?shared=1&shared=1', '?shared=1&other=x'])
+    assert.equal(await authenticates(response, admin + suffix), false);
+  assert.equal(await authenticates(response, admin + '?shared=1', 'POST'), false);
   const address = 'team@example.invalid';
   assert.ok(await authenticates(response, start + address));
   for (const value of ['', 'not-an-email', address + '&shared=' + address, address + '&admin_consent=true'])

@@ -132,7 +132,7 @@ function MicrosoftPanel({ email, kind, funnelProvider, outlookError, returnTo = 
     recordActivationEvent('app_password_link_clicked', { provider: funnelProvider, link: 'admin_consent' });
     setAdmin({ state: 'loading', url: '' });
     try {
-      const res = await fetch('/auth/outlook/admin-consent/link', { headers: { Accept: 'application/json' } });
+      const res = await fetch(shared ? '/auth/outlook/admin-consent/link?shared=1' : '/auth/outlook/admin-consent/link', { headers: { Accept: 'application/json' } });
       const data = res.ok ? await res.json() : null;
       if (typeof data?.url === 'string') setAdmin({ state: 'ready', url: data.url });
       else setAdmin({ state: 'error', url: '' });
@@ -175,7 +175,13 @@ function MicrosoftPanel({ email, kind, funnelProvider, outlookError, returnTo = 
       <p className="onb-note">{t('microsoft.note')}</p>
       {returnTo === '/onboarding/mobile/inbox' && kind === 'microsoft365' && <>
         <label className="shared-choice">
-          <input type="checkbox" checked={shared} onChange={event => setShared(event.target.checked)} />
+          <input type="checkbox" checked={shared} disabled={admin.state === 'loading'} onChange={event => {
+            // Microsoft's admin consent is scope-specific. A personal grant
+            // cannot authorize the delegated permissions (or vice versa).
+            setAdmin({ state: 'idle', url: '' });
+            setCopied(false);
+            setShared(event.target.checked);
+          }} />
           {t('mobile.shared')}
         </label>
         {shared && <p className="onb-note">{t('mobile.sharedNote')}</p>}
