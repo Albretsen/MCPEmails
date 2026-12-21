@@ -74,6 +74,8 @@ export async function GET(request: Request) {
     const attempt = latest && Date.now() - Date.parse(latest.created_at) <= 300000
       ? await connectionAttempt(userId, workspaceId, latest.id, sessionId) : undefined;
     function vendor(id: string) {
+      // The Claude Code metadata document shares claude.ai with the web app.
+      if (id === "https://claude.ai/oauth/claude-code-client-metadata") return "claude_code";
       return identifyStepUpLimitedClient({ clientId: id, redirectUri: null }) ?? chipClientFromUrl(id);
     }
     const connection = latest ? {
