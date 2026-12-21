@@ -4,7 +4,7 @@ import { createElement as h } from 'react';
 import { installDom, mount, flush } from '../../../scripts/test-dom.mjs';
 
 const window = installDom();
-const { default: ReaderIndex } = await import('./ReaderIndex.jsx');
+const { default: ReaderIndex } = await import('../../../app/[locale]/trust/ReaderIndex.jsx');
 
 test('mobile legal sections remain reachable and the index clears the selected text', async t => {
   const view = await mount(h(ReaderIndex, { label: 'Innhold' },
