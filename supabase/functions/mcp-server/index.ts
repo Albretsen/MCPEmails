@@ -916,7 +916,7 @@ import {
 } from "./subscription-cleanup.ts";
 import { type ContextRow, contextNote, contextSelector, rosterContext } from "./agent-context.ts";
 import { memoryParams, unpackMemory } from "./inbox-memory.ts";
-import { contactWriteListing } from "./contacts/writes.ts";
+import { contactWriteListing, contactWriteTools } from "./contacts/writes.ts";
 import { contactHistory } from "./contacts/imap-history.ts";
 import { addressBookList, contactCall, contactResolution, contactSources, contactTools, hasAddressBook, mergeContacts, searchConnectedBooks } from "./contacts/service.ts";
 import { calendarEnabled } from "./calendar-rollout.ts";
@@ -1450,12 +1450,16 @@ function noteForResult(note: string): void {
 // Reconnect / auth-failure helpers
 // ---------------------------------------------------------------------------
 
+// Require an explicit origin for this feature even if mail defaults to production.
+const calendarAvailable = calendarEnabled(Deno.env.get("APP_URL"), Deno.env.get("CALENDAR_CONTACTS_RELEASE"));
+function calendarAccessEnabled(key: ApiKeyRow) {
+  return calendarAvailable && !key.directory_grant && !key.credentialScopeUnavailable;
+}
+
 /**
  * Canonical app origin (apex domain). APP_URL overrides it, and is required
  * when APP_ENV is not production: a missing one throws here, at boot (app-env.ts).
  */
-// Require an explicit origin for this feature even if mail defaults to production.
-const calendarAvailable = calendarEnabled(Deno.env.get("APP_URL"), Deno.env.get("CALENDAR_CONTACTS_RELEASE"));
 const APP_URL = resolveAppUrl({ APP_ENV: Deno.env.get("APP_ENV"), APP_URL: Deno.env.get("APP_URL") });
 
 /**
@@ -1940,6 +1944,8 @@ function jsonOk(
 
 interface ApiKeyRow {
   directory_grant?: string[] | null;
+  // tools/call must know the directory restriction before using independent grants.
+  credentialScopeUnavailable?: boolean;
   id: string;
   workspace_id: string;
   /**
@@ -37909,18 +37915,9 @@ async function stagingReviewAllowed(apiKey: ApiKeyRow): Promise<boolean> {
 }
 
 /**
- * `tools/list` — returns the scope-filtered catalogue of available MCP tools.
- *
- * Only tools whose `requiredScope` is present in the API key's `scopes` array
- * are included in the response. This prevents AI agents from discovering tools
- * they are not authorised to call, reducing noise in the agent's reasoning and
- * preventing scope-violation errors at call time.
- *
- * The returned shape matches the MCP specification:
- *   { tools: Array<{ name, title, description, inputSchema }> }
- *
- * `tools/list` is always permitted (no scope required to call the method
- * itself) — the scope filtering applies only to which tools appear in the list.
+ * Dashboard API keys list authorized tools. OAuth clients can cache tools
+ * before consent or account setup. Their catalog can include operations that
+ * require step-up or a dashboard grant. tools/call checks current access.
  *
  * @see Documents/Architecture/mcp-server-architecture.md §6 (Tool Registry)
  * @see Documents/Architecture/mcp-tool-design.md §3 (Input Schemas)
@@ -38025,19 +38022,38 @@ async function handleToolsList(
     // `draft_editor_hide` stay listed: both are the model's to call.
     .filter((tool) => tool.name !== AUTOMATION_CARD_TOOL || uiGates.automations)
     .filter((tool) => tool.name !== "draft_editor_save" || uiGates.drafts);
-  if (!apiKey.directory_grant && !INTROSPECTION_ONLY && calendarAvailable) {
+  if (calendarAccessEnabled(apiKey) && !INTROSPECTION_ONLY && apiKey.created_by) {
     const policy = await getRollout(supabase, apiKey.workspace_id);
-    const [calendar, hasBook] = await Promise.all([
-      calendarListing(supabase, apiKey, policy),
-      hasAddressBook(supabase, apiKey, policy),
-    ]);
-    listed.push(...calendar);
-    if (hasBook) listed.push(addressBookList);
-    if (hasBook && !listed.some(t => t.name === "contact_search")) {
-      listed.push(LEGACY_BY_NAME.get("contact_search")!);
-    }
-    if (hasBook && policy.contactWrites && apiKey.scopes.includes("manage:contacts")) {
-      listed.push(...await contactWriteListing(supabase, apiKey, policy));
+    if (perOperation && isOAuthIssuedKey(apiKey)) {
+      // ChatGPT caches one catalog before the dashboard has any grants, and
+      // can reuse it across links. Describe operations, never account data.
+      // calendarCall/contactCall enforce current grants on every invocation.
+      if (policy.calendarProviders.length || policy.contactProviders.length) {
+        const { data: member, error } = await supabase.from("workspace_members")
+          .select("role").eq("workspace_id", apiKey.workspace_id).eq("user_id", apiKey.created_by).maybeSingle();
+        if (!error && member && ["owner", "admin", "member"].includes(member.role)) {
+          if (policy.calendarProviders.length) {
+            listed.push(...calendarTools.filter(t => policy.writes || t.requiredScope !== "write:calendar"));
+          }
+          if (policy.contactProviders.length) {
+            listed.push(addressBookList);
+            if (policy.contactWrites) listed.push(...contactWriteTools);
+          }
+        }
+      }
+    } else {
+      const [calendar, hasBook] = await Promise.all([
+        calendarListing(supabase, apiKey, policy),
+        hasAddressBook(supabase, apiKey, policy),
+      ]);
+      listed.push(...calendar);
+      if (hasBook) listed.push(addressBookList);
+      if (hasBook && !listed.some(t => t.name === "contact_search")) {
+        listed.push(LEGACY_BY_NAME.get("contact_search")!);
+      }
+      if (hasBook && policy.contactWrites && apiKey.scopes.includes("manage:contacts")) {
+        listed.push(...await contactWriteListing(supabase, apiKey, policy));
+      }
     }
   }
   const visibleTools = withListingCardMeta(
@@ -38506,10 +38522,10 @@ async function runExecutor(
       return { result: { content: [{ type: "text", text }], isError: true }, logStatus: "error", logErrorCode: "eu_core_unavailable" };
     }
   }
-  if (calendarAvailable && contactTools.some(t => t.name === dispatchName)) {
+  if (calendarAccessEnabled(apiKeyIn) && contactTools.some(t => t.name === dispatchName)) {
     return await contactCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL);
   }
-  if (calendarAvailable && calendarTools.some(t => t.name === dispatchName)) {
+  if (calendarAccessEnabled(apiKeyIn) && calendarTools.some(t => t.name === dispatchName)) {
     return await calendarCall(supabase, apiKeyIn, dispatchName, rawArgs, APP_URL, async (op, args) => {
       if (!apiKeyIn.scopes.includes("read:email")) return { result: { isError: true } };
       if (op === "email_search") return await executeSearchEmails(args, apiKeyIn);
@@ -38619,7 +38635,7 @@ async function runExecutor(
   if (dispatchName === "draft_send") return rfcIdOutcome(await executeSendDraft(rawArgs, apiKey));
   if (dispatchName === "draft_delete") return await executeDeleteDraft(rawArgs, apiKey);
   if (dispatchName === "draft_upload_link") return await executeDraftUploadLink(rawArgs, apiKey);
-  if (dispatchName === "contact_search") return await executeSearchContacts(rawArgs, apiKey, calendarAvailable);
+  if (dispatchName === "contact_search") return await executeSearchContacts(rawArgs, apiKey, calendarAccessEnabled(apiKeyIn));
   if (dispatchName === "schedule_create") return await executeScheduleSend(rawArgs, apiKey);
   if (dispatchName === "schedule_list") return await executeListScheduled(rawArgs, apiKey);
   if (dispatchName === "schedule_cancel") return await executeCancelScheduled(rawArgs, apiKey);
@@ -38864,7 +38880,7 @@ async function handleToolsCall(
   // operations. See PER_OPERATION_LISTING.
   let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
     PER_OPERATION_ONLY_TOOLS.get(toolName) ??
-    (calendarAvailable ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
+    (calendarAccessEnabled(apiKey) ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a
@@ -39275,10 +39291,16 @@ async function handleToolsCall(
   // consolidated tool the scope checked is the resolved action's scope.
   // A calendar permission lives on the per-key grant for a specific calendar.
   // calendarCall enforces that grant (and read:email for email-derived proposals).
-  const calendarGrant = calendarTools.some(t => t.name === toolName && t.requiredScope === effectiveScope);
-  const scopeAuthorized = calendarGrant || apiKey.scopes.includes(effectiveScope) ||
+  const calendarTool = calendarTools.find(t => t.name === toolName && t.requiredScope === effectiveScope);
+  // Only the email-derived tools require an OAuth step-up. Challenge for
+  // read:email, never a calendar grant that OAuth cannot issue.
+  if (calendarTool?.securityScopes.includes("read:email")) effectiveScope = "read:email";
+  const calendarGrant = calendarTool?.securityScopes.length === 0;
+  // listBooks applies the same per-key check. Missing dashboard grants
+  // cannot be fixed by requesting a read:contacts OAuth scope.
+  const scopeAuthorized = calendarGrant || toolName === addressBookList.name || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false) ||
-    ((toolName === "contact_search" || toolName === addressBookList.name) && calendarAvailable && await hasAddressBook(supabase, apiKey));
+    (toolName === "contact_search" && calendarAccessEnabled(apiKey) && await hasAddressBook(supabase, apiKey));
   // An automation create/update also needs the scope of the RULE action it
   // carries (a move rule runs as this key, so the key must be able to move).
   // Checked here, not only in runAutomationTool, so that refusal can be
@@ -46112,6 +46134,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     apiKey = await directoryScope({
       ...apiKey,
       directory_grant: scope ? answer?.directory_grant : undefined,
+      credentialScopeUnavailable: !scope,
       inbox_ids: effectiveInboxIds(apiKey.inbox_ids, scope),
       send_inbox_ids: effectiveSendInboxIds(scope),
     }, supabase);

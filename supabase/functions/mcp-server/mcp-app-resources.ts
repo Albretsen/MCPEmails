@@ -973,6 +973,11 @@ export function serializeToolForList(
 }
 
 function securitySchemesEntry(tool: ListedTool): Record<string, unknown> {
+  // An explicit empty list means the tool requires authentication but its
+  // permissions come from per-key dashboard grants, outside OAuth scopes.
+  if (tool.securityScopes?.length === 0 && tool.requiredScope) {
+    return { securitySchemes: [{ type: "oauth2", scopes: [] }] };
+  }
   const scopes = tool.securityScopes ??
     (tool.requiredScope ? [tool.requiredScope] : []);
   const schemes = toolSecuritySchemes(scopes);

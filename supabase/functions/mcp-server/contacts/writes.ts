@@ -55,7 +55,7 @@ function tool(
     title,
     description,
     requiredScope: "manage:contacts" as const,
-    securityScopes: [] as string[],
+    securityScopes: ["manage:contacts"],
     annotations: {
       title,
       readOnlyHint: false,
