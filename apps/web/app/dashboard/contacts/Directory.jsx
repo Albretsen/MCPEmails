@@ -79,6 +79,7 @@ export default function Directory(initial) {
   const {review,status} = props;
   const locale = useAppLocale()?.locale;
   const t = {...copy(locale),...directoryCopy(locale)};
+  if(props.contactWrites===false)t.needKey=t.readOnlyAccess;
   // Separate grants can point at the same named book. Distinguish their
   // targets in the directory, especially in create and delete dialogs.
   const connections=useMemo(()=>{

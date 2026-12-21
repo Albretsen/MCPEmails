@@ -67,11 +67,11 @@ function Permissions({t,provider,canWrite}) {
 
 function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
   const [selected,setProvider]=useState('');
-  const [keyId,setKey]=useState('');
+  const [keyId,setKey]=useState(keys.length===1 ? keys[0].id : '');
   const choices=keys.length>1 ? [...keys,{
     id:keySnapshot(keys),label:t.allKeys,contactWrite:keys.every(k=>k.contactWrite),all:true,
   }] : keys;
-  const active=choices.find(k=>k.id===keyId) ?? choices[0];
+  const active=choices.find(k=>k.id===keyId) ?? {id:'',contactWrite:false};
   const provider=options.includes(selected)?selected:options[0];
   const preview=googleComingSoon && <EarlyAccess product="contacts" status={googleComingSoon} onRequested={onRequested}>
     <label className="google-preview">
@@ -81,7 +81,7 @@ function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
   </EarlyAccess>;
   if (!options.length && preview) return <div className="ct-providers">{preview}</div>;
   if (!options.length) return <p role="status">{labels.noSetup}</p>;
-  if (!active) return <p>{t.noKeys} <a href="/dashboard/keys">{labels.refreshKey} →</a></p>;
+  if (!keys.length) return <p>{t.noKeys} <a href="/dashboard/keys">{labels.refreshKey} →</a></p>;
   return <form action={manageContacts} className="ct-card ct-setup">
     <fieldset>
       <legend>{t.provider}</legend>
@@ -96,15 +96,19 @@ function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
     <p>{t[provider]}</p>
     <div className="ct-pair">
       <label>{t.label}<input name="label" required maxLength={80}/></label>
-      {keys.length===1 ? <small className="access-key"><input type="hidden" name="key" value={active.id}/><bdi>{active.label}</bdi></small> :
-      <label>{t.key}<select name="key" value={active.id} onChange={e=>setKey(e.target.value)}>{choices.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>}
+      {keys.length===1 && active.id ? <small className="access-key"><input type="hidden" name="key" value={active.id}/><bdi>{active.label}</bdi></small> :
+      <label>{t.key}<select name="key" required value={active.id} onChange={e=>setKey(e.target.value)}>
+        <option value="" disabled>{labels.chooseKey}</option>
+        {choices.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>}
     </div>
+    {keys.length>1 && active.id && !active.all && <small className="access-key"><bdi>{active.label}</bdi></small>}
     {active.all && <p>{t.keyScope}</p>}
-    {provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
+    {active.id && <>{provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
       <Permissions key={provider+active.id} t={t} provider={provider} canWrite={active.contactWrite}/>}
     {provider==='carddav' && <CardDavFields key={active.id} t={t} locale={locale}/>}
     {provider!=='vcf' && <p>{guideCopy(locale).continued}</p>}
-    <div className="book-actions"><Submit>{t.connect} · {providers[provider]}</Submit></div>
+    </>}
+    <div className="book-actions"><Submit disabled={!active.id}>{t.connect} · {providers[provider]}</Submit></div>
   </form>;
 }
 
@@ -126,9 +130,10 @@ function Guide({labels,locale,options,ready}) {
   </div>;
 }
 
-export default function Panel({review,keys,connections,providers:enabled,googleComingSoon,onRequested,view='books',open}) {
+export default function Panel({contactWrites,review,keys,connections,providers:enabled,googleComingSoon,onRequested,view='books',open}) {
   const locale=useAppLocale()?.locale;
   const t={...copy(locale),...directoryCopy(locale)};
+  if(contactWrites===false)t.needKey=t.readOnlyAccess;
   const labels=connectionCopy(locale);
   const options=Object.keys(providers).filter(id=>enabled.includes(id));
   const ready=connections.some(c=>!c.disabled && keys.some(k=>k.id===c.api_key_id));
