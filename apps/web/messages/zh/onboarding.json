@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "已连接收件箱",
+        "returned": "已从 Microsoft 返回",
+        "verify": "请在邮箱中检查地址和连接状态。",
+        "close": "关闭此窗口以返回 MCPEmails。",
+        "back": "返回 MCPEmails",
+        "login": "以 {address} 身份登录",
+        "editLogin": "编辑登录信息",
+        "shared": "共享或委托邮箱",
+        "sharedNote": "在上方输入共享地址。使用你自己的 Microsoft 365 工作帐户登录。",
+        "advanced": "其他连接选项"
+      },
       "title": "连接你的收件箱",
       "reuseTitle": "已连接一个收件箱",
       "reuse": "使用 {address}",

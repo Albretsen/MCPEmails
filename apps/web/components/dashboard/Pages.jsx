@@ -1914,7 +1914,7 @@ function MailboxActions({ label, checking, actions }) {
   );
 }
 
-export function InboxesPage({ taskView = false, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
+export function InboxesPage({ repairId = null, taskView = false, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   const airDashboard = useAirDashboard();
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
@@ -1955,8 +1955,21 @@ export function InboxesPage({ taskView = false, inboxes, planLimits, stripePrice
   // id of the inbox whose connection check is currently in flight, or null
   const [checkingId, setCheckingId] = useState(null);
   // inbox whose detail modal is open, or null
-  const [detailInbox, setDetailInbox] = useState(null);
+  const [detailInbox, setDetailInbox] = useState(() =>
+    taskView && repairId ? inboxes.find(box => box.id === repairId && !box.parked) ?? null : null
+  );
   const [initialTab, setInitialTab] = useState(null);
+
+  // Route only to a visible row. The repair hint never authorizes a write
+  // or starts provider OAuth without a second deliberate tap.
+  useEffect(() => {
+    if (!taskView) return;
+    const url = new URL(window.location.href);
+    const target = url.searchParams.get('repair');
+    if (!target) return;
+    url.searchParams.delete('repair');
+    window.history.replaceState(window.history.state, '', url.href);
+  }, [taskView]);
 
   // Keep the open detail modal in sync with refreshed inbox data (e.g. after a
   // connection check updates status) instead of showing a stale snapshot.
@@ -2068,7 +2081,14 @@ export function InboxesPage({ taskView = false, inboxes, planLimits, stripePrice
   // the cap notice above now carries the same offer with its price on it, and
   // two competing primary buttons where one of them silently means "buy" is
   // how a connect button becomes a bait-and-switch.
-  const connectAction = taskView && atInboxLimit ? null : (
+  const connectAction = taskView && atInboxLimit ? null : taskView && canManage ? (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <Link className="btn btn-primary" href="/onboarding/mobile/inbox" prefetch={false}>
+        <Icon name="plus" size={16} />{t('inboxes.connectInbox')}
+      </Link>
+      <Btn variant="secondary" onClick={() => onConnect('inboxes_page')}>{t('inboxes.advancedConnect')}</Btn>
+    </div>
+  ) : (
     <Btn variant={atInboxLimit ? "secondary" : "primary"} icon="plus" onClick={() => onConnect('inboxes_page')}>
       {t('inboxes.connectInbox')}
     </Btn>
@@ -2601,9 +2621,9 @@ export function InboxesPage({ taskView = false, inboxes, planLimits, stripePrice
             <div className="ico"><Icon name="inbox" size={20} /></div>
             <h3>{t('inboxes.emptyTitle')}</h3>
             <p>{t('inboxes.emptyDesc')}</p>
-            <div style={{ marginTop: 8 }}>
+            {!taskView && <div style={{ marginTop: 8 }}>
               <Btn variant="primary" icon="plus" onClick={() => onConnect('inboxes_page')}>{t('inboxes.connectInbox')}</Btn>
-            </div>
+            </div>}
             {/* Closing the connect modal landed the user here, where the only
                 control reopened the modal they had just backed out of. Anyone
                 who left because they needed to go and generate an app password,
@@ -4591,6 +4611,23 @@ function maskedKey(keyPrefix) {
 // a requiredScope) and the grantable lists in api-keys/route.ts + the OAuth
 // authorize flow. search:email is vestigial (read:email already covers search)
 // but kept for parity and backward compatibility.
+// Preserve the order of first appearance and the order within each group.
+// Recent connections from the same assistant stay adjacent on smaller screens.
+function groupConnections(keys) {
+  const groups = new Map();
+  for (const key of keys) {
+    const name = key.name?.startsWith('OAuth: ') ? key.name : key.id;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(key);
+  }
+  return [...groups.values()].flat();
+}
+
+function describeScope(scope, t) {
+  const option = SCOPE_OPTIONS.find(entry => entry.value === scope);
+  return option ? t(option.descKey) : scope === 'openid' || scope === 'email' ? t('apiKeys.identityAccess') : null;
+}
+
 const SCOPE_OPTIONS = [
   { value: 'read:email',      label: 'read:email',      descKey: 'apiKeys.scopes.readDesc' },
   { value: 'search:email',    label: 'search:email',    descKey: 'apiKeys.scopes.searchDesc' },
@@ -4930,7 +4967,7 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
         style={{ width: 520 }}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="edit-connection-dialog-title"
+        aria-labelledby="edit-connection-dialog-title" data-access-editor
       >
         {/* Header */}
         <div className="modal-h">
@@ -5161,8 +5198,13 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
               </div>
             )}
 
-            {/* Actions */}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <div className="access-save">
+              <div role="status" className="access-summary">
+                {t('apiKeys.createModal.permissions')} · {selectedScopes.length}
+                {' · '}{allInboxes ? t('apiKeys.accessAll') : t('apiKeys.accessCount', { count: selectedInboxIds.length })}
+                {SCOPE_OPTIONS.filter(({ value }) => selectedScopes.includes(value) !== (apiKey.scopes ?? []).includes(value))
+                  .map(({ value }) => <span key={value}>{selectedScopes.includes(value) ? '+ ' : '− '}{value}</span>)}
+              </div>
               <Btn variant="secondary" onClick={onClose} disabled={submitting}>
                 {t('apiKeys.editModal.cancel')}
               </Btn>
@@ -5403,7 +5445,7 @@ function RevokeDialog({ apiKey, revoking, onConfirm, onCancel }) {
 }
 
 /* ---------------- API Keys ---------------- */
-export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
+export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
   // Edit and Revoke are offered only on keys this person may change: any key
@@ -5487,7 +5529,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
   };
 
   return (
-    <div className={airDashboard ? "page air-keys" : "page"}>
+    <div className={airDashboard ? "page air-keys" : "page"} data-key-task={taskView || undefined}>
       <PageHeader
         title={t('apiKeys.title')}
         sub={t('apiKeys.sub')}
@@ -5511,7 +5553,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
               </tr>
             </thead>
             <tbody>
-              {keys.map(k => (
+              {(taskView ? groupConnections(keys) : keys).map(k => (
                 <tr key={k.id}>
                   {!airDashboard && <td><strong style={{ fontWeight: 600 }}>{k.name}</strong></td>}
                   <td>
@@ -5537,7 +5579,7 @@ export function KeysPage({ keys, workspaceId = null, inboxes = [], mcpUrl, onCre
                     {airDashboard && k.scopes.length > 0 ? (
                       <details className="key-scopes">
                         <summary>{t('apiKeys.createModal.permissions')} ({k.scopes.length})</summary>
-                        <ul>{k.scopes.map(scope => <li key={scope}><code>{scope}</code></li>)}</ul>
+                        <ul>{k.scopes.map(scope => <li key={scope}>{taskView && describeScope(scope, t)}<code>{scope}</code></li>)}</ul>
                       </details>
                     ) : <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                       {k.scopes.length === 0
@@ -9324,7 +9366,8 @@ function AuditTable({ entries }) {
  *
  * Subsequent pages are fetched client-side from GET /api/security/audit-log.
  */
-export function SecurityPage({ auditLog, userRole }) {
+export function SecurityPage({ auditLog, userRole, taskView = false }) {
+  const [section, setSection] = useState('sessions');
   const airDashboard = useAirDashboard();
   const auditRef = useRef(null);
   const t = useTranslations('dashboard');
@@ -9387,7 +9430,7 @@ export function SecurityPage({ auditLog, userRole }) {
   const rangeEnd   = Math.min((page + 1) * pageSize, total);
 
   return (
-    <div className={airDashboard ? "page air-security" : "page"}>
+    <div className={airDashboard ? "page air-security" : "page"} data-task-section={taskView && airDashboard ? section : undefined}>
       <PageHeader
         title={t('security.title')}
         sub={t('security.sub')}
@@ -9402,7 +9445,11 @@ export function SecurityPage({ auditLog, userRole }) {
             ...(canManageAudit ? [['sso', 'key', 'sso.title']] : []),
           ].map(([id, icon, label]) => (
             <button key={id} type="button" aria-controls={`security-${id}`}
-              onClick={() => focusDashboardSection(document.getElementById(`security-${id}`))}>
+              aria-pressed={taskView ? section === id : undefined}
+              onClick={() => {
+                if (taskView) setSection(id);
+                else focusDashboardSection(document.getElementById(`security-${id}`));
+              }}>
               <Icon name={icon} />{t(label)}
             </button>
           ))}
@@ -9839,6 +9886,8 @@ export function MembersPage({
         title={t('members.title')}
         sub={`${members.length === 1 ? t('members.subOne') : t('members.subMany', { count: members.length })}${planLimits?.maxMembers ? t('members.seatLimit', { max: planLimits.maxMembers }) : ''}`}
       />
+
+      {taskView && <p className="member-privacy">{t('members.roles.sub')}</p>}
 
       {/* ── What I can reach (members) ─────────────────────────────────────── */}
       {!canManage && <MyAccessCard currentUserId={currentUserId} inboxes={inboxes} myInboxAccess={myInboxAccess} />}

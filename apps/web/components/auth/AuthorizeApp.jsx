@@ -508,6 +508,7 @@ function DestinationPanel({ identity }) {
  * to the done screen to demonstrate the full UI flow.
  */
 export function AuthorizeApp({
+  phoneSetup = false,
   client,
   identity = null,
   workspaceName,
@@ -558,14 +559,19 @@ export function AuthorizeApp({
   // that client cannot recover from a narrow grant. Computed once, at mount: it is the
   // DEFAULT, and the badge must keep pointing at it after the user clicks
   // elsewhere rather than chasing the selection.
-  const [defaultAccess] = useState(() =>
-    resolveDefaultAccess({
+  // On phones show a narrow starting point and disclose the lack of
+  // automatic permission upgrades. Never offer a capability outside the
+  // registered client's ceiling or the viewer's role.
+  const [defaultAccess] = useState(() => {
+    const read = presets.find(preset => preset.id === 'readOnly' && preset.available);
+    if (phoneSetup && read) return { mode: read.id, recommendedMode: read.id, scopes: read.effectiveScopes };
+    return resolveDefaultAccess({
       offeredScopes: offeredScopeIds,
       requestedScopes: clientRequestedScopes,
       clientCannotStepUp,
       preferStandard,
-    }),
-  );
+    });
+  });
 
   const [mode, setMode] = useState(defaultAccess.mode);
 
@@ -611,7 +617,7 @@ export function AuthorizeApp({
   // Inbox access mode. "All inboxes" (default) grants access to every inbox in
   // the workspace, including ones connected later — it is stored as
   // inbox_ids = null. "Specific inboxes" restricts access to an explicit list.
-  const [allInboxes, setAllInboxes] = useState(!directory);
+  const [allInboxes, setAllInboxes] = useState(!directory && !phoneSetup);
 
   // Track which inboxes the user wants to grant access to (specific mode only).
   // Default: working inboxes are checked; error/revoked inboxes unchecked.
@@ -619,7 +625,7 @@ export function AuthorizeApp({
   const [grantedInboxes, setGrantedInboxes] = useState(() => {
     const initial = {};
     for (const ib of inboxes) {
-      initial[ib.id] = (!directory || inboxes.length === 1) && (ib.status === 'connected' || ib.status === 'active');
+      initial[ib.id] = ((!directory && !phoneSetup) || inboxes.length === 1) && (ib.status === 'connected' || ib.status === 'active');
     }
     return initial;
   });
@@ -633,13 +639,13 @@ export function AuthorizeApp({
       const next = { ...prev };
       for (const ib of inboxes) {
         if (!(ib.id in next)) {
-          next[ib.id] = ib.status === 'connected' || ib.status === 'active';
+          next[ib.id] = (!phoneSetup || inboxes.length === 1) && (ib.status === 'connected' || ib.status === 'active');
           changed = true;
         }
       }
       return changed ? next : prev;
     });
-  }, [inboxes]);
+  }, [inboxes, phoneSetup]);
 
   const [keyLabel, setKeyLabel] = useState(
     `${client.client_name} · ${new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
@@ -980,6 +986,9 @@ export function AuthorizeApp({
                     {/* Preset cards (radiogroup) */}
                     <PresetCards presets={presets} mode={mode} recommendedMode={defaultAccess.recommendedMode} onSelect={selectPreset} roleLimited={roleLimited} />
 
+                    {phoneSetup && clientCannotStepUp && !roleLimited && (
+                      <p className="az-role-note">{t('authorize.permissionReminder')}</p>
+                    )}
                     {roleLimited && (
                       <div className="az-role-note" role="note" style={{
                         fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)',
@@ -1206,9 +1215,10 @@ export function AuthorizeApp({
                 </> : nameField}
               </div>
 
-              <div className="az-foot">
+              <div className="az-foot" style={phoneSetup ? { paddingBottom: 'calc(26px + env(safe-area-inset-bottom, 0px))' } : undefined}>
                 <div className="grow">
-                  {allInboxes ? (
+                  {phoneSetup && mode !== 'custom' && <strong style={{ display: 'block' }}>{t(`authorize.preset.${mode}.title`)}</strong>}
+                  {phoneSetup && allInboxes ? t('authorize.allInboxesDesc') : allInboxes ? (
                     t.rich('authorize.grantingAll', {
                       strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                     })

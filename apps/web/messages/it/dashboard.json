@@ -263,6 +263,7 @@
     "noCallData": "Nessun dato sulle chiamate per questo periodo."
   },
   "inboxes": {
+    "advancedConnect": "Configurazione avanzata",
     "title": "Caselle",
     "subWithCount": "{count} di {max} caselle collegate · Gli account email che i tuoi agenti possono leggere e usare per inviare.",
     "subWithCountSingular": "{count} di {max} casella collegata · Gli account email che i tuoi agenti possono leggere e usare per inviare.",
@@ -576,6 +577,7 @@
     }
   },
   "apiKeys": {
+    "identityAccess": "Identifica il tuo account",
     "title": "Chiavi API",
     "sub": "Usate dai client MCP per autenticarsi su mcpemails.com.",
     "creating": "Creazione…",

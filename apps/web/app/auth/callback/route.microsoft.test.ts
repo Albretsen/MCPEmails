@@ -28,7 +28,7 @@ let writes: string[] = [];
 function fakeClient() {
   return {
     auth: {
-      exchangeCodeForSession: async () => ({ data: { user, session: {} }, error: null }),
+      exchangeCodeForSession: async (code: string) => ({ data: { user, session: {}, redirectType: code === 'reset' ? 'recovery' : null }, error: null }),
       getUser: async () => ({ data: { user } }),
       signOut: async (opts?: { scope?: string }) => {
         signOuts.push(opts);
@@ -167,4 +167,20 @@ test('cancelling connector sign-in keeps only the consent request in the retry f
   assert.equal(new URLSearchParams(dest.hash.slice(1)).get('resume'), path);
   const unsafe = await callback('error=access_denied&next=%2F%2Fevil.example');
   assert.equal(new URL(unsafe.headers.get('location')!).hash, '');
+});
+
+test('phone reset is tied to recovery PKCE and a fixed return, never a caller-supplied destination', async () => {
+  reset({ id: 'user-1', created_at: '2026-08-01T10:00:00Z', app_metadata: { provider: 'email' }, identities: [] });
+  const query = 'next=%2Freset-password&mobile=1&return=https%3A%2F%2Fevil.example';
+  const res = await callback(query + '&code=reset');
+  assert.equal(res.headers.get('location'), 'https://mcpemails.com/reset-password?from=mobile');
+  const marker = res.headers.get('set-cookie') ?? '';
+  for (const field of ['__Host-mcpe-reset=user-1', 'HttpOnly', 'Secure', 'Max-Age=600']) assert.ok(marker.includes(field));
+  for (const params of ['code=oauth', 'error_code=otp_expired']) {
+    const response = await callback(query + '&' + params);
+    assert.equal(response.headers.get('location'), 'https://mcpemails.com/reset-password?expired=1&from=mobile');
+    assert.doesNotMatch(response.headers.get('set-cookie') ?? '', /__Host-mcpe-reset/);
+  }
+  const ordinary = await callback('next=%2Fdashboard&mobile=1&code=oauth');
+  assert.equal(ordinary.headers.get('location'), 'https://mcpemails.com/dashboard');
 });

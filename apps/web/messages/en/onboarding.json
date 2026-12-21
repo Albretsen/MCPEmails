@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "Inbox connected",
+        "returned": "Back from Microsoft",
+        "verify": "Check the address and connection status in Mailboxes.",
+        "close": "Close this window to return to MCPEmails.",
+        "back": "Return to MCPEmails",
+        "login": "Sign in as {address}",
+        "editLogin": "Edit login",
+        "shared": "Shared or delegated mailbox",
+        "sharedNote": "Enter the shared address above. Sign in with your own Microsoft 365 work account.",
+        "advanced": "Other connection options"
+      },
       "title": "Connect your inbox",
       "reuseTitle": "An inbox is already connected",
       "reuse": "Use {address}",

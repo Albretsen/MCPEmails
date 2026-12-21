@@ -1,3 +1,4 @@
+import { VerifiedInboxRequest } from '@/lib/inboxes/session';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { decryptToken, encryptToken } from '@/lib/crypto';
@@ -79,13 +80,14 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid inbox ID.' }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  const verified = _request instanceof VerifiedInboxRequest ? _request.account : null;
+  const supabase = verified?.supabase ?? await createClient();
 
   // 1. Authenticate the requesting user.
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = verified ? { data: { user: verified.user }, error: null } : await supabase.auth.getUser();
 
   if (authError || !user) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
@@ -103,7 +105,7 @@ export async function POST(
     .is('deleted_at', null)
     .single();
 
-  if (fetchError || !visible) {
+  if (fetchError || !visible || (verified && visible.workspace_id !== verified.workspaceId)) {
     return NextResponse.json({ error: 'Inbox not found.' }, { status: 404 });
   }
 

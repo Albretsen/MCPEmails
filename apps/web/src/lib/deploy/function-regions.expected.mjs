@@ -144,6 +144,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/auth/callback/route.ts': 15,
   'app/auth/fastmail/callback/route.ts': 20, // code exchange + JMAP session lookup + one IMAP sign-in
   'app/auth/gmail/callback/route.ts': 15,
+  'app/api/mobile/mailbox/route.ts': 90, // credential health checks
   'app/api/mobile/inbox/route.ts': 90, // shared IMAP and SMTP probes
   'app/api/internal/mobile-push/route.ts': 60,
   'app/auth/outlook/callback/route.ts': 15,
@@ -331,6 +332,8 @@ export const ROUTES = [
   ['app/api/mobile/handoff/challenge/[challenge]/route.ts', 'arn1', '~', 'Verify staging Safari browser challenge'],
   ['app/api/mobile/handoff/route.ts', 'arn1', '~', 'Verify browser and mobile workspace on staging'],
   ['app/api/mobile/inbox/route.ts', 'arn1', '~', 'Discover and connect a mailbox in native setup'],
+  ['app/api/mobile/mailbox/route.ts', 'arn1', '~', 'Check a mailbox and manage preferences'],
+  ['app/api/mobile/metrics/route.ts', 'arn1', '~', 'Optional aggregate onboarding counters'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],

@@ -15,6 +15,18 @@
   },
   "steps": {
     "inbox": {
+      "mobile": {
+        "connected": "Casella collegata",
+        "returned": "Di ritorno da Microsoft",
+        "verify": "Verifica l’indirizzo e lo stato della connessione in Caselle di posta.",
+        "close": "Chiudi questa finestra per tornare a MCPEmails.",
+        "back": "Torna a MCPEmails",
+        "login": "Accedi come {address}",
+        "editLogin": "Modifica accesso",
+        "shared": "Casella condivisa o delegata",
+        "sharedNote": "Inserisci sopra l’indirizzo condiviso. Accedi con il tuo account aziendale Microsoft 365.",
+        "advanced": "Altre opzioni di connessione"
+      },
       "title": "Collega la tua casella",
       "reuseTitle": "C'è già una casella collegata",
       "reuse": "Usa {address}",

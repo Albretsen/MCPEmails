@@ -726,8 +726,11 @@ for (const airDashboard of [true, false]) {
     assert.equal(view.container.textContent.includes(dashboard.inboxes.connectInbox), false);
   });
 }
-test('handoff keeps the normal connect flow below the cap', async t => {
+test('handoff offers mobile setup and keeps advanced connect below the cap', async t => {
   const view = await renderInboxes(t, { addresses: [], taskView: true });
-  await openConnectModal(view);
+  const link = view.container.querySelector('a[href="/onboarding/mobile/inbox"]');
+  assert.equal(link?.textContent.trim(), dashboard.inboxes.connectInbox);
+  await click(buttonIn(view.container, dashboard.inboxes.advancedConnect));
+  assert.ok(modalOf(view), 'advanced setup should open the connect modal');
   assert.deepEqual(buyButtons(view.container), []);
 });
