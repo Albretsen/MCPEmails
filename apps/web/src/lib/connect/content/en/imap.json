@@ -22,7 +22,7 @@
     "eyebrow": "IMAP + AI",
     "titleLine1": "Connect your IMAP inbox",
     "titleLine2": "to ChatGPT, Claude or Cursor",
-    "lead": "Use the email address you already have. Search for an invoice, read the attached PDF and draft a reply from the same mailbox. You can require approval before it goes out.",
+    "lead": "Connect every mailbox your company runs on a supported IMAP host. Ask your AI agent to find an invoice in billing@, read the PDF and draft a reply from that inbox. You can require approval before it goes out.",
     "meta0": "1 inbox free, forever",
     "meta1": "No server to install",
     "meta2": "Choose which inboxes to share",
@@ -40,7 +40,7 @@
   "setup": [
     {
       "h": "Find your login details",
-      "p": "Enable IMAP if your host requires it. Get the server names and ports from your provider. Generate an app password if required. Your webmail password may work in a browser and still fail here."
+      "p": "The free plan connects one inbox. Check your provider’s mail app settings for server names and ports. Enable IMAP and generate an app password if required."
     },
     {
       "h": "Add the inbox",
