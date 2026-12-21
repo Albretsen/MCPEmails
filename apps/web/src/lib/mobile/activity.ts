@@ -1,3 +1,4 @@
+import { forwardPreview } from './forward-preview';
 import { approvalAccess } from '@/lib/approvals/access';
 import { canManageMailbox } from '@/lib/workspace/roles';
 import { deliveryReasonFromDetail, provablyNotSent } from '@/lib/approvals/delivery';
@@ -12,24 +13,28 @@ type Send = Pick<Tables['scheduled_sends']['Row'],
   'workspace_id' | 'id' | 'inbox_id' | 'created_at' | 'updated_at' | 'status' | 'payload' | 'payload_encrypted' |
   'created_by' | 'send_at' | 'sent_at' | 'retry_after' | 'error_detail'>;
 type Decision = Pick<Tables['send_approvals']['Row'], 'id' | 'inbox_id' | 'created_at' | 'status' | 'decided_at' |
-  'decided_by' | 'expires_at' | 'send_at' | 'revision' | 'summary' | 'payload' | 'payload_encrypted' | 'operation'>;
+  'decided_by' | 'expires_at' | 'send_at' | 'revision' | 'summary' | 'payload' | 'payload_encrypted' | 'operation' | 'triage_rule_name'>;
 const simulated = 'mobile-fixture:scheduled';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const line = (v: unknown) => typeof v === 'string' ? neutralizeText(v).replace(/[\r\n\t]/g, ' ').trim().slice(0, 500) : '';
 const list = (v: unknown) => Array.isArray(v) ? v.slice(0, 100).map(line).filter(Boolean) : [];
-const decisions = 'id,inbox_id,created_at,status,decided_at,decided_by,expires_at,send_at,revision,summary,payload,payload_encrypted,operation';
+const decisions = 'id,inbox_id,created_at,status,decided_at,decided_by,expires_at,send_at,revision,summary,payload,payload_encrypted,operation,triage_rule_name';
 
 function details(ctx: MobileContext, approval?: Decision, send?: Send) {
   const summary = readSummary(approval?.summary);
   const payload = ctx.role === 'viewer' ? null : ctx.fixture ? summary : readPayload(approval ?? send);
   const draft = (approval?.operation === 'draft_send' ? draftSnapshotFrom(payload) : payload) ?? summary;
+  const body = approval?.operation === 'email_forward' && payload
+    ? forwardPreview(ctx.language, line(approval.triage_rule_name), payload.include_attachments !== false,
+      typeof payload.body === 'string' ? payload.body : '')
+    : approval?.operation === 'draft_send' ? draft.body_text : draft.body;
   const files = ctx.role === 'viewer' ? undefined : ctx.fixture && draft.mobile_files
     ? readPayload({ payload: draft.mobile_files, payload_encrypted: true })?.attachments : draft.attachments;
   return {
     subject: line(draft.subject) || line(summary.subject) || 'Scheduled email',
     recipients: list(draft.to ?? summary.to), cc: list(draft.cc ?? summary.cc), bcc: ctx.role === 'viewer' ? [] : list(draft.bcc),
-    body: ctx.role !== 'viewer' && typeof draft.body === 'string' && draft.body.length <= 20000 && !draft.body.includes('\0') ? draft.body : undefined,
+    body: ctx.role !== 'viewer' && typeof body === 'string' && body.length <= 20000 && !body.includes('\0') ? body : undefined,
     attachmentNames: Array.isArray(files) ? files.slice(0, 50).map(f => line(f?.filename ?? f?.name)).filter(Boolean) : [],
   };
 }

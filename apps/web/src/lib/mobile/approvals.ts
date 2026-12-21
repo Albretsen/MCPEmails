@@ -1,6 +1,7 @@
 import { approvalAccess } from '@/lib/approvals/access';
 import { canDecide, decideApproval, isExpired } from '@/lib/approvals/decide';
-import { readPayload, readSummary } from '@/lib/approvals/payload';
+import { forwardPreview } from './forward-preview';
+import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { encryptToken } from '@/lib/crypto';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
@@ -55,6 +56,53 @@ function plainHtml(body: string) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/\n/g, '<br>\n');
 }
 
+// A forward holds the original locator and optional note. A reply holds
+// threading arguments. The queue resolves subjects and reply recipients
+// before sealing its summary. Never rewrite these as composed email sends.
+function projection(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>) {
+  const editable = row.operation === 'email_send' || row.operation === 'schedule_create';
+  let message = source;
+  if (row.operation === 'draft_send') {
+    const snapshot = draftSnapshotFrom(source);
+    if (source.to || source.cc || source.bcc || source.attachments ||
+        !snapshot || snapshot.v !== 1 || snapshot.body_truncated !== false ||
+        typeof source.draft_digest !== 'string' || !/^[a-f0-9]{64}$/.test(source.draft_digest) ||
+        !safe(source.draft_id) || !Array.isArray(snapshot.reply_to) || snapshot.reply_to.length ||
+        !Array.isArray(snapshot.attachments) || snapshot.attachments.length ||
+        !Array.isArray(snapshot.cc) || !Array.isArray(snapshot.bcc)) return null;
+    message = { ...snapshot, body: snapshot.body_text, html_body: snapshot.body_html };
+  } else if (row.operation === 'email_reply' || row.operation === 'email_forward') {
+    const forward = row.operation === 'email_forward';
+    const ids = source.message_ids;
+    const single = typeof source.message_id === 'string' && !!source.message_id.trim() && ids === undefined;
+    const batch = forward && source.message_id === undefined && Array.isArray(ids) && ids.length > 0 && ids.length <= 50 &&
+      ids.every(id => typeof id === 'string' && !!id.trim());
+    if ((!single && !batch) || !safe(summary.subject)) return null;
+    if (batch && ids.length > 1 && !summary.subject.endsWith(` (and ${ids.length - 1} more)`)) return null;
+    if (forward) {
+      if ((source.include_attachments !== undefined && typeof source.include_attachments !== 'boolean') ||
+          (source.body !== undefined && typeof source.body !== 'string')) return null;
+      message = { ...source, subject: summary.subject };
+    } else {
+      // Derived recipients may be formatted as Name <address>. Only the
+      // final mailbox from the server-generated label goes to the client.
+      if (source.to !== undefined || !Array.isArray(summary.to)) return null;
+      const to = summary.to.map(value => typeof value === 'string'
+        ? value.match(/<([^<>\s]+)>$/)?.[1] ?? value : value);
+      message = { ...source, subject: summary.subject, to };
+    }
+  } else if (!editable) return null;
+
+  const text = message.body ?? '';
+  if (typeof text !== 'string' || (!ctx.fixture && message.html_body && message.html_body !== plainHtml(text))) return null;
+  const body = row.operation === 'email_forward'
+    ? forwardPreview(ctx.language, safe(row.triage_rule_name) ? row.triage_rule_name : '', source.include_attachments !== false, text)
+    : text;
+  const draft = fields({ ...message, body, cc: message.cc ?? [], bcc: message.bcc ?? [],
+    sendAt: row.send_at ? new Date(row.send_at).toISOString() : null }, ctx.fixture);
+  return { draft, editable };
+}
+
 function pending(ctx: MobileContext) {
   return ctx.db.from('send_approvals')
     .select('*,inboxes!inner(visibility,owner_user_id,status)', { count: 'exact' })
@@ -84,18 +132,19 @@ export function present(ctx: MobileContext, row: Row) {
     recipients: [], canDecide: false,
   };
   const readonly = { item, files: [] as StoredFile[], source: null };
-  if (ctx.role === 'viewer' || !['email_send', 'schedule_create'].includes(row.operation)) return readonly;
+  if (ctx.role === 'viewer') return readonly;
   const source = ctx.fixture ? summary : readPayload(row);
   if (!source || (!ctx.fixture && (source.inbox_id !== row.inbox_id || source.from || source.reply_to))) return readonly;
   try {
-    const draft = fields({ ...source, cc: source.cc ?? [], bcc: source.bcc ?? [], sendAt: row.send_at ? new Date(row.send_at).toISOString() : null }, ctx.fixture);
-    if (!ctx.fixture && source.html_body && source.html_body !== plainHtml(draft.body)) return readonly;
+    const preview = projection(ctx, row, source, summary);
+    if (!preview) return readonly;
+    const { draft } = preview;
     const stored = ctx.fixture && source.mobile_files
       ? readPayload({ payload: source.mobile_files, payload_encrypted: true }) : source;
     if (!stored || (source.mobile_files && !Array.isArray(stored.attachments))) return readonly;
     const files = filesFor(stored.attachments);
     const allowed = access.canDecide && (row.hold_reason !== 'recipient_rule' || canDecide(ctx.role));
-    const editable = allowed && row.requested_by === ctx.userId && row.inboxes.status === 'active';
+    const editable = preview.editable && allowed && row.requested_by === ctx.userId && row.inboxes.status === 'active';
     item.canDecide = allowed;
     item.subject = draft.subject;
     item.recipients = draft.to;

@@ -14,6 +14,7 @@ export type MobileContext = {
   fixture: boolean;
   email: string;
   inboxIds: string[];
+  language?: string;
 };
 
 export class MobileError extends Error {
@@ -86,7 +87,7 @@ export async function mobileContext(request: Request): Promise<MobileContext & {
     throw new MobileError(401);
 
   const context = await reviewerContext(user);
-  return { ...context, sessionId: claims.session_id };
+  return { ...context, sessionId: claims.session_id, language: request.headers.get('accept-language')?.slice(0, 2) };
 }
 
 // A worker has no interactive bearer. It reloads the verified Auth user and
