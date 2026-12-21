@@ -1914,7 +1914,7 @@ function MailboxActions({ label, checking, actions }) {
   );
 }
 
-export function InboxesPage({ repairId = null, onMobileConnect, taskView = false, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
+export function InboxesPage({ repairId = null, taskView = false, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   const airDashboard = useAirDashboard();
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
@@ -2083,9 +2083,9 @@ export function InboxesPage({ repairId = null, onMobileConnect, taskView = false
   // how a connect button becomes a bait-and-switch.
   const connectAction = taskView && atInboxLimit ? null : taskView && canManage ? (
     <div style={{ display: 'grid', gap: 8 }}>
-      <Btn variant="primary" icon="plus" onClick={onMobileConnect}>
-        {t('inboxes.connectInbox')}
-      </Btn>
+      <Link className="btn btn-primary" href="/onboarding/mobile/inbox" prefetch={false}>
+        <Icon name="plus" size={16} />{t('inboxes.connectInbox')}
+      </Link>
       <Btn variant="secondary" onClick={() => onConnect('inboxes_page')}>{t('inboxes.advancedConnect')}</Btn>
     </div>
   ) : (
@@ -2621,9 +2621,9 @@ export function InboxesPage({ repairId = null, onMobileConnect, taskView = false
             <div className="ico"><Icon name="inbox" size={20} /></div>
             <h3>{t('inboxes.emptyTitle')}</h3>
             <p>{t('inboxes.emptyDesc')}</p>
-            <div style={{ marginTop: 8 }}>
+            {!taskView && <div style={{ marginTop: 8 }}>
               <Btn variant="primary" icon="plus" onClick={() => onConnect('inboxes_page')}>{t('inboxes.connectInbox')}</Btn>
-            </div>
+            </div>}
             {/* Closing the connect modal landed the user here, where the only
                 control reopened the modal they had just backed out of. Anyone
                 who left because they needed to go and generate an app password,
