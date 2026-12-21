@@ -9,7 +9,7 @@ import { ClientLogo } from '../../../../components/onboarding/ClientLogo';
 import { CopyField } from '../../../../components/onboarding/steps/ConnectParts';
 import { getInstallAction, claudeInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { mobileConfig, museSetupPrompt, desktopSteps, header, createKey, keyAdvice } from '@/lib/onboarding/mobile-guides.mjs';
+import { inboxCountCommand, clineCommand, mobileConfig, museSetupPrompt, desktopSteps, header, createKey, keyAdvice } from '@/lib/onboarding/mobile-guides.mjs';
 import { openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { CHIP_CLIENT_LABELS } from '@/lib/onboarding/clients.mjs';
 
@@ -44,19 +44,20 @@ function Guide({ client, back, safari, server, existing }) {
   const snippet = mobileConfig(client, server);
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
   const link = client === 'claude' ? addClaude : chat?.href ?? openClientHref(client);
-  const command = action?.command ?? snippet?.text ?? desktop ?? server;
+  const cli = client === 'curl' ? inboxCountCommand(server) : client === 'cline' ? clineCommand(server) : action?.command;
+  const command = cli ?? snippet?.text ?? desktop ?? server;
   const step = desktopSteps[client] ?? (desktop ? 'Send this install link to your computer and open it there.' :
     action?.command ? 'On your computer, run this command in Terminal from your project folder.' :
     snippet ? 'Merge this configuration into ' + snippet.file + ' on your computer.' :
     'Add MCPEmails as a Streamable HTTP server using the address below.');
-  const key = usesApiKey(client) ? [client === 'curl' ? '' : keyAdvice, createKey, header].filter(Boolean).join(' ') : '';
-  const note = client === 'gemini' ? 'Use a trusted project folder. Sign in to Gemini CLI in that folder, then run /mcp auth mcpemails inside Gemini CLI.'
-    : client === 'claude_code' ? 'Run claude mcp login mcpemails in that folder. For a terminal without a browser, use claude mcp login --no-browser mcpemails.'
+  const key = client === 'curl' ? 'Use API keys on your signed-in computer. Revoke the test key when finished.'
+    : usesApiKey(client) ? [keyAdvice, 'For key access only: ' + createKey, header].join(' ') : '';
+  const note = client === 'claude_code' ? 'Run claude mcp login mcpemails in that folder. For a terminal without a browser, use claude mcp login --no-browser mcpemails.'
     : action?.note;
   const shareSteps = [name, step, command, key, key && new URL('/dashboard/keys', server).href, note, desktop && server].filter(Boolean).join('\n\n');
   const closeHint = <p className="setup-hint">{safari ? t.retry : t.back}</p>;
-  const copy = <CopyField label={desktop ? 'Installation link' : action?.command ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
-    value={command} multiline={!!snippet} testId="setup-copy" />;
+  const copy = <CopyField label={desktop ? 'Installation link' : cli ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
+    value={command} multiline={!!snippet || client === 'curl'} testId="setup-copy" />;
   return <>
     <button className="setup-back" type="button" onClick={back}>‹ All assistants</button>
     <Logo client={client} size={54} />
@@ -106,7 +107,7 @@ function Guide({ client, back, safari, server, existing }) {
       </> : <p>{step}</p>}
       {key && <p>{key}</p>}
       {note && <p>{note}</p>}
-      {desktop && <CopyField label="Server address" value={server} testId="setup-server" />}
+      {(desktop || client === 'cline') && <CopyField label="Server address" value={server} testId="setup-server" />}
       {safari && !link && <p className="setup-hint">Close this window to return to MCPEmails.</p>}
     </>}
     {client === 'claude' ? <details className="setup-manual">

@@ -79,3 +79,19 @@ test('shares keep vendor formats, privacy constraints and fallbacks intact', () 
   const vscode = new URL(desktopLink('VS Code')!);
   assert.deepEqual(JSON.parse(vscode.searchParams.get('config')!), { type: 'http', url: stagingServer });
 });
+
+test('desktop guides carry tested transport formats and private default checks', () => {
+  assert.match(desktopInstructions('Cursor'), /Sign in to Cursor if prompted/);
+  assert.match(desktopLink('Cursor')!, /%3D$/);
+  assert.match(desktopInstructions('Cline'), /cline mcp add mcpemails https:\/\/staging.mcpemails.com\/api\/mcp --transport http/);
+  assert.match(desktopInstructions('Cline'), /cline mcp in Terminal/);
+  assert.deepEqual(JSON.parse(instructions.JetBrains.command!), { mcpServers: { mcpemails: { url: stagingServer } } });
+  assert.match(desktopInstructions('Raycast'), /Dynamic OAuth/);
+  assert.match(desktopInstructions('Other'), /PKCE and dynamic registration/);
+  const count = instructions['API / curl'].command!;
+  assert.match(count, /read -rs/);
+  assert.match(count, /-H @-/);
+  assert.match(count, /jq -e.*length/);
+  assert.match(count, /"name":"inbox_list","arguments":\{\}/);
+  assert.doesNotMatch(count, /mcpe_|email_read|--location|curl .*[$]key/);
+});

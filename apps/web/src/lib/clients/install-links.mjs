@@ -190,13 +190,12 @@ export function claudeInstallHref(url = MCP_URL) {
 }
 
 /**
- * Cursor deep link. The config is base64 of `{"url": ...}` and goes in raw, as
- * Cursor's docs show: a forum thread reports the generator breaking on
- * double-encoded configs. The production URL's base64 has no `+`, `/` or `=`.
+ * Cursor expects a base64 server object. URL-encode the config exactly once
+ * to preserve padding and reserved characters in the query string.
  */
 export function cursorInstallHref(url = MCP_URL) {
   const config = b64(JSON.stringify({ url }));
-  return `cursor://anysphere.cursor-deeplink/mcp/install?name=${INSTALL_SERVER_ID}&config=${config}`;
+  return `cursor://anysphere.cursor-deeplink/mcp/install?name=${INSTALL_SERVER_ID}&config=${encodeURIComponent(config)}`;
 }
 
 /** VS Code (or Insiders) install link. */
@@ -214,7 +213,7 @@ export function vscodeInstallHref(url = MCP_URL, { insiders = false } = {}) {
  * this file and a change shows up in one place.
  */
 export function cursorWebInstallHref(url = MCP_URL, encode = b64) {
-  return `https://cursor.com/install-mcp?name=${INSTALL_SERVER_ID}&config=${encode(JSON.stringify({ url }))}`;
+  return `https://cursor.com/install-mcp?name=${INSTALL_SERVER_ID}&config=${encodeURIComponent(encode(JSON.stringify({ url })))}`;
 }
 
 export function vscodeWebInstallHref(url = MCP_URL) {
@@ -340,7 +339,7 @@ export function decodeInstallTarget(action) {
     if (href.startsWith('https://claude.ai/')) return new URL(href).searchParams.get('connectorUrl');
     if (href.startsWith('cursor://')) {
       const config = href.match(/[?&]config=([^&]+)/)?.[1];
-      return config ? JSON.parse(unb64(config)).url ?? null : null;
+      return config ? JSON.parse(unb64(decodeURIComponent(config))).url ?? null : null;
     }
     if (/^vscode(-insiders)?:mcp\/install\?/.test(href)) {
       return JSON.parse(decodeURIComponent(href.slice(href.indexOf('?') + 1))).url ?? null;

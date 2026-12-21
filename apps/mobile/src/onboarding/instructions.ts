@@ -3,7 +3,7 @@ import { clientIds, type Assistant } from './model.ts';
 import { chatGPT, commands, desktopLink, stagingServer } from './assistantLinks.ts';
 import { usesApiKey } from '../../../web/src/lib/onboarding/connect-steps.mjs';
 
-import { desktopSteps, createKey, header, keyAdvice, museSetupPrompt } from '../../../web/src/lib/onboarding/mobile-guides.mjs';
+import { inboxCountCommand, clineCommand, mobileConfig, desktopSteps, createKey, header, keyAdvice, museSetupPrompt } from '../../../web/src/lib/onboarding/mobile-guides.mjs';
 
 export { clientIds };
 
@@ -51,7 +51,7 @@ export const instructions: Record<Assistant, Guide> = {
     platform: 'Desktop',
     intro: 'Send the install link to your computer to open it in Cursor.',
     steps: [
-      'Open the shared link on your computer, then choose Install in Cursor.',
+      desktopSteps.cursor,
       'For manual setup, merge the configuration below into ~/.cursor/mcp.json.',
       'Enable mcpemails in Cursor. ' + signIn,
     ],
@@ -84,7 +84,7 @@ export const instructions: Record<Assistant, Guide> = {
   'Gemini CLI': {
     platform: 'Terminal',
     intro: 'Add MCPEmails to a project on your computer.',
-    steps: [project, 'Use a trusted project folder. Sign in to Gemini CLI in that folder, then run /mcp auth mcpemails inside Gemini CLI.', signIn],
+    steps: ['Use a trusted project folder. Sign in to Gemini CLI in that folder, then run the command below in Terminal.', 'Inside Gemini CLI, run /mcp auth mcpemails.', signIn],
     command: commands['Gemini CLI'],
   },
   Muse: {
@@ -108,7 +108,7 @@ export const instructions: Record<Assistant, Guide> = {
   Raycast: {
     platform: 'Desktop',
     intro: 'Use the Install MCP Server command in Raycast.',
-    steps: [desktopSteps.raycast, 'Install it and sign in when prompted. ' + signIn],
+    steps: [desktopSteps.raycast, signIn],
   },
   Warp: {
     platform: 'Desktop',
@@ -116,24 +116,27 @@ export const instructions: Record<Assistant, Guide> = {
     steps: [desktopSteps.warp, signIn],
   },
   Cline: {
-    platform: 'Desktop',
+    platform: 'Terminal',
     intro: 'Use a remote server in Cline. Check authentication options before creating a key.',
     steps: [desktopSteps.cline, keyAdvice, 'For key access only: ' + createKey, header],
+    command: clineCommand(stagingServer),
   },
   JetBrains: {
     platform: 'Desktop',
     intro: 'Check whether AI Assistant supports OAuth or private request headers.',
     steps: [desktopSteps.jetbrains, keyAdvice, 'For key access only: ' + createKey, header],
+    command: mobileConfig('jetbrains', stagingServer)!.text,
   },
   'API / curl': {
     platform: 'Terminal',
     intro: 'Use a scoped API key to connect your own MCP client.',
-    steps: [createKey, header, desktopSteps.curl],
+    steps: [desktopSteps.curl, 'Use API keys on your signed-in computer. Revoke the test key when finished.'],
+    command: inboxCountCommand(stagingServer),
   },
   Other: {
     platform: 'Remote MCP',
     intro: 'Use an assistant that supports Streamable HTTP and OAuth.',
-    steps: ['Open your assistant’s connector settings.', 'Add MCPEmails with the URL below. Select Streamable HTTP and OAuth.', signIn],
+    steps: [desktopSteps.other],
   },
 };
 
