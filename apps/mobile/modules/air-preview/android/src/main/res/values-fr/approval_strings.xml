@@ -1,0 +1,15 @@
+<resources>
+    <string name="mcp_approvals">Approbations</string>
+    <string name="mcp_request">Approbation demandée</string>
+    <string name="mcp_open">Ouvrez MCPEmails pour vérifier.</string>
+    <string name="mcp_review">Vérifier</string>
+    <string name="mcp_approve">Approuver…</string>
+    <string name="mcp_reject">Refuser…</string>
+    <string name="mcp_done">Terminé</string>
+    <string name="mcp_previous">Précédent</string>
+    <string name="mcp_next">Suivant</string>
+    <string name="mcp_loading">Chargement du PDF…</string>
+    <string name="mcp_page">Page %1$d sur %2$d</string>
+    <string name="mcp_unavailable">Aperçu PDF indisponible</string>
+    <string name="mcp_chooser">Ouvrir la pièce jointe avec</string>
+</resources>

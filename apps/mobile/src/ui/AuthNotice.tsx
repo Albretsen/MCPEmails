@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { SymbolView } from 'expo-symbols';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
@@ -23,7 +24,7 @@ export function AuthNotice({ message, dismiss }: {
     </View>
     <Text testID="auth-notice" accessibilityRole="alert" accessibilityLiveRegion="polite"
       style={[s.text, { color: air.ink }]}>{message}</Text>
-    {dismiss && <Touch testID="dismiss-auth-notice" accessibilityLabel="Dismiss message"
+    {dismiss && <Touch testID="dismiss-auth-notice" accessibilityLabel={t("Dismiss message")}
       accessibilityRole="button" onPress={dismiss} style={s.close}>
       <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={air.body} size={16} />
     </Touch>}

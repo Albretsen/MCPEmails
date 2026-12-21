@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { production, scheme } from '../auth/deployment.ts';
 import { requireOptionalNativeModule } from 'expo';
 import type { SettingsSafari } from './services';
@@ -71,9 +72,9 @@ export function watchRecovery(matches: (url: string) => boolean, signal: AbortSi
     setTimeout(() => {
       void foreground().then(() => {
         if (!current()) return;
-        Alert.alert('Open a fresh link?', 'Use the same MCPEmails account and workspace in your browser and the app.', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Try again', onPress: () => { if (current()) retry(); } },
+        Alert.alert(t('Open a fresh link?'), t('Use the same MCPEmails account and workspace in your browser and the app.'), [
+          { text: t('Cancel'), style: 'cancel' },
+          { text: t('Try again'), onPress: () => { if (current()) retry(); } },
         ]);
       }).catch(() => {});
     }, 500);

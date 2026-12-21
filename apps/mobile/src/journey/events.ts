@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { Platform } from 'react-native';
 import { fetch } from 'expo/fetch';
 import { webOrigin, isHosted } from '../auth/deployment';
@@ -37,5 +38,5 @@ export const recordStep = journey.step;
 export const recordConnections = journey.connected;
 export function chosenPrompt() {
   const goal = journey.goal();
-  return goal && prompts[goal];
+  return goal && t(prompts[goal]);
 }

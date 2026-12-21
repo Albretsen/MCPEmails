@@ -1,3 +1,4 @@
+import { t, locale } from '../i18n/index.ts';
 import { Touch, space } from '../ui/Touch';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useState } from 'react';
@@ -38,7 +39,7 @@ export function Schedule({ value, onChange }: Props) {
   return (
     <View style={[panel, s.card, { backgroundColor: air.paper }]}>
       <View style={s.row}>
-        <Text style={{ color: air.body, fontSize: 16 }}>Send</Text>
+        <Text style={{ color: air.body, fontSize: 16 }}>{t('Send')}</Text>
         <View style={[s.row, s.segment, { backgroundColor: air.page }]}>
           {['Now', 'Later'].map((label, index) => {
             const selected = later === Boolean(index);
@@ -53,7 +54,7 @@ export function Schedule({ value, onChange }: Props) {
                   onChange(index ? tomorrowAtNine() : null);
                 }}
                 style={[s.choice, selected && { backgroundColor: air.paper }]}>
-                <Text style={{ fontWeight: '600', color: selected ? air.blue : air.body }}>{label}</Text>
+                <Text style={{ fontWeight: '600', color: selected ? air.blue : air.body }}>{t(label)}</Text>
               </Touch>
             );
           })}
@@ -63,7 +64,7 @@ export function Schedule({ value, onChange }: Props) {
         <View style={[s.row, { borderTopColor: air.line, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10 }]}>
           {(['date', 'time'] as const).map(mode => {
             const minimumDate = mode === 'date' ? new Date(now) : undefined;
-            const label = mode === 'date' ? 'Send date' : 'Send time';
+            const label = mode === 'date' ? t('Send date') : t('Send time');
             return Platform.OS === 'ios' ?
               <DateTimePicker key={mode} value={date} mode={mode} display="compact" minimumDate={minimumDate}
                 testID={'schedule-' + mode} accessibilityLabel={label} themeVariant={air.dark ? 'dark' : 'light'}
@@ -75,8 +76,8 @@ export function Schedule({ value, onChange }: Props) {
                   DateTimePickerAndroid.open({ value: date, mode, minimumDate, onValueChange: change });
                 }}>
                 <Text style={{ color: air.blue, fontSize: 16 }}>
-                  {mode === 'date' ? date.toLocaleDateString(undefined, { dateStyle: 'medium' })
-                    : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                  {mode === 'date' ? date.toLocaleDateString(locale, { dateStyle: 'medium' })
+                    : date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}
                 </Text>
               </Touch>;
           })}

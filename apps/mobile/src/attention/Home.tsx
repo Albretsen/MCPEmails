@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { isHosted } from '../auth/deployment.ts';
 import { SkyScrollView } from './SkyScrollView';
 import { Touch, space } from '../ui/Touch';
@@ -49,8 +50,8 @@ function AttentionRow({ item, first, onOpen }: {
   const reduced = useReducedMotion();
   const review = item.kind === 'approval';
   const failed = item.kind === 'failed';
-  const title = failed ? 'Send failed' : item.title;
-  const detail = review ? 'To ' + item.recipient : failed ? item.title + ' · ' + item.recipient : item.mailbox;
+  const title = failed ? t('Send failed') : item.title;
+  const detail = review ? t('To') + ' ' + item.recipient : failed ? item.title + ' · ' + item.recipient : item.mailbox;
   const color = review ? air.blue : failed ? air.error : air.amber;
   const backgroundColor = review ? air.wash : failed ? air.errorWash : air.amberWash;
   const icon = review ? { ios: 'paperplane', android: 'send' } as const
@@ -62,9 +63,9 @@ function AttentionRow({ item, first, onOpen }: {
         testID={'attention-' + item.id}
         accessibilityRole="button"
         accessibilityLabel={review
-          ? [item.title, 'Draft by ' + item.assistant, detail, item.time].join('. ')
+          ? [item.title, t('Draft by {name}', { name: item.assistant }), detail, item.time].join('. ')
           : [title, detail, item.time].join('. ')}
-        accessibilityHint={review ? 'Review the draft' : 'See how to fix this problem'}
+        accessibilityHint={review ? t('Review the draft') : t('See how to fix this problem')}
         onPress={press(onOpen)}
         style={styles.row}
       >
@@ -106,7 +107,7 @@ function Recent({ onPress }: { onPress: () => void }) {
     <Touch accessibilityRole="button" testID="open-recent" onPress={press(onPress)}
       style={styles.recent}>
       <SymbolView name={{ ios: 'clock.arrow.circlepath', android: 'history' }} size={18} tintColor={air.blue} />
-      <Text style={[styles.link, { color: air.blue }]}>Recent activity</Text>
+      <Text style={[styles.link, { color: air.blue }]}>{t('Recent activity')}</Text>
     </Touch>
   );
 }
@@ -126,8 +127,8 @@ function Status({ scenario, retry, openRecent }: { scenario: AttentionState['sce
   const bank = useAnimatedStyle(() => ({
     transform: [{ translateX: -7 * Math.sin(wind.value / 3200) }, { translateY: -4 * Math.cos(wind.value / 3700) }],
   }));
-  const title = clear ? 'You’re all caught up' : loading ? 'Checking for updates…'
-    : offline ? 'You’re offline' : 'Couldn’t load your items';
+  const title = clear ? t('You’re all caught up') : loading ? t('Checking for updates…')
+    : offline ? t('You’re offline') : t('Couldn’t load your items');
   const span = Math.min(520, width);
   return (
     <Animated.View key={scenario} entering={reduced ? undefined : enter} style={styles.status}>
@@ -154,11 +155,11 @@ function Status({ scenario, retry, openRecent }: { scenario: AttentionState['sce
       {clear ? openRecent && <Recent onPress={openRecent} /> : !loading && (
         <>
           <Text style={[styles.explain, { color: air.body }]}>
-            {offline ? 'Check your connection and try again.' : 'There was a problem checking for updates.'}
+            {offline ? t('Check your connection and try again.') : t('There was a problem checking for updates.')}
           </Text>
           <Touch testID="retry-attention" accessibilityRole="button" onPress={press(retry)}
             style={[styles.retry, { backgroundColor: air.blue }]}>
-            <Text style={[styles.link, { color: air.paper }]}>Try again</Text>
+            <Text style={[styles.link, { color: air.paper }]}>{t('Try again')}</Text>
           </Touch>
         </>
       )}
@@ -191,19 +192,19 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
         <View style={styles.bar}>
           <Touch accessibilityRole="button" testID="open-scenarios" onPress={press(openScenarios)}
             style={[styles.preview, toolbar]}>
-            <Text style={[styles.previewLabel, { color: air.ink }]}>Preview</Text>
+            <Text style={[styles.previewLabel, { color: air.ink }]}>{t('Preview')}</Text>
             <SymbolView name={{ ios: 'chevron.up.chevron.down', android: 'unfold_more' }} size={13} tintColor={air.ink} />
           </Touch>
-          <Touch accessibilityLabel="Settings" accessibilityRole="button" testID="open-settings"
+          <Touch accessibilityLabel={t('Settings')} accessibilityRole="button" testID="open-settings"
             style={[styles.settings, toolbar]} onPress={press(openSettings)}>
             <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={air.ink} />
           </Touch>
         </View>
         {populated ? (
           <>
-            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { marginTop: space[20], color: air.ink }]}>Attention</Text>
-            <Group label="For approval" items={approvals} openItem={openItem} />
-            <Group label="Needs a fix" items={problems} openItem={openItem} />
+            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { marginTop: space[20], color: air.ink }]}>{t('Attention')}</Text>
+            <Group label={t('For approval')} items={approvals} openItem={openItem} />
+            <Group label={t('Needs a fix')} items={problems} openItem={openItem} />
             <View style={styles.history}><Recent onPress={openRecent} /></View>
           </>
         ) : <Status scenario={state.scenario} retry={retry} openRecent={openRecent} />}
@@ -254,9 +255,9 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   const summary = typeof snapshot === 'object' ? snapshot : null;
   const staging = !!auth && isHosted(auth.environment);
   const counts = summary ? [
-    [summary.pendingCount, 'For approval'],
-    [summary.failedCount, 'Failed sends'],
-    [summary.disconnectedCount, 'Disconnected mailboxes'],
+    [summary.pendingCount, t('For approval')],
+    [summary.failedCount, t('Failed sends')],
+    [summary.disconnectedCount, t('Disconnected mailboxes')],
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);
   return (
@@ -268,8 +269,8 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
         colors={[air.sky, air.page]} />
       <View style={styles.column}>
         <View style={styles.bar}>
-          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: air.ink }]}>Attention</Text>
-          <Touch accessibilityLabel="Settings" accessibilityRole="button" testID="open-settings"
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: air.ink }]}>{t('Attention')}</Text>
+          <Touch accessibilityLabel={t('Settings')} accessibilityRole="button" testID="open-settings"
             style={[styles.settings, { backgroundColor: air.paper }]} onPress={press(openSettings)}>
             <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={air.ink} />
           </Touch>
@@ -281,35 +282,35 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         ))}
         {summary && !summary.mailboxConnected && <View style={{ marginVertical: space[16] }}>
-          <Action testID="connect-mailbox" label="Connect your inbox" onPress={openMailbox} />
+          <Action testID="connect-mailbox" label={t('Connect your inbox')} onPress={openMailbox} />
         </View>}
         {staging && summary && resumeSetup && <Action testID="account-resume" secondary={!summary.mailboxConnected}
-          label="Resume setup" onPress={resumeSetup} />}
+          label={t('Resume setup')} onPress={resumeSetup} />}
         {clear && <Status scenario="clear" retry={retry} />}
         {!summary && (
           <View style={styles.accountStatus}>
             {snapshot === 'loading' ? <ActivityIndicator color={air.blue} /> : <>
               <Text style={[styles.statusTitle, { color: air.ink }]}>
-                {!auth ? 'Preview complete' : snapshot === 'error' ? 'Couldn’t load your items' : 'Check your account'}
+                {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your items') : t('Check your account')}
               </Text>
               <Text style={[styles.explain, { color: air.body }]}>
-                {!auth ? 'Sign in to see your own requests.' : staging
-                  ? 'Inbox status and pending requests are unavailable. You can keep setting up your account or check again.'
-                  : 'This local test account has no live mailbox feed.'}
+                {!auth ? t('Sign in to see your own requests.') : staging
+                  ? t('Inbox status and pending requests are unavailable. You can keep setting up your account or check again.')
+                  : t('This local test account has no live mailbox feed.')}
               </Text>
-              {exitPreview && <Action testID="account-start" label="Exit preview" onPress={exitPreview} />}
+              {exitPreview && <Action testID="account-start" label={t('Exit preview')} onPress={exitPreview} />}
               {staging && <>
-                <Action testID="account-resume" label={resumeSetup ? 'Resume setup' : 'Check inbox setup'} onPress={resumeSetup ?? openMailbox} />
-                <Action testID="account-retry" secondary label="Check again" onPress={retry} />
+                <Action testID="account-resume" label={resumeSetup ? t('Resume setup') : t('Check inbox setup')} onPress={resumeSetup ?? openMailbox} />
+                <Action testID="account-retry" secondary label={t('Check again')} onPress={retry} />
               </>}
             </>}
           </View>
         )}
         {staging && snapshot !== 'loading' && (!summary || counts.some(([count]) => count > 0)) && <>
-          <Action testID="account-dashboard" secondary label="Review items in browser" onPress={async () => {
+          <Action testID="account-dashboard" secondary label={t('Review items in browser')} onPress={async () => {
             setOpenFailed(!await openSetupPage(auth, 'attention'));
           }} />
-          {openFailed && <Text accessibilityRole="alert" style={{ color: air.error }}>Couldn’t open your browser.</Text>}
+          {openFailed && <Text accessibilityRole="alert" style={{ color: air.error }}>{t('Couldn’t open your browser.')}</Text>}
         </>}
       </View>
     </SkyScrollView>

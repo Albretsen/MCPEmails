@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { tomorrowAtNine } from '../approval/scheduleUtils.ts';
 import { ids } from '../approval/sampleIds.ts';
 import type { PreviewDecision } from '../approval/transportProtocol.ts';
@@ -54,31 +55,31 @@ const personal = 'alex@example.com';
 const studio = 'studio@example.org';
 const pending: Omit<AttentionItem, 'revision'>[] = [
   {
-    id: 'design', kind: 'approval', title: 'Friday’s design review', assistant: 'Claude',
-    mailbox: personal, recipient: 'Maya Chen', time: '2m ago',
-    summary: 'Friday at 10 works for me. I’ll bring the new sketches.',
+    id: 'design', kind: 'approval', title: t('Friday’s design review'), assistant: 'Claude',
+    mailbox: personal, recipient: 'Maya Chen', time: t('2m ago'),
+    summary: t('Friday at 10 works for me. I’ll bring the new sketches.'),
   },
   {
-    id: 'print', kind: 'approval', title: 'Print estimate', assistant: 'ChatGPT',
-    mailbox: personal, recipient: 'Theo Martin', time: '8m ago',
-    summary: 'Could you send a quote for 120 copies on uncoated paper?',
+    id: 'print', kind: 'approval', title: t('Print estimate'), assistant: 'ChatGPT',
+    mailbox: personal, recipient: 'Theo Martin', time: t('8m ago'),
+    summary: t('Could you send a quote for 120 copies on uncoated paper?'),
   },
   {
-    id: 'booking', kind: 'failed', title: 'Studio booking', assistant: 'Claude',
-    mailbox: personal, recipient: 'Lina Park', time: '24m ago',
-    summary: 'The mail server didn’t accept this message. It hasn’t been sent.',
+    id: 'booking', kind: 'failed', title: t('Studio booking'), assistant: 'Claude',
+    mailbox: personal, recipient: 'Lina Park', time: t('24m ago'),
+    summary: t('The mail server didn’t accept this message. It hasn’t been sent.'),
   },
   {
-    id: 'studio', kind: 'disconnected', title: 'Reconnect mailbox', assistant: 'ChatGPT',
-    mailbox: studio, recipient: '', time: '1h ago',
-    summary: 'Sign in again to restore access to your studio mailbox.',
+    id: 'studio', kind: 'disconnected', title: t('Reconnect mailbox'), assistant: 'ChatGPT',
+    mailbox: studio, recipient: '', time: t('1h ago'),
+    summary: t('Sign in again to restore access to your studio mailbox.'),
   },
 ];
 const history: Activity[] = [
-  { id: 'proofs', title: 'Cover proofs', mailbox: personal, time: '32m ago', outcome: 'Approved' },
-  { id: 'samples', title: 'Paper samples', mailbox: studio, time: '2h ago', outcome: 'Sent' },
-  { id: 'lunch', title: 'Lunch on Tuesday', mailbox: personal, time: 'Yesterday', outcome: 'Rejected' },
-  { id: 'invite', title: 'Open studio invitation', mailbox: studio, time: 'Yesterday', outcome: 'Scheduled' },
+  { id: 'proofs', title: t('Cover proofs'), mailbox: personal, time: t('32m ago'), outcome: t('Approved') },
+  { id: 'samples', title: t('Paper samples'), mailbox: studio, time: t('2h ago'), outcome: t('Sent') },
+  { id: 'lunch', title: t('Lunch on Tuesday'), mailbox: personal, time: t('Yesterday'), outcome: t('Rejected') },
+  { id: 'invite', title: t('Open studio invitation'), mailbox: studio, time: t('Yesterday'), outcome: t('Scheduled') },
 ];
 
 export function sample(scenario: Scenario, generation = 0): AttentionState {
@@ -130,7 +131,7 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
       if (eventId === undefined ? !state.walkthrough :
           !state.desktop || !ids.includes(eventId) || state.seen.includes(eventId)) return state;
       const revision = state.serial + 1;
-      const item = { ...pending[0], assistant: state.walkthroughAssistant ?? pending[0].assistant, revision, eventId, time: 'Just now' };
+      const item = { ...pending[0], assistant: state.walkthroughAssistant ?? pending[0].assistant, revision, eventId, time: t('Just now') };
       return {
         ...state, serial: revision, scenario: 'populated', walkthrough: false,
         seen: eventId ? [...state.seen, eventId] : state.seen,
@@ -150,18 +151,18 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
         : currentItem(state, action.target);
       if (!item || (item.kind === 'approval') !== (action.type !== 'resolve')) return state;
       const items = state.items.filter(row => row !== item);
-      const outcome = action.type === 'resolve' ? item.kind === 'disconnected' ? 'Reconnected' : 'Resolved'
-        : action.decision === 'rejected' ? 'Rejected' : action.decision === 'scheduled' ? 'Scheduled' : 'Approved';
+      const outcome = action.type === 'resolve' ? item.kind === 'disconnected' ? t('Reconnected') : t('Resolved')
+        : action.decision === 'rejected' ? t('Rejected') : action.decision === 'scheduled' ? t('Scheduled') : t('Approved');
       const edited = action.type === 'decide' && action.decision !== 'rejected' ? action.edited : undefined;
       const activity: Activity = {
         id: item.eventId ?? item.id, title: edited?.title ?? item.title,
-        mailbox: edited?.mailbox ?? item.mailbox, time: 'Just now', outcome,
+        mailbox: edited?.mailbox ?? item.mailbox, time: t('Just now'), outcome,
         draft: edited && { ...edited, attachments: edited.attachments?.slice() },
       };
       return {
         ...state, items, scenario: items.length ? 'populated' : 'clear',
         notification: state.notification === item.revision ? null : state.notification,
-        receipt: action.type === 'resolve' ? null : outcome + (action.type === 'peer' ? ' on another device' : ' in preview'),
+        receipt: action.type === 'resolve' ? null : outcome + (action.type === 'peer' ? ' ' + t('on another device') : ' ' + t('in preview')),
         recent: [activity, ...state.recent],
       };
     }

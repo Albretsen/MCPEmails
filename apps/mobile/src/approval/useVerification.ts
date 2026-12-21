@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { decisionForeground } from './foreground';
 import { createVerification } from './verification';
 import * as Local from 'expo-local-authentication';
@@ -12,11 +13,11 @@ type Method = 'device' | 'simulate' | 'cancel';
 function chooseMethod(prompt: string) {
   return new Promise<Method>(resolve => {
     const ios = Platform.OS === 'ios';
-    Alert.alert(ios ? 'Verify sample decision' : 'Simulate device verification?',
-      prompt + '\n\n' + (ios ? '' : 'Device verification isn’t set up. ') + 'Only sample data will change.', [
-        ...(ios ? [{ text: 'Use device authentication', onPress: () => resolve('device') }] : []),
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
-        { text: 'Simulate verification', onPress: () => resolve('simulate') },
+    Alert.alert(ios ? t('Verify sample decision') : t('Simulate device verification?'),
+      prompt + '\n\n' + (ios ? '' : t('Device verification isn’t set up.') + ' ') + t('Only sample data will change.'), [
+        ...(ios ? [{ text: t('Use device authentication'), onPress: () => resolve('device') }] : []),
+        { text: t('Cancel'), style: 'cancel', onPress: () => resolve('cancel') },
+        { text: t('Simulate verification'), onPress: () => resolve('simulate') },
       ], { cancelable: true, onDismiss: () => resolve('cancel') });
   });
 }
@@ -33,10 +34,10 @@ export function useVerification({ id, revision, simulation }: Request) {
       setBusy(result === 'busy');
       setError({
         busy: null, done: null,
-        incomplete: 'Verification incomplete. No decision was made.',
-        interrupted: 'Verification interrupted. No decision was made.',
-        uncertain: 'Check Attention for the latest decision before retrying.',
-        failed: 'Couldn’t confirm this decision. Check Attention for the latest status.',
+        incomplete: t('Verification incomplete. No decision was made.'),
+        interrupted: t('Verification interrupted. No decision was made.'),
+        uncertain: t('Check Attention for the latest decision before retrying.'),
+        failed: t('Couldn’t confirm this decision. Check Attention for the latest status.'),
       }[result]);
     });
     gate.current = attempt;

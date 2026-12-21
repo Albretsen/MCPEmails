@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Action, useAir } from '../ui/Air';
 import { JourneyChoice } from '../journey/JourneyChoice';
@@ -14,13 +15,12 @@ export function Welcome({ onStart, onRegister, onSignIn, onExit }: Props) {
           source={air.dark ? require('../ui/mark-dark.png') : require('../ui/mark.png')} />
         <Text style={[s.name, { color: air.ink }]}>MCPEmails</Text>
       </View>
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>Email in your AI app</Text>
+      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("Email in your AI app")}</Text>
       <Text style={[s.promise, { color: air.dark ? air.body : '#284767' }]}>
-        Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find mail or draft replies. Review drafts here.
-      </Text>
-      <Action label="Try an example" testID="welcome-start" onPress={onStart} />
+        {t("Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find mail or draft replies. Review drafts here.")}</Text>
+      <Action label={t("Try an example")} testID="welcome-start" onPress={onStart} />
       <View style={[s.secondary, { backgroundColor: air.dark ? '#ffffff11' : '#ffffff70' }]}>
-        <Action secondary label="Create account" testID="welcome-register" onPress={onRegister} />
+        <Action secondary label={t("Create account")} testID="welcome-register" onPress={onRegister} />
       </View>
       <AccountLink testID="welcome-sign-in" onPress={onSignIn} />
       {!onExit && <JourneyChoice />}

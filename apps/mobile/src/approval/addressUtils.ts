@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 // Let the entire card width carry an address on narrow screens and at
 // larger Dynamic Type sizes. Keep the original string intact for assistive tech.
 export function stackAddresses(width: number, fontScale: number) {
@@ -8,7 +9,7 @@ export function addressParts(value: string) {
   return value.match(/@?[^@,;]*[,;]?\s*/g)?.filter(Boolean) ?? [];
 }
 
-export const fields = { recipient: 'To', cc: 'Cc', bcc: 'Bcc' };
+export const fields = { recipient: t('To'), cc: t('Cc'), bcc: t('Bcc') };
 type Recipients = Record<keyof typeof fields, string>;
 export type Entry = { name: string; address: string };
 
@@ -51,11 +52,11 @@ export function addressInput(chips: string[], text: string) {
 
 export function recipientError(draft: Recipients) {
   const seen = new Set<string>();
-  if (!addresses(draft.recipient).length) return 'Add a recipient in To.';
+  if (!addresses(draft.recipient).length) return t('Add a recipient in To.');
   for (const key of Object.keys(fields) as (keyof Recipients)[]) {
     for (const address of addresses(draft[key])) {
-      if (!validEmail(address)) return 'Check the email addresses in ' + fields[key] + '.';
-      if (seen.has(address.toLowerCase())) return 'Use each recipient only once.';
+      if (!validEmail(address)) return t('Check the email addresses in {field}.', { field: fields[key] });
+      if (seen.has(address.toLowerCase())) return t('Use each recipient only once.');
       seen.add(address.toLowerCase());
     }
   }

@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
 import { groupedRules } from './presentation';
 import { liveSetup } from '../onboarding/entry';
@@ -13,7 +14,7 @@ import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
 import { Reconnect } from './Reconnect';
 import { useApprovalPush } from '../notifications/useApprovalPush';
-import { inboxAccess, offerFirstApproval } from './feedState';
+import { attentionSubject, inboxAccess, offerFirstApproval } from './feedState';
 import { Feed, ItemIcon } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
 import { BannerLayer, RequestBanner, useBannerLayers } from '../notifications/BannerLayer';
@@ -204,10 +205,10 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     dismiss={data || stale ? opening?.clear : undefined} />;
   if (!data && openingState !== 'failed' && (!stale || covered)) return cover || null;
   if (!data) return <Page>
-    <Section label={openingState === 'failed' ? 'Couldn’t open this approval' : 'Can’t load this account'}>
-      <Row title="Try again" onPress={() => { if (stale) opening?.clear(); refresh(); }} />
+    <Section label={openingState === 'failed' ? t('Couldn’t open this approval') : t('Can’t load this account')}>
+      <Row title={t('Try again')} onPress={() => { if (stale) opening?.clear(); refresh(); }} />
     </Section>
-    <Finish id="sign-out" label="Sign out" action={signOut} danger />
+    <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
   </Page>;
 
   const target = scoped && resolveReview(notice, scoped);
@@ -255,12 +256,12 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           }} />
           {receipt && <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} />}</>}
       </Stack.Screen>
-      <Stack.Screen name="Activity" options={{ title: 'Recent activity' }}>
+      <Stack.Screen name="Activity" options={{ title: t('Recent activity') }}>
         {({ navigation, route }) => <ActivityList {...{ data, refreshing, refresh, stale }}
           practice={route.params?.practice && live ? navigation.goBack : undefined}
           open={({ id, mailboxId, createdAt, kind }) => navigation.navigate('History', { id, mailboxId, createdAt, kind })} />}
       </Stack.Screen>
-      <Stack.Screen name="History" options={{ title: 'Details' }}>
+      <Stack.Screen name="History" options={{ title: t('Details') }}>
         {({ route, navigation }) => <ActivityDetail data={data} entry={activityEntry(data, route.params)}
           stale={stale} saving={state.saving} back={navigation.goBack}
           reconnect={() => {
@@ -279,7 +280,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
         headerRight: () => <Touch testID="setup-skip" accessibilityRole="button"
           style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}
           onPress={() => navigation.popToTop()}>
-          <Text style={{ color: air.blue, fontSize: 17 }}>Finish later</Text>
+          <Text style={{ color: air.blue, fontSize: 17 }}>{t('Finish later')}</Text>
         </Touch>,
       })}>
         {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={canConnect} grouped={groupedRules({ data, stale }, Platform.OS)}
@@ -301,13 +302,13 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           }} /> : null}
       </Stack.Screen>
       <Stack.Screen name="Assistants" options={({ route }) => ({
-        title: route.params ? displayName(route.params.client) : 'AI assistants',
+        title: route.params ? displayName(route.params.client) : t('AI assistants'),
       })}>
         {({ route, navigation }) => live ? <AssistantPicker key={data.workspaceId}
           {...{ auth, browser, data }} focused={navigation.isFocused} client={route.params?.client}
           choose={client => navigation.push('Assistants', { client })} /> : null}
       </Stack.Screen>
-      <Stack.Screen name="Settings" options={({ route }) => ({ title: route.params?.name ?? 'Settings' })}>
+      <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
           auth={auth} switchAccount={switchAccount}
           reconnect={live && !canConnect ? undefined : id => {
@@ -342,12 +343,12 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
         ...(route.params.notificationTicket && !route.params.sheet ? { headerShown: false } : {}),
         ...(route.params.fromNotification ? { animation: 'none' as const } : {}),
         ...(route.params.sheet ? {
-        title: 'Approval request', presentation: 'modal', headerBackVisible: false,
-        headerLeft: () => <Touch testID="close-approval-sheet" accessibilityLabel="Close" accessibilityRole="button"
+        title: t('Approval request'), presentation: 'modal', headerBackVisible: false,
+        headerLeft: () => <Touch testID="close-approval-sheet" accessibilityLabel={t('Close')} accessibilityRole="button"
           onPress={navigation.goBack} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
           <SymbolView name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={air.ink} />
         </Touch>,
-      } : { title: 'Details' }),
+      } : { title: t('Details') }),
       })}>
         {({ navigation, route }) => {
           const item = data.attention.find(row => row.id === route.params.id && row.revision === route.params.revision &&
@@ -355,8 +356,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           const box = data.mailboxes.find(row => row.id === item?.mailboxId);
           if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
             const { id, revision, createdAt, mailboxId } = item;
-            const time = new Date(createdAt).toLocaleString();
-            return <Review item={{ id, revision, time, assistant: 'Review' }} simulation={false} choice={route.params.choice}
+            const time = new Date(createdAt).toLocaleString(locale);
+            return <Review item={{ id, revision, time, assistant: t('Review') }} simulation={false} choice={route.params.choice}
               live={{
                 initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
                 verifyDecisions: auth.verifyDecisions,
@@ -384,7 +385,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                 if (!navigation.isFocused() || !await state.act({ id, mailboxId, createdAt, revision, action }, navigation.isFocused)) return false;
                 if (navigation.isFocused()) {
                   if (live) recordStep('review');
-                  const outcome = action === 'reject' ? 'Draft rejected' : item.draft?.sendAt ? 'Schedule approved' : 'Draft approved';
+                  const outcome = action === 'reject' ? t('Draft rejected') : item.draft?.sendAt ? t('Schedule approved') : t('Draft approved');
                   setReceipt({ id, title: item.subject, mailbox: box.email, time, outcome });
                   navigation.goBack();
                 }
@@ -394,8 +395,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           if (!item && !stale && route.params.id === route.params.mailboxId &&
               data.mailboxes.some(m => m.id === route.params.mailboxId && m.status === 'active')) {
             return <Page>
-              <Section><Row title="Mailbox reconnected" icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />} /></Section>
-              <Action testID="request-close" label="Done" onPress={navigation.goBack} />
+              <Section><Row title={t('Mailbox reconnected')} icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />} /></Section>
+              <Action testID="request-close" label={t('Done')} onPress={navigation.goBack} />
             </Page>;
           }
           if (item?.kind === 'disconnected' && box) return <Reconnect auth={auth}
@@ -403,18 +404,18 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
             back={navigation.goBack} recover={state.recover} />;
           return <Page>
             {!stale && item && box ? <>
-              <Section label={item.kind === 'approval' ? 'Awaiting approval' : 'Needs a fix'}>
-                <Row title={item.subject} icon={<ItemIcon kind={item.kind} />} detail={new Date(item.createdAt).toLocaleString()} />
-                <Row title="Mailbox" detail={box.email} />
-                {!!item.recipients.length && <Row title="To" detail={item.recipients.join(', ')} />}
+              <Section label={item.kind === 'approval' ? t('Awaiting approval') : t('Needs a fix')}>
+                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} />} detail={new Date(item.createdAt).toLocaleString(locale)} />
+                <Row title={t('Mailbox')} detail={box.email} />
+                {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
               </Section>
-              {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>This request is read-only.</Text>
-                : <Action label="Mailbox settings" testID="request-mailbox"
+              {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>{t('This request is read-only.')}</Text>
+                : <Action label={t('Mailbox settings')} testID="request-mailbox"
                   onPress={() => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })} />}
             </> : <Text accessibilityRole="alert" style={{ color: air.body }}>
-              {stale ? 'This request couldn’t be verified.' : 'This request changed or is no longer pending.'}
+              {stale ? t('This request couldn’t be verified.') : t('This request changed or is no longer pending.')}
             </Text>}
-            <Action secondary label="Back to Attention" testID="request-close" onPress={navigation.popToTop} />
+            <Action secondary label={t('Back to Attention')} testID="request-close" onPress={navigation.popToTop} />
           </Page>;
         }}
       </Stack.Screen>

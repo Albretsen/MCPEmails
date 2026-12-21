@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import { SymbolView } from 'expo-symbols';
@@ -35,8 +36,8 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
   return <>
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
-      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>What would you like your AI to do?</Text>
-      <Text style={[styles.explanation, { color: air.body }]}>Pick a sample. No inbox needed.</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What would you like your AI to do?")}</Text>
+      <Text style={[styles.explanation, { color: air.body }]}>{t("Pick a sample. No inbox needed.")}</Text>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (
@@ -45,8 +46,8 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
           style={[panel, styles.row, { backgroundColor: air.paper }]}>
           <SymbolView name={symbols[item.id]} size={24} tintColor={air.blue} weight="regular" />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[styles.label, { color: air.ink }]}>{item.title}</Text>
-            <Text style={[styles.hint, { color: air.muted }]}>{item.hint}</Text>
+            <Text style={[styles.label, { color: air.ink }]}>{t(item.title)}</Text>
+            <Text style={[styles.hint, { color: air.muted }]}>{t(item.hint)}</Text>
           </View>
           <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} tintColor={air.muted} size={16} />
         </Touch>
@@ -68,8 +69,8 @@ function Invoice() {
     };
   }, []);
   function unavailable() {
-    if (mounted.current) Alert.alert('Couldn’t open the sample invoice', 'Try opening the PDF again.', [
-      { text: 'Back', style: 'cancel' }, { text: 'Try again', onPress: open },
+    if (mounted.current) Alert.alert(t("Couldn’t open the sample invoice"), t("Try opening the PDF again."), [
+      { text: t("Back"), style: 'cancel' }, { text: t("Try again"), onPress: open },
     ]);
   }
   async function open() {
@@ -88,13 +89,13 @@ function Invoice() {
     } finally { busy.current = false; }
   }
   return <>
-    <Text style={[styles.result, { color: air.ink }]}>Found the December 12 invoice.</Text>
-    <Touch accessibilityRole="button" accessibilityLabel="Preview Adobe Invoice.pdf, $59.99 paid"
+    <Text style={[styles.result, { color: air.ink }]}>{t("Found the December 12 invoice.")}</Text>
+    <Touch accessibilityRole="button" accessibilityLabel={t("Preview Adobe Invoice.pdf, $59.99 paid")}
       testID="demo-pdf" onPress={open} style={[panel, styles.row, { backgroundColor: air.wash }]}>
       <SymbolView name={symbols.invoice} size={24} tintColor={air.blue} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[styles.label, { color: air.blue }]}>Adobe Invoice.pdf</Text>
-        <Text style={[styles.hint, { color: air.green }]}>$59.99 · Paid</Text>
+        <Text style={[styles.hint, { color: air.green }]}>{t("$59.99 · Paid")}</Text>
       </View>
       <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} tintColor={air.blue} size={15} />
     </Touch>
@@ -102,10 +103,10 @@ function Invoice() {
 }
 
 const phoneCopy = {
-  summary: 'Connect your inbox here. Ask your assistant to sort mail by priority.',
-  invoice: 'Connect your inbox here. Find attachments in your usual AI app.',
-  followup: 'Connect your inbox here. Ask your assistant to draft a follow-up.',
-  reply: 'Maya Chen · Friday’s design review',
+  summary: t("Connect your inbox here. Ask your assistant to sort mail by priority."),
+  invoice: t("Connect your inbox here. Find attachments in your usual AI app."),
+  followup: t("Connect your inbox here. Ask your assistant to draft a follow-up."),
+  reply: t("Maya Chen · Friday’s design review"),
 };
 
 type AnswerProps = { scenario: Scenario; onRegister: () => void; onReview: () => void };
@@ -115,26 +116,26 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
   const reply = scenario.id === 'reply';
   const summary = scenario.id === 'summary';
   const rows = summary ? [
-    ['Contract renewal', 'Expires today', air.error],
-    ['12 newsletters', 'Consider archiving last week’s issues', air.green],
-    ['Flight to Copenhagen', 'Departure moved to 4 PM', air.blue],
+    [t("Contract renewal"), t("Expires today"), air.error],
+    [t("12 newsletters"), t("Consider archiving last week’s issues"), air.green],
+    [t("Flight to Copenhagen"), t("Departure moved to 4 PM"), air.blue],
   ] : [
-    ['Maya · 3 days ago', 'Confirm Friday’s meeting', air.amber],
-    ['Daniel · Yesterday', 'Approve the revised estimate', air.blue],
+    [t("Maya · 3 days ago"), t("Confirm Friday’s meeting"), air.amber],
+    [t("Daniel · Yesterday"), t("Approve the revised estimate"), air.blue],
   ];
   return <>
     <View style={[panel, styles.answer, { backgroundColor: air.paper }]}>
       <View style={styles.context}>
         <SetupMark name="Claude" />
         <SetupMark name="ChatGPT" />
-        <Text style={[styles.contextLabel, { color: air.body }]}>In Claude or ChatGPT</Text>
+        <Text style={[styles.contextLabel, { color: air.body }]}>{t("In Claude or ChatGPT")}</Text>
       </View>
-      <Text accessibilityRole="header" style={[styles.question, { color: air.ink }]}>“{scenario.question}”</Text>
+      <Text accessibilityRole="header" style={[styles.question, { color: air.ink }]}>“{t(scenario.question)}”</Text>
       <View style={[styles.response, { borderColor: air.line }]}>
         {scenario.id === 'invoice' ? <Invoice /> : reply ? (
-          <Text style={[styles.result, { color: air.ink }]}>Your reply is ready. Review it on your phone.</Text>
+          <Text style={[styles.result, { color: air.ink }]}>{t("Your reply is ready. Review it on your phone.")}</Text>
         ) : <>
-          <Text style={[styles.result, { color: air.ink }]}>{summary ? '27 emails. I left them in place.' : 'Two people are waiting.'}</Text>
+          <Text style={[styles.result, { color: air.ink }]}>{summary ? t("27 emails. I left them in place.") : t("Two people are waiting.")}</Text>
           {rows.map(([heading, detail, color]) => (
             <View key={heading} accessible style={[styles.item, { borderColor: air.line }]}>
               <View style={[styles.dot, { backgroundColor: color }]} />
@@ -151,12 +152,12 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
       <View style={styles.context}>
         <Image accessible={false} style={styles.mark}
           source={air.dark ? require('../ui/mark-dark.png') : require('../ui/mark.png')} />
-        <Text style={[styles.label, { flex: 1, color: air.ink }]}>MCPEmails on your phone</Text>
+        <Text style={[styles.label, { flex: 1, color: air.ink }]}>{t("MCPEmails on your phone")}</Text>
       </View>
       <Text style={[styles.phoneText, { color: air.body }]}>{phoneCopy[scenario.id]}</Text>
       {reply
-        ? <Action testID="demo-review" label="Review sample draft" onPress={() => { feedback(); onReview(); }} />
-        : <Action testID="demo-register" label="Create account" onPress={onRegister} />}
+        ? <Action testID="demo-review" label={t("Review sample draft")} onPress={() => { feedback(); onReview(); }} />
+        : <Action testID="demo-register" label={t("Create account")} onPress={onRegister} />}
     </View>
   </>;
 }

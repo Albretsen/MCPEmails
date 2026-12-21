@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,11 +18,11 @@ export function ReviewHeader({ back, checking }: { back?: () => void; checking?:
   return <View style={{ paddingTop: safe.top, paddingLeft: safe.left + 12, paddingRight: safe.right + 12, backgroundColor: air.page }}>
     <View style={{ minHeight: Platform.OS === 'ios' ? 48 : 56, flexDirection: 'row', alignItems: 'center' }}>
       <Touch testID={checking ? 'cancel-opening-review' : 'BackButton'} accessibilityRole="button"
-        accessibilityLabel="Back" disabled={!back} onPress={back}
+        accessibilityLabel={t('Back')} disabled={!back} onPress={back}
         style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center', opacity: back ? 1 : 0 }}>
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={22} tintColor={air.ink} />
       </Touch>
-      <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: air.ink }}>Details</Text>
+      <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: air.ink }}>{t('Details')}</Text>
       <View style={{ width: 44 }}>{checking && <ActivityIndicator accessibilityLabel={checking} color={air.blue} />}</View>
     </View>
   </View>;
@@ -41,9 +42,9 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
     const timer = setTimeout(() => setSlow(true), 3500);
     return () => clearTimeout(timer);
   }, [waiting]);
-  const message = status === 'changed' ? 'This approval changed or is no longer pending.'
-    : status === 'failed' ? 'Couldn’t check this approval. Check your connection and open it again from Attention.'
-    : preview ? 'Checking the latest status…' : 'Opening approval…';
+  const message = status === 'changed' ? t('This approval changed or is no longer pending.')
+    : status === 'failed' ? t('Couldn’t check this approval. Check your connection and open it again from Attention.')
+    : preview ? t('Checking the latest status…') : t('Opening approval…');
   const inline = useInlineControls();
   const controls = waiting && <PreviewControls draft={preview?.draft} noDelivery={preview?.noDelivery} />;
   return <View testID="opening-review" accessibilityViewIsModal style={[StyleSheet.absoluteFill,
@@ -54,8 +55,8 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
         scrollEventThrottle={16} onScroll={preview ? event => onScroll(Math.max(0, event.nativeEvent.contentOffset.y)) : undefined}>
         {!waiting && <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
           style={{ fontSize: 17, fontWeight: '600', color: air.ink }}>{message}</Text>}
-        {waiting && <DraftHeading assistant="Review" title={preview?.draft.title} reserveEdit={!preview || preview.editable} busy={!!preview}
-          time={preview && new Date(preview.createdAt).toLocaleString()} />}
+        {waiting && <DraftHeading assistant={t('Review')} title={preview?.draft.title} reserveEdit={!preview || preview.editable} busy={!!preview}
+          time={preview && new Date(preview.createdAt).toLocaleString(locale)} />}
         {waiting && (preview ? <DraftCard draft={preview.draft} /> : <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
           style={[panel, { backgroundColor: air.paper }]}>
           <View style={{ padding: 16, gap: 12 }}>
@@ -69,9 +70,9 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
           </View>
         </View>)}
         {waiting && slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
-          {preview ? 'You can read the draft while we check whether it still needs a decision.' : 'This is taking longer than usual. Still checking for the latest draft…'}
+          {preview ? t('You can read the draft while we check whether it still needs a decision.') : t('This is taking longer than usual. Still checking for the latest draft…')}
         </Text>}
-        {dismiss && (!waiting || slow) && <Action secondary label="Close" testID="close-opening-review" onPress={dismiss} />}
+        {dismiss && (!waiting || slow) && <Action secondary label={t('Close')} testID="close-opening-review" onPress={dismiss} />}
         {inline && controls}
       </ScrollView>
       {!inline && controls}

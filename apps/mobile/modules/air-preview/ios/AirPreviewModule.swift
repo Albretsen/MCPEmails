@@ -8,6 +8,7 @@ public final class AirPreviewModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("AirPreview")
+    Constant("preferredLanguages") { Bundle.main.preferredLocalizations.joined(separator: ",") }
 
     OnAppEntersBackground { [weak self] in
       self?.settings.background()
@@ -44,7 +45,7 @@ private final class PreviewHost: UIViewController, QLPreviewControllerDataSource
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = "Attachment"
+    title = NSLocalizedString("Attachment", comment: "")
     navigationItem.rightBarButtonItem = UIBarButtonItem(
       barButtonSystemItem: .done, target: self, action: #selector(closePreview))
     let preview = QLPreviewController()

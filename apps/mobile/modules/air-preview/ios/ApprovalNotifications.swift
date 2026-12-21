@@ -15,10 +15,10 @@ final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
     let center = UNUserNotificationCenter.current()
     guard center.delegate == nil || center.delegate === self else { return }
     center.delegate = self
-    let review = UNNotificationAction(identifier: "REVIEW", title: "Review",
+    let review = UNNotificationAction(identifier: "REVIEW", title: NSLocalizedString("Review", comment: ""),
                                       options: [.foreground, .authenticationRequired])
     let category = UNNotificationCategory(identifier: Self.category, actions: [review],
-      intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "Approval requested", options: [])
+      intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: NSLocalizedString("Approval requested", comment: ""), options: [])
     center.getNotificationCategories { existing in
       var categories = Set(existing.filter { $0.identifier != Self.category })
       categories.insert(category)

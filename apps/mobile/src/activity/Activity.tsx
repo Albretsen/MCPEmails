@@ -1,3 +1,4 @@
+import { t, locale } from '../i18n/index.ts';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useMemo, useState } from 'react';
@@ -13,17 +14,17 @@ import { dayName, filters, stamp, timeline, type Filter } from './timeline';
 
 type Style = { label: string; tone: 'blue' | 'green' | 'error' | 'muted' | 'amber'; name: SymbolViewProps['name'] };
 const status: Record<ActivityEntry['status'], Style> = {
-  approved: { label: 'Approved', tone: 'green', name: { ios: 'checkmark.circle', android: 'check_circle' } },
-  sent: { label: 'Sent', tone: 'green', name: { ios: 'paperplane.fill', android: 'send' } },
-  scheduled: { label: 'Scheduled', tone: 'blue', name: { ios: 'clock', android: 'schedule' } },
-  sending: { label: 'Sending', tone: 'blue', name: { ios: 'arrow.up.circle', android: 'arrow_circle_up' } },
-  rejected: { label: 'Rejected', tone: 'muted', name: { ios: 'minus.circle', android: 'remove_circle' } },
-  expired: { label: 'Expired', tone: 'amber', name: { ios: 'hourglass', android: 'hourglass_empty' } },
-  failed: { label: 'Failed', tone: 'error', name: { ios: 'exclamationmark.triangle.fill', android: 'warning' } },
-  cancelled: { label: 'Cancelled', tone: 'muted', name: { ios: 'xmark.circle', android: 'cancel' } },
+  approved: { label: t('Approved'), tone: 'green', name: { ios: 'checkmark.circle', android: 'check_circle' } },
+  sent: { label: t('Sent'), tone: 'green', name: { ios: 'paperplane.fill', android: 'send' } },
+  scheduled: { label: t('Scheduled'), tone: 'blue', name: { ios: 'clock', android: 'schedule' } },
+  sending: { label: t('Sending'), tone: 'blue', name: { ios: 'arrow.up.circle', android: 'arrow_circle_up' } },
+  rejected: { label: t('Rejected'), tone: 'muted', name: { ios: 'minus.circle', android: 'remove_circle' } },
+  expired: { label: t('Expired'), tone: 'amber', name: { ios: 'hourglass', android: 'hourglass_empty' } },
+  failed: { label: t('Failed'), tone: 'error', name: { ios: 'exclamationmark.triangle.fill', android: 'warning' } },
+  cancelled: { label: t('Cancelled'), tone: 'muted', name: { ios: 'xmark.circle', android: 'cancel' } },
 };
-const clock = (date: string) => new Date(date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-const fullTime = (date: string) => new Date(date).toLocaleString(undefined, {
+const clock = (date: string) => new Date(date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+const fullTime = (date: string) => new Date(date).toLocaleString(locale, {
   day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
 
@@ -46,10 +47,10 @@ function Empty({ title, detail }: { title: string; detail: string }) {
 }
 
 const empty = {
-  All: ['No activity yet', 'Decisions and delivery updates will appear here.'],
-  Scheduled: ['Nothing scheduled', 'Upcoming sends will appear here in order of delivery.'],
-  Decisions: ['No decisions yet', 'You’ll see approved, rejected and expired requests here.'],
-  Failed: ['No failed sends', 'Recent delivery problems will appear here.'],
+  All: [t('No activity yet'), t('Decisions and delivery updates will appear here.')],
+  Scheduled: [t('Nothing scheduled'), t('Upcoming sends will appear here in order of delivery.')],
+  Decisions: [t('No decisions yet'), t('You’ll see approved, rejected and expired requests here.')],
+  Failed: [t('No failed sends'), t('Recent delivery problems will appear here.')],
 };
 
 export function ActivityList({ data, refreshing, refresh, open, stale, practice }: {
@@ -63,7 +64,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice 
   const pull = usePullRefresh(refresh, refreshing);
   const groups = useMemo(() => timeline(data.activity ?? [], filter), [data.activity, filter]);
   const [title, detail] = !data.activity || stale
-    ? ['Activity unavailable', 'Pull down to check again.'] : empty[filter];
+    ? [t('Activity unavailable'), t('Pull down to check again.')] : empty[filter];
   const showPractice = practice && (filter === 'All' || filter === 'Decisions');
   const compact = Math.min(width, 600) < 365 * fontScale;
   return <SectionList testID="activity-list" sections={groups} stickySectionHeadersEnabled={false}
@@ -73,10 +74,10 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice 
     refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
     ListHeaderComponent={<>
       {showPractice && <View style={{ marginBottom: 18 }}>
-        <Section label="Practice only" note="This example won’t appear in your account history.">
-          <Row id="practice-receipt" title="Practice request rejected" detail="No email was sent."
+        <Section label={t('Practice only')} note={t('This example won’t appear in your account history.')}>
+          <Row id="practice-receipt" title={t('Practice request rejected')} detail={t('No email was sent.')}
             icon={<Mark name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tone="green" />} />
-          <Row id="practice-back" title="Back to approval setup" tone="blue" onPress={practice} />
+          <Row id="practice-back" title={t('Back to approval setup')} tone="blue" onPress={practice} />
         </Section>
       </View>}
       <View style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
@@ -85,16 +86,16 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice 
           return <Touch accessibilityRole="button" accessibilityState={{ selected }} testID={'activity-filter-' + label.toLowerCase()}
             key={label} style={[s.filter, compact && { flexBasis: '46%' }, selected && { backgroundColor: air.paper }]}
             onPress={() => { if (!selected) { feedback(); setFilter(label); } }}>
-            <Text style={[s.caption, { color: selected ? air.blue : air.body, fontWeight: selected ? '700' : '500' }]}>{label}</Text>
+            <Text style={[s.caption, { color: selected ? air.blue : air.body, fontWeight: selected ? '700' : '500' }]}>{t(label)}</Text>
           </Touch>;
         })}
       </View>
       {stale && <Text accessibilityLiveRegion="polite" style={[s.note, { color: air.amber, marginTop: 14 }]}>
-        Reconnecting… Activity may be out of date.
+        {t('Reconnecting… Activity may be out of date.')}
       </Text>}
     </>}
     ListEmptyComponent={<Empty title={showPractice && !stale && data.activity
-      ? 'No account activity yet' : title} detail={detail} />}
+      ? t('No account activity yet') : title} detail={detail} />}
     renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[s.day, { color: air.body }]}>{dayName(section.day)}</Text>}
     renderItem={({ item, index, section }) => {
       const address = item.recipients.join(', ') || data.mailboxes.find(box => box.id === item.mailboxId)?.email;
@@ -108,9 +109,9 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice 
             <State entry={item} />
             <Text style={[s.caption, { color: air.muted }]}>{clock(stamp(item, filter))}</Text>
           </View>
-          <Text numberOfLines={2} style={[s.subject, { color: air.ink }]}>{item.subject || 'No subject'}</Text>
+          <Text numberOfLines={2} style={[s.subject, { color: air.ink }]}>{item.subject || t('No subject')}</Text>
           {!!address && <Text numberOfLines={1} style={[s.note, { color: air.muted }]}>{address}</Text>}
-          {schedule && <Text style={[s.note, { color: air.blue }]}>Sends {fullTime(schedule)}</Text>}
+          {schedule && <Text style={[s.note, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
         </View>
         <SymbolView accessible={false} name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
       </Touch>;
@@ -121,29 +122,29 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   const { entry, data, back, stale } = props;
   const air = useAttention();
   if (!entry) return <Page>
-    <Empty title="Activity unavailable" detail="This item is no longer in your recent activity." />
-    <Section><Row title="Go back" onPress={back} /></Section>
+    <Empty title={t('Activity unavailable')} detail={t('This item is no longer in your recent activity.')} />
+    <Section><Row title={t('Go back')} onPress={back} /></Section>
   </Page>;
   const box = data.mailboxes.find(item => item.id === entry.mailboxId);
   const addresses = [
-    ['From', box?.email], ['To', entry.recipients.join(', ')], ['Cc', entry.cc?.join(', ')], ['Bcc', entry.bcc?.join(', ')],
+    [t('From'), box?.email], [t('To'), entry.recipients.join(', ')], [t('Cc'), entry.cc?.join(', ')], [t('Bcc'), entry.bcc?.join(', ')],
   ];
   return <Page id="activity-detail">
     <View style={s.heading}>
       <State entry={entry} />
-      <Text selectable style={[s.title, { color: air.ink }]}>{entry.subject || 'No subject'}</Text>
-      {stale && <Text style={[s.note, { color: air.amber }]}>Reconnecting… Check the latest status before making changes.</Text>}
+      <Text selectable style={[s.title, { color: air.ink }]}>{entry.subject || t('No subject')}</Text>
+      {stale && <Text style={[s.note, { color: air.amber }]}>{t('Reconnecting… Check the latest status before making changes.')}</Text>}
       {!!entry.reason && <Text style={[s.note, { color: entry.status === 'failed' ? air.error : air.muted }]}>{entry.reason}</Text>}
     </View>
     <Section>
-      {entry.sendAt && <Row title={entry.status === 'scheduled' ? 'Sends' : 'Scheduled for'} detail={fullTime(entry.sendAt)}
+      {entry.sendAt && <Row title={entry.status === 'scheduled' ? t('Sends') : t('Scheduled for')} detail={fullTime(entry.sendAt)}
         icon={<Mark name={status.scheduled.name} />} />}
-      <Row title={entry.kind === 'approval' ? 'Requested' : 'Created'} detail={fullTime(entry.createdAt)} />
-      {entry.actor && <Row title={entry.kind === 'approval' ? 'Decision by' : 'Scheduled by'} detail={entry.actor} />}
-      <Row title={entry.status === 'scheduled' ? 'Last updated' : status[entry.status].label} detail={fullTime(entry.updatedAt)} />
+      <Row title={entry.kind === 'approval' ? t('Requested') : t('Created')} detail={fullTime(entry.createdAt)} />
+      {entry.actor && <Row title={entry.kind === 'approval' ? t('Decision by') : t('Scheduled by')} detail={entry.actor} />}
+      <Row title={entry.status === 'scheduled' ? t('Last updated') : status[entry.status].label} detail={fullTime(entry.updatedAt)} />
     </Section>
-    {entry.status === 'failed' && box && box.status !== 'active' && <Section note="Reconnect this mailbox before retrying.">
-      <Row title="Reconnect mailbox" detail={box.email} onPress={props.reconnect} id="activity-reconnect"
+    {entry.status === 'failed' && box && box.status !== 'active' && <Section note={t('Reconnect this mailbox before retrying.')}>
+      <Row title={t('Reconnect mailbox')} detail={box.email} onPress={props.reconnect} id="activity-reconnect"
         disabled={stale || props.saving} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
     </Section>}
     <Management {...props} entry={entry} />
@@ -154,10 +155,10 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
       <Text selectable style={[s.body, { color: entry.body ? air.ink : air.muted }]}>
-        {entry.body || 'Message text unavailable.'}
+        {entry.body || t('Message text unavailable.')}
       </Text>
     </View>
-    {!!entry.attachmentNames?.length && <Section label="Attachments">
+    {!!entry.attachmentNames?.length && <Section label={t('Attachments')}>
       {entry.attachmentNames.map((name, index) => <Row key={index} title={name}
         icon={<Mark name={{ ios: 'paperclip', android: 'attach_file' }} />} />)}
     </Section>}

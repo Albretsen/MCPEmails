@@ -1,10 +1,11 @@
+import { t } from '../i18n/index.ts';
 import { recipientError } from './addressUtils.ts';
 import { scheduleError } from './scheduleUtils.ts';
 import type { AttentionItem } from '../attention/model.ts';
 
 // Closed sample data. Never infer addresses or attachment contents for live mail.
 export const files: Record<string, string> = {
-  'Review notes.txt': 'Friday design review\n\n10:00  Compare the two cover sketches\n10:15  Choose a typeface\n10:25  Confirm the print deadline\n\nSam will bring the color samples.',
+  'Review notes.txt': t("Friday design review\n\n10:00  Compare the two cover sketches\n10:15  Choose a typeface\n10:25  Confirm the print deadline\n\nSam will bring the color samples."),
 };
 
 export const senders = ['alex@example.com', 'studio@example.org'];
@@ -26,17 +27,17 @@ export type Draft = ReturnType<typeof draftFor>;
 
 export function contextFor(item: AttentionItem) {
   return item.id === 'design' ? [
-    { from: 'Alex', time: 'Yesterday', text: 'I have two cover ideas ready. When can we look at them together?' },
-    { from: 'Maya Chen', time: '18m ago', text: 'How about Friday at 10? Sam can join us then, too.' },
+    { from: 'Alex', time: t('Yesterday'), text: t('I have two cover ideas ready. When can we look at them together?') },
+    { from: 'Maya Chen', time: t('18m ago'), text: t('How about Friday at 10? Sam can join us then, too.') },
   ] : [
-    { from: 'Theo Martin', time: 'Yesterday', text: 'We have both coated and uncoated stock. What quantity are you considering?' },
+    { from: 'Theo Martin', time: t('Yesterday'), text: t('We have both coated and uncoated stock. What quantity are you considering?') },
   ];
 }
 
 export function validateDraft(draft: Draft) {
   const error = recipientError(draft) ?? scheduleError(draft.scheduled);
   if (error) return error;
-  if (!draft.title.trim()) return 'Add a subject.';
-  if (!draft.summary.trim()) return 'Add a message.';
+  if (!draft.title.trim()) return t('Add a subject.');
+  if (!draft.summary.trim()) return t('Add a message.');
   return null;
 }

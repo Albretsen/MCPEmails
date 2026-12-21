@@ -1,3 +1,4 @@
+import { t, locale } from '../i18n/index.ts';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -19,9 +20,9 @@ export type DetailProps = {
 type Current = DetailProps & { entry: ActivityEntry };
 type Operation = ActivityCommand['action'];
 const labels = {
-  cancel: ['Cancel this send?', 'Cancel send', 'Send cancelled.'],
-  reschedule: ['Change the send time?', 'Reschedule', 'Send time updated.'],
-  retry: ['Retry this send?', 'Retry now', 'Retry requested.'],
+  cancel: [t('Cancel this send?'), t('Cancel send'), t('Send cancelled.')],
+  reschedule: [t('Change the send time?'), t('Reschedule'), t('Send time updated.')],
+  retry: [t('Retry this send?'), t('Retry now'), t('Retry requested.')],
 };
 
 function Picker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -32,19 +33,19 @@ function Picker({ value, onChange }: { value: string; onChange: (value: string) 
     chosen.setSeconds(0, 0);
     onChange(chosen.toISOString());
   };
-  return <Section label="New send time" note={Intl.DateTimeFormat().resolvedOptions().timeZone}>
+  return <Section label={t('New send time')} note={Intl.DateTimeFormat().resolvedOptions().timeZone}>
     {(['date', 'time'] as const).map(mode => {
-      const title = mode === 'date' ? 'Date' : 'Time';
+      const title = mode === 'date' ? t('Date') : t('Time');
       const options = { value: date, mode, onValueChange: change,
         minimumDate: mode === 'date' ? new Date() : undefined,
         maximumDate: mode === 'date' ? new Date(Date.now() + 365 * 86400000) : undefined };
       return Platform.OS === 'ios' ?
         <Row key={mode} title={title} end={<DateTimePicker {...options} display="compact"
-          themeVariant={air.dark ? 'dark' : 'light'} testID={'activity-' + mode} accessibilityLabel={'Send ' + mode}
+          themeVariant={air.dark ? 'dark' : 'light'} testID={'activity-' + mode} accessibilityLabel={mode === 'date' ? t('Send date') : t('Send time')}
           accentColor={air.blue} />} /> :
         <Row key={mode} title={title} id={'activity-' + mode} onPress={() => DateTimePickerAndroid.open(options)}
-          detail={mode === 'date' ? date.toLocaleDateString(undefined, { dateStyle: 'medium' })
-            : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} />;
+          detail={mode === 'date' ? date.toLocaleDateString(locale, { dateStyle: 'medium' })
+            : date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })} />;
     })}
   </Section>;
 }
@@ -79,16 +80,16 @@ export function Management(props: Current) {
     if (action === 'reschedule' && conflict) return;
     const [, label, success] = labels[action];
     const context = action === 'reschedule' ? formatSchedule(command.sendAt!)
-      : action === 'retry' ? 'This queues another attempt right away.' : '';
-    const detail = [entry.subject || 'No subject', entry.recipients.join(', '), context,
-      data.noDelivery && 'Staging · No email will be sent'].filter(Boolean).join('\n\n');
+      : action === 'retry' ? t('This queues another attempt right away.') : '';
+    const detail = [entry.subject || t('No subject'), entry.recipients.join(', '), context,
+      data.noDelivery && t('Staging · No email will be sent')].filter(Boolean).join('\n\n');
     const ready = () => {
       const latest = current.current;
       if (!latest || AppState.currentState === 'background' || writing.current) return;
       if (latest.stale || latest.saving || !latest.data.canWrite || latest.data.noDelivery !== data.noDelivery ||
           latest.data.workspaceId !== data.workspaceId || latest.data.user.id !== data.user.id ||
           !stillCurrent(latest.entry, command)) {
-        setMessage({ text: 'Check the latest status and time before trying again.', failed: true });
+        setMessage({ text: t('Check the latest status and time before trying again.'), failed: true });
         return;
       }
       return latest;
@@ -104,7 +105,7 @@ export function Management(props: Current) {
       if (current.current) {
         if (ok) setEditing(undefined);
         setMessage(ok ? { text: success } :
-          { text: 'Couldn’t confirm the change. Check the latest status before retrying.', failed: true });
+          { text: t('Couldn’t confirm the change. Check the latest status before retrying.'), failed: true });
       }
       return ok;
     }
@@ -122,7 +123,7 @@ export function Management(props: Current) {
   if (!controls && !editing && !message && !error) return null;
   return <View style={{ gap: 12 }}>
     {visible && prompt && <DecisionPrompt title={labels[prompt.command.action][0]}
-      action={labels[prompt.command.action][1]} details={prompt.details} cancelLabel="Go back"
+      action={labels[prompt.command.action][1]} details={prompt.details} cancelLabel={t('Go back')}
       destructive={prompt.command.action === 'cancel'} confirm={prompt.confirm} cancel={() => setPrompt(undefined)} />}
     {message && <Text accessibilityLiveRegion="polite" style={{ color: message.failed ? air.error : air.green, fontSize: 16 }}>
       {message.text}
@@ -130,25 +131,25 @@ export function Management(props: Current) {
     {error && !message && <ErrorText message={error} />}
     {editing ? <>
       {conflict || !allowed('reschedule') ?
-        <ErrorText message="This send changed while you were editing. Close the picker to review the latest details." /> :
+        <ErrorText message={t('This send changed while you were editing. Close the picker to review the latest details.')} /> :
         <>
           <Picker value={editing.value} onChange={value => setEditing({ ...editing, value })} />
           {issue && <Text style={{ color: air.muted }}>{issue}</Text>}
-          <Action label="Save new time" testID="activity-save-time" disabled={blocked || !!issue}
+          <Action label={t('Save new time')} testID="activity-save-time" disabled={blocked || !!issue}
             busy={saving || busy} onPress={() => ask('reschedule')} />
         </>}
-      <Action secondary label="Close picker" testID="activity-close-time" disabled={saving || busy} onPress={() => setEditing(undefined)} />
-    </> : controls && <Section note={data.noDelivery ? 'Staging · No email will be sent' : undefined}>
-      {allowed('reschedule') && <Row id="activity-reschedule" title="Reschedule" tone="blue" disabled={blocked}
+      <Action secondary label={t('Close picker')} testID="activity-close-time" disabled={saving || busy} onPress={() => setEditing(undefined)} />
+    </> : controls && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
+      {allowed('reschedule') && <Row id="activity-reschedule" title={t('Reschedule')} tone="blue" disabled={blocked}
         icon={<Mark name={{ ios: 'calendar', android: 'calendar_today' }} />}
         onPress={() => {
           setMessage(undefined);
           setEditing({ version: entry.version, value: entry.sendAt && Date.parse(entry.sendAt) > Date.now()
             ? new Date(entry.sendAt).toISOString() : tomorrowAtNine() });
         }} />}
-      {allowed('retry') && <Row id="activity-retry" title="Retry send" tone="blue" disabled={blocked}
+      {allowed('retry') && <Row id="activity-retry" title={t('Retry send')} tone="blue" disabled={blocked}
         icon={<Mark name={{ ios: 'arrow.clockwise', android: 'refresh' }} />} onPress={() => ask('retry')} />}
-      {allowed('cancel') && <Row id="activity-cancel" title="Cancel send" tone="error" disabled={blocked}
+      {allowed('cancel') && <Row id="activity-cancel" title={t('Cancel send')} tone="error" disabled={blocked}
         icon={<Mark name={{ ios: 'xmark.circle', android: 'cancel' }} tone="error" />} onPress={() => ask('cancel')} />}
     </Section>}
   </View>;

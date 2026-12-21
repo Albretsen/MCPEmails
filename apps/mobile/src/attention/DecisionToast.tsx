@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useEffect, type Dispatch } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text } from 'react-native';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
@@ -38,7 +39,7 @@ export function DecisionToast({ message, activity, dispatch }: Props) {
   return (
     <Animated.View entering={reduced ? undefined : enter} exiting={reduced ? undefined : exit}
       style={{ position: 'absolute', alignSelf: 'center', maxWidth: '92%', bottom: bottom + 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={message} accessibilityHint="Dismisses this message"
+      <Pressable accessibilityRole="button" accessibilityLabel={message} accessibilityHint={t('Dismisses this message')}
         accessibilityLiveRegion="polite" onAccessibilityEscape={dismiss} onPress={dismiss}
         style={({ pressed }) => [panel, { backgroundColor: air.ink, paddingHorizontal: 20, paddingVertical: 12,
           minHeight: 48, justifyContent: 'center', opacity: pressed ? .85 : 1 }]}>

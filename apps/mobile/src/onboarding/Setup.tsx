@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import { chosenPrompt } from '../journey/events';
 import { isHosted } from '../auth/deployment.ts';
@@ -44,10 +45,10 @@ type Props = {
 };
 
 const providers = {
-  gmail: 'Gmail or Google Workspace',
-  outlook: 'Outlook or Microsoft 365',
+  gmail: t('Gmail or Google Workspace'),
+  outlook: t('Outlook or Microsoft 365'),
   icloud: 'iCloud Mail',
-  imap: 'Other email provider',
+  imap: t('Other email provider'),
 } as const;
 
 function Illustration({ step }: Pick<SetupState, 'step'>) {
@@ -115,15 +116,15 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
       setPractice(false);
       onPracticeRejected();
     }} />;
-  const title = step === 'mailbox' ? connected ? 'Inbox connected' : 'Connect your inbox'
-    : step === 'assistant' ? !live ? 'Choose your assistant' : connected ? 'Assistant connected' : 'Connect an assistant'
-    : current ? suggestion ? 'Try your first request' : 'Your first approval' : grouped ? 'How should your assistant send?' : 'Review before sending';
+  const title = step === 'mailbox' ? connected ? t('Inbox connected') : t('Connect your inbox')
+    : step === 'assistant' ? !live ? t('Choose your assistant') : connected ? t('Assistant connected') : t('Connect an assistant')
+    : current ? suggestion ? t('Try your first request') : t('Your first approval') : grouped ? t('How should your assistant send?') : t('Review before sending');
   const description = step === 'mailbox'
-    ? connected ? 'MCPEmails found a connected inbox on your account.'
-      : 'Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.'
-    : step === 'assistant' ? !live ? 'Where do you want to use MCPEmails?' :
-      connected ? 'Ask your assistant which inboxes it can access.' :
-      'Choose your assistant and review access in your browser. Return here when you’re done.'
+    ? connected ? t('MCPEmails found a connected inbox on your account.')
+      : t('Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.')
+    : step === 'assistant' ? !live ? t('Where do you want to use MCPEmails?') :
+      connected ? t('Ask your assistant which inboxes it can access.') :
+      t('Choose your assistant and review access in your browser. Return here when you’re done.')
     : null;
   return (
     <ScrollView style={{ backgroundColor: air.page }}
@@ -132,104 +133,104 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
       <View style={[s.column, step === 'approvals' && current && { gap: 12 }, { paddingHorizontal: Math.max(space[24], insets.left, insets.right) }]}>
         <View style={s.heading}>
           {current && step !== 'approvals' && <Text style={[s.hint, { color: air.body }]}>
-            {step === 'mailbox' ? '1 of 2 · Inbox' : '2 of 2 · AI assistant'}
+            {step === 'mailbox' ? t('1 of 2 · Inbox') : t('2 of 2 · AI assistant')}
           </Text>}
           <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
           {description && <Text style={[s.description, { color: air.body }]}>{description}</Text>}
-          {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>Preview only · No account changes</Text>}
+          {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{t('Preview only · No account changes')}</Text>}
         </View>
         {live && step === 'mailbox' && !connected && !canConnect &&
-          <Text style={[s.hint, { color: air.body }]}>Ask a workspace owner to connect an inbox.</Text>}
+          <Text style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner to connect an inbox.')}</Text>}
         {step === 'mailbox' && !live && (provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <View style={[s.line, { alignItems: 'center' }]}>
               <SetupMark name={provider} />
               <Text style={[s.label, s.grow, { color: air.ink }]}>{providers[provider]}</Text>
             </View>
-            <Text style={[s.instruction, { color: air.body }]}>Preview only. No inbox was connected.</Text>
-            <Action secondary label="Choose another provider" testID="setup-change-provider" onPress={() => choose(undefined)} />
+            <Text style={[s.instruction, { color: air.body }]}>{t('Preview only. No inbox was connected.')}</Text>
+            <Action secondary label={t('Choose another provider')} testID="setup-change-provider" onPress={() => choose(undefined)} />
           </View> : <View style={s.providers}>
             {(Object.keys(providers) as MailProvider[]).map(name => <Choice key={name} id={'setup-inbox-' + name}
               mark={name} label={providers[name]} onPress={() => choose(name)} />)}
-            <Text style={[s.hint, { color: air.body }]}>Preview only · No inbox will be connected</Text>
+            <Text style={[s.hint, { color: air.body }]}>{t('Preview only · No inbox will be connected')}</Text>
           </View>)}
         {step === 'assistant' && !live && <View style={[panel, { backgroundColor: air.paper }]}>
           {assistants.filter(name => more || ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Claude Code', 'Codex', 'Gemini CLI'].includes(name))
             .map((name, i) => <Choice key={name} mark={name} first={i === 0} label={displayName(name)}
-              detail={instructions[name].platform} id={'setup-choose-' + (name === 'API / curl' ? clientIds[name] : name.toLowerCase().replaceAll(' ', '-'))}
+              detail={t(instructions[name].platform)} id={'setup-choose-' + (name === 'API / curl' ? clientIds[name] : name.toLowerCase().replaceAll(' ', '-'))}
               onPress={() => send({ type: 'assistant', assistant: name })} />)}
           <Touch accessibilityRole="button" testID="setup-more" style={s.change} accessibilityState={{ expanded: more }} onPress={() => setMore(!more)}>
-            <Text style={[s.label, { color: air.blue }]}>{more ? 'Show fewer' : 'More assistants'}</Text>
+            <Text style={[s.label, { color: air.blue }]}>{more ? t('Show fewer') : t('More assistants')}</Text>
           </Touch>
         </View>}
         {step === 'approvals' && current && <>
           {suggestion && <View style={{ gap: 10 }}>
-            <Text style={[s.label, { color: air.ink }]}>Ask in your AI assistant</Text>
+            <Text style={[s.label, { color: air.ink }]}>{t('Ask in your AI assistant')}</Text>
             <Text selectable style={[s.instruction, { color: air.body }]}>{suggestion}</Text>
-            <Action label="Share prompt" testID="setup-share-goal" onPress={() => {
+            <Action label={t('Share prompt')} testID="setup-share-goal" onPress={() => {
               setPromptError(false);
               void Share.share({ message: suggestion }).catch(() => setPromptError(true));
             }} />
           </View>}
           {!suggestion && onPracticeRejected && <View style={{ gap: 6 }}>
-            <Action label="Try a practice approval" testID="setup-practice" onPress={() => setPractice(true)} />
-            <Text style={[s.hint, { color: air.body }]}>On this phone only. No email or alert will be sent.</Text>
+            <Action label={t('Try a practice approval')} testID="setup-practice" onPress={() => setPractice(true)} />
+            <Text style={[s.hint, { color: air.body }]}>{t('On this phone only. No email or alert will be sent.')}</Text>
           </View>}
-          <Section label="Your account">
+          <Section label={t('Your account')}>
             <Row title={check.title}
               id={check.action === 'share' ? 'setup-share-prompt' : 'setup-check-assistant'}
-              detail={suggestion ? undefined : check.action === 'share' ? 'Share a prompt to check which inboxes it can access.' : undefined}
+              detail={suggestion ? undefined : check.action === 'share' ? t('Share a prompt to check which inboxes it can access.') : undefined}
               icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />}
               disabled={!!browser?.pending}
               onPress={suggestion ? undefined : check.action === 'retry' ? progress.retry : check.action === 'connect' && browser ?
                 () => browser.start('assistant') : check.action === 'share' ?
                   () => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); } : undefined} />
-            {openSettings && <Row id="setup-open-alerts" title="Phone notifications" detail={alertDetail[push.state]}
+            {openSettings && <Row id="setup-open-alerts" title={t('Phone notifications')} detail={alertDetail[push.state]}
               icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} onPress={() => openSettings('Notifications')} />}
           </Section>
           <SetupRules store={current} status={status} retry={retry} mailboxId={mailboxId} selectMailbox={selectMailbox}
             connect={canConnect && browser ? () => browser.start('inbox') : undefined} />
-          {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{suggestion ? 'Select the prompt above to copy it.' : testPrompt}</Text>}
+          {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{suggestion ? t('Select the prompt above to copy it.') : testPrompt}</Text>}
         </>}
         {step === 'approvals' && !current && <>
           {assistant && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
-            <Text style={[s.label, { color: air.ink }]}>Check assistant access</Text>
-            <Text style={[s.instruction, { color: air.body }]}>Ask {assistant === 'Other' ? 'your assistant' : assistant} after connecting your inbox.</Text>
+            <Text style={[s.label, { color: air.ink }]}>{t('Check assistant access')}</Text>
+            <Text style={[s.instruction, { color: air.body }]}>{t('Ask {name} after connecting your inbox.', { name: assistant === 'Other' ? t('your assistant') : assistant })}</Text>
             <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
             <Touch accessibilityRole="button" testID="setup-share-prompt" style={s.change}
               onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }}>
-              <Text style={[s.label, { color: air.blue }]}>Copy or share prompt</Text>
+              <Text style={[s.label, { color: air.blue }]}>{t('Copy or share prompt')}</Text>
             </Touch>
-            {promptError && <AuthNotice message="Touch and hold the prompt to copy it." dismiss={() => setPromptError(false)} />}
+            {promptError && <AuthNotice message={t('Touch and hold the prompt to copy it.')} dismiss={() => setPromptError(false)} />}
           </View>}
           <View style={[panel, s.card, { backgroundColor: air.paper }]}>
-            <Text style={[s.label, { color: air.ink }]}>Sending rules</Text>
-            <Text style={[s.instruction, { color: air.body }]}>Choose {grouped ? 'Review before sending' : 'Dashboard approval'} for your mailbox to review requests on your phone. Open Attention to decide, then check Recent activity for the outcome.</Text>
-            <Text style={[s.instruction, { color: air.body }]}>Your existing rules stay in place until you change them. Phone alerts are optional on each device.</Text>
+            <Text style={[s.label, { color: air.ink }]}>{t('Sending rules')}</Text>
+            <Text style={[s.instruction, { color: air.body }]}>{t('Choose {rule} for your mailbox to review requests on your phone. Open Attention to decide, then check Recent activity for the outcome.', { rule: grouped ? t('Review before sending') : t('Dashboard approval') })}</Text>
+            <Text style={[s.instruction, { color: air.body }]}>{t('Your existing rules stay in place until you change them. Phone alerts are optional on each device.')}</Text>
           </View>
         </>}
         <View style={s.actions}>
           {live && step !== 'approvals' && <>
-            {connected ? <Action label="Continue" testID="setup-next" onPress={step === 'assistant' ? skip : next} /> :
+            {connected ? <Action label={t('Continue')} testID="setup-next" onPress={step === 'assistant' ? skip : next} /> :
               <>
                 {step === 'mailbox' && (status === 'error' || status === 'unknown') ?
-                  <Action label="Check connection" testID="setup-retry" onPress={retry} /> :
+                  <Action label={t('Check connection')} testID="setup-retry" onPress={retry} /> :
                   (canConnect || step === 'assistant') && browser &&
-                    <Action label={step === 'mailbox' ? 'Connect an inbox' : 'Connect an assistant'}
+                    <Action label={step === 'mailbox' ? t('Connect an inbox') : t('Connect an assistant')}
                       testID={step === 'mailbox' ? 'setup-open-inbox' : 'setup-open-assistant'}
                       busy={!!browser.pending || (step === 'mailbox' ? status === 'loading' : !progress.status && !progress.unavailable)}
                       onPress={() => browser.start(step === 'mailbox' ? 'inbox' : 'assistant')} />}
                 <Touch accessibilityRole="button" testID="setup-later" disabled={!!browser?.pending} style={s.change} onPress={skip}>
-                  <Text style={[s.label, { color: air.blue }]}>Skip for now</Text>
+                  <Text style={[s.label, { color: air.blue }]}>{t('Skip for now')}</Text>
                 </Touch>
               </>}
           </>}
           {!live && step === 'mailbox' && (provider
-            ? <Action label="Continue" testID="setup-next" onPress={next} />
-            : <Action secondary label="Skip inbox" testID="setup-later" onPress={skip} />)}
+            ? <Action label={t('Continue')} testID="setup-next" onPress={next} />
+            : <Action secondary label={t('Skip inbox')} testID="setup-later" onPress={skip} />)}
           {!live && step === 'assistant' && <Touch accessibilityRole="button" testID="setup-later" style={s.change} onPress={skip}>
-            <Text style={[s.label, { color: air.blue }]}>Skip assistant</Text>
+            <Text style={[s.label, { color: air.blue }]}>{t('Skip assistant')}</Text>
           </Touch>}
-          {step === 'approvals' && <Action secondary={!!current && !!onPracticeRejected} label={testMode ? 'Explore sample emails' : 'Go to Attention'} testID="setup-finish" disabled={current?.saving && !current.pendingRule} onPress={finish} />}
+          {step === 'approvals' && <Action secondary={!!current && !!onPracticeRejected} label={testMode ? t('Explore sample emails') : t('Go to Attention')} testID="setup-finish" disabled={current?.saving && !current.pendingRule} onPress={finish} />}
         </View>
         {current && <JourneyChoice settings />}
       </View>

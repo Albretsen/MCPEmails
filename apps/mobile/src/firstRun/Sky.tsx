@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
@@ -20,9 +21,9 @@ export function Sky({ children, onExit }: { children: ReactNode; onExit?: () => 
         <CloudSky width={width} canvas={height} height={art} offset={offset} dark={air.dark} />
       </View>
       {onExit && (
-        <Pressable testID="welcome-exit" accessibilityRole="button" accessibilityLabel="Exit welcome preview"
+        <Pressable testID="welcome-exit" accessibilityRole="button" accessibilityLabel={t("Exit welcome preview")}
           onPress={onExit} style={({ pressed }) => [s.exit, { top: inset.top, right: inset.right + 16, opacity: pressed ? .6 : 1 }]}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: air.ink }}>Exit preview</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: air.ink }}>{t("Exit preview")}</Text>
         </Pressable>
       )}
       <View style={[s.body, {
@@ -41,7 +42,7 @@ export function AccountLink({ onPress, testID }: { onPress: () => void; testID: 
   return (
     <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
       style={({ pressed }) => [s.account, pressed && { opacity: .6 }]}>
-      <Text style={[s.label, { color: air.dark ? air.blue : '#133ba7' }]}>I already have an account</Text>
+      <Text style={[s.label, { color: air.dark ? air.blue : '#133ba7' }]}>{t("I already have an account")}</Text>
     </Pressable>
   );
 }

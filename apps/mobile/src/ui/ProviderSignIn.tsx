@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { Touch, space } from './Touch';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
@@ -50,7 +51,7 @@ export function ProviderSignIn({
   const loading = !testLogin && auth?.methods === undefined;
   const unavailable = !testLogin && auth && !loading && !closed && !visible.length && !auth.methods?.email;
   const names = visible.map(({ name }) => name);
-  const choices = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0];
+  const choices = names.length > 1 ? t("{list} or {last}", { list: names.slice(0, -1).join(', '), last: names[names.length - 1] }) : names[0];
   const pendingProvider = visible.find(({ id }) => auth?.submittingMethod === id)?.name;
   const nativeEmail = !!onNativeRegistration && auth?.methods?.nativeSignup;
 
@@ -73,30 +74,29 @@ export function ProviderSignIn({
     <Page openPreview={testLogin || busy ? undefined : openPreview}
       testLogin={!!testLogin} welcome registration={registration} environment={auth?.environment ?? 'sample'}>
       {registration ? (
-        <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>Create your account</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("Create your account")}</Text>
       ) : (
         <Text style={[styles.promise, { color: air.ink }]}>
-          {'Your assistant drafts the email.\nYou decide what gets sent.'}
+          {t("Your assistant drafts the email.\nYou decide what gets sent.")}
         </Text>
       )}
       {!auth && !testLogin ? (
         <View style={styles.actions}>
-          <Text style={[styles.promise, { color: air.body }]}>This preview uses sample data.</Text>
-          {onPreviewRegistration && <Action label="Try sample setup" testID="register-preview" onPress={onPreviewRegistration} />}
+          <Text style={[styles.promise, { color: air.body }]}>{t("This preview uses sample data.")}</Text>
+          {onPreviewRegistration && <Action label={t("Try sample setup")} testID="register-preview" onPress={onPreviewRegistration} />}
         </View>
       ) : <View style={[styles.actions, registration && styles.registration]}>
-        {loading && <ActivityIndicator accessibilityLabel="Checking sign-in methods" color={air.blue} />}
-        {closed && focused && <AuthNotice message="New accounts are unavailable right now. You can still sign in with an existing account." />}
+        {loading && <ActivityIndicator accessibilityLabel={t("Checking sign-in methods")} color={air.blue} />}
+        {closed && focused && <AuthNotice message={t("New accounts are unavailable right now. You can still sign in with an existing account.")} />}
         {unavailable && (
           <>
-            {focused && <AuthNotice message="Can’t load sign-in options. Check your connection and try again." />}
-            <Action label="Try again" testID="retry-provider-options" onPress={auth.retryMethods} />
+            {focused && <AuthNotice message={t("Can’t load sign-in options. Check your connection and try again.")} />}
+            <Action label={t("Try again")} testID="retry-provider-options" onPress={auth.retryMethods} />
           </>
         )}
         {!registration && !!visible.length && (
           <Text accessibilityRole="header" style={[styles.cue, { color: air.ink }]}>
-            Sign in with
-          </Text>
+            {t("Sign in with")}</Text>
         )}
         {!!visible.length && <View style={styles.providers}>
           {visible.map(({ id, image, name }) => {
@@ -106,7 +106,7 @@ export function ProviderSignIn({
               <Touch
                 key={id}
                 accessibilityRole="button"
-                accessibilityLabel={registration ? `Continue with ${name}` : `Sign in with ${name}`}
+                accessibilityLabel={registration ? t("Continue with {name}", { name }) : t("Sign in with {name}", { name })}
                 accessibilityState={{ busy: pending, disabled: busy || !start }}
                 disabled={busy || !start}
                 onPress={() => {
@@ -128,39 +128,40 @@ export function ProviderSignIn({
         {!testLogin && !!visible.length && (
           <Text style={[styles.context, { color: air.body }]} accessibilityLiveRegion="polite">
             {pendingProvider
-              ? `Continuing with ${pendingProvider}…`
-              : `Use ${choices} to ${registration ? 'create your account' : 'sign in'}. Connecting an inbox is a separate step.`}
+              ? t("Continuing with {name}…", { name: pendingProvider })
+              : registration
+                ? t("Use {choices} to create your account. Connecting an inbox is a separate step.", { choices })
+                : t("Use {choices} to sign in. Connecting an inbox is a separate step.", { choices })}
           </Text>
         )}
         {focused && !unavailable && !busy && !loading && <AuthNotice
-          message={failed ? 'Couldn’t open the sign-up page. Try again.' : auth?.error}
+          message={failed ? t("Couldn’t open the sign-up page. Try again.") : auth?.error}
           dismiss={() => { setFailed(false); auth?.clearError(); }} />}
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (
-              <Action label={opening ? 'Opening…' : testLogin || nativeEmail ? 'Sign up with email' : 'Sign up with email in browser'}
+              <Action label={opening ? t("Opening…") : testLogin || nativeEmail ? t("Sign up with email") : t("Sign up with email in browser")}
                 testID="register-email" secondary disabled={busy} busy={opening} onPress={testLogin ?? registerByEmail} />
             )}
             {!testLogin && !nativeEmail && canRegister && auth?.methods?.email && (
               <Text style={{ color: air.body, textAlign: 'center' }}>
-                Create your account in the browser, confirm your email if asked, then sign in here.
-              </Text>
+                {t("Create your account in the browser, confirm your email if asked, then sign in here.")}</Text>
             )}
             {onSignIn && (
-              <Action label="Already have an account? Sign in" testID="register-sign-in"
+              <Action label={t("Already have an account? Sign in")} testID="register-sign-in"
                 disabled={busy} secondary onPress={() => { auth?.clearError(); onSignIn(); }} />
             )}
           </>
         ) : (
           <>
-          {(testLogin || auth?.methods?.email) && <Action label="Use password" testID="password-sign-in" disabled={busy || (!testLogin && (!auth || !openPassword))}
+          {(testLogin || auth?.methods?.email) && <Action label={t("Use password")} testID="password-sign-in" disabled={busy || (!testLogin && (!auth || !openPassword))}
             secondary onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })} />}
           {canRegister && openRegistration && (
-            <Action label="Create account" testID="sign-in-register" secondary disabled={busy} onPress={openRegistration} />
+            <Action label={t("Create account")} testID="sign-in-register" secondary disabled={busy} onPress={openRegistration} />
           )}
-          {showWelcome && <Action label="Explore examples" testID="explore-examples" secondary disabled={busy}
+          {showWelcome && <Action label={t("Explore examples")} testID="explore-examples" secondary disabled={busy}
             onPress={showWelcome} />}
-          {backToTest && <Action label="Return to test account" testID="return-test-account"
+          {backToTest && <Action label={t("Return to test account")} testID="return-test-account"
             secondary disabled={busy} onPress={backToTest} />}
           </>
         )}

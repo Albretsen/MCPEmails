@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { webOrigin } from '../auth/deployment.ts';
 export type Summary = {
   mailboxConnected: boolean;
@@ -26,17 +27,17 @@ export async function readSummary(
   const headers = { Accept: 'application/json', 'Cache-Control': 'no-store' };
   // A missing deployment, a sign-in page or a redirect must never receive
   // a bearer. Recheck the session after the anonymous capability probe.
-  if (!id || !token || signal.aborted || !isCurrent()) throw new Error('Session unavailable');
+  if (!id || !token || signal.aborted || !isCurrent()) throw new Error(t('Session unavailable'));
   const probe = await request(summaryEndpoint, { ...options, headers });
-  if (signal.aborted || !isCurrent() || !matchesEndpoint(probe, 401)) throw new Error('Attention unavailable');
+  if (signal.aborted || !isCurrent() || !matchesEndpoint(probe, 401)) throw new Error(t('Attention unavailable'));
   const response = await request(summaryEndpoint, {
     ...options, headers: { ...headers, Authorization: 'Bearer ' + token },
   });
-  if (signal.aborted || !matchesEndpoint(response, 200)) throw new Error('Attention unavailable');
+  if (signal.aborted || !matchesEndpoint(response, 200)) throw new Error(t('Attention unavailable'));
   const data = await response.json();
   if (!id || data?.userId !== id || typeof data.mailboxConnected !== 'boolean' ||
       ![data.pendingCount, data.failedCount, data.disconnectedCount].every(n => Number.isSafeInteger(n) && n >= 0)) {
-    throw new Error('Invalid Attention summary');
+    throw new Error(t('Invalid Attention summary'));
   }
   const { mailboxConnected, pendingCount, failedCount, disconnectedCount } = data;
   return { mailboxConnected, pendingCount, failedCount, disconnectedCount };

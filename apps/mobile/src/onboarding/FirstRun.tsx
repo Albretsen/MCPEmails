@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as SecureStore from 'expo-secure-store';
@@ -160,7 +161,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
           )}
         </Stack.Screen>
         <Stack.Screen name="Credentials" options={({ route }) => ({
-          title: route.params?.registration ? 'Create account' : 'Sign in with password', headerTitleAlign: 'center',
+          title: route.params?.registration ? t('Create account') : t('Sign in with password'), headerTitleAlign: 'center',
           headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' },
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
           {({ navigation, route }) => <Credentials auth={auth} registration={route.params?.registration} signupStartedAt={route.params?.signupStartedAt}

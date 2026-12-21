@@ -31,7 +31,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 
   private let scroll = UIScrollView()
   private let stack = UIStackView()
-  private let review = UNNotificationAction(identifier: "REVIEW", title: "Review",
+  private let review = UNNotificationAction(identifier: "REVIEW", title: NSLocalizedString("Review", comment: ""),
     options: [.foreground, .authenticationRequired])
   private var display: Display?
   private var generation = UUID()
@@ -69,7 +69,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       center.addObserver(self, selector: #selector(conceal), name: name, object: nil)
     }
     center.addObserver(self, selector: #selector(resumeHost), name: .NSExtensionHostDidBecomeActive, object: nil)
-    message("Open MCPEmails to review this request.")
+    message(NSLocalizedString("Open MCPEmails to review this request.", comment: ""))
   }
 
   override func viewDidAppear(_ animated: Bool) {
@@ -101,7 +101,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
   @objc private func conceal() {
     active = false
     reset()
-    message("Unlock and open MCPEmails to review this request.")
+    message(NSLocalizedString("Unlock and open MCPEmails to review this request.", comment: ""))
   }
 
   @objc private func resumeHost() { active = true }
@@ -152,20 +152,20 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     info.addArrangedSubview(symbol)
     let timing = preview.sendAt.map {
       $0.formatted(.dateTime.month().day().year().hour().minute().timeZone())
-    } ?? "Send now"
+    } ?? NSLocalizedString("Send now", comment: "")
     info.addArrangedSubview(label(timing, style: .subheadline, color: blue))
     stack.addArrangedSubview(info)
     if preview.noDelivery {
-      stack.addArrangedSubview(label("Staging · No email will be sent", style: .footnote, color: .secondaryLabel))
+      stack.addArrangedSubview(label(NSLocalizedString("Staging · No email will be sent", comment: ""), style: .footnote, color: .secondaryLabel))
     }
-    let subject = label(preview.subject.isEmpty ? "No subject" : preview.subject, style: .headline)
+    let subject = label(preview.subject.isEmpty ? NSLocalizedString("No subject", comment: "") : preview.subject, style: .headline)
     stack.addArrangedSubview(subject)
-    let addresses = [("From", [preview.sender]), ("To", preview.to), ("Cc", preview.cc), ("Bcc", preview.bcc)]
+    let addresses = [(NSLocalizedString("From", comment: ""), [preview.sender]), (NSLocalizedString("To", comment: ""), preview.to), (NSLocalizedString("Cc", comment: ""), preview.cc), (NSLocalizedString("Bcc", comment: ""), preview.bcc)]
     for (title, values) in addresses where !values.isEmpty {
       let line = label(title + "  " + values.joined(separator: ", "), style: .footnote)
       let attributed = NSMutableAttributedString(string: line.text ?? "")
       attributed.addAttribute(.foregroundColor, value: UIColor.secondaryLabel,
-        range: NSRange(location: 0, length: title.count))
+        range: NSRange(location: 0, length: title.utf16.count))
       line.attributedText = attributed
       stack.addArrangedSubview(line)
     }
@@ -178,7 +178,8 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       stack.addArrangedSubview(label(body, style: .subheadline))
     }
     let count = preview.attachmentCount
-    let attachments = count == 0 ? "No attachments" : "\(count) attachment" + (count == 1 ? "" : "s")
+    let attachments = count == 0 ? NSLocalizedString("No attachments", comment: "") :
+      NSLocalizedString("Attachments", comment: "") + " · " + count.formatted()
     stack.addArrangedSubview(label(attachments, style: .footnote, color: .secondaryLabel))
     view.setNeedsLayout()
   }
@@ -206,11 +207,11 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       extensionContext?.notificationActions = [review]
       return
     }
-    let title = display.preview.sendAt != nil ? "Approve schedule" :
-      display.preview.noDelivery ? "Approve" : "Approve & send"
+    let title = display.preview.sendAt != nil ? NSLocalizedString("Approve schedule", comment: "") :
+      display.preview.noDelivery ? NSLocalizedString("Approve", comment: "") : NSLocalizedString("Approve & send", comment: "")
     let approve = UNNotificationAction(identifier: "approve." + display.nonce, title: title,
       options: [.authenticationRequired])
-    let reject = UNNotificationAction(identifier: "reject." + display.nonce, title: "Reject",
+    let reject = UNNotificationAction(identifier: "reject." + display.nonce, title: NSLocalizedString("Reject", comment: ""),
       options: [.authenticationRequired, .destructive])
     actionsEnabled = true
     extensionContext?.notificationActions = [approve, reject, review]
@@ -219,7 +220,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
   func didReceive(_ notification: UNNotification) {
     loadViewIfNeeded()
     reset()
-    message("Open MCPEmails to review this request.")
+    message(NSLocalizedString("Open MCPEmails to review this request.", comment: ""))
     guard active, let ref = Self.reference(notification), let grant = ApprovalGrant.read(),
           ref["userId"] == grant.userId, ref["workspaceId"] == grant.workspaceId else { return }
     let ticket = generation
@@ -240,14 +241,14 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
             guard let self, let current = self.display, self.generation == ticket else { return }
             if !self.authorized(current) {
               self.reset()
-              self.message("Open MCPEmails to check the latest status.")
+              self.message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
               return
             }
           }
         }
       } catch {
         guard let self, ticket == self.generation else { return }
-        self.message("Open MCPEmails to check the latest status.")
+        self.message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
       }
     }
   }
@@ -281,12 +282,12 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
           let approve = state.decision(action: action, request: requestID, ref: reference),
           authorized(state) else {
       reset()
-      message("Open MCPEmails to check the latest status.")
+      message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
       completion(.doNotDismiss)
       return
     }
     reset()
-    message("Confirming…")
+    message(NSLocalizedString("Confirming…", comment: ""))
     extensionContext?.notificationActions = []
     let ticket = generation
     request = Task { [weak self] in
@@ -295,7 +296,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       guard let self, self.generation == ticket else { return }
       guard self.authorized(state) else {
         self.reset()
-        self.message("Unlock and open MCPEmails to check the latest status.")
+        self.message(NSLocalizedString("Unlock and open MCPEmails to check the latest status.", comment: ""))
         return
       }
       do {
@@ -305,7 +306,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       } catch {
         guard ticket == self.generation else { return }
         self.extensionContext?.notificationActions = [self.review]
-        self.message("Couldn’t confirm. Open MCPEmails to check the latest status.")
+        self.message(NSLocalizedString("Couldn’t confirm. Open MCPEmails to check the latest status.", comment: ""))
       }
     }
   }

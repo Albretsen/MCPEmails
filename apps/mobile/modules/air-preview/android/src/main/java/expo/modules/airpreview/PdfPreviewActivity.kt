@@ -55,13 +55,13 @@ class PdfPreviewActivity : Activity() {
     val header = LinearLayout(this).apply {
       gravity = Gravity.CENTER_VERTICAL
       addView(status, LinearLayout.LayoutParams(0, -2, 1f))
-      addView(control("Done") { finish() })
+      addView(control(getString(R.string.mcp_done)) { finish() })
     }
     layout.addView(header)
     page = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
     layout.addView(page, LinearLayout.LayoutParams(-1, 0, 1f))
-    previous = control("Previous") { render(index - 1) }
-    next = control("Next") { render(index + 1) }
+    previous = control(getString(R.string.mcp_previous)) { render(index - 1) }
+    next = control(getString(R.string.mcp_next)) { render(index + 1) }
     layout.addView(LinearLayout(this).apply {
       addView(previous, LinearLayout.LayoutParams(0, -2, 1f))
       addView(next, LinearLayout.LayoutParams(0, -2, 1f))
@@ -79,7 +79,7 @@ class PdfPreviewActivity : Activity() {
     previous.isEnabled = false
     next.isEnabled = false
     index = target
-    status.text = "Loading PDF…"
+    status.text = getString(R.string.mcp_loading)
     worker.execute {
       try {
         val file = File(requireNotNull(intent.data?.path)).canonicalFile
@@ -98,7 +98,7 @@ class PdfPreviewActivity : Activity() {
               source.render(image, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
               runOnUiThread {
                 if (isDestroyed || isFinishing) return@runOnUiThread
-                status.text = "Page ${target + 1} of $count"
+                status.text = getString(R.string.mcp_page, target + 1, count)
                 page.setImageBitmap(image)
                 previous.isEnabled = target > 0
                 next.isEnabled = target + 1 < count
@@ -112,7 +112,7 @@ class PdfPreviewActivity : Activity() {
         runOnUiThread {
           if (isDestroyed || isFinishing) return@runOnUiThread
           page.setImageDrawable(null)
-          status.text = "PDF preview unavailable"
+          status.text = getString(R.string.mcp_unavailable)
         }
       }
     }

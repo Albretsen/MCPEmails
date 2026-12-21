@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n/index.ts';
 import { webOrigin } from '../auth/deployment.ts';
 // The dashboard and native setup use the same vendor link and command builders.
 // Never accept the web default origin in a staging app.
@@ -14,11 +15,11 @@ export const stagingServer = origin + '/api/mcp';
 export const chatGPT = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' ? {
   href: 'https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e',
   steps: [
-    'In ChatGPT, open Any Mailbox by MCPEmails. Install it if prompted.',
-    'If Connect is offered, choose it and sign in to MCPEmails.',
-    'Review access and choose which mailboxes to share.',
+    t('In ChatGPT, open Any Mailbox by MCPEmails. Install it if prompted.'),
+    t('If Connect is offered, choose it and sign in to MCPEmails.'),
+    t('Review access and choose which mailboxes to share.'),
   ],
-} : customChatGPTSetup('chatgpt', stagingServer, 'en')!;
+} : customChatGPTSetup('chatgpt', stagingServer, locale)!;
 export const assistantLinks = {
   Claude: claudeInstallHref(stagingServer),
   ChatGPT: chatGPT.href,

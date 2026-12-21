@@ -12,6 +12,9 @@ class PreviewProvider : FileProvider()
 class AirPreviewModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AirPreview")
+    Constant("preferredLanguages") {
+      appContext.reactContext?.resources?.configuration?.locales?.toLanguageTags() ?: ""
+    }
 
     AsyncFunction("previewAsync") { uri: String, mime: String ->
       val activity = appContext.currentActivity ?: return@AsyncFunction false
@@ -30,7 +33,7 @@ class AirPreviewModule : Module() {
         setDataAndType(content, mime)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
-      activity.startActivity(Intent.createChooser(view, "Open attachment with"))
+      activity.startActivity(Intent.createChooser(view, activity.getString(R.string.mcp_chooser)))
       true
     }
   }

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { isHosted } from './deployment.ts';
 import { bindApprovalSession, disconnectPush } from '../notifications/useApprovalPush';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -33,7 +34,7 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
 async function verify() {
   try {
     const result = await Local.authenticateAsync({
-      promptMessage: 'Unlock MCPEmails',
+      promptMessage: t('Unlock MCPEmails'),
       disableDeviceFallback: false,
       biometricsSecurityLevel: 'strong',
     });
@@ -138,9 +139,9 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     await session.signInWithProvider(provider, provider === 'apple' ? apple : () => oauth(provider));
   }
   return {
-    ...state, environment, automatic: !!local,
+    ...state, error: state.error ? t(state.error) : state.error, environment, automatic: !!local,
     setVerifyDecisions: session.setVerifyDecisions,
-    request: local?.request ?? regularRequest, methods, biometric,
+    request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t(biometric) : biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',
     signInDevelopment: local?.controller.signInDevelopment,
