@@ -67,7 +67,7 @@ const nb = {
     "Veiledning fra leverandøren",
     "Åpne kalendere",
     "Åpne adressebøker",
-    "Hvilke tilkoblinger du kan bruke, avhenger av arbeidsområdet ditt.",
+    "Kun lesetilgang. Du velger hva du deler og kan koble fra når som helst.",
     "Relaterte veiledninger"
   ],
   "providers": {

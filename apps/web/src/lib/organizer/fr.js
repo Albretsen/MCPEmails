@@ -37,7 +37,7 @@ const fr = {
       ['Puis-je chercher sans autoriser les modifications ?', 'Oui. Choisissez la lecture seule. Il faut une autorisation distincte pour proposer des modifications de vos contacts.'],
     ],
   },
-  labels: ['Agenda', 'Contacts', 'Exemple de conversation', 'Vous', 'Assistant', 'Configuration', 'Choisissez votre fournisseur', 'Questions fréquentes', 'Guide du fournisseur', 'Ouvrir les agendas', 'Ouvrir les contacts', 'Les connexions disponibles dépendent de votre espace de travail.', 'Guides associés'],
+  labels: ['Agenda', 'Contacts', 'Exemple de conversation', 'Vous', 'Assistant', 'Configuration', 'Choisissez votre fournisseur', 'Questions fréquentes', 'Guide du fournisseur', 'Ouvrir les agendas', 'Ouvrir les contacts', 'Accès en lecture seule. Vous choisissez ce que vous partagez et pouvez déconnecter le compte à tout moment.', 'Guides associés'],
   providers: {
     'icloud/calendar': {
       title: 'Connecter Calendrier iCloud à une IA via MCP',
