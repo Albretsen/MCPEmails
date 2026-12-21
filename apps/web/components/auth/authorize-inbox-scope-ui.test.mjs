@@ -22,14 +22,14 @@ const auth = (await import('../../messages/en/auth.json', { with: { type: 'json'
 window._virtualConsole?.removeAllListeners?.('jsdomError');
 
 async function render(t, inboxes, options = {}) {
-  const screen = (csrfToken) => createElement(
+  const screen = (csrfToken, currentInboxes = inboxes) => createElement(
     NextIntlClientProvider,
     { locale: 'en', messages: { auth } },
     createElement(AuthorizeApp, {
       client: { client_id: 'dyn_test', client_name: 'Test Client' },
       workspaceName: 'Acme',
       requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read', desc: '' }],
-      inboxes,
+      inboxes: currentInboxes,
       redirectUri: 'https://client.example.test/cb',
       oauthState: 's',
       codeChallenge: 'c',
@@ -40,7 +40,7 @@ async function render(t, inboxes, options = {}) {
   );
   const view = await mount(screen('csrf'));
   t.after(() => view.unmount());
-  return { ...view, refresh: token => view.update(screen(token)) };
+  return { ...view, refresh: (token, nextInboxes) => view.update(screen(token, nextInboxes)) };
 }
 
 const footer = (c) => c.querySelector('.az-foot .grow').textContent;
@@ -244,4 +244,24 @@ test('phone starts narrow for a step-up limited client and explicitly confirms f
   await flush();
   assert.match(footer(container), /including ones you connect later/);
   assert.equal(allowButton(container).disabled, false);
+});
+
+test('phone consent stays specific when the first inbox arrives during review', async t => {
+  const { container, refresh } = await render(t, [], { phoneSetup: true });
+  assert.equal(allowButton(container).disabled, true);
+  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, false);
+
+  // The inline connection refreshes server props without remounting consent.
+  await refresh('fresh', [{ id: 'first', email_address: 'first@example.test', provider: 'imap', status: 'active' }]);
+  assert.equal(allowButton(container).disabled, false);
+  assert.match(footer(container), /first@example.test/);
+  const posts = [];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    posts.push(JSON.parse(init.body));
+    return Response.json({ redirect_to: null });
+  });
+  await flush(() => allowButton(container).click());
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].all_inboxes, false);
+  assert.deepEqual(posts[0].inbox_ids, ['first']);
 });

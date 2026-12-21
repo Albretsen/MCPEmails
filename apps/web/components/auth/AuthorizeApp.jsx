@@ -681,9 +681,10 @@ export function AuthorizeApp({
     setShowCustom(true);
   };
 
-  // On phones, picking a mailbox never implies permission for future inboxes.
+  // Start specific even before a phone user connects their first mailbox.
+  // router.refresh() replaces the inbox list but retains this choice.
   const activeInboxes = inboxes.filter(working);
-  const [allInboxes, setAllInboxes] = useState(!directory && !resumeSpecific && !(phoneSetup && activeInboxes.length));
+  const [allInboxes, setAllInboxes] = useState(!directory && !resumeSpecific && !phoneSetup);
   const [changes, setGrantedInboxes] = useState(null);
   const grantedInboxes = changes ?? (activeInboxes.length === 1 ? { [activeInboxes[0].id]: true } : {});
   const [destination, setDestination] = useState(null);
