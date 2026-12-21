@@ -666,3 +666,53 @@ Deno.test("portal rescans retire only definitively irrelevant standalone notices
   assertEquals(dismissed, ["0", "1", "2", "3", "4", "5", "6"]);
   assertEquals(scanned, bodies.length);
 });
+
+Deno.test("approved billing aliases require an unambiguous full name and authenticated sender", async () => {
+  const options = { ...scan, company: "Primary Company", companyAliases: ["Demo Widgets AS"] };
+  const result = async (body: string, verified = true) =>
+    (await scanInvoicePage(
+      mailbox({
+        verified: () => Promise.resolve(verified),
+        extract: () => Promise.resolve({ text: body, truncated: false, outcome: "ok", warnings: [] }),
+      }),
+      options,
+    )).items[0].reason;
+  assertEquals(await result(text), "matched");
+  assertEquals(await result(text, false), "unverified_sender");
+  assertEquals(await result(text.replace("Demo Widgets AS", "Demo-Widgets AS")), "company_mismatch");
+  assertEquals(await result(text.replace("Demo Widgets AS", "Demo Widgets AS Limited")), "company_mismatch");
+  assertEquals(await result(text + "\nBill to: Primary Company"), "company_mismatch");
+  assertEquals(
+    (await scanInvoicePage(mailbox(), { ...scan, company: "Primary Company" })).items[0].reason,
+    "company_mismatch",
+  );
+});
+
+Deno.test("a receipt email can carry a separately identified invoice and payment proof", async () => {
+  const receiptText = "Receipt\nReceipt number R-123\nInvoice number A-102\nBill to: Demo Widgets AS\n" +
+    "Date paid 2026-10-13\nAmount paid NOK 1 203,50";
+  const box = mailbox({
+    search: () => Promise.resolve({ messages: [{ ...message, subject: "Your receipt from Example" }], more: false }),
+    attachments: () =>
+      Promise.resolve({
+        manifest: [{ ...entry, filename: "Receipt-R-123.pdf" }, { ...entry, filename: "Invoice-A-102.pdf", index: 1 }],
+        load: (n) => Promise.resolve(btoa(pdf + n)),
+      }),
+    extract: (file) =>
+      Promise.resolve({
+        text: file.filename.startsWith("Receipt") ? receiptText : text,
+        truncated: false,
+        outcome: "ok",
+        warnings: [],
+      }),
+  });
+  const { items } = await scanInvoicePage(box, scan);
+  assertEquals(items.map((x) => [x.kind, x.number, x.linkedInvoiceNumber, x.confident]), [
+    ["receipt", "R-123", "A-102", true],
+    ["invoice", "A-102", undefined, true],
+  ]);
+  assertEquals(
+    classifyInvoice({ ...evidence, subject: "Your receipt", filename: "Invoice-other.pdf" })?.confident,
+    false,
+  );
+});

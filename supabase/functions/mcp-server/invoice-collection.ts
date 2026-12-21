@@ -154,7 +154,12 @@ export async function scanInvoicePage(mailbox: InvoiceMailbox, scan: InvoiceScan
       date: new Date(timestamp).toISOString(),
       messageId: message.id,
     };
-    const evidence = { subject: message.subject, company: scan.company, approvalRequired: mailbox.approvalRequired };
+    const evidence = {
+      subject: message.subject,
+      company: scan.company,
+      companyAliases: scan.companyAliases,
+      approvalRequired: mailbox.approvalRequired,
+    };
     // Unsupported attachments and standalone billing messages can still
     // require an entire IMAP message fetch. Count them towards the budget.
     if (message.hasAttachments || couldBeBodyInvoice(message.subject)) {

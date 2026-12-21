@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { destinationsFor } from '@/lib/invoices/policy';
 import { useLocale } from 'next-intl';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { Badge, Btn, Icon } from '../Primitives';
@@ -76,14 +77,18 @@ function Sheet({ title, children, close, pending, c, wide }) {
 function Decisions({ items, c, data, run, pending, open }) {
   if (!items.length || data.plan === 'free') return null;
   const ids = items.map(i => i.id);
-  const allowed = data.canConfigure !== false || (data.settings.destinations.length && data.settings.destinations.every(d => d.type === 'email'));
+  const targets = destinationsFor(data.settings, items[0].sender);
+  const mixed = items.some(item => JSON.stringify(destinationsFor(data.settings, item.sender)) !== JSON.stringify(targets));
+  const allowed = data.canConfigure !== false || (targets.length && targets.every(d => d.type === 'email'));
   return <>
     {items.every(canSkip) && <Btn variant="secondary" disabled={!!pending} busy={pending === 'skip'}
       onClick={() => run({ action: 'skip', ids })}>{c.skip}</Btn>}
     {items.every(canExport) && <Btn variant="secondary" icon="download" disabled={!!pending} busy={pending === 'zip'}
       onClick={() => run({ action: 'zip', ids })}>{c.zip}</Btn>}
-    {allowed && items.every(canSend) && (data.settings.destinations.length
-      ? <Btn disabled={!!pending} onClick={() => open({ type: 'confirm', items, targets: data.settings.destinations })}>{c.send}</Btn>
+    {allowed && items.every(canSend) && (mixed
+      ? <span className="inv-sub">{c.mixedTargets}</span>
+      : targets.length
+      ? <Btn disabled={!!pending} onClick={() => open({ type: 'confirm', items, targets })}>{c.send}</Btn>
       : <Btn disabled={!!pending} onClick={() => open({ type: 'settings' })}>{c.setup}</Btn>)}
   </>;
 }

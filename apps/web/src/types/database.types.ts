@@ -4006,6 +4006,7 @@ export type Database = {
           free_preview: boolean
           id: string
           inbox_id: string
+          pairing_key: string | null
           payload: string
           reason: string
           source_key: string
@@ -4024,6 +4025,7 @@ export type Database = {
           free_preview?: boolean
           id?: string
           inbox_id: string
+          pairing_key?: string | null
           payload: string
           reason: string
           source_key: string
@@ -4041,6 +4043,7 @@ export type Database = {
           free_preview?: boolean
           id?: string
           inbox_id?: string
+          pairing_key?: string | null
           payload?: string
           reason?: string
           source_key?: string

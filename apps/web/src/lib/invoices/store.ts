@@ -19,6 +19,7 @@ export type Config = {
 };
 export type Payload = { ocrVersion?: number; ocrLanguages?: Settings['ocrLanguages']; item: InvoiceCandidate; delivered: string[] };
 export type Job = {
+  companyAliases?: string[];
   ocrLanguages?: Settings['ocrLanguages'];
   inboxIds: string[];
   since: string;

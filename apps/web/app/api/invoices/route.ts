@@ -10,7 +10,9 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { createResend } from '@/lib/email/resend';
 import { recognizedDomains } from '@/lib/invoices/regions';
 import {
+  companyAliases,
   destinations,
+  destinationsFor,
   email,
   ids,
   InputError,
@@ -290,7 +292,9 @@ export async function POST(request: NextRequest) {
       const ocrLanguages = invoiceLanguages(body.ocrLanguages === undefined ? cfg.settings.ocrLanguages : body.ocrLanguages);
       const company = body.company ?? cfg.settings.company;
       requireInput(typeof company === 'string' && company.length <= 160);
+      const aliases = companyAliases(body.companyAliases === undefined ? cfg.settings.companyAliases : body.companyAliases);
       if (!cfg.settings.inboxIds.length) {
+        cfg.settings.companyAliases = aliases;
         cfg.settings.ocrLanguages = ocrLanguages;
         cfg.settings.company = company.trim();
         cfg.settings.inboxIds = inboxIds;
@@ -301,6 +305,7 @@ export async function POST(request: NextRequest) {
         preview: true,
         ocrLanguages,
         company: company.trim(),
+        companyAliases: aliases,
       };
       await change(c, row, {
         job: seal(c.workspace, job),
@@ -376,8 +381,12 @@ export async function POST(request: NextRequest) {
           'Enable this document type and scan again.',
         );
         if (action === 'zip') return archive(c, docs).catch(failure);
+        const confirmed = JSON.stringify(destinations(body.destinations));
         requireInput(
-          JSON.stringify(destinations(body.destinations)) === JSON.stringify(cfg.settings.destinations),
+          docs.every(doc => {
+            const { item } = open<Payload>(c.workspace, doc.payload);
+            return confirmed === JSON.stringify(destinationsFor(cfg.settings, item.sender));
+          }),
           'Destinations changed. Refresh before sending.',
         );
         let success = true;

@@ -629,3 +629,56 @@ test('fully populated documents held for type conflicts do not claim missing fie
   assert.ok(q('.inv-facts').textContent.includes(c.checkOriginal));
   assert.ok(!q('.inv-facts').textContent.includes(c.incomplete));
 });
+
+test('approved aliases, refund preferences and exact supplier targets survive setup and manual confirmation', async t => {
+  const { click, fill, q, posted } = await render(t, scanned);
+  await click(c.setup);
+  await fill('.inv-aliases', 'Example, Ltd\n Second Name ');
+  await click(c.email);
+  await fill('.inv-target input[type=email]', email.value);
+  await click('Google Drive');
+  await click(c.addRule);
+  await fill('.inv-rule input[type=email]', item.sender.toUpperCase());
+  await click(q('.inv-rule input[value=refund]'));
+  await click(q('.inv-rule fieldset input'));
+  await click(q('.inv-advanced summary'));
+  const refundLabel = [...q('.inv-advanced').querySelectorAll('label')].find(label => label.textContent === c.refunds);
+  await click(refundLabel.querySelector('input'));
+  await click(c.enable);
+  const settings = posted[0].settings;
+  assert.deepEqual(settings.companyAliases, ['Example, Ltd', 'Second Name']);
+  assert.equal(settings.refunds, true);
+  assert.deepEqual(settings.supplierRules, [{ sender: item.sender, kinds: ['invoice', 'refund'], destinations: [email] }]);
+  await click(q('.inv-row input'));
+  await click(c.send);
+  assert.match(q('dialog').textContent, /accounting@example.org/);
+  assert.doesNotMatch(q('dialog').textContent, /Google Drive/);
+  await click(c.send + ' · 1');
+  assert.deepEqual(posted[1].destinations, [email]);
+});
+
+test('editing a target requires explicit reselection in supplier rules', async t => {
+  const { click, fill, q, posted } = await render(t, scanned);
+  await click(c.setup);
+  await click(c.email);
+  await fill('.inv-target input[type=email]', email.value);
+  await click(c.addRule);
+  await fill('.inv-rule input[type=email]', item.sender);
+  await click(q('.inv-rule fieldset input'));
+  await fill('.inv-target input[type=email]', 'other@example.org');
+  assert.equal(q('.inv-rule fieldset input').checked, false);
+  await click(c.enable);
+  assert.equal(q('dialog [role=alert]').textContent, c.ruleError);
+  assert.equal(posted.length, 0);
+});
+
+test('a manual batch cannot send multiple suppliers to different destinations in one confirmation', async t => {
+  const { click, q, button } = await render(t, {
+    ...scanned, items: [item, { ...item, id: 'other', sender: 'other@example.org' }],
+    settings: { ...defaults, destinations: [email, { type: 'google_drive', value: 'Archive' }],
+      supplierRules: [{ sender: item.sender, kinds: ['invoice'], destinations: [email] }] },
+  });
+  for (const box of q('.invoices').querySelectorAll('.inv-row input')) await click(box);
+  assert.ok(q('.invoices').textContent.includes(c.mixedTargets));
+  assert.equal(button(c.send), undefined);
+});

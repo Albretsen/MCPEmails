@@ -200,3 +200,4 @@ html[data-theme="dark"] .inv-tabs button[aria-pressed="true"] { color: var(--cob
 @media (max-width: 600px) {
   .inv-language-grid label, .inv-languages summary { min-height: 42px; }
 }
+.inv-dialog .inv-aliases, .inv-onboard .inv-aliases { min-height: 64px; resize: vertical; }
