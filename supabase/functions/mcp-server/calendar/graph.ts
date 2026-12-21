@@ -32,7 +32,26 @@ export async function refreshGraph(
     },
   );
   const token = JSON.parse(text);
-  requireValid(token.access_token, "Reconnect Microsoft Calendar.");
+  // A successful token response may still have lost the requested permission.
+  // Never save a replacement or expose a delegate under reduced consent.
+  // Microsoft can omit scope or qualify Graph permissions with the resource.
+  const granted = typeof token?.scope === "string"
+    ? token.scope.split(/\s+/).map((s: string) =>
+      s.replace(/^https:\/\/graph\.microsoft\.com\//i, "")
+    )
+    : [];
+  requireValid(
+    typeof token?.access_token === "string" && token.access_token &&
+      (token.scope === undefined || granted.some((scope: string) => {
+        const permission = /^Calendars\.(Read|ReadWrite)(\.Shared)?$/.exec(
+          scope,
+        );
+        return permission && (!write || permission[1] === "ReadWrite") &&
+          (!shared || permission[2]);
+      })),
+    "Reconnect Microsoft Calendar.",
+    "access",
+  );
   if (token.refresh_token) await save(token.refresh_token);
   return graph(token.access_token, shared ? delegate : undefined);
 }
