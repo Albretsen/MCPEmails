@@ -19,6 +19,7 @@ import { Action, ActionFootprint } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import type { AppData, AttentionItem } from './contract';
 import { Mark, Row, Section } from './Rows';
+import { RatingMoment } from '../rating/RatingMoment';
 
 export function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
   return kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
@@ -106,6 +107,7 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
             })}
           </Section> : null)}
           {!data.attention.length && <View style={s.clear}>
+            <RatingMoment data={data} live={!!assistantAuth} locks={!!assistantAuth?.lockEnabled} busy={!!opening || refreshing} />
             <SymbolView name={empty.icon} size={48} tintColor={air.blue} />
             <Text accessibilityRole="header" style={[s.title, { fontSize: 25, textAlign: 'center', color: air.ink }]}>
               {empty.title}

@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Access } from '../auth/Account';
+import { rating } from '../rating/rating';
 import type { AppData } from '../settings/contract';
 import { createPushController } from './pushController';
 import { approvalGrants, type GrantStore } from './approvalGrant';
@@ -93,7 +94,10 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
 
 export function usePushPreference() {
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
-  return { state, enable: controller.enable, disable: controller.disable };
+  const enable = () => controller.enable().then(() => {
+    if (controller.snapshot() === 'denied') rating.hold();
+  });
+  return { state, enable, disable: controller.disable };
 }
 
 export function disconnectPush(...args: Parameters<typeof controller.signOut>) {
