@@ -378,7 +378,7 @@
     "googleStep1": "Velg Google-kontoen din og se over tilgangen du gir.",
     "googleStep2": "På skjermen «Google hasn’t verified this app», velg Avansert.",
     "googleStep3": "Velg «Gå til mcpemails.com (usikker)», og deretter Fortsett.",
-    "googleStepsWhy": "«Usikker» er Googles standardformulering for en utvikler de ikke har gjennomgått. Det er ikke en konklusjon om denne appen. Googles gjennomgang krever en betalt sikkerhetsvurdering fra tredjepart som vi har valgt å ikke kjøpe.",
+    "googleStepsWhy": "«Usikker» er Googles standardformulering for en utvikler de ikke har gjennomgått. Det er ikke en konklusjon om denne appen.",
     "googleStepsDuration": "Du kan trekke tilbake tilgangen i Google-kontoen din. Koble til innboksen på nytt hvis tilgangen utløper.",
     "gmailOauthToggle": "Vil du heller logge inn med Google?",
     "gmailOauthBody": "Google viser hvilke tillatelser du gir når du logger inn. Bruker du et app-passord i stedet, lagrer MCPEmails det kryptert for å koble til Gmail.",

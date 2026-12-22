@@ -354,7 +354,7 @@
     "googleStep1": "选择你的 Google 账号，并核对你所授予的访问权限。",
     "googleStep2": "在标题为“Google hasn’t verified this app”的页面上，选择“高级”。",
     "googleStep3": "选择“转至 mcpemails.com（不安全）”，然后选择“继续”。",
-    "googleStepsWhy": "“不安全”是 Google 对未经其审核的开发者的标准措辞，并非针对本应用的结论。通过 Google 审核需要一份收费的第三方安全评估，我们选择不购买。",
+    "googleStepsWhy": "“不安全”是 Google 对未经其审核的开发者的标准措辞，并非针对本应用的结论。",
     "googleStepsDuration": "你可以在 Google 账号中撤销授权。如果授权过期，请重新连接收件箱。",
     "gmailOauthToggle": "更想用 Google 登录？",
     "gmailOauthBody": "使用 Google 登录时会显示授权页面。如果改用应用密码，MCPEmails 会将其加密保存以连接 Gmail。",

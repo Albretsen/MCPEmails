@@ -49,6 +49,13 @@ export const ENTRIES = [
     body: 'Setup now asks whether your account offers app passwords before showing the password field. If it does not, you can ask for one email if Yahoo sign-in opens, or connect a different inbox.',
   },
   {
+    date: '2026-12-22',
+    kind: 'fixed',
+    title: 'Your assistant sees which mailboxes it can use',
+    body:
+      'When your assistant asks for a mailbox that is not connected, MCPEmails now replies with the mailboxes it can use, or a link to connect one if there are none, and never switches to another mailbox on its own. Previously the reply only said no inbox matched, and assistants often guessed again or stopped.',
+  },
+  {
     date: '2026-12-21',
     kind: 'added',
     title: 'Check your calendar and look up saved contacts in chat',

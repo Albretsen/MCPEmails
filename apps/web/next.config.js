@@ -180,6 +180,7 @@ const invoiceOcrFiles = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   // Worker threads resolve these files themselves, outside Next's module graph.
   // Trace only the offline runtime and model in the two collection functions.
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
