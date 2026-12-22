@@ -113,6 +113,7 @@ function entry(event: Event, zone: string): Entry {
     title: event.summary ?? "",
     start: instant(event.start, zone),
     end: instant(event.end, zone),
+    time_zone: event.start.timeZone ?? zone,
     busy: event.status !== "cancelled" &&
       event.transparency !== "transparent" &&
       self?.responseStatus !== "declined",

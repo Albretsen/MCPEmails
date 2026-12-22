@@ -58,7 +58,7 @@ export function imapSearchStoppedEarlyNote(searched: readonly string[], skipped:
     `server was too slow to search all of them within the 30-second limit, so this search ` +
     `covered ${searched.length} of them: ${searched.join(", ")}. ` +
     `NOT searched: ${skipped.join(", ")}. ` +
-    `No message from an unsearched folder is in these results, and \`total\` counts only ` +
-    `the folders searched. Run the search again with include_folders set to the folders ` +
+    `No message from an unsearched folder is in these results, and \`total\` is null for ` +
+    `that reason. Run the search again with include_folders set to the folders ` +
     `that were not searched to cover the rest.`;
 }
