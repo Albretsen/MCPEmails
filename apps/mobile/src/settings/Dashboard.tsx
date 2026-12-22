@@ -49,6 +49,7 @@ import { Preferences } from './Preferences';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { useSettings } from './useSettings';
+import { rating } from '../rating/rating';
 
 type Routes = { Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Activity: { practice: true } | undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
@@ -409,6 +410,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
               onDecision={async (decision, _edited, always) => {
                 const action = decision === 'approved' ? 'approve' : 'reject';
                 if (!navigation.isFocused() || !await state.act({ id, mailboxId, createdAt, revision, action }, navigation.isFocused)) return false;
+                if (route.params.choice) rating.pass();
                 // After the approval, and only then. The server checks it again.
                 if (always && action === 'approve') void allow.create({ key: { id, mailboxId, createdAt, revision }, offer: always });
                 if (navigation.isFocused()) {

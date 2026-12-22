@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { rating } from '../rating/rating';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Switch } from 'react-native';
 import { allowClient, allowFacts, allowTitle, settled, type ApprovalKey, type Offer } from '../settings/allow';
@@ -70,7 +71,10 @@ export function useAllow(client: ReturnType<typeof allowClient> | undefined, sav
     if (result === 'unknown') unsure.current.add(key.id);
     running.current.delete(key.id);
     if (result === 'saved') saved(key.id);
-    else setFailures(old => [...old, { key, offer, result }]);
+    else {
+      rating.hold();
+      setFailures(old => [...old, { key, offer, result }]);
+    }
   }
   return { create, failure: failures[0], clear: () => setFailures(old => old.slice(1)) };
 }

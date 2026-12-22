@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { rating, testing } from '../rating/rating';
 import type { approvalOpening } from '../notifications/opening';
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
@@ -115,6 +116,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           setData(undefined);
         }
         setStale(true);
+        rating.hold();
         failures.current += 1;
       }
       return false;
@@ -215,6 +217,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       // request alive. Only a true background transition invalidates it.
       if (state === 'active') resume();
       else if (state === 'background') {
+        rating.reset();
         needsRefresh.current = true;
         setRevalidating(true);
         stop();
@@ -253,7 +256,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     const value = current.current;
     if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
         value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
-    return run(change, false, focused);
+    return run(change, false, focused).then(done => {
+      if (!done) rating.hold();
+      else if (change.action === 'reject') rating.pass();
+      else if (change.action === 'approve' && (value.noDelivery === false || testing))
+        rating.approved(current.current?.attention.length === 0);
+      return done;
+    });
   }
 
   function recover(command: RecoveryCommand, focused?: () => boolean) {

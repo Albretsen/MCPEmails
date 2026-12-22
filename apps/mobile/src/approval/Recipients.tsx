@@ -1,5 +1,6 @@
 import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
+import { rating } from '../rating/rating';
 import { AddressValue } from './AddressValue';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -41,7 +42,10 @@ function useAddressBook(simulation: boolean) {
       if (id !== generation.current) return;
       const permission = await requestPermissionsAsync();
       if (id !== generation.current) return;
-      if (!permission.granted) return setStatus(t('No access. Enter addresses manually.'));
+      if (!permission.granted) {
+        rating.hold();
+        return setStatus(t('No access. Enter addresses manually.'));
+      }
       const index: Entry[] = [];
       const limit = 200;
       for (let offset = 0; ; offset += limit) {
