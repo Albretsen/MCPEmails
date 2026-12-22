@@ -1262,7 +1262,7 @@ test('automation_switched_off: one rule is named, several are listed and counted
   const one = composeBillingEmail('automation_switched_off', payload());
   assert.ok(one);
   assert.ok(one.subject.includes('Archive newsletters'));
-  assert.ok(urlsIn(one.body).includes('https://mcpemails.com/dashboard/automations'));
+  assert.equal(urlsIn(one.body)[0], 'https://mcpemails.com/dashboard/automations');
 
   const many = composeBillingEmail(
     'automation_switched_off',
