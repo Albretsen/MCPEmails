@@ -118,6 +118,17 @@ Use the isolated test account for every case that sends. A normal account create
 | G6 Accessibility | Reduce Motion on. Then VoiceOver and TalkBack. | A still plane that fades, with Checking for updates. With a screen reader, the system spinner and spoken results. |
 | G7 Fit | Dark mode, largest text, a small iPhone and one with Dynamic Island. | The plane stays below the status bar and above the workspace name. |
 
+### Tabs
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| K1 Keep my place | Open each tab, scroll, switch away and back. | Same page and position. |
+| K2 Tap the open tab | Open an activity item, then tap Activity twice. | Back to the list, then to the top. |
+| K3 Selecting | Attention → Select → Cancel. Then approve several. | The tab bar gives way to the selection bar and returns. The badge drops. |
+| K4 From an alert | Tap a review alert while on Automations, with the app open and from a cold start. | The review covers the bar. Back returns to Automations. |
+| K5 Between tabs | Open a stopped automation → Reconnect the inbox → Back. Tap 1 waiting for approval. | Back at the automation. Attention opens and Automations keeps its page. |
+| K6 Fit | iPhone SE, iOS before 26, landscape, Android dark mode switched while the app is open, German at the largest text. | No text under the bar at the end of a list. Labels are readable. |
+
 ### Automations
 
 | ID and goal | Steps | Expected result |
