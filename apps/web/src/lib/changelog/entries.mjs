@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-22',
+    kind: 'fixed',
+    title: 'Replies and forwards mark the original message',
+    body:
+      'On IMAP inboxes, replying to or forwarding a message through MCPEmails now marks the original as replied or forwarded, so the arrow shows in Roundcube, Thunderbird and other mail apps. Before, the original stayed unmarked, which made it hard to see in a shared mailbox what had already been answered.',
+  },
+  {
     date: '2026-12-20',
     kind: 'fixed',
     title: 'Clearer sending errors for Aruba PEC',

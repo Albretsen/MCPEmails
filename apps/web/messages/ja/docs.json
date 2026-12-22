@@ -194,7 +194,7 @@
         "message_id": "単一メッセージのアクション (move、copy、archive) に使うプロバイダーのメッセージID。事前のlist、read、searchで取得します。",
         "message_ids": "一括アクション (move_batch、copy_batch、flag) に使うプロバイダーのメッセージID。1回の呼び出しにつき最大500件。",
         "destination_folder_id": "移動先またはコピー先のフォルダー (move、move_batch、copy、copy_batch): 正規のエイリアス (inbox、sent、drafts、trash、archive、spam)、フォルダー/ラベル名 (例：'Receipts')、またはfolder_listで取得したプロバイダー固有のフォルダーID。名前とエイリアスは自動で解決されます。",
-        "flag_action": "アクション'flag'で、すべてのメッセージに適用する変更：\"read\"または\"unread\"で既読状態を設定、\"flag\"/\"unflag\"でスターやフォローアップのフラグを追加/削除します。"
+        "flag_action": "アクション'flag'で、すべてのメッセージに適用する変更：\"read\"または\"unread\"で既読状態を設定、\"flag\"/\"unflag\"でスターやフォローアップのフラグを追加/削除、\"answered\"/\"unanswered\"で返信済みマークを追加/削除します（IMAPの受信トレイのみ）。"
       }
     },
     "email_search_and_move": {

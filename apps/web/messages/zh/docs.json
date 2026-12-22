@@ -179,7 +179,7 @@
         "message_id": "单封邮件操作（move、copy、archive）的提供商邮件 ID，来自先前的 list、read 或 search。",
         "message_ids": "批量操作（move_batch、copy_batch、flag）的提供商邮件 ID。每次调用最多 500 个。",
         "destination_folder_id": "目标文件夹（move、move_batch、copy、copy_batch）：规范别名（inbox、sent、drafts、trash、archive、spam）、文件夹/标签名称（例如 'Receipts'），或来自 folder_list 的提供商原生文件夹 ID。名称和别名会自动解析。",
-        "flag_action": "对于 action 'flag'：要应用到每封邮件的更改：\"read\" 或 \"unread\" 设置已读状态，或 \"flag\"/\"unflag\" 添加或移除星标/跟进标记。"
+        "flag_action": "对于 action 'flag'：要应用到每封邮件的更改：\"read\" 或 \"unread\" 设置已读状态，\"flag\"/\"unflag\" 添加或移除星标/跟进标记，或 \"answered\"/\"unanswered\" 添加或移除已回复标记（仅限 IMAP 邮箱）。"
       }
     },
     "email_search_and_move": {
