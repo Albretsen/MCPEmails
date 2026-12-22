@@ -28,6 +28,8 @@
 --   * a notice is skipped when an email already covers the break: an alert on
 --     record, or an automation on this inbox that has stopped, or will stop,
 --     within a day (apps/web/src/lib/billing/automation-off-notice.ts).
+--   * quiet hours can hold a queued notice for 10 hours at most, and
+--     connection_notice_clear() is asked again right before it is sent.
 --
 -- THE EXPERIMENT. inbox_broken_alert compares paid workspaces that get the
 -- emails with paid workspaces that hear nothing. While it is not concluded, no
@@ -75,6 +77,68 @@ SELECT i.id, now() - interval '1 day'
    AND public.connection_refused(i.status, i.last_error)
 ON CONFLICT DO NOTHING;
 
+-- Whether a phone notice about this inbox still keeps clear of the emails and
+-- the experiment, for this person. Asked when it is queued, and again by
+-- mobile_notice() right before delivery, up to 10 hours later (quiet hours).
+-- p_clock: how old the first refused call may be before the first email, 24
+-- hours after it, is too close.
+CREATE OR REPLACE FUNCTION public.connection_notice_clear(
+  p_inbox uuid, p_user uuid, p_clock interval DEFAULT interval '12 hours')
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT FROM public.inboxes i
+      JOIN public.workspaces w ON w.id = i.workspace_id AND w.deleted_at IS NULL
+      JOIN public.workspace_members r ON r.workspace_id = w.id AND r.user_id = p_user
+     WHERE i.id = p_inbox
+       AND NOT (NOT EXISTS (
+             SELECT FROM public.experiments WHERE key = 'inbox_broken_alert' AND status = 'concluded')
+           AND EXISTS (
+             SELECT FROM public.workspaces x
+              WHERE (x.id = w.id OR x.owner_id = r.user_id)
+                AND x.deleted_at IS NULL
+                AND (x.plan <> 'free' OR EXISTS (
+                      SELECT FROM public.experiment_assignments a
+                       WHERE a.experiment_key = 'inbox_broken_alert'
+                         AND a.subject_id = replace(x.id::text, '-', '')))))
+       -- An alert email is already on record for this outage.
+       AND NOT EXISTS (
+             SELECT FROM public.inbox_alert_sends s
+              WHERE s.inbox_id = i.id AND s.closed_at IS NULL)
+       -- The emails date a break from the first refused call. When that is
+       -- further back than ours, the first email could follow too closely.
+       AND (w.plan = 'free' OR NOT EXISTS (
+             SELECT FROM public.activity_log a
+              WHERE a.inbox_id = i.id AND a.workspace_id = w.id
+                AND a.error_code = 'auth_failed'
+                AND a.created_at < now() - p_clock
+                AND a.created_at > now() - interval '90 days'
+                AND NOT EXISTS (
+                      SELECT FROM public.activity_log ok
+                       WHERE ok.inbox_id = a.inbox_id AND ok.workspace_id = w.id
+                         AND ok.status = 'success' AND ok.created_at > a.created_at)))
+       -- "Your automation has switched itself off" goes to the workspace owner
+       -- after five failed runs in a row.
+       AND NOT (r.user_id = w.owner_id AND EXISTS (
+             SELECT FROM public.triage_rules t
+              WHERE t.inbox_id = i.id AND t.deleted_at IS NULL
+                AND CASE WHEN t.enabled
+                      THEN coalesce(t.paused_until, '-infinity') <= now()
+                       AND greatest(5 - t.consecutive_failures, 1) * t.interval_minutes < 1440
+                      ELSE t.disabled_reason LIKE 'Automatically disabled%'
+                       AND t.updated_at > now() - interval '24 hours' END))
+       -- A failed rule forward has its own email to owners and admins.
+       AND NOT (r.role IN ('owner', 'admin') AND EXISTS (
+             SELECT FROM public.forward_approval_notices n
+               JOIN public.triage_rules t ON t.id = n.triage_rule_id
+              WHERE t.inbox_id = i.id AND n.kind = 'failed'
+                AND n.created_at > now() - interval '24 hours')));
+$$;
+
 CREATE OR REPLACE FUNCTION public.queue_connection_notices()
 RETURNS integer
 LANGUAGE plpgsql
@@ -82,9 +146,8 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_experiment boolean;
-  v_due        record;
-  v_count      integer := 0;
+  v_due   record;
+  v_count integer := 0;
 BEGIN
   DELETE FROM public.connection_breaks b
    WHERE NOT EXISTS (
@@ -102,9 +165,6 @@ BEGIN
     RETURN 0;
   END IF;
 
-  v_experiment := NOT EXISTS (
-    SELECT FROM public.experiments WHERE key = 'inbox_broken_alert' AND status = 'concluded');
-
   -- One person per break, who can fix it: whoever connected the inbox, or the
   -- workspace owner for a company inbox that person no longer manages.
   FOR v_due IN
@@ -113,7 +173,7 @@ BEGIN
       JOIN public.inboxes i ON i.id = b.inbox_id
       JOIN public.workspaces w ON w.id = i.workspace_id AND w.deleted_at IS NULL
       CROSS JOIN LATERAL (
-        SELECT m.user_id, m.role
+        SELECT m.user_id
           FROM public.workspace_members m
           JOIN public.users u ON u.id = m.user_id AND u.deleted_at IS NULL
          WHERE m.workspace_id = w.id
@@ -126,46 +186,7 @@ BEGIN
      WHERE b.notified_at IS NULL
        AND b.started_at <= now() - interval '2 hours'
        AND b.started_at > now() - interval '12 hours'
-       AND NOT (v_experiment AND EXISTS (
-             SELECT FROM public.workspaces x
-              WHERE (x.id = w.id OR x.owner_id = r.user_id)
-                AND x.deleted_at IS NULL
-                AND (x.plan <> 'free' OR EXISTS (
-                      SELECT FROM public.experiment_assignments a
-                       WHERE a.experiment_key = 'inbox_broken_alert'
-                         AND a.subject_id = replace(x.id::text, '-', '')))))
-       -- An alert email is already on record for this outage.
-       AND NOT EXISTS (
-             SELECT FROM public.inbox_alert_sends s
-              WHERE s.inbox_id = b.inbox_id AND s.closed_at IS NULL)
-       -- The emails date a break from the first refused call. When that is
-       -- further back than ours, the first email could follow too closely.
-       AND (w.plan = 'free' OR NOT EXISTS (
-             SELECT FROM public.activity_log a
-              WHERE a.inbox_id = b.inbox_id AND a.workspace_id = w.id
-                AND a.error_code = 'auth_failed'
-                AND a.created_at < now() - interval '12 hours'
-                AND a.created_at > now() - interval '90 days'
-                AND NOT EXISTS (
-                      SELECT FROM public.activity_log ok
-                       WHERE ok.inbox_id = a.inbox_id AND ok.workspace_id = w.id
-                         AND ok.status = 'success' AND ok.created_at > a.created_at)))
-       -- "Your automation has switched itself off" goes to the workspace owner
-       -- after five failed runs in a row.
-       AND NOT (r.user_id = w.owner_id AND EXISTS (
-             SELECT FROM public.triage_rules t
-              WHERE t.inbox_id = b.inbox_id AND t.deleted_at IS NULL
-                AND CASE WHEN t.enabled
-                      THEN coalesce(t.paused_until, '-infinity') <= now()
-                       AND greatest(5 - t.consecutive_failures, 1) * t.interval_minutes < 1440
-                      ELSE t.disabled_reason LIKE 'Automatically disabled%'
-                       AND t.updated_at > now() - interval '24 hours' END))
-       -- A failed rule forward has its own email to owners and admins.
-       AND NOT (r.role IN ('owner', 'admin') AND EXISTS (
-             SELECT FROM public.forward_approval_notices n
-               JOIN public.triage_rules t ON t.id = n.triage_rule_id
-              WHERE t.inbox_id = b.inbox_id AND n.kind = 'failed'
-                AND n.created_at > now() - interval '24 hours'))
+       AND public.connection_notice_clear(b.inbox_id, r.user_id)
   LOOP
     -- False means nothing was queued (no phone, or already queued). It is
     -- asked again until the window closes. The key makes repeats harmless.
@@ -188,8 +209,10 @@ COMMENT ON FUNCTION public.queue_connection_notices() IS
   'never where an email covers it and never inside the inbox_broken_alert experiment.';
 
 REVOKE ALL ON FUNCTION public.connection_refused(text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.connection_notice_clear(uuid, uuid, interval) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.queue_connection_notices() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.connection_refused(text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.connection_notice_clear(uuid, uuid, interval) TO service_role;
 GRANT EXECUTE ON FUNCTION public.queue_connection_notices() TO service_role;
 
 SELECT cron.schedule('connection-notices', '*/10 * * * *', $$SELECT public.queue_connection_notices()$$);

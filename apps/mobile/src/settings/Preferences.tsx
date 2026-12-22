@@ -198,7 +198,7 @@ export function Preferences(props: Props) {
   const alerts = page.name === 'Notifications';
   const route = approvals ? 'Sending rule' : alerts ? 'New mail' : 'Mailbox';
   const note = approvals ? t('Select a mailbox to review its sending rule.') :
-    alerts ? t('Manage new mail alerts for subscribed browsers. This doesn’t turn on phone notifications.') :
+    alerts ? t('Set browser alerts and quiet hours for each mailbox. Quiet hours also silence phone notifications.') :
       t('Select a mailbox to check its connection and settings.');
   return <Page>
     {alerts && !store.preview && <PushPreference />}

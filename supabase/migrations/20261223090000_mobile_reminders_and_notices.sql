@@ -59,8 +59,15 @@ begin
 end $$;
 revoke all on function mobile_push_private.ready() from public, anon, authenticated, service_role;
 
--- The quiet period of this phone and mailbox that covers a moment, or null.
--- An unreadable time zone counts as always quiet: never ring at night by mistake.
+-- The quiet period that covers a moment for one mailbox on one phone, or null.
+-- Every phone push asks this: approvals, reminders and connection notices.
+--
+-- It is what the person saved for that mailbox in the app or the web client
+-- (push_preferences, minutes after midnight in a named zone). That row decides
+-- alone, also when it says "off". The older per-phone table, which no app has
+-- ever written, counts only for someone who saved nothing. The web's own rules
+-- (inQuietHours in client-api/push/notify.ts) apply: start = end is no period,
+-- start > end crosses midnight, and an unreadable zone is not quiet.
 create or replace function mobile_push_private.quiet_at(p_installation uuid, p_inbox uuid, p_at timestamptz)
 returns tstzrange language plpgsql stable security definer set search_path=pg_catalog as $$
 declare
@@ -71,9 +78,18 @@ declare
   first timestamp;
   last timestamp;
 begin
-  select start_min, end_min, zone into q from mobile_push_private.quiet
-    where installation = p_installation and mailbox = p_inbox;
-  if not found then return null; end if;
+  select p.quiet_start::int as start_min, p.quiet_end::int as end_min, p.quiet_timezone as zone into q
+    from mobile_push_private.device d
+    join public.push_preferences p on p.user_id = d.owner_id and p.inbox_id = p_inbox
+    where d.installation = p_installation;
+  if not found then
+    select start_min, end_min, zone into q from mobile_push_private.quiet
+      where installation = p_installation and mailbox = p_inbox;
+  end if;
+  if not found or q.start_min is null or q.start_min = q.end_min then return null; end if;
+  -- Postgres reads these four as fixed offsets, browsers as places with summer time.
+  q.zone := case upper(q.zone) when 'CET' then 'Europe/Brussels' when 'MET' then 'Europe/Brussels'
+    when 'EET' then 'Europe/Athens' when 'WET' then 'Europe/Lisbon' else q.zone end;
   clock := p_at at time zone q.zone;
   day := date_trunc('day', clock);
   minute := extract(hour from clock)*60 + extract(minute from clock);
@@ -85,11 +101,61 @@ begin
   elsif minute < q.end_min then first := first - interval '1 day';
   else return null;
   end if;
-  return tstzrange(first at time zone q.zone, last at time zone q.zone);
+  -- On the night the clocks change, an edge can fall in the missing or the
+  -- repeated hour. The period always contains the moment asked about.
+  return tstzrange(least(first at time zone q.zone, p_at),
+    greatest(last at time zone q.zone, p_at + interval '1 minute'));
 exception when others then
-  return tstzrange(null, null);
+  return null;
 end $$;
 revoke all on function mobile_push_private.quiet_at(uuid,uuid,timestamptz) from public, anon, authenticated, service_role;
+
+-- Same operations as 20261218150000. Only 'quiet', asked before every approval
+-- push, now follows quiet_at(). This is what makes it work for build 11.
+create or replace function public.mobile_device_alert(p_data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $function$
+declare
+ inst uuid := (p_data->>'installation')::uuid;
+ box uuid := (p_data->>'mailbox')::uuid;
+ op text := p_data->>'action';
+ token text;
+ owner_workspace uuid;
+begin
+ if not mobile_push_private.ready() then raise insufficient_privilege; end if;
+ if op='quiet' then
+   select d.workspace into owner_workspace from mobile_push_private.outbox o
+     join mobile_push_private.device d using(installation)
+     where o.job=(p_data->>'job')::uuid and o.lease=(p_data->>'lease')::uuid
+       and mobile_push_private.quiet_at(d.installation,box,now()) is not null;
+   if not found then return to_jsonb(false); end if;
+   -- The alert is skipped for good. The icon count still moves, without a sound.
+   perform mobile_push_private.sync_badge(owner_workspace);
+   return to_jsonb(true);
+ end if;
+ select d.ciphertext into token from mobile_push_private.device d
+ join auth.sessions s on s.id=d.session_id and s.user_id=d.owner_id
+ where d.installation=inst and d.owner_id=(p_data->>'user')::uuid
+ and d.workspace=(p_data->>'workspace')::uuid and d.session_id=(p_data->>'session')::uuid
+ and d.platform=p_data->>'platform' and d.expires>now() and (s.not_after is null or s.not_after>now())
+ for update of d;
+ if not found then return null; end if;
+ if op='test' then
+   update mobile_push_private.device set tested_at=now() where installation=inst
+    and (tested_at is null or tested_at<now()-interval '60 seconds');
+   if found then return to_jsonb(token); end if;
+   return null;
+ elsif op='set' then
+   delete from mobile_push_private.quiet where installation=inst and mailbox=box;
+   if p_data->>'zone' is not null then
+     insert into mobile_push_private.quiet values(inst,box,(p_data->>'start')::int,(p_data->>'end')::int,p_data->>'zone');
+   end if;
+ elsif op<>'get' then return null;
+ end if;
+ return coalesce((select jsonb_build_object('start',start_min,'end',end_min,'zone',zone)
+   from mobile_push_private.quiet where installation=inst and mailbox=box),'{}'::jsonb);
+end $function$;
+revoke all on function public.mobile_device_alert(jsonb) from public, anon, authenticated;
+grant execute on function public.mobile_device_alert(jsonb) to service_role;
 
 -- When to remind. Windows today are 24 hours, or 3, 7 and 14 days.
 --   2 days or longer: 24 hours before, the time of day the request arrived.
@@ -304,6 +370,8 @@ declare
   items jsonb;
   hush tstzrange;
   gone uuid;
+  box uuid;
+  person uuid;
 begin
   if not mobile_push_private.ready() then raise insufficient_privilege; end if;
   if p_operation='claim' then
@@ -344,13 +412,27 @@ begin
         end if;
       end if;
       update mobile_push_private.notice set attempts=attempts+1, lease=gen_random_uuid(),
-        due=now()+interval '30 seconds' where job=n.job returning * into n;
+        due=now()+interval '30 seconds',
+        approvals=case when items is null then approvals
+          else array(select (item->>'id')::uuid from jsonb_array_elements(items) item) end
+        where job=n.job returning * into n;
       return jsonb_build_object('job',n.job,'lease',n.lease,'kind',n.kind,'platform',d.platform,
         'userId',d.owner_id,'workspaceId',d.workspace,'mailbox',n.inbox,
-        'approvals',coalesce(items,'[]'),'badge','badge'=any(d.capabilities));
+        'approvals',coalesce(items,'[]'),
+        'ttl',greatest(1,least(3600,floor(extract(epoch from n.expires-now()))))::int,'badge','badge'=any(d.capabilities));
     end loop;
   elsif p_operation='verify' then
     -- The last check before a provider call. Null means do not send.
+    -- A connection notice also asks its sender's rule again (20261223110000): an
+    -- email may be out by now, or the person may have joined the experiment.
+    select q.inbox, v.owner_id into box, person from mobile_push_private.notice q
+      join mobile_push_private.device v using(installation)
+      where q.job=(p_data->>'job')::uuid and q.lease=(p_data->>'lease')::uuid and q.kind='connection';
+    if found then
+      if to_regprocedure('public.connection_notice_clear(uuid,uuid,interval)') is null then return null; end if;
+      -- 12 hours was the limit when it was queued, and it waits 10 at most.
+      if not public.connection_notice_clear(box,person,interval '22 hours') then return null; end if;
+    end if;
     return (select to_jsonb(v.ciphertext)
       from mobile_push_private.notice q join mobile_push_private.device v using(installation)
       join auth.sessions s on s.id=v.session_id and s.user_id=v.owner_id
@@ -387,7 +469,9 @@ end $migration$;
 -- for this person and kind, no phone that can show it, no push on this
 -- installation, or no access to that mailbox. Only a queued notice uses up
 -- p_dedupe (kept for 180 days). The mailbox's health is checked again right
--- before delivery, and quiet hours postpone it. Raises only on a bad argument.
+-- before delivery. Quiet hours postpone it, but never past 10 hours: queued at
+-- most 12 hours into a break, it stays clear of the first email at 24.
+-- Raises only on a bad argument.
 create or replace function public.enqueue_mobile_notice(
   p_kind text, p_user uuid, p_workspace uuid, p_inbox uuid, p_dedupe text)
 returns boolean language plpgsql security definer set search_path=pg_catalog as $$
@@ -407,7 +491,7 @@ begin
     values(p_user,'00000000-0000-0000-0000-000000000000',p_kind,p_dedupe) on conflict do nothing;
   if not found then return false; end if;
   insert into mobile_push_private.notice(installation,kind,inbox,expires)
-    select d.installation,p_kind,p_inbox,now()+interval '36 hours' from mobile_push_private.device d
+    select d.installation,p_kind,p_inbox,now()+interval '10 hours' from mobile_push_private.device d
     where d.owner_id=p_user and d.workspace=p_workspace and d.expires>now() and p_kind=any(d.capabilities);
   perform mobile_push_private.wake();
   return true;
