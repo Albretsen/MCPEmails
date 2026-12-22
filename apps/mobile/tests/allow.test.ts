@@ -4,10 +4,10 @@ import { allowClient, allowFacts, allowSummary, changeMessage, readOffer, readRu
 
 const scope = { userId: 'u', workspaceId: 'w' };
 const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
-const offer: Offer = { recipients: ['books@example.com', 'tax@example.com'], automation: 'Invoices', version: 'v', dailyLimit: 25,
+const offer: Offer = { recipients: ['books@example.com', 'tax@example.com'], automation: 'Invoices', note: '', version: 'v', dailyLimit: 25,
   conditions: [{ field: 'from', value: 'billing@example.net' }, { field: 'has_attachment', value: true }] };
 const rule: Rule = { id: 'r', version: 'v1', name: 'books@example.com', recipients: ['books@example.com'], allAutomations: false,
-  automations: [{ name: 'Invoices', changed: false }], allInboxes: false, inboxes: ['me@example.org'], otherInboxes: 0,
+  automations: [{ name: 'Invoices', changed: false }], otherAutomations: 0, allInboxes: false, inboxes: ['me@example.org'], otherInboxes: 0,
   dailyLimit: 25, usedToday: 3, verifiedOnly: true, state: 'on' };
 const list = { canManage: true, pausedAll: false, rules: [rule] };
 const signal = () => new AbortController().signal;
@@ -25,13 +25,15 @@ test('the confirmation names every address, the automation, inbox, conditions an
   const text = allowSummary(offer, 'me@example.org');
   for (const part of ['books@example.com, tax@example.com', 'Invoices', 'me@example.org', 'billing@example.net', 'with an attachment', '25'])
     assert.ok(text.includes(part), part);
-  // An unreadable automation name is left out, never invented.
-  assert.equal(allowFacts({ ...offer, automation: '' }, 'x').length, allowFacts(offer, 'x').length - 1);
+  assert.equal(allowFacts(offer, 'x').length, 5);
+  const note = allowSummary({ ...offer, note: 'Hi\nLimits: 1' }, 'x');
+  assert.ok(note.includes('"Hi Limits: 1"'));
+  assert.ok(!note.includes('\nLimits: 1'));
 });
 
 test('an offer the app cannot put into words is not shown', () => {
   assert.deepEqual(readOffer(offer), offer);
-  for (const patch of [{ recipients: [] }, { recipients: 'all' }, { version: '' }, { dailyLimit: 0 }, { conditions: [] },
+  for (const patch of [{ recipients: [] }, { recipients: 'all' }, { version: '' }, { automation: '' }, { note: undefined }, { dailyLimit: 0 }, { conditions: [] },
     { conditions: [{ field: 'raw', value: 'ALL' }] }, { conditions: [{ field: 'from', value: true }] },
     { conditions: [{ field: 'constructor', value: 'x' }] }]) assert.equal(readOffer({ ...offer, ...patch }), undefined);
   assert.equal(readOffer(null), undefined);
@@ -47,17 +49,17 @@ test('the app sends the approval it showed and the version, never addresses', as
   assert.deepEqual(body, { action: 'create', ...key, version: 'v', workspaceId: 'w' });
 });
 
-test('anything but a clear answer is a retry, never a success', async () => {
+test('anything but a clear answer is unknown, never saved or not saved', async () => {
   for (const result of ['changed', 'blocked'] as const) assert.equal(await client({ result }).create(key, offer, signal()), result);
-  assert.equal(await client({ result: 'later' }).create(key, offer, signal()), 'retry');
-  assert.equal(await client({}).create(key, offer, signal()), 'retry');
-  assert.equal(await client(async () => { throw Error('offline'); }).create(key, offer, signal()), 'retry');
+  assert.equal(await client({ result: 'later' }).create(key, offer, signal()), 'unknown');
+  assert.equal(await client({}).create(key, offer, signal()), 'unknown');
+  assert.equal(await client(async () => { throw Error('offline'); }).create(key, offer, signal()), 'unknown');
   for (const other of [{ user: { id: 'other' } }, { workspaceId: 'other' }])
-    assert.equal(await client({ result: 'saved', ...other }).create(key, offer, signal()), 'retry');
+    assert.equal(await client({ result: 'saved', ...other }).create(key, offer, signal()), 'unknown');
   const cancelled = new AbortController();
   cancelled.abort();
   const c = client({ result: 'saved' });
-  assert.equal(await c.create(key, offer, cancelled.signal), 'retry');
+  assert.equal(await c.create(key, offer, cancelled.signal), 'unknown');
   assert.equal(c.sent.length, 0);
 });
 
@@ -65,6 +67,7 @@ test('rule list and changes', async () => {
   assert.deepEqual(await client(list).list(signal()), list);
   await assert.rejects(client({ ...list, rules: [{ ...rule, state: 'maybe' }] }).list(signal()));
   assert.equal(readRules({ ...list, rules: [{ ...rule, recipients: [1] }] }), undefined);
+  assert.equal(readRules({ ...list, rules: [{ ...rule, otherAutomations: -1 }] }), undefined);
   const c = client({ ...list, result: 'gone' });
   assert.deepEqual(await c.change('remove', rule, signal()), { result: 'gone', rules: list });
   assert.deepEqual(c.sent[0].body, { action: 'remove', ruleId: 'r', version: 'v1', workspaceId: 'w' });
