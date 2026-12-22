@@ -194,7 +194,7 @@
         "message_id": "단일 메일 작업(move, copy, archive)에 쓸 서비스 메시지 ID입니다. 앞선 list, read 또는 search에서 얻습니다.",
         "message_ids": "일괄 작업(move_batch, copy_batch, flag)에 쓸 서비스 메시지 ID입니다. 호출당 최대 500개입니다.",
         "destination_folder_id": "대상 폴더입니다(move, move_batch, copy, copy_batch): 표준 별칭(inbox, sent, drafts, trash, archive, spam), 폴더/라벨 이름(예: 'Receipts'), 또는 folder_list에서 얻은 서비스 고유 폴더 ID. 이름과 별칭은 자동으로 해석됩니다.",
-        "flag_action": "action 'flag'에서 모든 메일에 적용할 변경입니다: 읽음 상태를 설정하는 \"read\" 또는 \"unread\", 별표/후속 조치 플래그를 추가하거나 제거하는 \"flag\"/\"unflag\"."
+        "flag_action": "action 'flag'에서 모든 메일에 적용할 변경입니다: 읽음 상태를 설정하는 \"read\" 또는 \"unread\", 별표/후속 조치 플래그를 추가하거나 제거하는 \"flag\"/\"unflag\", 답장함 표시를 추가하거나 제거하는 \"answered\"/\"unanswered\"(IMAP 받은편지함만 해당)."
       }
     },
     "email_search_and_move": {

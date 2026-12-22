@@ -688,7 +688,7 @@ Deno.test("draft_send (imap): an 8bit draft another client saved is sent, and fi
   const handler = index.slice(start, index.indexOf("\n}\n", start));
   assert(handler.includes("const sentMime = draftSendBytes(rawMime);"));
   assert(handler.includes("await imapSmtpSend(inbox, sentMime, recipients);"));
-  assert(handler.includes("await appendToSentFolder(inbox, sentMime);"));
+  assert(/await appendToSentFolder\(\s*inbox,\s*sentMime,/.test(handler));
 });
 
 Deno.test("forward relay: the forwarded-message block decodes a raw 8-bit original header", () => {

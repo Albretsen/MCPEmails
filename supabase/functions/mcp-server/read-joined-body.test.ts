@@ -323,6 +323,7 @@ const PLAIN_ORIGINAL_RESULT = {
   body_html: null,
   attachments: [],
   is_read: false,
+  is_answered: false,
   labels: [],
   rfc_message_id: "fixture1@example.com",
   in_reply_to: null,
