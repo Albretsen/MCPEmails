@@ -21,8 +21,8 @@ export function tabOptions(name: keyof TabRoutes, { air, badges, reduced, hidden
     tabBarIcon: ({ focused }) => Platform.OS === 'ios'
       ? { type: 'sfSymbol', name: icon.ios[focused ? 1 : 0] } : { type: 'image', source: { uri: icon.android } },
     tabBarBadge: badges[name],
-    // White digits need these darker tones in both appearances.
-    tabBarBadgeStyle: { backgroundColor: name === 'Automations' ? '#a8540d' : '#2346df', color: '#fff' },
+    // One color for every tab: iOS paints all badges like the open tab's.
+    tabBarBadgeStyle: { backgroundColor: '#2346df', color: '#fff' },
     tabBarActiveTintColor: air.blue, tabBarBlurEffect: 'systemDefault',
     tabBarStyle: { display: hidden ? 'none' : 'flex', ...Platform.OS === 'android' && { backgroundColor: air.paper } },
     tabBarVisibilityAnimationEnabled: !reduced,
