@@ -36,6 +36,8 @@ import { recordConnections, recordStep } from '../journey/events';
 import { useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { Review } from '../approval/Review';
+import { AllowFailure, useAllow } from '../approval/Allow';
+import { allowClient } from './allow';
 import { DecisionToast } from '../attention/DecisionToast';
 import type { Activity, AttentionAction } from '../attention/model';
 import { approvalEdit, reviewDraft } from './approval';
@@ -126,6 +128,10 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
   }, []);
   const { data, refresh, refreshing, stale } = state;
+  const workspaceId = data?.workspaceId;
+  const allowance = useMemo(() => workspaceId && auth.userId
+    ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
+  const allow = useAllow(allowance, id => setReceipt({ id, title: '', mailbox: '', time: '', outcome: t('Approved. Rule saved.') }));
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const scoped = bannerScope(auth, data, stale || state.revalidating, foreground);
   const assistantCache = useContext(AssistantCache);
@@ -390,6 +396,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                   }),
                 },
                 draft: reviewDraft(item.draft, box.email), saving: state.saving, stale,
+                // The app can't edit a forward, so an editable draft never has one.
+                allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
+                  ? signal => allowance.offer({ id, mailboxId, createdAt, revision }, signal) : undefined,
                 noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
                 save: async (draft, files) => {
                   if (!navigation.isFocused() || !await state.act(approvalEdit(item, draft, files))) return false;
@@ -397,9 +406,11 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                   return true;
                 },
               }}
-              onDecision={async decision => {
+              onDecision={async (decision, _edited, always) => {
                 const action = decision === 'approved' ? 'approve' : 'reject';
                 if (!navigation.isFocused() || !await state.act({ id, mailboxId, createdAt, revision, action }, navigation.isFocused)) return false;
+                // After the approval, and only then. The server checks it again.
+                if (always && action === 'approve') void allow.create({ key: { id, mailboxId, createdAt, revision }, offer: always });
                 if (navigation.isFocused()) {
                   if (live) recordStep('review');
                   const outcome = action === 'reject' ? t('Draft rejected') : item.draft?.sendAt ? t('Schedule approved') : t('Draft approved');
@@ -441,6 +452,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       key={data.user.id + '/' + data.workspaceId}
       link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
       email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
+    {allow.failure && foreground && !covered && <AllowFailure key={allow.failure.key.id} failure={allow.failure} close={allow.clear}
+      retry={() => void allow.create(allow.failure!)}
+      open={() => { allow.clear(); navigationRef.navigate('Settings', { name: 'No-approval rules' }); }} />}
     {!layers.top && banner}
     </NavigationContainer>
     </View>

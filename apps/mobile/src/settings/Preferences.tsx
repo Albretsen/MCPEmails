@@ -14,6 +14,7 @@ import { WebSettings } from './WebSettings';
 import { ActivityIndicator, Platform, Switch, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
+import { AllowRules } from './AllowRules';
 import { AlertsEditor, RuleEditor } from './Editors';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { Mailbox } from './contract';
@@ -119,6 +120,8 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'tray', android: 'inbox' }} tone={active < total ? 'amber' : 'blue'} />} />
       <Row title={t('Approvals')} detail={t('How your assistant asks before sending')} id="settings-approvals"
         icon={<Mark name={{ ios: 'checkmark.seal', android: 'verified' }} />} onPress={() => open({ name: 'Approvals' })} />
+      {!preview && setup && !data.noDelivery && <Row title={t('No-approval rules')} detail={t('Automation forwards that go out without approval')} id="settings-allow"
+        icon={<Mark name={{ ios: 'arrowshape.turn.up.right', android: 'forward' }} />} onPress={() => open({ name: 'No-approval rules' })} />}
       <Row title={t('Notifications')} detail={!preview ? t('Approvals and web notifications') : alerts ? t('New mail in your browser') : t('Web notifications off')}
         id="settings-notifications" icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
         onPress={() => open({ name: 'Notifications' })} />
@@ -188,6 +191,8 @@ export function Preferences(props: Props) {
       </Section>
     </Page>;
   }
+  if (page.name === 'No-approval rules') return props.auth && !store.preview
+    ? <AllowRules key={data.user.id + data.workspaceId} auth={props.auth} workspaceId={data.workspaceId} /> : null;
   const connectedId = !store.preview && recentInbox(data.user.id, data.workspaceId);
   const approvals = page.name === 'Approvals';
   const alerts = page.name === 'Notifications';
