@@ -13,11 +13,24 @@ let ctx: Row;
 let selects: string[];
 let failing: string | null;
 let beforeWrite: (() => void) | null;
+let covered: Row;
+// The database's own function, tested in supabase/tests/triage_runs_with_results.sql.
+const rpc = async (name: string, args: Row) => {
+  if (name === 'no_approval_workspace_coverage') return covered;
+  assert.equal(name, 'triage_runs_with_results');
+  if (failing === name) return { data: null, error: { message: 'private' } };
+  const handled = (r: Row) => r.succeeded + r.queued + r.failed > 0;
+  return { error: null, data: args.p_rule_ids.flatMap((ruleId: string) => tables.triage_runs
+    .filter(r => r.rule_id === ruleId && r.status !== 'skipped' && (handled(r) || (!args.p_found && r.error_code)) &&
+      (!args.p_before || r.started_at < args.p_before))
+    .sort((a, b) => a.started_at < b.started_at ? 1 : -1).slice(0, args.p_limit)
+    .map(r => ({ ...r, action: tables.triage_run_items.find(i => i.run_id === r.id && i.detail.action)?.detail.action ?? null }))) };
+};
 
-// Just enough of PostgREST: the two run embeds keep their own filters.
+// Just enough of PostgREST.
 function query(table: string) {
   const where: ((row: Row) => boolean)[] = [];
-  let patch: Row | null = null, one = false, limit = Infinity, range = [0, Infinity], since = '', embeds = false;
+  let patch: Row | null = null, one = false, limit = Infinity, range = [0, Infinity], embeds = false;
   let order: [string, boolean] | null = null;
   const run = () => {
     if (failing === table) return { data: null, error: { message: 'private' } };
@@ -28,8 +41,7 @@ function query(table: string) {
     rows = rows.slice(range[0], range[1] + 1).slice(0, limit);
     if (embeds) rows = rows.map(row => {
       const runs = tables.triage_runs.filter(r => r.rule_id === row.id).sort((a, b) => a.started_at < b.started_at ? 1 : -1);
-      return { ...row, inboxes: tables.inboxes.find(b => b.id === row.inbox_id) ?? null, last: runs.slice(0, 1),
-        found: runs.filter(r => r.succeeded + r.queued + r.failed > 0 && r.started_at >= since).slice(0, 1) };
+      return { ...row, inboxes: tables.inboxes.find(b => b.id === row.inbox_id) ?? null, last: runs.slice(0, 1) };
     });
     return { data: one ? rows[0] ?? null : rows, error: null };
   };
@@ -41,13 +53,8 @@ function query(table: string) {
     is(c: string, v: unknown) { where.push(r => (r[c] ?? null) === v); return q; },
     in(c: string, v: unknown[]) { where.push(r => v.includes(c.includes('->>') ? r.payload?.approval_id : r[c])); return q; },
     lt(c: string, v: string) { where.push(r => r[c] < v); return q; },
-    gte(c: string, v: string) { assert.equal(c, 'found.started_at'); since = v; return q; },
     not(c: string) { where.push(r => r[c] != null); return q; },
-    or(v: string, options?: Row) {
-      if (!options) where.push(r => !r.expires_at || Date.parse(r.expires_at) > Date.now());
-      else assert.equal(v, 'succeeded.gt.0,queued.gt.0,failed.gt.0');
-      return q;
-    },
+    or() { where.push(r => !r.expires_at || Date.parse(r.expires_at) > Date.now()); return q; },
     order(c: string, options?: Row) { if (!options?.referencedTable && !order) order = [c, options?.ascending !== false]; return q; },
     limit(n: number, options?: Row) { if (!options) limit = n; return q; },
     range(a: number, b: number) { range = [a, b]; return q; },
@@ -79,18 +86,21 @@ const patch = async (body: unknown, target = rule) => {
     body: JSON.stringify(body) }), { params: Promise.resolve({ id: target }) });
   return { status: response.status, body: await response.json() };
 };
-const turn = (enabled: boolean, target = rule) => patch({ enabled, workspaceId: workspace }, target);
+const version = async () => (await get('list')).body.automations[0]?.version ?? 'none';
+const turn = async (enabled: boolean, target = rule) =>
+  patch(enabled ? { enabled, workspaceId: workspace, version: await version() } : { enabled, workspaceId: workspace }, target);
 const run = (n: number, change: Row = {}) => ({ id: id(100 + n), rule_id: rule, workspace_id: workspace, status: 'completed', started_at: ago(n),
   completed_at: ago(n), matched: 0, succeeded: 0, queued: 0, failed: 0, error_code: null, ...change });
 const row = (change: Row = {}) => ({ id: rule, workspace_id: workspace, inbox_id: box, api_key_id: key, name: 'Newsletters', enabled: true,
   filter: { from: 'news@example.org', unread: true }, action: { type: 'move', folder: 'Reading' }, interval_minutes: 60,
   include_past_mail: false, active_from: ago(9000), next_run_at: ago(-30), last_run_at: ago(30), running_since: null,
-  consecutive_failures: 0, disabled_reason: null, paused_reason: null, paused_until: null, deleted_at: null, created_at: ago(9000), ...change });
+  consecutive_failures: 0, disabled_reason: null, paused_reason: null, paused_until: null, deleted_at: null, created_at: ago(9000), updated_at: ago(9000), ...change });
 const stopped = 'Automatically disabled after 5 consecutive failed runs. Last error: inbox_unavailable. Fix the cause and re-enable.';
 
 beforeEach(() => {
-  ctx = { db: { from: query, rpc: async () => ({ data: [], error: null }) }, userId: user, workspaceId: workspace, role: 'owner',
+  ctx = { db: { from: query, rpc }, userId: user, workspaceId: workspace, role: 'owner',
     fixture: false, email: 'a@example.org', inboxIds: [box] };
+  covered = { data: [], error: null };
   selects = []; failing = null; beforeWrite = null; denied = null;
   tables = {
     inboxes: [{ id: box, email_address: 'box@example.org', display_name: null, provider: 'imap', status: 'active', last_error: null,
@@ -221,7 +231,7 @@ test('a key or inbox that cannot run it, and a run in progress, refuse without w
 
 test('a change made elsewhere in between is never overwritten, and the answer is the stored state', async () => {
   tables.triage_rules = [row({ enabled: false })];
-  beforeWrite = () => Object.assign(tables.triage_rules[0], { api_key_id: reader });
+  beforeWrite = () => Object.assign(tables.triage_rules[0], { action: { type: 'forward', to: ['x@example.org'] }, updated_at: ago(0) });
   const swapped = await turn(true);
   assert.deepEqual([swapped.body.outcome, swapped.body.automation.state], ['changed', 'off']);
   tables.triage_rules = [row()];
@@ -232,9 +242,60 @@ test('a change made elsewhere in between is never overwritten, and the answer is
   assert.equal((await turn(false)).body.outcome, 'saved');
 });
 
+test('an automation edited since the phone loaded it is shown again, not turned on', async () => {
+  const edits: Row[] = [{ filter: { subject: 'x' } }, { action: { type: 'move', folder: 'Other' } }, { action: { type: 'forward', to: ['x@example.org'] } },
+    { inbox_id: hidden }, { api_key_id: reader }, { include_past_mail: true }];
+  ctx.inboxIds = [box, hidden];
+  tables.inboxes.push({ ...tables.inboxes[0], id: hidden });
+  for (const edit of edits) {
+    tables.triage_rules = [row({ enabled: false })];
+    const shown = await version();
+    Object.assign(tables.triage_rules[0], edit);
+    const { body } = await patch({ enabled: true, workspaceId: workspace, version: shown });
+    assert.deepEqual([body.outcome, tables.triage_rules[0].enabled], ['changed', false], JSON.stringify(edit));
+    assert.equal(body.automation.version, await version());
+    assert.notEqual(body.automation.version, shown);
+  }
+  // A new name, or another run, is not a different automation.
+  tables.triage_rules = [row({ enabled: false })];
+  const shown = await version();
+  Object.assign(tables.triage_rules[0], { name: 'Renamed', last_run_at: ago(1), updated_at: ago(1) });
+  assert.equal((await patch({ enabled: true, workspaceId: workspace, version: shown })).body.outcome, 'saved');
+  // Turning off is never held up by an edit.
+  Object.assign(tables.triage_rules[0], { filter: { subject: 'x' } });
+  assert.equal((await turn(false)).body.outcome, 'saved');
+});
+
+test('the list says where a forward goes, and losing the approval step in between stops it', async () => {
+  tables.triage_rules = [row({ enabled: false, action: { type: 'forward', to: ['books@example.org'] } })];
+  const listed = async () => (await get('list')).body.automations[0];
+  const before = await listed();
+  assert.deepEqual([before.targets, before.withoutApproval], [['books@example.org'], false]);
+  covered = { data: [{ triage_rule_id: rule, runs_without_approval: true }], error: null };
+  const refused = await patch({ enabled: true, workspaceId: workspace, version: before.version });
+  assert.deepEqual([refused.body.outcome, refused.body.automation.withoutApproval, tables.triage_rules[0].enabled], ['changed', true, false]);
+  assert.equal((await turn(true)).body.outcome, 'saved');
+  covered = { data: null, error: { message: 'x' } };
+  assert.equal((await listed()).withoutApproval, null);
+});
+
+test('a run keeps what it did after the automation is changed, and says nothing it does not know', async () => {
+  tables.triage_runs = [run(5, { succeeded: 3 }), run(65, { succeeded: 2 }), run(125, { status: 'failed', error_code: 'search_failed' })];
+  tables.triage_run_items = [{ id: id(201), run_id: id(105), rule_id: rule, outcome: 'applied', detail: { action: 'label' }, created_at: ago(5) },
+    { id: id(202), run_id: id(105), rule_id: rule, outcome: 'failed', detail: { error_code: 'x' }, created_at: ago(5) },
+    { id: id(203), run_id: id(165), rule_id: rule, outcome: 'applied', detail: {}, created_at: ago(65) }];
+  const { automation, runs } = (await get('one')).body;
+  assert.deepEqual([automation.action, automation.result.action], ['move', 'label']);
+  assert.deepEqual(runs.map((r: Row) => r.action), ['label', null, null]);
+  const one = (await get('run', { id: rule, runId: id(105) })).body;
+  assert.deepEqual([one.run.action, one.items.map((i: Row) => i.action)], ['label', ['label', null]]);
+  assert.equal((await get('run', { id: rule, runId: id(165) })).body.run.action, null);
+});
+
 test('a malformed or wrong-workspace change is refused', async () => {
   assert.equal((await patch({ enabled: false, workspaceId: other })).status, 409);
-  for (const body of [{ enabled: 'false', workspaceId: workspace }, { enabled: false }, [], null, { enabled: false, workspaceId: workspace, name: 'x' }])
+  for (const body of [{ enabled: 'false', workspaceId: workspace }, { enabled: false }, [], null, { enabled: false, workspaceId: workspace, name: 'x' },
+    { enabled: true, workspaceId: workspace }, { enabled: true, workspaceId: workspace, version: 1 }])
     assert.equal((await patch(body)).status, 400);
   assert.equal(tables.triage_rules[0].enabled, true);
 });
@@ -265,12 +326,12 @@ test('details and one run say what happened to each email', async () => {
   const detail = (await get('run', { id: rule, runId: id(105) })).body;
   assert.deepEqual(detail.items.map((i: Row) => [i.outcome, i.forward, i.withoutApproval]), [['queued', 'waiting', false], ['queued', 'sent', true]]);
   assert.ok(!JSON.stringify(detail).includes('hidden'));
-  ctx.db.rpc = async () => ({ data: null, error: { message: 'x' } });
+  covered = { data: null, error: { message: 'x' } };
   assert.equal((await get('one')).body.automation.withoutApproval, null);
 });
 
 test('a failed read is an error, never an empty list, and a missing session stays one', async () => {
-  for (const table of ['triage_rules', 'send_approvals']) {
+  for (const table of ['triage_rules', 'send_approvals', 'triage_runs_with_results']) {
     failing = table;
     const { status, body } = await get('list');
     assert.deepEqual([status, body], [503, { error: 'Mobile request unavailable' }]);
