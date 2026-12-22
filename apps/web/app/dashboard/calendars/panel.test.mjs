@@ -100,6 +100,9 @@ test('early access checks the active member, product and rollout on every use', 
   assert.equal(await canConnect({...ctx,owner:{...owner,workspace_id:'b'}},'calendar','google'),false);
   assert.equal(await canConnect({...ctx,rollout:{calendar:()=>false}},'calendar','google'),false);
   assert.equal(await canConnect(null,'calendar','google'),false);
+  const released={calendar:()=>true,contact:()=>true,googleApproved:true};
+  assert.equal(await canConnect({...ctx,rollout:released},'contacts','google'),true);
+  assert.equal(await canConnect({...ctx,rollout:{...released,contact:()=>false}},'contacts','google'),false);
   assert.equal(await canConnect(ctx,'calendar','graph'),true);
   assert.equal(rows.size,1);
 });
@@ -549,20 +552,24 @@ test('contacts consent tracks selected extra sources and separates dashboard edi
   const click=selector=>flush(()=>root.querySelector(selector).click());
   assert.match(root.textContent,/share matching names and email addresses/);
   assert.match(root.textContent,/encrypted credentials for continued access/);
+  // Google asks for saved contacts only, so it offers no extra sources.
+  assert.equal(root.querySelector('[name="directory"], [name="other"]'),null);
+  assert.doesNotMatch(root.textContent,/Google Other Contacts|provider receives your query/);
+  await click('[name="provider"][value="graph"]');
   assert.match(root.textContent,/provider receives your query/);
-  assert.match(root.textContent,/Google Other Contacts/);
   assert.doesNotMatch(root.textContent,/Dashboard edits|additional sources you select/);
   await click('[name="mode"][value="edit"]');
   assert.match(root.textContent,/Dashboard edits directly create, change or delete/);
   assert.match(root.textContent,/requires approval here and confirmation in chat/);
   assert.match(root.textContent,/Deletion removes the entire contact/);
   await click('[name="directory"]');
-  await click('[name="other"]');
+  await click('[name="folders"]');
   assert.match(root.textContent,/additional sources you select are read-only/);
   const form=new window.FormData(root.querySelector('form'));
-  for(const name of ['directory','other','write'])assert.equal(form.get(name),'on');
-  await click('[name="provider"][value="graph"]');
+  for(const name of ['directory','folders','write'])assert.equal(form.get(name),'on');
+  await click('[name="provider"][value="google"]');
   assert.doesNotMatch(root.textContent,/Google Other Contacts|Dashboard edits|additional sources you select/);
+  await click('[name="provider"][value="graph"]');
   assert.equal(root.querySelector('[name="directory"]').checked,false);
 });
 
