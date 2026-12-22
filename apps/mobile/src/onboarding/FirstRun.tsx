@@ -9,6 +9,8 @@ import type { Scenario } from '../firstRun/scenarios';
 import { useReducedMotion } from '../ui/Motion';
 import { Demo } from '../firstRun/Demo';
 import { Welcome } from '../firstRun/Welcome';
+import { useAttention } from '../attention/theme';
+import { Help } from '../help/Help';
 import { useAir } from '../ui/Air';
 import { Credentials } from '../ui/Credentials';
 import { ProviderSignIn } from '../ui/ProviderSignIn';
@@ -22,6 +24,7 @@ type Routes = {
   Result: { decision: 'approved' | 'rejected' };
   Register: undefined;
   SignIn: undefined;
+  Help: { article: string } | undefined;
   Credentials: { registration: true; signupStartedAt?: never } | { registration?: never; signupStartedAt: number } | undefined;
 };
 const Stack = createNativeStackNavigator<Routes>();
@@ -46,6 +49,7 @@ type Props = {
 
 export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestSignIn, realEntry, backToTest }: Props) {
   const air = useAir();
+  const { page } = useAttention();
   const reduced = useReducedMotion();
   const theme = air.dark ? DarkTheme : DefaultTheme;
   const environment = auth?.environment;
@@ -152,13 +156,17 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
           headerShown: navigation.canGoBack(), headerTransparent: true,
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
           {({ navigation }) => staging ? (
-            <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} backToTest={backToTest}
+            <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} backToTest={backToTest} openHelp={() => navigation.navigate('Help')}
               showWelcome={realSession && !navigation.canGoBack() ? () => navigation.replace('Welcome') : undefined}
               openPreview={openPreview} openRegistration={signup ? () => register(navigation) : undefined}
               openPassword={() => navigation.navigate('Credentials')} onPreviewRegistration={onSample} />
           ) : (
             <Credentials auth={auth} openPreview={openPreview} openRegistration={signup ? () => register(navigation) : undefined} />
           )}
+        </Stack.Screen>
+        <Stack.Screen name="Help" options={{ title: t('Help'), headerStyle: { backgroundColor: page } }}>
+          {({ navigation, route }) => <Help signedOut article={route.params?.article}
+            open={article => navigation.push('Help', { article })} />}
         </Stack.Screen>
         <Stack.Screen name="Credentials" options={({ route }) => ({
           title: route.params?.registration ? t('Create account') : t('Sign in with password'), headerTitleAlign: 'center',

@@ -340,7 +340,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
             assistant: () => navigation.navigate('Assistants'),
             connect: canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined,
           } : undefined}
-          onExit={signOut} open={page => navigation.push('Settings', page)} />}
+          onExit={signOut} back={navigation.goBack} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>
       <Stack.Screen name="Request" layout={({ route, navigation, children }) =>
         <View style={{ flex: 1 }} onLayout={route.params.notificationTicket
