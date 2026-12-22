@@ -541,6 +541,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 onReadOnly={() => submit(true)}
                 onDifferentInbox={differentInbox}
                 onSeePlans={onSeePlans}
+                mobile={mobile}
               />
             )}
 

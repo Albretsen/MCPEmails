@@ -177,6 +177,7 @@
         "network": "MCPEmails에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
         "limit": "이 워크스페이스는 요금제에 포함된 메일함을 이미 모두 사용하고 있습니다.",
         "sessionExpired": "로그아웃되었습니다. 다시 로그인한 뒤 이 페이지로 돌아오세요.",
+        "sessionExpiredMobile": "페이지 시간이 초과되었습니다. MCPEmails 앱으로 돌아가 같은 작업을 다시 선택하세요.",
         "notAllowed": "워크스페이스 소유자와 관리자만 메일함을 연결할 수 있습니다.",
         "alreadyConnected": "이 메일함은 이미 이 워크스페이스에 연결되어 있습니다.",
         "useMicrosoft": "Microsoft 메일함입니다. 비밀번호가 아닌 Microsoft 로그인으로 연결합니다.",

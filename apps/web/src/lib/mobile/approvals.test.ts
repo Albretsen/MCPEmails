@@ -129,7 +129,7 @@ test('ordinary decisions use shared queue path; a lost approval or rejection nev
   }
 });
 
-test('a signed schedule stays actionable only when its HTML signature reads like the text', async () => {
+test('a signed schedule stays editable only when its HTML signature reads like the text', async () => {
   const signed = (html: string) => ({
     operation: 'schedule_create', send_at: future,
     payload: seal({ ...source, body: 'Hi <you>\n\n-- \nDana & Co\nOslo',
@@ -138,15 +138,18 @@ test('a signed schedule stays actionable only when its HTML signature reads like
   const ok = setup(false, signed('<p><b>Dana &amp; Co</b></p><p>Oslo</p>'));
   const [item] = await readApprovals(ok.ctx);
   assert.equal(item.canDecide, true);
+  assert.equal(item.draft?.editable, true);
   assert.ok(item.draft?.body.endsWith('Dana & Co\nOslo'));
   await changeApproval(ok.ctx, { ...key, action: 'approve' });
   assert.equal(ok.calls.filter(c => c === 'POST scheduled_sends').length, 1);
   const [other] = await readApprovals(setup(false, signed('<p>Something else</p>')).ctx);
-  assert.equal(other.canDecide, false);
+  assert.equal(other.canDecide, true);
+  assert.equal(other.draft?.editable, false);
+  assert.match(other.draft!.body, /Something else[\s\S]*Dana & Co/);
 });
 
-test('unsupported operations, divergent HTML and viewers never expose actionable drafts', async () => {
-  for (const patch of [{ operation: 'draft_send' }, { payload: seal({ ...source, html_body: '<p>Other</p>' }) }]) {
+test('unsupported operations and viewers never expose actionable drafts', async () => {
+  for (const patch of [{ operation: 'draft_send' }, { operation: 'other' }]) {
     const { ctx } = setup(false, patch);
     const [row] = await readApprovals(ctx);
     assert.equal(row.draft, undefined);
@@ -155,6 +158,110 @@ test('unsupported operations, divergent HTML and viewers never expose actionable
   }
   const { ctx } = setup(false);
   assert.equal((await readApprovals({ ...ctx, role: 'viewer' }))[0].draft, undefined);
+});
+
+const read = async (patch: Record<string, unknown>) =>
+  (await readApprovals(setup(false, { payload: seal({ ...source, ...patch }) }).ctx))[0];
+
+test('a signed message can be decided but not edited, and approval leaves its HTML untouched', async () => {
+  const html = 'Hello<br>\nthere\n<div class="mcpemails-signature"><p>Ann<br><a href="https://example.org/x">Site</a></p></div>';
+  const payload = seal({ ...source, body: 'Hello\nthere\n\n-- \nAnn\nSite', html_body: html });
+  const { ctx, row, calls } = setup(false, { payload });
+  const [item] = await readApprovals(ctx);
+  assert.equal(item.canDecide, true);
+  assert.equal(item.draft?.editable, false);
+  assert.equal(item.draft?.body, 'Hello\nthere\nAnn\nSite (https://example.org/x)');
+  await assert.rejects(changeApproval(ctx, { ...key, action: 'edit', draft }), { status: 403 });
+  await changeApproval(ctx, { ...key, action: 'approve' });
+  assert.deepEqual(row.payload, payload);
+  assert.equal(calls.filter(c => c === 'POST scheduled_sends').length, 1);
+  const other = setup(false, { payload });
+  await changeApproval(other.ctx, { ...key, action: 'reject' });
+  assert.ok(!other.calls.includes('POST scheduled_sends'));
+});
+
+test('review text is what the HTML says, with the text part added when it differs', async () => {
+  const item = await read({ body: 'See you at noon', html_body: '<p>Pay 900 now</p>' });
+  assert.equal(item.draft?.body, 'Pay 900 now\n\nPlain-text version (differs from the text above)\nSee you at noon');
+});
+
+test('a differing amount or sign in the text part is always shown', async () => {
+  for (const [html, text] of [['Pay 1.00 EUR', 'Pay 100 EUR'], ['Net -500', 'Net 500'], ['Yes', 'Yes?']]) {
+    const item = await read({ body: text, html_body: '<p>' + html + '</p>' });
+    assert.ok(item.draft!.body.startsWith(html) && item.draft!.body.endsWith(text), text);
+  }
+});
+
+test('the same signature is not repeated, with or without its own dashes', async () => {
+  for (const dashes of ['', '-- <br>']) {
+    const item = await read({ body: 'Hello\n\n-- \nAnn', html_body: 'Hello\n<div class="mcpemails-signature">' + dashes + 'Ann</div>' });
+    assert.doesNotMatch(item.draft!.body, /Plain-text/);
+    assert.match(item.draft!.body, /Ann$/);
+  }
+});
+
+test('a separately written text signature adds only itself', async () => {
+  const item = await read({ body: 'Hello\n\n-- \nAnn, call 123', html_body: 'Hello\n<div class="mcpemails-signature"><b>Ann</b></div>' });
+  assert.equal(item.draft?.body, 'Hello\nAnn\n\nPlain-text version (differs from the text above)\n-- \nAnn, call 123');
+});
+
+test('words and destinations in the HTML are written out', async () => {
+  const cases: [string, RegExp][] = [
+    ['<a href="https://evil.example/a">https://bank.example</a>', /https:\/\/bank\.example \(https:\/\/evil\.example\/a\)/],
+    ['<img alt="Total due" src="https://x.example/i.png">', /\[Image: Total due, x\.example\]/],
+    ['<img src="https://x.example/i.png">', /\[Image: https:\/\/x\.example\/i\.png\]/],
+    ['<table background="https://x.example/b.png"><tr><td>a</table>', /x\.example\/b\.png/],
+    ['<!--[if mso]><p>Outlook words</p><![endif]-->', /Outlook words/],
+    ['<!-->still shown', /still shown/],
+    ['<s>100</s> 200, 10<sup>2</sup>', /~~100~~ 200, 10\^2/],
+    ['<p title="a>b">quoted</p><noscript>noscr</noscript>', /quoted\s+noscr/],
+    ['&#83;ecret&nbsp;code', /Secret code/],
+    ['<table><tr><td>One</td><td>Two</td></tr></table>', /One\nTwo/],
+  ];
+  for (const [html, expected] of cases) {
+    const item = await read({ body: 'Hello', html_body: 'Hello ' + html });
+    assert.equal(item.canDecide, true, html);
+    assert.match(item.draft!.body, expected, html);
+  }
+});
+
+test('markup that text cannot show faithfully stays closed, quickly, without failing the list', async () => {
+  const start = performance.now();
+  for (const html of ['<div>'.repeat(20000) + 'x', 'a'.repeat(20001), 'x'.repeat(1_000_001), '<!--[if a]>'.repeat(80000) + 'x',
+    '<!--[if a]>x<![endif]-->'.repeat(2000) + '<!--[if a]>'.repeat(2000) + 'y'.repeat(900_000),
+    '<p style="display:none">Do not pay</p>', '<p style="d\\69splay:none">x</p>', '<p hidden>x</p>', '<p style="font-size:0px">x</p>', '<p style="font:0/0 a">x</p>',
+    '<div style="font-size:0"><b style="font-size:2em">x</b></div>', '<p style="direction:rtl">001</p>',
+    '<style>.a::after{content:"PAY"}</style>x', '<math><style>PAY</style></math>x', '<bdo dir=rtl>001</bdo>', 'a\u202e001', 'a&#x202e;001',
+    '<form action="https://evil.example"><button>Go</button></form>', '<img src="https://x.example/i.png">', '<iframe src=x></iframe>x']) {
+    const item = await read({ body: 'Hello', html_body: html });
+    assert.equal(item.canDecide, false, html.slice(0, 80));
+    assert.equal(item.draft, undefined);
+  }
+  assert.ok(performance.now() - start < 3000);
+  for (const html of ['<table style="font-size:0"><tr><td><img alt="Logo" src="https://x.example/l.png"><span style="font-size:14px">Ann</span></td></tr></table>',
+    '<p style="direction:ltr">Ann</p>']) {
+    assert.match((await read({ body: 'Ann', html_body: html })).draft!.body, /Ann/);
+  }
+  assert.equal((await read({ body: 'Hi', html_body: '<p style="font-size:0.9em;opacity:0.8">Hi</p>' })).canDecide, true);
+});
+
+test('an address the submitted app cannot read never reaches it', async () => {
+  assert.equal((await read({ to: ['a`b@example.org'] })).draft, undefined);
+});
+
+test('reply-to, sender alias and draft files are stated before the message and block editing', async () => {
+  const item = await read({ reply_to: 'Desk <desk@example.org>', from: 'sales@example.org' });
+  assert.equal(item.draft?.body, 'Sent from: sales@example.org\nReplies go to: desk@example.org\n\nHello');
+  assert.equal(item.draft?.editable, false);
+  assert.equal(item.canDecide, true);
+  assert.equal((await read({ reply_to: 'not an address' })).canDecide, false);
+  const snapshot = { v: 1, body_truncated: false, to: draft.to, cc: [], bcc: [], subject: 'Letter', reply_to: ['desk@example.org'],
+    attachments: [{ filename: 'plan.pdf', size_bytes: 9, mime_type: 'application/pdf' }], body_text: 'Hello', body_html: '<b>Hello</b>' };
+  const { ctx } = setup(false, { operation: 'draft_send', payload: seal({ inbox_id: key.mailboxId, draft_id: 'd1',
+    draft_digest: 'a'.repeat(64), draft_snapshot: snapshot }) });
+  const [held] = await readApprovals(ctx);
+  assert.equal(held.draft?.body, 'Replies go to: desk@example.org\nAttachments: plan.pdf\n\nHello');
+  assert.equal(held.canDecide, true);
 });
 
 test('attachment IDs reference authenticated snapshot only; reject bad names, duplicates, malformed or oversized bytes', () => {

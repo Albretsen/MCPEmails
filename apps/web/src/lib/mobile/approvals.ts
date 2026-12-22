@@ -1,6 +1,8 @@
 import { approvalAccess } from '@/lib/approvals/access';
 import { canDecide, decideApproval, isExpired } from '@/lib/approvals/decide';
 import { forwardPreview } from './forward-preview';
+import { reviewLabels, reviewNotes } from './review-notes';
+import { reviewText } from './review-text';
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { encryptToken } from '@/lib/crypto';
 import { neutralizeText } from '@/lib/textSafety';
@@ -30,7 +32,7 @@ function addresses(list: unknown, fixture: boolean): string[] {
     if (!safe(s) || s.length > 254 || s.includes('..')) return false;
     const [local, domain, extra] = s.split('@');
     return extra === undefined && !!domain && domain.includes('.') &&
-      /^[a-z0-9.!#$%&'*+/=?^_{`|}~-]{1,64}$/i.test(local) && !local.startsWith('.') && !local.endsWith('.') &&
+      /^[a-z0-9.!#$%&'*+/=?^_{|}~-]{1,64}$/i.test(local) && !local.startsWith('.') && !local.endsWith('.') &&
       domain.split('.').every(d => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(d)) &&
       (!fixture || domain.toLowerCase() === 'fixture.invalid');
   })) throw new MobileError(400);
@@ -56,10 +58,26 @@ function plainHtml(body: string) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/\n/g, '<br>\n');
 }
 
+function replyAddresses(value: unknown): string[] {
+  if (value === undefined || value === null || value === '') return [];
+  return addresses((Array.isArray(value) ? value : [value])
+    .map(v => typeof v === 'string' ? v.match(/<([^<>\s]+)>$/)?.[1] ?? v : v), false);
+}
+
+// A provider draft's files stay with the provider: names only, no download.
+function draftFiles(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 50) throw new MobileError(400);
+  return value.map(file => {
+    const name = typeof file === 'string' ? file : record(file) ? file.filename ?? file.name : undefined;
+    if (!safe(name)) throw new MobileError(400);
+    return name;
+  });
+}
+
 // A held schedule is stored signed (signature-compose.ts#heldSchedulePayload):
 // the HTML part is the plain body plus one signature block. The phone shows the
 // text part, so this accepts that shape only when the block reads the same as
-// the signature text shown. Anything else stays read-only here.
+// the signature text shown. Anything else is shown from its HTML, without editing.
 const SIGNATURE_TEXT = '\n\n-- \n';
 const SIGNATURE_OPEN = '\n<div class="mcpemails-signature">';
 function signedHtml(text: string, html: unknown) {
@@ -88,8 +106,7 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
     if (source.to || source.cc || source.bcc || source.attachments ||
         !snapshot || snapshot.v !== 1 || snapshot.body_truncated !== false ||
         typeof source.draft_digest !== 'string' || !/^[a-f0-9]{64}$/.test(source.draft_digest) ||
-        !safe(source.draft_id) || !Array.isArray(snapshot.reply_to) || snapshot.reply_to.length ||
-        !Array.isArray(snapshot.attachments) || snapshot.attachments.length ||
+        !safe(source.draft_id) || !Array.isArray(snapshot.reply_to) || !Array.isArray(snapshot.attachments) ||
         !Array.isArray(snapshot.cc) || !Array.isArray(snapshot.bcc)) return null;
     message = { ...snapshot, body: snapshot.body_text, html_body: snapshot.body_html };
   } else if (row.operation === 'email_reply' || row.operation === 'email_forward') {
@@ -115,14 +132,30 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
   } else if (!editable) return null;
 
   const text = message.body ?? '';
-  if (typeof text !== 'string' || (!ctx.fixture && message.html_body && message.html_body !== plainHtml(text) &&
-      !(row.operation === 'schedule_create' && signedHtml(text, message.html_body)))) return null;
-  const body = row.operation === 'email_forward'
-    ? forwardPreview(ctx.language, safe(row.triage_rule_name) ? row.triage_rule_name : '', source.include_attachments !== false, text)
-    : text;
-  const draft = fields({ ...message, body, cc: message.cc ?? [], bcc: message.bcc ?? [],
+  if (typeof text !== 'string') return null;
+  // The app has one text field. Put what it has no row for in front of the
+  // message, and never offer an edit that would drop it or flatten the HTML.
+  const labels = reviewLabels(ctx.language);
+  const html = message.html_body;
+  const rich = !ctx.fixture && !!html && html !== plainHtml(text) &&
+    !(row.operation === 'schedule_create' && signedHtml(text, html));
+  // An automation rule only ever writes a plain note. HTML there is unexpected.
+  if (rich && (typeof html !== 'string' || (row.operation === 'email_forward' && row.triage_rule_name))) return null;
+  let shown = text;
+  if (rich) {
+    try { shown = reviewText(html as string, text, labels); }
+    catch { return null; }
+  }
+  const notes = ctx.fixture ? '' : reviewNotes(labels, {
+    from: source.from ? addresses([source.from], false)[0] : undefined,
+    replyTo: replyAddresses(message.reply_to),
+    files: row.operation === 'draft_send' ? draftFiles(message.attachments) : [],
+  });
+  if (row.operation === 'email_forward') shown =
+    forwardPreview(ctx.language, safe(row.triage_rule_name) ? row.triage_rule_name : '', source.include_attachments !== false || source.as_attachment === true, shown);
+  const draft = fields({ ...message, body: [notes, shown].filter(Boolean).join('\n\n'), cc: message.cc ?? [], bcc: message.bcc ?? [],
     sendAt: row.send_at ? new Date(row.send_at).toISOString() : null }, ctx.fixture);
-  return { draft, editable };
+  return { draft, editable: editable && !rich && !notes };
 }
 
 function pending(ctx: MobileContext) {
@@ -156,7 +189,7 @@ export function present(ctx: MobileContext, row: Row) {
   const readonly = { item, files: [] as StoredFile[], source: null };
   if (ctx.role === 'viewer') return readonly;
   const source = ctx.fixture ? summary : readPayload(row);
-  if (!source || (!ctx.fixture && (source.inbox_id !== row.inbox_id || source.from || source.reply_to))) return readonly;
+  if (!source || (!ctx.fixture && source.inbox_id !== row.inbox_id)) return readonly;
   try {
     const preview = projection(ctx, row, source, summary);
     if (!preview) return readonly;

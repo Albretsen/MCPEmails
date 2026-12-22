@@ -1,0 +1,115 @@
+// The app shows plain text. For an HTML message this must be the words the
+// recipient will get from the HTML itself, never the caller's separate text
+// part, or an approval could cover something nobody has read. Link targets,
+// image addresses and Outlook-only blocks are written out. Markup that plain
+// text cannot represent faithfully (hidden or generated text, forms, frames,
+// a message that is only pictures) throws, and the request stays closed.
+import { defaultTreeAdapter as tree, html as spec, parse, type DefaultTreeAdapterTypes } from 'parse5';
+import { neutralizeText } from '@/lib/textSafety';
+
+type Node = DefaultTreeAdapterTypes.ChildNode;
+const block = new Set(['address', 'article', 'aside', 'blockquote', 'body', 'center', 'dd', 'div', 'dl', 'dt', 'fieldset',
+  'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'li', 'main', 'nav', 'ol', 'option', 'p',
+  'pre', 'section', 'table', 'td', 'th', 'tr', 'ul']);
+const refused = new Set(['form', 'input', 'textarea', 'select', 'button', 'iframe', 'object', 'embed', 'template', 'bdo', 'video', 'audio']);
+// A backslash can spell any of these words another way.
+const css = /\\|content\s*:|display\s*:\s*none|visibility\s*:|\bfont\s*:\s*0|opacity\s*:\s*0(?![\d.]*[1-9])|line-through|unicode-bidi|direction\s*:\s*rtl|mso-hide|url\s*\(|text-indent\s*:\s*-/i;
+// Zero-size boxes are common spacers. Only words left at that size are hidden,
+// and a relative size inside one is still zero.
+const zero = /font-size\s*:\s*0(?![\d.]*[1-9])/i;
+const sized = /font-size\s*:\s*(?=[\d.]*[1-9])[\d.]+\s*(?:px|pt|pc|cm|mm|in|rem)/i;
+const separator = '\n\n-- \n';
+const signature = '\n<div class="mcpemails-signature">';
+const maxHtml = 1_000_000;
+const maxDepth = 400;
+
+const refuse = (): never => { throw new RangeError('Cannot show this message as text'); };
+const squeeze = (s: string) => neutralizeText(s).replace(/\s+/g, ' ').trim();
+const same = (a: string, b: string) => a.replace(/\s+/g, '') === neutralizeText(b).replace(/\s+/g, '');
+
+function render(html: string, imageLabel: string, plain: boolean, nested = false): string {
+  if (html.length > maxHtml || /[\u202d\u202e]/.test(html)) refuse();
+  const out: string[] = [];
+  let last = '\n';
+  let words = false;
+  const add = (s: string) => { if (s) { out.push(s); last = s[s.length - 1]; } };
+  const line = () => { if (last !== '\n') add('\n'); };
+  function walk(node: Node, depth: number, tiny = false) {
+    if (depth > maxDepth) refuse();
+    if (tree.isTextNode(node)) {
+      if (/[\u202d\u202e]/.test(node.value)) refuse();
+      const text = neutralizeText(node.value).replace(/\s+/g, ' ');
+      if (tiny && text.trim()) refuse();
+      words ||= !!text.trim();
+      add(/\s/.test(last) ? text.trimStart() : text);
+      return;
+    }
+    if (tree.isCommentNode(node)) {
+      // Classic Outlook renders these. One level only: re-reading nested
+      // blocks costs the square of their number.
+      const inner = /^\[if[^\]]*\]>([\s\S]*?)(?:<!\[endif\])?$/i.exec(node.data)?.[1];
+      if (!inner || plain) return;
+      if (nested || /<!--/.test(inner)) refuse();
+      line();
+      add(render(inner, imageLabel, plain, true));
+      line();
+      return;
+    }
+    if (!tree.isElementNode(node)) return;
+    const name = node.tagName;
+    if (node.namespaceURI === spec.NS.HTML && (name === 'script' || name === 'title')) return;
+    if (name === 'style') {
+      if (node.namespaceURI !== spec.NS.HTML || node.childNodes.some(c => tree.isTextNode(c) && (css.test(c.value) || zero.test(c.value)))) refuse();
+      return;
+    }
+    if (refused.has(name)) refuse();
+    const raw = (key: string) => node.attrs.find(a => a.name === key)?.value;
+    const attr = (key: string) => squeeze(raw(key) ?? '');
+    if (raw('hidden') !== undefined || css.test(raw('style') ?? '')) refuse();
+    const style = raw('style') ?? '';
+    const small = zero.test(style) || (tiny && !sized.test(style));
+    if (name === 'br') { add('\n'); return; }
+    const picture = name === 'img' ? attr('src') : attr('background');
+    if (!plain && (name === 'img' || picture)) {
+      let place = /^https?:/i.test(picture) ? picture : '';
+      const alt = attr('alt');
+      if (alt && place) { try { place = new URL(place).hostname; } catch { /* Show it as written. */ } }
+      add('[' + [imageLabel, [alt, place].filter(Boolean).join(', ')].filter(Boolean).join(': ') + ']');
+    }
+    if (name === 'img') return;
+    const breaks = block.has(name);
+    if (breaks) line();
+    const start = out.length;
+    const struck = !plain && (name === 's' || name === 'del' || name === 'strike');
+    if (!plain && name === 'li') add('• ');
+    if (!plain && name === 'sup') add('^');
+    if (struck) add('~~');
+    for (const child of node.childNodes) walk(child, depth + 1, small);
+    if (struck) add('~~');
+    const href = attr('href');
+    if (href && !plain && !href.startsWith('#')) {
+      const label = out.slice(start).join('').trim();
+      if (label !== href && label !== href.replace(/^(?:mailto|tel):/i, '')) add((label ? ' ' : '') + '(' + href + ')');
+    }
+    if (breaks) line();
+    if (name === 'p') add('\n');
+  }
+  for (const child of parse(html, { scriptingEnabled: false }).childNodes) walk(child, 0);
+  if (!words && !nested && !plain) refuse();
+  return out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// Some recipients read the text part instead of the HTML. Show whatever it
+// says differently, down to the punctuation, since 1.00 is not 100.
+export function reviewText(html: string, text: string, labels: { image: string; textVersion: string }) {
+  const shown = render(html, labels.image, false);
+  const plain = (part: string) => render(part, '', true);
+  let other = neutralizeText(text).trim();
+  const cut = text.lastIndexOf(separator);
+  const sent = plain(html);
+  if (!other || same(sent, text) || (cut >= 0 && same(sent, text.slice(0, cut) + text.slice(cut + separator.length)))) return shown;
+  // Our own signature often has separately written text and HTML versions.
+  const sign = html.lastIndexOf(signature);
+  if (cut >= 0 && sign >= 0 && same(plain(html.slice(0, sign)), text.slice(0, cut))) other = text.slice(cut).trim();
+  return [shown, labels.textVersion + '\n' + neutralizeText(other)].join('\n\n');
+}

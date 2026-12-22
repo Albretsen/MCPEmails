@@ -177,6 +177,7 @@
         "network": "无法连接到 MCPEmails。请检查网络后重试。",
         "limit": "此工作区已达到其套餐包含的邮箱数量。",
         "sessionExpired": "你已退出登录。请重新登录，然后回到此页面。",
+        "sessionExpiredMobile": "此页面已超时。请返回 MCPEmails 应用，重新选择同一任务。",
         "notAllowed": "只有工作区所有者和管理员可以连接邮箱。",
         "alreadyConnected": "此邮箱已在该工作区中连接。",
         "useMicrosoft": "这是 Microsoft 邮箱，需要通过 Microsoft 登录连接，而不是密码。",

@@ -8,6 +8,8 @@ import { managedMobileReady } from '@/lib/mobile/deployment';
 import { identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 
 const lifetime = 300_000;
+// Mailbox tasks keep their browser session longer. See the handoff route.
+const markerLifetime = 30 * 60_000;
 const valid = (s: unknown): s is string => typeof s === 'string' && /^[\w-]{43}$/.test(s);
 export const markerCookie = '__Host-mcpe-assistant';
 type Marker = { user: string; workspace: string; session: string; source: string; attempt: string; expires: number; web: boolean; safari: boolean };
@@ -20,7 +22,7 @@ export function readMarker(raw?: string): Marker | undefined {
   try {
     const value = JSON.parse(decryptToken(raw));
     if (value.purpose === 'setup-assistant-v1' && Number.isSafeInteger(value.expires) &&
-        value.expires > Date.now() && value.expires <= Date.now() + lifetime &&
+        value.expires > Date.now() && value.expires <= Date.now() + markerLifetime &&
         valid(value.attempt) && value.user && value.workspace && value.session) return value;
   } catch { /* Ignore expired and malformed markers. */ }
 }

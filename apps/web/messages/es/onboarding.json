@@ -177,6 +177,7 @@
         "network": "No pudimos conectar con MCPEmails. Revisa tu conexión y vuelve a intentarlo.",
         "limit": "Este espacio de trabajo ya tiene todos los buzones que incluye su plan.",
         "sessionExpired": "Se cerró tu sesión. Vuelve a iniciar sesión y regresa a esta página.",
+        "sessionExpiredMobile": "Esta página caducó. Vuelve a la app de MCPEmails y elige la misma tarea otra vez.",
         "notAllowed": "Solo los propietarios y administradores del espacio de trabajo pueden conectar un buzón.",
         "alreadyConnected": "Este buzón ya está conectado en este espacio de trabajo.",
         "useMicrosoft": "Es un buzón de Microsoft. Se conecta con el inicio de sesión de Microsoft, no con una contraseña.",
