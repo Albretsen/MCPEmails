@@ -18,8 +18,8 @@ const column = 600;
 
 // The moving content covers the two fixed colors at rest. Native bounce
 // exposes only the matching edge, including behind the refresh animation.
-// Keep the scroll view the first native child: that is where the system looks
-// for it when a person taps the open tab to return to the top.
+// The scroll view must be the first native child, inside a view that is not
+// flattened away. The tab bar looks for it there to scroll to the top.
 /** `page` is the first page of a tab: the sky, below the status bar and above the tab bar. */
 export function SkyScrollView({ refresh, page, ...props }: Props & { page?: boolean }) {
   const air = useAttention();
@@ -37,7 +37,7 @@ export function SkyScrollView({ refresh, page, ...props }: Props & { page?: bool
     }, props.contentContainerStyle],
   } : props;
   return (
-    <View style={{ flex: 1, backgroundColor: air.page,
+    <View collapsable={false} style={{ flex: 1, backgroundColor: air.page,
       experimental_backgroundImage: `linear-gradient(${air.sky} 50%, ${air.page} 50%)` }}>
       {refresh ? <Pullable {...all} refresh={refresh} /> : <Plain {...all} />}
     </View>
