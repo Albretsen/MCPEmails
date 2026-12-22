@@ -679,3 +679,80 @@ Deno.test("the $search parameter wraps the whole KQL once and escapes inner quot
     "the decoded query string is the documented shape",
   );
 });
+
+// ── Plain values are literal text, never query syntax ───────────────────────
+//
+// The expectations below were measured on live Gmail and Outlook mailboxes on
+// 2026-12-22; the counts are in the note above PLAIN_WORD_RE.
+
+const LITERAL_FIELDS = ["from", "to", "cc", "subject", "body", "text"] as const;
+
+/** value → [Gmail term, KQL term]; null = nothing searchable, so not sent. */
+const LITERAL_TERMS: [string, string | null, string | null][] = [
+  // Operators, which used to be sent bare.
+  ["-invoice", '"-invoice"', '"-invoice"'],
+  ["+invoice", '"+invoice"', '"+invoice"'],
+  ["in:inbox", '"in inbox"', '"in:inbox"'],
+  ["larger:1", '"larger 1"', '"larger:1"'],
+  ["from:bob", '"from bob"', '"from:bob"'],
+  ["a|b", '"a b"', '"a|b"'],
+  ["{a", "a", '"{a"'],
+  ["(a)", "a", '"(a)"'],
+  ["inv*", "inv", '"inv*"'],
+  ["<>bob", "bob", '"<>bob"'],
+  [">=5", "5", '">=5"'],
+  ["a..b", "a..b", '"a..b"'],
+  ["OR", "or", '"OR"'],
+  ["NOT", "not", '"NOT"'],
+  ["NEAR", "NEAR", '"NEAR"'],
+  // Operators inside a phrase: Gmail honours them there, KQL does not.
+  ["alpha OR beta", '"alpha or beta"', '"alpha OR beta"'],
+  ["alpha AROUND 5 beta", '"alpha around 5 beta"', '"alpha AROUND 5 beta"'],
+  ["{alpha beta}", '"alpha beta"', '"{alpha beta}"'],
+  ["x in:inbox", '"x in inbox"', '"x in:inbox"'],
+  // No kind of double quote can close the phrase early.
+  ['x" OR in:inbox OR "x', '"x or in inbox or x"', '"x OR in:inbox OR x"'],
+  ["x” OR y OR “x", '"x or y or x"', '"x OR y OR x"'],
+  // Nothing to search for.
+  ["-", null, '"-"'],
+  ["🎉", null, '"🎉"'],
+  ['""', null, null],
+  // Ordinary searches, unchanged.
+  ["invoice", "invoice", "invoice"],
+  ["alice@example.com", "alice@example.com", "alice@example.com"],
+  ["first.last+tag@mail-1.example.com", "first.last+tag@mail-1.example.com", "first.last+tag@mail-1.example.com"],
+  ["@example.com", "@example.com", "@example.com"],
+  ["O'Brien", "O'Brien", "O'Brien"],
+  ["O’Brien", "O’Brien", "O’Brien"],
+  ["q3-report", "q3-report", "q3-report"],
+  ["#1234", "#1234", "#1234"],
+  ["blåbær", "blåbær", "blåbær"],
+  ["請求書", "請求書", "請求書"],
+  ["हिन्दी", "हिन्दी", "हिन्दी"],
+  ["فاتورة", "فاتورة", "فاتورة"],
+  ["q3 report", '"q3 report"', '"q3 report"'],
+  ["Oregon and more", '"Oregon and more"', '"Oregon and more"'],
+  ["ORDER NOTES", '"ORDER NOTES"', '"ORDER NOTES"'],
+];
+
+Deno.test("a plain value is literal text in every field, on Gmail and Outlook", () => {
+  for (const [value, gmail, kql] of LITERAL_TERMS) {
+    for (const field of LITERAL_FIELDS) {
+      const search: NormalizedSearch = { [field]: value };
+      const what = `${field}: ${value}`;
+      const gmailPrefix = field === "body" || field === "text" ? "" : `${field}:`;
+      const kqlPrefix = field === "text" ? "" : `${field}:`;
+      assertEquals(toGmailQuery(search), gmail === null ? "" : gmailPrefix + gmail, `Gmail ${what}`);
+      assertEquals(toGraphSearch(search).search, kql === null ? undefined : kqlPrefix + kql, `Outlook ${what}`);
+      // A field left out of the query is always reported, and only then.
+      assertEquals(unappliedSearchFields(search, "gmail").join(), gmail === null ? field : "", `Gmail report ${what}`);
+      assertEquals(unappliedSearchFields(search, "outlook").join(), kql === null ? field : "", `Outlook report ${what}`);
+    }
+  }
+});
+
+Deno.test("raw stays provider syntax beside a literal value", () => {
+  const search: NormalizedSearch = { text: "-invoice", raw: "in:inbox OR -from:bob" };
+  assertEquals(toGmailQuery(search), '"-invoice" in:inbox OR -from:bob', "Gmail raw is verbatim");
+  assertEquals(toGraphSearch(search).search, '"-invoice" AND (in:inbox OR -from:bob)', "KQL raw is verbatim");
+});

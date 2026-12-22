@@ -34,6 +34,8 @@
  *   *  Gmail has no dedicated "body-only" operator; bare phrases search the whole
  *      message (incl. subject/headers). We map both `body` and `text` to bare
  *      quoted terms; they are effectively equivalent on Gmail.
+ *      Every value is literal text: operator syntax in it is neutralised on
+ *      every dialect. Only `raw` carries provider syntax.
  *   †  IMAP RFC 3501 SEARCH has no attachment predicate, so `has_attachment` is
  *      dropped for IMAP; the integrator must filter client-side if needed.
  *   ‡  Graph KQL `$search` has no flag token, but `$filter` takes the message's
@@ -474,34 +476,90 @@ export function formatUtcDateTime(input: string): string {
 // Per-dialect quoting helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ── A plain value is literal text, never query syntax ───────────────────────
+//
+// Every structured field is documented as text to find, so `-invoice` has to
+// mean the text "-invoice" and not "everything WITHOUT invoice". Until
+// 2026-12-22 a single word went into the query bare, so it was read as an
+// operator, and an unattended automation could act on the wrong mail.
+//
+// Measured on live mailboxes that day (Gmail counts are out of 87,654):
+//
+//   Gmail   -invoice                 86,601   negation
+//           "-invoice"                1,052   same as `invoice`
+//           "in:inbox"               87,654   quotes do NOT disarm `op:value`
+//           "in inbox"                    5   a space instead of the colon does
+//           "zzqxv OR invoice"        1,052   nor OR, `|` or `{}`: zzqxv is in
+//           "zzqxv|invoice"           1,052   no message, so a phrase gives 0
+//           "{zzqxv invoice}"         1,052
+//           "zzqxv or invoice"            0   lowercase `or` is a word
+//           "-"  "OR"  "🎉"          87,654   nothing searchable: no criterion
+//   Outlook -microsoft               only mail WITHOUT the word
+//           "-microsoft"             only mail with it
+//           "zzqxv OR microsoft"          0   quotes DO disarm KQL operators
+//           "zzqxv” OR microsoft …"   matches: a curly quote closes the phrase
+//
+// Both engines ignore punctuation when they index, so putting a space where an
+// operator character stood finds the same mail (`"10:30"` and `"10 30"`,
+// `"re: invoice"` and `"re invoice"` returned identical counts).
+
 /**
- * Quote a value for a Gmail operator. Gmail wraps multi-word phrases in double
- * quotes; embedded double quotes are stripped (Gmail has no escape mechanism in
- * its search box grammar, so the safe move is to remove them). Always returns a
- * single token (quoted iff it contains whitespace or quotes).
+ * One word that neither dialect reads as syntax: letters and digits of any
+ * script with inert punctuation (addresses, domains, `O'Brien`, `q3-report`,
+ * `@acme.com`). It is sent bare, exactly as it always was. Anything outside
+ * this list is quoted, so an operator nobody thought of is quoted too.
  */
-function quoteGmail(value: string): string {
-  const cleaned = value.replace(/"/g, "").trim();
-  if (cleaned === "") return '""';
-  return /\s/.test(cleaned) ? `"${cleaned}"` : cleaned;
+const PLAIN_WORD_RE =
+  /^[@#$]?[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}\u200c\u200d_.@'’&\/+,;!?%#$-]*$/u;
+
+/** Characters Gmail still treats as syntax inside a quoted phrase. */
+const GMAIL_SYNTAX_RE = /[:|(){}[\]<>=~*“”„‟＂]/g;
+
+/** Gmail's operator words. They are case-sensitive; the search itself is not. */
+const GMAIL_OPERATOR_WORD_RE =
+  /(?<![\p{L}\p{M}\p{N}_])(?:OR|AND|NOT|AROUND)(?![\p{L}\p{M}\p{N}_])/gu;
+
+/**
+ * A value as one literal Gmail term, or null when it holds nothing Gmail can
+ * search for (only punctuation or emoji). Gmail ignores such a term, so it is
+ * left out of the query and named by `unappliedSearchFields`: a read says so,
+ * and a tool or automation that acts on the matches refuses.
+ *
+ * Straight double quotes are removed: Gmail has no escape for them.
+ */
+function gmailTerm(value: string): string | null {
+  const cleaned = value
+    .replace(/"/g, "")
+    .replace(GMAIL_SYNTAX_RE, " ")
+    .replace(GMAIL_OPERATOR_WORD_RE, (word) => word.toLowerCase())
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!/[\p{L}\p{N}]/u.test(cleaned)) return null;
+  return PLAIN_WORD_RE.test(cleaned) ? cleaned : `"${cleaned}"`;
 }
 
 /**
- * A value as one KQL term for Graph `$search`: bare when it is a single word,
- * a KQL phrase (`"q3 report"`) when it has whitespace or KQL punctuation.
+ * A value as one literal KQL term for Graph `$search`: bare when it is a plain
+ * word, otherwise a KQL phrase (`"q3 report"`). Null when nothing is left.
  *
- * Embedded double quotes are REMOVED rather than escaped: a KQL phrase has no
- * escape for its own delimiter, and Exchange tokenises on punctuation anyway,
- * so `say "hi"` and `say hi` match the same messages. Escaping for the URL
- * parameter (the whole expression in one pair of quotes) is a separate, later
- * step — graphSearchParam in outlook-graph.ts — and must not happen here too,
- * or the value is escaped twice.
+ * Embedded double quotes, straight or curly, are REMOVED rather than escaped: a
+ * KQL phrase has no escape for its own delimiter, and Exchange tokenises on
+ * punctuation anyway, so `say "hi"` and `say hi` match the same messages.
+ * Escaping for the URL parameter (the whole expression in one pair of quotes)
+ * is a separate, later step — graphSearchParam in outlook-graph.ts — and must
+ * not happen here too, or the value is escaped twice.
  */
-function kqlTerm(value: string): string {
-  const cleaned = value.replace(/"/g, " ").replace(/\s+/g, " ").trim();
-  if (cleaned === "") return '""';
-  return /[\s():]/.test(cleaned) ? `"${cleaned}"` : cleaned;
+function kqlTerm(value: string): string | null {
+  const cleaned = value.replace(/["“”„‟＂]/g, " ").replace(/\s+/g, " ").trim();
+  if (cleaned === "") return null;
+  const plain = PLAIN_WORD_RE.test(cleaned) &&
+    !cleaned.includes("..") && // KQL range
+    !/^(?:AND|OR|NOT|NEAR|ONEAR|WORDS|XRANK)$/i.test(cleaned);
+  return plain ? cleaned : `"${cleaned}"`;
 }
+
+/** The free-text fields, in the order every translator emits them. */
+const TEXT_FIELDS = ["from", "to", "cc", "subject", "body", "text"] as const;
 
 /**
  * Quote an IMAP astring argument (RFC 3501 §9). Emits a quoted string with
@@ -523,13 +581,13 @@ function quoteImap(value: string): string {
 export function toGmailQuery(s: NormalizedSearch): string {
   const parts: string[] = [];
 
-  if (s.from) parts.push(`from:${quoteGmail(s.from)}`);
-  if (s.to) parts.push(`to:${quoteGmail(s.to)}`);
-  if (s.cc) parts.push(`cc:${quoteGmail(s.cc)}`);
-  if (s.subject) parts.push(`subject:${quoteGmail(s.subject)}`);
-  // Gmail has no body-only operator; both body & text become bare terms.
-  if (s.body) parts.push(quoteGmail(s.body));
-  if (s.text) parts.push(quoteGmail(s.text));
+  for (const field of TEXT_FIELDS) {
+    const value = s[field];
+    const term = value ? gmailTerm(value) : null;
+    if (term === null) continue;
+    // Gmail has no body-only operator; both body & text become bare terms.
+    parts.push(field === "body" || field === "text" ? term : `${field}:${term}`);
+  }
 
   if (s.unread === true) parts.push("is:unread");
   else if (s.unread === false) parts.push("is:read");
@@ -635,15 +693,13 @@ export function toGraphSearch(s: NormalizedSearch): { search?: string; filter?: 
   // clause was quoted here AND the whole was quoted again in index.ts, which
   // Graph rejected as a syntax error on every structured search.
   const searchClauses: string[] = [];
-  const kqlClause = (prop: string, value: string) => `${prop}:${kqlTerm(value)}`;
-
-  if (s.from) searchClauses.push(kqlClause("from", s.from));
-  if (s.to) searchClauses.push(kqlClause("to", s.to));
-  if (s.cc) searchClauses.push(kqlClause("cc", s.cc));
-  if (s.subject) searchClauses.push(kqlClause("subject", s.subject));
-  if (s.body) searchClauses.push(kqlClause("body", s.body));
-  // free text anywhere → bare term/phrase (default props: from/subject/body)
-  if (s.text) searchClauses.push(kqlTerm(s.text));
+  for (const field of TEXT_FIELDS) {
+    const value = s[field];
+    const term = value ? kqlTerm(value) : null;
+    if (term === null) continue;
+    // free text anywhere → bare term/phrase (default props: from/subject/body)
+    searchClauses.push(field === "text" ? term : `${field}:${term}`);
+  }
   // `raw` is the documented provider-native escape hatch, so on Graph it is
   // KQL and goes through as written, parenthesised so its own OR cannot
   // capture the structured clauses beside it.
@@ -811,6 +867,14 @@ export function unappliedSearchFields(
     // RFC 3501 SEARCH has no attachment predicate. This is F-04 itself.
     if (search.has_attachment === true) unapplied.push("has_attachment");
     return unapplied;
+  }
+
+  // Text with nothing in it the provider can search for is left out of the
+  // query (see gmailTerm and kqlTerm), which widens the result.
+  const toTerm = dialect === "gmail" ? gmailTerm : kqlTerm;
+  for (const field of TEXT_FIELDS) {
+    const value = search[field];
+    if (value && toTerm(value) === null) unapplied.push(field);
   }
 
   if (dialect === "gmail") {
