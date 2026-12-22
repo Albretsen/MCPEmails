@@ -180,6 +180,7 @@
         "network": "Não conseguimos alcançar o MCPEmails. Verifique sua conexão e tente de novo.",
         "limit": "Este espaço de trabalho já tem todas as caixas de entrada que o plano inclui.",
         "sessionExpired": "Sua sessão foi encerrada. Entre de novo e volte a esta página.",
+        "sessionExpiredMobile": "Esta página expirou. Volte ao app MCPEmails e escolha a mesma tarefa de novo.",
         "notAllowed": "Só o dono e os administradores do espaço de trabalho podem conectar uma caixa de entrada.",
         "alreadyConnected": "Esta caixa de e-mail já está conectada neste espaço de trabalho.",
         "useMicrosoft": "Esta é uma caixa de e-mail da Microsoft. Ela se conecta pelo login da Microsoft, não por senha.",

@@ -180,6 +180,7 @@
         "network": "Non siamo riusciti a raggiungere MCPEmails. Controlla la connessione e riprova.",
         "limit": "Questo workspace ha già tutte le caselle incluse nel suo piano.",
         "sessionExpired": "La sessione è stata chiusa. Accedi di nuovo, poi torna su questa pagina.",
+        "sessionExpiredMobile": "Questa pagina è scaduta. Torna all’app MCPEmails e scegli di nuovo la stessa attività.",
         "notAllowed": "Solo i proprietari e gli amministratori del workspace possono collegare una casella.",
         "alreadyConnected": "Questa casella è già collegata in questo workspace.",
         "useMicrosoft": "Questa è una casella Microsoft. Si collega con l'accesso con Microsoft, non con una password.",

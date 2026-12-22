@@ -79,6 +79,13 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return stagingRefusal(request);
   }
 
+  // A page opened by the mobile app outlived its session. The app is still
+  // signed in, so explain how to reopen it rather than asking for a login.
+  const appTask = /^\/onboarding\/mobile\/(inbox|assistant)$/.exec(request.nextUrl.pathname)?.[1];
+  if (!user && appTask) {
+    return NextResponse.redirect(new URL('/api/mobile/handoff?ended=' + appTask, request.nextUrl.origin));
+  }
+
   if (!user && isProtectedPath(request.nextUrl.pathname)) {
     // Unauthenticated user accessing a protected route → send to /login.
     // Preserve the original path so the callback can redirect back after sign-in.

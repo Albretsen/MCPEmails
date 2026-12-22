@@ -26,7 +26,7 @@ function details(ctx: MobileContext, approval?: Decision, send?: Send) {
   const payload = ctx.role === 'viewer' ? null : ctx.fixture ? summary : readPayload(approval ?? send);
   const draft = (approval?.operation === 'draft_send' ? draftSnapshotFrom(payload) : payload) ?? summary;
   const body = approval?.operation === 'email_forward' && payload
-    ? forwardPreview(ctx.language, line(approval.triage_rule_name), payload.include_attachments !== false,
+    ? forwardPreview(ctx.language, line(approval.triage_rule_name), payload.include_attachments !== false || payload.as_attachment === true,
       typeof payload.body === 'string' ? payload.body : '')
     : approval?.operation === 'draft_send' ? draft.body_text : draft.body;
   const files = ctx.role === 'viewer' ? undefined : ctx.fixture && draft.mobile_files
