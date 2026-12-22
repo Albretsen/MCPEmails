@@ -6,9 +6,6 @@
   "workspaces": [
     "apps/*"
   ],
-  "overrides": {
-    "plist": "^5.0.1"
-  },
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
@@ -25,5 +22,10 @@
   "bugs": {
     "url": "https://github.com/Albretsen/MCPEmails/issues"
   },
-  "homepage": "https://github.com/Albretsen/MCPEmails#readme"
+  "homepage": "https://github.com/Albretsen/MCPEmails#readme",
+  "overrides": {
+    "simple-plist": {
+      "plist": "^5.2.2"
+    }
+  }
 }

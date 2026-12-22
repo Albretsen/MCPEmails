@@ -275,6 +275,9 @@ type ProviderErrorAuditDetails =
   | SubscriptionAuditDetails
   // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
   | AttachmentAuditDetails
+  // Where an email_search that ran out of time was, and its shape
+  // (search-timeout-message.ts). Written on a partial SUCCESS too: numbers only.
+  | SearchDeadlineAuditDetails
   // email_extract's outcome, format and sizes, written on SUCCESS too
   // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
   | ExtractAuditDetails;
@@ -936,7 +939,19 @@ import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
 import { freshMailOAuthAccessToken, isYahooOAuthInbox } from "./mail-oauth.ts";
 import { sealApprovalSummary } from "./approval-summary.ts";
 import { imapSelectCommand, isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
-import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
+import { currentImapTimings, ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
+import {
+  fetchNewestFirst,
+  foldersWithoutResultsText,
+  matchesNotSentText,
+  missingPreviewsNote,
+  partialFoldersNote,
+  partialPageNote,
+  partialPagingNote,
+  type SearchProgress,
+  summaryBatchSize,
+} from "./imap-search-partial.ts";
+import { searchShape, sizeBucket } from "./imap-search-shape.ts";
 import { type AttachmentBytesSink, attachmentData, partData, withAttachmentBytesSink } from "./attachment-bytes.ts";
 import { decodeBase64Lenient, encodeBase64 } from "./fast-base64.ts";
 import { decodeGmailBase64UrlField } from "./gmail-base64url-stream.ts";
@@ -1036,7 +1051,7 @@ import {
 } from "./validation-observability.ts";
 import { remediesFor, withSiblingOperations } from "./argument-remedies.ts";
 import { withGuessedArgumentHints } from "./argument-guesses.ts";
-import { emailSearchTimeoutText } from "./search-timeout-message.ts";
+import { emailSearchTimeoutText, type SearchDeadlineAuditDetails, searchDeadlineAuditDetails } from "./search-timeout-message.ts";
 import {
   closeDraftLine,
   draftIdIsRecordable,
@@ -1161,6 +1176,17 @@ import {
   threadKey,
   wantsSendAnyway,
 } from "./reply-collision.ts";
+import {
+  ANSWERED_FLAG,
+  carriedDraftInfo,
+  DRAFT_INFO_HEADER,
+  encodeReplyDraftInfo,
+  hasAnsweredFlag,
+  MARK_ORIGINAL_DEADLINE_MS,
+  markOriginal,
+  type OriginalToMark,
+  originalOfDraft,
+} from "./answered-flag.ts";
 import {
   buildCloudSaveTool,
   CLOUD_CONNECTION_COLUMNS,
@@ -7346,7 +7372,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     name: "email_flag",
     title: "Flag or Mark Messages",
     description:
-      "Apply a read/unread/flag/unflag action to one or more messages in a single call. Use action 'read' or 'unread' to change read status, or 'flag'/'unflag' to add or remove a star/follow-up flag. Pass one message ID to update a single message, or up to 500 to update many at once. Message ids come from email_list or email_search.",
+      "Apply a read/unread/flag/unflag/answered/unanswered action to one or more messages in a single call. Use action 'read' or 'unread' to change read status, 'flag'/'unflag' to add or remove a star/follow-up flag, or 'answered'/'unanswered' to add or remove the replied mark. Pass one message ID to update a single message, or up to 500 to update many at once. Message ids come from email_list or email_search.",
     // BUGFIX (2026-07-28): was "send:email" — flagging/marking read-state does not
     // send mail. That mis-scoping caused a 80% live error rate (-32001 Insufficient
     // scope) for any key granted manage:folders without also granting send:email,
@@ -7372,10 +7398,10 @@ const LEGACY_TOOLS: ToolDefinition[] = [
         },
         action: {
           type: "string",
-          enum: ["read", "unread", "flag", "unflag"],
+          enum: ["read", "unread", "flag", "unflag", "answered", "unanswered"],
           description:
             "State to apply to every listed message; flag/unflag add or remove " +
-            "the star.",
+            "the star, answered/unanswered the replied mark (IMAP inboxes only).",
         },
       },
       required: ["message_ids", "action"],
@@ -9077,6 +9103,7 @@ const EMAIL_SUMMARY_SCHEMA = {
     date: { type: "string", description: "ISO 8601 UTC timestamp." },
     preview: { type: "string" },
     is_read: { type: "boolean" },
+    is_answered: { type: "boolean" },
     has_attachments: { type: "boolean" },
     folder: { type: "string" },
     thread_id: { type: "string" },
@@ -9489,6 +9516,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       ...BODY_CONTINUATION_SCHEMA,
       attachments: { type: "array", items: { type: "object", additionalProperties: true } },
       is_read: { type: "boolean" },
+      is_answered: { type: "boolean" },
       labels: { type: "array", items: { type: "string" } },
       rfc_message_id: { type: ["string", "null"] },
       in_reply_to: { type: ["string", "null"] },
@@ -9538,6 +9566,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
               items: { type: "object", additionalProperties: true },
             },
             is_read: { type: "boolean" },
+            is_answered: { type: "boolean" },
             labels: { type: "array", items: { type: "string" } },
             rfc_message_id: { type: ["string", "null"] },
             in_reply_to: { type: ["string", "null"] },
@@ -10631,7 +10660,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
         legacy: "email_flag",
         scope: "manage:folders",
         renames: { action: "flag_action" },
-        hint: "set read/unread/flagged on message_ids via flag_action",
+        hint: "set read/unread/flagged/answered on message_ids via flag_action",
       },
       archive: {
         legacy: "email_archive",
@@ -14697,6 +14726,8 @@ interface EmailSummary {
   /** First ≤200 characters of the plain-text body, whitespace-normalised. */
   preview: string;
   is_read: boolean;
+  /** IMAP only: a reply has been sent (\Answered). Gmail and Graph do not report it. */
+  is_answered?: boolean;
   /** Absent when search could retrieve only the IMAP envelope. */
   has_attachments?: boolean;
   folder: string;
@@ -15631,6 +15662,7 @@ async function listImapMessages(
           date: s.envelope.date,
           preview: tidyPreview(s.preview),
           is_read: s.flags.includes("\\Seen"),
+          is_answered: hasAnsweredFlag(s.flags),
           has_attachments: s.hasAttachments,
           folder,
           thread_id: String(s.uid),
@@ -15804,6 +15836,7 @@ async function readImapMessage(
       body_html: includeHtml && parsed.html ? sanitizeEmailHtml(parsed.html) : null,
       attachments,
       is_read: markAsRead ? true : msg.flags.includes("\\Seen"),
+      is_answered: hasAnsweredFlag(msg.flags),
       // User keywords: what a rule's label action writes on IMAP.
       labels: imapUserKeywords(msg.flags),
       rfc_message_id: bareMessageId(getHeader(h, "message-id")),
@@ -15898,6 +15931,13 @@ async function searchImapMessages(
   deadlineAtMs?: number,
   envelopeOnly = false,
   scanMode: "interactive" | "rule" | "preview" = "interactive",
+  /**
+   * Given by email_search only: where to leave an answer built from whatever
+   * has arrived, for its caller to use if the deadline fires first. Also what
+   * allows a page to come in batches and stop part-way. See
+   * imap-search-partial.ts.
+   */
+  progress?: SearchProgress<SearchEmailsResult>,
 ): Promise<SearchEmailsResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -15971,6 +16011,125 @@ async function searchImapMessages(
     const candidates: Array<{ folder: string; summary: ImapMessageSummary; time: number }> = [];
     const folderTimesMs: number[] = [];
     let skippedFolders: string[] = [];
+    const timings = currentImapTimings();
+    timings?.setFacts({ folders_requested: searchFolders.length, folders_done: 0 });
+    /** The page was cut from the UID list before it was fetched (email_search, one folder). */
+    let pageCut = false;
+    /** Batched pages only: how far into the page the fetched messages reach. */
+    let batched: { covered: number; wanted: number } | null = null;
+    /** The folder being searched, until the loop is done. */
+    let current: string | null = null;
+    let currentMatches: number | null = null;
+    let largestMailbox = 0;
+    const previews = new Map<string, ImapMessageSummary>();
+
+    type RankedPage = Array<{ folder: string; summary: ImapMessageSummary }>;
+    // Sort by envelope date descending; messages with an unparseable/absent date
+    // sort last, tie-broken by UID descending (newest arrival first).
+    const rankPage = (): RankedPage => {
+      candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
+      return (scan || pageCut ? candidates : candidates.slice(offset, offset + limit))
+        .map(({ folder, summary }) => ({ folder, summary }));
+    };
+    const withPreviews = (ranked: RankedPage): RankedPage =>
+      ranked.map(({ folder, summary }) => ({
+        folder,
+        summary: previews.get(`${folder}\u0000${summary.uid}`) ?? summary,
+      }));
+    /**
+     * The one place a result is built, for a search that ran to its end and
+     * for one cut off by the deadline (`salvage` below), so the two cannot
+     * describe the same state differently.
+     *
+     * @param cutOff  the note and the finished folders of a multi-folder
+     *                search whose deadline fired while a folder was running.
+     */
+    const respond = (page: RankedPage, cutOff?: { note: string; finished: string[] }): SearchEmailsResult => {
+      const messages: SearchEmailSummary[] = page.map(({ folder, summary: s }) => ({
+        id: encodeImapId(folder, s.uid),
+        from: decodeEnvelopeAddress(s.envelope.from[0] ?? { name: "", email: "" }),
+        to: s.envelope.to.map(decodeEnvelopeAddress),
+        subject: decodeEnvelopeSubject(s.envelope.subject),
+        date: s.envelope.date,
+        preview: tidyPreview(s.preview),
+        is_read: s.flags.includes("\\Seen"),
+        is_answered: hasAnsweredFlag(s.flags),
+        ...(scan?.envelopeOnly.has(s.uid) ? {} : { has_attachments: s.hasAttachments }),
+        folder,
+        thread_id: String(s.uid),
+        // The ENVELOPE this FETCH already carries holds the Message-ID: free.
+        rfc_message_id: bareMessageId(s.envelope.messageId),
+        ...flaggedField(() => s.flags.includes("\\Flagged")),
+        ...threadFields(() => ({ messageId: s.envelope.messageId, inReplyTo: s.envelope.inReplyTo, references: referencesOfHeaderBlock(s.referencesHeader) })),
+        ...gmailThreadField(() => s.gmThreadId),
+      }));
+
+      const partialPage = batched !== null && batched.covered < batched.wanted;
+      const searchedFolders = cutOff?.finished ??
+        searchFolders.slice(0, searchFolders.length - skippedFolders.length);
+      const shown = [...notes];
+      if (cutOff) shown.push(cutOff.note);
+      else if (skippedFolders.length > 0) shown.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
+      if (batched && partialPage) shown.push(partialPageNote(batched.covered, batched.wanted));
+      const foldersMissing = cutOff !== undefined || skippedFolders.length > 0;
+      if (foldersMissing) {
+        const paging = partialPagingNote(searchedFolders, total, offset + page.length);
+        if (paging) shown.push(paging);
+      }
+      if (partialPage || foldersMissing) timings?.setFacts({ partial_result: 1 });
+      // A batched page ends where its last batch did, so nothing falls between
+      // it and the next one.
+      const next = offset + (batched ? batched.covered : limit);
+      return {
+        messages,
+        ...(scan?.previewNote ? { incompletePreview: scan.previewNote } : {}),
+        // IMAP UID SEARCH returns the full matching set for every folder scanned,
+        // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool),
+        // unless a folder was not scanned: then there is no total to give.
+        total: incomplete || foldersMissing ? null : total,
+        total_is_estimate: false,
+        has_more: scan ? scan.next !== null : !foldersMissing && next < total,
+        next_offset: scan ? scan.next : next,
+        query_normalized: criteria,
+        searched_folders: searchedFolders,
+        ...(shown.length ? { notes: shown } : {}),
+      };
+    };
+    if (progress) {
+      progress.salvage = () => {
+        // NetEase's own local scan keeps its own deadline and its own cursor.
+        if (scan) return null;
+        if (singlePass) {
+          if (currentMatches === null || currentMatches === 0) return null;
+          if (!batched || batched.covered === 0) {
+            return { known: matchesNotSentText(currentMatches, searchFolders[0], { atLeast: incomplete }) };
+          }
+          return { result: respond(rankPage()) };
+        }
+        const finished = searchFolders.slice(0, folderTimesMs.length);
+        if (finished.length === 0) {
+          return currentMatches
+            ? { known: matchesNotSentText(currentMatches, searchFolders[0], { notSearched: searchFolders.slice(1) }) }
+            : null;
+        }
+        const ranked = rankPage();
+        // `current` is null once the loop is over: only previews were missing.
+        if (current === null) {
+          if (ranked.length === 0) return null;
+          const result = respond(withPreviews(ranked));
+          const missing = ranked.filter(({ folder, summary }) => !previews.has(`${folder}\u0000${summary.uid}`));
+          return { result: { ...result, notes: [...(result.notes ?? []), missingPreviewsNote(missing.length)] } };
+        }
+        const notStarted = searchFolders.slice(finished.length + 1);
+        // Not a later page either: the offset was counted over more folders.
+        if (ranked.length === 0 || offset > 0) {
+          return { known: foldersWithoutResultsText(finished, total, current, notStarted) };
+        }
+        return {
+          result: respond(ranked, { note: partialFoldersNote(finished, current, notStarted), finished }),
+        };
+      };
+    }
     for (const [index, folder] of searchFolders.entries()) {
       if (
         deadlineAtMs !== undefined &&
@@ -15980,7 +16139,11 @@ async function searchImapMessages(
         break;
       }
       const folderStartedMs = imapClockMs();
+      current = folder;
+      currentMatches = null;
       await session.select(folder);
+      largestMailbox = Math.max(largestMailbox, client.selectedMessageCount() ?? 0);
+      timings?.setFacts({ mailbox_size: sizeBucket(largestMailbox) });
       if (singlePass && directEnterpriseSearch(inbox.imap_host, search, deadlineAtMs)) {
         scan = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs,
           enterprisePage(client, offset, limit, () => session.abort(), scanMode));
@@ -16005,31 +16168,60 @@ async function searchImapMessages(
           notes.push(recovery.note);
         }
       }
-      total += allUids.length;
-      const candidateUids = allUids
-        .slice()
-        .sort((a, b) => b - a)
-        .slice(0, CANDIDATE_CAP);
+      currentMatches = allUids.length;
+      const newestFirst = allUids.slice().sort((a, b) => b - a);
       // The first pass ranks candidates by envelope date. It carries the
       // preview too when this is the only pass there will be, and when anyone
       // is going to read it.
-      const summaries = await client.fetchSummaries(candidateUids, {
-        includePreview: singlePass && needPreview,
-        rank: !singlePass && needPreview,
-        envelopeOnly,
-      });
-      for (const summary of summaries) {
-        const date = Date.parse(summary.envelope.date ?? "");
-        candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+      const fetchCandidates = (uids: number[]) =>
+        client.fetchSummaries(uids, {
+          includePreview: singlePass && needPreview,
+          rank: !singlePass && needPreview,
+          envelopeOnly,
+        });
+      const keep = (summaries: ImapMessageSummary[]) => {
+        for (const summary of summaries) {
+          const date = Date.parse(summary.envelope.date ?? "");
+          candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+        }
+      };
+      // For email_search over one folder the page is cut from the UID list
+      // here, and sorted by date afterwards. Cutting it after the date sort, as
+      // the callers below still do, moves the page boundaries whenever UID and
+      // date order differ, and messages fall between two pages.
+      pageCut = progress !== undefined && singlePass;
+      const pageUids = pageCut ? newestFirst.slice(offset, offset + limit) : newestFirst.slice(0, CANDIDATE_CAP);
+      // A large page, a slow host or little time left: in batches, so that
+      // running out of time leaves the first part of the page.
+      const batchSize = pageCut && deadlineAtMs !== undefined
+        ? summaryBatchSize(pageUids.length, inbox.imap_host, deadlineAtMs - imapClockMs())
+        : null;
+      if (batchSize !== null && deadlineAtMs !== undefined) {
+        const reach = { covered: 0, wanted: pageUids.length };
+        batched = reach;
+        total += allUids.length;
+        await fetchNewestFirst({
+          uids: pageUids,
+          batchSize,
+          host: inbox.imap_host,
+          deadlineAtMs,
+          fetch: fetchCandidates,
+          onBatch: (summaries, covered) => {
+            keep(summaries);
+            reach.covered = covered;
+          },
+        });
+      } else {
+        const summaries = await fetchCandidates(pageUids);
+        total += allUids.length;
+        keep(summaries);
       }
       folderTimesMs.push(imapClockMs() - folderStartedMs);
+      timings?.setFacts({ folders_done: folderTimesMs.length });
     }
-    const searchedFolders = searchFolders.slice(0, searchFolders.length - skippedFolders.length);
+    current = null;
 
-    // Sort by envelope date descending; messages with an unparseable/absent date
-    // sort last, tie-broken by UID descending (newest arrival first).
-    candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
-    const rankedPage = (scan ? candidates : candidates.slice(offset, offset + limit)).map(({folder, summary}) => ({folder, summary}));
+    const rankedPage = rankPage();
 
     // `preview` is a declared string field in the tool response, so a
     // multi-folder search fetches it for the final page only, once the global
@@ -16049,7 +16241,6 @@ async function searchImapMessages(
         uids.set(summary.uid, summary);
         pageByFolder.set(folder, uids);
       }
-      const previews = new Map<string, ImapMessageSummary>();
       // Preview the still-selected mailbox first. Only the I/O order changes:
       // the ranked page below remains the authority for the response order.
       for (const [folder, uids] of session.selectedFirst(pageByFolder)) {
@@ -16057,44 +16248,9 @@ async function searchImapMessages(
         const summaries = await client.fetchSummaries([...uids.keys()], { ranked: uids });
         for (const summary of summaries) previews.set(`${folder}\u0000${summary.uid}`, summary);
       }
-      page = rankedPage.map(({ folder, summary }) => ({
-        folder,
-        summary: previews.get(`${folder}\u0000${summary.uid}`) ?? summary,
-      }));
+      page = withPreviews(rankedPage);
     }
-
-    const messages: SearchEmailSummary[] = page.map(({ folder, summary: s }) => ({
-      id: encodeImapId(folder, s.uid),
-      from: decodeEnvelopeAddress(s.envelope.from[0] ?? { name: "", email: "" }),
-      to: s.envelope.to.map(decodeEnvelopeAddress),
-      subject: decodeEnvelopeSubject(s.envelope.subject),
-      date: s.envelope.date,
-      preview: tidyPreview(s.preview),
-      is_read: s.flags.includes("\\Seen"),
-      ...(scan?.envelopeOnly.has(s.uid) ? {} : { has_attachments: s.hasAttachments }),
-      folder,
-      thread_id: String(s.uid),
-      // The ENVELOPE this FETCH already carries holds the Message-ID: free.
-      rfc_message_id: bareMessageId(s.envelope.messageId),
-      ...flaggedField(() => s.flags.includes("\\Flagged")),
-      ...threadFields(() => ({ messageId: s.envelope.messageId, inReplyTo: s.envelope.inReplyTo, references: referencesOfHeaderBlock(s.referencesHeader) })),
-      ...gmailThreadField(() => s.gmThreadId),
-    }));
-
-    if (skippedFolders.length > 0) notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
-    return {
-      messages,
-      ...(scan?.previewNote ? { incompletePreview: scan.previewNote } : {}),
-      total: incomplete ? null : total,
-      // IMAP UID SEARCH returns the full matching set for every folder scanned,
-      // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool).
-      total_is_estimate: false,
-      has_more: scan ? scan.next !== null : offset + limit < total,
-      next_offset: scan ? scan.next : offset + limit,
-      query_normalized: criteria,
-      searched_folders: searchedFolders,
-      ...(notes.length ? { notes } : {}),
-    };
+    return respond(page);
   } catch (err) {
     if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
     // The search failed mid-exchange; do not hand a possibly-desynchronised
@@ -16205,13 +16361,26 @@ async function imapSmtpSend(
  * (see sent-copy.ts), so the caller is not told "sent" with a silent gap in
  * Sent.
  */
-async function appendToSentFolder(inbox: InboxRow, mimeMessage: string | Uint8Array): Promise<void> {
+async function appendToSentFolder(
+  inbox: InboxRow,
+  mimeMessage: string | Uint8Array,
+  /** The message this one answers or forwards, marked over the same connection. */
+  original: OriginalToMark | null = null,
+): Promise<void> {
   // Not imapConfigured(): a send-only inbox has no Sent folder to file into,
   // and that is not a failure of the send that just succeeded.
   if (!inbox.imap_host || !inbox.imap_port || !hasImapCredential(inbox)) return;
-  if (smtpFilesSentCopyItself(inbox.smtp_host)) return;
-  // Sent through the Zoho Mail REST API, which keeps its own Sent copy.
-  if (isZohoOAuthInbox(inbox)) return;
+  // A Zoho OAuth inbox sends through Zoho's REST API, which keeps its own copy.
+  if (smtpFilesSentCopyItself(inbox.smtp_host) || isZohoOAuthInbox(inbox)) {
+    // No copy to file, so no connection to share: mark after the response.
+    if (original) {
+      await settleAfterResponse(
+        [["mark_original", () => markOriginalOverOwnConnection(inbox, original)]],
+        (_name, err) => logMarkOriginalFailed(inbox, err),
+      );
+    }
+    return;
+  }
   let client: ImapClient | null = null;
   let saved = false;
   let error: string | null = null;
@@ -16240,6 +16409,7 @@ async function appendToSentFolder(inbox: InboxRow, mimeMessage: string | Uint8Ar
       if (mbox === override) logFolderOverrideFallback(inbox.id, "sent", "refused");
     }
     if (!saved) error = "no Sent mailbox accepted the copy";
+    if (original) await markOriginalOnClient(inbox, client, original);
   } catch (err) {
     error = err instanceof Error ? err.message : String(err);
   } finally {
@@ -16249,6 +16419,68 @@ async function appendToSentFolder(inbox: InboxRow, mimeMessage: string | Uint8Ar
     console.warn("[mcp-server] imap_sent_append_failed", { inbox_id: inbox.id, error });
     noteForResult(SENT_COPY_NOT_SAVED_NOTE);
   }
+}
+
+function logMarkOriginalFailed(inbox: InboxRow, err: unknown): void {
+  console.warn("[mcp-server] imap_mark_original_failed", {
+    inbox_id: inbox.id,
+    error: err instanceof Error ? err.message : String(err),
+  });
+}
+
+/**
+ * Run marking work with a deadline. Never throws, and gives up after
+ * MARK_ORIGINAL_DEADLINE_MS: the message has gone out, and nothing here may
+ * make that look otherwise. `expire` drops the connection.
+ */
+async function withMarkDeadline(inbox: InboxRow, work: Promise<unknown>, expire: () => void): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The loser of the race may still reject once the connection is closed.
+  work.catch(() => {});
+  try {
+    await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          expire();
+          reject(new Error("mark_original_deadline"));
+        }, MARK_ORIGINAL_DEADLINE_MS);
+      }),
+    ]);
+  } catch (err) {
+    logMarkOriginalFailed(inbox, err);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Mark the original replied or forwarded (answered-flag.ts) on an open connection. */
+async function markOriginalOnClient(inbox: InboxRow, client: ImapClient, original: OriginalToMark): Promise<void> {
+  // logout() queues behind a stalled command; destroy() does not.
+  await withMarkDeadline(inbox, markOriginal(client, original), () => client.destroy());
+}
+
+/**
+ * The same over a connection of its own. The deadline covers the connect too:
+ * without EdgeRuntime.waitUntil (self-host) the send waits for this.
+ */
+async function markOriginalOverOwnConnection(inbox: InboxRow, original: OriginalToMark): Promise<void> {
+  let client: ImapClient | null = null;
+  let expired = false;
+  const work = async () => {
+    const opened = await connectInboxImap(inbox, await imapLoginSecret(inbox));
+    if (expired) return opened.destroy();
+    client = opened;
+    try {
+      await markOriginal(opened, original);
+    } finally {
+      await opened.logout().catch(() => {});
+    }
+  };
+  await withMarkDeadline(inbox, work(), () => {
+    expired = true;
+    client?.destroy();
+  });
 }
 
 /** Implements `email_send` for IMAP inboxes via SMTP submission. */
@@ -16289,7 +16521,8 @@ async function sendImapMessage(
     };
   });
   const sent = await imapSmtpSend(inbox, mime, recipients);
-  await appendToSentFolder(inbox, mime);
+  // A scheduled reply and a send threaded with in_reply_to are replies too.
+  await appendToSentFolder(inbox, mime, params.inReplyTo ? { how: "replied", rfcMessageId: params.inReplyTo } : null);
 
   const fullId = sent.providerMessageId ?? `<${messageId}@mcpemails.com>`;
   return {
@@ -16315,7 +16548,7 @@ async function replyImapMessage(
   // original, the recipients and the MIME. Stage "source" — reading the
   // original over IMAP is what fails here, and the message_not_found and
   // imap_auth_failed sentinels inside survive the wrapper unchanged.
-  const { mime, messageId, recipients, replySubject, origMessageId, uid } =
+  const { mime, messageId, recipients, replySubject, origMessageId, folder, uid } =
     await preTransmission("source", async () => {
       if (!imapConfigured(inbox)) {
         throw new Error("imap_auth_failed");
@@ -16412,7 +16645,7 @@ async function replyImapMessage(
         references: references || undefined,
       });
 
-      return { mime, messageId, recipients, replySubject, origMessageId, uid };
+      return { mime, messageId, recipients, replySubject, origMessageId, folder, uid };
     });
 
   // Bcc travels in the SMTP envelope only; the header was never written.
@@ -16421,7 +16654,7 @@ async function replyImapMessage(
     mime,
     replyEnvelope(recipients.map((a) => a.email), params.cc, params.bcc),
   );
-  await appendToSentFolder(inbox, mime);
+  await appendToSentFolder(inbox, mime, { how: "replied", at: { folder, uid }, fresh: true });
 
   const sentId = sent.providerMessageId ?? `<${messageId}@mcpemails.com>`;
   return {
@@ -16848,6 +17081,8 @@ interface ReadEmailResult {
   attachments: ReadEmailAttachmentMeta[];
   /** True when the message is marked read (may reflect `mark_as_read` effect). */
   is_read: boolean;
+  /** IMAP only: a reply has been sent (\Answered). Gmail and Graph do not report it. */
+  is_answered?: boolean;
   /** Provider-native labels / categories (Gmail labels, Outlook categories). */
   labels: string[];
   /** This message's own Message-ID header, without angle brackets. */
@@ -21110,7 +21345,7 @@ async function forwardRelayMessage(
     return { fwdSubject, bytes: relay.bytes, messageId, files: relay.files, originalFiles: relay.originalFiles };
   });
 
-  const sent = await transmitRawMessage(inbox, bytes, messageId, params);
+  const sent = await transmitRawMessage(inbox, bytes, messageId, params, originalMessageId);
 
   return {
     message_id: sent.message_id,
@@ -21309,6 +21544,8 @@ async function transmitRawMessage(
   bytes: Uint8Array,
   messageId: string,
   params: { to: string[]; cc: string[]; bcc: string[] },
+  /** The message being forwarded, by our id. */
+  originalMessageId: string,
 ): Promise<{ message_id: string; thread_id: string; sent_at: string }> {
   switch (inbox.provider) {
     case "imap": {
@@ -21316,7 +21553,12 @@ async function transmitRawMessage(
         .map((e) => parseEmailAddress(e).email)
         .filter(Boolean);
       const sent = await imapSmtpSend(inbox, bytes, recipients);
-      await appendToSentFolder(inbox, bytes);
+      const at = decodeImapId(originalMessageId);
+      await appendToSentFolder(
+        inbox,
+        bytes,
+        Number.isInteger(at.uid) && at.uid > 0 ? { how: "forwarded", at, fresh: true } : null,
+      );
       const fullId = sent.providerMessageId ?? `<${messageId}@mcpemails.com>`;
       return { message_id: fullId, thread_id: fullId, sent_at: new Date().toISOString() };
     }
@@ -25359,6 +25601,17 @@ async function executeSearchEmails(
   const session = imapSessionFor(inbox);
 
   let searchResult: SearchEmailsResult;
+  // What the IMAP search has found so far, for when its time runs out.
+  const progress: SearchProgress<SearchEmailsResult> = { salvage: null };
+  let scopeNotes: string[] = [];
+  let known: string | undefined;
+  const isImap = isImapProvider(inbox);
+  if (isImap) currentImapTimings()?.setFacts(searchShape(search, hasAllFoldersToken(includeFolders)));
+  /** The value-free record of a search that ran out of time. See its type. */
+  const deadlineDetails = () => {
+    const fields = isImap ? currentImapTimings()?.logFields() : null;
+    return fields ? { logErrorDetails: searchDeadlineAuditDetails(fields) } : {};
+  };
   try {
     // ── Provider dispatch with 30-second timeout ────────────────────────────
     // The provider call is built as a thunk rather than started here, because
@@ -25396,6 +25649,9 @@ async function executeSearchEmails(
             true,
             session ?? undefined,
             deadlineAtMs,
+            false,
+            "interactive",
+            progress,
           );
         break;
       default:
@@ -25433,6 +25689,7 @@ async function executeSearchEmails(
       } catch (err) {
         throw new IncludeFoldersFailure(err);
       }
+      scopeNotes = scope.notes;
       const found = await runSearch(scope.folders);
       return scope.notes.length > 0 ? { ...found, notes: [...scope.notes, ...(found.notes ?? [])] } : found;
     };
@@ -25444,7 +25701,23 @@ async function executeSearchEmails(
         // Nothing to cancel on the HTTP providers: abandoning a fetch costs a
         // socket the OS reaps, not one of the five slots the account is allowed.
         session ? () => session.abort() : null,
-      );
+      ).catch((err) => {
+        // Out of time, by our clock or by the client's idle limit. Anything
+        // already found is an answer, with a note saying what it does not
+        // cover. With no message to show it stays an error, and `known` lets
+        // that error say what the search did find out.
+        const outOfTime = err instanceof Error &&
+          (err.message === "search_timeout" || classifyProviderError(err) === "read_timeout");
+        const kept = outOfTime ? progress.salvage?.() ?? null : null;
+        if (kept === null) throw err;
+        if ("known" in kept) {
+          known = kept.known;
+          throw err;
+        }
+        currentImapTimings()?.setFacts({ partial_result: 2 });
+        const notes = [...scopeNotes, ...(kept.result.notes ?? [])];
+        return { ...kept.result, ...(notes.length > 0 ? { notes } : {}) };
+      });
     } catch (caught) {
       // A folder-resolution failure: a named folder error is answered here, and
       // anything else is unwrapped and classified below like a search failure.
@@ -25472,12 +25745,13 @@ async function executeSearchEmails(
               type: "text",
               // On IMAP it also names the list operation and a cheaper search:
               // see search-timeout-message.ts.
-              text: emailSearchTimeoutText(inbox.provider, Math.round(SEARCH_TIMEOUT_MS / 1000)),
+              text: emailSearchTimeoutText(inbox.provider, Math.round(SEARCH_TIMEOUT_MS / 1000), known),
             }],
             isError: true,
           },
           logStatus: "error",
           logErrorCode: "search_timeout",
+          ...deadlineDetails(),
         };
       }
 
@@ -25502,10 +25776,11 @@ async function executeSearchEmails(
           inboxId,
           error: err,
           boundary: "read",
-          text:
-            "The mail server stopped responding partway through the search, so no " +
-            "results were returned. Nothing is wrong with the query. Retry it, and " +
-            "if it keeps stalling narrow the folders searched with include_folders.",
+          text: known
+            ? `The mail server stopped responding partway through the search. ${known}`
+            : "The mail server stopped responding partway through the search, so no " +
+              "results were returned. Nothing is wrong with the query. Retry it, and " +
+              "if it keeps stalling narrow the folders searched with include_folders.",
         });
       }
 
@@ -25616,6 +25891,9 @@ async function executeSearchEmails(
   if (searchResult.has_more && providerName === "imap" && providerNext !== null) {
     searchResult.next_offset = providerNext;
   }
+  // A partial answer says so before it shows anything.
+  const partial = currentImapTimings()?.fact("partial_result") !== undefined;
+  if (partial && searchResult.notes) searchResult = { notes: searchResult.notes, ...searchResult };
   return {
     result: {
       ...jsonOk(markUntrusted(searchResult as unknown as Record<string, unknown>)),
@@ -25623,6 +25901,7 @@ async function executeSearchEmails(
     },
     logStatus: "success",
     logErrorCode: null,
+    ...(partial ? deadlineDetails() : {}),
   };
 }
 
@@ -29466,6 +29745,8 @@ function imapBulkFlag(
     case "unread": imapFlags = ["\\Seen"];    mode = "remove"; break;
     case "flag":   imapFlags = ["\\Flagged"]; mode = "add";    break;
     case "unflag": imapFlags = ["\\Flagged"]; mode = "remove"; break;
+    case "answered":   imapFlags = [ANSWERED_FLAG]; mode = "add";    break;
+    case "unanswered": imapFlags = [ANSWERED_FLAG]; mode = "remove"; break;
     default:
       return Promise.resolve({
         succeeded: [],
@@ -30658,12 +30939,12 @@ async function executeBulkFlag(
 
   const args = rawArgs as Record<string, unknown>;
   const action = typeof args["action"] === "string" ? args["action"] : "";
-  if (!["read", "unread", "flag", "unflag"].includes(action)) {
+  if (!["read", "unread", "flag", "unflag", "answered", "unanswered"].includes(action)) {
     return {
       result: {
         content: [{
           type: "text",
-          text: "email_flag: action must be one of: read, unread, flag, unflag.",
+          text: "email_flag: action must be one of: read, unread, flag, unflag, answered, unanswered.",
         }],
         isError: true,
       },
@@ -30674,6 +30955,19 @@ async function executeBulkFlag(
 
   const caps = getProviderCapabilities(inbox.provider);
   if (!caps.flags) return unsupportedFeatureError("flags", inbox.provider);
+  if ((action === "answered" || action === "unanswered") && !isImapInbox(inbox)) {
+    return {
+      result: {
+        content: [{
+          type: "text",
+          text: `email_flag: ${action} works on IMAP inboxes only. This inbox keeps its own reply state, which cannot be set. Nothing was changed.`,
+        }],
+        isError: true,
+      },
+      logStatus: "error",
+      logErrorCode: "unsupported_feature",
+    };
+  }
 
   // The act phase gets the whole call's wall-clock allowance: these handlers
   // take ids the caller already has, so there is no search phase to share with.
@@ -31623,6 +31917,8 @@ interface DraftParams {
   threadId?: string;
   inReplyTo?: string;
   references?: string;
+  /** IMAP only: the X-Draft-Info value (answered-flag.ts). Never from a tool argument. */
+  draftInfo?: string;
   /**
    * A Reply-To to write into a REBUILT draft (IMAP, Gmail). Set only by the
    * partial write, which carries the stored one through; no tool argument
@@ -31817,6 +32113,7 @@ function draftMimeFor(
     replyTo: params.replyTo,
     inReplyTo: params.inReplyTo,
     references: params.references,
+    draftInfo: params.draftInfo,
     attachments: mimeAttachments(params.attachments),
   });
 }
@@ -31941,6 +32238,7 @@ async function imapCreateDraft(
     messageId,
     inReplyTo: params.inReplyTo,
     references: params.references,
+    draftInfo: params.draftInfo,
     attachments: mimeAttachments(params.attachments),
   });
 
@@ -32006,6 +32304,17 @@ async function imapCreateDraft(
   }
 }
 
+/** The X-Draft-Info an updated draft keeps from its stored copy (answered-flag.ts). Never throws. */
+async function storedDraftInfo(client: ImapClient, uid: number, named: boolean): Promise<string | undefined> {
+  try {
+    const rows = await client.fetchHeaderFields([uid], [DRAFT_INFO_HEADER, "X-Forwarded-Message-Id"]);
+    const headers = rows.find((row) => row.uid === uid)?.headers ?? "";
+    return carriedDraftInfo((name) => headerValueIn(headers, name), named);
+  } catch {
+    return undefined;
+  }
+}
+
 async function imapUpdateDraft(
   inbox: InboxRow,
   draftId: string,
@@ -32020,8 +32329,6 @@ async function imapUpdateDraft(
   const messageId = crypto.randomUUID();
   const from = formatMailbox(inbox.display_name, inbox.email_address);
   const embedded = await withSignatureImages(inbox, params.htmlBody);
-
-  const mime = draftMimeFor(from, params, messageId, embedded);
 
   let client: ImapClient | null = null;
   try {
@@ -32042,6 +32349,13 @@ async function imapUpdateDraft(
     await client.selectMailbox(folder);
     const existing = await client.uidSearch(`UID ${oldUid}`);
     if (!existing.includes(oldUid)) throw new Error("draft_not_found");
+
+    // The rebuild writes only the fields it is given, so what says which
+    // message is answered or forwarded is carried over from the stored draft.
+    const draftInfo = params.inReplyTo
+      ? await storedDraftInfo(client, oldUid, !smtpFilesSentCopyItself(inbox.smtp_host))
+      : undefined;
+    const mime = draftMimeFor(from, { ...params, draftInfo }, messageId, embedded);
 
     let newUid: number | undefined;
     const res = await client.appendWithFlags(folder, mime, ["\\Draft", "\\Seen"]);
@@ -32280,7 +32594,7 @@ async function imapSendDraft(
   // Step 4: Append to Sent folder (best-effort). Use the BCC-stripped copy so
   // the Sent record matches what was actually transmitted. Skipped on Gmail
   // SMTP, which files its own copy (see appendToSentFolder).
-  await appendToSentFolder(inbox, sentMime);
+  await appendToSentFolder(inbox, sentMime, originalOfDraft((name) => getHeader(parsed.headers, name)));
 
   // Step 5: Delete the draft (best-effort — failure must not fail the send).
   // Whether it worked is checked and reported (`draft_removed`), never thrown:
@@ -34555,6 +34869,15 @@ async function executeCreateReplyDraft(
     // Extra Cc/Bcc (2026-09-23) are added to the derived recipients, exactly as
     // on email_compose reply.
     const params: DraftParams = { to, cc: replyExtraAddresses(args["cc"]), bcc: replyExtraAddresses(args["bcc"]), subject, body: buildReplyTextBody(signed.textBody, originalFrom, originalDate, originalBody), htmlBody: signed.htmlBody, threadId, inReplyTo: inReplyTo || undefined, references: references || undefined, ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}) };
+    // Roundcube reads this off a draft it opens, and marks the original replied
+    // when the person sends from there. Left out where our draft_send is the only
+    // reader it could have: Gmail and Microsoft hosts, whose own apps ignore it
+    // and might transmit it.
+    const answered = decodeImapId(messageId);
+    if (
+      inbox.provider !== "gmail" && !smtpFilesSentCopyItself(inbox.smtp_host) &&
+      Number.isInteger(answered.uid) && answered.uid > 0
+    ) params.draftInfo = encodeReplyDraftInfo(answered) ?? undefined;
     const created = inbox.provider === "gmail" ? await gmailCreateDraft(inbox, params) : await imapCreateDraft(inbox, params);
     // Opens the draft's line (draft-lineage.ts). Fail-soft.
     const replyRevision = await recordDraftLine(apiKey, inbox, null, created.draft_id, "agent", created.created_at);
