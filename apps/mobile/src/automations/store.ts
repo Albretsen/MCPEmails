@@ -145,20 +145,23 @@ export function createAutomations(request: Request, workspaceId: string, timeout
     return state.automations?.find(item => item.id === id) ?? (page && typeof page === 'object' ? page.automation : undefined);
   };
 
-  const wanted = new Map<string, boolean>();
+  type Goal = { enabled: boolean; version: string };
+  const wanted = new Map<string, Goal>();
   /** One change at a time per automation. Taps while it is on its way only move
-   * the goal, so an earlier answer can never land after a later one. */
-  async function turn(id: string, enabled: boolean) {
+   * the goal, so an earlier answer can never land after a later one. The version
+   * is the one that was on screen: an automation edited since is not turned on. */
+  async function turn(id: string, enabled: boolean, version = known(id)?.version ?? '') {
     const row = known(id);
+    const goal: Goal = { enabled, version };
     if (!live || !row || !state.canManage) return;
     const show = (value?: boolean, problem?: Problem) => set({ pending: { ...state.pending, [id]: value }, ...(problem ? { problem } : {}) });
     if (wanted.has(id)) {
-      wanted.set(id, enabled);
+      wanted.set(id, goal);
       show(enabled);
       return;
     }
     if ((row.state === 'on') === enabled) return;
-    wanted.set(id, enabled);
+    wanted.set(id, goal);
     set({ problem: undefined });
     show(enabled);
     begin();
@@ -166,15 +169,16 @@ export function createAutomations(request: Request, workspaceId: string, timeout
     try {
       while (live) {
         const goal = wanted.get(id)!;
-        const reply = await call(path(id), { method: 'PATCH', body: { enabled: goal, workspaceId } });
+        const reply = await call(path(id), { method: 'PATCH', body: goal.enabled ? { ...goal, workspaceId }
+          : { enabled: false, workspaceId } });
         const outcome = parseOutcome(reply.outcome);
         const result = reply.automation === null ? null : parseDetail(reply.automation);
         set({ canManage: reply.canManage });
         apply(id, result);
         if (outcome !== 'saved' || !result) { problem = { id, kind: outcome === 'saved' ? 'gone' : outcome }; break; }
-        if ((result.state === 'on') === wanted.get(id)) break;
+        if ((result.state === 'on') === wanted.get(id)!.enabled) break;
         // The goal moved while this was on its way, or the server disagrees with it.
-        if (goal === wanted.get(id)) { problem = { id, kind: 'changed' }; break; }
+        if (goal.enabled === wanted.get(id)!.enabled) { problem = { id, kind: 'changed' }; break; }
       }
     } catch { problem = { id, kind: 'failed' }; }
     wanted.delete(id);

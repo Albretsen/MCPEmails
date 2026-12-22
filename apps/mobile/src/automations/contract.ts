@@ -6,6 +6,8 @@ export type Cause = 'mailbox' | 'connection_ended' | 'key_revoked' | 'permission
 export type Forwards = Record<'waiting' | 'sending' | 'sent' | 'failed' | 'rejected' | 'expired', number>;
 export type Run = {
   id: string; at: string; completedAt: string | null; status: 'done' | 'partial' | 'failed' | 'running';
+  /** What this run did, as it recorded it. Null when it isn't on record. */
+  action: Action | null;
   matched: number; done: number; queued: number; failed: number; cause: Cause | null; forwards: Forwards | null;
 };
 export type Automation = {
@@ -15,12 +17,17 @@ export type Automation = {
   running: boolean; paused: { reason: 'plan' | 'parked'; until: string | null } | null;
   waiting: number; catchUp: 'missed' | 'all' | 'new';
   intervalMinutes: number; nextCheckAt: string | null; lastCheckAt: string | null; stoppedAt: string | null; result: Run | null;
+  targets: string[];
+  /** Forwards go out with nobody asked. Null: not known. */
+  withoutApproval: boolean | null;
+  /** Names the automation as shown here. Turning it on sends it back. */
+  version: string;
 };
 export type Filter = { field: string; value: string | boolean };
-export type Detail = Automation & { filter: Filter[]; targets: string[]; withoutApproval: boolean | null };
+export type Detail = Automation & { filter: Filter[] };
 export type Item = {
   id: string; subject: string | null; sender: string | null; outcome: 'done' | 'queued' | 'failed' | 'skipped';
-  forward: keyof Forwards | 'closed' | null; withoutApproval: boolean;
+  action: Action | null; forward: keyof Forwards | 'closed' | null; withoutApproval: boolean;
 };
 export type Outcome = 'saved' | 'running' | 'key_missing_scope' | 'invalid' | 'changed' | 'gone';
 
@@ -38,24 +45,27 @@ const date = (value: unknown) => { need(typeof value === 'string' && Number.isFi
 const maybeDate = (value: unknown) => value === null || value === undefined ? null : date(value);
 const cause = (value: unknown): Cause | null => value === null || value === undefined ? null
   : causes.includes(value as string) ? value as Cause : 'unknown';
+// A kind added later is still listed and can still be paused.
+const action = (value: unknown): Action => actions.includes(value as string) ? value as Action : 'unknown';
+const maybeAction = (value: unknown) => value === null || value === undefined ? null : action(value);
 
 export function parseRun(value: unknown): Run {
   need(isRecord(value));
   const f = value.forwards;
   return { id: text(value.id), at: date(value.at), completedAt: maybeDate(value.completedAt),
     status: one(value.status, ['done', 'partial', 'failed', 'running']),
-    matched: count(value.matched), done: count(value.done), queued: count(value.queued), failed: count(value.failed),
+    action: maybeAction(value.action), matched: count(value.matched), done: count(value.done), queued: count(value.queued), failed: count(value.failed),
     cause: cause(value.cause),
     forwards: isRecord(f) ? Object.fromEntries(states.map(key => [key, count(f[key])])) as Forwards : null };
 }
 
 export function parseAutomation(value: unknown): Automation {
-  need(isRecord(value) && isRecord(value.mailbox));
+  need(isRecord(value) && isRecord(value.mailbox) && Array.isArray(value.targets));
   const { mailbox, paused } = value;
   return {
     id: text(value.id), name: text(value.name),
-    // A kind added later is still listed and can still be paused.
-    action: actions.includes(value.action as string) ? value.action as Action : 'unknown',
+    action: action(value.action), targets: value.targets.map(text), version: text(value.version),
+    withoutApproval: typeof value.withoutApproval === 'boolean' ? value.withoutApproval : null,
     state: one(value.state, ['on', 'off', 'stopped']), failing: value.failing === true, cause: cause(value.cause), failures: count(value.failures),
     mailbox: { id: text(mailbox.id), email: text(mailbox.email), name: words(mailbox.name), canReconnect: mailbox.canReconnect === true,
       state: one(mailbox.state, ['ok', 'reconnect_required', 'unavailable', 'parked']) },
@@ -68,20 +78,18 @@ export function parseAutomation(value: unknown): Automation {
 }
 
 export function parseDetail(value: unknown): Detail {
-  need(isRecord(value) && Array.isArray(value.filter) && Array.isArray(value.targets));
+  need(isRecord(value) && Array.isArray(value.filter));
   return { ...parseAutomation(value),
     filter: value.filter.map(item => {
       need(isRecord(item) && (typeof item.value === 'string' || typeof item.value === 'boolean'));
       return { field: text(item.field), value: item.value };
-    }),
-    targets: value.targets.map(text),
-    withoutApproval: typeof value.withoutApproval === 'boolean' ? value.withoutApproval : null };
+    }) };
 }
 
 export function parseItem(value: unknown): Item {
   need(isRecord(value));
   return { id: text(value.id), subject: words(value.subject), sender: words(value.sender),
-    outcome: one(value.outcome, ['done', 'queued', 'failed', 'skipped']),
+    outcome: one(value.outcome, ['done', 'queued', 'failed', 'skipped']), action: maybeAction(value.action),
     forward: value.forward === null || value.forward === undefined ? null : one(value.forward, [...states, 'closed'] as const),
     withoutApproval: value.withoutApproval === true };
 }

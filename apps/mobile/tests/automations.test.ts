@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hosted } from '../src/auth/accountTransport.ts';
-import { parseAutomation, parseDetail, type Detail, type Run } from '../src/automations/contract.ts';
+import { parseAutomation, parseDetail, type Detail, type Item, type Run } from '../src/automations/contract.ts';
 import { createAutomations, needsFix } from '../src/automations/store.ts';
-import { catchUp, checks, explain, finds, groupRuns, itemState, remedy, rowLine, runTitle, stateDetail, then } from '../src/automations/words.ts';
+import { beforeTurningOn, catchUp, checks, explain, finds, groupRuns, itemState, remedy, rowLine, runTitle, stateDetail, then } from '../src/automations/words.ts';
 
 const now = new Date(2026, 11, 22, 10, 30);
 const at = (hour: number, day = 22) => new Date(2026, 11, day, hour).toISOString();
-const run = (change: Partial<Run> = {}): Run => ({ id: 'r', at: at(9), completedAt: at(9), status: 'done', matched: 0, done: 0, queued: 0, failed: 0,
+const run = (change: Partial<Run> = {}): Run => ({ id: 'r', at: at(9), completedAt: at(9), status: 'done', action: 'move', matched: 0, done: 0, queued: 0, failed: 0,
   cause: null, forwards: null, ...change });
 const row = (change: Partial<Detail> = {}): Detail => ({
   id: 'a', name: 'Newsletters', action: 'move', state: 'on', failing: false, cause: null, failures: 0,
   mailbox: { id: 'm', email: 'box@example.org', name: null, state: 'ok', canReconnect: true },
   running: false, paused: null, waiting: 0, catchUp: 'missed', intervalMinutes: 60, nextCheckAt: null, lastCheckAt: at(10), stoppedAt: null, result: null,
-  filter: [], targets: ['Reading'], withoutApproval: false, ...change });
+  filter: [], targets: ['Reading'], withoutApproval: false, version: 'v1', ...change });
 const broken = { ...row().mailbox, state: 'reconnect_required' as const };
 const forwards = { waiting: 0, sending: 0, sent: 0, failed: 0, rejected: 0, expired: 0 };
 const line = (change: Partial<Detail>) => rowLine(row(change), now).text;
@@ -22,9 +22,9 @@ const plain = (text?: string) => text?.replace(/\s/g, ' ');
 
 test('the line under a name is the last run that found mail, not the last check', () => {
   assert.match(line({ result: run({ done: 6 }) }), /^Moved 6 emails · 0?9:00/);
-  assert.equal(line({ action: 'label', result: run({ done: 1, at: at(9, 21) }) }), 'Labeled 1 email · Yesterday');
-  assert.match(line({ action: 'mark_read', result: run({ done: 4, failed: 1 }) }), /^Marked 4 read, 1 failed · /);
-  assert.match(line({ action: 'draft_reply', result: run({ done: 2 }) }), /^Drafted 2 replies · /);
+  assert.equal(line({ result: run({ action: 'label', done: 1, at: at(9, 21) }) }), 'Labeled 1 email · Yesterday');
+  assert.match(line({ result: run({ action: 'mark_read', done: 4, failed: 1 }) }), /^Marked 4 read, 1 failed · /);
+  assert.match(line({ result: run({ action: 'draft_reply', done: 2 }) }), /^Drafted 2 replies · /);
   assert.equal(line({}), 'No matching mail lately');
   assert.equal(line({ lastCheckAt: null }), 'Waiting for its first check');
 });
@@ -49,15 +49,47 @@ test('each state has its own line and only what a person must act on needs a fix
 });
 
 test('a forward is only called sent when it was', () => {
-  const title = (change: Partial<Run>) => runTitle(run(change), 'forward');
+  const title = (change: Partial<Run>) => runTitle(run({ action: 'forward', ...change }));
   assert.equal(title({ queued: 4, forwards: { ...forwards, waiting: 1, sent: 2, rejected: 1 } }), '1 waiting for approval, 2 sent, 1 rejected');
   assert.equal(title({ queued: 2 }), 'Found 2 emails');
   assert.equal(title({ done: 3 }), 'Found 3 emails');
   assert.equal(title({ status: 'failed', cause: 'search' }), 'Failed run');
-  const item = { id: 'i', subject: null, sender: null, withoutApproval: false };
-  assert.equal(itemState({ ...item, outcome: 'done', forward: null }, 'forward').text, 'Outcome no longer on record');
-  assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }, 'forward').text, 'Sent without approval');
-  assert.equal(itemState({ ...item, outcome: 'done', forward: null }, 'move').text, 'Moved');
+  const item = { id: 'i', subject: null, sender: null, action: 'forward' as Item['action'], withoutApproval: false };
+  assert.equal(itemState({ ...item, outcome: 'done', forward: null }).text, 'Outcome no longer on record');
+  assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }).text, 'Sent without approval');
+  assert.equal(itemState({ ...item, action: 'move', outcome: 'done', forward: null }).text, 'Moved');
+});
+
+test('an old run is told by what it did, whatever the automation does now', () => {
+  const sent = run({ action: 'forward', queued: 3, forwards: { ...forwards, sent: 3 } });
+  const moved = run({ id: 'm', action: 'move', done: 3 });
+  // Forward changed to move, and move changed to label or forward.
+  assert.match(line({ action: 'move', result: sent }), /^3 sent · /);
+  for (const action of ['label', 'forward'] as const) assert.match(line({ action, result: moved }), /^Moved 3 emails · /);
+  assert.deepEqual(groupRuns([sent, moved], now).map(group => group.title), ['3 sent', 'Moved 3 emails']);
+  // Nothing on record: say that mail was handled, and not how.
+  assert.equal(runTitle(run({ action: null, done: 3 })), 'Handled 3 emails');
+  assert.equal(runTitle(run({ action: null, queued: 3 })), 'Found 3 emails');
+  assert.equal(runTitle(run({ action: null })), 'Nothing to do');
+  const item = { id: 'i', subject: null, sender: null, outcome: 'done' as const, forward: null, withoutApproval: false };
+  assert.equal(itemState({ ...item, action: null }).text, 'Done');
+  assert.equal(itemState({ ...item, action: null, outcome: 'queued', forward: 'sent' }).text, 'Sent');
+});
+
+test('turning on a forward says where mail goes and whether anyone is asked', () => {
+  const ask = (change: Partial<Detail>, onList = true) => beforeTurningOn(row({ state: 'off', catchUp: 'new', ...change }), onList);
+  const forward = { action: 'forward', targets: ['a@example.org', 'b@example.org'] } as const;
+  const change = { ...forward, targets: [...forward.targets] };
+  assert.match(ask({ ...change, withoutApproval: true })!, /a@example\.org, b@example\.org right away\. Nobody is asked/);
+  assert.match(ask(change)!, /a@example\.org, b@example\.org only after you approve/);
+  assert.match(ask({ ...change, withoutApproval: null })!, /couldn’t check/);
+  assert.match(ask({ ...change, catchUp: 'missed' })!, /approve each one\. Turning it on also handles/);
+  // Its own page shows the address and the approval, but a forward nobody is asked about is always said.
+  assert.equal(ask(change, false), null);
+  assert.match(ask({ ...change, withoutApproval: true }, false)!, /Nobody is asked/);
+  assert.match(ask({ ...change, withoutApproval: null }, false)!, /couldn’t check/);
+  assert.equal(ask({}), null);
+  assert.match(ask({ catchUp: 'missed' })!, /^Turning it on also handles/);
 });
 
 test('the fix fits the cause', () => {
@@ -87,25 +119,26 @@ test('details are read back in full, and an unknown condition is admitted', () =
 test('failures in a row on one day are one line, and nothing else is merged', () => {
   const failed = (id: string, hour: number, day = 22, cause: Run['cause'] = 'mailbox') => run({ id, at: at(hour, day), status: 'failed', cause });
   const groups = groupRuns([failed('5', 6), failed('4', 5), failed('3', 2), failed('2', 20, 21), run({ id: '1', at: at(15, 21), done: 3 }),
-    failed('0', 14, 21), failed('x', 13, 21, 'folder')], 'move', now);
+    failed('0', 14, 21), failed('x', 13, 21, 'folder')], now);
   assert.deepEqual(groups.map(group => [group.id, group.title]),
     [['5', '3 failed runs'], ['2', 'Failed run'], ['1', 'Moved 3 emails'], ['0', 'Failed run'], ['x', 'Failed run']]);
   assert.match(plain(groups[0].time)!, /^Today, 0?2:00.* to 0?6:00/);
 });
 
 test('an unreadable reply is refused, while a new kind or cause is still listed', () => {
-  for (const change of [{ state: 'maybe' }, { waiting: -1 }, { mailbox: null }, { nextCheckAt: 'soon' }, { id: '' }])
+  for (const change of [{ state: 'maybe' }, { waiting: -1 }, { mailbox: null }, { nextCheckAt: 'soon' }, { id: '' }, { version: undefined }, { targets: null }])
     assert.throws(() => parseAutomation({ ...row(), ...change }));
   const later = parseAutomation({ ...row(), action: 'archive', cause: 'moonphase' });
   assert.deepEqual([later.action, later.cause], ['unknown', 'unknown']);
+  assert.equal(parseAutomation({ ...row(), result: { ...run(), action: undefined } }).result?.action, null);
   assert.throws(() => parseDetail({ ...row(), filter: 'x' }));
 });
 
-type Call = { path: string; method: string; enabled?: boolean; answer(value: object): void; fail(): void };
+type Call = { path: string; method: string; enabled?: boolean; body?: unknown; answer(value: object): void; fail(): void };
 function server(rows = [row()]) {
   const calls: Call[] = [];
   const store = createAutomations((path, options) => new Promise((resolve, reject) => {
-    calls.push({ path, method: options?.method ?? 'GET', enabled: (options?.body as { enabled: boolean } | undefined)?.enabled,
+    calls.push({ path, method: options?.method ?? 'GET', body: options?.body, enabled: (options?.body as { enabled: boolean } | undefined)?.enabled,
       answer: value => resolve({ workspaceId: 'w', canManage: true, ...value }), fail: () => reject(new Error('Request failed')) });
   }), 'w');
   const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -156,6 +189,33 @@ test('quick double taps send one change at a time and end where the last tap was
   only.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
   await again;
   assert.deepEqual([listed(s), s.calls.length], ['off', 0]);
+});
+
+test('turning on sends the version that was on screen, and turning off needs none', async () => {
+  const s = server([row({ state: 'off' })]);
+  await s.ready();
+  // The question was open while a refresh brought an edited automation.
+  const shown = s.store.known('a')!.version;
+  const reading = s.store.refresh();
+  (await s.next()).answer({ automations: [row({ state: 'off', version: 'v2' })] });
+  await reading;
+  const turning = s.store.turn('a', true, shown);
+  const call = await s.next();
+  assert.deepEqual(call.body, { enabled: true, version: 'v1', workspaceId: 'w' });
+  call.answer({ outcome: 'changed', automation: row({ state: 'off', version: 'v2' }) });
+  await turning;
+  assert.deepEqual([listed(s), s.store.get().problem?.kind, s.store.known('a')?.version], ['off', 'changed', 'v2']);
+  const again = s.store.turn('a', true);
+  const second = await s.next();
+  assert.deepEqual(second.body, { enabled: true, version: 'v2', workspaceId: 'w' });
+  // Off and on again before the answer: the last tap's version goes with it.
+  void s.store.turn('a', false);
+  second.answer({ outcome: 'saved', automation: row({ version: 'v2' }) });
+  const off = await s.next();
+  assert.deepEqual(off.body, { enabled: false, workspaceId: 'w' });
+  off.answer({ outcome: 'saved', automation: row({ state: 'off', version: 'v2' }) });
+  await again;
+  assert.equal(listed(s), 'off');
 });
 
 test('a refused change goes back to the stored state and says why', async () => {

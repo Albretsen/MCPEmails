@@ -27,13 +27,13 @@ export function reason(row: Automation) {
   return reasons(row)[whyStopped(row) ?? 'unknown'];
 }
 
-/** What one run did, in the words of what the automation does. */
-export function runTitle(run: Run, action: Automation['action']): string {
+/** What one run did, from its own record. The automation may do something else by now. */
+export function runTitle(run: Run): string {
   if (run.status === 'running') return t('Checking now…');
   const parts: string[] = [];
-  const { done, failed, queued, forwards } = run;
+  const { action, done, failed, queued, forwards } = run;
   const count = done;
-  if (action === 'forward') {
+  if (action === 'forward' || queued || forwards) {
     if (forwards) {
       if (forwards.waiting) parts.push(t('{count} waiting for approval', { count: forwards.waiting }));
       if (forwards.sent) parts.push(t('{count} sent', { count: forwards.sent }));
@@ -71,7 +71,7 @@ export function rowLine(row: Automation, now = new Date()): Line {
   if (row.paused) return amber(pausedText(row, now));
   if (waiting) return muted(join(waiting, row.result?.forwards?.waiting ? brief(row.result.at, now) : null));
   if (row.failing) return amber(join(t('Last run failed'), row.cause && row.cause !== 'unknown' ? reason(row) : null));
-  if (row.result) return muted(join(runTitle(row.result, row.action), brief(row.result.at, now)));
+  if (row.result) return muted(join(runTitle(row.result), brief(row.result.at, now)));
   return muted(row.lastCheckAt ? t('No matching mail lately') : t('Waiting for its first check'));
 }
 
@@ -91,6 +91,16 @@ export function stateDetail(row: Automation, now = new Date()): string | undefin
 export const catchUp = (row: Automation) => row.catchUp === 'new' ? t('It will handle mail that arrives after you turn it on.')
   : row.catchUp === 'all' ? t('Turning it on also handles mail that arrived while it was off, and older matching mail still in the inbox.')
     : t('Turning it on also handles mail that arrived while it was off.');
+
+/** What to ask before turning one on, or null when the screen already says it all.
+ * Forwards that leave with nobody asked are always said, wherever the switch is. */
+export function beforeTurningOn(row: Automation, onList: boolean): string | null {
+  const address = row.targets.join(', ');
+  const forward = row.action !== 'forward' ? null
+    : row.withoutApproval ? t('Matching emails are forwarded to {address} right away. Nobody is asked to approve them first.', { address }) : row.withoutApproval === null ? t('Matching emails are forwarded to {address}. We couldn’t check whether each one waits for approval first.', { address }) : t('Matching emails are forwarded to {address} only after you approve each one.', { address });
+  if (onList) return forward ? forward + ' ' + catchUp(row) : row.catchUp === 'new' ? null : catchUp(row);
+  return forward && row.withoutApproval !== false ? forward + ' ' + catchUp(row) : null;
+}
 
 /** Why it is not running, as a sentence. */
 export function explain(row: Automation): string {
@@ -169,7 +179,7 @@ export function checks(minutes: number) {
 
 export type Group = { id: string; runs: Run[]; title: string; time: string };
 /** Runs newest first. Failures in a row on one day, for one reason, are one line. */
-export function groupRuns(runs: Run[], action: Automation['action'], now = new Date()): Group[] {
+export function groupRuns(runs: Run[], now = new Date()): Group[] {
   const plain = (run: Run) => run.status === 'failed' && !run.done && !run.queued && !run.failed;
   const groups: Run[][] = [];
   for (const run of runs) {
@@ -180,15 +190,16 @@ export function groupRuns(runs: Run[], action: Automation['action'], now = new D
   return groups.map(group => {
     const [first, last] = [group[0], group[group.length - 1]];
     return { id: first.id, runs: group,
-      title: group.length > 1 ? t('{count} failed runs', { count: group.length }) : runTitle(first, action),
+      title: group.length > 1 ? t('{count} failed runs', { count: group.length }) : runTitle(first),
       time: group.length > 1 ? t('{day}, {start} to {end}', { day: dayName(midnight(first.at), now), start: clock(last.at), end: clock(first.at) })
         : moment(first.at, now) };
   });
 }
 
-export function itemState(item: Item, action: Automation['action']): { text: string; tone: 'green' | 'amber' | 'error' | 'muted' } {
+export function itemState(item: Item): { text: string; tone: 'green' | 'amber' | 'error' | 'muted' } {
   if (item.outcome === 'failed' || item.forward === 'failed') return { text: t('Failed'), tone: 'error' };
   if (item.outcome === 'skipped') return { text: t('Skipped'), tone: 'muted' };
+  const { action } = item;
   if (item.outcome === 'queued' || action === 'forward') {
     switch (item.forward) {
       case 'waiting': return { text: t('Waiting for approval'), tone: 'amber' };

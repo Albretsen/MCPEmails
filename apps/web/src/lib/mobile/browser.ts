@@ -58,8 +58,10 @@ function accepts(target: Target, request: NextRequest) {
   if (path === targets[target].split('?')[0]) return true;
   switch (target) {
     case 'microsoft': return path === '/auth/outlook/callback';
-    // Which forwards skip approval is shown there, and changed on the dashboard.
-    case 'automations': return /^\/api\/automations(\/|$)/.test(path) || (request.method === 'GET' && path === '/api/no-approval-rules');
+    // That page also shows which forwards skip approval, and counts the waiting
+    // ones before a delete. Both are only read: changing them is the dashboard's.
+    case 'automations': return /^\/api\/automations(\/|$)/.test(path) ||
+      (request.method === 'GET' && ['/api/no-approval-rules', '/api/approvals'].includes(path));
     case 'keys': return /^\/api\/api-keys(\/|$)/.test(path);
     case 'security': return /^\/api\/security(\/|$)/.test(path);
     case 'deleteAccount': return path === '/api/user/delete-account';

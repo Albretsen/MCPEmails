@@ -13,7 +13,7 @@ import { Touch } from '../ui/Touch';
 import type { Automation, Detail, Item, Run } from './contract.ts';
 import { AutomationsProvider, useAutomations, useFresh, useStoppedAutomations, useWeb } from './Provider';
 import { needsFix, type Opened } from './store.ts';
-import { catchUp, checks, explain, explainCause, finds, groupRuns, itemState, moment, problemText, remedy, rowLine, runTitle,
+import { beforeTurningOn, catchUp, checks, explain, explainCause, finds, groupRuns, itemState, moment, problemText, remedy, rowLine, runTitle,
   stateDetail, then } from './words.ts';
 
 export { AutomationsProvider, useStoppedAutomations };
@@ -26,16 +26,18 @@ const icons: Record<Automation['action'], SymbolViewProps['name']> = {
 const warning = { ios: 'exclamationmark.triangle', android: 'warning' } as const;
 
 /** The switch every screen shares: its position is the tap until the server answers. */
-function useSwitch(row: Automation, confirm: boolean) {
+function useSwitch(row: Automation, onList: boolean) {
   const { store, state } = useAutomations();
   const value = state.pending[row.id] ?? row.state === 'on';
   function change(enabled: boolean) {
     feedback();
-    // On the list there is no room to say what turning it on picks up, so it is asked.
-    if (!enabled || !confirm || row.catchUp === 'new' || state.pending[row.id] !== undefined) return void store.turn(row.id, enabled);
-    Alert.alert(t('Turn on “{name}”?', { name: row.name }), catchUp(row), [
+    const ask = enabled ? beforeTurningOn(row, onList) : null;
+    // The version shown here, even if a newer one arrives while the question is open.
+    const turn = () => void store.turn(row.id, enabled, row.version);
+    if (!ask) return turn();
+    Alert.alert(t('Turn on “{name}”?', { name: row.name }), ask, [
       { text: t('Cancel'), style: 'cancel' },
-      { text: t('Turn on'), onPress: () => void store.turn(row.id, true) },
+      { text: t('Turn on'), onPress: turn },
     ]);
   }
   return { value, change };
@@ -44,8 +46,8 @@ function useSwitch(row: Automation, confirm: boolean) {
 // At the largest text sizes nothing is cut off, and a label gets its own line.
 const useLarge = () => useWindowDimensions().fontScale > 1.55;
 
-function Toggle({ row, confirm = false, disabled }: { row: Automation; confirm?: boolean; disabled?: boolean }) {
-  const { value, change } = useSwitch(row, confirm);
+function Toggle({ row, onList = false, disabled }: { row: Automation; onList?: boolean; disabled?: boolean }) {
+  const { value, change } = useSwitch(row, onList);
   return <Switch testID={'automation-switch-' + row.id} accessibilityLabel={row.name} value={value} disabled={disabled} onValueChange={change} />;
 }
 
@@ -102,7 +104,7 @@ function AutomationRow({ row, first, last, canManage, open }: {
       {!broken && !canManage && row.state === 'on' && <Text style={[s.line, { color: air.muted }]}>{t('On')}</Text>}
       {(broken || !canManage) && <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />}
     </Touch>
-    {!broken && canManage && <View style={s.switch}><Toggle row={row} confirm /></View>}
+    {!broken && canManage && <View style={s.switch}><Toggle row={row} onList /></View>}
   </View>;
 }
 
@@ -201,8 +203,8 @@ function Fix({ row, canManage, reconnect, web }: { row: Detail; canManage: boole
 
 function History({ id, page, openRun }: { id: string; page: Opened; openRun: (runId: string) => void }) {
   const { store } = useAutomations();
-  const { runs, next, loadingMore, moreFailed, automation } = page;
-  const groups = useMemo(() => groupRuns(runs, automation.action), [runs, automation.action]);
+  const { runs, next, loadingMore, moreFailed } = page;
+  const groups = useMemo(() => groupRuns(runs), [runs]);
   return <Section label={t('Run history')} note={groups.length ? t('Checks that found no mail aren’t listed.') : undefined}>
     {groups.length ? groups.map(group => <Row key={group.id} id={'automation-run-' + group.id} title={group.title} detail={group.time}
       onPress={() => openRun(group.id)} />) : <Row title={t('No runs yet')} detail={t('Runs appear here once it finds mail.')} />}
@@ -300,7 +302,7 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
   const { run, items } = result;
   return <Page id="automation-run" refresh={refresh} refreshing={busy}>
     <View style={{ gap: 6, paddingHorizontal: 4 }}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink, marginHorizontal: 0 }]}>{runTitle(run, row.action)}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink, marginHorizontal: 0 }]}>{runTitle(run)}</Text>
       <Text style={[s.note, { color: air.muted }]}>{row.name + ' · ' + moment(run.at)}</Text>
     </View>
     {run.status === 'failed' && <Section>
@@ -311,7 +313,7 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
     </Section>}
     {items.length ? <Section label={t('Emails')}>
       {items.map(item => {
-        const outcome = itemState(item, row.action);
+        const outcome = itemState(item);
         return <View key={item.id} accessible style={s.item}>
           <Text style={[s.name, { color: air.ink }]}>{item.subject || t('No subject')}</Text>
           {item.sender && <Text style={[s.line, { color: air.muted }]}>{item.sender}</Text>}

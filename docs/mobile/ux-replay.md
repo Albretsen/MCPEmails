@@ -144,6 +144,10 @@ Use the isolated test account for every case that sends. A normal account create
 | H9 Plan pause and empty | Open one paused by the plan. Open the tab with no automations. | It says that it starts again by itself. A short explanation, with Create on the web for owners and admins only. |
 | H10 History | Open more than 20 runs and show older runs. | No repeats or gaps. |
 | H11 Fit | 80-character name, largest text, German, VoiceOver and TalkBack. | Text wraps, the switch stays tappable and reads the automation's name. |
+| H12 Old runs keep their story | Change an automation from forward to move after it has sent forwards, and another from move to label. | Old runs still say what they did, in the list, the history and the run page. |
+| H13 Start a forward | From the list, turn on a forward that needs approval, then one covered by a no-approval rule. | The question gives the address and says whether you approve each one. Cancel leaves it off. |
+| H14 Edited meanwhile | Load the list, edit the automation on the web, turn it on from the phone. | It stays off, says that it was just changed and shows the new version. The next try works. |
+| H15 Delete with forwards waiting | From the phone's browser page, delete an automation with waiting forwards. | The dialog shows the count and offers to cancel them. |
 
 ### Several approvals at once
 

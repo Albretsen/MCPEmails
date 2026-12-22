@@ -124,6 +124,9 @@ test('the automations page opens with its own API routes and nothing else', asyn
   assert.equal(grant.headers.get('location'), origin + '/dashboard/automations?view=task');
   for (const [path, accepted, method] of [
     ['/dashboard/automations?view=task', true], ['/api/automations', true], ['/api/no-approval-rules', true],
+    // Counting waiting forwards before a delete. Deciding on one stays out.
+    ['/api/approvals', true], ['/api/approvals', false, 'POST'], ['/api/approvals', false, 'PATCH'], ['/api/approvals/some-id', false],
+    ['/api/approvals/some-id', false, 'POST'],
     ['/api/no-approval-rules/some-id', false, 'PATCH'],
     ['/dashboard/keys', false], ['/api/api-keys', false], ['/api/inboxes', false], ['/api/automations-other', false],
   ]) assert.equal(await authenticates(grant, path, method), accepted, path);
@@ -370,10 +373,10 @@ test('the automations page opens with automation access only, and cannot change 
   assert.equal((await approve()).status, 200);
   const grant = await redeem();
   assert.equal(grant.headers.get('location'), origin + '/dashboard/automations?view=task');
-  for (const path of ['/dashboard/automations', '/api/automations', '/api/automations/x/runs', '/api/no-approval-rules'])
+  for (const path of ['/dashboard/automations', '/api/automations', '/api/automations/x/runs', '/api/no-approval-rules', '/api/approvals'])
     assert.equal(await authenticates(grant, path), true, path);
   assert.equal(await authenticates(grant, '/api/automations/x', 'PATCH'), true);
-  for (const path of ['/api/no-approval-rules', '/api/no-approval-rules/pause', '/api/api-keys', '/api/inboxes/imap'])
+  for (const path of ['/api/approvals', '/api/approvals/x', '/api/no-approval-rules', '/api/no-approval-rules/pause', '/api/api-keys', '/api/inboxes/imap'])
     assert.equal(await authenticates(grant, path, 'POST'), false, path);
 });
 

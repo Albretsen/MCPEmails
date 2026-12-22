@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import type { Database } from '@/types/database.types';
 import { canDecide } from '@/lib/approvals/decide';
+import { canonicalJson } from '@/lib/approvals/no-approval';
 import { enabledPatch, providerRefusal } from '@/lib/automations/enable';
 import { assertKeyCanRunAction, automationHealth, isUuid, type StoredAction, type StoredFilter } from '@/lib/automations/rules';
 import { attachForwardStates, forwardCountsByRun, type ForwardCounts } from '@/lib/automations/run-forward-state';
@@ -18,22 +20,21 @@ type Run = Tables['triage_runs']['Row'];
 type Box = Tables['inboxes']['Row'];
 
 const ruleColumns = `id,inbox_id,api_key_id,name,enabled,filter,action,interval_minutes,include_past_mail,active_from,
-  next_run_at,last_run_at,running_since,consecutive_failures,disabled_reason,paused_reason,paused_until,created_at`;
+  next_run_at,last_run_at,running_since,consecutive_failures,disabled_reason,paused_reason,paused_until,created_at,updated_at`;
 const boxColumns = 'id,email_address,display_name,provider,status,last_error,visibility,owner_user_id,parked_at';
 const runColumns = 'id,rule_id,status,started_at,completed_at,matched,succeeded,queued,failed,error_code';
 type RuleRow = Pick<Rule, 'id' | 'inbox_id' | 'api_key_id' | 'name' | 'enabled' | 'filter' | 'action' | 'interval_minutes' |
   'include_past_mail' | 'active_from' | 'next_run_at' | 'last_run_at' | 'running_since' | 'consecutive_failures' |
-  'disabled_reason' | 'paused_reason' | 'paused_until' | 'created_at'>;
+  'disabled_reason' | 'paused_reason' | 'paused_until' | 'created_at' | 'updated_at'>;
 type RunRow = Pick<Run, 'id' | 'rule_id' | 'status' | 'started_at' | 'completed_at' | 'matched' | 'succeeded' | 'queued' | 'failed' | 'error_code'>;
+/** With what the run itself recorded it did. The automation may do something else by now. */
+type ActedRow = RunRow & { action: string | null };
 type BoxRow = Pick<Box, 'id' | 'email_address' | 'display_name' | 'provider' | 'status' | 'last_error' | 'visibility' | 'owner_user_id' | 'parked_at'>;
-type Loaded = RuleRow & { inboxes: BoxRow | null; last: RunRow[]; found: RunRow[] };
+type Loaded = RuleRow & { inboxes: BoxRow | null; last: RunRow[] };
 
 const maxRules = 200; // The web's list stops here too.
 const batch = 100;
 const runPage = 20;
-// Most checks find nothing. Looking further back than this for the last one
-// that did would read thousands of empty checks per automation.
-const lookback = 30 * 86400000;
 
 const actions = ['move', 'label', 'mark_read', 'forward', 'draft_reply'] as const;
 const filters = ['from', 'to', 'cc', 'subject', 'body', 'text', 'unread', 'has_attachment', 'flagged', 'since', 'before'] as const;
@@ -52,23 +53,43 @@ const time = (value: string | null) => {
   return Number.isFinite(at) ? new Date(at).toISOString() : null;
 };
 
-function presentRun(run: RunRow, forwards?: Map<string, ForwardCounts>) {
+/** Null when it was not recorded. Never a guess from the automation as it is now. */
+const actionOf = (value: unknown) => typeof value !== 'string' ? null : actions.find(type => type === value) ?? 'unknown';
+
+function presentRun(run: ActedRow, forwards?: Map<string, ForwardCounts>) {
   return {
     id: run.id, at: time(run.started_at)!, completedAt: time(run.completed_at),
     status: run.status === 'completed_with_errors' ? 'partial' : run.status === 'completed' || run.status === 'skipped' ? 'done'
       : run.status === 'running' ? 'running' : 'failed',
+    action: actionOf(run.action),
     matched: run.matched, done: run.succeeded, queued: run.queued, failed: run.failed,
     cause: run.status === 'failed' ? causeOf(run.error_code) : null,
     forwards: forwards?.get(run.id) ?? null,
   };
 }
 
-function presentRule(ctx: MobileContext, rule: Loaded, waiting: Map<string, number>, forwards: Map<string, ForwardCounts>) {
+const text = (value: unknown) => typeof value === 'string' && value ? [value] : [];
+type Covered = Set<string> | null;
+
+/** Whether its forwards go out without approval. Null when that cannot be read:
+ * the phone then says so. */
+function withoutApproval(rule: Loaded, covered: Covered) {
+  return (rule.action as { type?: unknown } | null)?.type !== 'forward' ? false : covered && covered.has(rule.id);
+}
+
+/** Names what a person is shown before turning one on. The phone sends it back,
+ * so an automation edited since then is shown again and not turned on. */
+const versionOf = (rule: Loaded, covered: Covered) => createHash('sha256').update(canonicalJson({
+  id: rule.id, filter: rule.filter, action: rule.action, inbox: rule.inbox_id, key: rule.api_key_id,
+  past: rule.include_past_mail, withoutApproval: withoutApproval(rule, covered) === true,
+})).digest('base64url');
+
+function presentRule(ctx: MobileContext, rule: Loaded, found: ActedRow | undefined, waiting: Map<string, number>, forwards: Map<string, ForwardCounts>, covered: Covered) {
   const box = rule.inboxes!;
-  const [last, found] = [rule.last[0] ?? null, rule.found[0]];
+  const last = rule.last[0] ?? null;
   const health = automationHealth({ ...rule, last_run: last });
   const stopped = health.state === 'auto_disabled';
-  const action = rule.action as { type?: unknown } | null;
+  const action = rule.action as Record<string, unknown> | null;
   // Parking an inbox pauses its rules with no end date ('infinity').
   const until = time(rule.paused_until);
   const paused = rule.enabled && rule.paused_until && (!until || Date.parse(until) > Date.now())
@@ -77,6 +98,10 @@ function presentRule(ctx: MobileContext, rule: Loaded, waiting: Map<string, numb
   return {
     id: rule.id, name: rule.name,
     action: actions.find(type => type === action?.type) ?? 'unknown',
+    targets: action?.type === 'move' ? text(action.folder) : action?.type === 'label' ? text(action.label)
+      : action?.type === 'forward' && Array.isArray(action.to) ? action.to.flatMap(text) : [],
+    withoutApproval: withoutApproval(rule, covered),
+    version: versionOf(rule, covered),
     state: rule.enabled ? 'on' : stopped ? 'stopped' : 'off',
     failing: health.state === 'failing',
     cause: health.state === 'ok' ? null : causeOf(health.errorCode),
@@ -101,19 +126,14 @@ function presentRule(ctx: MobileContext, rule: Loaded, waiting: Map<string, numb
   };
 }
 
-/** One statement for the rules, each with its latest check and the latest one
- * that found mail. PostgREST limits an embed per parent, on (rule_id, started_at). */
+/** The rules, each with its latest check. PostgREST limits an embed per parent, on (rule_id, started_at). */
 async function loadRules(ctx: MobileContext, id?: string): Promise<Loaded[]> {
   const rows: Loaded[] = [];
   for (let from = 0; from < maxRules; from += batch) {
     let query = ctx.db.from('triage_rules')
-      .select(`${ruleColumns},inboxes(${boxColumns}),
-        last:triage_runs!triage_runs_rule_id_fkey(${runColumns}),found:triage_runs!triage_runs_rule_id_fkey(${runColumns})`)
+      .select(`${ruleColumns},inboxes(${boxColumns}),last:triage_runs!triage_runs_rule_id_fkey(${runColumns})`)
       .eq('workspace_id', ctx.workspaceId).is('deleted_at', null)
-      .order('started_at', { referencedTable: 'last', ascending: false }).limit(1, { referencedTable: 'last' })
-      .or('succeeded.gt.0,queued.gt.0,failed.gt.0', { referencedTable: 'found' })
-      .gte('found.started_at', new Date(Date.now() - lookback).toISOString())
-      .order('started_at', { referencedTable: 'found', ascending: false }).limit(1, { referencedTable: 'found' });
+      .order('started_at', { referencedTable: 'last', ascending: false }).limit(1, { referencedTable: 'last' });
     if (id) query = query.eq('id', id);
     const { data, error } = await query.order('created_at', { ascending: false }).order('id').range(from, from + batch - 1)
       .overrideTypes<Loaded[], { merge: false }>();
@@ -140,10 +160,30 @@ async function readWaiting(ctx: MobileContext, rules: Loaded[]) {
   }
 }
 
+type Results = { p_rule_ids: string[]; p_limit: number; p_found?: boolean; p_before?: string };
+/** Not in the generated types until the migration is live. */
+type WithResults = { rpc(name: 'triage_runs_with_results', args: Results): PromiseLike<{ data: ActedRow[] | null; error: unknown }> };
+
+/** The latest runs that handled mail or failed, newest first, without reading
+ * the empty checks between them: they are most of the log and say nothing. */
+async function readResults(ctx: MobileContext, args: Results) {
+  if (!args.p_rule_ids.length) return [];
+  const { data, error } = await (ctx.db as unknown as WithResults).rpc('triage_runs_with_results', args);
+  if (error || !data) throw new MobileError(503);
+  return data;
+}
+
+async function readCovered(ctx: MobileContext, rules: Loaded[]): Promise<Covered> {
+  if (!rules.some(rule => (rule.action as { type?: unknown } | null)?.type === 'forward')) return new Set();
+  const { data, error } = await ctx.db.rpc('no_approval_workspace_coverage', { p_workspace_id: ctx.workspaceId });
+  return error || !data ? null : new Set(data.filter(item => item.runs_without_approval).map(item => item.triage_rule_id));
+}
+
 async function present(ctx: MobileContext, rules: Loaded[]) {
-  const [waiting, forwards] = await Promise.all([readWaiting(ctx, rules),
-    forwardCountsByRun(ctx.db, ctx.workspaceId, rules.flatMap(rule => rule.found))]);
-  return rules.map(rule => presentRule(ctx, rule, waiting, forwards));
+  const [waiting, covered, found] = await Promise.all([readWaiting(ctx, rules), readCovered(ctx, rules),
+    readResults(ctx, { p_rule_ids: rules.map(rule => rule.id), p_limit: 1, p_found: true })]);
+  const forwards = await forwardCountsByRun(ctx.db, ctx.workspaceId, found);
+  return rules.map(rule => presentRule(ctx, rule, found.find(run => run.rule_id === rule.id), waiting, forwards, covered));
 }
 
 const envelope = (ctx: MobileContext) => ({
@@ -155,12 +195,7 @@ export async function listAutomations(ctx: MobileContext) {
 }
 
 async function readRuns(ctx: MobileContext, id: string, before: string | null) {
-  // Checks that found nothing are most of the log and say nothing.
-  let query = ctx.db.from('triage_runs').select(runColumns).eq('rule_id', id).eq('workspace_id', ctx.workspaceId)
-    .neq('status', 'skipped').order('started_at', { ascending: false }).limit(runPage + 1);
-  if (before) query = query.lt('started_at', before);
-  const { data, error } = await query;
-  if (error || !data) throw new MobileError(503);
+  const data = await readResults(ctx, { p_rule_ids: [id], p_limit: runPage + 1, ...(before ? { p_before: before } : {}) });
   const runs = data.slice(0, runPage);
   const forwards = await forwardCountsByRun(ctx.db, ctx.workspaceId, runs);
   return { runs: runs.map(run => presentRun(run, forwards)),
@@ -169,21 +204,13 @@ async function readRuns(ctx: MobileContext, id: string, before: string | null) {
 }
 
 async function detail(ctx: MobileContext, rule: Loaded) {
-  const action = rule.action as Record<string, unknown> | null;
   const filter = rule.filter as Record<string, unknown> | null;
-  const text = (value: unknown) => typeof value === 'string' && value ? [value] : [];
-  const [[row], coverage] = await Promise.all([present(ctx, [rule]),
-    action?.type === 'forward' ? ctx.db.rpc('no_approval_workspace_coverage', { p_workspace_id: ctx.workspaceId }) : null]);
+  const [row] = await present(ctx, [rule]);
   return { ...row,
     filter: filters.flatMap(field => {
       const value = filter?.[field];
       return typeof value === 'boolean' || (typeof value === 'string' && value) ? [{ field, value }] : [];
     }),
-    targets: action?.type === 'move' ? text(action.folder) : action?.type === 'label' ? text(action.label)
-      : action?.type === 'forward' && Array.isArray(action.to) ? action.to.flatMap(text) : [],
-    // Unknown when it cannot be read: the phone then says neither.
-    withoutApproval: action?.type !== 'forward' ? false : coverage?.error || !coverage?.data ? null
-      : coverage.data.some(item => item.triage_rule_id === rule.id && item.runs_without_approval),
   };
 }
 
@@ -219,24 +246,30 @@ export async function readAutomationRun(ctx: MobileContext, id: string, runId: s
       .eq('run_id', runId).eq('rule_id', id).order('created_at').order('id').limit(200),
     forwardCountsByRun(ctx.db, ctx.workspaceId, [run])]);
   if (items.error || !items.data) throw new MobileError(503);
+  const recorded = (item: { outcome: string; detail: unknown }) => item.outcome === 'queued_for_approval' ? 'forward'
+    : (item.detail as { action?: string } | null)?.action ?? null;
+  const action = items.data.map(recorded).find(Boolean) ?? null;
   const stated = await attachForwardStates(ctx.db, ctx.workspaceId, items.data);
-  return { ...envelope(ctx), run: presentRun(run, forwards), items: stated.map(item => ({
+  return { ...envelope(ctx), run: presentRun({ ...run, action }, forwards), items: stated.map(item => ({
     id: item.id, subject: item.subject_redacted, sender: item.sender_redacted,
     outcome: item.outcome === 'applied' ? 'done' : item.outcome === 'queued_for_approval' ? 'queued'
       : item.outcome === 'failed' ? 'failed' : 'skipped',
+    action: actionOf(recorded(item)),
     forward: item.forward_state ?? null, withoutApproval: item.forward_note?.sent_without_approval === true,
   })) };
 }
 
 type Outcome = 'saved' | 'running' | 'key_missing_scope' | 'invalid' | 'changed' | 'gone';
 
-/** On or off, exactly as the web does it. Always answers with the row as it is
+/** On or off, exactly as the web does it. Turning one on names the version that
+ * was shown; pausing never needs it. Always answers with the row as it is
  * now, so a phone that lost the race shows the truth and not its own guess. */
 export async function setAutomationEnabled(ctx: MobileContext, id: string, body: unknown) {
   if (!canDecide(ctx.role)) throw new MobileError(403);
-  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 2) throw new MobileError(400);
-  const { enabled, workspaceId } = body as Record<string, unknown>;
-  if (typeof enabled !== 'boolean' || typeof workspaceId !== 'string') throw new MobileError(400);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new MobileError(400);
+  const { enabled, workspaceId, version } = body as Record<string, unknown>;
+  if (typeof enabled !== 'boolean' || typeof workspaceId !== 'string' || (enabled && typeof version !== 'string') ||
+      Object.keys(body).length !== (enabled ? 3 : 2)) throw new MobileError(400);
   if (workspaceId !== ctx.workspaceId) throw new MobileError(409);
   const answer = async (outcome: Outcome) => {
     const rule = await find(ctx, id);
@@ -246,6 +279,7 @@ export async function setAutomationEnabled(ctx: MobileContext, id: string, body:
   if (!rule) return answer('gone');
   if (rule.enabled === enabled) return answer('saved');
   if (enabled) {
+    if (versionOf(rule, await readCovered(ctx, [rule])) !== version) return answer('changed');
     const action = rule.action as StoredAction | null;
     if (await providerRefusal(ctx.db, ctx.workspaceId, rule.inbox_id, action, rule.filter as StoredFilter | null)) return answer('invalid');
     if (await assertKeyCanRunAction(ctx.db, ctx.workspaceId, rule.api_key_id, action)) return answer('key_missing_scope');
@@ -254,7 +288,8 @@ export async function setAutomationEnabled(ctx: MobileContext, id: string, body:
   // Written only over the state this decision was made from.
   let update = ctx.db.from('triage_rules').update({ updated_at: new Date().toISOString(), ...enabledPatch(enabled) })
     .eq('id', id).eq('workspace_id', ctx.workspaceId).eq('inbox_id', rule.inbox_id).eq('enabled', !enabled).is('deleted_at', null);
-  if (enabled) update = update.eq('api_key_id', rule.api_key_id).is('running_since', null);
+  // Every edit moves updated_at (a trigger), wherever it was made.
+  if (enabled) update = update.eq('updated_at', rule.updated_at).is('running_since', null);
   const { data, error } = await update.select('id');
   if (error || !data) throw new MobileError(503);
   if (data.length) notifyMobile(ctx.workspaceId, rule.inbox_id);
