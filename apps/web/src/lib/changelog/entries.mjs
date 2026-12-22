@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-22',
+    kind: 'improved',
+    title: 'Approvals show the complete message',
+    body:
+      'When a reply, a forward or a scheduled email waits for approval, the approval page now shows it with your signature in the text and every added file listed by name, so what you approve is what gets sent. Previously, the signature and files picked from the mailbox were added at sending time.',
+  },
+  {
+    date: '2026-12-22',
     kind: 'fixed',
     title: 'Replies and forwards mark the original message',
     body:

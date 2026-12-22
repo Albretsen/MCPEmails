@@ -68,15 +68,25 @@ function linesOf(text: string): string[] {
 const isBlank = (line: string) => line.trim().length === 0;
 const isQuoteLine = (line: string) => /^\s*>/.test(line);
 
-/** True when every non-blank line from `from` on is a `>` line, and there is at least one. */
-function quoteLinesToEnd(lines: string[], from: number): boolean {
-  let any = false;
-  for (let i = from; i < lines.length; i++) {
-    if (isBlank(lines[i])) continue;
-    if (!isQuoteLine(lines[i])) return false;
-    any = true;
+/**
+ * The lines a run of `>` lines to the end of the text can start on:
+ * `first <= from <= last`. From any of them on, every non-blank line is a `>`
+ * line and there is at least one. `last` is -1 when the text ends in no quote.
+ *
+ * Found once, from the end, rather than rescanned for each candidate line: a
+ * mail of many `>` lines with one plain line under them made that quadratic.
+ */
+function quoteTail(lines: string[]): { first: number; last: number } {
+  let first = lines.length;
+  let last = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!isBlank(lines[i])) {
+      if (!isQuoteLine(lines[i])) break;
+      if (last === -1) last = i;
+    }
+    first = i;
   }
-  return any;
+  return { first, last };
 }
 
 /** True when anything but blank lines follows `from`. */
@@ -106,14 +116,16 @@ function contentAfter(lines: string[], from: number): boolean {
 export function quotedTextLine(text: string | null | undefined): number {
   if (typeof text !== "string" || text.length === 0) return -1;
   const lines = linesOf(text);
+  const tail = quoteTail(lines);
+  const quoteLinesToEnd = (from: number) => from >= tail.first && from <= tail.last;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (isBlank(line)) continue;
 
-    if (ATTRIBUTION.test(line) && quoteLinesToEnd(lines, i + 1)) return i;
+    if (ATTRIBUTION.test(line) && quoteLinesToEnd(i + 1)) return i;
     if (
       i + 1 < lines.length && ATTRIBUTION_OPENING.test(line) &&
-      ATTRIBUTION.test(`${line} ${lines[i + 1].trim()}`) && quoteLinesToEnd(lines, i + 2)
+      ATTRIBUTION.test(`${line} ${lines[i + 1].trim()}`) && quoteLinesToEnd(i + 2)
     ) {
       return i;
     }
@@ -127,7 +139,7 @@ export function quotedTextLine(text: string | null | undefined): number {
       }
     }
 
-    if (isQuoteLine(line) && quoteLinesToEnd(lines, i)) return i;
+    if (isQuoteLine(line) && quoteLinesToEnd(i)) return i;
   }
   return -1;
 }
@@ -180,13 +192,15 @@ export function splitQuotedText(
  */
 export function quotedHtmlStart(html: string | null | undefined): number {
   if (typeof html !== "string" || html.length === 0) return -1;
+  // `[^<>]*`, not `[^>]*`: a run of unclosed `<div ` would otherwise be read to
+  // the end of the message from each of them.
   const markers = [
-    /<(?:div|blockquote)\b[^>]*\bclass\s*=\s*["'][^"']*\bgmail_quote/i,
-    /<blockquote\b[^>]*\btype\s*=\s*["']?cite\b/i,
-    /<div\b[^>]*\bclass\s*=\s*["'][^"']*\bmoz-cite-prefix\b/i,
-    /<div\b[^>]*\bid\s*=\s*["']?(?:divRplyFwdMsg|appendonsend)\b/i,
-    /<hr\b[^>]*\bid\s*=\s*["']?stopSpelling\b/i,
-    /<div\b[^>]*\bclass\s*=\s*["'][^"']*\byahoo_quoted\b/i,
+    /<(?:div|blockquote)\b[^<>]*\bclass\s*=\s*["'][^"']*\bgmail_quote/i,
+    /<blockquote\b[^<>]*\btype\s*=\s*["']?cite\b/i,
+    /<div\b[^<>]*\bclass\s*=\s*["'][^"']*\bmoz-cite-prefix\b/i,
+    /<div\b[^<>]*\bid\s*=\s*["']?(?:divRplyFwdMsg|appendonsend)\b/i,
+    /<hr\b[^<>]*\bid\s*=\s*["']?stopSpelling\b/i,
+    /<div\b[^<>]*\bclass\s*=\s*["'][^"']*\byahoo_quoted\b/i,
   ];
   let start = -1;
   for (const re of markers) {
@@ -198,8 +212,8 @@ export function quotedHtmlStart(html: string | null | undefined): number {
 
 /** LF line endings and no trailing blanks: the form two quotes are compared in. */
 export function comparableQuote(text: string): string {
-  return text.replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/[ \t]+$/, "")).join("\n")
-    .replace(/^\n+|\n+$/g, "");
+  return text.replace(/\r\n?/g, "\n").split("\n").map((l) => l.replace(/(?<![ \t])[ \t]+$/, "")).join("\n")
+    .replace(/^\n+|(?<!\n)\n+$/g, "");
 }
 
 /** "17:32", "5:32 PM", "17.32": a time of day, which every attribution's date has. */

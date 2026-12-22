@@ -410,7 +410,7 @@ async function appendInner(sink: TextSink, name: string, data: Uint8Array, mimeT
 function containerResult(format: string, sink: TextSink, warnings: string[], units: number): ExtractResult {
   let text = tidyText(sink.toString());
   if (sink.truncated) {
-    text = text.replace(/x+$/, "").trimEnd();
+    text = text.replace(/(?<!x)x+$/, "").trimEnd();
     warnings.push("Text was truncated to the size limit.");
   }
   return { outcome: text ? "ok" : "empty", format, text, truncated: sink.truncated, warnings, images: [], units };
