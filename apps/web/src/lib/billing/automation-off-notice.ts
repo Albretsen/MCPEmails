@@ -247,6 +247,8 @@ async function queueOne(db: Db, workspaceId: string, ruleIds: string[], now: Dat
     scope_key: `${workspaceId}:${hour}`,
     period_start: hour,
     send_after: now.toISOString(),
+    // Written, not defaulted: the daily limit is measured from it.
+    created_at: now.toISOString(),
     payload,
   });
   if (insertError) {
