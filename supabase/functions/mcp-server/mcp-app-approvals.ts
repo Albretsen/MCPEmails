@@ -903,9 +903,9 @@ async function buildOutboundEnvelope(
   // as whether the message will have one. An `email_send` snapshot is composed
   // and signed before it is stored (and says so with `include_signature: false`),
   // so the body above already contains the signature and this block correctly
-  // stays quiet; a reply/forward/schedule snapshot is the raw arguments and is
-  // signed at dispatch, so there the reviewer is told about a signature they
-  // cannot yet see.
+  // stays quiet. So are replies, forwards and schedules since 2026-12-22; one
+  // held before that is signed at dispatch, so there the reviewer is told about
+  // a signature they cannot yet see.
   const signatureText = typeof inboxRow.signature_text === "string" ? inboxRow.signature_text : "";
   const willAppend = inboxRow.signature_enabled === true &&
     !providerSide &&
@@ -1412,9 +1412,9 @@ export async function runApprovalUpdate(
     //   - `email_send` stores a fully-composed, ALREADY-SIGNED body, and that
     //     is what the reviewer is shown and edits, so their replacement text
     //     contains the signature. Appending one here would send it twice.
-    //   - a reply/forward/schedule snapshot stores the RAW ARGUMENTS and is
-    //     signed at dispatch, into both parts. Appending one here would double
-    //     it there too.
+    //   - a reply/forward/schedule snapshot is stored signed as well. One held
+    //     before 2026-12-22 is the raw arguments, signed at dispatch; appending
+    //     one here would double it there too.
     // Either way the answer is "not here", which is also why this code needs no
     // access to the inbox's signature at all.
     //
