@@ -20,6 +20,11 @@
  * describe that person's mail). Nothing left means no email.
  *
  * A failed read queues nothing; the next tick asks again.
+ *
+ * WAKING UP. The cron only calls the route when there is something to do, and
+ * public.dispatch_billing_lifecycle() repeats the rules above in SQL to know
+ * (20261222210000_wake_lifecycle_for_stopped_automations.sql). Change the times
+ * here and there together.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
