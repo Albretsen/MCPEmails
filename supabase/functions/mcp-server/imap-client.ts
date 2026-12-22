@@ -27,7 +27,7 @@ import { chargeSummaryFetch, currentByteTicket, finishSummaryParse, recordStage,
 
 const ABOVE_ONE_OCTET_TEXT = /[^\x00-\xff]/;
 import { IMAP_MAX_LITERAL_BYTES } from "./file-limits.ts";
-import { decodeRawHeaderOctets } from "./mime.ts";
+import { decodeRawHeaderOctets, trimChars } from "./mime.ts";
 import {
   cleanPreviewFromBodyPart,
   type PreviewPartInfo,
@@ -3868,7 +3868,7 @@ const LEGACY_SINGLE_BYTE = new TextDecoder("latin1");
 
 /** `trim()` for a byte string: ASCII blanks only, never the octet 0xA0. */
 function trimAsciiBlanks(value: string): string {
-  return value.replace(/^[ \t]+|[ \t]+$/g, "");
+  return trimChars(value, " \t");
 }
 
 /**

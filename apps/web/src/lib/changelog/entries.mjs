@@ -52,6 +52,13 @@ export const ENTRIES = [
   {
     date: '2026-12-22',
     kind: 'improved',
+    title: 'Approvals show the complete message',
+    body:
+      'When a reply, a forward or a scheduled email waits for approval, the approval page now shows it with your signature in the text and every added file listed by name, so what you approve is what gets sent. Previously, the signature and files picked from the mailbox were added at sending time.',
+  },
+  {
+    date: '2026-12-22',
+    kind: 'improved',
     title: 'Clearer setup for Yahoo and AOL mailboxes',
     body: 'Setup now asks whether your account offers app passwords before showing the password field. If it does not, you can ask for one email if Yahoo sign-in opens, or connect a different inbox.',
   },

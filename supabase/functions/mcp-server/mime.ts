@@ -97,7 +97,22 @@ function splitHeadersBody(raw: string): { headerBlock: string; body: string } {
  * the character in half: "Subject: Voilà" read back as "Voil" + U+FFFD.
  */
 function trimAscii(value: string): string {
-  return value.replace(/^[ \t\r\n\f\v]+|[ \t\r\n\f\v]+$/g, "");
+  return trimChars(value, " \t\r\n\f\v");
+}
+
+/**
+ * `value` without the characters of `chars` at either end, in one pass.
+ *
+ * Not a regex on purpose. `/[ \t]+$/` is retried from every position of a
+ * whitespace run that does NOT end the string, so its cost is quadratic: 60,000
+ * spaces and one letter in an 82 KB mail took two seconds of a worker's CPU.
+ */
+export function trimChars(value: string, chars: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && chars.includes(value[start])) start++;
+  while (end > start && chars.includes(value[end - 1])) end--;
+  return start === 0 && end === value.length ? value : value.slice(start, end);
 }
 
 export function parseHeaders(block: string): Map<string, string[]> {
@@ -389,7 +404,7 @@ export function joinShownParts(
     };
   } else {
     const texts = visible
-      .map((c) => shownText(c, htmlToText).replace(/\s+$/, ""))
+      .map((c) => shownText(c, htmlToText).trimEnd())
       .filter((t) => t !== "");
     const htmls = visible.some((c) => c.html !== null)
       ? visible
@@ -981,7 +996,7 @@ export function decodeEncodedWords(input: string): string {
   // consuming the opening "=?") is what lets three or more in a row collapse
   // in a single pass. Whitespace NOT between two encoded-words is real text
   // and is left alone.
-  const joined = input.replace(/\?=[ \t]*(?:\r?\n)?[ \t]+(?==\?)/g, "?=");
+  const joined = input.replace(/\?=(?:[ \t]*\r?\n[ \t]+|[ \t]+)(?==\?)/g, "?=");
   // A RUN of adjacent encoded-words is decoded together: the octets of
   // neighbours that name the same charset are concatenated before the charset
   // decode. RFC 2047 forbids splitting a multi-byte character across two
