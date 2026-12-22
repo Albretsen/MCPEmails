@@ -70,8 +70,9 @@ Deno.test("the approval path has no bypass: every forward still writes its row f
 });
 
 Deno.test("what a forward passes the decision is the send's addresses, the date and one word", () => {
-  const start = SOURCE.indexOf("async function forwardWithoutApproval(");
+  const start = SOURCE.indexOf("async function checkWithoutApproval(");
   const body = SOURCE.slice(start, SOURCE.indexOf("/** Assembles the dependency bundle", start));
+  assertStringIncludes(body, '"no_approval_evaluate"');
   assertStringIncludes(body, '"no_approval_auto_decide"');
   for (const name of ["filter", "subject", "body", "rule.action", "note"]) {
     assert(!body.includes(`p_${name}`), `the decision does not read ${name}`);
@@ -421,8 +422,10 @@ Deno.test("a no-approval rule never decides a forward the recipient rule held", 
   const start = SOURCE.indexOf("async function forwardWithoutApproval(");
   const body = SOURCE.slice(start, SOURCE.indexOf("/** Assembles the dependency bundle", start));
   const guard = body.indexOf("approval.row.hold_reason === RECIPIENT_RULE_HOLD_REASON) return false");
+  const action = SOURCE.slice(SOURCE.indexOf('case "forward": {\n      // ALWAYS written'));
+  assert(/rule\.hold\s*\?\s*null\s*:\s*await checkWithoutApproval\(/.test(action.slice(0, action.indexOf("await queueSendApproval("))));
   assert(guard > 0, "a recipient-rule hold returns before anything is evaluated");
-  assert(guard < body.indexOf('"no_approval_evaluate"') && guard < body.indexOf('"no_approval_auto_decide"'));
+  assert(guard < body.indexOf("no_approval_wait_reason") && guard < body.indexOf('"no_approval_auto_decide"'));
 });
 
 Deno.test("a recipient-rule hold a no-approval rule decided anyway is re-run with the rule asked again", async () => {

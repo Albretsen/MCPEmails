@@ -2193,7 +2193,8 @@
         "automations_required": "Choose at least one automation.",
         "invalid_inbox": "Choose at least one inbox.",
         "invalid_limit": "Enter a daily limit from 1 to {max}.",
-        "invalid_time_zone": "That time zone is not recognised."
+        "invalid_time_zone": "That time zone is not recognised.",
+        "automation_changed": "This automation changed after you opened this. Check it as it is now, then try again."
       },
       "reason": {
         "address_not_covered": "Waiting for approval: not every address is covered by a no-approval rule.",
@@ -2212,7 +2213,15 @@
         "sends_paused_provider_refusals": "Waiting for approval: the mail provider refused recent messages from this inbox.",
         "sends_frozen": "Waiting for approval: sending is suspended for this workspace.",
         "coverage_off": "Waiting for approval: the no-approval rule for this address is switched off."
-      }
+      },
+      "shownNoConditions": "All mail in the inbox",
+      "shownTo": "To",
+      "shownInbox": "Inbox",
+      "shownNote": "Note added",
+      "shownNoNote": "None",
+      "shownUnavailable": "This automation could not be shown. Reload the page and try again.",
+      "signatureNote": "These forwards go out without the inbox signature.",
+      "confirmChosenHeading": "What you are confirming"
     }
   },
   "workflows": {

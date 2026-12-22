@@ -42472,10 +42472,21 @@ async function applyTriageAction(input: {
         ...(action.note ? { body: action.note } : {}),
         ...(originalRef ? { original_ref: originalRef } : {}),
       };
+      // Whoever may change the inbox signature could otherwise add text to mail
+      // nobody reads first, so a forward a no-approval rule will send is stored
+      // without it. One a person will read is stored signed, as they will see it.
+      // A forward the recipient rule holds is never put to one, so it is not asked.
+      const unattendedCheck = rule.hold
+        ? null
+        : await checkWithoutApproval(input.rule.id, inboxRow, action.to, match, imapSession);
       const approval = await queueSendApproval(
         gatedInbox,
         ruleKey,
-        heldReplyForwardArgs(payload, await withCompanySignature(inboxRow, ruleKey.created_by), null),
+        heldReplyForwardArgs(
+          unattendedCheck?.covered ? { ...payload, include_signature: false } : payload,
+          await withCompanySignature(inboxRow, ruleKey.created_by),
+          null,
+        ),
         undefined,
         "email_forward",
         input.rule,
@@ -42483,7 +42494,7 @@ async function applyTriageAction(input: {
       if (!approval) return { ok: false, error_code: "approval_unavailable" };
       // The row is written either way. A no-approval rule a person set in the
       // dashboard may then decide it, in the database, from the database.
-      const unattended = await forwardWithoutApproval(input.rule.id, inboxRow, approval, action.to, match, imapSession);
+      const unattended = await forwardWithoutApproval(input.rule.id, approval, action.to, unattendedCheck);
       return {
         ok: true,
         approval_id: approval.id,
@@ -43230,6 +43241,93 @@ async function readSenderHeaders(
   return { authResults: [], received: [] };
 }
 
+/** What the database says about a forward before its row is written. */
+interface WithoutApprovalCheck {
+  /** Every address, the sender, the date and today's count allow it. */
+  covered: boolean;
+  /** Why it waits, when a rule has something to say about it. */
+  reason: string | null;
+  verdict: SenderVerdict | "unreadable";
+  messageDate: string;
+}
+
+/**
+ * Would a no-approval rule send this forward? Asked before the row is written,
+ * because the answer decides whether the inbox signature goes into it. This
+ * decides nothing: forwardWithoutApproval asks the database again.
+ *
+ * Never throws. Any failure reads as "a person decides".
+ */
+async function checkWithoutApproval(
+  ruleId: string,
+  inbox: InboxRow,
+  recipients: string[],
+  match: TriageMatch,
+  session: ImapSession<ImapClient> | null | undefined,
+): Promise<WithoutApprovalCheck> {
+  const when = Date.parse(match.received_at ?? match.date ?? "");
+  const check: WithoutApprovalCheck = {
+    covered: false,
+    reason: null,
+    verdict: "unverified",
+    // A mail with no readable date reads as old, and waits.
+    messageDate: Number.isFinite(when) ? new Date(when).toISOString() : new Date(0).toISOString(),
+  };
+  try {
+    // The usual answer, and cheap: nothing covers this, so no header is read.
+    const { data: first, error: firstError } = await supabase.rpc("no_approval_evaluate", {
+      p_triage_rule_id: ruleId,
+      p_recipients: recipients,
+    });
+    if (firstError) {
+      console.warn("[triage] no_approval_evaluate_failed", { rule_id: ruleId, error: firstError.message });
+      return check;
+    }
+    // Waiting for a reason other than who sent it: a rule would cover this but for
+    // that reason, so the sender still counts. A mail that failed the check says so
+    // whatever else holds it, and stays out of "Approve all".
+    const firstReason = (first as { reason?: unknown } | null)?.reason;
+    const verdictNeeded = (first as { covered?: unknown } | null)?.covered === true ||
+      firstReason === "paused_all" || firstReason === "coverage_paused" ||
+      firstReason === "coverage_voided" || firstReason === "coverage_off";
+    if (!verdictNeeded && !firstReason) return check;
+    if (verdictNeeded) {
+      try {
+        const headers = await readSenderHeaders(inbox, match.id, session);
+        check.verdict = senderVerdict(
+          trustedAuthResults(headers.authResults, headers.received, {
+            provider: inbox.provider === "gmail" ? "gmail" : inbox.provider === "outlook" ? "outlook" : "imap",
+            imapHost: inbox.imap_host,
+          }),
+          match.from_email,
+        );
+      } catch (error) {
+        console.warn("[triage] sender_headers_unreadable", { inbox_id: inbox.id, error: providerErrorCode(error) });
+        check.verdict = "unreadable";
+      }
+    }
+    // The question no_approval_auto_decide asks, with everything it asks it with.
+    const { data, error } = await supabase.rpc("no_approval_evaluate", {
+      p_triage_rule_id: ruleId,
+      p_recipients: recipients,
+      p_sender_verdict: check.verdict,
+      p_message_date: check.messageDate,
+      p_check_limit: true,
+    });
+    if (error) {
+      console.warn("[triage] no_approval_evaluate_failed", { rule_id: ruleId, error: error.message });
+      return check;
+    }
+    const answer = data as { covered?: unknown; reason?: unknown } | null;
+    check.covered = answer?.covered === true;
+    check.reason = typeof answer?.reason === "string" ? answer.reason : null;
+    return check;
+  } catch (error) {
+    console.warn("[triage] no_approval_failed", { rule_id: ruleId, error: providerErrorCode(error) });
+    return check;
+  }
+}
+
 /**
  * Does this forward go out without a person? Runs after the ordinary approval row
  * is written, and only ever decides that row, through no_approval_auto_decide.
@@ -43240,61 +43338,36 @@ async function readSenderHeaders(
  * the sender (auth-results.ts). Nothing in a rule's filter or action, in the mail,
  * or in anything a key can write can say "yes".
  *
+ * Only a row stored without the signature is ever put to it. One the check said a
+ * person decides is signed, so a rule saved since then does not get to send it.
+ *
  * Never throws. Any failure leaves the row waiting for a person, as it was.
  */
 async function forwardWithoutApproval(
   ruleId: string,
-  inbox: InboxRow,
   approval: QueuedApproval,
   recipients: string[],
-  match: TriageMatch,
-  session: ImapSession<ImapClient> | null | undefined,
+  check: WithoutApprovalCheck | null,
 ): Promise<boolean> {
   try {
     // A forward the workspace recipient rule held waits for an owner or admin
     // (recipient-domain-rule.ts). A no-approval rule never stands for that rule.
-    if (approval.row.hold_reason === RECIPIENT_RULE_HOLD_REASON) return false;
-    // The usual answer, and cheap: nothing covers this, so no header is read.
-    const { data: first, error: firstError } = await supabase.rpc("no_approval_evaluate", {
-      p_triage_rule_id: ruleId,
-      p_recipients: recipients,
-    });
-    if (firstError) {
-      console.warn("[triage] no_approval_evaluate_failed", { rule_id: ruleId, error: firstError.message });
+    if (!check || approval.row.hold_reason === RECIPIENT_RULE_HOLD_REASON) return false;
+    if (!check.covered) {
+      if (!check.reason) return false;
+      const { error } = await supabase.from("send_approvals")
+        .update({ no_approval_wait_reason: check.reason })
+        .eq("id", approval.id)
+        .eq("status", "pending");
+      if (error) console.warn("[triage] no_approval_reason_failed", { rule_id: ruleId, error: error.message });
       return false;
     }
-    // Waiting for a reason other than who sent it: a rule would cover this but for
-    // that reason, so the sender still counts. A mail that failed the check says so
-    // whatever else holds it, and stays out of "Approve all".
-    const firstReason = (first as { reason?: unknown } | null)?.reason;
-    const verdictNeeded = (first as { covered?: unknown } | null)?.covered === true ||
-      firstReason === "paused_all" || firstReason === "coverage_paused" ||
-      firstReason === "coverage_voided" || firstReason === "coverage_off";
-    if (!verdictNeeded && !firstReason) return false;
-    let verdict: SenderVerdict | "unreadable" = "unverified";
-    if (verdictNeeded) {
-      try {
-        const headers = await readSenderHeaders(inbox, match.id, session);
-        verdict = senderVerdict(
-          trustedAuthResults(headers.authResults, headers.received, {
-            provider: inbox.provider === "gmail" ? "gmail" : inbox.provider === "outlook" ? "outlook" : "imap",
-            imapHost: inbox.imap_host,
-          }),
-          match.from_email,
-        );
-      } catch (error) {
-        console.warn("[triage] sender_headers_unreadable", { inbox_id: inbox.id, error: providerErrorCode(error) });
-        verdict = "unreadable";
-      }
-    }
-    const when = Date.parse(match.received_at ?? match.date ?? "");
     const { data, error } = await supabase.rpc("no_approval_auto_decide", {
       p_approval_id: approval.id,
       p_revision: approval.row.revision as number,
       p_recipients: recipients,
-      p_sender_verdict: verdict,
-      // A mail with no readable date reads as old, and waits.
-      p_message_date: Number.isFinite(when) ? new Date(when).toISOString() : new Date(0).toISOString(),
+      p_sender_verdict: check.verdict,
+      p_message_date: check.messageDate,
     });
     if (error) {
       console.warn("[triage] no_approval_decide_failed", { rule_id: ruleId, error: error.message });
@@ -46734,6 +46807,9 @@ export { draftEnvelopeRecipients, formatAddressEntry };
 // against the same fakes, so the forwarded-message fix is pinned on the tool
 // result of `email_read` as well as of `email_read_batch`.
 export { executeReadEmail };
+
+// For no-approval-signature.test.ts: the runner's forward, down to the stored row.
+export { applyTriageAction };
 
 // Exercise both single-file entry points against the same fake providers.
 export { executeReadAttachment, fetchReferencedAttachment };

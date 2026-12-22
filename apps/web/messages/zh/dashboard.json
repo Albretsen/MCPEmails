@@ -1565,7 +1565,8 @@
         "automations_required": "请至少选择一个自动化。",
         "invalid_inbox": "请至少选择一个收件箱。",
         "invalid_limit": "请输入 1 到 {max} 之间的每日上限。",
-        "invalid_time_zone": "无法识别该时区。"
+        "invalid_time_zone": "无法识别该时区。",
+        "automation_changed": "此自动化在你打开此窗口后已更改。请按当前设置检查后重试。"
       },
       "reason": {
         "address_not_covered": "等待审批:并非所有地址都被免审批规则覆盖。",
@@ -1583,7 +1584,15 @@
         "sends_paused_provider_refusals": "等待审批:邮件服务商拒绝了此收件箱最近的邮件。",
         "sends_frozen": "等待审批:此工作区已暂停发送。",
         "usage_limit": "等待审批:此工作区已用完本期包含的额度。"
-      }
+      },
+      "shownNoConditions": "收件箱中的所有邮件",
+      "shownTo": "转发到",
+      "shownInbox": "收件箱",
+      "shownNote": "附加备注",
+      "shownNoNote": "无",
+      "shownUnavailable": "无法显示此自动化。请刷新页面后重试。",
+      "signatureNote": "这些转发发出时不带收件箱签名。",
+      "confirmChosenHeading": "你要确认的内容"
     }
   },
   "workflows": {

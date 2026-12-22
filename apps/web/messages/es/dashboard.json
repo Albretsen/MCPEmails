@@ -2193,7 +2193,8 @@
         "automations_required": "Elige al menos una automatización.",
         "invalid_inbox": "Elige al menos una bandeja.",
         "invalid_limit": "Escribe un límite diario de 1 a {max}.",
-        "invalid_time_zone": "No se reconoce esa zona horaria."
+        "invalid_time_zone": "No se reconoce esa zona horaria.",
+        "automation_changed": "Esta automatización cambió después de que abrieras esto. Revísala tal como está ahora e inténtalo de nuevo."
       },
       "reason": {
         "address_not_covered": "Espera aprobación: no todas las direcciones están cubiertas por una regla sin aprobación.",
@@ -2212,7 +2213,15 @@
         "sends_paused_provider_refusals": "Espera aprobación: el proveedor de correo rechazó mensajes recientes de esta bandeja.",
         "sends_frozen": "Espera aprobación: el envío está suspendido para este espacio de trabajo.",
         "coverage_off": "Esperando aprobación: la regla sin aprobación de esta dirección está desactivada."
-      }
+      },
+      "shownNoConditions": "Todo el correo de la bandeja",
+      "shownTo": "Para",
+      "shownInbox": "Bandeja",
+      "shownNote": "Nota añadida",
+      "shownNoNote": "Ninguna",
+      "shownUnavailable": "No se pudo mostrar esta automatización. Recarga la página e inténtalo de nuevo.",
+      "signatureNote": "Estos reenvíos salen sin la firma de la bandeja.",
+      "confirmChosenHeading": "Lo que confirmas"
     }
   },
   "workflows": {

@@ -68,7 +68,7 @@ function setup({ payload = {}, row = {}, box = {}, rule = {}, role = 'owner' }: 
     if (data.covered) return answer('covered');
     if (data.reason) return answer('blocked');
     if (args.p_check_only) return answer('open');
-    const saved = await auth.rpc('no_approval_rule_save', { p_workspace_id: args.p_workspace_id, p_rule_id: null, p_name: args.p_name,
+    const saved = await auth.rpc('no_approval_rule_save_as_shown', { p_workspace_id: args.p_workspace_id, p_rule_id: null, p_name: args.p_name,
       p_recipients: args.p_recipients, p_scope: 'chosen_automations', p_automation_ids: [args.p_triage_rule_id],
       p_inbox_ids: [now.inbox_id], p_daily_limit: args.p_daily_limit, p_time_zone: args.p_time_zone,
       p_verified_senders_only: true, p_enabled: true });
@@ -98,7 +98,7 @@ function setup({ payload = {}, row = {}, box = {}, rule = {}, role = 'owner' }: 
       return { data: tables.no_approval_rules.length < before, error: null };
     }
     if (name === 'no_approval_rule_from_forward') return lock = lock.then(() => fromForward(args));
-    assert.equal(name, 'no_approval_rule_save');
+    assert.equal(name, 'no_approval_rule_save_as_shown');
     state.saves.push(args);
     let saved = tables.no_approval_rules.find(r => r.id === args.p_rule_id);
     if (!saved) {

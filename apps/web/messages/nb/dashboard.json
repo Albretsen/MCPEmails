@@ -2193,7 +2193,8 @@
         "automations_required": "Velg minst én automatisering.",
         "invalid_inbox": "Velg minst én innboks.",
         "invalid_limit": "Skriv inn en daglig grense fra 1 til {max}.",
-        "invalid_time_zone": "Tidssonen ble ikke gjenkjent."
+        "invalid_time_zone": "Tidssonen ble ikke gjenkjent.",
+        "automation_changed": "Denne automatiseringen ble endret etter at du åpnet dette. Sjekk den slik den er nå, og prøv igjen."
       },
       "reason": {
         "address_not_covered": "Venter på godkjenning: ikke alle adressene er dekket av en regel uten godkjenning.",
@@ -2212,7 +2213,15 @@
         "sends_paused_provider_refusals": "Venter på godkjenning: e-postleverandøren avviste nylige meldinger fra denne innboksen.",
         "sends_frozen": "Venter på godkjenning: sending er stanset for dette arbeidsområdet.",
         "coverage_off": "Venter på godkjenning: regelen uten godkjenning for denne adressen er slått av."
-      }
+      },
+      "shownNoConditions": "All e-post i innboksen",
+      "shownTo": "Til",
+      "shownInbox": "Innboks",
+      "shownNote": "Notat som legges ved",
+      "shownNoNote": "Ingen",
+      "shownUnavailable": "Kunne ikke vise denne automatiseringen. Last inn siden på nytt og prøv igjen.",
+      "signatureNote": "Disse videresendingene går ut uten innboksens signatur.",
+      "confirmChosenHeading": "Dette bekrefter du"
     }
   },
   "workflows": {

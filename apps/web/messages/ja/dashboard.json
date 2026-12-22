@@ -2193,7 +2193,8 @@
         "automations_required": "自動化を1つ以上選んでください。",
         "invalid_inbox": "受信トレイを1つ以上選んでください。",
         "invalid_limit": "1日の上限を1から{max}までで入力してください。",
-        "invalid_time_zone": "そのタイムゾーンは認識できません。"
+        "invalid_time_zone": "そのタイムゾーンは認識できません。",
+        "automation_changed": "この画面を開いた後に、この自動化が変更されました。現在の内容を確認してから、もう一度お試しください。"
       },
       "reason": {
         "address_not_covered": "承認待ち: 承認不要ルールの対象でないアドレスがあります。",
@@ -2212,7 +2213,15 @@
         "sends_paused_provider_refusals": "承認待ち: メールプロバイダーがこの受信トレイからの最近のメッセージを拒否しました。",
         "sends_frozen": "承認待ち: このワークスペースでは送信が停止されています。",
         "coverage_off": "承認待ち: このアドレスの承認不要ルールはオフになっています。"
-      }
+      },
+      "shownNoConditions": "受信トレイのすべてのメール",
+      "shownTo": "転送先",
+      "shownInbox": "受信トレイ",
+      "shownNote": "追加するメモ",
+      "shownNoNote": "なし",
+      "shownUnavailable": "この自動化を表示できませんでした。ページを再読み込みして、もう一度お試しください。",
+      "signatureNote": "これらの転送は、受信トレイの署名なしで送信されます。",
+      "confirmChosenHeading": "確認する内容"
     }
   },
   "workflows": {

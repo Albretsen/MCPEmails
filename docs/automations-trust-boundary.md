@@ -102,6 +102,10 @@ can write (`no_approval_rule_save`, granted to `authenticated` and refused to th
 still writes the ordinary approval row; `no_approval_auto_decide` then decides that row in the database,
 and the dispatcher checks coverage again before it sends. Nothing the runner holds can say yes.
 
+An automation is added to such a rule, or confirmed again, only as the person was shown it:
+`no_approval_automation_as_shown` compares it under a row lock. The inbox signature is not part of what they
+confirm and `signature_set` can change it at any time, so a forward a rule will send is stored without one.
+
 **The runner must never set `internalApprovalDispatch`.** See `triageApiKeyAsApiKeyRow` in `index.ts`:
 that flag is what lets the approved-send dispatcher skip the approval gate after a human has already said
 yes. An unattended runner holding it would be able to skip its own gate, which defeats the only human

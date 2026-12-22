@@ -2193,7 +2193,8 @@
         "automations_required": "Wähle mindestens eine Automatisierung.",
         "invalid_inbox": "Wähle mindestens ein Postfach.",
         "invalid_limit": "Gib ein Tageslimit von 1 bis {max} ein.",
-        "invalid_time_zone": "Diese Zeitzone ist unbekannt."
+        "invalid_time_zone": "Diese Zeitzone ist unbekannt.",
+        "automation_changed": "Diese Automatisierung wurde geändert, nachdem du das hier geöffnet hast. Prüfe sie, so wie sie jetzt ist, und versuche es dann erneut."
       },
       "reason": {
         "address_not_covered": "Wartet auf Freigabe: Nicht alle Adressen sind von einer Regel ohne Freigabe abgedeckt.",
@@ -2212,7 +2213,15 @@
         "sends_paused_provider_refusals": "Wartet auf Freigabe: Der E-Mail-Anbieter hat neue Nachrichten dieses Postfachs abgelehnt.",
         "sends_frozen": "Wartet auf Freigabe: Das Senden ist für diesen Workspace ausgesetzt.",
         "coverage_off": "Wartet auf Freigabe: Die Regel ohne Freigabe für diese Adresse ist ausgeschaltet."
-      }
+      },
+      "shownNoConditions": "Alle E-Mails im Postfach",
+      "shownTo": "An",
+      "shownInbox": "Postfach",
+      "shownNote": "Hinzugefügte Notiz",
+      "shownNoNote": "Keine",
+      "shownUnavailable": "Diese Automatisierung konnte nicht angezeigt werden. Lade die Seite neu und versuche es erneut.",
+      "signatureNote": "Diese Weiterleitungen gehen ohne die Signatur des Postfachs raus.",
+      "confirmChosenHeading": "Das bestätigst du"
     }
   },
   "workflows": {
