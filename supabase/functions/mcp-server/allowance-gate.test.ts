@@ -174,6 +174,7 @@ const emailsOf = (db: Ledger, template: string) => db.emails.filter((email) => e
 // ---------------------------------------------------------------------------
 
 interface Runner {
+  ranThisTick: Set<string>;
   rules: Map<string, TriageRuleRow & { paused_until?: string | null }>;
   leases: Set<string>;
   released: Array<Record<string, unknown>>;
@@ -217,6 +218,7 @@ function runner(rules: TriageRuleRow[], matches: Record<string, TriageMatch[]> =
   return {
     rules: new Map(rules.map((row) => [row.id, { ...row }])),
     leases: new Set(),
+    ranThisTick: new Set(),
     released: [],
     seen: new Set(),
     applied: [],
@@ -235,24 +237,13 @@ function deps(run: Runner, db: Ledger): TriageDeps {
       listStaleLeases: () => Promise.resolve([]),
       reclaimStaleLease: () => Promise.resolve(),
       // Due means what it means in production: enabled, unleased, not paused.
-      listDueRules: (_nowIso, limit) =>
-        Promise.resolve(
-          [...run.rules.values()]
-            .filter((row) => row.enabled && !run.leases.has(row.id) && !row.paused_until)
-            .slice(0, limit),
-        ),
-      claimRule: (ruleId) => {
-        if (run.leases.has(ruleId)) return Promise.resolve(false);
-        run.leases.add(ruleId);
-        return Promise.resolve(true);
-      },
-      // One inbox in this suite and rules run one after another, so no other
-      // lease is ever held while a claim is being made.
-      inboxLeaseHeld: (_inboxId, exceptRuleId) =>
-        Promise.resolve([...run.leases].some((id) => id !== exceptRuleId)),
-      abandonClaim: (ruleId) => {
-        run.leases.delete(ruleId);
-        return Promise.resolve();
+      claimNextRule: () => {
+        const next = [...run.rules.values()]
+          .find((row) => row.enabled && !run.leases.has(row.id) && !run.ranThisTick.has(row.id) && !row.paused_until);
+        if (!next) return Promise.resolve(null);
+        run.leases.add(next.id);
+        run.ranThisTick.add(next.id);
+        return Promise.resolve(next);
       },
       releaseRule: (ruleId, update) => {
         run.leases.delete(ruleId);
@@ -311,7 +302,9 @@ function runRule(run: Runner, db: Ledger, ruleId: string) {
 }
 
 /** One dispatcher invocation, as pg_cron makes one a minute. */
-async function dispatch(run: Runner, db: Ledger): Promise<{ ran: number; paused: number; due: number }> {
+async function dispatch(run: Runner, db: Ledger): Promise<{ ran: number; paused: number }> {
+  // A rule that ran is not due again until its interval has passed.
+  run.ranThisTick.clear();
   const base = deps(run, db);
   let current = "";
   const wired: TriageDeps = {
@@ -319,10 +312,10 @@ async function dispatch(run: Runner, db: Ledger): Promise<{ ran: number; paused:
     store: {
       ...base.store,
       // The search needs to know which rule is running; the claim says so.
-      claimRule: async (ruleId, nowIso) => {
-        const won = await base.store.claimRule(ruleId, nowIso);
-        if (won) current = ruleId;
-        return won;
+      claimNextRule: async (preferInboxId) => {
+        const claimed = await base.store.claimNextRule(preferInboxId);
+        if (claimed) current = claimed.id;
+        return claimed;
       },
     },
     search: () => Promise.resolve(run.matches.get(current) ?? []),
@@ -422,7 +415,7 @@ Deno.test("120 rules parked across six dispatcher cycles are one cap, not 120", 
   let cycles = 0;
   for (; cycles < 10; cycles++) {
     const body = await dispatch(run, db);
-    if (body.due === 0) break;
+    if (body.paused + body.ran === 0) break;
     assert(body.paused + body.ran <= MAX_RULES_PER_INVOCATION, "one invocation takes a bounded batch");
     paused += body.paused;
   }

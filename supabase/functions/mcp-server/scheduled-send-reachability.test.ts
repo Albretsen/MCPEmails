@@ -238,7 +238,7 @@ function inboxRow(overrides: Row = {}): Row {
   };
 }
 
-/** A pending row that is due, as `listDueRules`' equivalent would hand it over. */
+/** A pending row that is due, as the due query would hand it over. */
 function scheduledSendRow(overrides: Row = {}): Row {
   return {
     id: SEND,
@@ -466,7 +466,7 @@ Deno.test("the triage loader's projection carries every column the predicate dec
 // the real `runTriageRule` over the real loader rather than asserting on null.
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** The rule as `listDueRules` hands it over. */
+/** The rule as `claimNextRule` hands it over. */
 function triageRule(overrides: Partial<TriageRuleRow> = {}): TriageRuleRow {
   return {
     id: "rule-1",
@@ -504,10 +504,7 @@ function triageHarness(inboxes: Row[], overrides: Partial<TriageDeps> = {}) {
     store: {
       listStaleLeases: () => Promise.resolve([]),
       reclaimStaleLease: () => Promise.resolve(),
-      listDueRules: () => Promise.resolve([]),
-      claimRule: () => Promise.resolve(true),
-      inboxLeaseHeld: () => Promise.resolve(false),
-      abandonClaim: () => Promise.resolve(),
+      claimNextRule: () => Promise.resolve(null),
       releaseRule: (_id: string, update: Record<string, unknown>) => {
         released.push(update);
         return Promise.resolve();

@@ -94,16 +94,22 @@ export const ENABLE_FIRST_RUN_NOTE =
  * How many /triage-dispatch invocations pg_cron may fire in the same minute.
  * Keep in step with c_max_requests in public.dispatch_triage_rules().
  *
- * One invocation is time-bound, not count-bound: at 3 to 5 seconds a rule it
- * gets through about ten inside TRIAGE_TIME_BUDGET_MS, while the enabled rules
- * ask for about 1,500 runs an hour. So the cron function fans out when the
- * backlog is deep, and each invocation lists a window this many batches wide.
- * Invocations that start in the same second all list the same oldest rules; a
- * window only one batch wide would have them fight over the same twenty and
- * cap the whole fleet at twenty a minute. The CAS sorts out who runs what, and
- * MAX_RULES_PER_INVOCATION still bounds what any one invocation claims.
+ * One invocation is time-bound, not count-bound: at about 2 seconds a rule it
+ * gets through ten to twenty inside TRIAGE_TIME_BUDGET_MS. Measured 2026-12-22,
+ * the enabled rules need about 207 seconds of run time every minute; four
+ * invocations had 160 and ran at half the asked rate. More invocations, not a
+ * longer budget or parallel rules inside one, because the CPU limit is per
+ * worker.
  */
-export const TRIAGE_DISPATCH_FANOUT = 4;
+export const TRIAGE_DISPATCH_FANOUT = 12;
+
+/**
+ * Scheduled runs that may be in flight against one mail host, across every
+ * invocation. Four is what the old fan-out of four allowed, so raising the
+ * fan-out opens no more parallel connections to any provider than before. A
+ * single mailbox still gets one run at a time.
+ */
+export const TRIAGE_MAX_RUNS_PER_HOST = 4;
 
 /**
  * Hard wall-clock budget. The Edge Function has its own execution ceiling, and
@@ -702,7 +708,7 @@ export interface TriageRuleRow {
    * `disabled_reason`, which is terminal: a paused rule stays enabled and the
    * dispatcher picks it up again by itself once `paused_until` has passed.
    * Optional on the type so a caller projecting the pre-pause columns still
-   * type-checks; the dispatcher reads them through `claimRule`'s predicate,
+   * type-checks; the dispatcher reads them through the claim's predicate,
    * never off the row.
    */
   paused_reason?: string | null;
@@ -834,34 +840,16 @@ export interface TriageStore {
    * listing must not fail that new run or drop its lease.
    */
   reclaimStaleLease(ruleId: string, nowIso: string, cutoffIso: string): Promise<void>;
-  /** Due, enabled, undeleted, unleased rules, oldest first. */
-  listDueRules(nowIso: string, limit: number): Promise<TriageRuleRow[]>;
   /**
-   * Optimistic compare-and-set lease claim. True when THIS caller won.
+   * Claim the next due rule and return it, or null when nothing may run now.
    *
-   * Implemented as `UPDATE ... WHERE id=? AND running_since IS NULL AND enabled
-   * AND next_run_at <= now()` and a check of the returned row count. No
-   * SELECT ... FOR UPDATE and no advisory lock: that is the house style for
-   * every claim in this codebase (scheduled_sends pending -> sending, bulk_plans
-   * -> executing), and a zero-row update is an unambiguous "somebody else got it".
+   * One atomic call (public.claim_due_triage_rule): enabled, undeleted,
+   * unpaused, unleased and due; no other rule on its mailbox running; fewer
+   * than TRIAGE_MAX_RUNS_PER_HOST running against its mail host. Oldest first,
+   * except that `preferInboxId`, the mailbox this caller just finished, goes
+   * first while it has due rules.
    */
-  claimRule(ruleId: string, nowIso: string): Promise<boolean>;
-  /**
-   * True when some OTHER rule on this inbox holds a lease right now.
-   *
-   * One mailbox, one scheduled run at a time. With a single invocation per
-   * minute that held by construction; with several in flight it has to be
-   * checked, because a mailbox with forty rules would otherwise have up to
-   * TRIAGE_DISPATCH_FANOUT IMAP sessions opened against it at once, which is
-   * exactly what trips Yahoo's per-account connection limit.
-   */
-  inboxLeaseHeld(inboxId: string, exceptRuleId: string): Promise<boolean>;
-  /**
-   * Give back a lease this caller won but must not use. Matches on the claim
-   * timestamp so it can only ever undo its own claim, and writes nothing else:
-   * the rule stays due and the next tick picks it up.
-   */
-  abandonClaim(ruleId: string, claimedAtIso: string): Promise<void>;
+  claimNextRule(preferInboxId: string | null): Promise<TriageRuleRow | null>;
   /**
    * Release the lease and write the post-run scheduling state.
    *
@@ -1374,6 +1362,28 @@ export function reportedActionErrorCode(
 }
 
 /**
+ * When a rule that just ran is due again.
+ *
+ * Counted from when it was DUE, not from when it finished. Counting from the
+ * finish made every wait permanent: an hourly rule that ran 18 minutes late was
+ * hourly plus 18 minutes from then on. Slots that went by in the meantime are
+ * skipped, not made up, and one less than half an interval away is skipped too,
+ * so a late run is not followed straight away by another.
+ *
+ * A rule with no due time, or run by hand before it was due, counts from now.
+ */
+export function nextRunAtIso(
+  rule: Pick<TriageRuleRow, "next_run_at" | "interval_minutes">,
+  endedMs: number,
+): string {
+  const intervalMs = rule.interval_minutes * 60_000;
+  const dueMs = rule.next_run_at ? Date.parse(rule.next_run_at) : NaN;
+  if (!Number.isFinite(dueMs) || dueMs > endedMs) return new Date(endedMs + intervalMs).toISOString();
+  const slots = Math.max(1, Math.ceil((endedMs + intervalMs / 2 - dueMs) / intervalMs));
+  return new Date(dueMs + slots * intervalMs).toISOString();
+}
+
+/**
  * Pauses a leased rule until its workspace's allowance period ends.
  *
  * Shared by the two places a plan limit can stop a rule: before it runs (the
@@ -1504,7 +1514,7 @@ export async function runTriageRule(
       error_detail: errorDetail.slice(0, 1000),
     });
     await store.releaseRule(rule.id, {
-      next_run_at: new Date(nowMs(deps) + rule.interval_minutes * 60_000).toISOString(),
+      next_run_at: nextRunAtIso(rule, nowMs(deps)),
       last_run_at: new Date(nowMs(deps)).toISOString(),
       consecutive_failures: consecutive,
       // A rule pointed at a dead mailbox or a revoked key would otherwise retry
@@ -2131,7 +2141,7 @@ export async function runTriageRule(
       ? (rule.scan_drained_at ?? new Date(endedMs).toISOString())
       : (rule.scan_drained_at ?? null);
     await store.releaseRule(rule.id, {
-      next_run_at: new Date(endedMs + rule.interval_minutes * 60_000).toISOString(),
+      next_run_at: nextRunAtIso(rule, endedMs),
       last_run_at: new Date(endedMs).toISOString(),
       scan_drained_at: drainedAt,
       // A run that completed, even with per-message errors, proves the mailbox and
@@ -2371,8 +2381,8 @@ export async function scanForUnhandled(
 /**
  * Entry point for POST /triage-dispatch, called every minute by pg_cron.
  *
- * Modelled directly on `handleScheduledDispatch`: reclaim stale leases, select a
- * bounded batch, claim each with an optimistic CAS, run it, return counters. The
+ * Modelled directly on `handleScheduledDispatch`: reclaim stale leases, claim
+ * a bounded number of due rules one at a time, run each, return counters. The
  * one structural difference is the wall-clock budget, which exists because a
  * triage run does provider I/O per matched message rather than one send per row.
  */
@@ -2400,29 +2410,14 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
     console.warn("[triage-dispatch] stale lease reclaim failed:", redactErrorDetail(error));
   }
 
-  let due: TriageRuleRow[];
-  try {
-    due = await store.listDueRules(nowIso, MAX_RULES_PER_INVOCATION * TRIAGE_DISPATCH_FANOUT);
-  } catch (error) {
-    console.error("[triage-dispatch] failed to list due rules:", redactErrorDetail(error));
-    return new Response(
-      JSON.stringify({ error: "db_error", detail: redactErrorDetail(error) }),
-      { status: 500, headers: { "Content-Type": "application/json" } },
-    );
-  }
-
   let ran = 0;
   let failedRuns = 0;
-  let contended = 0;
   let paused = 0;
-  let inboxBusy = 0;
   let claimedCount = 0;
   let budgetExhausted = false;
+  let lastInboxId: string | null = null;
 
-  for (const rule of due) {
-    // The window is wider than one batch (see TRIAGE_DISPATCH_FANOUT); what
-    // one invocation may hold is not.
-    if (claimedCount >= MAX_RULES_PER_INVOCATION) break;
+  while (claimedCount < MAX_RULES_PER_INVOCATION) {
     if (nowMs(deps) - startedMs >= TRIAGE_TIME_BUDGET_MS) {
       // Return cleanly rather than being killed mid-rule. pg_cron re-invokes in
       // under a minute and the remaining rules are still due, so nothing is lost.
@@ -2430,57 +2425,21 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
       break;
     }
 
-    // One mailbox, one scheduled run at a time. A cheap look first, so a busy
-    // mailbox costs one read rather than a claim and an undo.
+    // Who runs what is decided in the database, in one step. See claimNextRule.
+    let rule: TriageRuleRow | null;
     try {
-      if (await store.inboxLeaseHeld(rule.inbox_id, rule.id)) {
-        inboxBusy++;
-        continue;
-      }
+      rule = await store.claimNextRule(lastInboxId);
     } catch (error) {
-      console.warn("[triage-dispatch] inbox lease check failed for rule", rule.id, redactErrorDetail(error));
-      continue;
+      console.error("[triage-dispatch] could not claim a rule:", redactErrorDetail(error));
+      if (claimedCount > 0) break;
+      return new Response(
+        JSON.stringify({ error: "db_error", detail: redactErrorDetail(error) }),
+        { status: 500, headers: { "Content-Type": "application/json" } },
+      );
     }
-
-    // Optimistic CAS. A zero-row update means a concurrent invocation claimed it
-    // first; skip without touching the mailbox and without counting it.
-    const claimedAtIso = new Date(nowMs(deps)).toISOString();
-    let claimed = false;
-    try {
-      claimed = await store.claimRule(rule.id, claimedAtIso);
-    } catch (error) {
-      console.warn("[triage-dispatch] could not claim rule", rule.id, redactErrorDetail(error));
-      continue;
-    }
-    if (!claimed) {
-      contended++;
-      continue;
-    }
-
-    // The look above is not atomic with the claim: two invocations can each see
-    // the mailbox idle and each claim a different rule on it. So look again now
-    // that our claim is committed. Of two such claims, whichever looks second
-    // is bound to see the other and backs off; if both see each other, both
-    // back off and the rules wait a minute. Never both run. A failed look is
-    // treated as a collision: skipping a rule for a minute is cheap.
-    let collision = true;
-    try {
-      collision = await store.inboxLeaseHeld(rule.inbox_id, rule.id);
-    } catch (error) {
-      console.warn("[triage-dispatch] inbox lease re-check failed for rule", rule.id, redactErrorDetail(error));
-    }
-    if (collision) {
-      inboxBusy++;
-      try {
-        await store.abandonClaim(rule.id, claimedAtIso);
-      } catch (error) {
-        // The lease stays until the stale sweep releases it. No run was
-        // created, so the sweep has nothing to fail forward.
-        console.warn("[triage-dispatch] could not abandon claim on rule", rule.id, redactErrorDetail(error));
-      }
-      continue;
-    }
+    if (!rule) break;
     claimedCount++;
+    lastInboxId = rule.inbox_id;
 
     // THE ALLOWANCE, BEFORE THE MAILBOX. A workspace with nothing left this
     // period gets its rule paused here, holding the lease we just won, rather
@@ -2531,19 +2490,15 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
   }
 
   console.log(
-    `[triage-dispatch] Done: ran=${ran} failed=${failedRuns} contended=${contended} paused=${paused} ` +
-      `inbox_busy=${inboxBusy} ` +
-      `reclaimed=${reclaimed} due=${due.length} budget_exhausted=${budgetExhausted}`,
+    `[triage-dispatch] Done: ran=${ran} failed=${failedRuns} paused=${paused} ` +
+      `reclaimed=${reclaimed} budget_exhausted=${budgetExhausted}`,
   );
   return new Response(
     JSON.stringify({
       ran,
       failed: failedRuns,
-      contended,
       paused,
-      inbox_busy: inboxBusy,
       reclaimed,
-      due: due.length,
       budget_exhausted: budgetExhausted,
     }),
     { status: 200, headers: { "Content-Type": "application/json" } },
