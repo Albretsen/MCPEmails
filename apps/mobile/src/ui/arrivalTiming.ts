@@ -1,6 +1,5 @@
-// Milliseconds on the existing arrival.wav track. The air peaks at 600–650,
-// followed by two notes around 750 and 910. The sound can ring out after
-// the destination is completely visible.
+// Milliseconds on the arrival.wav track. The whoosh crests around 560, as
+// the plane crosses the sky, and the pop lands with the tick around 900.
 export const arrival = {
   settle: 910,
   clearTrail: 990,
