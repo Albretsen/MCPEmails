@@ -14,3 +14,11 @@ test('text fields and icons go through the shared components', () => {
     if (!file.endsWith('ui/Symbol.tsx')) assert.doesNotMatch(source, /from 'expo-symbols'/, file);
   }
 });
+
+test('a text field the app empties is cleared with the direct command', () => {
+  // setNativeProps({ text: '' }) does nothing on a field that started empty: a
+  // rejected password and a finished address stayed on screen.
+  const code = readFileSync('src/ui/Field.tsx', 'utf8').replace(/\/\/.*$/gm, '');
+  assert.match(code, /input\.current\?\.clear\(\)/);
+  assert.doesNotMatch(code, /setNativeProps/);
+});
