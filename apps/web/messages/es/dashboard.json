@@ -979,6 +979,7 @@
       "emailLink": "Enlace de inicio de sesión por correo a {email}",
       "passwordSet": "Contraseña: establecida",
       "passwordNotSet": "Contraseña: no establecida. Crea una abajo para iniciar sesión también con tu correo y una contraseña.",
+      "linkResets": "La primera vez que vincules un inicio de sesión de Google o GitHub con el mismo correo que esta cuenta, eliminaremos por seguridad tu contraseña actual, tus claves de API y las conexiones con apps de IA. Después podrás crear una contraseña y volver a conectar tus apps.",
       "loading": "Cargando…",
       "loadFailed": "No se pudieron cargar tus métodos de inicio de sesión.",
       "linkedAs": "{provider}: {email}",

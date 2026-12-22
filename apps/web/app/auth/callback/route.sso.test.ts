@@ -67,6 +67,7 @@ nodeMock.module('@/lib/supabase/server', { namedExports: { createClient: async (
 nodeMock.module('@/lib/supabase/service', { namedExports: { createServiceRoleClient: () => fakeClient() } });
 nodeMock.module('next/server', {
   namedExports: {
+    after: () => {},
     NextResponse: {
       redirect: (url: string) => new Response(null, { status: 307, headers: { location: url } }),
     },

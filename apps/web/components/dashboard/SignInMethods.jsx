@@ -198,6 +198,11 @@ export function SignInMethodsSection({ email, hasPassword }) {
             )}
           </div>
         ))}
+        {rows && hasPassword !== false && rows.linked.length === 0 && rows.linkable.length > 0 && (
+          <p data-testid="link-resets" style={{ margin: '4px 0', fontFamily: 'var(--font-sans)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg-3)' }}>
+            {t('settings.signIn.linkResets')}
+          </p>
+        )}
         {rows && rows.linkable.map((provider) => (
           <div key={provider} style={lineStyle}>
             <span style={{ flex: 1 }}>{providerLabel(t, provider)}</span>

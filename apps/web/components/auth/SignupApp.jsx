@@ -33,7 +33,6 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   const SIGNUP_LOADING_MESSAGES = [
     t('signup.loading1'),
     t('signup.loading2'),
-    t('signup.loading3'),
     t('signup.loading4'),
     t('signup.loading5'),
   ];

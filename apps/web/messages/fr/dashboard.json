@@ -979,6 +979,7 @@
       "emailLink": "Lien de connexion envoyé à {email}",
       "passwordSet": "Mot de passe : défini",
       "passwordNotSet": "Mot de passe : non défini. Définissez-en un ci-dessous pour vous connecter aussi avec votre e-mail et un mot de passe.",
+      "linkResets": "La première fois que vous liez une connexion Google ou GitHub ayant la même adresse e-mail que ce compte, nous supprimons par sécurité votre mot de passe actuel, vos clés API et vos connexions aux apps d'IA. Vous pourrez ensuite définir un mot de passe et reconnecter vos apps.",
       "loading": "Chargement…",
       "loadFailed": "Impossible de charger vos méthodes de connexion.",
       "linkedAs": "{provider} : {email}",
