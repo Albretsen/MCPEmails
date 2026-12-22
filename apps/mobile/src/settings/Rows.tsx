@@ -1,4 +1,4 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ export function Mark({ name, tone = 'blue' }: { name: Symbol; tone?: 'blue' | 'g
   const air = useAttention();
   return (
     <View style={[s.mark, { backgroundColor: tone === 'error' ? air.errorWash : tone === 'amber' ? air.amberWash : air.wash }]}>
-      <SymbolView accessible={false} name={name} size={20} tintColor={air[tone]} />
+      <SymbolView name={name} size={20} tintColor={air[tone]} />
     </View>
   );
 }
@@ -61,8 +61,8 @@ export function Row({ title, detail, icon, onPress, onLongPress, selected, end, 
       <Text style={[s.title, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
       {detail && <Text style={[s.detail, { color: air.muted }]}>{detail}</Text>}
     </View>
-    {end ?? (selected ? <SymbolView accessible={false} name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
-      : onPress && selected === undefined ? <SymbolView accessible={false} name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
+    {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
+      : onPress && selected === undefined ? <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
         : null)}
   </>;
   return onPress ? (

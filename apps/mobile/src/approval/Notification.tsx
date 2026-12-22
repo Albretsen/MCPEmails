@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

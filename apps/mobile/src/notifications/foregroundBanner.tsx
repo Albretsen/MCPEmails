@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { bannerFrame, finishBanner, remainingBannerTime, type Banner } from './bannerTransition';

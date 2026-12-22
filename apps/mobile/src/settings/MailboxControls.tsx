@@ -1,7 +1,8 @@
-import { locale, t } from '../i18n/index.ts';
+import { Field } from '../ui/Field';
+import { dateLocale, t } from '../i18n/index.ts';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
-import { Switch, Text, TextInput, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import type { useAuth } from '../auth/useAuth';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
@@ -76,7 +77,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
       if (action === 'check') {
         setCheck((response.health === 'healthy' ? t('Connection is healthy') :
           response.health === 'rejected' ? t('Reconnect this mailbox') : t('Couldn’t reach provider. Try again')) +
-          ' · ' + new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }));
+          ' · ' + new Date().toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' }));
       } else {
         if (typeof response.name !== 'string') throw Error();
         setDetails(response);
@@ -111,7 +112,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
     <Section label={t('Sending')}>
       <View style={{ padding: 16, gap: 10 }}>
         <Text style={{ color: air.ink, fontWeight: '600', fontSize: 17 }}>{t('Sender name')}</Text>
-        <TextInput testID="mailbox-sender" accessibilityLabel={t('Sender name')} value={name} maxLength={100}
+        <Field testID="mailbox-sender" accessibilityLabel={t('Sender name')} value={name} maxLength={100}
           editable={!busy} onChangeText={text => { setFeedback(''); setName(text); }}
           placeholder={box.email} placeholderTextColor={air.muted} returnKeyType="done"
           style={{ minHeight: 44, paddingHorizontal: 12, fontSize: 17, color: air.ink,

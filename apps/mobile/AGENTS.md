@@ -1,5 +1,7 @@
 # MCPEmails Mobile
 
+The submitted build lives at its tag and never changes. This folder is the next version. Read ../../docs/mobile/releases.md before a server API change, a store build or an upload.
+
 Read ../../docs/VISION-mobile.md, ../../docs/mobile/README.md and the owner register first. Follow root AGENTS.md. Default to iOS. Use the installed mobile-native skill and verify both native targets for checkpoints.
 
 The orchestrator delegates implementation, investigation and testing to focused agents. Keep reports short with decisions, changes, verification, evidence paths, risks and next action. Assign one writer per shared file, lockfile, platform and Metro port. Review actual renders and have a separate reviewer check authentication and authorization.

@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { Touch, space } from '../ui/Touch';
 import { File } from 'expo-file-system';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';

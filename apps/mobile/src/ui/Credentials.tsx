@@ -2,8 +2,9 @@ import { t } from '../i18n/index.ts';
 import { openPasswordRecovery, openSignupPage } from '../onboarding/services';
 import { present } from '../onboarding/browser';
 import { isHosted, scheme, webOrigin } from '../auth/deployment.ts';
+import { Field } from './Field';
 import { Touch, space } from './Touch';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from './Symbol';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   AppState, Keyboard, Linking, StyleSheet, Text, TextInput, View,
@@ -147,7 +148,7 @@ function CredentialsForm({
       <View style={styles.group}>
         <Text style={[styles.label, { color: focus === 'email' ? air.blue : air.ink }]}>{t("Email address")}</Text>
         <View style={frame('email')}>
-          <TextInput
+          <Field
             selectionColor={air.blue}
             testID="email"
             accessibilityLabel={t("Email address")}
@@ -173,7 +174,7 @@ function CredentialsForm({
       <View style={styles.group}>
         <Text style={[styles.label, { color: focus === 'password' ? air.blue : air.ink }]}>{t("Password")}</Text>
         <View style={frame('password')}>
-          <TextInput
+          <Field
             selectionColor={air.blue}
             ref={passwordRef}
             testID="password"

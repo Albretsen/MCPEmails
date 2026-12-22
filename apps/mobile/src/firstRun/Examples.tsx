@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect, useRef } from 'react';
 import { Alert, Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
 import { writePreviewCopy } from '../approval/previewCopy';

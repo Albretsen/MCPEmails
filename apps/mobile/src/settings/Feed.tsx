@@ -9,7 +9,7 @@ import { accountLabels } from './identity';
 import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -106,7 +106,7 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
             })}
           </Section> : null)}
           {!data.attention.length && <View style={s.clear}>
-            <SymbolView accessible={false} name={empty.icon} size={48} tintColor={air.blue} />
+            <SymbolView name={empty.icon} size={48} tintColor={air.blue} />
             <Text accessibilityRole="header" style={[s.title, { fontSize: 25, textAlign: 'center', color: air.ink }]}>
               {empty.title}
             </Text>

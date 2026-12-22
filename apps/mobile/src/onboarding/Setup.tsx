@@ -14,7 +14,7 @@ import { useAssistantStatus } from './useAssistantStatus';
 import { needsAssistant } from './assistantStatus';
 import { AssistantGuide } from './AssistantGuide';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useState } from 'react';
 import { Image, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

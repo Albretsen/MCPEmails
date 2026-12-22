@@ -4,7 +4,7 @@ import { stackAddresses } from '../approval/addressUtils';
 import { useReducedMotion } from '../ui/Motion';
 import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {

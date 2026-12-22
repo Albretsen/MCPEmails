@@ -1,4 +1,4 @@
-import { t, locale } from '../i18n/index.ts';
+import { t, dateLocale } from '../i18n/index.ts';
 import type { ActivityCommand, ActivityEntry } from '../settings/contract.ts';
 
 export const filters = ['All', 'Scheduled', 'Decisions', 'Failed'] as const;
@@ -34,7 +34,7 @@ export function dayName(day: number, now = new Date()) {
   if (day === midnight.setHours(0, 0, 0, 0)) return t('Today');
   if (day === midnight.setDate(date - 1)) return t('Yesterday');
   if (day === midnight.setDate(midnight.getDate() + 2)) return t('Tomorrow');
-  return new Date(day).toLocaleDateString(locale, {
+  return new Date(day).toLocaleDateString(dateLocale, {
     weekday: 'short', month: 'short', day: 'numeric',
     year: new Date(day).getFullYear() === now.getFullYear() ? undefined : 'numeric',
   });

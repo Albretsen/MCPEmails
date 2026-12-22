@@ -24,7 +24,15 @@ function deviceLanguage(): Locale {
   return resolveLocale(native?.preferredLanguages || Intl.DateTimeFormat().resolvedOptions().locale);
 }
 
+// The app's language decides the words, the phone's region the date format:
+// English on a Norwegian phone reads "22.12.2026, 15:46", not "12/22/2026".
+export function regionalTag(language: Locale, device: string): string {
+  const region = /^[a-z]{2,3}(?:[-_][a-z]{4})?[-_]([a-z]{2}|\d{3})\b/i.exec(device)?.[1];
+  return region ? language + '-' + region.toUpperCase() : language;
+}
+
 export const locale = deviceLanguage();
+export const dateLocale = regionalTag(locale, Intl.DateTimeFormat().resolvedOptions().locale);
 
 export const catalogs: ReadonlyArray<Record<string, readonly string[]>> = [
   common, settings, welcome, setup, review,

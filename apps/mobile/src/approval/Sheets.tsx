@@ -1,12 +1,13 @@
+import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { type ReactNode, useState } from 'react';
 import {
   AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -137,7 +138,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
           return (
             <View key={key} style={[s.field, { borderTopColor: air.line, borderTopWidth: key === 'title' ? 0 : StyleSheet.hairlineWidth }]}>
               <Text style={[s.label, { color: focused === key ? air.blue : air.muted }]}>{label}</Text>
-              <TextInput selectionColor={air.blue} onFocus={() => setFocused(key)}
+              <Field selectionColor={air.blue} onFocus={() => setFocused(key)}
                 onBlur={() => setFocused(active => active === key ? undefined : active)}
                 accessibilityLabel={label} testID={'draft-' + key}
                 value={next[key]} onChangeText={text => setNext(current => ({ ...current, [key]: text }))}

@@ -1,4 +1,4 @@
-import { locale, t } from '../i18n/index.ts';
+import { dateLocale, t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
 import { groupedRules } from './presentation';
 import { liveSetup } from '../onboarding/entry';
@@ -26,7 +26,7 @@ import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { resolveReview, reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
@@ -364,7 +364,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           const box = data.mailboxes.find(row => row.id === item?.mailboxId);
           if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
             const { id, revision, createdAt, mailboxId } = item;
-            const time = new Date(createdAt).toLocaleString(locale);
+            const time = new Date(createdAt).toLocaleString(dateLocale);
             return <Review item={{ id, revision, time, assistant: t('Review') }} simulation={false} choice={route.params.choice}
               live={{
                 initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
@@ -413,7 +413,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           return <Page>
             {!stale && item && box ? <>
               <Section label={item.kind === 'approval' ? t('Awaiting approval') : t('Needs a fix')}>
-                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} />} detail={new Date(item.createdAt).toLocaleString(locale)} />
+                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} />} detail={new Date(item.createdAt).toLocaleString(dateLocale)} />
                 <Row title={t('Mailbox')} detail={box.email} />
                 {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
               </Section>

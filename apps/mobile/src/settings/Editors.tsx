@@ -1,4 +1,4 @@
-import { locale, t } from '../i18n/index.ts';
+import { dateLocale, t } from '../i18n/index.ts';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -112,7 +112,7 @@ function Time({ value, label, disabled, onChange }: {
   return Platform.OS === 'ios' ? (
     <Row title={label} end={<DateTimePicker accessibilityLabel={label} value={date} disabled={disabled}
       mode="time" display="compact" accentColor={air.blue} themeVariant={air.dark ? 'dark' : 'light'} onValueChange={change} />} />
-  ) : <Row title={label} disabled={disabled} detail={date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}
+  ) : <Row title={label} disabled={disabled} detail={date.toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' })}
     onPress={() => DateTimePickerAndroid.open({ mode: 'time', value: date, onValueChange: change })} />;
 }
 

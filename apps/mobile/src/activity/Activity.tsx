@@ -1,6 +1,6 @@
-import { t, locale } from '../i18n/index.ts';
+import { t, dateLocale } from '../i18n/index.ts';
 import { usePullRefresh } from '../settings/usePullRefresh';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { useMemo, useState } from 'react';
 import { RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,8 +23,8 @@ const status: Record<ActivityEntry['status'], Style> = {
   failed: { label: t('Failed'), tone: 'error', name: { ios: 'exclamationmark.triangle.fill', android: 'warning' } },
   cancelled: { label: t('Cancelled'), tone: 'muted', name: { ios: 'xmark.circle', android: 'cancel' } },
 };
-const clock = (date: string) => new Date(date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-const fullTime = (date: string) => new Date(date).toLocaleString(locale, {
+const clock = (date: string) => new Date(date).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
+const fullTime = (date: string) => new Date(date).toLocaleString(dateLocale, {
   day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
 
@@ -32,7 +32,7 @@ function State({ entry }: { entry: ActivityEntry }) {
   const air = useAttention();
   const { label, name, tone } = status[entry.status];
   return <View style={s.state}>
-    <SymbolView name={name} size={15} tintColor={air[tone]} accessible={false} />
+    <SymbolView name={name} size={15} tintColor={air[tone]} />
     <Text style={[s.caption, { color: air[tone], fontWeight: '600' }]}>{label}</Text>
   </View>;
 }
@@ -113,7 +113,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice 
           {!!address && <Text numberOfLines={1} style={[s.note, { color: air.muted }]}>{address}</Text>}
           {schedule && <Text style={[s.note, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
         </View>
-        <SymbolView accessible={false} name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
+        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
       </Touch>;
     }} />;
 }

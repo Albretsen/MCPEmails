@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from './Symbol';
 import { Touch, space } from './Touch';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
@@ -160,7 +160,7 @@ export function ProviderSignIn({
                 disabled={busy || (!testLogin && (!auth || !openPassword))}
                 style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && styles.disabled]}
                 onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })}>
-                <SymbolView accessible={false} name={{ ios: 'key', android: 'key' }} size={19} tintColor={air.blue} />
+                <SymbolView name={{ ios: 'key', android: 'key' }} size={19} tintColor={air.blue} />
                 <Text style={[styles.link, { color: air.blue }]}>{t("Use password")}</Text>
               </Touch>
             )}
@@ -176,7 +176,7 @@ export function ProviderSignIn({
               <View style={styles.examples}>
                 <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"
                   disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={showWelcome}>
-                  <SymbolView accessible={false} name={{ ios: 'play.circle', android: 'play_circle' }} size={18} tintColor={air.blue} />
+                  <SymbolView name={{ ios: 'play.circle', android: 'play_circle' }} size={18} tintColor={air.blue} />
                   <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Text>
                 </Touch>
               </View>

@@ -9,7 +9,7 @@ import { Action } from "../ui/Air";
 import { formatSchedule } from '../approval/scheduleUtils';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useReducedMotion } from '../ui/Motion';
 import { useState } from 'react';
 import {

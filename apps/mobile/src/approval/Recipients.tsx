@@ -1,7 +1,8 @@
+import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import type { Draft } from './fixture';
 import { addresses, addressInput, examples, fields, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
@@ -114,7 +115,7 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
                     </Pressable>
                   );
                 })}
-                <TextInput selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
+                <Field selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
                   style={[s.input, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
                   multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
                   onFocus={() => setFocused(key)} onBlur={() => { commit(); setFocused(current => current === key ? undefined : current); }}

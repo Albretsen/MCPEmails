@@ -1,8 +1,8 @@
-import { locale, t } from '../i18n/index.ts';
+import { dateLocale, t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { PreviewControls, useInlineControls, DraftCard, DraftHeading, reviewPage } from '../approval/Review';
 import { panel, useAttention } from '../attention/theme';
@@ -56,7 +56,7 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
         {!waiting && <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
           style={{ fontSize: 17, fontWeight: '600', color: air.ink }}>{message}</Text>}
         {waiting && <DraftHeading assistant={t('Review')} title={preview?.draft.title} reserveEdit={!preview || preview.editable} busy={!!preview}
-          time={preview && new Date(preview.createdAt).toLocaleString(locale)} />}
+          time={preview && new Date(preview.createdAt).toLocaleString(dateLocale)} />}
         {waiting && (preview ? <DraftCard draft={preview.draft} /> : <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
           style={[panel, { backgroundColor: air.paper }]}>
           <View style={{ padding: 16, gap: 12 }}>

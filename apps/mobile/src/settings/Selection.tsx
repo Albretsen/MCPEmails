@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

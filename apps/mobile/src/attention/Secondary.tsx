@@ -3,7 +3,7 @@ import { isHosted } from '../auth/deployment.ts';
 import { Touch, space } from '../ui/Touch';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { type ReactNode, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,7 +42,7 @@ function Divider() {
 }
 
 function Icon({ name, color }: { name: SymbolViewProps['name']; color: string }) {
-  return <SymbolView accessible={false} name={name} size={21} tintColor={color} />;
+  return <SymbolView name={name} size={21} tintColor={color} />;
 }
 
 type SettingsProps = {

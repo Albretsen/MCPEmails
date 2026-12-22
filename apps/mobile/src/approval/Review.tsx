@@ -7,7 +7,7 @@ import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
@@ -18,6 +18,7 @@ import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
 import { contextFor, draftFor, validateDraft, type Draft } from './fixture';
+import { sendSummary } from './sendSummary';
 import { formatSchedule } from './scheduleUtils';
 import { showFile } from './Files';
 import { useLocalFiles, type RemoteFiles } from './localFiles';
@@ -274,8 +275,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
         title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}
         action={prompt === 'approved' ? approval : t('Reject')}
-        details={prompt === 'rejected' ? draft.title : draft.title + '\n\n' + t('To') + ' ' + draft.recipient +
-          (draft.scheduled ? '\n' + formatSchedule(draft.scheduled) : '')}
+        details={prompt === 'rejected' ? draft.title : sendSummary(draft)}
         cancel={() => setPrompt(undefined)}
         confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
       {editing && <EditDraft draft={draft} local={local} simulation={simulation} live={live}

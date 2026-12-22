@@ -11,6 +11,8 @@ export EXPO_NO_DOTENV=1 NODE_ENV=production CI=1
 export MOBILE_BUILD_PROFILE=production-release EXPO_PUBLIC_MOBILE_PROFILE=production-release
 export EXPO_PUBLIC_TEST_SIGN_IN=disabled
 node -e 'require("./app.config.js")({config:require("./app.json").expo})'
+# Store binaries only. A bare export is a rehearsal and is never uploaded.
+[[ "$target" == export ]] || node scripts/check-release.mjs --store
 mkdir "$out"
 expo="$PWD/../../node_modules/.bin/expo"
 case "$target" in

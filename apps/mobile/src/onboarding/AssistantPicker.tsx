@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.ts';
+import { t, dateLocale } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Share, Text } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
@@ -65,7 +65,7 @@ function summary(name: Assistant, status?: AssistantStatus) {
   const scope = profile.inboxCount === null ? t('All inboxes') :
     profile.inboxCount === 1 ? t('{count} inbox', { count: profile.inboxCount }) : t('{count} inboxes', { count: profile.inboxCount });
   const date = new Date(profile.verifiedAt ?? profile.authorizedAt!);
-  return (profile.verifiedAt ? t('Verified') : t('Authorized')) + ' · ' + scope + '\n' + date.toLocaleString();
+  return (profile.verifiedAt ? t('Verified') : t('Authorized')) + ' · ' + scope + '\n' + date.toLocaleString(dateLocale);
 }
 
 const groups: [string, Assistant[]][] = [
@@ -96,7 +96,7 @@ export function AssistantPicker({ auth, data, browser, client, focused, choose }
     disabled={busy || checking} onPress={() => {
       setChecking(true);
       void retry().finally(() => {
-        setChecked(new Date().toLocaleTimeString());
+        setChecked(new Date().toLocaleTimeString(dateLocale));
         setChecking(false);
       });
     }} />;

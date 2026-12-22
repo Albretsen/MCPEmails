@@ -1,4 +1,4 @@
-import { t, locale } from '../i18n/index.ts';
+import { t, dateLocale } from '../i18n/index.ts';
 // Store absolute instants, render them in the device's current time zone.
 export function tomorrowAtNine(now = new Date()) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9).toISOString();
@@ -14,7 +14,7 @@ export function scheduleError(value: string | null, now = Date.now()) {
 export function formatSchedule(value: string | null) {
   if (value === null) return t('Now');
   if (scheduleError(value, -Infinity)) return t('Invalid schedule');
-  return new Date(value).toLocaleString(locale, {
+  return new Date(value).toLocaleString(dateLocale, {
     month: 'short', day: 'numeric', year: 'numeric',
     hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   });

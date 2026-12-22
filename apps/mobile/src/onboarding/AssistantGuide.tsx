@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { production } from '../auth/deployment.ts';
 import { SetupSky } from './SetupSky';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useRef, useState } from 'react';
 import { Image, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

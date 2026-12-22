@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useState, useSyncExternalStore } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,10 +22,10 @@ export function JourneyChoice({ settings = false }: { settings?: boolean }) {
     <Touch testID="setup-privacy" accessibilityRole="button" accessibilityLabel={t("Setup statistics")}
       accessibilityValue={{ text: status }} accessibilityHint={t("Review or change sharing for this session")}
       onPress={() => setOpen(true)} style={s.link}>
-      <SymbolView accessible={false} name={{ ios: 'chart.bar', android: 'bar_chart' }} size={16} tintColor={tint} />
+      <SymbolView name={{ ios: 'chart.bar', android: 'bar_chart' }} size={16} tintColor={tint} />
       <Text style={[s.linkText, { color: tint }]}>{t("Setup statistics")}</Text>
       <Text style={[s.status, { color: enabled ? air.blue : tint }]}>{status}</Text>
-      <SymbolView accessible={false} name={{ ios: 'chevron.right', android: 'chevron_right' }} size={13} tintColor={tint} />
+      <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={13} tintColor={tint} />
     </Touch>
     <Modal visible={open} transparent animationType={reduced ? 'none' : 'fade'} onRequestClose={close}>
       <View style={[s.overlay, { paddingTop: inset.top + 16 }]} accessibilityViewIsModal onAccessibilityEscape={close}>
@@ -49,7 +49,7 @@ export function JourneyChoice({ settings = false }: { settings?: boolean }) {
                 trackColor={{ true: '#2852df', false: air.dark ? '#536782' : '#8294ad' }} />
             </View>
             <View style={s.note}>
-              <SymbolView accessible={false} name={{ ios: 'lock', android: 'lock' }} size={16} tintColor={air.body} />
+              <SymbolView name={{ ios: 'lock', android: 'lock' }} size={16} tintColor={air.body} />
               <Text style={[s.caption, { color: air.body }]}>
                 {t("Sharing is optional. We exclude email content and account IDs. You can turn it off here or in Settings.")}</Text>
             </View>
