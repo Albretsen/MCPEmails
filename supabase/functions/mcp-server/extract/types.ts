@@ -161,12 +161,18 @@ export class TextSink {
   }
 }
 
-/** Collapse runs of blank lines and trailing spaces; keep the text readable. */
+/**
+ * Collapse runs of blank lines and trailing spaces; keep the text readable.
+ *
+ * The lookbehinds let a blank run match only from its first character. Without
+ * them a long run that is NOT followed by a newline is rescanned from every
+ * position in it, which is quadratic in text a sender controls.
+ */
 export function tidyText(s: string): string {
   return s
-    .replace(/[ \t]+\| /g, " | ")
+    .replace(/(?:(?<![ \t])|(?<=\| ))[ \t]+\| /g, " | ")
     .replace(/ \|[ \t]*\n/g, "\n")
-    .replace(/[ \t]+\n/g, "\n")
+    .replace(/(?<![ \t])[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
