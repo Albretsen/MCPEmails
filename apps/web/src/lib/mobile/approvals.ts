@@ -20,6 +20,8 @@ type Fields = {
 };
 type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
+  /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
+  senderWarning?: string;
   draft?: Fields & { editable: boolean; attachments: ReturnType<typeof metadata> };
 };
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -205,6 +207,7 @@ export function present(ctx: MobileContext, row: Row) {
     item.subject = draft.subject;
     item.recipients = draft.to;
     item.draft = { ...draft, editable, attachments: metadata(files) };
+    if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
     return { item, files, source };
   } catch (error) {
     if (error instanceof MobileError) return readonly;

@@ -21,8 +21,8 @@ import type { AppData, AttentionItem } from './contract';
 import { Mark, Row, Section } from './Rows';
 import { RatingMoment } from '../rating/RatingMoment';
 
-export function ItemIcon({ kind }: Pick<AttentionItem, 'kind'>) {
-  return kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
+export function ItemIcon({ kind, senderWarning }: Pick<AttentionItem, 'kind' | 'senderWarning'>) {
+  return senderWarning ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" /> : kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
     : kind === 'failed' ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="error" />
       : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
 }
@@ -99,10 +99,11 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
                 ? <View style={{ width: 36, alignItems: 'center' }}>
                   <SymbolView name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
                     : { ios: 'circle', android: 'radio_button_unchecked' }} size={27} tintColor={checked ? air.blue : air.muted} />
-                </View> : <ItemIcon kind={item.kind} />} title={attentionSubject(item)}
+                </View> : <ItemIcon {...item} />} title={attentionSubject(item)}
                 onLongPress={selectable ? toggle : undefined} selected={choosing ? checked : undefined}
                 end={choosing ? false : undefined}
-                detail={item.recipients.length ? t('To') + " " + item.recipients.join(', ') : mailbox?.email}
+                detail={(item.senderWarning ? t('Check the sender') + '\n' : '') +
+                  (item.recipients.length ? t('To') + " " + item.recipients.join(', ') : mailbox?.email ?? '')}
                 id={'attention-' + item.kind + '-' + index} onPress={choosing ? toggle : () => open(item)} />;
             })}
           </Section> : null)}

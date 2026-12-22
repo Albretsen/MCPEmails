@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  batchChange, batchSize, eligible, readResults, remaining, selectionKey, settle, summary, type Outcome,
+  approvable, batchChange, batchSize, eligible, readResults, remaining, selectionKey, settle, summary, type Outcome,
 } from '../src/settings/batch.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
-import type { AppData, AttentionItem } from '../src/settings/contract.ts';
+import { isAppData, type AppData, type AttentionItem } from '../src/settings/contract.ts';
 
 const item: AttentionItem = {
   kind: 'approval', id: 'one', mailboxId: 'main', revision: 2, createdAt: '2026-12-21T10:00:00Z',
@@ -30,6 +30,23 @@ test('Select all only includes permitted, reviewable approvals', () => {
     assert.notEqual(selectionKey(item), selectionKey({ ...item, ...change }));
 });
 
+test('a sender to check is left out of approving many, never out of denying or the count', () => {
+  const warned = { ...item, id: 'warned', senderWarning: 'sender_failed' };
+  const later = { ...item, id: 'later', senderWarning: 'a_newer_reason' };
+  const attention = [item, warned, later];
+  assert.deepEqual(eligible({ ...data, attention }), attention);
+  assert.deepEqual(approvable(attention), [item]);
+  assert.deepEqual(batchChange(attention, 'reject').items.map(row => row.id), ['one', 'warned', 'later']);
+  // The reason never travels back: the server reads its own.
+  assert.ok(!JSON.stringify(batchChange(attention, 'reject')).includes('senderWarning'));
+});
+
+test('the sender warning is optional, and an unknown reason is still a warning', () => {
+  const read = (senderWarning?: unknown) => isAppData(account([{ ...many(1)[0], senderWarning } as AttentionItem]));
+  assert.ok(isAppData(account(many(1))));
+  for (const value of [undefined, 'sender_failed', 'sender_unverified', 'a_newer_reason']) assert.ok(read(value));
+  for (const value of [1, true, {}, '']) assert.ok(!read(value));
+});
 
 const uuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...item, id: uuid(i + 10), mailboxId: uuid(1) }));

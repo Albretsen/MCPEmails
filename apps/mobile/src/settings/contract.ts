@@ -27,6 +27,8 @@ export type ApprovalChange = {
 };
 export type AttentionItem = {
   draft?: ApprovalDraft; canDecide?: boolean;
+  // sender_failed or sender_unverified. Any other word still means check the sender.
+  senderWarning?: string;
   id: string; mailboxId: string; kind: 'approval' | 'failed' | 'disconnected';
   subject: string; createdAt: string; recipients: string[]; revision: number;
 };
@@ -123,6 +125,7 @@ function validItem(item: unknown): item is AttentionItem {
     line(item.subject) && line(item.createdAt) && Number.isFinite(Date.parse(item.createdAt)) &&
     Array.isArray(item.recipients) && item.recipients.every(line) &&
     (item.canDecide === undefined || typeof item.canDecide === 'boolean') &&
+    (item.senderWarning === undefined || line(item.senderWarning)) &&
     (item.draft === undefined || (item.kind === 'approval' && isApprovalDraft(item.draft) &&
       item.draft.subject === item.subject && JSON.stringify(item.draft.to) === JSON.stringify(item.recipients))) &&
     typeof item.revision === 'number' && Number.isSafeInteger(item.revision) && item.revision >= 0;

@@ -25,6 +25,10 @@ export function eligible(data: AppData) {
     (item.canDecide ?? data.noDelivery) && data.mailboxes.some(box => box.id === item.mailboxId));
 }
 
+// Someone has to open these one by one, and the server refuses them in a batch.
+// They can still be selected and denied together, and they count on the icon.
+export const approvable = (items: AttentionItem[]) => items.filter(item => !item.senderWarning);
+
 export function batchChange(items: AttentionItem[], action: Decision): BatchChange {
   return { action, items: items.map(({ id, mailboxId, createdAt, revision }) => ({ id, mailboxId, createdAt, revision })) };
 }

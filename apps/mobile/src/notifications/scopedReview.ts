@@ -9,6 +9,7 @@ export type ReviewPreview = {
   createdAt: string;
   editable?: boolean;
   noDelivery?: boolean;
+  senderWarning?: string;
 };
 
 // No local button choice, draft text or credentials go in this body. The
@@ -30,5 +31,6 @@ export async function scopedReview(request: Access['request'], userId: string | 
   // Project into presentation fields only. This can never serve as the
   // dashboard snapshot, a permission check, or a source of write commands.
   return { draft: reviewDraft(draft, result.mailboxes[0].email), mailboxId, createdAt,
-    editable: draft.editable ?? result.noDelivery, noDelivery: result.noDelivery };
+    editable: draft.editable ?? result.noDelivery, noDelivery: result.noDelivery,
+    senderWarning: result.attention[0].senderWarning };
 }

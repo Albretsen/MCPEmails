@@ -148,6 +148,31 @@ test('a signed schedule stays editable only when its HTML signature reads like t
   assert.match(other.draft!.body, /Something else[\s\S]*Dana & Co/);
 });
 
+test('a sender to check is named only beside a draft this person may read', async () => {
+  const inbox = { id: key.mailboxId, status: 'active' };
+  for (const reason of ['sender_failed', 'sender_unverified']) {
+    const { ctx } = setup(false, { no_approval_wait_reason: reason });
+    const [item] = await readApprovals(ctx);
+    assert.equal(item.senderWarning, reason);
+    assert.ok(item.draft && !('senderWarning' in item.draft));
+    const ref = { userId, workspaceId, id: key.id, createdAt: key.createdAt, revision: String(key.revision) };
+    assert.equal((await notificationApproval(ctx, ref)).item.senderWarning, reason);
+    const [viewer] = await readApprovals({ ...ctx, role: 'viewer' });
+    assert.ok(viewer && !('senderWarning' in viewer));
+    // Someone else's private mailbox: the dashboard shows a redacted row, the phone nothing at all.
+    for (const hold_reason of [null, 'recipient_rule']) for (const role of ['owner', 'member'] as const) {
+      const other = setup(false, { no_approval_wait_reason: reason, hold_reason,
+        inboxes: { ...inbox, visibility: 'private', owner_user_id: workspaceId } });
+      assert.deepEqual(await readApprovals({ ...other.ctx, role }), []);
+      await assert.rejects(notificationApproval({ ...other.ctx, role }, ref), { status: 409 });
+    }
+    const unreadable = setup(false, { no_approval_wait_reason: reason, operation: 'other' });
+    assert.ok(!('senderWarning' in (await readApprovals(unreadable.ctx))[0]));
+  }
+  for (const reason of [null, 'cap_reached', 'anything_else'])
+    assert.ok(!('senderWarning' in (await readApprovals(setup(false, { no_approval_wait_reason: reason }).ctx))[0]));
+});
+
 test('unsupported operations and viewers never expose actionable drafts', async () => {
   for (const patch of [{ operation: 'draft_send' }, { operation: 'other' }]) {
     const { ctx } = setup(false, patch);

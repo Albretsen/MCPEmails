@@ -3,6 +3,7 @@ import { AddressValue } from './AddressValue';
 import { stackAddresses } from './addressUtils';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
+import { SenderWarning } from './SenderWarning';
 import { DecisionPrompt } from './DecisionPrompt';
 import { decisionProtection } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
@@ -39,6 +40,7 @@ type Live = {
   stale: boolean;
   noDelivery: boolean;
   readOnly?: boolean;
+  senderWarning?: string;
   editable: boolean;
   remote?: RemoteFiles;
   recipientDomain?: string;
@@ -273,6 +275,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
       <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : item.time} title={draft.title}
           busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
+        <SenderWarning reason={live?.senderWarning} />
         <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
         {offer && !live?.readOnly && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />}
         {!live && 'kind' in item && <Conversation item={item} />}

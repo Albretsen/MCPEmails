@@ -149,6 +149,10 @@ Use the isolated test account for every case that sends. A normal account create
 | J9 Mixed schedule | Approve one scheduled and one unscheduled draft together. | One starts sending, the other goes at its time. |
 | J10 Count and voice | 10 waiting, approve 7. Repeat with VoiceOver and TalkBack. | The icon shows 3. Busy state and result are each read once. |
 | J11 Older app | Build 11: select and approve 3. | Works as before, with its counter. |
+| J12 Sender warning | Let a forward wait because its sender failed DKIM or DMARC, and another because its sender could not be verified. Open each from Attention, then from its notification. | An amber warning with the right reason sits above the addresses and does not jump when the check finishes. The row says Check the sender. |
+| J13 Warned and approve | Select two ordinary drafts and one warned forward → Approve. | The sheet says 1 left out and lists two. Two approved, the forward still waits. |
+| J14 Only warned | Select only warned forwards. | Approve is off with the reason below it. Deny works for all of them. |
+| J15 Warning elsewhere | Open the same account in build 11, and as a viewer. | Build 11 loads as before. The viewer sees no warning. |
 
 ### Store rating
 
