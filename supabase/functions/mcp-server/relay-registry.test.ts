@@ -251,6 +251,9 @@ Deno.test("smtp: a relayed 465 row is submitted on 587, everything else is untou
   assertEquals(relayedTransport({ ...base, port: 587, security: "starttls" }), { ...base, port: 587, security: "starttls" });
   const aruba = { ...base, host: "out.postassl.it", port: 465, security: "tls" as const };
   assertEquals(relayedTransport(aruba, false), { ...aruba, port: 587, security: "starttls" }, "465 stays off until the box carries it");
+  const bt = { ...aruba, host: "mail.btinternet.com" };
+  assertEquals(relayedTransport(bt, true), bt);
+  assertEquals(relayedTransport(bt, false), { ...bt, port: 587, security: "starttls" });
   const pec = { ...aruba, host: "smtps.pec.aruba.it" };
   assertEquals(relayedTransport(pec, true), pec);
   assertEquals(relayedTransport(pec, false), { ...pec, port: 587, security: "starttls" });

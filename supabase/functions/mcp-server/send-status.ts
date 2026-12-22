@@ -55,6 +55,8 @@ export type SendStatus =
   | "unknown"
   | "not_found";
 
+const UNKNOWN_SEND_GUIDANCE = "A missing Sent copy does not rule out delivery. Confirm with the recipient or mail provider before resending.";
+
 /** Error codes that mean the provider never took the message. */
 export const NOT_TRANSMITTED_ERROR_CODES: ReadonlySet<string> = new Set(["provider_not_sent"]);
 /** Error codes that leave delivery open, as the idempotency ledger does. */
@@ -174,11 +176,14 @@ export function resolveSendStatus(
 
   if (row.status !== "success") {
     const code = row.error_code ?? null;
+    if (code === "provider_smtp_rate_limited") {
+      return { ...common, status: "failed", sent: false, safe_to_send_again: false, message: "Not sent. The mail server temporarily refused this attempt. Wait for the sending limit to clear and check earlier attempts before resending." };
+    }
     if (code === "provider_ip_blocked") {
       return { ...common, status: "failed", sent: false, safe_to_send_again: true, message: "Not sent. The provider blocked the sending IP. Use webmail or contact the provider before retrying." };
     }
     if (code && MAYBE_TRANSMITTED_ERROR_CODES.has(code)) {
-      return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "The call ended with an error after the message was handed to the mail server, so it may have been sent. Check the Sent folder before sending again." };
+      return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "The call ended with an error after the message was handed to the mail server, so it may have been sent. " + UNKNOWN_SEND_GUIDANCE };
     }
     if (code && NOT_TRANSMITTED_ERROR_CODES.has(code)) {
       return { ...common, status: "failed", sent: false, safe_to_send_again: true, message: "The mail server refused it before taking the message. Nothing was sent." };
@@ -189,7 +194,7 @@ export function resolveSendStatus(
   if (row.approval_id) {
     const a = approval;
     if (!a) {
-      return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "It was held for approval and the approval is no longer on record. Check the Sent folder before sending again." };
+      return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "It was held for approval and the approval is no longer on record. " + UNKNOWN_SEND_GUIDANCE };
     }
     if (a.status === "pending") {
       return { ...common, status: "held", sent: null, safe_to_send_again: false, message: `Waiting for approval${a.expires_at ? ` until ${a.expires_at}` : ""}. It is sent only if a person approves it. ${DO_NOT_RESEND}` };
@@ -205,7 +210,7 @@ export function resolveSendStatus(
 
   if (row.tool_name === "schedule_create" && row.scheduled_send_id) {
     if (scheduled) return fromScheduled(common, scheduled, row.scheduled_send_id);
-    return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "It was scheduled and the scheduled send is no longer on record. Check the Sent folder before sending again." };
+    return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "It was scheduled and the scheduled send is no longer on record. " + UNKNOWN_SEND_GUIDANCE };
   }
 
   return { ...common, status: "sent", sent: true, safe_to_send_again: false, sent_at: row.created_at, message: sentMessage(row.created_at, row.message_id) };
@@ -243,7 +248,7 @@ export function resolveFromLedger(ledger: LedgerRow): SendStatusAnswer {
     case "failed":
       return { ...common, status: "rejected", sent: false, safe_to_send_again: true, message: "Refused before anything was sent. Nothing was sent." };
     default:
-      return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "It may have reached the mail server. Check the Sent folder before sending again." };
+      return { ...common, status: "unknown", sent: null, safe_to_send_again: false, message: "It may have reached the mail server. " + UNKNOWN_SEND_GUIDANCE };
   }
 }
 

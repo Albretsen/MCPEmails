@@ -535,7 +535,7 @@ import {
   TRIAGE_MAX_MESSAGES_PER_RUN,
 } from "./triage-engine.ts";
 import { purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
-import { sendViaSmtp, SmtpAuthError, SmtpContentRefusedError, SmtpIpBlockedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
+import { sendViaSmtp, SmtpAuthError, SmtpRateLimitError, SmtpContentRefusedError, SmtpIpBlockedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
 import {
   attachmentFilenameFor,
   base64DecodedSize,
@@ -1671,20 +1671,26 @@ function senderRefusedResult(operation: string, inboxId: string, fromAddress: st
   };
 }
 
+const SMTP_RATE_CODE = "provider_smtp_rate_limited";
+const SMTP_RATE_TEXT = "Not sent. The mail server temporarily refused this attempt because of a sending limit. " +
+  "Do not retry automatically. Wait for the limit to clear. Earlier attempts with unknown outcomes may still have gone through.";
+
 const IP_BLOCKED_ERROR_CODE = "provider_ip_blocked";
 const IP_BLOCKED_TEXT = "Not sent. The mail server temporarily blocked the sending IP (554 5.7.1). " +
   "Use your provider's webmail or contact its support. Do not retry automatically.";
 
-function ipBlockedResult(operation: string, inboxId: string): ToolErrorResult {
-  console.warn(`[mcp-server] ${operation}: ${IP_BLOCKED_ERROR_CODE}`, { inbox_id: inboxId });
+function smtpRefusalResult(operation: string, inboxId: string, err: SmtpIpBlockedError | SmtpRateLimitError): ToolErrorResult {
+  const limited = err instanceof SmtpRateLimitError;
+  const code = limited ? SMTP_RATE_CODE : IP_BLOCKED_ERROR_CODE;
+  console.warn(`[mcp-server] ${operation}: ${code}`, { inbox_id: inboxId });
   return {
     result: {
-      content: [{ type: "text", text: IP_BLOCKED_TEXT }],
+      content: [{ type: "text", text: limited ? SMTP_RATE_TEXT : IP_BLOCKED_TEXT }],
       isError: true,
       delivery_status: DELIVERY_STATUS_NOT_SENT,
     } as ToolErrorResult["result"],
     logStatus: "error",
-    logErrorCode: IP_BLOCKED_ERROR_CODE,
+    logErrorCode: code,
   };
 }
 
@@ -2849,7 +2855,7 @@ async function completeOutboundIdempotency(
   if (
     (operation === CLOUD_SAVE_TOOL_NAME && cloudSetupBlocked(logErrorCode)) ||
     logErrorCode === PROVIDER_NOT_SENT_ERROR_CODE || logErrorCode === CHAT_CONFIRM_ERROR_CODE ||
-    logErrorCode === IP_BLOCKED_ERROR_CODE ||
+    logErrorCode === IP_BLOCKED_ERROR_CODE || logErrorCode === SMTP_RATE_CODE ||
     logErrorCode === REPLY_COLLISION_ERROR_CODE ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
   ) {
@@ -21429,6 +21435,10 @@ function classifyForwardFailure(err: unknown, provider: string, fromAddress: str
     };
   }
 
+  if (err instanceof SmtpRateLimitError) {
+    return { status: "not_sent", error: SMTP_RATE_TEXT, ledgerCode: SMTP_RATE_CODE, fatal: true };
+  }
+
   if (err instanceof SmtpIpBlockedError) {
     return { status: "not_sent", error: IP_BLOCKED_TEXT, ledgerCode: IP_BLOCKED_ERROR_CODE, fatal: true };
   }
@@ -22061,8 +22071,7 @@ async function executeForwardEmail(
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("email_forward", inboxId, senderInbox.email_address, message);
     }
-    // Refused as spam after DATA: not sent, and resending will not help.
-    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("email_forward", inboxId);
+    if (err instanceof SmtpIpBlockedError || err instanceof SmtpRateLimitError) return smtpRefusalResult("email_forward", inboxId, err);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("email_forward", inboxId, message);
     }
@@ -22504,8 +22513,7 @@ async function executeReplyToEmail(
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("email_reply", inboxId, senderInbox.email_address, message);
     }
-    // Refused as spam after DATA: not sent, and resending will not help.
-    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("email_reply", inboxId);
+    if (err instanceof SmtpIpBlockedError || err instanceof SmtpRateLimitError) return smtpRefusalResult("email_reply", inboxId, err);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("email_reply", inboxId, message);
     }
@@ -24183,8 +24191,7 @@ async function executeSendEmail(
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("email_send", inboxId, senderInbox.email_address, message);
     }
-    // Refused as spam after DATA: not sent, and resending will not help.
-    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("email_send", inboxId);
+    if (err instanceof SmtpIpBlockedError || err instanceof SmtpRateLimitError) return smtpRefusalResult("email_send", inboxId, err);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("email_send", inboxId, message);
     }
@@ -24220,8 +24227,8 @@ async function executeSendEmail(
       text:
         `Provider error while sending email: ${message}. ` +
         "The message delivery status is unknown — do NOT retry automatically " +
-        "as this may result in duplicate sends. Check your Sent folder to " +
-        "confirm whether the message was delivered.",
+        "as this may result in duplicate sends. A missing Sent copy does not rule out delivery. " +
+        "Confirm with the recipient or mail provider before resending.",
       resultExtra: { delivery_status: DELIVERY_STATUS_UNKNOWN },
     });
   }
@@ -35798,8 +35805,7 @@ async function executeSendDraft(
     if (err instanceof SmtpSenderRefusedError) {
       return senderRefusedResult("draft_send", inbox.id, inbox.email_address, message);
     }
-    // Refused as spam after DATA: not sent, and resending will not help.
-    if (err instanceof SmtpIpBlockedError) return ipBlockedResult("draft_send", inbox.id);
+    if (err instanceof SmtpIpBlockedError || err instanceof SmtpRateLimitError) return smtpRefusalResult("draft_send", inbox.id, err);
     if (err instanceof SmtpContentRefusedError) {
       return contentRefusedResult("draft_send", inbox.id, message);
     }

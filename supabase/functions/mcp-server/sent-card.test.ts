@@ -29,12 +29,15 @@ Deno.test("sent card: an HTML-only body becomes text, a long one is clipped, a r
   assertEquals(long.outcome === "sent" && [long.body_text.length, long.truncated], [SENT_CARD_BODY_MAX, true]);
 });
 
-Deno.test("sent card: failures say not sent, unknown delivery says check Sent, unmapped codes say nothing", () => {
+Deno.test("sent card: failures say not sent, unknown delivery warns about missing copies, unmapped codes say nothing", () => {
   assertEquals(sentCardForError("provider_not_sent", "The mail server refused this message")?.outcome, "not_sent");
   assertEquals(
     sentCardForError("provider_not_sent", "email_send failed while building the message")?.outcome === "not_sent",
     true,
   );
+  assertEquals(sentCardForError("provider_smtp_rate_limited")?.outcome, "not_sent");
+  const unknown = sentCardForError("provider_error");
+  assertEquals(unknown?.outcome === "unknown" && unknown.detail.includes("missing Sent copy"), true);
   assertEquals(sentCardForError("provider_error")?.outcome, "unknown");
   assertEquals(sentCardForError("invalid_arguments")?.outcome, "not_sent");
   assertEquals(sentCardForError("chat_confirmation_required")?.outcome, "waiting");

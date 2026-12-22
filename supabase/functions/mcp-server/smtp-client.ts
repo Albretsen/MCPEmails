@@ -180,6 +180,13 @@ export function isFinalIpBlock(reply: Pick<SmtpReply, "code" | "text">): boolean
   return reply.code === 554 && /^5\.7\.1\s+Indirizzo IP bloccato temporaneamente\b/i.test(reply.text.trim());
 }
 
+export class SmtpRateLimitError extends SmtpNotSentError {
+  constructor() {
+    super("SMTP 421 Too many messages", false);
+    this.name = "SmtpRateLimitError";
+  }
+}
+
 export class SmtpContentRefusedError extends SmtpNotSentError {
   constructor(message: string) {
     super(message, false);
@@ -338,6 +345,7 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
         // attempt's error is the one that describes this mailbox, so it is the
         // one reported. A refusal the relayed attempt got further than that
         // (a real wrong password) is reported as itself.
+        if (err instanceof SmtpRateLimitError) throw err;
         if (err instanceof SmtpNotSentError && lastErr !== undefined) throw lastErr;
       }
       lastErr = err;
@@ -426,15 +434,13 @@ export function relayedTransport(
   relayCarries465: boolean = relayCarries465FromEnv(),
 ): SmtpConfig {
   if (cfg.port !== 465 || cfg.security !== "tls") return cfg;
-  // A host with no submission port but 465 (Aruba Business, out.postassl.it:
-  // 587 closed, checked 2026-12-11) stays on 465 once the relay box can
-  // reach it. Everything else keeps the 587 rule it has always had.
+  // Preserve configured implicit TLS for providers that require or document 465.
   if (relayCarries465 && IMPLICIT_TLS_ONLY_HOSTS.has(cfg.host.trim().toLowerCase())) return cfg;
   return { ...cfg, port: 587, security: "starttls" };
 }
 
 /** Preserve these providers’ configured implicit TLS transport on capable relays. */
-export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it", "smtps.pec.aruba.it"]);
+export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it", "smtps.pec.aruba.it", "mail.btinternet.com"]);
 
 /**
  * True once outbound 465 is open on the relay box (Hetzner blocks it until
@@ -575,7 +581,7 @@ async function submitOnce(
     await session.command("DATA", 354);
     dataAccepted = true;
     await session.writeData(msg.rawMessage);
-    const accepted = await session.readReplyRaw();
+    const accepted = await session.finishData();
     if (accepted.code !== 250) {
       if (isFinalIpBlock(accepted)) throw new SmtpIpBlockedError();
       if (isSenderOwnershipRefusal(accepted)) {
@@ -588,7 +594,6 @@ async function submitOnce(
       throw new Error(`SMTP: expected 250, got ${accepted.code} ${accepted.text}`);
     }
 
-    await session.commandRaw("QUIT");
     if (relayedRoute) {
       recordRelayUse({ protocol: "smtp", host: cfg.host, route: relayedRoute, outcome: "ok", ms: Date.now() - startedMs });
     }
@@ -931,6 +936,24 @@ export class SmtpSession {
     const reply = await this.readReply();
     if (reply.code !== expected) {
       throw new Error(`SMTP: expected ${expected}, got ${reply.code} ${reply.text}`);
+    }
+    return reply;
+  }
+
+  /** Only a complete end-of-DATA reply establishes the outcome. */
+  async finishData(): Promise<SmtpReply> {
+    const reply = await this.readReplyRaw();
+    if (reply.code === 421 && /^Too many messages\b/i.test(reply.text.trim())) {
+      throw new SmtpRateLimitError();
+    }
+    if (reply.code === 250) {
+      // Acceptance is final. Bound teardown separately so a silent peer
+      // cannot delay filing the Sent copy or turn success into uncertainty.
+      try {
+        await withTimeout(this.commandRaw("QUIT"), 1000, "QUIT");
+      } catch {
+        // submitOnce closes the socket in its finally block.
+      }
     }
     return reply;
   }
