@@ -16,9 +16,10 @@ const snapshot = { v: 1, body_truncated: false, to: base.to, cc: [], bcc: [], su
   attachments: [{ filename: 'plan.pdf' }], body_text: 'Hello', body_html: '<b>Hello</b>' };
 const ctx = { fixture: false, workspaceId, userId, inboxIds: [mailboxId], role: 'owner' } as unknown as MobileContext;
 
-function item(payload: Record<string, unknown>, operation = 'email_send') {
+function item(payload: Record<string, unknown>, operation = 'email_send', reason: string | null = null) {
   return present(ctx, {
     id: id(4), inbox_id: mailboxId, workspace_id: workspaceId, requested_by: userId, revision: 1, status: 'pending', operation,
+    no_approval_wait_reason: reason,
     created_at: '2026-12-16T10:00:00.123456+00:00', payload_encrypted: true, payload: seal(payload),
     summary: seal({ to: base.to, subject: 'Letter' }), send_at: null, expires_at: '2099-02-01T12:00:00.000Z',
     inboxes: { visibility: 'private', owner_user_id: userId, status: 'active' },
@@ -31,6 +32,8 @@ const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['HTML with controls', item({ ...base, html_body: '<p>\u0000\u202aHi&#0;&#8203;</p><hr><img src=x>' }), true],
   ['reply-to and alias', item({ ...base, reply_to: 'b@example.org', from: 'c@example.org' }), true],
   ['saved draft', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64), draft_snapshot: snapshot }, 'draft_send'), true],
+  ['sender failed', item(base, 'email_send', 'sender_failed'), true],
+  ['sender unverified', item(base, 'email_send', 'sender_unverified'), true],
   ['longest text', item({ ...base, html_body: '<p>' + 'a'.repeat(20000) + '</p>' }), false],
   ['too long', item({ ...base, html_body: '<p>' + 'a'.repeat(30000) + '</p>' }), false],
   ['picture only', item({ ...base, body: '', html_body: '<img src=x>' }), false],

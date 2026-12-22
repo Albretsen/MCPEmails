@@ -28,6 +28,8 @@ const { encryptToken } = await import('../crypto.ts');
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { approveAndQueueFake, missingFunction } from './queue.fake.ts';
+
 type Row = Record<string, any>;
 
 class FakeQuery {
@@ -44,6 +46,7 @@ class FakeQuery {
   insert(row: Row) { this.op = 'insert'; this.patch = row; return this; }
   update(patch: Row) { this.op = 'update'; this.patch = patch; return this; }
   eq(column: string, value: unknown) { this.filters.push([column, value]); return this; }
+  or() { return this; }
   neq() { return this; }
   order() { return this; }
   limit() { return this; }
@@ -53,12 +56,15 @@ class FakeQuery {
   }
   private async run(single: boolean) {
     const rows = (this.db.tables[this.table] ??= []);
+    const failure = this.db.broken[this.op + ' ' + this.table];
+    const error = { message: 'timeout' };
+    if (failure === 'before') return { data: null, error };
     if (this.op === 'insert') {
       rows.push({ ...this.patch });
-      return { data: null, error: null };
+      return { data: null, error: failure ? error : null };
     }
     if (this.op === 'update') this.db.beforeUpdate?.(this.table);
-    const matched = rows.filter((row) => this.filters.every(([c, v]) => row[c] === v));
+    const matched = rows.filter((row) => this.filters.every(([c, v]) => (c === 'payload->>approval_id' ? row.payload?.approval_id : row[c]) === v));
     if (this.op === 'update') {
       for (const row of matched) {
         const before = JSON.stringify([row.payload, row.summary, row.send_at]);
@@ -69,6 +75,7 @@ class FakeQuery {
         }
       }
     }
+    if (failure) return { data: null, error };
     return { data: single ? (matched[0] ?? null) : matched, error: null };
   }
 }
@@ -91,7 +98,20 @@ class FakeDb {
   }
   rpcCalls: string[] = [];
   rpcError: { message: string } | null = null;
+  /** How the one-transaction approve answers: works, not migrated yet, answer lost, or refused. */
+  approve: 'ok' | 'missing' | 'lost' | 'fails' = 'ok';
+  approveCalls = 0;
+  /** Statements that fail, by "op table", before or after they took effect. */
+  broken: Record<string, 'before' | 'after'> = {};
   async rpc(name: string, args: Row = {}) {
+    if (name === 'approve_and_queue_send') {
+      this.approveCalls += 1;
+      if (this.approve === 'missing') return { data: null, error: missingFunction };
+      if (this.approve === 'fails') return { data: null, error: { message: 'boom' } };
+      this.beforeUpdate?.('send_approvals');
+      const data = approveAndQueueFake(this.tables.send_approvals, this.tables.scheduled_sends, args);
+      return this.approve === 'lost' ? { data: null, error: { message: 'timeout' } } : { data, error: null };
+    }
     if (name === 'inbox_visible_to' || name === 'visible_inbox_ids') return visibilityRpc(this.inboxRows(), name, args);
     this.rpcCalls.push(name);
     return { data: null, error: this.rpcError };
@@ -202,6 +222,83 @@ test('a failed dispatch kick still approves: the queued row is sent by the cron'
   const outcome = await decide(fake, 'approve', 1);
   assert.deepEqual(outcome, { ok: true, decision: 'approve' });
   assert.equal(fake.tables.scheduled_sends.length, 1);
+});
+
+const queuedOnce = (fake: any) => {
+  assert.equal(fake.tables.send_approvals[0].status, 'approved');
+  assert.deepEqual(fake.tables.scheduled_sends.map((s: Row) => s.payload), [{ approval_id: ID }]);
+};
+const stillWaits = (fake: any) => {
+  assert.equal(fake.tables.send_approvals[0].status, 'pending');
+  assert.equal(fake.tables.scheduled_sends.length, 0);
+};
+
+test('an approval whose answer was lost is recognised as this decision, and sends once', async () => {
+  const fake = db();
+  fake.approve = 'lost';
+  assert.deepEqual(await decide(fake, 'approve', 1), { ok: true, decision: 'approve' });
+  queuedOnce(fake);
+  const again = await decide(fake, 'approve', 1);
+  assert.equal(!again.ok && again.code, 'not_pending');
+  queuedOnce(fake);
+});
+
+test('an approval that failed still waits, and one that can not be read back is never called done', async () => {
+  const failed = db();
+  failed.approve = 'fails';
+  const outcome = await decide(failed, 'approve', 1);
+  assert.equal(!outcome.ok && outcome.code, 'queue_failed');
+  stillWaits(failed);
+
+  const blind = db();
+  blind.approve = 'lost';
+  const from = blind.from.bind(blind);
+  let reads = 0;
+  blind.from = (table: string) => { if (table === 'send_approvals' && ++reads > 1) blind.broken['select send_approvals'] = 'before'; return from(table); };
+  const unclear = await decide(blind, 'approve', 1);
+  assert.equal(!unclear.ok && unclear.code, 'write_failed');
+  queuedOnce(blind);
+});
+
+test('someone else approving at the same moment is not taken for this decision', async () => {
+  const fake = db();
+  fake.approve = 'fails';
+  const rpc = fake.rpc.bind(fake);
+  fake.rpc = async (name: string, args: Row = {}) => {
+    if (name === 'approve_and_queue_send') Object.assign(fake.tables.send_approvals[0],
+      { status: 'approved', decided_by: 'someone-else', decided_at: args.p_decided_at, decided_via: 'dashboard' });
+    return rpc(name, args) as any;
+  };
+  const outcome = await decide(fake, 'approve', 1);
+  assert.equal(!outcome.ok && outcome.code, 'not_pending');
+});
+
+test('a race approves once and queues once, with and without the database function', async () => {
+  for (const approve of ['ok', 'missing'] as const) {
+    const fake = db();
+    fake.approve = approve;
+    const outcomes = await Promise.all([decide(fake, 'approve', 1), decide(fake, 'approve', 1), decide(fake, 'approve', 1)]);
+    assert.equal(outcomes.filter((o) => o.ok).length, 1);
+    queuedOnce(fake);
+  }
+});
+
+test('before the migration: a lost answer still ends in one queued send, a failed one still waits', async () => {
+  for (const broken of [{}, { 'update send_approvals': 'after' }, { 'insert scheduled_sends': 'after' }] as FakeDb['broken'][]) {
+    const fake = db();
+    fake.approve = 'missing';
+    fake.broken = broken;
+    assert.deepEqual(await decide(fake, 'approve', 1), { ok: true, decision: 'approve' });
+    queuedOnce(fake);
+  }
+  for (const broken of [{ 'update send_approvals': 'before' }, { 'insert scheduled_sends': 'before' }] as FakeDb['broken'][]) {
+    const fake = db();
+    fake.approve = 'missing';
+    fake.broken = broken;
+    const outcome = await decide(fake, 'approve', 1);
+    assert.equal(!outcome.ok && outcome.code, 'queue_failed');
+    stillWaits(fake);
+  }
 });
 
 test('F-04-02: approval_update after the page rendered: the stale approve is refused as changed', async () => {
@@ -425,11 +522,13 @@ test('Reply-To is on the review model (from the draft snapshot or the send argum
 
 // A rule's forward counts when it is sent, so the approve click is where the
 // allowance has to be asked. It stays pending, and nothing is queued.
-function allowanceDb(row: Record<string, unknown>, allowance: Record<string, unknown> | null, rpcError: unknown = null) {
+function allowanceDb(row: Record<string, unknown>, allowance: Record<string, unknown> | null, rpcError: unknown = null,
+  queued: unknown = { data: 0, error: null }) {
   const fake = db(row);
-  (fake as any).rpc = () => ({
-    maybeSingle: async () => ({ data: allowance, error: rpcError }),
-  });
+  const rpc = fake.rpc.bind(fake);
+  (fake as any).rpc = (name: string, args: Row) => name === 'workspace_action_allowance'
+    ? { maybeSingle: async () => ({ data: allowance, error: rpcError }) }
+    : name === 'queued_rule_forwards' ? Promise.resolve(queued) : rpc(name, args);
   return fake;
 }
 
@@ -454,6 +553,16 @@ test('with allowance left, exempt, in grace, or an unreadable allowance, a rule 
   ] as const) {
     const outcome = await approveAt(allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), allowance as any, error));
     assert.equal(outcome.ok, true);
+  }
+});
+
+test('forwards approved but not sent yet come out of what is left', async () => {
+  const left = { exempt: false, in_grace: false, cap: 150, remaining: 2 };
+  for (const [queued, ok] of [[{ data: 1, error: null }, true], [{ data: 2, error: null }, false],
+    [{ data: null, error: { message: 'boom' } }, true]] as const) {
+    const fake = allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), left, null, queued);
+    assert.equal((await approveAt(fake)).ok, ok);
+    assert.equal(fake.tables.scheduled_sends.length, ok ? 1 : 0);
   }
 });
 

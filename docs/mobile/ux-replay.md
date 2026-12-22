@@ -153,13 +153,20 @@ Use the isolated test account for every case that sends. A normal account create
 | J2 Deny many | Select 5 → Deny → confirm. | All leave together, nothing is sent. |
 | J3 One changed | Select 3 and edit one from the computer just before confirming. Repeat after approving one on the web. | The others are approved. The edited one stays, unselected. The handled one is reported as handled and is sent once. |
 | J4 Disconnected | Select 3, one from a disconnected mailbox. | Two approved, the third stays selected with the reason. |
-| J5 Lost signal | Confirm 10, then airplane mode while approving. Separately go to the Home screen at once. | Nothing unconfirmed is called approved. After reconnecting the list shows the truth. No email is sent twice. |
+| J5 Lost signal | Confirm 10, then airplane mode while approving. Separately go to the Home screen at once. | Nothing unconfirmed is called approved. After reconnecting the list shows the truth. Every approved email is in Recent activity as scheduled or sent. None is sent twice. |
 | J6 Face ID canceled | Confirm, cancel Face ID. | Nothing decided, the selection is kept. |
 | J7 Over 50 | Select 60 → Approve. | One check, one busy state, one message. |
 | J8 Plan limit | Two automation forwards left on a Free account, approve 4. | Two approved, two stay with the reason. |
 | J9 Mixed schedule | Approve one scheduled and one unscheduled draft together. | One starts sending, the other goes at its time. |
 | J10 Count and voice | 10 waiting, approve 7. Repeat with VoiceOver and TalkBack. | The icon shows 3. Busy state and result are each read once. |
 | J11 Older app | Build 11: select and approve 3. | Works as before, with its counter. |
+| J12 Sender warning | Let a forward wait because its sender failed DKIM or DMARC, and another because its sender could not be verified. Open each from Attention, then from its notification. | An amber warning with the right reason sits above the addresses and does not jump when the check finishes. The row says Check the sender. |
+| J13 Warned and approve | Select two ordinary drafts and one warned forward → Approve. | The sheet says 1 left out and lists two. Two approved, the forward still waits. |
+| J14 Only warned | Select only warned forwards. | Approve is off with the reason below it. Deny works for all of them. |
+| J15 Warning elsewhere | Open the same account in build 11, and as a viewer. | Build 11 loads as before. The viewer sees no warning. |
+| J16 Quick batches | Free account with two automation forwards left. Approve two, then at once two more. | The second two stay with the plan limit reason. None ends as a failed send. |
+| J17 What goes along | Select a saved draft with a file, a send from an alias, one with another reply address, and a forward → Approve. | The sheet names the file, the sender address, where replies go, and whether the forward includes attachments. |
+| J18 Sending on hold | Staging: freeze the workspace, approve 2. Unfreeze and pause one inbox, approve one there and one elsewhere. Repeat with an inbox at 500 sends today. | Nothing on hold is approved. The reason is shown and the rest go. Deny works throughout. |
 
 ### Store rating
 

@@ -27,11 +27,15 @@ export type ApprovalChange = {
 };
 export type AttentionItem = {
   draft?: ApprovalDraft; canDecide?: boolean;
+  // sender_failed or sender_unverified. Any other word still means check the sender.
+  senderWarning?: string;
+  // Finished lines about what is sent that the draft has no field for.
+  notes?: string[];
   id: string; mailboxId: string; kind: 'approval' | 'failed' | 'disconnected';
   subject: string; createdAt: string; recipients: string[]; revision: number;
 };
 export type ActivityEntry = {
-  id: string; mailboxId: string; kind: 'approval' | 'send';
+  id: string; mailboxId: string; kind: 'approval' | 'send'; approvalId?: string;
   status: 'approved' | 'sent' | 'scheduled' | 'rejected' | 'expired' | 'failed' | 'cancelled' | 'sending';
   createdAt: string; updatedAt: string; version: string; subject: string; recipients: string[];
   actor?: string; body?: string; cc?: string[]; bcc?: string[]; sendAt?: string;
@@ -123,6 +127,8 @@ function validItem(item: unknown): item is AttentionItem {
     line(item.subject) && line(item.createdAt) && Number.isFinite(Date.parse(item.createdAt)) &&
     Array.isArray(item.recipients) && item.recipients.every(line) &&
     (item.canDecide === undefined || typeof item.canDecide === 'boolean') &&
+    (item.notes === undefined || (Array.isArray(item.notes) && item.notes.every(note => typeof note === 'string'))) &&
+    (item.senderWarning === undefined || line(item.senderWarning)) &&
     (item.draft === undefined || (item.kind === 'approval' && isApprovalDraft(item.draft) &&
       item.draft.subject === item.subject && JSON.stringify(item.draft.to) === JSON.stringify(item.recipients))) &&
     typeof item.revision === 'number' && Number.isSafeInteger(item.revision) && item.revision >= 0;
@@ -131,7 +137,7 @@ function validEntry(row: unknown): row is ActivityEntry {
   if (!isRecord(row) || !isId(row.id) || !isId(row.mailboxId) || !line(row.version) ||
       !timestamp(row.createdAt) || !timestamp(row.updatedAt) || !line(row.subject) ||
       !line(row.status) || !['approved', 'sent', 'scheduled', 'rejected', 'expired', 'failed', 'cancelled', 'sending'].includes(row.status) ||
-      (row.kind !== 'send' && row.kind !== 'approval')) return false;
+      (row.kind !== 'send' && row.kind !== 'approval') || (row.approvalId !== undefined && !isId(row.approvalId))) return false;
   const lines = (v: unknown) => Array.isArray(v) && v.every(line);
   return lines(row.recipients) && [row.cc, row.bcc, row.attachmentNames].every(v => v === undefined || lines(v)) &&
     [row.actor, row.reason].every(v => v === undefined || line(v)) &&

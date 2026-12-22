@@ -127,8 +127,106 @@ async function forwardsLeft(db: any, workspaceId: string): Promise<number> {
     .rpc('workspace_action_allowance', { p_workspace_id: workspaceId })
     .maybeSingle();
   if (error || !data || data.exempt || data.in_grace || data.cap === null || data.remaining === null) return Infinity;
-  return data.remaining;
+  // A forward counts when it is sent. One approved a moment ago, in another
+  // request, is still on its way and has to come out of what is left.
+  const queued = await db.rpc('queued_rule_forwards', { p_workspace_id: workspaceId });
+  return data.remaining - (queued.error ? 0 : Number(queued.data) || 0);
 }
+
+interface Claim {
+  approval: any;
+  workspaceId: string;
+  userId: string;
+  via: DecisionSurface;
+  revision: number;
+  now: string;
+  sendAt: string;
+  rendered?: DecideArgs['rendered'];
+}
+
+/**
+ * approved   approved by this decision, and its one marker is queued
+ * missed     no longer that version, or no longer pending
+ * waiting    the write failed, and the request still waits
+ * unclear    the write failed, and what it did could not be read
+ */
+type ClaimResult = 'approved' | 'missed' | 'waiting' | 'unclear';
+
+/** After a write without an answer: did this very decision land? */
+async function landed(db: any, { approval, workspaceId, userId, via, now }: Claim): Promise<ClaimResult> {
+  const { data, error } = await db.from('send_approvals').select('status, decided_at, decided_by, decided_via')
+    .eq('id', approval.id).eq('workspace_id', workspaceId).maybeSingle();
+  if (error || !data) return 'unclear';
+  if (data.status === 'pending') return 'waiting';
+  return data.status === 'approved' && data.decided_by === userId && Date.parse(data.decided_at) === Date.parse(now) &&
+    (data.decided_via === undefined || data.decided_via === via) ? 'approved' : 'missed';
+}
+
+/**
+ * Approves the version the person was shown and queues it, in one transaction
+ * (20261223120000_approve_and_queue_send.sql). An approved request without a
+ * queued send would be gone from every list and never sent.
+ */
+async function approveAndQueue(db: any, claim: Claim): Promise<ClaimResult> {
+  const { approval, workspaceId, userId, via, revision, now, sendAt, rendered } = claim;
+  const { data, error } = await db.rpc('approve_and_queue_send', {
+    p_approval_id: approval.id, p_workspace_id: workspaceId, p_revision: revision, p_user_id: userId, p_via: via,
+    p_decided_at: now, p_send_at: sendAt,
+    ...(rendered ? { p_inbox_id: rendered.mailboxId, p_created_at: rendered.createdAt } : {}),
+  });
+  if (!error) return data === true ? 'approved' : 'missed';
+  if (error.code === 'PGRST202' || error.code === '42883') return approveThenQueue(db, claim);
+  return landed(db, claim);
+}
+
+/**
+ * The same as two statements, for a database without the function yet.
+ * DELETE THIS once 20261223120000 is applied everywhere.
+ */
+async function approveThenQueue(db: any, claim: Claim): Promise<ClaimResult> {
+  const { approval, workspaceId, userId, via, revision, now, sendAt, rendered } = claim;
+  const { data: claimed, error: claimError } = await runTolerantly<any>(
+    { status: 'approved', decided_at: now, decided_by: userId, decided_via: via },
+    PENDING_APPROVAL_COLUMNS,
+    (patch) => {
+      const query = db.from('send_approvals').update(patch).eq('id', approval.id)
+        .eq('status', 'pending').eq('revision', revision);
+      return (rendered ? asRendered(query, workspaceId, rendered) : query).select('id').maybeSingle();
+    },
+  );
+  if (claimError) {
+    const result = await landed(db, claim);
+    if (result !== 'approved') return result;
+  } else if (!claimed) return 'missed';
+
+  const { error: queued } = await db.from('scheduled_sends').insert({
+    workspace_id: workspaceId,
+    inbox_id: approval.inbox_id,
+    payload: { approval_id: approval.id },
+    payload_encrypted: false,
+    send_at: sendAt,
+    status: 'pending',
+  });
+  if (!queued) return 'approved';
+  // The marker may be there although its answer was lost. Otherwise release the
+  // claim, so the send can be retried rather than silently lost.
+  const { data: marker, error: unread } = await db.from('scheduled_sends').select('id')
+    .eq('workspace_id', workspaceId).eq('payload_encrypted', false).eq('payload->>approval_id', approval.id).limit(1);
+  if (unread) return 'unclear';
+  if (marker?.length) return 'approved';
+  const { error: held } = await runTolerantly(
+    { status: 'pending', decided_at: null, decided_by: null, decided_via: null },
+    PENDING_APPROVAL_COLUMNS,
+    (patch) =>
+      db.from('send_approvals').update(patch).eq('id', approval.id).eq('status', 'approved'),
+  );
+  return held ? 'unclear' : 'waiting';
+}
+
+/** Only the exact row the phone displayed, and only while it is live. */
+const asRendered = (query: any, workspaceId: string, rendered: { mailboxId: string; createdAt: string }) =>
+  query.eq('workspace_id', workspaceId).eq('inbox_id', rendered.mailboxId)
+    .eq('created_at', rendered.createdAt).or('expires_at.is.null,expires_at.gt.now');
 
 export interface ForwardAllowance {
   /** Claims room for one forward, or false when there is none. */
@@ -200,10 +298,6 @@ export async function decideApproval({
     return { ok: false, code: 'changed', status: 409, error: CHANGED_ERROR };
   }
   const now = new Date().toISOString();
-  const guard = (query: any) => rendered
-    ? query.eq('workspace_id', workspaceId).eq('inbox_id', rendered.mailboxId)
-      .eq('created_at', rendered.createdAt).or('expires_at.is.null,expires_at.gt.now')
-    : query;
 
   // An expired request must never be sendable, even by an authorised human
   // arriving from a stale review card. Retire the row so the next visit reads
@@ -259,17 +353,16 @@ export async function decideApproval({
     // Atomic claim: only one caller can move pending → approved, and only for
     // the revision it rendered. An edit landing between the read above and
     // this write bumps the revision, so the claim matches nothing.
-    const { data: claimed, error: claimError } = await runTolerantly<any>(
-      { status: 'approved', decided_at: now, decided_by: userId, decided_via: via },
-      PENDING_APPROVAL_COLUMNS,
-      (patch) =>
-        guard(db.from('send_approvals').update(patch).eq('id', approvalId)
-          .eq('status', 'pending').eq('revision', revision))
-          .select('id')
-          .maybeSingle(),
-    );
-    if (claimError || !claimed) {
-      if (counted && !claimError) allowance.release();
+    //
+    // The same step queues the send. The edge dispatcher resolves the encrypted
+    // approval snapshot and invokes its original outbound operation. The marker
+    // contains no email content, and it is the ONLY dispatch path: the dashboard
+    // panel, the review page and the phone all land here.
+    const result = await approveAndQueue(db, {
+      approval, workspaceId, userId, via, revision, now, rendered, sendAt: approval.send_at ?? dispatchAt ?? now,
+    });
+    if (counted && (result === 'missed' || result === 'waiting')) allowance.release();
+    if (result === 'missed') {
       // Lost to an edit (still pending, newer revision) or to another decision.
       const { data: current } = await db
         .from('send_approvals')
@@ -277,7 +370,7 @@ export async function decideApproval({
         .eq('id', approvalId)
         .eq('workspace_id', workspaceId)
         .maybeSingle();
-      if (!claimError && current?.status === 'pending' && current.revision !== revision) {
+      if (current?.status === 'pending' && current.revision !== revision) {
         return { ok: false, code: 'changed', status: 409, error: CHANGED_ERROR };
       }
       return {
@@ -287,34 +380,20 @@ export async function decideApproval({
         error: 'This approval is no longer pending.',
       };
     }
-
-    // The edge dispatcher resolves the encrypted approval snapshot and invokes
-    // its original outbound operation. This marker contains no email content,
-    // and it is the ONLY dispatch path — the dashboard panel and the review
-    // page both land here.
-    const { error: queued } = await db.from('scheduled_sends').insert({
-      workspace_id: workspaceId,
-      inbox_id: approval.inbox_id,
-      payload: { approval_id: approval.id },
-      payload_encrypted: false,
-      send_at: approval.send_at ?? dispatchAt ?? now,
-      status: 'pending',
-    });
-
-    if (queued) {
-      if (counted) allowance.release();
-      // Release the claim so the send can be retried rather than silently lost.
-      await runTolerantly(
-        { status: 'pending', decided_at: null, decided_by: null, decided_via: null },
-        PENDING_APPROVAL_COLUMNS,
-        (patch) =>
-          db.from('send_approvals').update(patch).eq('id', approvalId).eq('status', 'approved'),
-      );
+    if (result === 'waiting') {
       return {
         ok: false,
         code: 'queue_failed',
         status: 500,
         error: 'Could not queue this approved email.',
+      };
+    }
+    if (result === 'unclear') {
+      return {
+        ok: false,
+        code: 'write_failed',
+        status: 500,
+        error: 'Could not confirm this decision. Reload to see whether it was recorded.',
       };
     }
 
@@ -335,7 +414,7 @@ export async function decideApproval({
     PENDING_APPROVAL_COLUMNS,
     (patch) => {
       const query = db.from('send_approvals').update(patch).eq('id', approvalId).eq('status', 'pending');
-      return rendered ? guard(query).eq('revision', revision).select('id').maybeSingle() : query;
+      return rendered ? asRendered(query, workspaceId, rendered).eq('revision', revision).select('id').maybeSingle() : query;
     },
   );
   if (rendered && !updated && !rejected) return { ok: false, code: 'changed', status: 409, error: CHANGED_ERROR };

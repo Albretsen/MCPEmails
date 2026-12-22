@@ -446,6 +446,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                     method: 'POST', signal, body: { id, mailboxId, createdAt, revision, attachmentId },
                   }),
                 },
+                senderWarning: item.senderWarning,
                 draft: reviewDraft(item.draft, box.email), saving: state.saving, stale,
                 // The app can't edit a forward, so an editable draft never has one.
                 allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false

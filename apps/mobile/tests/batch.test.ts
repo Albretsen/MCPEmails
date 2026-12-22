@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  batchChange, batchSize, eligible, readResults, remaining, selectionKey, settle, summary, type Outcome,
+  approvable, batchChange, batchSize, eligible, readResults, remaining, selectionKey, settle, summary, type Outcome,
 } from '../src/settings/batch.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
-import type { AppData, AttentionItem } from '../src/settings/contract.ts';
+import { isAppData, type AppData, type AttentionItem } from '../src/settings/contract.ts';
 
 const item: AttentionItem = {
   kind: 'approval', id: 'one', mailboxId: 'main', revision: 2, createdAt: '2026-12-21T10:00:00Z',
@@ -30,6 +30,23 @@ test('Select all only includes permitted, reviewable approvals', () => {
     assert.notEqual(selectionKey(item), selectionKey({ ...item, ...change }));
 });
 
+test('a sender to check is left out of approving many, never out of denying or the count', () => {
+  const warned = { ...item, id: 'warned', senderWarning: 'sender_failed' };
+  const later = { ...item, id: 'later', senderWarning: 'a_newer_reason' };
+  const attention = [item, warned, later];
+  assert.deepEqual(eligible({ ...data, attention }), attention);
+  assert.deepEqual(approvable(attention), [item]);
+  assert.deepEqual(batchChange(attention, 'reject').items.map(row => row.id), ['one', 'warned', 'later']);
+  // The reason never travels back: the server reads its own.
+  assert.ok(!JSON.stringify(batchChange(attention, 'reject')).includes('senderWarning'));
+});
+
+test('the sender warning is optional, and an unknown reason is still a warning', () => {
+  const read = (senderWarning?: unknown) => isAppData(account([{ ...many(1)[0], senderWarning } as AttentionItem]));
+  assert.ok(isAppData(account(many(1))));
+  for (const value of [undefined, 'sender_failed', 'sender_unverified', 'a_newer_reason']) assert.ok(read(value));
+  for (const value of [1, true, {}, '']) assert.ok(!read(value));
+});
 
 const uuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...item, id: uuid(i + 10), mailboxId: uuid(1) }));
@@ -74,17 +91,28 @@ test('a group whose answer is lost is not repeated, and earlier answers survive'
   assert.equal([...outcomes.values()].filter(v => v === 'unknown').length, 70);
 });
 
-test('a lost answer becomes success only from this person’s own recorded decision', () => {
+test('a lost answer becomes success only from this person’s own decision, and an approval only with its send', () => {
   const change = batchChange(queue, 'approve');
   const entry = { id: 'one', mailboxId: 'main', kind: 'approval' as const, status: 'approved' as const, actor: 'You',
     createdAt: item.createdAt, updatedAt: item.createdAt, version: '2', subject: 'Workshop', recipients: [] };
   const read = (activity: AppData['activity'], attention: AttentionItem[] = []) =>
     settle(change, new Map(), { ...data, attention, activity }).outcomes.get('one');
-  assert.equal(read([entry]), 'done');
+  const send = { ...entry, id: 'send', kind: 'send' as const, status: 'scheduled' as const, approvalId: 'one' };
+  assert.equal(read([entry, send]), 'done');
+  assert.equal(read([entry, { ...send, status: 'sent' }]), 'done');
+  // Approved with nothing queued never goes out. Saying approved would hide that.
+  assert.equal(read([entry]), 'unknown');
+  for (const other of [{ approvalId: 'two' }, { approvalId: undefined }, { status: 'cancelled' as const }, { status: 'failed' as const }])
+    assert.equal(read([entry, { ...send, ...other }]), 'unknown');
+  const denied = (activity: AppData['activity']) =>
+    settle(batchChange(queue, 'reject'), new Map(), { ...data, attention: [], activity }).outcomes.get('one');
+  assert.equal(denied([{ ...entry, status: 'rejected' }]), 'done');
+  assert.equal(denied([entry]), 'unknown');
+  assert.equal(settle(change, new Map(), { ...data, attention: [], noDelivery: true, activity: [entry] }).outcomes.get('one'), 'done');
   assert.equal(read([]), 'unknown');
-  assert.equal(read([{ ...entry, actor: 'Kim' }]), 'unknown');
+  assert.equal(read([{ ...entry, actor: 'Kim' }, send]), 'unknown');
   assert.equal(read([{ ...entry, status: 'rejected' }]), 'unknown');
-  assert.equal(read([entry], queue), 'unknown');
+  assert.equal(read([entry, send], queue), 'unknown');
   assert.equal(settle(change, answers({ one: 'done' })).outcomes.get('two'), 'unknown');
   // An answer the latest snapshot contradicts is not a success either.
   assert.equal(settle(change, answers({ one: 'done' }), data).outcomes.get('one'), 'unknown');
