@@ -386,7 +386,16 @@
     "hintGmail": "Krever at totrinnsbekreftelse er slått på. Det vanlige Google-passordet ditt vil ikke fungere.",
     "hintIcloud": "iCloud krever tofaktorautentisering og et apspesifikt passord. Passordet til Apple-kontoen din blir avvist.",
     "hintYahoo": "Yahoo krever et generert apppassord. Det vanlige Yahoo-passordet ditt blir avvist. Slå på totrinnsbekreftelse først, og lag så apppassordet.",
-    "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå.",
+    "yahooNotice": "Noen Yahoo-kontoer har ikke valget Lag app-passord. De kontoene kan ikke kobles til ennå.",
+    "yahooMissing": {
+      "toggle": "Mangler «Lag app-passord»?",
+      "title": "{provider} tilbyr ikke app-passord på denne kontoen",
+      "body": "Én ting kan du prøve: slå på totrinnsbekreftelse og last inn siden på nytt. Mangler valget fortsatt, kan ikke denne innboksen kobles til ennå.",
+      "notifyBody": "Vi har bedt {provider} om en innlogging som ikke trenger app-passord. {provider} har ikke godkjent den, og det finnes ingen dato. Hvis den åpner, kan vi sende deg én e-post.",
+      "notify": "Send meg e-post hvis den åpner",
+      "notifyDone": "Lagret. Hvis innlogging med {provider} åpner, sender vi én e-post til adressen på MCPEmails-kontoen din.",
+      "notifyError": "Kunne ikke lagre. Prøv igjen."
+    },
     "yahooOauthButton": "Logg inn med Yahoo i stedet",
     "hintZoho": "Slå på IMAP-tilgang i Zoho først: Innstillinger → E-postkontoer → IMAP-tilgang er av som standard. Med tofaktor på må du også lage et appspesifikt passord.",
     "hintYandex": "I Yandex Mail → Innstillinger, slå på IMAP og aktiver apppassord og OAuth-tokener. Begge kreves. Lag så et apppassord i Yandex ID.",

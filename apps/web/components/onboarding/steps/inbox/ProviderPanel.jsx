@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { isCompleteAddress, panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
 
 /**
  * A4: the provider's steps, shown up front and never collapsed. Every external
@@ -13,9 +14,10 @@ import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
  *
  * Props: kind, label (provider name), email, settings (detected servers),
  * funnelProvider, onDifferentInbox, outlookError (code from the Microsoft
- * return, or null).
+ * return, or null), appPasswordAnswer / onAppPasswordAnswer (Yahoo and AOL:
+ * null until they say whether the option is there, then 'yes' or 'no').
  */
-export function ProviderPanel({ onProviderVisit, kind, label, email, settings, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null }) {
+export function ProviderPanel({ onProviderVisit, kind, label, email, settings, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
   const t = useTranslations('onboarding.steps.inbox');
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
@@ -62,10 +64,27 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
       <div className="onb-provider" data-kind={kind}>
         <ol className="onb-checklist">
           <li><strong>{t('yahoo.step1Title', { provider })}</strong> {ext('app_passwords', links.app_passwords, t('yahoo.step1Link'))}</li>
-          <li><strong>{t('yahoo.step2Title')}</strong> {t('yahoo.step2Body')}</li>
-          <li><strong>{t('yahoo.step3Title')}</strong></li>
+          {appPasswordAnswer === 'yes' && (
+            <>
+              <li><strong>{t('yahoo.step2Title')}</strong> {t('yahoo.step2Body')}</li>
+              <li><strong>{t('yahoo.step3Title')}</strong></li>
+            </>
+          )}
         </ol>
-        <p className="onb-note"><strong>{t('yahoo.missingTitle')}</strong> {t('yahoo.missingBody')}</p>
+        {/* Yahoo no longer offers app passwords on many accounts (help.yahoo.com
+            SLN15241). Ask before showing a password field they cannot fill. */}
+        {!appPasswordAnswer && (
+          <div className="onb-note" data-testid="onb-yahoo-ask">
+            <p className="onb-strong">{t('yahoo.askTitle')}</p>
+            <div className="onb-actions">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAppPasswordAnswer?.('yes')} data-testid="onb-yahoo-yes">{t('yahoo.askYes')}</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAppPasswordAnswer?.('no')} data-testid="onb-yahoo-no">{t('yahoo.askNo')}</button>
+            </div>
+          </div>
+        )}
+        {appPasswordAnswer === 'no' && (
+          <YahooMissing kind={kind} provider={provider} onDifferentInbox={onDifferentInbox} onFound={() => onAppPasswordAnswer?.('yes')} />
+        )}
       </div>
     );
   }
@@ -114,6 +133,29 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
         </li>
       </ol>
       {settings?.imapHost && <p className="onb-note">{t('imap.servers', { host: settings.imapHost })}</p>}
+    </div>
+  );
+}
+
+/** No app password option on this Yahoo or AOL account: what is left to do. */
+function YahooMissing({ kind, provider, onDifferentInbox, onFound }) {
+  const t = useTranslations('onboarding.steps.inbox');
+  const { status, request } = useYahooNotify(kind);
+  return (
+    <div className="onb-note" data-testid="onb-yahoo-missing">
+      <p className="onb-strong">{t('yahoo.missingTitle', { provider })}</p>
+      <p className="onb-muted">{t('yahoo.missingBody')}</p>
+      <p className="onb-muted" role="status" data-testid="onb-yahoo-notify-status">
+        {status === 'done' ? t('yahoo.notifyDone', { provider }) : t('yahoo.notifyBody', { provider })}
+      </p>
+      {status === 'error' && <p className="onb-fail" role="alert">{t('yahoo.notifyError')}</p>}
+      <div className="onb-actions">
+        <button type="button" className="btn btn-primary btn-sm" onClick={onDifferentInbox} data-testid="onb-yahoo-different">{t('fail.different')}</button>
+        {status !== 'done' && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={request} disabled={status === 'saving'} data-testid="onb-yahoo-notify">{t('yahoo.notify')}</button>
+        )}
+        <button type="button" className="onb-link-btn" onClick={onFound} data-testid="onb-yahoo-found">{t('yahoo.foundIt')}</button>
+      </div>
     </div>
   );
 }

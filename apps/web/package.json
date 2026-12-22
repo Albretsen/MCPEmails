@@ -215,6 +215,7 @@
     "test:first-week-route": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/onboarding/first-week/route.test.ts",
     "test:heard-about": "node --test src/lib/onboarding/heard-about.test.mjs",
     "test:heard-about-route": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/onboarding/heard-about/route.test.ts",
+    "test:yahoo-notify-route": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/onboarding/yahoo-notify/route.test.ts",
     "test:heard-about-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/heard-about-ui.test.mjs",
     "test:review-card-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/review-card-ui.test.mjs",
     "test:activation-events": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/analytics/activation-events.test.ts",

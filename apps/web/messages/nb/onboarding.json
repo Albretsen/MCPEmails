@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "Åpne kontosikkerhet hos {provider}.",
-        "step1Link": "Lag app-passord",
+        "step1Link": "Åpne kontosikkerhet",
+        "askTitle": "Ser du «Lag app-passord» på den siden?",
+        "askYes": "Ja, jeg ser det",
+        "askNo": "Nei, det mangler",
         "step2Title": "Under Eksterne tilkoblinger velger du Lag app-passord.",
         "step2Body": "Skriv MCPEmails og trykk Generer passord.",
         "step3Title": "Lim inn de 16 bokstavene nedenfor.",
-        "missingTitle": "Ikke der, eller står det at det ikke er tilgjengelig nå?",
-        "missingBody": "Slå på totrinnsbekreftelse og last inn siden på nytt. Nye kontoer kan måtte vente opptil to uker. Bruk en nettleser du vanligvis logger inn med, ikke et privat vindu."
+        "missingTitle": "{provider} tilbyr ikke app-passord på denne kontoen",
+        "missingBody": "Én ting kan du prøve: slå på totrinnsbekreftelse og last inn siden på nytt. Mangler valget fortsatt, kan ikke denne innboksen kobles til ennå.",
+        "notifyBody": "Vi har bedt {provider} om en innlogging som ikke trenger app-passord. {provider} har ikke godkjent den, og det finnes ingen dato. Hvis den åpner, kan vi sende deg én e-post.",
+        "notify": "Send meg e-post hvis den åpner",
+        "notifyDone": "Lagret. Hvis innlogging med {provider} åpner, sender vi én e-post til adressen på MCPEmails-kontoen din.",
+        "notifyError": "Kunne ikke lagre. Prøv igjen.",
+        "foundIt": "Jeg fant valget"
       },
       "gmx": {
         "step1Title": "Slå på IMAP hos {provider}.",
@@ -134,8 +142,7 @@
         "hide": "Skjul",
         "warnAccount": "Dette ser ut som et vanlig passord. {provider} trenger et app-passord her: 16 bokstaver.",
         "warnLength": "Et app-passord har 16 bokstaver. Sjekk at du kopierte alt.",
-        "warnNote": "Du kan likevel prøve.",
-        "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå."
+        "warnNote": "Du kan likevel prøve."
       },
       "trust": {
         "appPassword": "Vi lagrer app-passordet kryptert i Stockholm. Du kan når som helst trekke det tilbake hos leverandøren din.",

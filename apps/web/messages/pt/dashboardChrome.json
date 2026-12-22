@@ -386,7 +386,16 @@
     "hintGmail": "Exige a verificação em duas etapas ativada. Sua senha normal do Google não vai funcionar.",
     "hintIcloud": "O iCloud exige autenticação de dois fatores e uma senha específica de app. A senha da sua Conta Apple será recusada.",
     "hintYahoo": "O Yahoo exige uma senha de app gerada. Sua senha normal do Yahoo será recusada. Ative a verificação em duas etapas primeiro e depois crie a senha de app.",
-    "yahooNotice": "Algumas contas do Yahoo não oferecem mais senha de app. Se a sua não tem a opção Generate app password (gerar senha de app), ela ainda não pode ser conectada.",
+    "yahooNotice": "Algumas contas do Yahoo não têm a opção Create app password (criar senha de app). Essas contas ainda não podem ser conectadas.",
+    "yahooMissing": {
+      "toggle": "Sem a opção Create app password (criar senha de app)?",
+      "title": "O {provider} não oferece senha de app nesta conta",
+      "body": "Há uma coisa a tentar: ative a verificação em duas etapas e recarregue a página. Se a opção continuar ausente, esta caixa de entrada ainda não pode ser conectada.",
+      "notifyBody": "Pedimos ao {provider} um login que não precisa de senha de app. O {provider} ainda não aprovou e não há data. Se for liberado, podemos enviar um único e-mail para você.",
+      "notify": "Avise-me por e-mail se for liberado",
+      "notifyDone": "Salvo. Se o login com {provider} for liberado, enviaremos um único e-mail para o endereço da sua conta MCPEmails.",
+      "notifyError": "Não foi possível salvar. Tente de novo."
+    },
     "yahooOauthButton": "Entrar com o Yahoo",
     "hintZoho": "Ative o acesso IMAP no Zoho primeiro: Settings → Mail Accounts → IMAP Access vem desativado por padrão. Com a autenticação de dois fatores ativada, gere também uma senha específica de aplicativo.",
     "hintYandex": "No Yandex Mail → Settings, ative o IMAP e as senhas de app e tokens OAuth. Os dois são obrigatórios. Depois gere uma senha de app no Yandex ID.",

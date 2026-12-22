@@ -442,6 +442,40 @@ test('Yahoo password rejection: choosing another mailbox starts clean without a 
   assert.equal(events.some(e => e.stage === 'connect_fix_link_clicked'), false);
 });
 
+test('Yahoo without an app password option: one email request, or another mailbox', async (t) => {
+  stubFetch(t, () => ({ status: 200, body: { ok: true } }));
+  const { view } = await render(t, { preselect: { card: 'yahoo' } });
+  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
+  assert.equal(q(view, '.cm-yahoo-notify'), null, 'folded until asked for');
+  await flush(async () => { q(view, '[data-testid="cm-yahoo-missing"] button').click(); });
+  await flush(async () => { q(view, '.cm-yahoo-notify').click(); });
+  await waitFor(() => !q(view, '.cm-yahoo-notify'), { message: 'request saved' });
+  await flush(async () => { q(view, '.cm-yahoo-different').click(); });
+  assert.ok(q(view, '[role="radiogroup"]'));
+});
+
+test('an AOL address on the generic form gets the same way out', async (t) => {
+  stubFetch(t, () => ({ status: 200, body: { ok: true } }));
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@example.com');
+  assert.equal(q(view, '[data-testid="cm-yahoo-missing"]'), null);
+  await type(q(view, '#cm-email'), 'me@aol.com');
+  await waitFor(() => q(view, '[data-testid="cm-yahoo-missing"]'), { message: 'AOL help' });
+});
+
+test('a Yahoo reconnect never offers another mailbox', async (t) => {
+  stubFetch(t, () => ({ status: 200, body: { ok: true } }));
+  const { view } = await render(t, { reconnect: {
+    id: 'inbox-1', address: 'box@yahoo.com', provider: 'imap', service: 'yahoo',
+    connectionMode: 'both', imapHost: 'imap.mail.yahoo.com', smtpHost: 'smtp.mail.yahoo.com',
+    imapPort: 993, smtpPort: 465,
+  } });
+  await flush(async () => { q(view, '[data-testid="cm-yahoo-missing"] button').click(); });
+  assert.ok(q(view, '.cm-yahoo-notify'));
+  assert.equal(q(view, '.cm-yahoo-different'), null);
+});
+
 test('a rejected reconnect stays bound to its mailbox', async (t) => {
   stubFetch(t, () => ({
     status: 422,
