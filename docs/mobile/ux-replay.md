@@ -118,7 +118,40 @@ Use the isolated test account for every case that sends. A normal account create
 | G6 Accessibility | Reduce Motion on. Then VoiceOver and TalkBack. | A still plane that fades, with Checking for updates. With a screen reader, the system spinner and spoken results. |
 | G7 Fit | Dark mode, largest text, a small iPhone and one with Dynamic Island. | The plane stays below the status bar and above the workspace name. |
 
-Repeat C1, F1, F3 and F8 in dark mode, at the largest text size, and in German and Japanese. Nothing may be cut off.
+### Automations
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| H1 Read the list | Open the tab with several automations on. | Each shows its last run that found mail and a switch. |
+| H2 Pause and start | Turn one off, compare the web. Turn a paused one on from the list, cancel, then accept. | The web agrees. Turning on asks first and says it also handles mail that arrived meanwhile. |
+| H3 Rapid taps | Tap a switch four times quickly. Repeat offline. | It ends where the last tap left it. Offline it returns to the stored state with a short message. |
+| H4 Changed elsewhere | Pause one on the web and return. Delete one on the web while its page is open and refresh. | The switch follows without a pull. The page says that it is no longer available. |
+| H5 Needs a fix | Open one that stopped because its inbox is disconnected. Reconnect and come back. | Listed under Needs a fix and counted on the tab. Step 2 stays disabled until step 1 is done, then turning it on clears the count. |
+| H6 Cannot start | Turn one on whose API key lacks the permission, then one that is running. | Both stay off, each with its own reason. |
+| H7 Read only | Open the tab as a member or viewer. | No switches. Details and history can be read. |
+| H8 Waiting forward | Open one with a forward waiting. | 1 to approve on the row, and a link to Attention. |
+| H9 Plan pause and empty | Open one paused by the plan. Open the tab with no automations. | It says that it starts again by itself. A short explanation, with Create on the web for owners and admins only. |
+| H10 History | Open more than 20 runs and show older runs. | No repeats or gaps. |
+| H11 Fit | 80-character name, largest text, German, VoiceOver and TalkBack. | Text wraps, the switch stays tappable and reads the automation's name. |
+
+### Store rating
+
+I1 to I7 need a development build and `EXPO_PUBLIC_RATING_TEST=enabled` (see [native setup](native.md)). Force-quit between cases.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| I1 Right moment | One pending request. Approve it and do not touch the screen. | The result message leaves, then the system popup shows about 5 s after returning to Attention. |
+| I2 Queue not empty | Two pending, approve one, wait 15 s. | No popup. |
+| I3 Batch | Select all, approve, wait. | One popup, after the sheet and the message are gone. |
+| I4 Rejection | Reject the last request, wait 15 s. | No popup. |
+| I5 Leaving | Approve the last request, open Settings within 3 s, stay 20 s, go back. | No popup. |
+| I6 Trouble or sign-in | Go offline and reconnect before approving the last request. Separately, sign in and approve it in the same visit. | No popup. |
+| I7 Screen reader | VoiceOver on, approve the last request. | The message is read in full, popup no sooner than 10 s. |
+| I8 Normal rules | Trigger off, new install, approve one request. | No popup. |
+| I9 Android | Play internal testing, meet the rules, approve the last request with app lock off, then on. | Google's card may show with app lock off, never with it on. No extra unlock prompt. |
+| I10 TestFlight | Meet the rules and approve the last request. | No popup, no error. |
+
+Repeat C1, F1, F3, F8 and H1 in dark mode, at the largest text size, and in German and Japanese. Nothing may be cut off.
 
 ## Release matrix
 
