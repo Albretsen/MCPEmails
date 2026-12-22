@@ -23,6 +23,7 @@ import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
 import { teamFooter } from '@/lib/personas/team-footer.mjs';
+import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '@/lib/store-links.mjs';
 import { invoiceFooter } from '@/lib/invoices/landing.mjs';
 import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
 
@@ -1553,6 +1554,8 @@ export function Footer({ locales } = {}) {
             {teamFooter[locale] && <Link href="/for/teams">{teamFooter[locale]}</Link>}
             {invoice && <Link href={invoice.path}>{t('footer.linkInvoices')}{invoice.name && ` · ${invoice.name}`}</Link>}
             <Link href="/developers">{t('footer.linkDevelopers')}</Link>
+            <a href={APP_STORE_URL}>{storeLabels[locale][0]}</a>
+            <a href={GOOGLE_PLAY_URL}>{storeLabels[locale][1]}</a>
           </div>
           <div>
             <p className="footer-heading">{t('footer.resourcesHeading')}</p>
