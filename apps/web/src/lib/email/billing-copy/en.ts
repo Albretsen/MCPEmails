@@ -304,6 +304,36 @@ export const en = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count: number, rule: string) =>
+      count === 1
+        ? `Your automation "${rule}" has switched itself off`
+        : `${count} of your automations have switched themselves off`,
+    title: (count: number) =>
+      count === 1 ? 'An automation has switched itself off' : `${count} automations have switched themselves off`,
+    lead: (count: number, rule: string) =>
+      count === 1
+        ? `The automation "${rule}" stopped after five failed runs in a row. It is not processing new mail.`
+        : `${count} automations each stopped after five failed runs in a row. They are not processing new mail.`,
+    more: (count: number) => `and ${count} more`,
+    whyHeading: 'Why',
+    causes: {
+      connection: 'The connection from your AI app has ended. Reconnect MCPEmails in the AI app.',
+      key: 'The API key used for the runs was revoked, or it lacks permission for the action or the inbox. Choose a key that works.',
+      inbox: 'The target inbox is no longer available.',
+      search: 'The mailbox could not be searched. Check the inbox connection.',
+      folder: 'The destination folder could not be found in the mailbox.',
+      settings: 'The saved settings are no longer valid. Edit and save them again.',
+      unknown: 'The run log on the automations page shows what happened.',
+    },
+    restart: (count: number): string =>
+      count === 1
+        ? 'It stays off until you fix the cause and switch it back on from the automations page. Nothing was deleted: the rule and its settings are unchanged.'
+        : 'They stay off until you fix the cause and switch them back on from the automations page. Nothing was deleted: the rules and their settings are unchanged.',
+    cta: 'Open automations',
+  },
+
   dunning1: {
     subject: 'Your MCPEmails payment did not go through',
     title: 'Your payment did not go through',

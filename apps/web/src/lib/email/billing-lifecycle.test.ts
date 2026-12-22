@@ -52,6 +52,7 @@ import {
   LEGAL_ORG_NUMBER,
   POSTAL_ADDRESS_LINE,
 } from '@/lib/email/legal';
+import { billingCopy } from '@/lib/email/billing-copy/index';
 import { PLANS } from '@/lib/stripe/plans';
 import { verifyFeedbackToken } from '@/lib/billing/feedback-token';
 
@@ -91,6 +92,9 @@ function payload(overrides: Partial<LifecyclePayload> = {}): LifecyclePayload {
     plan: 'free',
     rule_id: RULE,
     rule_name: 'Archive newsletters',
+    rule_count: 1,
+    rule_names: ['Archive newsletters'],
+    causes: ['search'],
     ...overrides,
   };
 }
@@ -1248,4 +1252,31 @@ test('the restart email falls back to the pricing page without a plan', () => {
   const email = composeBillingEmail('payment_failed_restart', restartPayload({ planId: null }))!;
   assert.ok(urlsIn(email.body).some((u) => u === 'https://mcpemails.com/pricing'));
   assert.doesNotMatch(email.body, /checkout\/start/);
+});
+
+// ---------------------------------------------------------------------------
+// Automations that switched themselves off
+// ---------------------------------------------------------------------------
+
+test('automation_switched_off: one rule is named, several are listed and counted', () => {
+  const one = composeBillingEmail('automation_switched_off', payload());
+  assert.ok(one);
+  assert.ok(one.subject.includes('Archive newsletters'));
+  assert.equal(urlsIn(one.body)[0], 'https://mcpemails.com/dashboard/automations');
+
+  const many = composeBillingEmail(
+    'automation_switched_off',
+    payload({ rule_count: 34, rule_names: ['A1', 'B2', 'C3', 'D4', '<b>E5</b>'], causes: ['key', 'search'] }),
+  );
+  assert.ok(many);
+  assert.ok(many.subject.includes('34'));
+  for (const name of ['A1', 'B2', 'C3', 'D4']) assert.ok(many.body.includes(`- ${name}`));
+  assert.ok(many.body.includes('29'), 'the rest are counted');
+  assert.ok(!many.htmlBody.includes('<b>E5'), 'rule names are escaped');
+  const c = billingCopy('en').automationOff.causes;
+  assert.ok(many.body.includes(c.key) && many.body.includes(c.search) && !many.body.includes(c.folder));
+});
+
+test('automation_switched_off: no rules in the payload composes nothing', () => {
+  assert.equal(composeBillingEmail('automation_switched_off', payload({ rule_count: 0, rule_names: [] })), null);
 });

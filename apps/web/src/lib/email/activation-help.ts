@@ -29,6 +29,12 @@
  * ACTIVATION_HELP_START_AT (unset means nobody), an owner without a usable
  * address or unsubscribe token, anyone unsubscribed.
  *
+ * PAUSED FOR YAHOO AND AOL (2026-12-22). Their E1 told people to create an app
+ * password, which Yahoo no longer offers on many accounts, and it did not help:
+ * 3 of 119 connected, against 1 of 40 held out. PAUSED_CONNECTION_KEYS stops it
+ * before the holdout and writes no ledger row. When Yahoo sign-in opens, write
+ * new copy for it before removing the key.
+ *
  * ONCE EVER. `lifecycle_email_sends`, template activation_help_connection or
  * activation_help_first_call, trigger_key = workspace id. Any row for that
  * pair (claimed, sent, failed, holdout) means never again. The claim is an
@@ -90,6 +96,9 @@ export const E1_DELAY_MS = 60 * MINUTE;
 export const E1_MAX_AGE_MS = 48 * HOUR;
 export const E2_DELAY_MS = 3 * HOUR;
 export const E2_MAX_AGE_MS = 72 * HOUR;
+
+/** E1 bodies that are switched off for now. See PAUSED in the header. */
+export const PAUSED_CONNECTION_KEYS: ReadonlySet<ConnectionHelpKey> = new Set(['yahoo_app_password']);
 
 /** How far back the store looks for anything that could make a candidate. */
 export const CANDIDATE_LOOKBACK_MS = Math.max(E1_MAX_AGE_MS, E2_MAX_AGE_MS) + HOUR;
@@ -182,6 +191,7 @@ export type SkipReason =
   | 'not_triggered'
   | 'too_late'
   | 'already_sent'
+  | 'provider_paused'
   | 'unsubscribed'
   | 'unsubscribed_lifecycle'
   | 'no_unsubscribe_token'
@@ -495,7 +505,9 @@ export function decide(ctx: CandidateContext, now: Date, config: DecideConfig): 
   const locale = helpLocale(w.acquisitionLocale);
   let content: ActivationHelpContent;
   if (t.email === 'connection_help') {
-    content = connectionHelpKey(t.row, ctx.failureHost).content;
+    const choice = connectionHelpKey(t.row, ctx.failureHost).content;
+    if (PAUSED_CONNECTION_KEYS.has(choice.key)) return skip(email, 'provider_paused');
+    content = choice;
   } else {
     const linked = ctx.credentialEvent || Boolean(w.firstCredentialCreatedAt);
     const state: FirstCallState = linked ? 'linked_no_call' : 'not_linked';

@@ -71,6 +71,7 @@ function ctx(overrides: Partial<Ctx> = {}, owner: Partial<NonNullable<Ctx['owner
     internal: false,
     inboxCount: 1,
     ownerCountries: [],
+    limitEmailSentAt: null,
     ledger: [],
     ...overrides,
   };
@@ -703,4 +704,61 @@ test('service notice copy: informative, no price, no offer, no em dash', () => {
     assert.doesNotMatch(n.text, /asked for product tips/);
   }
   assert.equal(templates.composePaywallNotice({ paywallKind: 'inbox_cap', unsubscribeToken: null }), null);
+});
+
+// ---------------------------------------------------------------------------
+// Step 1 is skipped when the limit email just went out
+// ---------------------------------------------------------------------------
+
+/** An id outside the holdout, so the live expansion does not withhold it. */
+function treatedWorkspace(): string {
+  for (let i = 0; ; i += 1) if (!followup.isHoldout(`limit-${i}`)) return `limit-${i}`;
+}
+const LIMIT_WS = treatedWorkspace();
+const limited = (overrides: Partial<Ctx> = {}): Ctx =>
+  ctx({ workspaceId: LIMIT_WS, paywallKind: 'action_cap', limitEmailSentAt: at(0).toISOString(), ...overrides });
+
+test('limit email: step 1 is covered only for the action cap, and only within a day', () => {
+  assert.equal(decide(limited(), at(2 * HOUR)).kind, 'covered');
+  assert.equal(decide(limited({ limitEmailSentAt: null }), at(2 * HOUR)).kind, 'send', 'it never went out');
+  assert.equal(decide(limited({ paywallKind: 'inbox_cap' }), at(2 * HOUR)).kind, 'send', 'a different subject');
+  assert.equal(decide(limited({ limitEmailSentAt: at(-23 * HOUR).toISOString() }), at(2 * HOUR)).kind, 'send', 'too old');
+});
+
+test('limit email: step 1 is recorded without a send, then steps 2 and 3 follow on time', async () => {
+  const store = new MemoryStore([limited()]);
+  const { sent, send } = recordingSender();
+  for (const hours of [2, 3, 50, 73, 80, 169, 200]) {
+    store.clock = at(hours * HOUR);
+    await runPaywallFollowup({ store, send, mode: 'send', now: store.clock });
+  }
+  assert.deepEqual(
+    store.rows.map((r) => [r.template, r.status, r.detail]),
+    [
+      ['paywall_followup_1', 'skipped', 'limit_email:consented'],
+      ['paywall_followup_2', 'sent', 'consented'],
+      ['paywall_followup_3', 'sent', 'consented'],
+    ],
+  );
+  assert.equal(sent.length, 2);
+});
+
+test('limit email: the one-email service notice is complete once covered', () => {
+  const row = { ...sentRow(1, HOUR, LIMIT_WS), status: 'skipped', detail: 'limit_email:service_notice' };
+  assert.deepEqual(decide(limited({ ledger: [row] }), at(4 * DAY)), { kind: 'done', reason: 'completed' });
+});
+
+test('limit email: the holdout still comes first, so both arms stay comparable', () => {
+  let held = 0;
+  while (!followup.isHoldout(`limit-${held}`)) held += 1;
+  const expansion = { startAt: at(-DAY), live: true };
+  assert.equal(decide(limited({ workspaceId: `limit-${held}` }), at(2 * HOUR), { expansion }).kind, 'holdout');
+});
+
+test('limit email: a dry run writes nothing', async () => {
+  const store = new MemoryStore([limited()]);
+  store.readOnly = true;
+  const report = await runPaywallFollowup({ store, mode: 'dry_run', now: at(2 * HOUR) });
+  assert.equal(report.covered, 1);
+  assert.equal(report.wouldSend.step1, 0);
 });

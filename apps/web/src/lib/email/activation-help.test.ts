@@ -56,7 +56,7 @@ function failure(overrides: Partial<ConnectionRow> = {}): ConnectionRow {
   return {
     outcome: 'failure',
     occurredAt: ago(2 * HOUR),
-    category: 'yahoo',
+    category: 'gmail',
     errorCategory: 'auth_failed',
     phase: 'authentication',
     authReason: 'account_password_used',
@@ -262,6 +262,22 @@ test('no marketing consent is needed: these are service emails', () => {
 // ---------------------------------------------------------------------------
 // Once only
 // ---------------------------------------------------------------------------
+
+test('paused: a refused Yahoo or AOL password sends nothing and writes no holdout', async () => {
+  const yahoo = failure({ category: 'yahoo' });
+  expectSkip(decide(ctx({ connections: [yahoo] }), NOW, CONFIG), 'provider_paused');
+  expectSkip(decide(ctx({ workspaceId: WS_HOLDOUT, connections: [yahoo] }), NOW, CONFIG), 'provider_paused');
+  const aol = failure({ category: 'generic_imap' });
+  expectSkip(decide(ctx({ connections: [aol], failureHost: 'imap.aol.com' }), NOW, CONFIG), 'provider_paused');
+  assert.equal(decide(ctx(), NOW, CONFIG).kind, 'send', 'other providers still get theirs');
+
+  const store = new MemoryStore([ctx({ connections: [yahoo] })]);
+  const r = recorder();
+  const report = await runActivationHelp({ store, mode: 'send', config: CONFIG, now: NOW, send: r.send });
+  assert.equal(r.sent.length, 0);
+  assert.equal(store.rows.length, 0);
+  assert.equal(report.skipped.provider_paused, 1);
+});
 
 test('once ever: any ledger row for the template (sent, failed, claimed, holdout) stops it', () => {
   for (const status of ['sent', 'failed', 'claimed', 'holdout']) {

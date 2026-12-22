@@ -61,6 +61,17 @@
  * in `detail` on the claimed, sent and holdout rows; older rows have NULL,
  * which means `consented`.
  *
+ * STEP 1 IS SKIPPED WHEN THE LIMIT EMAIL JUST WENT OUT. The first refusal of a
+ * period also queues `usage_limit_reached` (billing-lifecycle.ts), which says
+ * nearly the same thing within seconds. An action-cap workspace that was sent
+ * that email in the last LIMIT_EMAIL_WINDOW_MS gets no step 1: a 'skipped' row
+ * is written with detail `limit_email:<arm>`. Unlike every other skipped row it
+ * does NOT end the sequence: for the consented and soft opt-in arms steps 2 and
+ * 3 follow as if step 1 had been sent (the service notice is one email, so it
+ * is complete). The holdout is decided first, so both arms keep the same
+ * eligibility, and from 2026-12-22 the treatment arm in the read-out above is
+ * status 'sent' OR detail LIKE 'limit_email:%'.
+ *
  * A stop that must outlive the moment (unsubscribed, subscribed, workspace
  * deleted, and any stop after step 1 went out) is written as a 'skipped' row
  * through the same ON CONFLICT DO NOTHING insert, so the sequence stays
@@ -128,6 +139,12 @@ export const STEP_TIMING: Record<PaywallFollowupStep, { dueMs: number; windowEnd
  */
 export const CANDIDATE_MAX_AGE_MS = STEP_TIMING[3].windowEndMs + DAY;
 
+/** A limit email sent this recently already said what step 1 says. */
+export const LIMIT_EMAIL_WINDOW_MS = DAY;
+
+/** `detail` prefix of a step 1 row the limit email stood in for; the arm follows. */
+export const LIMIT_EMAIL_DETAIL = 'limit_email:';
+
 /** Mirrors the entitled list in src/lib/stripe/checkout-core.ts. */
 const SUBSCRIBED_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid']);
 
@@ -181,6 +198,8 @@ export interface CandidateContext extends FirstPaywall {
   inboxCount: number;
   /** acquisition_country of every workspace this owner has (lifecycle-region.ts). */
   ownerCountries: Array<string | null>;
+  /** When this workspace was last sent `usage_limit_reached`, or null. */
+  limitEmailSentAt: string | null;
   /** The owner's rows for THIS sequence, across all of their workspaces. */
   ledger: LedgerRow[];
 }
@@ -206,6 +225,8 @@ export type StopReason =
 export type Decision =
   | { kind: 'send'; step: PaywallFollowupStep; arm: LifecycleArm }
   | { kind: 'holdout'; step: 1; arm: LifecycleArm }
+  /** The limit email already said it: record step 1 as covered, send nothing. */
+  | { kind: 'covered'; step: 1; arm: LifecycleArm }
   | { kind: 'wait'; step: PaywallFollowupStep; dueAt: string }
   | { kind: 'stop'; step: PaywallFollowupStep; reason: StopReason; persist: boolean }
   | { kind: 'done'; reason: 'completed' | `ended_at_step_${PaywallFollowupStep}_${string}` };
@@ -301,11 +322,12 @@ export function decide(ctx: CandidateContext, now: Date, options: DecideOptions 
       step = s;
       break;
     }
-    if (row.status !== 'sent') {
+    const covered = row.status === 'skipped' && (row.detail ?? '').startsWith(LIMIT_EMAIL_DETAIL);
+    if (row.status !== 'sent' && !covered) {
       return { kind: 'done', reason: `ended_at_step_${s}_${row.detail ?? row.status}` };
     }
     // The service notice is one email, never a sequence.
-    if (row.detail === 'service_notice') return { kind: 'done', reason: 'completed' };
+    if (row.detail === 'service_notice' || row.detail === `${LIMIT_EMAIL_DETAIL}service_notice`) return { kind: 'done', reason: 'completed' };
     previousSentMs = ms(row.finishedAt ?? row.sentAt);
   }
   if (step === null) return { kind: 'done', reason: 'completed' };
@@ -340,7 +362,17 @@ export function decide(ctx: CandidateContext, now: Date, options: DecideOptions 
     return { kind: 'holdout', step: 1, arm };
   }
 
+  // 6. The limit email just went out: step 1 would repeat it.
+  if (step === 1 && limitEmailCovers(ctx, nowMs)) return { kind: 'covered', step: 1, arm };
+
   return { kind: 'send', step, arm };
+}
+
+/** Did this action-cap workspace get the limit email within the last day? */
+function limitEmailCovers(ctx: CandidateContext, nowMs: number): boolean {
+  if (ctx.paywallKind !== 'action_cap') return false;
+  const sentMs = ms(ctx.limitEmailSentAt);
+  return Number.isFinite(sentMs) && sentMs <= nowMs && nowMs - sentMs < LIMIT_EMAIL_WINDOW_MS;
 }
 
 function isArm(value: LifecycleArm | StopReason): value is LifecycleArm {
@@ -502,6 +534,8 @@ export interface RunEntry {
     | 'lost_claim'
     | 'skipped_recorded'
     | 'holdout_recorded'
+    | 'covered_recorded'
+    | 'would_cover'
     | 'would_send'
     | 'would_hold_out'
     | 'none';
@@ -518,6 +552,8 @@ export interface RunReport {
   /** Holdout rows written (send) or that would be (dry run, or expansion not live). */
   heldOut: number;
   wouldHoldOut: number;
+  /** Step 1 left out because the limit email just went out (written, or that would be). */
+  covered: number;
   /** Sends and would-sends per arm. */
   byArm: Record<LifecycleArm, number>;
   waiting: number;
@@ -557,6 +593,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
     wouldSend: { step1: 0, step2: 0, step3: 0 },
     heldOut: 0,
     wouldHoldOut: 0,
+    covered: 0,
     byArm: { consented: 0, soft_opt_in: 0, service_notice: 0 },
     waiting: 0,
     stopped: {},
@@ -582,7 +619,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
 
     // Re-read this one workspace immediately before acting on a send, so the
     // eligibility check is as close to the send as it can be.
-    if ((decision.kind === 'send' || decision.kind === 'holdout') && mode === 'send') {
+    if ((decision.kind === 'send' || decision.kind === 'holdout' || decision.kind === 'covered') && mode === 'send') {
       const [fresh] = await store.loadContexts([initial]);
       ctx = fresh ?? { ...initial, workspace: null };
       decision = decide(ctx, now, decideOptions);
@@ -594,7 +631,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
       paywallKind: ctx.paywallKind,
       inboxCount: ctx.inboxCount,
       decision: decision.kind,
-      arm: decision.kind === 'send' || decision.kind === 'holdout' ? decision.arm : null,
+      arm: 'arm' in decision ? decision.arm : null,
       step: decision.kind === 'done' ? null : decision.step,
       reason: decision.kind === 'stop' || decision.kind === 'done' ? decision.reason : null,
       subject: null,
@@ -650,6 +687,30 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
       if (won) {
         report.heldOut += 1;
         entry.outcome = 'holdout_recorded';
+      } else {
+        report.lostClaims += 1;
+        entry.outcome = 'lost_claim';
+      }
+      continue;
+    }
+
+    if (decision.kind === 'covered') {
+      if (dryForArm) {
+        report.covered += 1;
+        entry.outcome = 'would_cover';
+        continue;
+      }
+      const won = await store.claim({
+        userId: owner.id,
+        workspaceId: ctx.workspaceId,
+        step: 1,
+        email: owner.email?.trim() ?? '',
+        status: 'skipped',
+        detail: `${LIMIT_EMAIL_DETAIL}${decision.arm}`,
+      });
+      if (won) {
+        report.covered += 1;
+        entry.outcome = 'covered_recorded';
       } else {
         report.lostClaims += 1;
         entry.outcome = 'lost_claim';

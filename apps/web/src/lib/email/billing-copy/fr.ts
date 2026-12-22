@@ -306,6 +306,36 @@ export const fr: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1
+        ? `Votre automatisation « ${rule} » s'est désactivée`
+        : `${count} de vos automatisations se sont désactivées`,
+    title: (count) =>
+      count === 1 ? "Une automatisation s'est désactivée" : `${count} automatisations se sont désactivées`,
+    lead: (count, rule) =>
+      count === 1
+        ? `L'automatisation « ${rule} » s'est arrêtée après cinq exécutions en échec d'affilée. Elle ne traite plus les nouveaux messages.`
+        : `${count} automatisations se sont arrêtées, chacune après cinq exécutions en échec d'affilée. Elles ne traitent plus les nouveaux messages.`,
+    more: (count) => `et ${count} de plus`,
+    whyHeading: 'Pourquoi',
+    causes: {
+      connection: "La connexion de votre application d'IA a pris fin. Reconnectez MCPEmails dans l'application d'IA.",
+      key: "La clé API utilisée a été révoquée, ou elle n'a pas l'autorisation nécessaire pour l'action ou pour la boîte. Choisissez une clé qui fonctionne.",
+      inbox: "La boîte de réception visée n'est plus disponible.",
+      search: 'La recherche dans la boîte a échoué. Vérifiez la connexion de la boîte.',
+      folder: 'Le dossier de destination est introuvable dans la boîte.',
+      settings: 'Les réglages enregistrés ne sont plus valides. Modifiez-les et enregistrez-les de nouveau.',
+      unknown: "Le journal d'exécution de la page Automatisations indique ce qui s'est passé.",
+    },
+    restart: (count) =>
+      count === 1
+        ? "Elle reste désactivée jusqu'à ce que vous corrigiez la cause et la réactiviez depuis la page Automatisations. Rien n'a été supprimé : la règle et ses réglages restent inchangés."
+        : "Elles restent désactivées jusqu'à ce que vous corrigiez la cause et les réactiviez depuis la page Automatisations. Rien n'a été supprimé : les règles et leurs réglages restent inchangés.",
+    cta: 'Ouvrir Automatisations',
+  },
+
   dunning1: {
     subject: "Votre paiement MCPEmails n'a pas abouti",
     title: "Votre paiement n'a pas abouti",

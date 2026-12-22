@@ -302,6 +302,31 @@ export const ja: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1 ? `自動化「${rule}」が自動的に停止しました` : `${count}件の自動化が自動的に停止しました`,
+    title: (count) => (count === 1 ? '自動化が自動的に停止しました' : `${count}件の自動化が自動的に停止しました`),
+    lead: (count, rule) =>
+      count === 1
+        ? `自動化「${rule}」は、実行が5回続けて失敗したため停止しました。新着メールは処理されていません。`
+        : `${count}件の自動化が、それぞれ実行が5回続けて失敗したため停止しました。新着メールは処理されていません。`,
+    more: (count) => `ほか${count}件`,
+    whyHeading: '原因',
+    causes: {
+      connection: 'AIアプリとの接続が終了しています。AIアプリでMCPEmailsを再接続してください。',
+      key: '使用しているAPIキーが無効化されたか、この操作または受信トレイに対する権限がありません。使えるキーを選んでください。',
+      inbox: '対象の受信トレイが利用できなくなりました。',
+      search: 'メールボックスを検索できませんでした。受信トレイの接続を確認してください。',
+      folder: '移動先のフォルダーがメールボックスに見つかりませんでした。',
+      settings: '保存済みの設定が無効になりました。編集して保存し直してください。',
+      unknown: '何が起きたかは、自動化ページの実行ログで確認できます。',
+    },
+    restart: () =>
+      '原因を解消して自動化ページでオンに戻すまで、停止したままです。削除されたものはなく、ルールと設定はそのまま残っています。',
+    cta: '自動化を開く',
+  },
+
   dunning1: {
     subject: 'MCPEmailsのお支払いが完了しませんでした',
     title: 'お支払いが完了しませんでした',
