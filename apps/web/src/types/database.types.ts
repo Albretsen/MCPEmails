@@ -88,6 +88,45 @@ export type Database = {
         }
         Relationships: []
       }
+      account_link_resets: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          keys_revoked: number
+          notified_at: string | null
+          provider: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          keys_revoked?: number
+          notified_at?: string | null
+          provider: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          keys_revoked?: number
+          notified_at?: string | null
+          provider?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_link_resets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       action_usage: {
         Row: {
           billable: boolean
@@ -8379,6 +8418,10 @@ export type Database = {
           workspace_id: string
           workspace_slug: string
         }[]
+      }
+      account_link_vouches: {
+        Args: { p_data: Json; p_provider: string }
+        Returns: boolean
       }
       acquire_imap_connection_lease: {
         Args: { p_key: string; p_max: number; p_ttl_seconds: number }

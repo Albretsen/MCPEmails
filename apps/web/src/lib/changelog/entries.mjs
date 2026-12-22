@@ -52,6 +52,12 @@ export const ENTRIES = [
   {
     date: '2026-12-22',
     kind: 'improved',
+    title: 'A clean start when you first use Google or GitHub',
+    body: "The first time you sign in with Google or GitHub to an account you created with a password, MCPEmails now removes the old password, API keys and AI app connections, so only you have access. Your inboxes and settings stay, and we email you what changed.",
+  },
+  {
+    date: '2026-12-22',
+    kind: 'improved',
     title: 'Approvals show the complete message',
     body:
       'When a reply, a forward or a scheduled email waits for approval, the approval page now shows it with your signature in the text and every added file listed by name, so what you approve is what gets sent. Previously, the signature and files picked from the mailbox were added at sending time.',

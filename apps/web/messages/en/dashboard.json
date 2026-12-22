@@ -979,6 +979,7 @@
       "emailLink": "Email sign-in link to {email}",
       "passwordSet": "Password: set",
       "passwordNotSet": "Password: not set. Set one below to also sign in with your email and a password.",
+      "linkResets": "The first time you link a Google or GitHub login with the same email address as this account, we remove your current password, API keys and AI app connections for security. You can set a password and connect your apps again afterwards.",
       "loading": "Loading…",
       "loadFailed": "Could not load your sign-in methods.",
       "linkedAs": "{provider}: {email}",

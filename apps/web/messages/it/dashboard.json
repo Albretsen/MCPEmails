@@ -979,6 +979,7 @@
       "emailLink": "Link di accesso via email a {email}",
       "passwordSet": "Password: impostata",
       "passwordNotSet": "Password: non impostata. Impostane una qui sotto per accedere anche con email e password.",
+      "linkResets": "La prima volta che colleghi un accesso Google o GitHub con lo stesso indirizzo email di questo account, per sicurezza rimuoviamo la password attuale, le chiavi API e i collegamenti con le app AI. Dopo puoi impostare una password e collegare di nuovo le tue app.",
       "loading": "Caricamento…",
       "loadFailed": "Impossibile caricare i tuoi metodi di accesso.",
       "linkedAs": "{provider}: {email}",
