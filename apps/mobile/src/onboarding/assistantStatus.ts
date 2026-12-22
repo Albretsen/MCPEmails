@@ -13,6 +13,7 @@ export type AssistantProfile = {
 export type AssistantStatus = {
   profiles?: AssistantProfile[];
   initialized: string[];
+  disconnected?: string[];
   connected?: boolean;
   connectedClient?: string;
   assistant?: { client: string; connectedAt: string };
@@ -99,6 +100,12 @@ export async function readAssistantSnapshot(
       profiles.push({ client, authorizedAt, verifiedAt, inboxCount });
     }
     snapshot.status.profiles = profiles;
+  }
+  if (Object.hasOwn(result, 'disconnected')) {
+    const ended = result.disconnected;
+    if (!Array.isArray(ended) || ended.length > clients.size ||
+        !ended.every(id => typeof id === 'string' && clients.has(id) && id !== 'other')) throw failure();
+    snapshot.status.disconnected = ended;
   }
   if (Object.hasOwn(result, 'connection')) {
     const row = result.connection;

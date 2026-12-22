@@ -60,6 +60,7 @@ function summary(name: Assistant, status?: AssistantStatus) {
   if (!profile) {
     if (status?.connectedClient === id) return t('Authorized');
     if (status?.initialized.includes(id)) return t('Detected · Check access');
+    if (status?.disconnected?.includes(id)) return t('Disconnected');
     return;
   }
   const scope = profile.inboxCount === null ? t('All inboxes') :

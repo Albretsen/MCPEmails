@@ -359,8 +359,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       } : { title: t('Details') }),
       })}>
         {({ navigation, route }) => {
-          const item = data.attention.find(row => row.id === route.params.id && row.revision === route.params.revision &&
-            row.createdAt === route.params.createdAt && row.mailboxId === route.params.mailboxId);
+          const item = data.attention.find(row => row.id === route.params.id && row.mailboxId === route.params.mailboxId &&
+            // Each failed sign-in moves this time. It is still the same problem.
+            (row.kind === 'disconnected' || (row.revision === route.params.revision && row.createdAt === route.params.createdAt)));
           const box = data.mailboxes.find(row => row.id === item?.mailboxId);
           if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
             const { id, revision, createdAt, mailboxId } = item;

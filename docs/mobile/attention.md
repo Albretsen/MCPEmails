@@ -38,3 +38,13 @@ For an isolated server check, use the [local fixture](backend.md) and run `node 
 - On iPhone 17, the walkthrough used native simulator controls after Maestro stalled on a sheet interaction. The revised iOS flow passed syntax validation only.
 - On Pixel 9, all 29 Maestro steps passed. For a running Android development build, open `mcpemails-dev://preview/attention`. From a stopped build, first connect the development client to Metro on port 8087, then open the preview.
 - Both native targets were checked in light and dark appearances. Verify tactile feedback on physical hardware. A full development reload can restore the app's regular signed-in session. Relaunch the sample preview and confirm Settings offers **Exit preview** before sharing captures.
+
+## Disconnected mailboxes
+
+Attention, Settings and the web use one rule (`apps/web/src/lib/inboxes/health.ts`): only a refused sign-in counts,
+never a timeout. The mailbox carries `connection` while it is broken: what is on hold, and whether this person can
+reconnect it. It goes away with the next refresh after a reconnect.
+
+`queue_connection_notices()` (every ten minutes, `20261223110000_connection_notices.sql`) decides who gets one phone
+notice, 2 to 12 hours into a break. The alert emails start at 24 hours and never depend on it. While the
+`inbox_broken_alert` experiment is not concluded, paid and assigned workspaces get no notice.

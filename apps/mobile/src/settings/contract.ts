@@ -14,6 +14,7 @@ export type NotificationPreferences = {
 export type Mailbox = {
   id: string; email: string; displayName?: string; provider: string; status: string;
   canEdit: boolean; policy: Policy; notifications: NotificationPreferences;
+  connection?: unknown; // Only on a mailbox that can't be used. Read with connectionOf().
 };
 export type DraftFields = {
   subject: string; body: string; to: string[]; cc: string[]; bcc: string[]; sendAt: string | null;

@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { mailboxHealth } from './connection';
 import { installedVersion } from './version.ts';
 import { recentInbox } from '../onboarding/inboxAttempt';
 import { MailboxControls } from './MailboxControls';
@@ -15,7 +16,7 @@ import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
 import { AlertsEditor, RuleEditor } from './Editors';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { Mailbox } from './contract';
-import { displayedNotifications, health, policyLabel, sampleSettings, type PreferencePage, type Store } from './presentation';
+import { displayedNotifications, policyLabel, sampleSettings, type PreferencePage, type Store } from './presentation';
 
 // Created only inside the disposable sample stack. No account or transport.
 export function useSampleSettings(): Store {
@@ -145,7 +146,7 @@ export function Preferences(props: Props) {
     const tools = props.auth && props.setup && data.canManageInboxes && !data.noDelivery;
     return <Page>
       <Section label={t('Connection')} note={connected || reconnect ? undefined : t('Ask a workspace owner to reconnect this mailbox.')}>
-        <Row title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />} detail={[box.displayName && box.email, health(box.status)].filter(Boolean).join(' · ')} />
+        <Row title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />} detail={[box.displayName && box.email, mailboxHealth(box)].filter(Boolean).join(' · ')} />
         {!connected && !tools && reconnect && <Row id="mailbox-reconnect" title={t('Reconnect mailbox')} tone="blue"
           onPress={() => reconnect(box.id)} />}
       </Section>
@@ -172,7 +173,7 @@ export function Preferences(props: Props) {
       {data.mailboxes.map((box, index) => (
         <Row key={box.id} title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />}
           id={'settings-mailbox-' + index} onPress={() => open({ name: route, mailboxId: box.id })}
-          detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? notificationLabel(store, box) : connectedId === box.id && box.status === 'active' ? t('Just connected') : health(box.status)].filter(Boolean).join(' · ')} />
+          detail={[box.displayName && box.email, approvals ? policyLabel(store, box, Platform.OS) : alerts ? notificationLabel(store, box) : connectedId === box.id && box.status === 'active' ? t('Just connected') : mailboxHealth(box)].filter(Boolean).join(' · ')} />
       ))}
     </Section> : <Section><Row title={t('No mailboxes')} detail={data.canManageInboxes === false
       ? t('Ask a workspace owner to connect an inbox.') : t('This account has no mailboxes to manage.')} /></Section>}
