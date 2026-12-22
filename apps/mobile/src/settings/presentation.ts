@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import type { Topic } from '../help/form.ts';
 import type { PendingNotifications } from './notificationWriter.ts';
 import { isRecord } from './contract.ts';
 import type { AppData, Mailbox, NotificationPreferences, Policy } from './contract.ts';
@@ -56,6 +57,8 @@ export function choice(policy: Policy, grouped: boolean) {
 
 export type PreferencePage =
   | { name: 'Mailboxes' | 'Approvals' | 'Notifications' }
+  | { name: 'Help'; article?: string }
+  | { name: 'Send us a message'; topic?: Topic }
   | { name: 'Mailbox' | 'Sending rule' | 'New mail'; mailboxId: string };
 
 export function health(status: string) {

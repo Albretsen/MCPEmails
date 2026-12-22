@@ -50,6 +50,14 @@ export class AccountAccessLost extends Error {
   }
 }
 
+// Only for requests whose screen explains the outcome, such as a rate limit.
+class RequestFailed extends Error {
+  readonly status: number;
+  constructor(status: number) { super('Request failed'); this.status = status; }
+}
+export const hasStatus = (error: unknown): error is { status: number } =>
+  error instanceof Error && 'status' in error && typeof error.status === 'number';
+
 export async function hosted<T>(transport: typeof fetch, id: string, token: string, current: () => boolean,
   path: string, options?: Options, onAccessLost?: () => void): Promise<T> {
   const method = options?.method ?? 'GET';
@@ -61,8 +69,9 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const recovery = method === 'PATCH' && path === '/settings';
   const review = method === 'POST' && path === '/settings/review';
   const attachment = method === 'POST' && path === '/settings/attachment';
+  const support = method === 'POST' && path === '/support';
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
-  if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || stream || paths.has(method + ' ' + path)) || !valid())
+  if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || support || stream || paths.has(method + ' ' + path)) || !valid())
     throw new Error('Account unavailable');
   if (!await prepareAccount(transport) || !valid()) throw new Error('Account unavailable');
   const url = base + path;
@@ -84,6 +93,8 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     onAccessLost?.();
     throw new AccountAccessLost(response.status);
   }
+  if (support && valid() && response.status !== 200 && verified(response, url, response.status))
+    throw new RequestFailed(response.status);
   if (!valid() || !verified(response, url, 200)) throw new Error('Request failed');
   const data = await response.json();
   if (!valid()) throw new Error('Account changed');

@@ -280,6 +280,7 @@ export const ROUTES = [
   ['app/api/mobile/settings/review/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/status/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/support/route.ts', 'arn1', '~', 'Resend, one support ticket from the app'],
   ['app/api/oauth/authorize/route.ts', 'arn1', '10-11', 'CIMD fetch (client-hosted, memoised)'],
   ['app/api/oauth/register/route.ts', 'arn1', '2', '-'],
   ['app/api/referrals/route.ts', 'arn1', '~8 (POST attach ~10)', 'Stripe API x0-3 (balance; paid-history check on POST)'],
