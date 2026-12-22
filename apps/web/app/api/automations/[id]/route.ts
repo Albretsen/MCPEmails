@@ -6,17 +6,15 @@ import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 import { canDecide as canManageAutomations } from '@/lib/approvals/decide';
 import type { StoredAction, StoredFilter } from '@/lib/automations/rules';
+import { enabledPatch, providerRefusal } from '@/lib/automations/enable';
 import { canAccessInbox } from '@/lib/inboxes/visibility';
 import {
   RULE_COLUMNS,
   assertKeyCanRunAction,
   assertWorkspaceResources,
   isUuid,
-  readInboxProvider,
   validateAction,
-  validateActionForProvider,
   validateFilter,
-  validateFilterForProvider,
   validateIncludePastMail,
   validateInterval,
   validateMaxMessages,
@@ -118,18 +116,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     patch.api_key_id = nextApiKeyId;
   }
 
-  // Two provider-specific checks, both run against the action, the filter and
-  // the inbox this rule will have AFTER the edit, not the ones it had before:
-  // any of the three can change in one PATCH, and rebinding an untouched filter
-  // to a different inbox is exactly how a runnable rule becomes an unrunnable
-  // one without a single character of the filter changing.
-  //
-  //   the ACTION   a label works on every provider, but not every NAME does: on
-  //                IMAP a label is a keyword, which is an atom.
-  //   the FILTER   a criterion the provider has no predicate for makes the rule
-  //                act on a wider set than it describes, unattended, forever.
-  //                The edge function has refused this since 47c76e95
-  //                (2026-09-20); the dashboard did not until 2026-09-21.
+  // Checked against the action, the filter and the inbox this rule will have
+  // AFTER the edit, not the ones it had before: any of the three can change in
+  // one PATCH, and rebinding an untouched filter to a different inbox is exactly
+  // how a runnable rule becomes an unrunnable one without a single character of
+  // the filter changing. What is refused, and why: lib/automations/enable.ts.
   //
   // `triage_rules.filter` and `.action` are jsonb, so the generated column types
   // are `Json`. Every write goes through validateFilter/validateAction, so the
@@ -137,19 +128,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   // re-validating a row we validated on the way in.
   const nextAction = (patch.action ?? existing.action) as StoredAction | null;
   const nextFilter = (patch.filter ?? existing.filter) as StoredFilter | null;
-  const actionNeedsProvider = Boolean(nextAction && typeof nextAction === 'object' && nextAction.type === 'label');
-  const filterNeedsProvider = Boolean(nextFilter && typeof nextFilter === 'object');
-  if (actionNeedsProvider || filterNeedsProvider) {
-    const provider = await readInboxProvider(c.db, c.workspaceId, nextInboxId);
-    if (actionNeedsProvider) {
-      const forProvider = validateActionForProvider(nextAction as StoredAction, provider);
-      if (!forProvider.ok) return NextResponse.json({ error: forProvider.error }, { status: 400 });
-    }
-    if (filterNeedsProvider) {
-      const forProvider = validateFilterForProvider(nextFilter as StoredFilter, provider);
-      if (!forProvider.ok) return NextResponse.json({ error: forProvider.error }, { status: 400 });
-    }
-  }
+  const refusal = await providerRefusal(c.db, c.workspaceId, nextInboxId, nextAction, nextFilter);
+  if (refusal) return NextResponse.json({ error: refusal.error }, { status: refusal.status });
 
   if (body.enabled !== undefined) {
     if (typeof body.enabled !== 'boolean') {
@@ -165,18 +145,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (scopeRefusal) return NextResponse.json({ error: scopeRefusal.error, code: scopeRefusal.code }, { status: scopeRefusal.status });
   }
 
-  if (body.enabled !== undefined) {
-    patch.enabled = body.enabled;
-    if (body.enabled) {
-      // Turning a rule on schedules its first run and clears whatever auto-disabled
-      // it, so a fixed rule does not stay one failure away from switching itself off.
-      patch.next_run_at = new Date().toISOString();
-      patch.consecutive_failures = 0;
-      patch.disabled_reason = null;
-    } else {
-      patch.next_run_at = null;
-    }
-  }
+  if (body.enabled !== undefined) Object.assign(patch, enabledPatch(body.enabled));
 
   if (Object.keys(patch).length === 1) {
     return NextResponse.json({ error: 'There is nothing to update.' }, { status: 400 });

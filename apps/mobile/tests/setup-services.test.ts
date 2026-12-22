@@ -92,7 +92,7 @@ test('OS handoff failure is recoverable and exposes no native errors', async () 
 test('account settings use fixed staging pages and never launch from a paired account', async () => {
   const targets: string[] = [];
   const open = async (url: string) => { targets.push(url); };
-  for (const page of ['security', 'members', 'keys'] as const) {
+  for (const page of ['security', 'members', 'keys', 'automations'] as const) {
     assert.equal(await openSetupPage({ ...signedIn, automatic: true }, page, open), false);
     assert.equal(await openSetupPage(signedIn, page, open), true);
     assert.equal(targets.pop(), endpoint + '?context=' + context(page));

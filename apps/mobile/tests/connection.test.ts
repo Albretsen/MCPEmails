@@ -8,7 +8,7 @@ const connection = { state: 'reconnect_required', canReconnect: true, held: 1, s
 test('a broken mailbox lists only what is on hold', () => {
   assert.deepEqual(onHold(connectionOf({ connection })), [
     { title: '1 email to approve' }, { title: '2 scheduled emails' }, { title: '1 automation' },
-    { title: '2 automations switched themselves off', detail: 'Turn them on again on the web after you reconnect.' },
+    { title: '2 automations switched themselves off', detail: 'Turn them on again in Automations after you reconnect.' },
   ]);
   assert.deepEqual(onHold(connectionOf({ connection: { state: 'reconnect_required', canReconnect: true, held: 0 } })), []);
   assert.deepEqual(onHold(undefined), []);

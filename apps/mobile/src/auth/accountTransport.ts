@@ -3,6 +3,10 @@ import { consumeEvents } from './events.ts';
 import type { Options } from './fixtureClient.ts';
 export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval']);
 
+const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+// Read automations and their runs, and turn one on or off. Nothing else.
+const automations = new RegExp(`^(?:GET /automations(?:/${uuid}(?:/runs(?:/${uuid}|\\?before=[\\w%.-]{1,60})?)?)?|PATCH /automations/${uuid})$`, 'i');
+
 const base = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
   ? 'https://mcpemails.com/api/mobile' : 'https://staging.mcpemails.com/api/mobile';
 
@@ -62,7 +66,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const review = method === 'POST' && path === '/settings/review';
   const attachment = method === 'POST' && path === '/settings/attachment';
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
-  if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || stream || paths.has(method + ' ' + path)) || !valid())
+  if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || stream || automations.test(method + ' ' + path) || paths.has(method + ' ' + path)) || !valid())
     throw new Error('Account unavailable');
   if (!await prepareAccount(transport) || !valid()) throw new Error('Account unavailable');
   const url = base + path;

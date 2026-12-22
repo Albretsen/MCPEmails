@@ -354,6 +354,18 @@ test('Safari inbox setup allows only discovery, the web save handlers and a scop
   }
 });
 
+test('the automations page opens with automation access only, and cannot change which sends skip approval', async () => {
+  const { approve, redeem } = await safari('automations');
+  assert.equal((await approve()).status, 200);
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/dashboard/automations?view=task');
+  for (const path of ['/dashboard/automations', '/api/automations', '/api/automations/x/runs', '/api/no-approval-rules'])
+    assert.equal(await authenticates(grant, path), true, path);
+  assert.equal(await authenticates(grant, '/api/automations/x', 'PATCH'), true);
+  for (const path of ['/api/no-approval-rules', '/api/no-approval-rules/pause', '/api/api-keys', '/api/inboxes/imap'])
+    assert.equal(await authenticates(grant, path, 'POST'), false, path);
+});
+
 test('mailbox tasks outlast the launch link, other tasks do not, and the app token still caps both', async t => {
   const maxAge = async target => {
     const { approve, redeem } = await safari(target);

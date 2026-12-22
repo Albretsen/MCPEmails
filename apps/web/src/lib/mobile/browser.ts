@@ -12,6 +12,7 @@ export const targets = {
   inbox: '/onboarding/mobile/inbox', assistant: '/onboarding/mobile/assistant',
   microsoft: '/auth/outlook?from=mobile',
   attention: '/dashboard?view=task', security: '/dashboard/security?view=task', mailbox: '/dashboard/inboxes?view=task',
+  automations: '/dashboard/automations?view=task',
   keys: '/dashboard/keys?view=task', members: '/dashboard/members?view=task', deleteAccount: '/delete-account',
   gmail: '/dashboard/inboxes?provider=gmail&view=task', outlook: '/dashboard/inboxes?provider=outlook&view=task',
   icloud: '/dashboard/inboxes?provider=icloud&view=task', imap: '/dashboard/inboxes?provider=imap&view=task',
@@ -58,6 +59,8 @@ function accepts(target: Target, request: NextRequest) {
   if (path === targets[target].split('?')[0]) return true;
   switch (target) {
     case 'microsoft': return path === '/auth/outlook/callback';
+    // Which forwards skip approval is shown there, and changed on the dashboard.
+    case 'automations': return /^\/api\/automations(\/|$)/.test(path) || (request.method === 'GET' && path === '/api/no-approval-rules');
     case 'keys': return /^\/api\/api-keys(\/|$)/.test(path);
     case 'security': return /^\/api\/security(\/|$)/.test(path);
     case 'deleteAccount': return path === '/api/user/delete-account';
