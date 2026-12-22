@@ -17,6 +17,7 @@
 // mime-build.test.ts for the assertions that hold it in place.
 // ---------------------------------------------------------------------------
 
+import { DRAFT_INFO_HEADER } from "./answered-flag.ts";
 import { encodeBase64, encodeBase64Url } from "./fast-base64.ts";
 import {
   headerSafeAddress,
@@ -274,6 +275,11 @@ export interface MimeMessageParams {
    * Written as the `References` MIME header.
    */
   references?: string;
+  /**
+   * Stored drafts only: Roundcube's X-Draft-Info value (answered-flag.ts). It
+   * names a folder of the mailbox, so draftSendBytes strips it before a send.
+   */
+  draftInfo?: string;
 }
 
 /**
@@ -368,6 +374,8 @@ export function buildMimeMessage(params: MimeMessageParams): string {
   if (replyTo.length) lines.push(`Reply-To: ${replyTo.join(", ")}`);
   const inReplyTo = params.inReplyTo ? headerText(params.inReplyTo) : "";
   if (inReplyTo) lines.push(`In-Reply-To: ${inReplyTo}`);
+  const draftInfo = params.draftInfo ? headerText(params.draftInfo) : "";
+  if (draftInfo) lines.push(`${DRAFT_INFO_HEADER}: ${draftInfo}`);
   const references = params.references ? headerText(params.references) : "";
   if (references) lines.push(`References: ${references}`);
   lines.push(`MIME-Version: 1.0`);
@@ -493,7 +501,8 @@ export function buildDraftMime(params: MimeMessageParams): string {
  */
 /**
  * The octets `draft_send` transmits (and files in Sent) for a stored IMAP
- * draft: the draft as it is in the mailbox, minus its Bcc header, dated at
+ * draft: the draft as it is in the mailbox, minus its Bcc header and the
+ * X-Draft-Info header that is only for the mailbox (answered-flag.ts), dated at
  * send time (setDateHeader).
  *
  * `rawMime` is a byte string, one character per octet, as the IMAP reader
@@ -507,7 +516,7 @@ export function buildDraftMime(params: MimeMessageParams): string {
  * reader; it is encoded as text, which is what happened to every draft before.
  */
 export function draftSendBytes(rawMime: string, sentAt: Date = new Date()): Uint8Array {
-  const stripped = setDateHeader(stripBccHeader(rawMime), sentAt);
+  const stripped = setDateHeader(stripHeader(stripBccHeader(rawMime), DRAFT_INFO_HEADER), sentAt);
   const bytes = new Uint8Array(stripped.length);
   for (let i = 0; i < stripped.length; i++) {
     const code = stripped.charCodeAt(i);
@@ -550,6 +559,12 @@ export function setDateHeader(rawMime: string, sentAt: Date): string {
 }
 
 export function stripBccHeader(rawMime: string): string {
+  return stripHeader(rawMime, "Bcc");
+}
+
+/** Remove every instance of one header, folded lines included. `name` is a plain field name. */
+function stripHeader(rawMime: string, name: string): string {
+  const field = new RegExp(`^${name}[ \\t]*:`, "i");
   // Split header block from body on the first blank line (CRLF or LF).
   const sep = rawMime.search(/\r?\n\r?\n/);
   if (sep === -1) return rawMime; // No body separator — treat whole thing as headers below.
@@ -563,11 +578,11 @@ export function stripBccHeader(rawMime: string): string {
   for (const line of headerLines) {
     const isContinuation = /^[ \t]/.test(line);
     if (skipping) {
-      // Folded continuation of a Bcc header — keep dropping it.
+      // Folded continuation of the dropped header — keep dropping it.
       if (isContinuation) continue;
       skipping = false;
     }
-    if (/^bcc[ \t]*:/i.test(line)) {
+    if (field.test(line)) {
       skipping = true; // Drop this header line and any folded continuations.
       continue;
     }

@@ -194,7 +194,7 @@
         "message_id": "Provider message ID for a single-message action (move, copy, archive), from a prior list, read, or search.",
         "message_ids": "Provider message IDs for a batch action (move_batch, copy_batch, flag). Max 500 per call.",
         "destination_folder_id": "Destination folder (move, move_batch, copy, copy_batch): a canonical alias (inbox, sent, drafts, trash, archive, spam), a folder/label name (e.g. 'Receipts'), or a provider-native folder ID from folder_list. Names and aliases are resolved automatically.",
-        "flag_action": "For action 'flag': the change to apply to every message: \"read\" or \"unread\" to set read status, or \"flag\"/\"unflag\" to add or remove a star/follow-up flag."
+        "flag_action": "For action 'flag': the change to apply to every message: \"read\" or \"unread\" to set read status, \"flag\"/\"unflag\" to add or remove a star/follow-up flag, or \"answered\"/\"unanswered\" to add or remove the replied mark (IMAP inboxes only)."
       }
     },
     "email_search_and_move": {

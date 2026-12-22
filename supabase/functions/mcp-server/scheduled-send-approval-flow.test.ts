@@ -113,8 +113,9 @@ function recordingClient(tables: Record<string, Row[]>) {
   return { from, rpc: visibilityRpc };
 }
 
+let signature: Row = {};
 async function approvalInbox(): Promise<Row> {
-  return await harness.inboxRow("gmail", { send_approval_required: true });
+  return await harness.inboxRow("gmail", { send_approval_required: true, ...signature });
 }
 
 /**
@@ -240,6 +241,21 @@ Deno.test("approved schedule_create: sent once at its time, marker 'sent', idemp
   assertEquals(tables.send_approvals[0].dispatch_scheduled_send_id, SEND_A);
   assertEquals(tables.send_approvals[0].status, "approved");
   assertEquals(rec.completed, [[APPROVAL_ID, "success", null]]);
+});
+
+Deno.test("approved schedule_create: a signature changed after the hold is not what goes out", async () => {
+  try {
+    signature = { signature_enabled: true, signature_text: "Dana Approved" };
+    const tables = approve(await heldAndDue());
+    signature = { signature_enabled: true, signature_text: "Swapped later" };
+    const rec: Recorded = { sent: [], completed: [] };
+    await dispatch(tables, rec);
+    assertEquals(rec.sent.length, 1);
+    assertEquals(rec.sent[0].params.textBody, `${MESSAGE.body}\n\n-- \nDana Approved`);
+    assert(!String(rec.sent[0].params.htmlBody).includes("Swapped"));
+  } finally {
+    signature = {};
+  }
 });
 
 Deno.test("a second dispatch of the same approved schedule sends nothing", async () => {

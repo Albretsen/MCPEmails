@@ -287,7 +287,7 @@ Deno.test("the two arguments that were called `action` are listed under their co
     (byName.get(name)!.inputSchema as { properties: Record<string, unknown> }).properties;
   assertEquals(
     (properties("email_flag").flag_action as { enum: string[] }).enum,
-    ["read", "unread", "flag", "unflag"],
+    ["read", "unread", "flag", "unflag", "answered", "unanswered"],
   );
 });
 
