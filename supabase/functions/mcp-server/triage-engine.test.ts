@@ -40,6 +40,7 @@ import {
   handleTriageDispatch,
   isPastMail,
   MAX_RULES_PER_INVOCATION,
+  nextRunAtIso,
   narrowFilterToStart,
   ruleStartMs,
   TRIAGE_SCAN_MAX_MATCHES,
@@ -90,13 +91,15 @@ function assertEquals<T>(actual: T, expected: T, message: string): void {
 // A recording fake store
 //
 // Faithful where it matters: `claimMessage` really does hold a set and really
-// does return false the second time, and `claimRule` really does refuse a rule
+// does return false the second time, and `claimNextRule` really does refuse a rule
 // whose lease is already held. Those two are the whole safety story.
 // ---------------------------------------------------------------------------
 
 interface FakeState {
   seen: Set<string>;
   leases: Map<string, string>;
+  /** Rules handed out already: a rule that ran is not due again in the same tick. */
+  claimed: Set<string>;
   runs: any[];
   runItems: any[];
   released: any[];
@@ -113,6 +116,7 @@ function freshState(overrides: Partial<FakeState> = {}): FakeState {
   return {
     seen: new Set(),
     leases: new Map(),
+    claimed: new Set(),
     runs: [],
     runItems: [],
     released: [],
@@ -142,22 +146,14 @@ function fakeStore(state: FakeState): TriageStore {
       state.leases.delete(ruleId);
       return Promise.resolve();
     },
-    listDueRules: () => Promise.resolve(state.dueRules),
-    claimRule: (ruleId, nowIso) => {
-      // The CAS: a rule whose lease is already held cannot be claimed again.
-      if (state.leases.has(ruleId)) return Promise.resolve(false);
-      state.leases.set(ruleId, nowIso);
-      return Promise.resolve(true);
-    },
-    inboxLeaseHeld: (inboxId, exceptRuleId) => {
-      const inboxOf = (id: string) => state.dueRules.find((r) => r.id === id)?.inbox_id ?? "inbox-1";
-      return Promise.resolve(
-        [...state.leases.keys()].some((id) => id !== exceptRuleId && inboxOf(id) === inboxId),
-      );
-    },
-    abandonClaim: (ruleId, claimedAtIso) => {
-      if (state.leases.get(ruleId) === claimedAtIso) state.leases.delete(ruleId);
-      return Promise.resolve();
+    // The database's claim in miniature: due once, not leased, mailbox idle.
+    claimNextRule: () => {
+      const busy = new Set([...state.leases.keys()].map((id) => state.dueRules.find((r) => r.id === id)?.inbox_id));
+      const next = state.dueRules.find((r) => !state.claimed.has(r.id) && !state.leases.has(r.id) && !busy.has(r.inbox_id));
+      if (!next) return Promise.resolve(null);
+      state.claimed.add(next.id);
+      state.leases.set(next.id, new Date(0).toISOString());
+      return Promise.resolve(next);
     },
     releaseRule: (ruleId, update) => {
       state.leases.delete(ruleId);
@@ -664,106 +660,86 @@ Deno.test("the per-run cap really bounds how much mail is touched", async () => 
 // The lease
 // ---------------------------------------------------------------------------
 
-Deno.test("two overlapping dispatches cannot both claim the same rule", async () => {
+Deno.test("a dispatch runs nothing when the claim hands out nothing", async () => {
   const state = freshState({ dueRules: [fakeRule()] });
+  // Mid-run in another invocation.
+  state.leases.set("rule-1", new Date(0).toISOString());
   const applied = { calls: [] as any[] };
-  const deps = fakeDeps(state, [fakeMatch("msg-a")], applied);
-
-  const first = await handleTriageDispatch(deps);
-  const firstBody = await first.json();
-  assertEquals(firstBody.ran, 1, "the first dispatch claims and runs the rule");
-
-  // Simulate the rule still being leased when a second dispatch arrives.
-  state.leases.set("rule-1", new Date().toISOString());
-  state.dueRules = [fakeRule()];
-  const second = await handleTriageDispatch(deps);
-  const secondBody = await second.json();
-  assertEquals(secondBody.ran, 0, "the second dispatch runs nothing");
-  assertEquals(secondBody.contended, 1, "and reports the contention rather than hiding it");
+  const body = await (await handleTriageDispatch(fakeDeps(state, [fakeMatch("msg-a")], applied))).json();
+  assertEquals(body.ran, 0, "a leased rule is not run again");
+  assertEquals(state.runs.length, 0, "and no run row is opened");
 });
 
-Deno.test("the dispatcher lists a fan-out-wide window but claims at most one batch", async () => {
+Deno.test("one invocation claims at most one batch", async () => {
   const rules = Array.from({ length: 30 }, (_, i) => fakeRule({ id: `rule-${i}`, inbox_id: `inbox-${i}` }));
   const state = freshState({ dueRules: rules });
-  const applied = { calls: [] as any[] };
-  const base = fakeDeps(state, [], applied);
-  let listedWith = 0;
-  const deps: TriageDeps = {
+  const body = await (await handleTriageDispatch(fakeDeps(state, [], { calls: [] }))).json();
+  assertEquals(body.ran, MAX_RULES_PER_INVOCATION, "the rest are left for another invocation");
+  assertEquals(state.claimed.size, MAX_RULES_PER_INVOCATION, "and are not claimed either");
+});
+
+Deno.test("each claim asks to stay on the mailbox the last rule was on", async () => {
+  const rules = ["a", "a", "b"].map((box, i) => fakeRule({ id: `rule-${i}`, inbox_id: `inbox-${box}` }));
+  const state = freshState({ dueRules: rules });
+  const base = fakeDeps(state, [], { calls: [] });
+  const asked: (string | null)[] = [];
+  await handleTriageDispatch({
     ...base,
     store: {
       ...base.store,
-      listDueRules: (nowIso, limit) => {
-        listedWith = limit;
-        return base.store.listDueRules(nowIso, limit);
+      claimNextRule: (prefer) => {
+        asked.push(prefer);
+        return base.store.claimNextRule(prefer);
       },
     },
-  };
-
-  const body = await (await handleTriageDispatch(deps)).json();
-  assertEquals(listedWith, MAX_RULES_PER_INVOCATION * TRIAGE_DISPATCH_FANOUT, "the window is fan-out wide");
-  assertEquals(body.ran, MAX_RULES_PER_INVOCATION, "but one invocation still claims at most one batch");
+  });
+  assertEquals(asked, [null, "inbox-a", "inbox-a", "inbox-b"], "no preference first, then the last mailbox");
 });
 
-Deno.test("a rule is skipped while another rule on its inbox holds a lease", async () => {
-  const busy = fakeRule({ id: "rule-busy", inbox_id: "inbox-1" });
-  const waiting = fakeRule({ id: "rule-1", inbox_id: "inbox-1" });
-  const elsewhere = fakeRule({ id: "rule-2", inbox_id: "inbox-2" });
-  const state = freshState({ dueRules: [busy, waiting, elsewhere] });
-  // rule-busy is mid-run in another invocation.
-  state.leases.set("rule-busy", new Date(0).toISOString());
-  const applied = { calls: [] as any[] };
-
-  const body = await (await handleTriageDispatch(fakeDeps(state, [fakeMatch("msg-a")], applied))).json();
-  assertEquals(body.ran, 1, "only the rule on the idle inbox runs");
-  assertEquals(body.inbox_busy, 1, "the rule on the busy inbox waits");
-  assertEquals(body.contended, 1, "and the busy rule itself is contended, not re-run");
-  assertEquals(state.runs.map((r) => r.rule_id), ["rule-2"], "one run, on the idle inbox");
-});
-
-Deno.test("a claim that lost the inbox race after the CAS is given back, not run", async () => {
-  // Both invocations saw the inbox idle and both won a CAS on different rules.
-  // The re-check after the claim sees the other lease and backs off.
-  const state = freshState({ dueRules: [fakeRule({ id: "rule-1", inbox_id: "inbox-1" })] });
-  const applied = { calls: [] as any[] };
-  const base = fakeDeps(state, [fakeMatch("msg-a")], applied);
-  let looks = 0;
-  const abandoned: string[] = [];
-  const deps: TriageDeps = {
-    ...base,
-    store: {
-      ...base.store,
-      inboxLeaseHeld: () => Promise.resolve(++looks > 1),
-      abandonClaim: async (ruleId, claimedAtIso) => {
-        abandoned.push(ruleId);
-        await base.store.abandonClaim(ruleId, claimedAtIso);
-      },
-    },
-  };
-
-  const body = await (await handleTriageDispatch(deps)).json();
-  assertEquals(body.ran, 0, "the rule does not run");
-  assertEquals(body.inbox_busy, 1, "counted as a busy inbox");
-  assertEquals(abandoned, ["rule-1"], "its claim is given back");
-  assertEquals(state.leases.size, 0, "and no lease is left for the stale sweep");
-  assertEquals(state.runs.length, 0, "no run row is opened");
-});
-
-Deno.test("a failed re-check is treated as a collision", async () => {
+Deno.test("a claim that fails first is a 500; one that fails later keeps what ran", async () => {
   const state = freshState({ dueRules: [fakeRule()] });
-  const applied = { calls: [] as any[] };
-  const base = fakeDeps(state, [fakeMatch("msg-a")], applied);
-  let looks = 0;
-  const deps: TriageDeps = {
+  const base = fakeDeps(state, [], { calls: [] });
+  const failing = (okClaims: number): TriageDeps => ({
     ...base,
     store: {
       ...base.store,
-      inboxLeaseHeld: () => (++looks > 1 ? Promise.reject(new Error("db down")) : Promise.resolve(false)),
+      claimNextRule: (prefer) =>
+        okClaims-- > 0 ? base.store.claimNextRule(prefer) : Promise.reject(new Error("db down")),
     },
-  };
+  });
+  assertEquals((await handleTriageDispatch(failing(0))).status, 500, "nothing ran, so say so");
+  const later = await handleTriageDispatch(failing(1));
+  assertEquals(later.status, 200, "one rule ran");
+  assertEquals((await later.json()).ran, 1, "and is reported");
+});
 
-  const body = await (await handleTriageDispatch(deps)).json();
-  assertEquals(body.ran, 0, "the rule does not run");
-  assertEquals(state.leases.size, 0, "the claim is given back");
+Deno.test("the cron function fires as many workers as the engine expects", () => {
+  const dir = new URL("../../migrations/", import.meta.url);
+  const latest = [...Deno.readDirSync(dir)].map((f) => f.name).sort().reverse()
+    .map((name) => Deno.readTextFileSync(new URL(name, dir)))
+    .find((sql) => /FUNCTION public\.dispatch_triage_rules\(\)\s+RETURNS/.test(sql)) ?? "";
+  assertEquals(
+    Number(latest.match(/c_max_requests constant integer := (\d+);/)?.[1]),
+    TRIAGE_DISPATCH_FANOUT,
+    "c_max_requests and TRIAGE_DISPATCH_FANOUT",
+  );
+});
+
+Deno.test("the next run is counted from the due time, so lateness does not add up", () => {
+  const MIN = 60_000;
+  const next = (interval_minutes: number, dueMin: number | null, endedMin: number) =>
+    Date.parse(nextRunAtIso(
+      { interval_minutes, next_run_at: dueMin === null ? null : new Date(dueMin * MIN).toISOString() },
+      endedMin * MIN,
+    )) / MIN;
+  assertEquals(next(60, 0, 0), 60, "on time");
+  assertEquals(next(60, 0, 18), 60, "18 minutes late still runs on the hour");
+  assertEquals(next(15, 0, 5), 15, "a little late");
+  assertEquals(next(15, 0, 14), 30, "nearly a whole interval late: not again a minute later");
+  assertEquals(next(15, 0, 100), 120, "missed slots are skipped, not made up");
+  assertEquals(next(1440, 0, 25), 1440, "a daily rule keeps its time of day");
+  assertEquals(next(60, null, 7), 67, "no due time: from now");
+  assertEquals(next(60, 30, 7), 67, "run before it was due: from now");
 });
 
 Deno.test("a completed run releases the lease and schedules the next", async () => {
@@ -776,8 +752,8 @@ Deno.test("a completed run releases the lease and schedules the next", async () 
   assertEquals(release.consecutive_failures, 0, "a successful run resets the failure counter");
   assertEquals(
     release.next_run_at,
-    new Date(1_000_000 + 60 * 60_000).toISOString(),
-    "next_run_at is now() + interval_minutes",
+    new Date(60 * 60_000).toISOString(),
+    "next_run_at is one interval after the rule was due, not after it finished",
   );
   assertEquals(state.leases.size, 0, "no lease is left behind");
 });
