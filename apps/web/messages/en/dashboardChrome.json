@@ -12,6 +12,8 @@
     "adminConsentFailed": "Microsoft did not confirm the approval, so Outlook is still blocked. Approving needs a Microsoft 365 administrator account; send the approval link to your IT admin.",
     "adminConsentFailedAction": "Get the approval link",
     "outlookEmailMissing": "Your Microsoft account did not give us an email address, so we could not connect it. Try a different Microsoft account, or contact support at support@mcpemails.com.",
+    "mailOauthNoMailAccess": "You signed in to Yahoo, but Yahoo did not give MCPEmails access to your mail, so nothing was connected. Connect with a Yahoo app password for now, or contact support at support@mcpemails.com.",
+    "mailOauthEmailMissing": "Your Yahoo account did not give us an email address, so we could not connect it. Try again, or contact support at support@mcpemails.com.",
     "inboxExistsOtherProvider": "That address is already connected with a different method (for example IMAP, Gmail or Outlook), so we left that inbox untouched. If you want to switch how it is connected, remove that inbox first and then connect it again.",
     "inboxOwnedByOther": "Someone else in this workspace has already connected that address as a private mailbox, so nothing changed.",
     "privateInboxLimitReached": "You already keep the most private mailboxes allowed per person. Make one of them company-wide, then connect this one.",
@@ -394,6 +396,7 @@
       "notifyDone": "Saved. If {provider} sign-in opens, we'll send one email to your MCPEmails account address.",
       "notifyError": "Couldn't save that. Try again."
     },
+    "yahooOauthButton": "Sign in with Yahoo instead",
     "hintZoho": "Turn on IMAP access in Zoho first: Settings → Mail Accounts → IMAP Access is off by default. With two-factor on, also generate an application-specific password.",
     "hintYandex": "In Yandex Mail → Settings, enable IMAP and turn on app passwords and OAuth tokens. Both are required. Then generate an app password in Yandex ID.",
     "hintFastmail": "Fastmail connects with a generated app password. Your normal Fastmail password will be rejected.",

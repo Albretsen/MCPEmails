@@ -148,6 +148,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/mobile/inbox/route.ts': 90, // shared IMAP and SMTP probes
   'app/api/internal/mobile-push/route.ts': 60,
   'app/auth/outlook/callback/route.ts': 15,
+  'app/auth/mail-oauth/callback/route.ts': 20, // token exchange + userinfo + one IMAP sign-in
   'app/auth/zoho/callback/route.ts': 20, // code exchange + Zoho account lookup + one IMAP sign-in
 };
 
@@ -421,6 +422,8 @@ export const ROUTES = [
   ['app/auth/gmail/callback/route.ts', 'iad1', '8', 'Google token endpoint + Gmail API (global)'],
   ['app/auth/gmail/route.ts', 'arn1', '3', '-'],
   ['app/auth/google/route.ts', 'arn1', '1', '-'],
+  ['app/auth/mail-oauth/callback/route.ts', 'iad1', '10', 'Yahoo/AOL token + userinfo endpoints and one IMAP sign-in (US)'],
+  ['app/auth/mail-oauth/route.ts', 'arn1', '3', '-'],
   ['app/auth/microsoft/route.ts', 'arn1', '1', '-'],
   ['app/auth/outlook/admin-consent/link/route.ts', 'arn1', '1', '-'],
   ['app/auth/outlook/admin-consent/result/page.tsx', 'arn1', '0', '-'],
