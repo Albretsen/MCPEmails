@@ -55,13 +55,13 @@
       "p": "Et søk-og-flytt i en stor postkasse har i produksjon blitt målt til rundt 152 sekunder, og proxyen tillater opptil 270 sekunder før den gir opp av seg selv. Sett et tidsavbrudd i klienten som tar høyde for det, i stedet for de vanlige få sekundene, ellers avbryter du operasjoner som var i ferd med å lykkes."
     },
     {
-      "h": "Det finnes ingen push, i noen retning",
-      "p": "Ingen webhooks, ingen hendelser startet av serveren, ingen callback-URL å registrere. Å reagere på ny e-post betyr polling, for eksempel <code>email_read</code> med <code>action: \"list\"</code> og bare uleste, med det intervallet arbeidsflyten din trenger. Grensene gjelder per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din."
+      "h": "Ny e-post: poll, eller bruk en webhook på Pro og Business",
+      "p": "Endepunktet svarer bare på forespørsler. Vil du reagere på ny e-post, kan du polle, for eksempel <code>email_read</code> med <code>action: \"list\"</code> og bare uleste, med det intervallet arbeidsflyten din trenger. På Pro og Business kan du i stedet registrere en HTTPS-URL i dashbordet, og MCPEmails sender en signert POST dit når e-post kommer inn, vanligvis innen omtrent to minutter. Se mcpemails.com/docs/api. Grensene gjelder per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din."
     }
   ],
   "limits": [
     "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din. En 429 har Retry-After.",
-    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "MCP-endepunktet er rent forespørsel og svar. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business registrere en webhook: da sender MCPEmails en POST til HTTPS-URL-en din når e-post kommer inn, vanligvis innen omtrent to minutter.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [

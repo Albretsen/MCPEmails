@@ -71,7 +71,7 @@ Claudeは\`email_read\`ツールでメッセージを一覧表示し、開きま
 - 「大家さんからの最新のメールへの返信を下書きして。ただし送信はしないで。」
 - 「今月のニュースレターをすべて『あとで読む』というフォルダーに移動して。」
 
-Gmail、iCloud、職場のメールボックスもある場合は、同じ方法で接続すれば、Claudeは同じコネクタからすべてを扱えます。Claudeがそれらをどう区別するかは、[ClaudeとChatGPTで複数のメールアカウントを使う方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
+Gmail、iCloud、職場のメールボックスもある場合は、同じ方法で接続すれば、Claudeは同じコネクタからすべてを扱えます。Claudeがそれらをどう区別するかは、[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 
 ## ClaudeがOutlook.comの受信トレイでできること
 

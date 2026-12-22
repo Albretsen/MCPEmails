@@ -234,7 +234,7 @@
         "step2": "「プラグインをインストール」をクリックし、続いて「接続」をクリックします。",
         "step3": "MCPEmailsにログインしてアクセスを許可します。",
         "step4": "チャットで @ と入力し、Any Mailboxを選ぶと使えます。",
-        "note": "アカウントやワークスペースにAny Mailboxが表示されない場合は、代わりにカスタムMCPサーバーを追加します。chatgpt.comで「プラグイン」を開き、Add（追加）をクリックして「カスタム MCP サーバーを追加」を選び、上のURLをServer URLに貼り付けてOAuthを選びます。OpenAIがカスタムMCPサーバーの対象として挙げているのはBusinessとEnterprise/Eduで、Proでは読み取り専用のアクセスに限られます。"
+        "note": "Any Mailboxは、Free、Go、Plusを含むすべてのChatGPTプランでインストールできます。BusinessとEnterpriseでは、管理者が先に許可する必要がある場合があります。アカウントやワークスペースにAny Mailboxが表示されない場合は、代わりにカスタムMCPサーバーを追加します。chatgpt.comで「プラグイン」を開き、Add（追加）をクリックして「カスタム MCP サーバーを追加」を選び、上のURLをServer URLに貼り付けてOAuthを選びます。OpenAIがカスタムMCPサーバーの対象として挙げているのはBusinessとEnterprise/Eduで、Proでは読み取り専用のアクセスに限られます。"
       },
       "key": {
         "creating": "{client}用のAPIキーを作成しています",

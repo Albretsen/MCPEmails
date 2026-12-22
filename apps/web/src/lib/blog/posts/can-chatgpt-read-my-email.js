@@ -32,7 +32,10 @@
 //     fetch only; "Mobile isn't supported"; on Business only admins and owners
 //     create and publish. Plus, Go and Free are not mentioned: never claim
 //     they can or cannot.
-// MCPEmails facts: the Any Mailbox listing is src/lib/connect/chatgpt.mjs; the
+// MCPEmails facts: the Any Mailbox listing is src/lib/connect/chatgpt.mjs. Any
+// Mailbox installs on every ChatGPT plan, Free, Go and Plus included (confirmed
+// by the owner on 2026-12-22); a Business or Enterprise admin may need to allow
+// it. The custom MCP server plan list above is a separate matter. The
 // consent screen labels are messages/en/auth.json (authorize.*); drafts-first
 // is SERVER_INSTRUCTIONS in supabase/functions/mcp-server/index.ts; review
 // modes are messages/en/dashboard.json approvals.mode. Never print a tool
@@ -47,7 +50,7 @@ const post = {
     'ChatGPT reading and sending email from Gmail, Outlook, iCloud, Yahoo and IMAP mailboxes',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
-  updatedAt: '2026-12-07T09:00:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['ChatGPT', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
   content: `**Yes, ChatGPT can read your email, and on a paid plan it can send it too.** ChatGPT has its own apps for Gmail, Outlook and iCloud Mail, which you connect from the Plugin directory. Since June 2026, ChatGPT can draft and send email from the chat through Gmail or Outlook, on the web, for Plus, Pro, Business and Enterprise. Yahoo, a company mailbox on an IMAP host, a personal Outlook.com address, or several providers in one chat need an MCP server such as MCPEmails, installed as the Any Mailbox plugin or added as a custom MCP server.
@@ -100,14 +103,14 @@ MCPEmails is a hosted MCP server for email. You connect each mailbox to it once,
 
 There are two ways to add it:
 
-- **The Any Mailbox plugin.** MCPEmails is listed in the ChatGPT Plugin directory as Any Mailbox. Open **Plugins**, find Any Mailbox, click **Install plugin**, then **Connect**, and sign in to MCPEmails. Whether you can install a plugin depends on your plan, workspace, role and region.
+- **The Any Mailbox plugin.** MCPEmails is listed in the ChatGPT Plugin directory as Any Mailbox. Open **Plugins**, find Any Mailbox, click **Install plugin**, then **Connect**, and sign in to MCPEmails. Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may need to allow it first.
 - **A custom MCP server.** On chatgpt.com, add \`https://mcpemails.com/api/mcp\` with OAuth. OpenAI's [help page on custom MCP servers](https://help.openai.com/en/articles/12584461) lists them for Business and Enterprise/Edu on the web, with read and fetch tools only on Pro, and not in the mobile app. On Business, an admin or owner adds it.
 
 When you sign in, you choose how much ChatGPT gets: **Read-only**, **Standard** (adds drafts and sending), **Full access** (adds scheduling, folders and deleting), or **Custom**, and which mailboxes it may reach. Then type **@** in a chat and pick Any Mailbox, or just ask about your mail.
 
 What you get beyond the built-in apps:
 
-- **Several mailboxes in one chat.** ChatGPT calls \`inbox_list\`, sees every connected address and names the mailbox on each call. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers that setup.
+- **Several mailboxes in one chat.** ChatGPT calls \`inbox_list\`, sees every connected address and names the mailbox on each call. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers that setup.
 - **Schedule and organize.** ChatGPT can [schedule an email for later](/blog/schedule-email-with-claude-and-chatgpt), and move, flag, archive or delete mail once you give it Full access.
 - **Read attachments.** ChatGPT can read a PDF, Word, Excel or other attachment, and download the file itself, without MCPEmails keeping it.
 - **The same mailboxes elsewhere.** The connection is a standard MCP server, so the same mailboxes work in Claude, [Codex](/docs/codex), Cursor and other MCP clients.
@@ -154,7 +157,7 @@ Not with a built-in app. Connect Yahoo to MCPEmails with a Yahoo app password, t
 On 9 July 2026 OpenAI replaced the App Directory with the Plugin Directory. Apps still exist; they are now installed as part of plugins, from **Plugins** in the sidebar.
 
 **Which ChatGPT plans can add a custom MCP server?**
-OpenAI lists Business and Enterprise/Edu on the web, and Pro with read and fetch tools only. Its page does not mention Plus, Go or Free. Installing a plugin such as Any Mailbox is the other route, and depends on your plan, workspace, role and region.
+OpenAI lists Business and Enterprise/Edu on the web, and Pro with read and fetch tools only. Its page does not mention Plus, Go or Free. Installing the Any Mailbox plugin is the other route. It installs on every ChatGPT plan, and a Business or Enterprise admin may need to allow it.
 
 **Can Claude or Grok read my email too?**
 Yes. See [Can Claude read my email?](/blog/can-claude-read-my-email) and [Can Grok read my email?](/blog/can-grok-read-my-email)

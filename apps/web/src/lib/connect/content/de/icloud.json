@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "App-spezifisches Passwort",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Laut Apple ist der Benutzername der Namensteil Ihrer iCloud-Adresse, also maxmustermann statt maxmustermann@icloud.com. Wird das abgelehnt, verwenden Sie die vollständige Adresse.",
+    "usernameForm": "Geben Sie in MCPEmails Ihre vollständige iCloud-Adresse ein, zum Beispiel maxmustermann@icloud.com. Apple nennt als IMAP-Benutzernamen den Namensteil, also maxmustermann. In MCPEmails ist das nur die Ausweichlösung: Wird ein korrektes App-spezifisches Passwort abgelehnt, verbinden Sie das Postfach über IMAP / SMTP statt über die Karte iCloud Mail und tragen Sie den Namensteil unter Erweiterte Einstellungen bei Benutzername (optional) ein.",
     "status": "active"
   },
   "meta": {
@@ -39,7 +39,7 @@
     },
     {
       "h": "In MCPEmails einfügen",
-      "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>iCloud Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat. Die Server sind vorausgefüllt. Lehnt Apple die Anmeldung ab, versuchen Sie als Benutzernamen den Namensteil Ihrer Adresse ohne @icloud.com."
+      "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>iCloud Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat. Die Server sind vorausgefüllt. Lehnt Apple ein korrektes App-Passwort ab, verbinden Sie das Postfach stattdessen über IMAP / SMTP und tragen Sie unter Erweiterte Einstellungen bei Benutzername (optional) den Namensteil Ihrer Adresse ohne @icloud.com ein."
     },
     {
       "h": "Zugriff testen",
@@ -52,8 +52,8 @@
       "p": "Apple stellt App-spezifische Passwörter nur für einen Apple Account aus, der mit Zwei-Faktor-Authentifizierung geschützt ist. Fehlt der Punkt App-spezifische Passwörter unter Anmelden und Sicherheit auf account.apple.com, liegt es daran: 2FA einschalten ist dann der erste Schritt, keine optionale Härtung. Einen anderen Weg gibt es nicht. Sie können bis zu 25 aktive App-spezifische Passwörter haben; ändern Sie Ihr Apple-Account-Passwort, widerruft Apple alle davon, und Sie erstellen ein neues für MCPEmails."
     },
     {
-      "h": "Der Benutzername ist meist nicht Ihre vollständige E-Mail-Adresse",
-      "p": "Laut Apple ist der Benutzername für den Posteingang der <b>Namensteil</b> der iCloud-Adresse, zum Beispiel <code>johnappleseed</code> statt <code>johnappleseed@icloud.com</code>. Das ist das Gegenteil von fast jedem anderen Anbieter auf dieser Website und erwischt alle, die aus Gewohnheit ihre Adresse einfügen. Ältere Adressen mit <code>@me.com</code> und <code>@mac.com</code> sowie Adressen mit eigener Domain über iCloud+ melden sich alle mit demselben primären Kontonamen an. Wird die Kurzform abgelehnt, nennt Apples eigene Dokumentation die vollständige Adresse als Ausweichlösung."
+      "h": "In MCPEmails geben Sie Ihre vollständige iCloud-Adresse ein",
+      "p": "Melden Sie sich mit der <b>vollständigen Adresse</b> an, zum Beispiel <code>johnappleseed@icloud.com</code>, und mit einem App-spezifischen Passwort. Apples Dokumentation nennt als Benutzernamen für den Posteingang den Namensteil, <code>johnappleseed</code>, und manche anderen Mailprogramme erwarten diese Form. Ältere Adressen mit <code>@me.com</code> und <code>@mac.com</code> sowie Adressen mit eigener Domain über iCloud+ gehören alle zu demselben Konto und melden sich mit dessen primärer iCloud-Adresse an. Wird ein korrektes App-spezifisches Passwort trotzdem abgelehnt, verbinden Sie das Postfach über <b>IMAP / SMTP</b> statt über die Karte iCloud Mail: Tragen Sie <code>imap.mail.me.com</code> mit Port 993 und <code>smtp.mail.me.com</code> mit Port 587 und STARTTLS ein, öffnen Sie <b>Erweiterte Einstellungen</b> und tragen Sie den Namensteil bei <b>Benutzername (optional)</b> ein."
     },
     {
       "h": "Ausgehende E-Mails laufen über STARTTLS auf Port 587, und vor dem Upgrade wird nichts angeboten",
@@ -80,15 +80,15 @@
     },
     {
       "q": "Wie lauten die IMAP- und SMTP-Einstellungen für iCloud Mail?",
-      "a": "IMAP ist imap.mail.me.com auf Port 993 mit SSL/TLS. SMTP ist smtp.mail.me.com auf Port 587 mit STARTTLS, nicht Port 465. Das Passwort ist für beide ein App-spezifisches Passwort von Apple. Laut Apple ist der Benutzername für den Posteingang der Namensteil Ihrer Adresse. Beide Server wurden über eine echte TLS-Verbindung bestätigt, das Prüfdatum steht auf dieser Seite."
+      "a": "IMAP ist imap.mail.me.com auf Port 993 mit SSL/TLS. SMTP ist smtp.mail.me.com auf Port 587 mit STARTTLS, nicht Port 465. Das Passwort ist für beide ein App-spezifisches Passwort von Apple. In MCPEmails ist der Benutzername Ihre vollständige iCloud-Adresse. Laut Apple ist der Benutzername für den Posteingang der Namensteil der Adresse, und manche anderen Mailprogramme erwarten ihn. Beide Server wurden über eine echte TLS-Verbindung bestätigt, das Prüfdatum steht auf dieser Seite."
     },
     {
       "q": "Warum wird mein Apple-Passwort abgelehnt?",
-      "a": "Weil iCloud das Apple-Account-Passwort von einem Mailprogramm nie akzeptiert. Sie brauchen ein App-spezifisches Passwort, das Sie auf account.apple.com unter Anmelden und Sicherheit erstellen. Dieser Bereich erscheint erst, wenn die Zwei-Faktor-Authentifizierung aktiv ist. Stimmt das Passwort und die Anmeldung scheitert trotzdem, versuchen Sie als Benutzernamen den Namensteil Ihrer Adresse statt der vollständigen Adresse. Haben Sie kürzlich Ihr Apple-Account-Passwort geändert, sind alle App-spezifischen Passwörter widerrufen: ein neues erstellen."
+      "a": "Weil iCloud das Apple-Account-Passwort von einem Mailprogramm nie akzeptiert. Sie brauchen ein App-spezifisches Passwort, das Sie auf account.apple.com unter Anmelden und Sicherheit erstellen. Dieser Bereich erscheint erst, wenn die Zwei-Faktor-Authentifizierung aktiv ist. Stimmt das App-spezifische Passwort und die Anmeldung in MCPEmails scheitert trotzdem, verbinden Sie das Postfach über IMAP / SMTP statt über die Karte iCloud Mail, öffnen Sie Erweiterte Einstellungen und tragen Sie bei Benutzername (optional) den Namensteil Ihrer Adresse ein, also den Teil vor dem @. Haben Sie kürzlich Ihr Apple-Account-Passwort geändert, sind alle App-spezifischen Passwörter widerrufen: ein neues erstellen."
     },
     {
       "q": "Funktioniert es mit @me.com, @mac.com oder einer eigenen Domain über iCloud+?",
-      "a": "Ja. Das ist jeweils dasselbe iCloud-Postfach, erreichbar über dieselben Server mit demselben App-spezifischen Passwort. Eine Adresse mit eigener Domain über iCloud+ ist ein Alias Ihres iCloud-Kontos und kein separates Postfach. Sie meldet sich daher mit Ihrem primären Kontonamen an, und ihre E-Mails landen in denselben Ordnern."
+      "a": "Ja. Das ist jeweils dasselbe iCloud-Postfach, erreichbar über dieselben Server mit demselben App-spezifischen Passwort. Eine Adresse mit eigener Domain über iCloud+ ist ein Alias Ihres iCloud-Kontos und kein separates Postfach. Sie melden sich daher mit Ihrer primären iCloud-Adresse an, und die E-Mails an die Alias-Adresse landen in denselben Ordnern."
     },
     {
       "q": "Werden meine iCloud-E-Mails auf Ihren Servern gespeichert?",

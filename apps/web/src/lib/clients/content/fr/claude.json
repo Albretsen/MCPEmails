@@ -56,8 +56,8 @@
       "p": "L'écran de consentement est le nôtre, pas une formalité. Un jeton émis sans <code>send:email</code> ne peut pas envoyer, et un jeton sans <code>delete:email</code> ne peut pas supprimer, quoi qu'on demande au modèle. Si vous voulez que Claude lise et rédige sans jamais envoyer, laissez <code>send:email</code> décoché et accordez plutôt <code>manage:drafts</code>."
     },
     {
-      "h": "La connexion fonctionne par interrogation, donc Claude ne remarquera pas le courrier de lui-même",
-      "p": "Il n'y a ni webhooks ni push. Claude voit le nouveau courrier quand il fait un appel, c'est-à-dire quand vous le lui demandez. Une consigne permanente comme « vérifie s'il y a quelque chose de la compta avant qu'on commence » est ce qui en fait une routine ; rien n'arrive sans qu'on le demande."
+      "h": "La connexion ne pousse rien, donc Claude ne remarquera pas le courrier de lui-même",
+      "p": "La connexion n'envoie jamais de courrier dans une conversation. Claude voit le nouveau courrier quand il fait un appel, c'est-à-dire quand vous le lui demandez. Une consigne permanente comme « vérifie s'il y a quelque chose de la compta avant qu'on commence » est ce qui en fait une routine ; rien n'arrive sans qu'on le demande. Les webhooks de Pro et Business préviennent votre propre workflow ou script, pas une conversation Claude."
     },
     {
       "h": "Free permet un seul connecteur personnalisé, et sur Team et Enterprise un Owner l'ajoute",
@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
-    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "La connexion MCP fonctionne uniquement en requête-réponse. Elle n'envoie jamais le nouveau courrier dans l'application, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers ou, avec Pro et Business, utilisez un webhook pour lancer un workflow ou un script.",
     "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
   ],
   "faq": [

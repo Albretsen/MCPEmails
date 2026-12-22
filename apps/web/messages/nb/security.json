@@ -96,7 +96,7 @@
     "points": [
       "<b>Innbokstilgang kan konfigureres.</b> API-nøkler kan avgrenses til valgte innbokser eller bevisst få tilgang til alle innbokser i et arbeidsområde. En avgrenset nøkkel kan ikke nå en innboks den ikke har fått tilgang til.",
       "<b>Destruktive handlinger er adskilt og merket.</b> Sending og sletting er egne verktøy med separate omfang; sletting krever <code>confirm: true</code>. Om klienten viser brukeren en bekreftelse, styres av klientens policy.",
-      "<b>Bare e-post.</b> Tilkoblinger ber om tilgang til e-post, aldri til hele kontoen din: ingen kalender, filer eller kontakter. Innenfor e-post er tilgangen bred, fordi verktøyene trenger det: lese, organisere, slette og sende. Med Google-pålogging lar Gmail oss også lese «Send e-post som»-adressene dine. Hva agenten din får gjøre med tilgangen, begrenses av tillatelsene du gir hver KI-app eller API-nøkkel, og av innboksbegrensninger.",
+      "<b>Bare e-post.</b> Når du kobler til en innboks, ber vi om tilgang til e-post, aldri til hele kontoen din. Kalender, kontakter og skylagring er egne tilkoblinger, hver av dem valgfri og satt opp for seg. Innenfor e-post er tilgangen bred, fordi verktøyene trenger det: lese, organisere, slette og sende. Med Google-pålogging lar Gmail oss også lese «Send e-post som»-adressene dine. Hva agenten din får gjøre med tilgangen, begrenses av tillatelsene du gir hver KI-app eller API-nøkkel, og av innboksbegrensninger.",
       "<b>Hastighetsbegrenset.</b> Hver nøkkel er hastighetsbegrenset, så en løpsk eller kapret agent kan ikke utløse tusenvis av handlinger ubemerket."
     ],
     "outro": "Ikke løst. Begrenset: irreversible handlinger er sikret, og API-nøkkelomfang og innboksbegrensninger kan redusere skadeomfanget."
@@ -165,7 +165,7 @@
     "title": "7. Google-, Microsoft- og leverandørverifisering",
     "p1": "Tilgang til Gmail bruker Googles begrensede omfang (restricted scopes), nivået Google gransker tettest.",
     "p2": "MCPEmails' bruk og overføring av informasjon mottatt fra Google APIs til enhver annen app følger <link>Google API Services User Data Policy</link>, inkludert kravene om Limited Use.",
-    "p3": "Tilgang til Outlook og Microsoft 365 går gjennom Microsoft Graph, fra en app med utgiver verifisert av Microsoft, og ber bare om et navngitt sett med tillatelser som vises på Microsofts samtykkeskjerm: Mail.ReadWrite, Mail.Send, offline_access, openid, profile og email. For Fastmail, iCloud, Yahoo, Zoho, Yandex og andre IMAP-leverandører kobler du til med et app-passord utstedt av leverandøren som du kan tilbakekalle når som helst, uten brede OAuth-omfang for oss å be om for mye av. Fastmail kan også kobles til ved å logge inn med Fastmail, som ber om én enkelt e-posttillatelse."
+    "p3": "Tilgang til e-post i Outlook og Microsoft 365 går gjennom Microsoft Graph, fra en app med utgiver verifisert av Microsoft, og ber bare om et navngitt sett med tillatelser som vises på Microsofts samtykkeskjerm: Mail.ReadWrite, Mail.Send, offline_access, openid, profile og email. For Fastmail, iCloud, Yahoo, Zoho, Yandex og andre IMAP-leverandører kobler du til med et app-passord utstedt av leverandøren som du kan tilbakekalle når som helst, uten brede OAuth-omfang for oss å be om for mye av. Fastmail kan også kobles til ved å logge inn med Fastmail, som ber om én enkelt e-posttillatelse."
   },
   "subprocessors": {
     "title": "8. Underleverandører",

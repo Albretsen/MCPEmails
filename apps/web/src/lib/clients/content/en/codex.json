@@ -76,8 +76,8 @@
     }
   ],
   "limits": [
-    "Requests are rate limited to 100 per minute, 1,000 per hour and 10,000 per day per key.",
-    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule.",
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
     "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
   ],
   "faq": [

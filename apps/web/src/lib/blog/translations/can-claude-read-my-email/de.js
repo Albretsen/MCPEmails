@@ -4,7 +4,7 @@ const translation = {
     'Ja, bei Gmail und Outlook über die Konnektoren von Claude. Für Yahoo, iCloud, IMAP und mehrere Anbieter zugleich brauchen Sie einen MCP-Server.',
   coverAlt:
     'Claude liest und sendet E-Mails aus Postfächern bei Gmail, Microsoft 365, Yahoo, iCloud und IMAP',
-  content: `**Ja, Claude kann Ihre E-Mails lesen und E-Mails senden, aber nur aus einem Postfach, das Sie mit Claude verbunden haben.** Gmail und Outlook verbinden Sie über die eigenen Konnektoren von Claude: Gmail für ein Google-Konto, Microsoft 365 für ein geschäftliches Konto oder, in den Tarifen Free, Pro, Max und Ultra, eine private Adresse bei Outlook.com. Beide lesen und durchsuchen, und Claude fragt standardmäßig vor jedem Versand nach Ihrer Zustimmung; ein geschäftliches Microsoft 365-Konto kann erst senden, wenn ein Administrator die Schreib-Tools einschaltet. Für Yahoo, iCloud, ein Firmenpostfach bei einem IMAP-Host oder mehrere Anbieter hinter einer Verbindung brauchen Sie einen MCP-Server wie MCPEmails.
+  content: `**Ja, Claude kann Ihre E-Mails lesen und E-Mails senden, aber nur aus einem Postfach, das Sie mit Claude verbunden haben.** Gmail und Outlook verbinden Sie über die eigenen Konnektoren von Claude: Gmail für ein oder mehrere Google-Konten, Microsoft 365 für ein geschäftliches Konto oder, in den Tarifen Free, Pro, Max und Ultra, eine private Adresse bei Outlook.com. Beide lesen und durchsuchen, und Claude fragt standardmäßig vor jedem Versand nach Ihrer Zustimmung; ein geschäftliches Microsoft 365-Konto kann erst senden, wenn ein Administrator die Schreib-Tools einschaltet. Für Yahoo, iCloud, ein Firmenpostfach bei einem IMAP-Host oder mehrere Anbieter hinter einer Verbindung brauchen Sie einen MCP-Server wie MCPEmails.
 
 Diese Seite klärt, welcher Fall auf Sie zutrifft. Die Angaben zu den Produkten von Anthropic und Google stammen von deren eigenen Seiten, gelesen im Oktober 2026 und im Dezember 2026 erneut geprüft. Diese Produkte ändern sich oft, deshalb verlinkt jeder Abschnitt die Seite, auf die er sich stützt.
 
@@ -25,7 +25,7 @@ Was er kann, laut [Hilfeartikel von Anthropic](https://support.claude.com/en/art
 Wo er an Grenzen stößt:
 
 - **Große Anhänge.** Claude kann einen Gmail-Anhang über etwa 12 MB nicht öffnen, und laut Anthropic ist das Öffnen von Anhängen nicht in jeder Organisation verfügbar.
-- **Ein Google-Konto.** Der Artikel beschreibt den Zugriff auf „the Google account you've connected“, also das verbundene Google-Konto, und erwähnt kein zweites.
+- **Mehr als ein Google-Konto ist eine Beta.** Seit dem 16. Dezember 2026 können Sie unter **Anpassen** Gmail öffnen, **Add another account** (weiteres Konto hinzufügen) wählen, und Claude durchsucht alle Konten in einem Chat. [Das Changelog von Anthropic](https://claude.com/changelog/connect-multiple-google-accounts) führt das für die Einzeltarife Free, Pro und Max auf.
 
 Google [dokumentiert denselben Gmail-MCP-Server](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) außerdem für andere MCP-Clients. Sie richten ihn in einem eigenen Google-Cloud-Projekt mit einem eigenen OAuth-Client ein, und seine Tool-Liste umfasst jetzt auch Senden, Antworten und Weiterleiten. Er erreicht weiterhin nur Gmail.
 
@@ -50,7 +50,6 @@ Legt man beide nebeneinander, erreicht keiner der integrierten Konnektoren diese
 - **iCloud Mail.**
 - **Private Adressen bei Outlook.com, Hotmail und Live** in einem Team- oder Enterprise-Tarif, der die Option für private Konten nicht angezeigt bekommt.
 - **Firmenpostfächer bei einem IMAP-Host**: Fastmail, Zoho Mail, IONOS, STRATO, ein cPanel-Hoster oder Ihr eigener Server.
-- **Ein zweites Google-Konto.** Der Artikel von Anthropic beschreibt ein verbundenes Google-Konto und erwähnt nicht, wie man ein weiteres hinzufügt.
 - **Mehrere Anbieter hinter einer Verbindung**, sodass eine einzige Frage info@, Ihre eigene Adresse und ein privates Gmail-Konto zusammen durchsucht.
 
 Fastmail und Zoho Mail betreiben eigene MCP-Server, die Sie als benutzerdefinierte Konnektoren zu Claude hinzufügen können. Jeder davon erreicht nur die Postfächer seines eigenen Anbieters. Keiner der beiden Hilfeartikel von Claude erwähnt, dass sich ein Versand für später planen lässt. Der [Vergleich der integrierten Konnektoren von Claude und ChatGPT](/native-connectors-vs-mcp) führt jede Funktion mit Quelle und Prüfdatum auf.
@@ -88,7 +87,7 @@ Ja. Viele Seiten behaupten noch, Claude könne Ihre E-Mails nur lesen, doch die 
 
 Laut [Google-Workspace-Artikel von Anthropic](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), Ende Oktober 2026 erneut gelesen, kann der Gmail-Konnektor E-Mails entwerfen, Ihre gespeicherten Entwürfe auflisten sowie senden, antworten und weiterleiten. Standardmäßig bittet Claude vor jedem Senden, Antworten oder Weiterleiten um Ihre Zustimmung. In den Tarifen Team und Enterprise aktiviert ein Inhaber den Konnektor und entscheidet, ob Mitglieder diese Aktionen ohne Rückfrage laufen lassen dürfen.
 
-Er sendet von dem einen Google-Konto, das Sie verbunden haben. Claude kann Anhänge bis etwa 12 MB pro Anhang öffnen, wenn Codeausführung und Dateierstellung eingeschaltet sind.
+Er sendet von einem Google-Konto, das Sie verbunden haben. Claude kann Anhänge bis etwa 12 MB pro Anhang öffnen, wenn Codeausführung und Dateierstellung eingeschaltet sind.
 
 ### Der Microsoft 365-Konnektor von Claude
 
@@ -122,10 +121,10 @@ Ja, sobald ein Postfach verbunden ist. Gmail und Microsoft 365-Konten verbinden 
 Ja. Der Gmail-Konnektor von Claude kann senden, antworten und weiterleiten und fragt standardmäßig vorher nach Ihrer Zustimmung. Der Microsoft 365-Konnektor kann senden, sobald die Schreib-Tools aktiviert sind. Über MCPEmails sendet Claude aus jedem verbundenen Postfach, wenn Sie beim Verbinden Zugriff zum Senden gegeben haben, und speichert eine E-Mail, um die Sie bitten, zuerst als Entwurf.
 
 **Kann der Gmail-Konnektor von Claude E-Mails senden?**
-Ja. Anthropic nennt für den Gmail-Konnektor Senden, Antworten und Weiterleiten, jeweils standardmäßig mit Rückfrage nach Ihrer Zustimmung. Er sendet von dem einen Google-Konto, das Sie verbunden haben.
+Ja. Anthropic nennt für den Gmail-Konnektor Senden, Antworten und Weiterleiten, jeweils standardmäßig mit Rückfrage nach Ihrer Zustimmung. Er sendet von einem Google-Konto, das Sie verbunden haben.
 
 **Kann Claude mein Gmail lesen?**
-Ja, mit dem integrierten Gmail-Konnektor von Claude, für das Google-Konto, das Sie verbinden. Um mehr als ein Google-Konto zu nutzen oder Gmail im selben Chat zusammen mit anderen Anbietern, verbinden Sie die Konten mit einem App-Passwort von Google über MCPEmails.
+Ja, mit dem integrierten Gmail-Konnektor von Claude. Seit dem 16. Dezember 2026 kann er mehr als ein Google-Konto halten, eine Beta, die Anthropic für die Einzeltarife Free, Pro und Max aufführt. Um Gmail im selben Chat zusammen mit anderen Anbietern zu nutzen, verbinden Sie die Konten mit einem App-Passwort von Google über MCPEmails.
 
 **Kann Claude auf meine E-Mails bei Outlook oder Hotmail zugreifen?**
 Geschäfts- und Schulkonten bei Microsoft 365 können den Microsoft 365-Konnektor von Claude nutzen, nachdem ein Administrator ihn genehmigt hat, und eine private Adresse bei Outlook.com oder Hotmail verbindet sich damit in den Tarifen Free, Pro, Max und Ultra, ohne Anhänge. MCPEmails verbindet beide in jedem Claude-Tarif, mit Anhängen, wobei bei einem geschäftlichen Konto der IT-Administrator die App eventuell einmal für die Organisation freigeben muss.
@@ -144,7 +143,7 @@ Nein. Der Inhalt von Nachrichten wird bei jeder Anfrage live bei Ihrem Anbieter 
 
 ## Nächster Schritt
 
-Wenn alle Ihre E-Mails in einem Gmail-Konto liegen, probieren Sie zuerst den Gmail-Konnektor von Claude aus. Für alles andere: [kostenlos starten](/signup), ein Postfach verbinden, \`https://mcpemails.com/api/mcp\` zu Claude hinzufügen und Claude fragen, welche E-Mails heute eine Antwort brauchen.`,
+Wenn alle Ihre E-Mails in Gmail liegen, probieren Sie zuerst den Gmail-Konnektor von Claude aus. Für alles andere: [kostenlos starten](/signup), ein Postfach verbinden, \`https://mcpemails.com/api/mcp\` zu Claude hinzufügen und Claude fragen, welche E-Mails heute eine Antwort brauchen.`,
 };
 
 export default translation;

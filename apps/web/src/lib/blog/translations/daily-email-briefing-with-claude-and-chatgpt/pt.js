@@ -12,7 +12,7 @@ Existe um terceiro caminho que dispensa qualquer chat: o MCPEmails pode colocar 
 
 ## Primeiro, dê ao assistente acesso à sua caixa
 
-Uma tarefa agendada só resume os e-mails que consegue alcançar. O conector do Gmail do próprio Claude alcança uma conta Google, e o conector do Microsoft 365 alcança contas corporativas depois que um administrador o aprova. O ChatGPT tem o próprio app do Gmail. Para qualquer outro caso, ou para várias caixas em um único resumo, conecte-as por um servidor MCP.
+Uma tarefa agendada só resume os e-mails que consegue alcançar. O conector do Gmail do próprio Claude alcança suas contas Google, e o conector do Microsoft 365 alcança contas corporativas depois que um administrador o aprova. O ChatGPT tem o próprio app do Gmail. Para qualquer outro caso, ou para caixas de vários provedores em um único resumo, conecte-as por um servidor MCP.
 
 O MCPEmails é um servidor MCP hospedado. Você conecta cada caixa uma vez e depois adiciona uma única URL de conector ao Claude ou ao ChatGPT:
 
@@ -20,7 +20,7 @@ O MCPEmails é um servidor MCP hospedado. Você conecta cada caixa uma vez e dep
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Ele funciona com Gmail e Google Workspace, Outlook e Microsoft 365, iCloud, Yahoo, Fastmail, Zoho e qualquer caixa que use IMAP e SMTP. Cada caixa conectada aparece no assistente pelo nome, então um único resumo pode cobrir ao mesmo tempo seu endereço, o contato@ e um Gmail pessoal. [Várias contas de e-mail no Claude e no ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica essa configuração.
+Ele funciona com Gmail e Google Workspace, Outlook e Microsoft 365, iCloud, Yahoo, Fastmail, Zoho e qualquer caixa que use IMAP e SMTP. Cada caixa conectada aparece no assistente pelo nome, então um único resumo pode cobrir ao mesmo tempo seu endereço, o contato@ e um Gmail pessoal. [Conectar várias contas do Gmail ao Claude e ao ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica essa configuração.
 
 Um resumo só lê, então conecte com acesso **Somente leitura** quando a tela de consentimento perguntar. Assim, uma tarefa que roda enquanto você está fora não consegue enviar, mover nem excluir nada, diga o que disser o e-mail que ela lê. [Acesso somente leitura](/docs/read-only-access) lista exatamente o que essa conexão pode fazer.
 
@@ -86,7 +86,7 @@ Para mais prompts de triagem, veja [triagem e resumos da caixa de entrada com ag
 ## Perguntas frequentes
 
 **O Claude pode resumir meus e-mails todo dia?**
-Sim. Crie uma tarefa agendada no Claude (Pro, Max, Team ou Enterprise) que rode diariamente ou em dias úteis, com um conector para a sua caixa. O conector do Gmail do Claude cobre uma conta Google; o MCPEmails cobre qualquer provedor e várias caixas ao mesmo tempo.
+Sim. Crie uma tarefa agendada no Claude (Pro, Max, Team ou Enterprise) que rode diariamente ou em dias úteis, com um conector para a sua caixa. O conector do Gmail do Claude cobre o Gmail; o MCPEmails cobre qualquer provedor, e vários provedores ao mesmo tempo.
 
 **O ChatGPT pode resumir minha caixa de entrada em um horário agendado?**
 Sim. As tarefas agendadas do ChatGPT podem usar o app do Gmail em qualquer plano, com o Free limitado a uma vez por dia. A OpenAI não diz se um servidor MCP personalizado funciona dentro de uma tarefa, então teste uma execução antes de depender dela.

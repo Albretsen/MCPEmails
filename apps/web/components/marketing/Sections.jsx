@@ -1611,11 +1611,9 @@ export function Footer({ locales } = {}) {
             <Link href="/cancel?type=withdraw">{t('footer.linkWithdrawal')}</Link>
             {/* The §312k BGB entry point: reachable from every page, no login. */}
             <Link href="/cancel">{t('footer.linkCancel')}</Link>
-            {/* The provider identification an Impressum asks for already sits
-                in section 1 of the terms (name, address, register, org and VAT
-                number, contact), so the link points there rather than at a
-                second copy that could drift. */}
-            <Link href="/terms#agreement">{t('footer.linkImpressum')}</Link>
+            {/* German readers get the /impressum page § 5 DDG expects. In every
+                other locale the same facts sit in section 1 of the terms. */}
+            <Link href={locale === 'de' ? '/impressum' : '/terms#agreement'}>{t('footer.linkImpressum')}</Link>
           </div>
         </div>
         <div className="legal">

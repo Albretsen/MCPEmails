@@ -42,7 +42,7 @@ Outlook은 앱 비밀번호가 아니라 Microsoft로 로그인 방식으로 연
 
 ## 2단계: ChatGPT에 커넥터 추가
 
-**가장 빠른 방법: 플러그인 디렉터리.** 2026년 11월 16일부터 MCPEmails는 ChatGPT 플러그인 디렉터리에 **Any Mailbox**라는 이름으로 등록되어 있습니다. ChatGPT에서 **Plugins**를 열고 Any Mailbox를 검색한 다음 **Install plugin**, **Connect**를 차례로 클릭하고 MCPEmails에 로그인합니다. 플러그인을 설치할 수 있는지는 ChatGPT 요금제, 워크스페이스, 역할, 지역에 따라 다릅니다. 설치할 수 없다면 아래 절차로 커스텀 MCP 서버를 추가하세요.
+**가장 빠른 방법: 플러그인 디렉터리.** 2026년 11월 16일부터 MCPEmails는 ChatGPT 플러그인 디렉터리에 **Any Mailbox**라는 이름으로 등록되어 있습니다. ChatGPT에서 **Plugins**를 열고 Any Mailbox를 검색한 다음 **Install plugin**, **Connect**를 차례로 클릭하고 MCPEmails에 로그인합니다. Any Mailbox는 Free, Go, Plus를 포함한 모든 ChatGPT 요금제에서 설치할 수 있습니다. Business나 Enterprise 워크스페이스에서는 관리자가 먼저 허용해야 할 수 있습니다. 워크스페이스에서 허용되지 않는다면 아래 절차로 커스텀 MCP 서버를 추가하세요.
 
 1. chatgpt.com에서 **Plugins**, **Personal**을 차례로 열고 오른쪽 위의 **Add**를 클릭합니다.
 2. **Add custom MCP server**(커스텀 MCP 서버 추가)를 선택하고 이름을 MCPEmails로 정합니다.

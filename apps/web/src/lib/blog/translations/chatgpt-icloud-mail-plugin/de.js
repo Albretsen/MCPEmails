@@ -75,7 +75,7 @@ Nutzen Sie das Plugin von OpenAI, wenn iCloud Ihr einziges Postfach und ChatGPT 
 MCPEmails lohnt einen Blick, wenn:
 
 - **Sie Claude nutzen** oder zwischen Claude, ChatGPT und einem Coding-Tool wechseln und dasselbe Postfach in jedem haben wollen.
-- **Sie mehr als ein Postfach haben.** Verbinden Sie iCloud, Gmail, Yahoo, Outlook.com, GMX und Firmenpostfächer per IMAP mit einem Konto, und jeder Client sieht alle über eine URL. [Mehrere E-Mail-Konten in Claude und ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) zeigt, wie der Agent sie auseinanderhält.
+- **Sie mehr als ein Postfach haben.** Verbinden Sie iCloud, Gmail, Yahoo, Outlook.com, GMX und Firmenpostfächer per IMAP mit einem Konto, und jeder Client sieht alle über eine URL. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) zeigt, wie der Agent sie auseinanderhält.
 - **Sie E-Mails ablegen und aufräumen wollen**, nicht nur lesen: Ordner, Verschieben, Archivieren, geplante Sendungen und feste Regeln.
 
 In ChatGPT wird MCPEmails als benutzerdefinierter MCP-Server hinzugefügt, den OpenAI auf chatgpt.com für Business und Enterprise/Edu aufführt, in Pro nur mit Lese- und Abruf-Tools und in Free gar nicht. Die [Einrichtungsseite für ChatGPT](/docs/chatgpt) enthält die Schritte.

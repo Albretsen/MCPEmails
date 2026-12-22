@@ -11,7 +11,7 @@ const translation = {
 
 ## まずアシスタントにメールボックスへのアクセスを与える
 
-スケジュールタスクが要約できるのは、アクセスできるメールだけです。Claude独自のGmailコネクタが扱えるのはGoogleアカウント1つで、Microsoft 365コネクタは管理者が承認すれば職場のアカウントに使えます。ChatGPTには独自のGmailアプリがあります。それ以外のメールや、複数のメールボックスを1つの要約にまとめたい場合は、MCPサーバーを通じて接続します。
+スケジュールタスクが要約できるのは、アクセスできるメールだけです。Claude独自のGmailコネクタはGoogleアカウントを扱え、Microsoft 365コネクタは管理者が承認すれば職場のアカウントに使えます。ChatGPTには独自のGmailアプリがあります。それ以外のメールや、複数のプロバイダーのメールボックスを1つの要約にまとめたい場合は、MCPサーバーを通じて接続します。
 
 MCPEmailsはホスト型のMCPサーバーです。各メールボックスを一度接続し、ClaudeまたはChatGPTにコネクタのURLを1つ追加します。
 
@@ -19,7 +19,7 @@ MCPEmailsはホスト型のMCPサーバーです。各メールボックスを�
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Gmail、Google Workspace、Outlook、Microsoft 365、iCloud、Yahoo、Fastmail、Zoho、そしてIMAPとSMTPに対応したあらゆるメールボックスで使えます。接続したメールボックスはそれぞれ名前でアシスタントに表示されるため、自分のアドレス、info@、個人のGmailを1つの要約にまとめられます。この設定は[ClaudeとChatGPTで複数のメールアカウントを使う方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
+Gmail、Google Workspace、Outlook、Microsoft 365、iCloud、Yahoo、Fastmail、Zoho、そしてIMAPとSMTPに対応したあらゆるメールボックスで使えます。接続したメールボックスはそれぞれ名前でアシスタントに表示されるため、自分のアドレス、info@、個人のGmailを1つの要約にまとめられます。この設定は[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 
 要約は読むだけなので、同意画面では**読み取り専用**のアクセスで接続してください。そうすれば、不在中に実行されるタスクは、読んだメールに何が書かれていても、送信、移動、削除を一切できません。この接続でできることは[読み取り専用アクセス](/docs/read-only-access)に一覧があります。
 
@@ -85,7 +85,7 @@ MCPEmailsのProプランとBusinessプランには**モーニングブリーフ*
 ## よくある質問
 
 **Claudeに毎日メールを要約させられますか？**
-はい。Claude（Pro、Max、Team、Enterprise）で、毎日または平日に実行するスケジュールタスクを作成し、メールボックスへのコネクタを設定します。ClaudeのGmailコネクタが扱えるのはGoogleアカウント1つです。MCPEmailsならどのプロバイダーにも対応し、複数のメールボックスをまとめて扱えます。
+はい。Claude（Pro、Max、Team、Enterprise）で、毎日または平日に実行するスケジュールタスクを作成し、メールボックスへのコネクタを設定します。ClaudeのGmailコネクタはGmailを扱えます。MCPEmailsならどのプロバイダーにも対応し、複数のプロバイダーをまとめて扱えます。
 
 **ChatGPTに受信トレイを定期的に要約させられますか？**
 はい。ChatGPTのスケジュールタスクは、どのプランでもGmailアプリを使えます。ただしFreeは1日1回までです。カスタムMCPサーバーがタスクの中で動くかどうかはOpenAIが明らかにしていないため、本格的に使う前に一度実行して確認してください。

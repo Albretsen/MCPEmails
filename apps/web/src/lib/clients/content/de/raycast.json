@@ -51,12 +51,12 @@
     },
     {
       "h": "Nichts kommt von selbst",
-      "p": "Der Server arbeitet rein nach Anfrage und Antwort, ohne Webhooks und ohne Push. Raycast sieht E-Mails, wenn Sie es nachsehen lassen, und das passt zu einem Launcher: Sie öffnen ihn, Sie fragen, Sie bekommen eine Antwort. Es heißt aber auch, dass dies kein Benachrichtigungsdienst ist. Eine dauerhafte Anweisung wie „Bescheid geben, wenn X ankommt“ kann die Verbindung nicht umsetzen."
+      "p": "Die Verbindung arbeitet rein nach Anfrage und Antwort und schickt nie von sich aus E-Mails an Raycast. Raycast sieht E-Mails, wenn Sie es nachsehen lassen, und das passt zu einem Launcher: Sie öffnen ihn, Sie fragen, Sie bekommen eine Antwort. Es heißt aber auch, dass dies kein Benachrichtigungsdienst ist. Eine dauerhafte Anweisung wie „Bescheid geben, wenn X ankommt“ kann die Verbindung nicht umsetzen. Dafür gibt es in Pro und Business Webhooks, die Ihr eigenes Skript oder Ihren eigenen Workflow aufrufen, wenn E-Mails eintreffen."
     }
   ],
   "limits": [
     "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
-    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "Die MCP-Verbindung arbeitet rein nach Anfrage und Antwort. Sie schickt neue E-Mails nie von sich aus in die App, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder starten Sie in Pro und Business per Webhook einen Workflow oder ein Skript.",
     "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
   ],
   "faq": [

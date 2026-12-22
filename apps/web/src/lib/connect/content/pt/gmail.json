@@ -48,7 +48,7 @@
   "gotchas": [
     {
       "h": "O Gmail já tem um conector oficial e um servidor MCP. Por que usar o MCPEmails?",
-      "p": "O Claude tem um conector do Gmail integrado, feito pelo Google, que lê, pesquisa e envia a partir de uma conta Google, e o ChatGPT tem o próprio app do Gmail. O servidor MCP do Gmail do Google em <code>gmailmcp.googleapis.com</code> é voltado para desenvolvedores: você o ativa no seu próprio projeto do Google Cloud com o seu próprio cliente OAuth. Se uma conta do Gmail dentro do Claude ou do ChatGPT é tudo de que você precisa, use o conector integrado. O MCPEmails é para o resto: várias contas do Gmail, ou o Gmail ao lado de caixas do Outlook, iCloud, Yahoo ou IMAP da empresa, atrás de <b>uma</b> URL MCP que funciona do mesmo jeito no Claude, no ChatGPT e no Cursor."
+      "p": "O Claude tem um conector do Gmail integrado, feito pelo Google, que lê, pesquisa e envia, e o ChatGPT tem o próprio app do Gmail. Os dois aceitam mais de uma conta Google; no Claude, isso é um beta nos planos individuais Free, Pro e Max. O servidor MCP do Gmail do Google em <code>gmailmcp.googleapis.com</code> é voltado para desenvolvedores: você o ativa no seu próprio projeto do Google Cloud com o seu próprio cliente OAuth. Se o Gmail dentro do Claude ou do ChatGPT é tudo de que você precisa, use o conector integrado. O MCPEmails é para o resto: o Gmail ao lado de caixas do Outlook, iCloud, Yahoo ou IMAP da empresa, atrás de <b>uma</b> URL MCP que funciona do mesmo jeito no Claude, no ChatGPT e no Cursor."
     },
     {
       "h": "Enviar de outro endereço exige um endereço Send As verificado",
@@ -71,7 +71,7 @@
   "faq": [
     {
       "q": "O Claude funciona com o Gmail?",
-      "a": "Sim, desde que exista algo entre os dois que fale com o Gmail em nome do Claude. O MCPEmails é uma dessas opções: você cria uma senha de app do Google, cola uma URL de MCP, e o Claude consegue ler, pesquisar, enviar, responder, encaminhar e agendar e-mails. O Google também publica um servidor MCP oficial do Workspace que cobre o Gmail. A diferença prática é que o MCPEmails não é só para o Google, então a mesma URL serve também para suas outras caixas de correio."
+      "a": "Sim. O Claude tem o próprio conector do Gmail, feito pelo Google: ative-o nas configurações de conectores do Claude e entre com o Google. Se o Gmail é o único e-mail de que você precisa no Claude, isso basta. O MCPEmails é a opção quando você quer o Gmail ao lado de outros provedores, ou as mesmas caixas no ChatGPT, no Cursor e em outros clientes MCP: você cria uma senha de app do Google, cola uma URL de MCP, e o Claude consegue ler, pesquisar, enviar, responder, encaminhar e agendar e-mails."
     },
     {
       "q": "Qual é a URL do servidor MCP do Gmail, e ele é gratuito?",

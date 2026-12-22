@@ -1,17 +1,35 @@
 const translation = {
-  title: '在 Claude 和 ChatGPT 中使用多个邮箱账户：所有邮箱，一个连接器',
+  title: '把多个 Gmail 账户连接到 Claude 和 ChatGPT',
   description:
-    '如何同时把多个邮箱账户接入 Claude 和 ChatGPT，包括放在 IONOS、Zoho、Namecheap、Google Workspace 或你自己服务器上的公司邮箱，只需一个在两者中都能用的 MCP 连接器。',
+    '用 Add another account 把多个 Gmail 账户连接到 Claude。说明 Claude 自带连接器何时够用，以及何时更适合用一个 MCP 连接器接入所有邮箱。',
   coverAlt:
     '多个工作和个人邮箱账户通过一个 MCP 连接器接入 Claude 和 ChatGPT',
-  content: `你希望只问一个问题，就能在你管理的每个邮箱里得到答案：你自己的地址、info@、sales@、收发票的邮箱，也许还有一个个人 Gmail。本指南介绍如何同时把多个邮箱账户接入 Claude 和 ChatGPT，内置连接器已经能做到什么，以及在哪些情况下你需要改用 MCP 服务器。
+  content: `**可以，你能把多个 Gmail 账户连接到 Claude。** 自 2026 年 12 月 16 日起，Claude 自带的 Gmail 连接器支持多个 Google 账户：在 **Customize** 中打开 **Gmail**，选择 **Add another account**（添加另一个账户）。ChatGPT 的 Gmail 插件从 2026 年 8 月起也能这样做。如果你的每个邮箱都是 Gmail 账户，这就够了。
+
+本指南先讲这几步，然后讲内置连接器覆盖不到的部分：你自己的地址、info@、sales@ 和收发票的邮箱分散在不同服务商时，如何在同一个对话里、在两个助手中都得到答案。
+
+## 把多个 Gmail 账户连接到 Claude
+
+1. 在 Claude 中打开 **Customize**，再打开 **Gmail**。
+2. 选择 **Add another account**（添加另一个账户），用下一个 Google 账户登录。
+3. 在对话中一起提问，例如“在我的工作 Gmail 和个人 Gmail 里找 Hetzner 的发票”。
+
+[Anthropic 的更新日志](https://claude.com/changelog/connect-multiple-google-accounts)把它列为面向个人 Free、Pro 和 Max 方案的测试版功能，可在 claude.ai、桌面应用、iOS 和 Android 上使用。同样的步骤还能添加更多 Google Calendar 和 Google Drive 账户。
+
+**谁用这个就够了。** 邮件全部在 Gmail、并且只需要在 Claude 里使用的人。无需安装任何东西。
+
+**什么时候 MCPEmails 更合适：**
+
+- **Gmail 和其他服务商一起用。** Outlook.com、iCloud、Yahoo，或放在自有域名、任意 IMAP 主机上的公司邮箱，与 Gmail 出现在同一个对话里。
+- **每个助手里都是同一批邮箱。** 一个连接可在 Claude、ChatGPT、Cursor 和其他 MCP 客户端中使用。
+- **对发送有更多控制。** 发送可以在对话之外、在 mcpemails.com 上等待你的批准。连接可以设为只读。邮件可以定时稍后发送。
 
 ## 内置连接器能做什么
 
-两个助手都自带邮件连接器，而且更新得很快，下面是撰写本文时（2026 年 9 月）的情况。
+两个助手都自带邮件连接器，而且更新得很快，下面是 2026 年 12 月的情况。
 
 - **ChatGPT。** 自 2026 年 8 月下旬起，它自己的 Gmail、Google Calendar 和 Google Contacts 插件在 Plus、Pro、Business 和 Enterprise 上可以添加多个账户，所以个人 Gmail 和工作 Gmail 可以出现在同一个对话里。9 月，OpenAI 把多账户支持扩展到了其他插件。如果你的每个邮箱都是 Google 账户，ChatGPT 自己的插件可能就够用了。
-- **Claude。** Anthropic 的帮助中心说明，Gmail 连接器访问的是 "the Google account you've connected"。每个连接只对应一个 Google 账户。
+- **Claude。** 自 2026 年 12 月 16 日起，Gmail 连接器可以添加多个 Google 账户，这是面向个人 Free、Pro 和 Max 方案的测试版功能。[步骤见上文](#把多个-gmail-账户连接到-claude)。
 
 两者都不是为这类邮箱设计的：公司在自己域名上实际使用、但域名不在 Google 或 Microsoft 上的邮箱，例如 IONOS、Zoho Mail、Namecheap Private Email、STRATO、Migadu、cPanel 主机或你自己的服务器。这些邮箱使用 IMAP 和 SMTP，要访问它们，就需要一个支持 IMAP 的工具。
 
@@ -55,7 +73,7 @@ Claude 的 Free 方案允许一个自定义连接器，Pro 和 Max 不限数量�
 
 ## 添加到 ChatGPT
 
-**最快的方式：插件目录。** 自 2026 年 11 月 16 日起，MCPEmails 以 **Any Mailbox** 的名称上架 ChatGPT 插件目录。在 ChatGPT 中打开 **Plugins**，搜索 Any Mailbox，点击 **Install plugin**（安装插件），再点击 **Connect**，然后登录 MCPEmails。能否安装插件取决于你的 ChatGPT 套餐、工作区、角色和地区。如果无法安装，请按以下步骤添加自定义 MCP 服务器。
+**最快的方式：插件目录。** 自 2026 年 11 月 16 日起，MCPEmails 以 **Any Mailbox** 的名称上架 ChatGPT 插件目录。在 ChatGPT 中打开 **Plugins**，搜索 Any Mailbox，点击 **Install plugin**（安装插件），再点击 **Connect**，然后登录 MCPEmails。Any Mailbox 可以在所有 ChatGPT 套餐上安装，包括 Free、Go 和 Plus。在 Business 或 Enterprise 工作区中，可能需要管理员先允许。如果你的工作区不允许，请按以下步骤添加自定义 MCP 服务器。
 
 ChatGPT 付费方案可以在浏览器中的 chatgpt.com 上添加自定义 MCP 服务器；移动端应用无法添加。OpenAI 的帮助页面列出的是 Business 和 Enterprise/Edu（由管理员或所有者为工作区添加）以及仅限读取和获取工具的 Pro；未提及 Go 或 Plus。
 
@@ -91,11 +109,14 @@ ChatGPT 付费方案可以在浏览器中的 chatgpt.com 上添加自定义 MCP 
 
 ## 常见问题
 
+**怎样把多个 Gmail 账户连接到 Claude？**
+在 Claude 中打开 **Customize**，再打开 **Gmail**，选择 **Add another account**（添加另一个账户），用下一个 Google 账户登录。Anthropic 把它列为面向个人 Free、Pro 和 Max 方案的测试版功能。
+
 **Claude 能同时使用多个邮箱账户吗？**
-能，通过 MCP 服务器。把每个邮箱连接到 MCPEmails，在 Claude 中添加一个自定义连接器，Claude 就能看到所有邮箱，并在每次调用时指明所用的邮箱。
+能。Claude 自带的 Gmail 连接器可以添加多个 Google 账户。对于其他服务商，或多家服务商混用，把每个邮箱连接到 MCPEmails，在 Claude 中添加一个自定义连接器，Claude 就能看到所有邮箱，并在每次调用时指明所用的邮箱。
 
 **ChatGPT 能使用多个邮箱账户吗？**
-它自己的 Gmail 插件现在可以添加多个 Google 账户。对于不在 Google 上的邮箱，例如放在 IONOS、Zoho 或 cPanel 主机上的公司地址，把 MCPEmails 添加为自定义连接器，所有已连接的邮箱就都能使用。
+它自己的 Gmail 插件现在可以添加多个 Google 账户。对于不在 Google 上的邮箱，例如放在 IONOS、Zoho 或 cPanel 主机上的公司地址，把 MCPEmails 作为 Any Mailbox 插件安装，所有已连接的邮箱就都能使用。
 
 **每个邮箱都需要单独的连接器吗？**
 不需要。一个连接器 URL 就能覆盖你 MCPEmails 工作区中的所有邮箱，同一个 URL 也适用于 Claude、ChatGPT 和其他 MCP 客户端。

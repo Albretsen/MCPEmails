@@ -51,12 +51,12 @@
     },
     {
       "h": "Ingenting kommer av seg selv",
-      "p": "Serveren er rent forespørsel og svar, uten webhooks og uten push. Raycast ser e-post når du ber den se etter, og det passer et startprogram: du åpner det, du spør, du får et svar. Det betyr samtidig at dette ikke er en varslingstjeneste, og en fast \"si fra når X kommer\" er ikke noe tilkoblingen kan gjøre."
+      "p": "Tilkoblingen er rent forespørsel og svar og sender aldri e-post inn i Raycast. Raycast ser e-post når du ber den se etter, og det passer et startprogram: du åpner det, du spør, du får et svar. Det betyr samtidig at dette ikke er en varslingstjeneste, og en fast \"si fra når X kommer\" er ikke noe tilkoblingen kan gjøre. Til det har Pro og Business webhooks som kaller ditt eget skript eller din egen arbeidsflyt når e-post kommer inn."
     }
   ],
   "limits": [
     "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din. En 429 har Retry-After.",
-    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [

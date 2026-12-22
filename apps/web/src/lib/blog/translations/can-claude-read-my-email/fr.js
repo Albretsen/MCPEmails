@@ -1,10 +1,10 @@
 const translation = {
   title: 'Claude peut-il lire et envoyer mes e-mails ? Boîte par boîte',
   description:
-    "Oui pour Gmail et Outlook, via les connecteurs de Claude. Yahoo, iCloud, IMAP et plusieurs boîtes à la fois passent par un serveur MCP.",
+    "Oui pour Gmail et Outlook, via les connecteurs de Claude. Yahoo, iCloud, IMAP et plusieurs fournisseurs à la fois passent par un serveur MCP.",
   coverAlt:
     'Claude qui lit et envoie des e-mails depuis des boîtes Gmail, Microsoft 365, Yahoo, iCloud et IMAP',
-  content: `**Oui, Claude peut lire vos e-mails et en envoyer, mais uniquement depuis une boîte que vous lui avez connectée.** Gmail et Outlook passent par les connecteurs intégrés de Claude : Gmail pour un compte Google, et Microsoft 365 pour un compte professionnel ou, avec les formules Free, Pro, Max et Ultra, une adresse Outlook.com personnelle. Les deux lisent et recherchent, et Claude demande par défaut votre accord avant chaque envoi ; un compte Microsoft 365 professionnel ne peut envoyer qu'une fois les outils d'écriture activés par un administrateur. Pour Yahoo, iCloud, une boîte d'entreprise chez un hébergeur IMAP ou plusieurs fournisseurs derrière une seule connexion, il faut un serveur MCP comme MCPEmails.
+  content: `**Oui, Claude peut lire vos e-mails et en envoyer, mais uniquement depuis une boîte que vous lui avez connectée.** Gmail et Outlook passent par les connecteurs intégrés de Claude : Gmail pour un ou plusieurs comptes Google, et Microsoft 365 pour un compte professionnel ou, avec les formules Free, Pro, Max et Ultra, une adresse Outlook.com personnelle. Les deux lisent et recherchent, et Claude demande par défaut votre accord avant chaque envoi ; un compte Microsoft 365 professionnel ne peut envoyer qu'une fois les outils d'écriture activés par un administrateur. Pour Yahoo, iCloud, une boîte d'entreprise chez un hébergeur IMAP ou plusieurs fournisseurs derrière une seule connexion, il faut un serveur MCP comme MCPEmails.
 
 Cette page vous aide à savoir dans quel cas vous êtes. Les informations sur les produits d'Anthropic et de Google ont été relevées sur leurs propres pages en octobre 2026, puis vérifiées à nouveau en décembre 2026. Ces produits évoluent souvent : chaque section renvoie donc vers la page sur laquelle elle s'appuie.
 
@@ -25,7 +25,7 @@ Ce qu'il sait faire, d'après [l'article d'aide d'Anthropic](https://support.cla
 Ses limites :
 
 - **Les grosses pièces jointes.** Claude ne peut pas ouvrir une pièce jointe Gmail de plus d'environ 12 Mo, et Anthropic précise que l'ouverture des pièces jointes n'est pas disponible dans toutes les organisations.
-- **Un seul compte Google.** L'article parle d'accès au « compte Google que vous avez connecté » et ne mentionne pas l'ajout d'un deuxième compte.
+- **Plus d'un compte Google, en bêta.** Depuis le 16 décembre 2026, vous pouvez ouvrir Gmail dans **Customize**, choisir **Add another account** (ajouter un autre compte), et Claude cherche dans tous vos comptes au sein d'une même conversation. [Le journal des modifications d'Anthropic](https://claude.com/changelog/connect-multiple-google-accounts) l'indique pour les formules individuelles Free, Pro et Max.
 
 Google [documente aussi ce même serveur MCP Gmail](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) pour d'autres clients MCP. Vous le configurez dans votre propre projet Google Cloud, avec votre propre client OAuth, et sa liste d'outils comprend désormais l'envoi, la réponse et le transfert. Il ne donne accès qu'à Gmail.
 
@@ -50,7 +50,6 @@ En combinant les deux, voici les boîtes qu'aucun des connecteurs intégrés n'a
 - **iCloud Mail.**
 - **Les adresses personnelles Outlook.com, Hotmail et Live** sur une formule Team ou Enterprise, qui ne voit pas l'option des comptes personnels.
 - **Les boîtes d'entreprise chez un hébergeur IMAP** : Fastmail, Zoho Mail, IONOS, STRATO, un hébergeur cPanel ou votre propre serveur.
-- **Un deuxième compte Google.** L'article d'Anthropic décrit un seul compte Google connecté et ne mentionne pas l'ajout d'un autre.
 - **Plusieurs fournisseurs derrière une seule connexion**, pour qu'une même question cherche à la fois dans info@, dans votre propre adresse et dans un Gmail personnel.
 
 Fastmail et Zoho Mail ont chacun leur propre serveur MCP, que vous pouvez ajouter à Claude comme connecteur personnalisé. Chacun n'accède qu'aux boîtes de son propre fournisseur. Aucun des deux articles d'aide de Claude ne mentionne la programmation d'un envoi. La [comparaison des connecteurs intégrés de Claude et de ChatGPT](/native-connectors-vs-mcp) détaille chaque fonction avec sa source et la date de vérification.
@@ -88,7 +87,7 @@ Oui. Beaucoup de pages affirment encore que Claude peut seulement lire vos e-mai
 
 D'après [l'article d'Anthropic sur Google Workspace](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), relu fin octobre 2026, le connecteur Gmail peut rédiger des e-mails, lister vos brouillons enregistrés, et envoyer, répondre et transférer. Par défaut, Claude demande votre accord avant chaque envoi, réponse ou transfert. Avec les formules Team et Enterprise, un propriétaire active le connecteur et décide si les membres peuvent laisser ces actions s'exécuter sans confirmation à chaque fois.
 
-Il envoie depuis le seul compte Google que vous avez connecté. Claude peut ouvrir des pièces jointes jusqu'à environ 12 Mo chacune, à condition que l'exécution de code et la création de fichiers soient activées.
+Il envoie depuis un compte Google que vous avez connecté. Claude peut ouvrir des pièces jointes jusqu'à environ 12 Mo chacune, à condition que l'exécution de code et la création de fichiers soient activées.
 
 ### Le connecteur Microsoft 365 de Claude
 
@@ -122,10 +121,10 @@ Oui, une fois une boîte connectée. Les comptes Gmail et Microsoft 365 se conne
 Oui. Le connecteur Gmail de Claude peut envoyer, répondre et transférer, et demande d'abord votre accord par défaut. Le connecteur Microsoft 365 peut envoyer une fois les outils d'écriture activés. Avec MCPEmails, Claude envoie depuis n'importe quelle boîte connectée si vous lui avez donné l'accès à l'envoi au moment de le connecter, et enregistre d'abord comme brouillon un e-mail que vous lui demandez d'écrire.
 
 **Le connecteur Gmail de Claude peut-il envoyer des e-mails ?**
-Oui. Anthropic indique que le connecteur Gmail peut envoyer, répondre et transférer, chaque action demandant par défaut votre accord. Il envoie depuis le seul compte Google que vous avez connecté.
+Oui. Anthropic indique que le connecteur Gmail peut envoyer, répondre et transférer, chaque action demandant par défaut votre accord. Il envoie depuis un compte Google que vous avez connecté.
 
 **Claude peut-il lire mes e-mails Gmail ?**
-Oui, avec le connecteur Gmail intégré à Claude, pour le compte Google que vous connectez. Pour utiliser plusieurs comptes Google, ou Gmail avec d'autres fournisseurs dans la même conversation, connectez-les via MCPEmails avec un mot de passe d'application Google.
+Oui, avec le connecteur Gmail intégré à Claude. Depuis le 16 décembre 2026, il accepte plus d'un compte Google, une bêta qu'Anthropic indique pour les formules individuelles Free, Pro et Max. Pour utiliser Gmail avec d'autres fournisseurs dans la même conversation, connectez-les via MCPEmails avec un mot de passe d'application Google.
 
 **Claude peut-il accéder à mes e-mails Outlook ou Hotmail ?**
 Les comptes Microsoft 365 professionnels et scolaires peuvent utiliser le connecteur Microsoft 365 de Claude une fois qu'un administrateur l'a approuvé, et une adresse personnelle Outlook.com ou Hotmail s'y connecte sur les formules Free, Pro, Max et Ultra, sans pièces jointes. MCPEmails connecte les deux sur n'importe quelle formule Claude, avec les pièces jointes, même si, pour un compte professionnel, l'administrateur informatique doit parfois approuver l'application une fois pour toute l'organisation.
@@ -144,7 +143,7 @@ Non. Le contenu des messages est récupéré en direct chez votre fournisseur à
 
 ## Prochaine étape
 
-Si tous vos e-mails sont dans un seul compte Gmail, essayez d'abord le connecteur Gmail de Claude. Pour tout le reste, [commencez gratuitement](/signup), connectez une boîte, ajoutez \`https://mcpemails.com/api/mcp\` à Claude et demandez-lui quels e-mails attendent une réponse aujourd'hui.`,
+Si tous vos e-mails sont dans Gmail, essayez d'abord le connecteur Gmail de Claude. Pour tout le reste, [commencez gratuitement](/signup), connectez une boîte, ajoutez \`https://mcpemails.com/api/mcp\` à Claude et demandez-lui quels e-mails attendent une réponse aujourd'hui.`,
 };
 
 export default translation;

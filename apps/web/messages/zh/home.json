@@ -320,6 +320,7 @@
     "linkClients": "MCP 客户端设置",
     "linkWhatIsMcp": "什么是 MCP 邮件服务器？",
     "linkAnyEmail": "将任意邮箱连接到 Claude 和 ChatGPT",
+    "linkMultipleAccounts": "在 Claude 中使用多个 Gmail 账户",
     "linkSettingsLookup": "查询 IMAP 和 SMTP 设置",
     "linkPrivacy": "隐私",
     "linkTerms": "条款",

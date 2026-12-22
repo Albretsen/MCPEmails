@@ -56,8 +56,8 @@
       "p": "Der Zustimmungsbildschirm gehört uns und ist keine Formalität. Ein Token ohne <code>send:email</code> kann nicht senden, ein Token ohne <code>delete:email</code> kann nicht löschen, egal worum das Modell gebeten wird. Wenn Claude lesen und Entwürfe schreiben, aber nie senden soll, lassen Sie <code>send:email</code> deaktiviert und geben Sie stattdessen <code>manage:drafts</code> frei."
     },
     {
-      "h": "Die Verbindung wird abgefragt, Claude bemerkt neue E-Mails also nicht von selbst",
-      "p": "Es gibt keine Webhooks und keinen Push. Claude sieht neue E-Mails, wenn es einen Aufruf macht, also wenn Sie fragen. Eine feste Anweisung wie „vor dem Start nachsehen, ob etwas von der Buchhaltung da ist“ macht daraus eine Routine; ungefragt kommt nichts an."
+      "h": "Die Verbindung meldet nichts von sich aus, Claude bemerkt neue E-Mails also nicht von selbst",
+      "p": "Die Verbindung schickt nie von sich aus E-Mails in einen Chat. Claude sieht neue E-Mails, wenn es einen Aufruf macht, also wenn Sie fragen. Eine feste Anweisung wie „vor dem Start nachsehen, ob etwas von der Buchhaltung da ist“ macht daraus eine Routine; ungefragt kommt nichts an. Webhooks in Pro und Business benachrichtigen Ihren eigenen Workflow oder Ihr eigenes Skript, nicht einen Claude-Chat."
     },
     {
       "h": "Free erlaubt einen Custom Connector, bei Team und Enterprise fügt ihn ein Owner hinzu",
@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
-    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "Die MCP-Verbindung arbeitet rein nach Anfrage und Antwort. Sie schickt neue E-Mails nie von sich aus in die App, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder starten Sie in Pro und Business per Webhook einen Workflow oder ein Skript.",
     "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
   ],
   "faq": [

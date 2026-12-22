@@ -30,7 +30,7 @@
       "step3": "Melden Sie sich bei MCPEmails an und wählen Sie, welche Postfächer ChatGPT mit wie viel Zugriff erreicht. Kein API-Schlüssel nötig.",
       "step4": "Tippen Sie im Chat @ und wählen Sie Any Mailbox. Die Auswahl gilt für diese eine Nachricht, erwähnen Sie es also erneut mit @, wenn eine Folgefrage Ihre E-Mails braucht.",
       "step5": "Kein Any Mailbox in Ihrem Konto oder Workspace? Öffnen Sie auf chatgpt.com „Plugins“ → „Persönlich“, klicken Sie auf „Hinzufügen“ und dann auf „Benutzerdefinierten MCP-Server hinzufügen“, fügen Sie die obige URL unter „Verbindung“ ein, wählen Sie OAuth und klicken Sie auf „Als Plugin erstellen“.",
-      "note": "Ob sich ein Plugin installieren lässt, hängt von Ihrem ChatGPT-Tarif, Workspace, Ihrer Rolle und Region ab; bei Business und Enterprise muss es eventuell erst ein Admin freigeben. OpenAI führt benutzerdefinierte MCP-Server für Business- und Enterprise/Edu-Workspaces auf, mit reinem Lesezugriff in Pro, auf chatgpt.com."
+      "note": "Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus; bei Business und Enterprise muss es eventuell erst ein Admin freigeben. OpenAI führt benutzerdefinierte MCP-Server für Business- und Enterprise/Edu-Workspaces auf, mit reinem Lesezugriff in Pro, auf chatgpt.com."
     },
     "cursor": {
       "step1": "Bearbeiten Sie ~/.cursor/mcp.json (global) oder .cursor/mcp.json (Projekt).",
@@ -1775,10 +1775,10 @@
       "connecting": "Verbinde …",
       "connect": "Verbinden",
       "notConnected": "Nicht verbunden",
-      "howTitle": "So bekommst du eine Webhook-URL",
-      "how1": "Erstelle in Slack unter api.slack.com/apps eine App (From scratch) in deinem Workspace.",
-      "how2": "Öffne Incoming Webhooks, schalte es ein und wähle Add New Webhook to Workspace. Wähle den Kanal.",
-      "how3": "Kopiere die Webhook-URL und füge sie hier ein."
+      "howTitle": "So bekommen Sie eine Webhook-URL",
+      "how1": "Erstellen Sie in Slack unter api.slack.com/apps eine App (From scratch) in Ihrem Workspace.",
+      "how2": "Öffnen Sie Incoming Webhooks, schalten Sie es ein und wählen Sie Add New Webhook to Workspace. Wählen Sie den Kanal.",
+      "how3": "Kopieren Sie die Webhook-URL und fügen Sie sie hier ein."
     },
     "timeLeft": {
       "days": "{count, plural, one {noch # Tag} other {noch # Tage}}",

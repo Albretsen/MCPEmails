@@ -66,7 +66,7 @@
   ],
   "limits": [
     "As solicitações têm limite de taxa por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano, então uma chave pode usar todo o teto por minuto do plano e várias chaves o dividem. Um workflow que percorre muitos itens em loop deve respeitar o Retry-After e controlar o próprio ritmo.",
-    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca inicia um workflow sozinho. Para reagir a e-mails que chegam, inicie o workflow com um Schedule Trigger e faça o agente verificar as mensagens não lidas.",
+    "A conexão MCP funciona só com solicitação e resposta, então o MCP Client Tool nunca inicia um workflow sozinho. No Pro e no Business, um webhook pode fazer isso: adicione um nó de gatilho Webhook com HTTP Method em POST, ative o workflow e registre a URL de produção dele (HTTPS, porta 443 ou 8443) como endpoint de webhook no painel do MCPEmails. O workflow então começa quando chega e-mail, geralmente em cerca de dois minutos. A receita está em mcpemails.com/docs/api. No Free e no Personal, inicie o workflow com um Schedule Trigger e faça o agente verificar as mensagens não lidas.",
     "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
   ],
   "faq": [

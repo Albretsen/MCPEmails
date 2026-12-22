@@ -1,19 +1,37 @@
 const translation = {
-  title: 'Plusieurs comptes e-mail dans Claude et ChatGPT',
+  title: 'Connecter plusieurs comptes Gmail à Claude et ChatGPT',
   description:
-    'Ajoutez plusieurs comptes e-mail à Claude et ChatGPT, y compris vos boîtes pro chez IONOS, Zoho ou Google Workspace, avec un seul connecteur MCP pour les deux.',
+    'Connectez plusieurs comptes Gmail à Claude avec Add another account. Quand le connecteur de Claude suffit, et quand un connecteur MCP unique convient mieux.',
   coverAlt:
     'Plusieurs comptes e-mail professionnels et personnels connectés à Claude et ChatGPT via un seul connecteur MCP',
-  content: `Vous voulez poser une seule question et obtenir la réponse sur toutes les boîtes que vous gérez : votre propre adresse, info@, ventes@, la boîte des factures, peut-être un Gmail personnel. Ce guide explique comment faire entrer plusieurs comptes e-mail dans Claude et ChatGPT en même temps, ce que couvrent déjà les connecteurs intégrés, et dans quels cas il vous faut plutôt un serveur MCP.
+  content: `**Oui, vous pouvez connecter plusieurs comptes Gmail à Claude.** Depuis le 16 décembre 2026, le connecteur Gmail de Claude accepte plus d'un compte Google : dans **Customize**, ouvrez **Gmail** et choisissez **Add another account** (ajouter un autre compte). Le plugin Gmail de ChatGPT le fait depuis août 2026. Si toutes vos boîtes sont des comptes Gmail, vous n'avez besoin de rien d'autre.
 
-**Aller à :** [Connecteurs intégrés](#ce-que-font-les-connecteurs-intégrés) · [Un connecteur pour toutes les boîtes](#un-seul-connecteur-pour-toutes-les-boîtes) · [Configuration Claude](#lajouter-à-claude) · [Configuration ChatGPT](#lajouter-à-chatgpt) · [Offres](#combien-de-boîtes-chaque-offre-connecte)
+Ce guide commence par ces étapes. Il couvre ensuite ce que les connecteurs intégrés laissent de côté : votre propre adresse, info@, ventes@ et la boîte des factures chez des fournisseurs différents, avec une réponse dans une seule conversation et dans les deux assistants.
+
+**Aller à :** [Plusieurs comptes Gmail dans Claude](#connecter-plusieurs-comptes-gmail-à-claude) · [Connecteurs intégrés](#ce-que-font-les-connecteurs-intégrés) · [Un connecteur pour toutes les boîtes](#un-seul-connecteur-pour-toutes-les-boîtes) · [Configuration Claude](#lajouter-à-claude) · [Configuration ChatGPT](#lajouter-à-chatgpt) · [Offres](#combien-de-boîtes-chaque-offre-connecte)
+
+## Connecter plusieurs comptes Gmail à Claude
+
+1. Dans Claude, ouvrez **Customize**, puis **Gmail**.
+2. Choisissez **Add another account** (ajouter un autre compte) et connectez-vous avec le compte Google suivant.
+3. Dans une conversation, interrogez-les ensemble, par exemple « cherche la facture Hetzner dans mon Gmail professionnel et dans mon Gmail personnel ».
+
+[Le journal des modifications d'Anthropic](https://claude.com/changelog/connect-multiple-google-accounts) présente cette fonction comme une bêta pour les forfaits individuels Free, Pro et Max, sur claude.ai, l'application de bureau, iOS et Android. La même étape ajoute d'autres comptes Google Calendar et Google Drive.
+
+**Pour qui cela suffit.** Pour toute personne dont le courrier est entièrement dans Gmail et qui n'en a besoin que dans Claude. Il n'y a rien à installer.
+
+**Quand MCPEmails convient mieux :**
+
+- **Gmail à côté d'autres fournisseurs.** Outlook.com, iCloud, Yahoo ou une boîte d'entreprise sur son propre domaine ou chez n'importe quel hébergeur IMAP, dans la même conversation que Gmail.
+- **Les mêmes boîtes dans chaque assistant.** Une seule connexion fonctionne dans Claude, ChatGPT, Cursor et d'autres clients MCP.
+- **Plus de contrôle sur les envois.** Un envoi peut attendre votre approbation sur mcpemails.com, hors de la conversation. Une connexion peut être en lecture seule. Les envois peuvent être programmés pour plus tard.
 
 ## Ce que font les connecteurs intégrés
 
-Les deux assistants proposent leurs propres connecteurs de messagerie, et ceux-ci évoluent vite. Voici où ils en étaient au moment de la rédaction (septembre 2026).
+Les deux assistants proposent leurs propres connecteurs de messagerie, et ceux-ci évoluent vite. Voici où ils en étaient en décembre 2026.
 
 - **ChatGPT.** Depuis fin août 2026, ses propres plugins Gmail, Google Calendar et Google Contacts peuvent accueillir plus d'un compte sur Plus, Pro, Business et Enterprise, si bien qu'un Gmail personnel et un Gmail professionnel peuvent cohabiter dans la même conversation. En septembre, OpenAI a étendu les comptes multiples à d'autres plugins. Si toutes vos boîtes sont des comptes Google, le plugin de ChatGPT peut suffire.
-- **Claude.** Le centre d'aide d'Anthropic décrit le connecteur Gmail comme accédant à "the Google account you've connected", c'est-à-dire le compte Google que vous avez connecté. Un compte Google par connexion.
+- **Claude.** Depuis le 16 décembre 2026, le connecteur Gmail peut accueillir plus d'un compte Google, en bêta sur les forfaits individuels Free, Pro et Max. Les [étapes sont plus haut](#connecter-plusieurs-comptes-gmail-à-claude).
 
 Ce qu'aucun des deux ne sait faire, c'est atteindre la boîte qu'une entreprise utilise réellement sur son propre domaine quand ce domaine n'est ni chez Google ni chez Microsoft : IONOS, Zoho Mail, Namecheap Private Email, STRATO, Migadu, un hébergeur cPanel ou votre propre serveur. Ces boîtes parlent IMAP et SMTP, et pour les atteindre il faut un outil qui parle IMAP. [Comment connecter n'importe quel compte e-mail à Claude ou ChatGPT](/blog/connect-any-email-to-claude-and-chatgpt) passe en revue toutes les voies, y compris les autres services hébergés et les solutions auto-hébergées.
 
@@ -59,7 +77,7 @@ Vous avez deux comptes professionnels ? [Connectez plusieurs comptes Microsoft 3
 
 ## L'ajouter à ChatGPT
 
-**Le plus simple : l'annuaire de plugins.** Depuis le 16 novembre 2026, MCPEmails figure dans l'annuaire de plugins de ChatGPT sous le nom **Any Mailbox**. Dans ChatGPT, ouvrez **Plugins**, cherchez Any Mailbox, cliquez sur **Install plugin**, puis sur **Connect**, et connectez-vous à MCPEmails. La possibilité d'installer un plugin dépend de votre offre ChatGPT, de votre espace de travail, de votre rôle et de votre région. Si vous ne pouvez pas l'installer, ajoutez un serveur MCP personnalisé avec les étapes ci-dessous.
+**Le plus simple : l'annuaire de plugins.** Depuis le 16 novembre 2026, MCPEmails figure dans l'annuaire de plugins de ChatGPT sous le nom **Any Mailbox**. Dans ChatGPT, ouvrez **Plugins**, cherchez Any Mailbox, cliquez sur **Install plugin**, puis sur **Connect**, et connectez-vous à MCPEmails. Any Mailbox s'installe sur toutes les offres ChatGPT, y compris Free, Go et Plus. Dans un espace de travail Business ou Enterprise, un administrateur doit parfois l'autoriser d'abord. Si votre espace de travail ne l'autorise pas, ajoutez un serveur MCP personnalisé avec les étapes ci-dessous.
 
 Un abonnement ChatGPT payant peut ajouter un serveur MCP personnalisé sur chatgpt.com dans un navigateur ; l'app mobile ne le permet pas. La page d'aide d'OpenAI nomme Business et Enterprise/Edu, où un administrateur ou propriétaire l'ajoute pour l'espace de travail, et les outils de lecture et de récupération seulement sur Pro ; Go et Plus ne sont pas mentionnés.
 
@@ -97,11 +115,14 @@ Si deux personnes répondent depuis support@, [attribuez des droits à chacune s
 
 ## FAQ
 
+**Comment connecter plusieurs comptes Gmail à Claude ?**
+Dans Claude, ouvrez **Customize**, puis **Gmail**, choisissez **Add another account** (ajouter un autre compte) et connectez-vous avec le compte Google suivant. Anthropic présente cette fonction comme une bêta pour les forfaits individuels Free, Pro et Max.
+
 **Claude peut-il utiliser plusieurs comptes e-mail à la fois ?**
-Oui, via un serveur MCP. Connectez chaque boîte à MCPEmails, ajoutez un seul connecteur personnalisé à Claude, et Claude les voit toutes et nomme la boîte à chaque appel.
+Oui. Le connecteur Gmail de Claude peut accueillir plusieurs comptes Google. Pour d'autres fournisseurs, ou un mélange, connectez chaque boîte à MCPEmails, ajoutez un seul connecteur personnalisé à Claude, et Claude les voit toutes et nomme la boîte à chaque appel.
 
 **ChatGPT peut-il utiliser plusieurs comptes e-mail ?**
-Son propre plugin Gmail peut désormais accueillir plusieurs comptes Google. Pour les boîtes qui ne sont pas chez Google, comme une adresse d'entreprise chez IONOS, Zoho ou un hébergeur cPanel, ajoutez MCPEmails comme connecteur personnalisé, et toutes les boîtes connectées sont disponibles.
+Son propre plugin Gmail peut désormais accueillir plusieurs comptes Google. Pour les boîtes qui ne sont pas chez Google, comme une adresse d'entreprise chez IONOS, Zoho ou un hébergeur cPanel, installez MCPEmails sous la forme du plugin Any Mailbox, et toutes les boîtes connectées sont disponibles.
 
 **Faut-il un connecteur distinct par boîte ?**
 Non. Une seule URL de connecteur couvre toutes les boîtes de votre espace de travail MCPEmails, et la même URL fonctionne dans Claude, ChatGPT et les autres clients MCP.

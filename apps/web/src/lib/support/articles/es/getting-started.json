@@ -197,7 +197,7 @@
         "En un chat, escribe @ y elige Any Mailbox. Vuelve a elegirlo cuando una pregunta de seguimiento necesite tu correo."
       ],
       "body": [
-        "Any Mailbox es el nombre de MCPEmails en el directorio de plugins de ChatGPT. Poder instalar un plugin depende de tu plan de ChatGPT, tu espacio de trabajo, tu rol y tu región.",
+        "Any Mailbox es el nombre de MCPEmails en el directorio de plugins de ChatGPT. Se puede instalar en todos los planes de ChatGPT, incluidos Free, Go y Plus. En un espacio de trabajo Business o Enterprise, puede que un administrador tenga que permitirlo primero.",
         "Si Any Mailbox no está disponible para ti, añade un servidor MCP personalizado: en chatgpt.com, abre Plugins y luego Personal, elige Add y luego Add custom MCP server, pega https://mcpemails.com/api/mcp en Connection, elige OAuth, marca I understand and want to continue y elige Create as a plugin. Funciona en el navegador, en chatgpt.com, no en la app móvil. La página de ayuda de OpenAI indica Business y Enterprise/Edu, donde lo añade un administrador o propietario para el espacio de trabajo, y acceso de solo lectura en Pro."
       ],
       "links": [

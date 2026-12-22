@@ -54,14 +54,14 @@ MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den 
 
 Det er to måter å legge den til på:
 
-- **Any Mailbox-pluginen.** MCPEmails står i pluginkatalogen i ChatGPT som Any Mailbox. Åpne **Plugins**, finn Any Mailbox, klikk **Install plugin** og deretter **Connect**, og logg inn hos MCPEmails. Om du kan installere en plugin, avhenger av abonnement, arbeidsområde, rolle og region.
+- **Any Mailbox-pluginen.** MCPEmails står i pluginkatalogen i ChatGPT som Any Mailbox. Åpne **Plugins**, finn Any Mailbox, klikk **Install plugin** og deretter **Connect**, og logg inn hos MCPEmails. Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først.
 - **En egendefinert MCP-server.** På chatgpt.com legger du til \`https://mcpemails.com/api/mcp\` med OAuth. OpenAIs [hjelpeside om egendefinerte MCP-servere](https://help.openai.com/en/articles/12584461) lister dem for Business og Enterprise/Edu på nett, med bare lese- og henteverktøy på Pro, og ikke i mobilappen. På Business er det en administrator eller eier som legger den til.
 
 Når du logger inn, velger du hvor mye tilgang ChatGPT får: **Skrivebeskyttet**, **Standard** (legger til utkast og sending), **Full tilgang** (legger til planlegging, mapper og sletting) eller **Tilpasset**, og hvilke postkasser den kan nå. Skriv deretter **@** i en samtale og velg Any Mailbox, eller spør rett og slett om e-posten din.
 
 Dette får du utover de innebygde appene:
 
-- **Flere postkasser i samme samtale.** ChatGPT kaller \`inbox_list\`, ser hver tilkoblede adresse og oppgir postkassen i hvert kall. [Flere e-postkontoer i Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) viser det oppsettet.
+- **Flere postkasser i samme samtale.** ChatGPT kaller \`inbox_list\`, ser hver tilkoblede adresse og oppgir postkassen i hvert kall. [Koble flere Gmail-kontoer til Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) viser det oppsettet.
 - **Planlegg og organiser.** ChatGPT kan [planlegge en e-post til senere](/blog/schedule-email-with-claude-and-chatgpt), og flytte, flagge, arkivere eller slette e-post når du gir den Full tilgang.
 - **Les vedlegg.** ChatGPT kan lese et PDF-, Word-, Excel- eller annet vedlegg, og laste ned filen selv, uten at MCPEmails lagrer den.
 - **De samme postkassene andre steder.** Tilkoblingen er en standard MCP-server, så de samme postkassene fungerer i Claude, [Codex](/docs/codex), Cursor og andre MCP-klienter.
@@ -108,7 +108,7 @@ Ikke med en innebygd app. Koble Yahoo til MCPEmails med et Yahoo-apppassord, og 
 9. juli 2026 erstattet OpenAI App Directory med Plugin Directory. Apper finnes fortsatt; de installeres nå som en del av plugins, fra **Plugins** i sidepanelet.
 
 **Hvilke ChatGPT-abonnementer kan legge til en egendefinert MCP-server?**
-OpenAI lister Business og Enterprise/Edu på nett, og Pro med bare lese- og henteverktøy. Siden nevner ikke Plus, Go eller Free. Å installere en plugin som Any Mailbox er den andre veien, og avhenger av abonnement, arbeidsområde, rolle og region.
+OpenAI lister Business og Enterprise/Edu på nett, og Pro med bare lese- og henteverktøy. Siden nevner ikke Plus, Go eller Free. Den andre veien er å installere Any Mailbox-pluginen. Den kan installeres på alle ChatGPT-abonnementer, og på Business eller Enterprise kan det hende en administrator må tillate den.
 
 **Kan Claude eller Grok lese e-posten min også?**
 Ja. Se [Kan Claude lese e-posten min?](/blog/can-claude-read-my-email) og [Kan Grok lese e-posten min?](/blog/can-grok-read-my-email)

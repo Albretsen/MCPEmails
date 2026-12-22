@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "Appspesifikt passord",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple oppgir brukernavnet som navnedelen av iCloud-adressen din, johnappleseed i stedet for johnappleseed@icloud.com. Hvis det blir avvist, bruker du hele adressen.",
+    "usernameForm": "I MCPEmails skriver du inn hele iCloud-adressen din, for eksempel johnappleseed@icloud.com. Apple oppgir navnedelen, johnappleseed, som IMAP-brukernavn. I MCPEmails er det bare en reserveløsning: Hvis et riktig appspesifikt passord blir avvist, kobler du til postkassen via IMAP / SMTP i stedet for iCloud Mail-kortet og skriver inn navnedelen i Brukernavn (valgfritt) under Avanserte innstillinger.",
     "status": "active"
   },
   "meta": {
@@ -52,8 +52,8 @@
       "p": "Apple utsteder appspesifikke passord bare til en Apple-konto som er beskyttet med tofaktorautentisering. Mangler App-Specific Passwords under Sign-In and Security på account.apple.com, er det grunnen, og å slå på 2FA er første steg, ikke et valgfritt sikkerhetstiltak."
     },
     {
-      "h": "Brukernavnet er vanligvis ikke hele e-postadressen din",
-      "p": "Apple oppgir brukernavnet for innkommende e-post som <b>navnedelen</b> av iCloud-adressen, for eksempel <code>johnappleseed</code> i stedet for <code>johnappleseed@icloud.com</code>. Det er det motsatte av nesten alle andre leverandører på dette nettstedet, og det tar folk som limer inn adressen av gammel vane. Eldre <code>@me.com</code>- og <code>@mac.com</code>-adresser, og adresser på egne domener i iCloud+, logger alle inn med det samme primære kontonavnet. Hvis kortformen blir avvist, oppgir Apples egen dokumentasjon hele adressen som reserveløsning."
+      "h": "I MCPEmails skriver du inn hele iCloud-adressen",
+      "p": "Logg inn med <b>hele adressen</b>, for eksempel <code>johnappleseed@icloud.com</code>, og et appspesifikt passord. Apples dokumentasjon oppgir brukernavnet for innkommende e-post som navnedelen, <code>johnappleseed</code>, og noen andre e-postprogrammer forventer den formen. Eldre <code>@me.com</code>- og <code>@mac.com</code>-adresser, og adresser på egne domener i iCloud+, hører alle til den samme kontoen og logger inn med den primære iCloud-adressen. Hvis et riktig appspesifikt passord likevel blir avvist, kobler du til postkassen via <b>IMAP / SMTP</b> i stedet for iCloud Mail-kortet: Skriv inn <code>imap.mail.me.com</code> på port 993 og <code>smtp.mail.me.com</code> på port 587 med STARTTLS, åpne <b>Avanserte innstillinger</b> og skriv navnedelen i <b>Brukernavn (valgfritt)</b>."
     },
     {
       "h": "Utgående e-post er STARTTLS på 587, og ingenting tilbys før oppgraderingen",
@@ -80,15 +80,15 @@
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for iCloud Mail?",
-      "a": "IMAP er imap.mail.me.com på port 993 med implisitt TLS. SMTP er smtp.mail.me.com på port 587 med STARTTLS, ikke implisitt TLS på 465. Passordet er et appspesifikt passord fra Apple for begge. Apple oppgir brukernavnet for innkommende e-post som navnedelen av adressen din. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+      "a": "IMAP er imap.mail.me.com på port 993 med implisitt TLS. SMTP er smtp.mail.me.com på port 587 med STARTTLS, ikke implisitt TLS på 465. Passordet er et appspesifikt passord fra Apple for begge. I MCPEmails er brukernavnet hele iCloud-adressen din. Apple oppgir brukernavnet for innkommende e-post som navnedelen av adressen, og noen andre e-postprogrammer forventer den. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
     },
     {
       "q": "Hvorfor blir Apple-passordet mitt avvist?",
-      "a": "Fordi iCloud aldri godtar passordet til Apple-kontoen fra en e-postklient. Du trenger et appspesifikt passord opprettet på account.apple.com under Sign-In and Security, og den delen vises først når tofaktorautentisering er slått på. Hvis passordet er riktig og innloggingen likevel feiler, prøver du navnedelen av adressen som brukernavn i stedet for hele adressen."
+      "a": "Fordi iCloud aldri godtar passordet til Apple-kontoen fra en e-postklient. Du trenger et appspesifikt passord opprettet på account.apple.com under Sign-In and Security, og den delen vises først når tofaktorautentisering er slått på. Hvis det appspesifikke passordet er riktig og innloggingen i MCPEmails likevel feiler, kobler du til via IMAP / SMTP i stedet for iCloud Mail-kortet, åpner Avanserte innstillinger og skriver inn navnedelen av adressen, delen foran @, i Brukernavn (valgfritt)."
     },
     {
       "q": "Fungerer det med @me.com, @mac.com eller et eget domene i iCloud+?",
-      "a": "Ja. Alle er den samme iCloud-postkassen, nådd via de samme vertene med det samme appspesifikke passordet. En adresse på et eget domene i iCloud+ er et alias på iCloud-kontoen din, ikke en egen postkasse, så den autentiserer med det primære kontonavnet ditt, og e-posten havner i de samme mappene."
+      "a": "Ja. Alle er den samme iCloud-postkassen, nådd via de samme vertene med det samme appspesifikke passordet. En adresse på et eget domene i iCloud+ er et alias på iCloud-kontoen din, ikke en egen postkasse, så du logger inn med den primære iCloud-adressen din, og e-posten havner i de samme mappene."
     },
     {
       "q": "Lagres iCloud-e-posten min på serverne deres?",

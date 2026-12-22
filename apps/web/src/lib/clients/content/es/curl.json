@@ -55,13 +55,13 @@
       "p": "Se ha observado en producción que un search-and-move sobre un buzón grande tarda unos 152 segundos, y el proxy permite hasta 270 segundos antes de rendirse por su cuenta. Configura un timeout de cliente acorde, en lugar de los pocos segundos habituales, o cancelarás operaciones que estaban a punto de terminar bien."
     },
     {
-      "h": "No hay push, en ninguna dirección",
-      "p": "Sin webhooks, sin eventos iniciados por el servidor, sin URL de callback que registrar. Reaccionar al correo nuevo significa consultar periódicamente, por ejemplo <code>email_read</code> con <code>action: \"list\"</code> y solo no leídos, con el intervalo que necesite tu flujo de trabajo. Los límites se aplican por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan."
+      "h": "Correo nuevo: consulta periódica, o un webhook en Pro y Business",
+      "p": "El endpoint solo responde a solicitudes. Para reaccionar al correo nuevo puedes consultar periódicamente, por ejemplo <code>email_read</code> con <code>action: \"list\"</code> y solo no leídos, con el intervalo que necesite tu flujo de trabajo. En Pro y Business puedes, en su lugar, registrar una URL HTTPS en el panel, y MCPEmails le envía un POST firmado cuando llega correo, normalmente en unos dos minutos. Consulta mcpemails.com/docs/api. Los límites se aplican por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan."
     }
   ],
   "limits": [
     "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
-    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "El endpoint MCP funciona solo por petición y respuesta. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, registra un webhook: MCPEmails hace entonces un POST a tu URL HTTPS cuando llega correo, normalmente en unos dos minutos.",
     "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
   ],
   "faq": [

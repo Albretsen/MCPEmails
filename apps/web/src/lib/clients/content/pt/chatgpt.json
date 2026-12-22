@@ -33,7 +33,7 @@
     },
     {
       "h": "Instale o Any Mailbox pelo diretório de plugins",
-      "p": "Any Mailbox é o plugin que o MCPEmails publica no diretório de plugins do ChatGPT, que substituiu o diretório de apps em 9 de julho de 2026. No ChatGPT, abra <b>Plugins</b> na barra lateral, encontre o Any Mailbox (ou abra a página dele, com link abaixo), clique em <b>Install plugin</b> e depois em <b>Connect</b>. O diretório aparece em todos os planos do ChatGPT, na web, no desktop e no celular; poder instalar um plugin depende do seu plano, espaço de trabalho, função e região."
+      "p": "Any Mailbox é o plugin que o MCPEmails publica no diretório de plugins do ChatGPT, que substituiu o diretório de apps em 9 de julho de 2026. No ChatGPT, abra <b>Plugins</b> na barra lateral, encontre o Any Mailbox (ou abra a página dele, com link abaixo), clique em <b>Install plugin</b> e depois em <b>Connect</b>. O diretório aparece em todos os planos do ChatGPT, na web, no desktop e no celular; o Any Mailbox pode ser instalado em todos os planos, inclusive Free, Go e Plus."
     },
     {
       "h": "Entre no MCPEmails",
@@ -71,7 +71,7 @@
   "gotchas": [
     {
       "h": "Instale uma vez e confira se o chat está usando",
-      "p": "Poder instalar um plugin depende do seu plano do ChatGPT, espaço de trabalho, função e região. No Business e no Enterprise, um administrador pode precisar liberar o plugin para o espaço de trabalho primeiro. O servidor MCP personalizado, a alternativa, só existe na web e exige um plano pago: a OpenAI o lista para Business e Enterprise/Edu, só com ferramentas de leitura e busca no Pro. Nos dois casos, a etapa que as pessoas esquecem está no chat: se o ChatGPT responder sem olhar seus e-mails, digite <b>@</b> e escolha Any Mailbox (ou MCPEmails, no servidor personalizado) para que aquela mensagem use o plugin."
+      "p": "O Any Mailbox pode ser instalado em todos os planos do ChatGPT, inclusive Free, Go e Plus. No Business e no Enterprise, um administrador pode precisar liberar o plugin para o espaço de trabalho primeiro. O servidor MCP personalizado, a alternativa, só existe na web e exige um plano pago: a OpenAI o lista para Business e Enterprise/Edu, só com ferramentas de leitura e busca no Pro. Nos dois casos, a etapa que as pessoas esquecem está no chat: se o ChatGPT responder sem olhar seus e-mails, digite <b>@</b> e escolha Any Mailbox (ou MCPEmails, no servidor personalizado) para que aquela mensagem use o plugin."
     },
     {
       "h": "Escolha OAuth, não sem autenticação, ao criar o conector",
@@ -84,7 +84,7 @@
   ],
   "limits": [
     "As solicitações têm limite de taxa por chave em janelas por minuto, por hora e por dia, dimensionadas pelo seu plano. Um 429 vem com Retry-After.",
-    "O servidor funciona só por solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então e-mails novos nunca acordam seu agente sozinhos. Para reagir a e-mails que chegam, consulte em um horário agendado.",
+    "A conexão MCP funciona só com solicitação e resposta. Ela nunca envia e-mails novos para o aplicativo, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados ou, no Pro e no Business, use um webhook para iniciar um fluxo de trabalho ou script.",
     "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth criptografado ou a senha de app é guardado, então um token revogado ou uma senha de caixa de correio trocada encerra o acesso imediatamente."
   ],
   "faq": [
@@ -102,7 +102,7 @@
     },
     {
       "q": "Por que não consigo adicionar um servidor MCP personalizado no ChatGPT?",
-      "a": "Servidores MCP personalizados são adicionados em chatgpt.com: o app para celular não oferece isso. A página de ajuda da OpenAI cita Business e Enterprise/Edu para suporte completo, onde só um administrador ou proprietário pode adicionar e publicar um, e o Pro só com ferramentas de leitura e busca; Go e Plus não são mencionados. O plugin Any Mailbox é o caminho mais simples se a sua conta puder instalá-lo: não há URL para colar. Se o MCPEmails foi adicionado, mas o ChatGPT não o usa, digite <b>@</b> no chat e escolha MCPEmails; a escolha vale para uma mensagem de cada vez."
+      "a": "Servidores MCP personalizados são adicionados em chatgpt.com: o app para celular não oferece isso. A página de ajuda da OpenAI cita Business e Enterprise/Edu para suporte completo, onde só um administrador ou proprietário pode adicionar e publicar um, e o Pro só com ferramentas de leitura e busca; Go e Plus não são mencionados. O plugin Any Mailbox é o caminho mais simples e pode ser instalado em todos os planos do ChatGPT: não há URL para colar. Se o MCPEmails foi adicionado, mas o ChatGPT não o usa, digite <b>@</b> no chat e escolha MCPEmails; a escolha vale para uma mensagem de cada vez."
     },
     {
       "q": "Preciso de uma chave de API para o ChatGPT?",

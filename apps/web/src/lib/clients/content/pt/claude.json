@@ -56,8 +56,8 @@
       "p": "A tela de consentimento é nossa, não uma formalidade. Um token emitido sem <code>send:email</code> não consegue enviar, e um token sem <code>delete:email</code> não consegue excluir, não importa o que peçam ao modelo. Se você quer o Claude lendo e redigindo rascunhos, mas nunca enviando, deixe <code>send:email</code> desmarcado e conceda <code>manage:drafts</code> no lugar."
     },
     {
-      "h": "A conexão é consultada, então o Claude não vai perceber e-mails sozinho",
-      "p": "Não há webhooks nem push. O Claude vê e-mails novos quando faz uma chamada, ou seja, quando você pede. Uma instrução fixa como \"antes de começar, veja se chegou algo do financeiro\" é o que transforma isso em rotina; nada chega sem ser pedido."
+      "h": "A conexão não envia nada por conta própria, então o Claude não vai perceber e-mails sozinho",
+      "p": "A conexão nunca envia e-mails para uma conversa. O Claude vê e-mails novos quando faz uma chamada, ou seja, quando você pede. Uma instrução fixa como \"antes de começar, veja se chegou algo do financeiro\" é o que transforma isso em rotina; nada chega sem ser pedido. Os webhooks do Pro e do Business avisam seu próprio fluxo de trabalho ou script, não uma conversa do Claude."
     },
     {
       "h": "O Free permite um conector personalizado, e no Team e no Enterprise quem adiciona é um Proprietário",
@@ -66,7 +66,7 @@
   ],
   "limits": [
     "As solicitações têm limite de taxa por chave em janelas por minuto, por hora e por dia, dimensionadas pelo seu plano. Um 429 vem com Retry-After.",
-    "O servidor funciona só por solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então e-mails novos nunca acordam seu agente sozinhos. Para reagir a e-mails que chegam, consulte em um horário agendado.",
+    "A conexão MCP funciona só com solicitação e resposta. Ela nunca envia e-mails novos para o aplicativo, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados ou, no Pro e no Business, use um webhook para iniciar um fluxo de trabalho ou script.",
     "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth criptografado ou a senha de app é guardado, então um token revogado ou uma senha de caixa de correio trocada encerra o acesso imediatamente."
   ],
   "faq": [

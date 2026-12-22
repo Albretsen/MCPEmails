@@ -1,9 +1,9 @@
 const translation = {
   title: 'ChatGPTをHotmail・Outlook.comに接続する方法（個人用Microsoftアカウント）',
   description:
-    'ChatGPTのOutlookプラグインは職場や学校のアカウント向けです。個人用のHotmail、Outlook.com、Live、MSNの受信トレイをChatGPTに接続するには、Microsoftでログインし、カスタムMCPサーバーのURLを1つ追加します。',
+    'ChatGPTのOutlookプラグインは職場や学校のアカウント向けです。個人用のHotmail、Outlook.com、Live、MSNの受信トレイをChatGPTに接続するには、Microsoftでログインし、Any Mailboxプラグインをインストールします。',
   coverAlt: 'MCPEmailsを通じて個人用のOutlook.comまたはHotmailの受信トレイに接続したChatGPT',
-  content: `個人用のOutlook.com、Hotmail、Live、MSNのアドレスをChatGPTに接続するには、**Microsoftで接続**でメールボックスをMCPEmailsに追加し、URLを1つカスタムMCPサーバーとしてChatGPTに追加します。ChatGPT独自のOutlookプラグインは職場や学校のMicrosoftアカウントを前提に作られていて、個人用のアドレスで試した人からは、法人または教育機関のアカウントしか接続できないと表示されたという報告があります。カスタムMCPサーバーにはそうした制限がありません。
+  content: `個人用のOutlook.com、Hotmail、Live、MSNのアドレスをChatGPTに接続するには、**Microsoftで接続**でメールボックスをMCPEmailsに追加し、ChatGPTで**Any Mailbox**プラグインをインストールします。Any MailboxはFree、Go、Plusを含むすべてのChatGPTプランでインストールできます。ChatGPT独自のOutlookプラグインは職場や学校のMicrosoftアカウントを前提に作られていて、個人用のアドレスで試した人からは、法人または教育機関のアカウントしか接続できないと表示されたという報告があります。Any Mailboxにはそうした制限がありません。
 
 このガイドは、ChatGPTで個人用Microsoftアカウントを使う場合の手順です。Claudeの場合は[ClaudeをHotmail・Outlook.comに接続する方法](/blog/connect-claude-to-outlook-com-hotmail)を、職場や学校のMicrosoft 365アカウントの場合は[OutlookとMicrosoft 365のガイド](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。
 
@@ -18,7 +18,7 @@ ChatGPTにはOutlook EmailとOutlook Calendarのプラグインがあります�
 ## 必要なもの
 
 - Outlookのメールボックスがある個人用Microsoftアカウント：outlook.com、hotmail.com、live.com、msn.com。hotmail.co.ukやoutlook.deのような国別版も含みます。
-- **ChatGPTの有料プランで、ブラウザーのchatgpt.comから操作すること。** OpenAIのヘルプページでは、カスタムMCPサーバーの対象としてBusinessとEnterprise/Eduが挙げられ、Proでは読み取りと取得のツールに限られます。GoとPlusへの言及はありません。Freeでは追加できず、モバイルアプリからも追加できません。
+- **ChatGPT（どのプランでも可）。** Any MailboxプラグインはFree、Go、Plusを含むすべてのChatGPTプランでインストールできます。BusinessやEnterpriseのワークスペースでは、先に管理者の許可が必要な場合があります。代わりにカスタムMCPサーバーを追加する場合は、有料プランで、ブラウザーのchatgpt.comから操作する必要があります。OpenAIのヘルプページでは、カスタムMCPサーバーの対象としてBusinessとEnterprise/Eduが挙げられ、Proでは読み取りと取得のツールに限られます。GoとPlusへの言及はありません。Freeでは追加できず、モバイルアプリからも追加できません。
 - MCPEmailsのアカウント。[無料で始める](/signup)から登録します。無料プランは受信トレイを1つ接続できます。
 
 MCPEmailsは、一方ではModel Context ProtocolでChatGPTと、もう一方ではMicrosoft Graphを通じてメールボックスとやり取りします。
@@ -38,7 +38,16 @@ MCPEmailsは、一方ではModel Context ProtocolでChatGPTと、もう一方で
 
 ## ステップ2：MCPEmailsをChatGPTに追加する
 
-**いちばん簡単な方法：プラグインディレクトリ。** 2026年11月16日から、MCPEmailsはChatGPTのプラグインディレクトリに**Any Mailbox**として掲載されています。ChatGPTで**プラグイン**を開き、Any Mailboxを検索して**プラグインをインストール**、続いて**接続**をクリックし、MCPEmailsにログインします。プラグインをインストールできるかどうかは、ChatGPTのプラン、ワークスペース、ロール、地域によって異なります。インストールできない場合は、以下の手順でカスタムMCPサーバーを追加します。
+**方法1：Any Mailboxプラグイン。** 2026年11月16日から、MCPEmailsはChatGPTのプラグインディレクトリに**Any Mailbox**として掲載されています。Free、Go、Plusを含むすべてのChatGPTプランでインストールできます。
+
+1. ChatGPTで**プラグイン**を開き、Any Mailboxを検索します。
+2. **プラグインをインストール**、続いて**接続**をクリックします。
+3. MCPEmailsにログインし、ChatGPTに許可するアクセス権を承認します。最初は読み取りだけでも構いません。
+4. チャットで**@**と入力してAny Mailboxを選ぶか、そのままメールについて尋ねます。
+
+BusinessやEnterpriseのワークスペースでは、先に管理者がプラグインを許可する必要がある場合があります。
+
+**方法2：カスタムMCPサーバー。** ワークスペースでプラグインが許可されていない場合に使います。「必要なもの」に書いたとおり、有料プランが必要です。
 
 1. chatgpt.comで**プラグイン**、**Personal**（パーソナル）の順に開き、右上の**Add**（追加）をクリックします。
 2. **カスタム MCP サーバーを追加**を選び、名前をMCPEmailsにします。
@@ -66,7 +75,7 @@ https://mcpemails.com/api/mcp
 - 「大家さんからの最新のメールへの返信を下書きして。ただし送信はしないで」
 - 「今月のニュースレターをすべて『あとで読む』というフォルダーに移動して」
 
-Gmail、iCloud、Yahoo、仕事用のメールボックスもある場合は、それらもMCPEmailsに接続すれば、ChatGPTは同じサーバーを通じてすべてを扱えます。どう区別するかは[ClaudeとChatGPTで複数のメールアカウントを使う方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
+Gmail、iCloud、Yahoo、仕事用のメールボックスもある場合は、それらもMCPEmailsに接続すれば、ChatGPTは同じサーバーを通じてすべてを扱えます。どう区別するかは[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 
 ## ChatGPTがOutlook.comの受信トレイでできること
 
@@ -89,7 +98,7 @@ MCPEmailsは新着メールをChatGPTに自動で送りません。依頼され�
 ## よくある質問
 
 **ChatGPTをHotmailやOutlook.comに接続できますか？**
-はい、カスタムMCPサーバーを使えばできます。MCPEmailsで「Microsoftで接続」からアドレスを接続し、ChatGPTのプラグインで\`https://mcpemails.com/api/mcp\`を追加すれば、ChatGPTがOutlook.com、Hotmail、Live、MSNのメールを閲覧、検索、送信、整理できるようになります。カスタムMCPサーバーの追加にはchatgpt.comの有料プランが必要です。OpenAIはフルサポートの対象としてBusinessとEnterprise/Edu、読み取りと取得のツールに限った対象としてProを挙げています。
+はい、できます。MCPEmailsで「Microsoftで接続」からアドレスを接続し、ChatGPTでAny Mailboxプラグインをインストールすれば、ChatGPTがOutlook.com、Hotmail、Live、MSNのメールを閲覧、検索、送信、整理できるようになります。Any MailboxはFree、Go、Plusを含むすべてのChatGPTプランでインストールできます。もうひとつの方法は、\`https://mcpemails.com/api/mcp\`をカスタムMCPサーバーとして追加することで、こちらはchatgpt.comの有料プランが必要です。OpenAIはフルサポートの対象としてBusinessとEnterprise/Edu、読み取りと取得のツールに限った対象としてProを挙げています。
 
 **ChatGPTのOutlookプラグインは個人用アカウントで使えますか？**
 OpenAIのヘルプページには書かれておらず、ユーザーからは、サインイン時に法人または教育機関のアカウントしか接続できないと表示されたという報告があります。文書化されている設定手順は組織のMicrosoft Entra管理者を前提にしており、個人用アカウントにはそれがありません。
@@ -105,7 +114,7 @@ OpenAIのヘルプページには書かれておらず、ユーザーからは�
 
 ## 次のステップ
 
-[無料で始める](/signup)から登録し、Outlook.comまたはHotmailの受信トレイをMicrosoftで接続し、URLをChatGPTに追加して、未読メールの要約を頼んでみてください。ほかのプロバイダーについては、[ChatGPTとメールを連携する](/blog/connect-chatgpt-to-email)でGmail、iCloud、IMAPを扱っています。`,
+[無料で始める](/signup)から登録し、Outlook.comまたはHotmailの受信トレイをMicrosoftで接続し、ChatGPTにAny Mailboxをインストールして、未読メールの要約を頼んでみてください。ほかのプロバイダーについては、[ChatGPTとメールを連携する](/blog/connect-chatgpt-to-email)でGmail、iCloud、IMAPを扱っています。`,
 };
 
 export default translation;

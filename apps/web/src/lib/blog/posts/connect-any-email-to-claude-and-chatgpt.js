@@ -12,6 +12,11 @@
 //     Re-read 2026-12-07 for one change only: attachments are no longer
 //     metadata only; Claude can "Open email attachments ... up to about 12 MB
 //     each", which in chat "requires code execution and file creation to be on".
+//   - claude.com/changelog/connect-multiple-google-accounts, read 2026-12-22:
+//     since 2026-12-16 Claude connects more than one Gmail account and
+//     searches them in one chat; Customize, Gmail, "Add another account";
+//     beta; individual Free, Pro and Max plans. Team and Enterprise are not
+//     stated. This replaces "one Google account per connection".
 //   - claude.com/connectors/gmail: "Made by Google", tools include
 //     send_message, reply, forward, trash_message.
 //   - support.claude.com/en/articles/12542951 (Microsoft 365 connector): "work
@@ -93,7 +98,7 @@ const post = {
   coverAlt: 'Yahoo, IMAP, custom-domain and several other mailboxes connected to Claude and ChatGPT',
   authorId: 'asgeir',
   publishedAt: '2026-11-11T09:00:00.000Z',
-  updatedAt: '2026-11-16T21:30:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['Claude', 'ChatGPT', 'Connectors', 'Comparison'],
   featured: false,
   content: `Claude and ChatGPT both have email connectors built in, and both stop at the big providers. If your mail is on Yahoo, AOL, GMX, a company domain at IONOS, OVH or a cPanel host, or spread over several accounts, you need something else. This guide lists every option as of November 2026: the built-in connectors and exactly where they end, the hosted MCP services that fill the gap (MCPEmails is one of them, and we name the others), the local and self-hosted routes, and the automation platforms. Every claim about another product was read on its own page on 11 November 2026; the sources are at the end.
@@ -104,7 +109,7 @@ const post = {
 
 Start here, because if your only mailbox is Gmail, a work Microsoft 365 account or iCloud, you may not need anything else.
 
-**Claude: Gmail.** The Gmail connector in Claude's directory is made by Google. It reads and searches mail, drafts, sends, replies, forwards, manages labels and moves messages to trash, and by default Claude asks for your approval before each of those actions. Anthropic's help centre describes it as reaching "the Google account you've connected": one Google account per connection. It can open attachments up to about 12 MB each, which in a chat needs code execution and file creation turned on. It is available to all Claude users; on Team and Enterprise an owner enables it first.
+**Claude: Gmail.** The Gmail connector in Claude's directory is made by Google. It reads and searches mail, drafts, sends, replies, forwards, manages labels and moves messages to trash, and by default Claude asks for your approval before each of those actions. Since 16 December 2026 it can hold more than one Google account: open Gmail under **Customize** and choose **Add another account**. [Anthropic's changelog](https://claude.com/changelog/connect-multiple-google-accounts) lists this as a beta for individual Free, Pro and Max plans. It can open attachments up to about 12 MB each, which in a chat needs code execution and file creation turned on. It is available to all Claude users; on Team and Enterprise an owner enables it first.
 
 **Claude: Microsoft 365 and personal Outlook.com.** Two cases. A work or school account needs a Microsoft Entra tenant, a one-time consent from a Global Administrator, and is read-only until the organisation turns on write tools. A personal Microsoft account (Outlook.com, Hotmail, Live or MSN) connects on the Free, Pro, Max and Ultra plans without an admin, with write tools included, so Claude can draft, send and organise mail and asks before it does; this option is not shown on Team and Enterprise, and write tools cannot handle attachments.
 
@@ -123,7 +128,7 @@ Put the list above together and these are the mailboxes with no built-in path in
 - **Yahoo Mail and AOL.** No connector in Claude, no plugin in ChatGPT.
 - **A custom domain on a web host or mail host.** cPanel and shared hosting, IONOS, OVH, Namecheap, GoDaddy, Hostinger, STRATO, one.com, Migadu and the rest. These are IMAP and SMTP mailboxes, and neither assistant speaks IMAP.
 - **Regional providers.** GMX, web.de, T-Online, Orange, Libero, Seznam, Yandex, mail.ru and similar.
-- **Several mailboxes in one connection.** ChatGPT's Gmail plugin can hold several Google accounts, and ChatGPT lets you connect several apps side by side. Neither assistant has a built-in way to reach a Gmail, a Yahoo and a company IMAP mailbox through one connection that knows which is which.
+- **Several mailboxes in one connection.** ChatGPT's Gmail plugin and, since December 2026, Claude's Gmail connector can hold several Google accounts, and ChatGPT lets you connect several apps side by side. Neither assistant has a built-in way to reach a Gmail, a Yahoo and a company IMAP mailbox through one connection that knows which is which.
 - **Personal Outlook.com in ChatGPT.** Documented for Claude on the personal plans; not described on OpenAI's Outlook page.
 - **Clients other than Claude and ChatGPT.** Cursor, Codex, Gemini CLI, VS Code, Zed and other MCP clients have no email connector of their own. Anything that is a standard MCP server works in them; a connector that lives inside one assistant does not.
 
@@ -161,7 +166,7 @@ These fit when email is one step in a larger automation you already run in Zapie
 
 | Option | Which mailboxes | Which AI apps | Sends | Several mailboxes |
 | --- | --- | --- | --- | --- |
-| Claude Gmail connector | One Google account | Claude | Yes, asks first | No |
+| Claude Gmail connector | Google accounts | Claude | Yes, asks first | Several Google accounts, beta on Free, Pro, Max |
 | Claude Microsoft 365 connector | Work Entra accounts; personal Outlook.com, Hotmail, Live, MSN on Free, Pro, Max, Ultra | Claude | Work: when the admin enables write tools. Personal: yes | No |
 | ChatGPT Gmail and Outlook apps | Google accounts; Microsoft work accounts, shared and delegated mailboxes | ChatGPT | Yes, web, Plus and up | Gmail: several Google accounts |
 | ChatGPT iCloud Mail plugin | iCloud (@icloud.com, @me.com, @mac.com) | ChatGPT | Yes | Not stated |
@@ -198,7 +203,7 @@ Through IMAP. Neither Claude nor ChatGPT speaks IMAP itself, so you connect the 
 
 ### Can Claude or ChatGPT read several email accounts at once?
 
-ChatGPT's Gmail plugin can hold several Google accounts. For a mix of providers, or for Claude, you need one MCP server that holds every mailbox: MCPEmails, Mailbox MCP, MailMCP, Mailopoly and the self-hosted servers all do this, and the assistant names the mailbox on every call. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how the assistant keeps them apart.
+ChatGPT's Gmail plugin can hold several Google accounts. Since 16 December 2026 Claude's Gmail connector can too, a beta Anthropic lists for individual Free, Pro and Max plans. For a mix of providers you need one MCP server that holds every mailbox: MCPEmails, Mailbox MCP, MailMCP, Mailopoly and the self-hosted servers all do this, and the assistant names the mailbox on every call. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how the assistant keeps them apart.
 
 ### Does Claude work with a personal Outlook.com or Hotmail account?
 
@@ -218,7 +223,7 @@ It depends on the service, so read each one's privacy page. MCPEmails fetches ea
 
 ## Sources
 
-Read on 11 November 2026: Anthropic's help articles on the [Google Workspace connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), [the Microsoft 365 connector for organisations](https://support.claude.com/en/articles/12542951-enabling-and-using-the-microsoft-365-connector) and [connecting to Microsoft 365](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365); the [Gmail](https://claude.com/connectors/gmail) and [Spark](https://claude.com/connectors/spark) listings in Claude's directory; OpenAI's pages on [connected apps](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt), [Outlook Email and Calendar apps](https://help.openai.com/en/articles/12512241-outlook-email-and-calendar-apps-in-chatgpt), [custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and the [release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes); [Fastmail's MCP article](https://www.fastmail.help/hc/en-us/articles/15869557281295); [Zoho Mail MCP](https://www.zoho.com/mail/help/mcp/getting-started.html); [Mailbox MCP](https://mailbox-mcp.com/), [MailMCP](https://mailmcp.io/en/features) and [Mailopoly](https://www.mailopoly.com/mcp/); [Wh1isper/mcp-email-server](https://github.com/Wh1isper/mcp-email-server); [Zapier MCP](https://zapier.com/mcp) and its [Outlook app](https://zapier.com/apps/mcp-client-by-zapier/integrations/microsoft-outlook); [Make MCP](https://www.make.com/en/mcp). If one of these has changed since, [tell us](/help) and we will update the page.
+Read on 11 November 2026: Anthropic's help articles on the [Google Workspace connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), [the Microsoft 365 connector for organisations](https://support.claude.com/en/articles/12542951-enabling-and-using-the-microsoft-365-connector) and [connecting to Microsoft 365](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365), and, read on 22 December 2026, its changelog entry on [connecting multiple Google accounts](https://claude.com/changelog/connect-multiple-google-accounts); the [Gmail](https://claude.com/connectors/gmail) and [Spark](https://claude.com/connectors/spark) listings in Claude's directory; OpenAI's pages on [connected apps](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt), [Outlook Email and Calendar apps](https://help.openai.com/en/articles/12512241-outlook-email-and-calendar-apps-in-chatgpt), [custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and the [release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes); [Fastmail's MCP article](https://www.fastmail.help/hc/en-us/articles/15869557281295); [Zoho Mail MCP](https://www.zoho.com/mail/help/mcp/getting-started.html); [Mailbox MCP](https://mailbox-mcp.com/), [MailMCP](https://mailmcp.io/en/features) and [Mailopoly](https://www.mailopoly.com/mcp/); [Wh1isper/mcp-email-server](https://github.com/Wh1isper/mcp-email-server); [Zapier MCP](https://zapier.com/mcp) and its [Outlook app](https://zapier.com/apps/mcp-client-by-zapier/integrations/microsoft-outlook); [Make MCP](https://www.make.com/en/mcp). If one of these has changed since, [tell us](/help) and we will update the page.
 
 ## Next step
 

@@ -5,6 +5,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CANCEL_COPY } from '../../../app/[locale]/cancel/content.mjs';
 import { WITHDRAWAL_COPY } from '../../../app/[locale]/withdrawal/content.mjs';
+import { IMPRESSUM_COPY } from '../../../app/[locale]/impressum/content.mjs';
+import { DPA_DOCUMENT } from '../../../app/[locale]/dpa/content.mjs';
+import { DPA_DOCUMENT_DE } from '../../../app/[locale]/dpa/content.de.mjs';
 
 /**
  * The consumer-law copy: /cancel, /withdrawal, and the strings in messages/
@@ -108,6 +111,34 @@ test('the in-app plan change button states the obligation to pay in every locale
   const pay = { en: /pay/i, nb: /betal/i, es: /pagar/i, fr: /payer/i, zh: /付款/, de: /zahlungspflichtig|bezahlen/i, pt: /pagar/i, ja: /支払/, it: /paga/i, ko: /결제/ };
   for (const locale of LOCALES) {
     assert.match(messages(locale, 'dashboard').billing.confirmChange, pay[locale], locale);
+  }
+});
+
+test('the German DPA translation has the same structure, tokens and numbers as English', () => {
+  const en = leaves(DPA_DOCUMENT);
+  const de = leaves(DPA_DOCUMENT_DE);
+  assert.deepEqual([...de.keys()].sort(), [...en.keys()].sort());
+  assert.deepEqual(DPA_DOCUMENT_DE.sections.map((x) => x.id), DPA_DOCUMENT.sections.map((x) => x.id));
+  const digits = (t) => [...t.matchAll(/\d+/g)].map((x) => x[0]).sort();
+  for (const [path, value] of en) {
+    if (!value) continue;
+    assert.ok(de.get(path)?.trim(), path);
+    assert.deepEqual(tokens(de.get(path)), tokens(value), `${path}: tokens`);
+    assert.deepEqual(digits(de.get(path)), digits(value), `${path}: numbers`);
+  }
+});
+
+test('the German Impressum states the same provider facts as the terms page', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const terms = read('../../../app/[locale]/terms/page.js');
+  const impressum = read('../../../app/[locale]/impressum/page.js');
+  const constant = (name) => terms.match(new RegExp(`const ${name} = '([^']+)'`))[1];
+  for (const name of ['COMPANY_OWNER', 'COMPANY_REGISTER', 'CONTACT_EMAIL']) {
+    assert.ok(impressum.includes(`'${constant(name)}'`), name);
+  }
+  const lines = IMPRESSUM_COPY.de.sections.flatMap((s) => s.lines).join('\n');
+  for (const token of ['entity', 'owner', 'orgNumber', 'register', 'address', 'email']) {
+    assert.ok(lines.includes(`{${token}}`), token);
   }
 });
 

@@ -10,6 +10,9 @@
 //     Outlook accounts were still unsupported.
 // No OpenAI page confirms either way, so the post reports what users see and
 // says OpenAI does not document it. Re-check before strengthening the claim.
+// Any Mailbox installs on every ChatGPT plan, Free, Go and Plus included
+// (confirmed by the owner on 2026-12-22), so it is the first route here and the
+// custom MCP server, with its own plan limits, is the second.
 // MCPEmails side mirrors connect-claude-to-outlook-com-hotmail.js and
 // src/lib/connect/content/en/outlook.json (Microsoft Graph, Connect with
 // Microsoft, permissions, Graph search filter limit).
@@ -22,10 +25,10 @@ const post = {
   coverAlt: 'ChatGPT connected to a personal Outlook.com or Hotmail inbox through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-11-16T21:30:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['ChatGPT', 'Outlook', 'Tutorial', 'MCP'],
   featured: false,
-  content: `To connect ChatGPT to a personal Outlook.com, Hotmail, Live or MSN address, add the mailbox to MCPEmails with **Connect with Microsoft**, then add one URL to ChatGPT as a custom MCP server. ChatGPT's own Outlook plugin is built around work and school Microsoft accounts, and people who try it with a personal address report being told that only business or education accounts can connect. A custom MCP server has no such limit.
+  content: `To connect ChatGPT to a personal Outlook.com, Hotmail, Live or MSN address, add the mailbox to MCPEmails with **Connect with Microsoft**, then install the **Any Mailbox** plugin in ChatGPT. It installs on every ChatGPT plan, including Free, Go and Plus. ChatGPT's own Outlook plugin is built around work and school Microsoft accounts, and people who try it with a personal address report being told that only business or education accounts can connect. Any Mailbox has no such limit.
 
 This guide is for personal Microsoft accounts in ChatGPT. For Claude, read [Connect Claude to Hotmail and Outlook.com](/blog/connect-claude-to-outlook-com-hotmail). For a work or school Microsoft 365 account, read the [Outlook and Microsoft 365 guide](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
 
@@ -40,7 +43,7 @@ If it refuses you, the reason is the account type. A personal Microsoft account 
 ## What you need
 
 - A personal Microsoft account with an Outlook mailbox: outlook.com, hotmail.com, live.com or msn.com, including country versions such as hotmail.co.uk or outlook.de.
-- **A paid ChatGPT plan, on chatgpt.com in a browser.** OpenAI's help page lists custom MCP servers for Business and Enterprise/Edu, with read and fetch tools only on Pro, and does not mention Go or Plus. Free cannot add one, and neither can the mobile app.
+- **ChatGPT, on any plan.** The Any Mailbox plugin installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may need to allow it first. Adding a custom MCP server instead takes a paid plan, on chatgpt.com in a browser. OpenAI's help page lists custom MCP servers for Business and Enterprise/Edu, with read and fetch tools only on Pro, and does not mention Go or Plus. Free cannot add one, and neither can the mobile app.
 - An MCPEmails account. [Start free](/signup); the free plan connects one inbox.
 
 MCPEmails talks to ChatGPT over the Model Context Protocol on one side and to your mailbox through Microsoft Graph on the other.
@@ -60,7 +63,16 @@ Older guides tell you to create an app password and enter Outlook's IMAP setting
 
 ## Step 2: Add MCPEmails to ChatGPT
 
-**Quickest route: the plugin directory.** Since 16 November 2026, MCPEmails is in the ChatGPT plugin directory as **Any Mailbox**. In ChatGPT, open **Plugins**, search for Any Mailbox, click **Install plugin**, then **Connect**, and sign in to MCPEmails. Whether a plugin can be installed depends on your ChatGPT plan, workspace, role and region. If you cannot install it, add a custom MCP server with the steps below.
+**Route 1: the Any Mailbox plugin.** Since 16 November 2026, MCPEmails is in the ChatGPT plugin directory as **Any Mailbox**. It installs on every ChatGPT plan, including Free, Go and Plus.
+
+1. In ChatGPT, open **Plugins** and search for Any Mailbox.
+2. Click **Install plugin**, then **Connect**.
+3. Sign in to MCPEmails and approve the access you want ChatGPT to have, for example reading only to begin with.
+4. In a chat, type **@** and pick Any Mailbox, or just ask about your mail.
+
+In a Business or Enterprise workspace, an admin may need to allow the plugin first.
+
+**Route 2: a custom MCP server.** Use this if your workspace does not allow the plugin. It needs a paid plan, as listed under What you need.
 
 1. On chatgpt.com, open **Plugins**, then **Personal**, and click **Add** at the top right.
 2. Choose **Add custom MCP server** and name it MCPEmails.
@@ -88,7 +100,7 @@ If it answers, the connection works. Then try:
 - "Draft a reply to the latest email from my landlord, but don't send it."
 - "Move every newsletter from this month into a folder called Reading."
 
-If you also have Gmail, iCloud, Yahoo or a work mailbox, connect them to MCPEmails too, and ChatGPT sees all of them through the same server. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explains how it keeps them apart.
+If you also have Gmail, iCloud, Yahoo or a work mailbox, connect them to MCPEmails too, and ChatGPT sees all of them through the same server. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explains how it keeps them apart.
 
 ## What ChatGPT can do with an Outlook.com inbox
 
@@ -111,7 +123,7 @@ No. Each time ChatGPT asks for a message, MCPEmails fetches it live from Microso
 ## FAQ
 
 **Can I connect ChatGPT to Hotmail or Outlook.com?**
-Yes, with a custom MCP server. Connect the address to MCPEmails with Connect with Microsoft, add \`https://mcpemails.com/api/mcp\` to ChatGPT under Plugins, and ChatGPT can read, search, send and organise your Outlook.com, Hotmail, Live or MSN mail. Adding a custom MCP server needs a paid plan on chatgpt.com: OpenAI names Business and Enterprise/Edu for full support and Pro for read and fetch tools only.
+Yes. Connect the address to MCPEmails with Connect with Microsoft, install the Any Mailbox plugin in ChatGPT, and ChatGPT can read, search, send and organise your Outlook.com, Hotmail, Live or MSN mail. Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. The other route is to add \`https://mcpemails.com/api/mcp\` as a custom MCP server, which needs a paid plan on chatgpt.com: OpenAI names Business and Enterprise/Edu for full support and Pro for read and fetch tools only.
 
 **Does ChatGPT's Outlook plugin work with a personal account?**
 OpenAI's help page does not say so, and users report being told at sign-in that only business or education accounts can connect. Its documented setup relies on an organisation's Microsoft Entra administrator, which a personal account does not have.
@@ -127,7 +139,7 @@ Yes, with the same URL. [Connect Claude to Hotmail and Outlook.com](/blog/connec
 
 ## Next step
 
-[Start free](/signup), connect your Outlook.com or Hotmail inbox with Microsoft, add the URL to ChatGPT, and ask it to summarize your unread mail. For other providers, [Connect ChatGPT to your email](/blog/connect-chatgpt-to-email) covers Gmail, iCloud and IMAP.`,
+[Start free](/signup), connect your Outlook.com or Hotmail inbox with Microsoft, install Any Mailbox in ChatGPT, and ask it to summarize your unread mail. For other providers, [Connect ChatGPT to your email](/blog/connect-chatgpt-to-email) covers Gmail, iCloud and IMAP.`,
 };
 
 export default post;

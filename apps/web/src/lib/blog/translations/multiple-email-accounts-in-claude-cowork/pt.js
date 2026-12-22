@@ -1,10 +1,10 @@
 const translation = {
   title: 'Claude Cowork com várias contas de e-mail e Outlook pessoal',
   description:
-    'O Claude Cowork alcança uma conta Google pelo Gmail e uma Microsoft pelo Microsoft 365. Veja como dar a uma tarefa várias caixas, de trabalho e pessoais.',
+    'O Claude Cowork alcança o Gmail e o e-mail da Microsoft pelos conectores do Claude. Veja como dar a uma tarefa todas as suas caixas, de trabalho e pessoais.',
   coverAlt:
     'Contas de e-mail de trabalho e pessoais, incluindo Gmail e Outlook.com, conectadas a uma tarefa do Claude Cowork',
-  content: `**O Claude Cowork usa os mesmos conectores do chat do Claude, então tem os mesmos limites de e-mail: uma conta Google pelo conector do Gmail, e uma conta Microsoft pelo conector do Microsoft 365, que só aceita uma conta pessoal do Outlook.com nos planos Free, Pro, Max e Ultra.** Um segundo Gmail, um endereço pessoal do Outlook.com ou do Hotmail em um plano Team ou Enterprise, uma caixa da empresa em um servidor IMAP ou o envio com anexos precisam de um conector personalizado. Com um servidor MCP como o MCPEmails, um único conector personalizado dá a uma tarefa do Cowork todas as caixas que você conectar, cada uma pelo nome.
+  content: `**O Claude Cowork usa os mesmos conectores do chat do Claude, então tem os mesmos limites de e-mail: contas Google pelo conector do Gmail, e uma conta Microsoft pelo conector do Microsoft 365, que só aceita uma conta pessoal do Outlook.com nos planos Free, Pro, Max e Ultra.** Desde 16 de dezembro de 2026, o conector do Gmail aceita mais de uma conta Google, um beta que a Anthropic lista para os planos individuais Free, Pro e Max; o changelog não menciona o Cowork. Um endereço pessoal do Outlook.com ou do Hotmail em um plano Team ou Enterprise, Yahoo ou iCloud, uma caixa da empresa em um servidor IMAP ou o envio com anexos precisam de um conector personalizado. Com um servidor MCP como o MCPEmails, um único conector personalizado dá a uma tarefa do Cowork todas as caixas que você conectar, cada uma pelo nome.
 
 **Ir para:** [Conectores nativos](#o-que-os-conectores-de-e-mail-nativos-do-cowork-alcançam) · [Várias caixas](#várias-caixas-de-entrada-em-uma-tarefa-do-cowork) · [Configuração](#como-configurar) · [Permissões](#mantenha-os-envios-sob-seu-controle) · [Perguntas frequentes](#perguntas-frequentes)
 
@@ -12,11 +12,11 @@ const translation = {
 
 O [guia do Cowork da Anthropic](https://support.claude.com/en/articles/13345190-get-started-with-cowork) gerencia os conectores na mesma página **Personalizar → Conectores** do chat, e o chat e o Cowork agora dividem o mesmo espaço no app Claude. O que a sua conta do Claude tiver conectado é o que uma tarefa do Cowork pode usar.
 
-- **Gmail.** O conector do Gmail no Claude lê, pesquisa, escreve rascunhos e envia. O [artigo da Anthropic](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors) descreve o acesso à "conta Google que você conectou" e não diz nada sobre adicionar uma segunda. Um Gmail pessoal e um de trabalho não ficam lado a lado por ele.
+- **Gmail.** O conector do Gmail no Claude lê, pesquisa, escreve rascunhos e envia. Desde 16 de dezembro de 2026, ele aceita mais de uma conta Google: abra o Gmail em **Personalizar** e escolha **Add another account** (adicionar outra conta). [O changelog da Anthropic](https://claude.com/changelog/connect-multiple-google-accounts) lista isso como beta para os planos individuais Free, Pro e Max, no claude.ai e nos aplicativos para desktop e celular. Ele não menciona o Cowork nem os planos Team e Enterprise, então confira se uma tarefa do Cowork enxerga as duas contas antes de contar com isso.
 - **Microsoft 365.** O [conector do Microsoft 365](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365) aceita uma conta corporativa ou educacional, em que um Administrador Global precisa dar consentimento primeiro e ele começa como somente leitura, ou, nos planos Free, Pro, Max e Ultra, uma conta pessoal da Microsoft, como @outlook.com ou @hotmail.com, sem administrador. Os planos Team e Enterprise não veem a opção pessoal, e as ferramentas de escrita recusam anexos.
 - **Todo o resto.** Yahoo, iCloud, Fastmail, Zoho, IONOS ou o seu próprio servidor de e-mail não têm conector nativo no Claude.
 
-Ou seja, a combinação mais comum, uma caixa de trabalho mais um Outlook.com pessoal ou um segundo Gmail, não cabe no Cowork só com os conectores nativos.
+Ou seja, uma combinação comum, como Gmail mais Yahoo, iCloud ou uma caixa IMAP da empresa, ou uma caixa de trabalho mais um Outlook.com pessoal em um plano Team, não cabe no Cowork só com os conectores nativos.
 
 ## Várias caixas de entrada em uma tarefa do Cowork
 
@@ -64,12 +64,12 @@ E-mails são escritos por outras pessoas, e alguns são escritos para manipular 
 
 > Usando o MCPEmails, escreva uma resposta a partir de vendas@ para a consulta mais recente e salve como rascunho. Não envie.
 
-Para receber o mesmo resumo toda manhã sem precisar pedir, coloque o primeiro prompt em um horário agendado: [resumo diário de e-mails com Claude e ChatGPT](/blog/daily-email-briefing-with-claude-and-chatgpt) explica as tarefas agendadas do Claude. [Várias contas de e-mail no Claude e no ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) mostra a mesma configuração no chat do Claude e no ChatGPT.
+Para receber o mesmo resumo toda manhã sem precisar pedir, coloque o primeiro prompt em um horário agendado: [resumo diário de e-mails com Claude e ChatGPT](/blog/daily-email-briefing-with-claude-and-chatgpt) explica as tarefas agendadas do Claude. [Conectar várias contas do Gmail ao Claude e ao ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) mostra a mesma configuração no chat do Claude e no ChatGPT.
 
 ## Perguntas frequentes
 
 **O Claude Cowork pode usar duas contas do Gmail?**
-Não pelo conector nativo do Gmail no Claude, que a Anthropic descreve como alcançando a única conta Google que você conectou. Conecte as duas contas ao MCPEmails com senhas de app do Google e adicione o MCPEmails como conector personalizado; uma tarefa do Cowork passa a ver as duas.
+Desde 16 de dezembro de 2026, o conector nativo do Gmail no Claude aceita mais de uma conta Google, um beta que a Anthropic lista para os planos individuais Free, Pro e Max. O Cowork usa os conectores da sua conta do Claude, mas o changelog da Anthropic não menciona o Cowork. Se uma tarefa não enxergar as duas contas, conecte-as ao MCPEmails com senhas de app do Google e adicione o MCPEmails como conector personalizado; uma tarefa do Cowork passa a ver as duas.
 
 **O Cowork consegue ler meu e-mail pessoal do Outlook.com ou do Hotmail?**
 No Free, Pro, Max ou Ultra, sim, pelo conector do Microsoft 365 no Claude, sem anexos. Em um plano Team ou Enterprise, ou para anexos e outras caixas junto com ela, conecte o endereço ao MCPEmails com Entrar com a Microsoft e depois adicione o MCPEmails ao Claude. [Conectar o Claude ao Outlook.com e ao Hotmail](/blog/connect-claude-to-outlook-com-hotmail) traz o passo a passo.

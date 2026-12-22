@@ -48,7 +48,7 @@
   "gotchas": [
     {
       "h": "Gmailにはすでに公式のコネクタとMCPサーバーがあります。なぜMCPEmailsを使うのですか？",
-      "p": "ClaudeにはGoogleが作った組み込みのGmailコネクタがあり、1つのGoogleアカウントでメールの読み取り、検索、送信ができます。ChatGPTにも独自のGmailアプリがあります。GoogleのGmail MCPサーバー<code>gmailmcp.googleapis.com</code>は開発者向けで、自分のGoogle Cloudプロジェクトで自分のOAuthクライアントを使って有効にします。ClaudeやChatGPTで使うGmailアカウントが1つだけなら、組み込みのコネクタを使ってください。MCPEmailsはそれ以外の場合のためのものです。複数のGmailアカウント、あるいはGmailとOutlook、iCloud、Yahoo、会社のIMAPメールボックスを<b>1つ</b>のMCP URLにまとめ、Claude、ChatGPT、Cursorで同じように動作します。"
+      "p": "ClaudeにはGoogleが作った組み込みのGmailコネクタがあり、メールの読み取り、検索、送信ができます。ChatGPTにも独自のGmailアプリがあります。どちらも複数のGoogleアカウントを保持できます。Claudeでは、個人向けのFree、Pro、Maxプランのベータ機能です。GoogleのGmail MCPサーバー<code>gmailmcp.googleapis.com</code>は開発者向けで、自分のGoogle Cloudプロジェクトで自分のOAuthクライアントを使って有効にします。ClaudeやChatGPTでGmailだけを使えれば十分なら、組み込みのコネクタを使ってください。MCPEmailsはそれ以外の場合のためのものです。GmailとOutlook、iCloud、Yahoo、会社のIMAPメールボックスを<b>1つ</b>のMCP URLにまとめ、Claude、ChatGPT、Cursorで同じように動作します。"
     },
     {
       "h": "別のアドレスから送るには、確認済みのSend Asアドレスが必要です",
@@ -71,7 +71,7 @@
   "faq": [
     {
       "q": "ClaudeはGmailで使えますか？",
-      "a": "はい。ClaudeとGmailの間に、Claudeの代わりにGmailと話す何かが入れば使えます。MCPEmailsはそのひとつです。Googleのアプリ パスワードを作成し、MCP URLを1つ貼り付けると、Claudeがメールの閲覧、検索、送信、返信、転送、予約送信をできるようになります。GoogleもGmailをカバーする公式のWorkspace MCPサーバーを公開しています。実用上の違いは、MCPEmailsはGoogle専用ではないので、同じURLが他のメールボックスにも使える点です。"
+      "a": "はい。ClaudeにはGoogleが作った独自のGmailコネクタがあります。Claudeのコネクタ設定でオンにして、Googleでログインしてください。ClaudeでGmailだけを使えれば十分なら、それで足ります。MCPEmailsが合うのは、Gmailとほかのプロバイダーを並べて使いたい場合や、同じメールボックスをChatGPT、Cursor、その他のMCPクライアントでも使いたい場合です。Googleのアプリ パスワードを作成し、MCP URLを1つ貼り付けると、Claudeがメールの閲覧、検索、送信、返信、転送、予約送信をできるようになります。"
     },
     {
       "q": "Gmail MCPサーバーのURLは何ですか。無料ですか？",

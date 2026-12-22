@@ -55,13 +55,13 @@
       "p": "Uma pesquisa com movimentação numa caixa de correio grande já levou cerca de 152 segundos em produção, e o proxy permite até 270 segundos antes de desistir por conta própria. Defina um timeout no cliente que leve isso em conta, e não os poucos segundos de sempre, ou você vai cancelar operações que estavam prestes a dar certo."
     },
     {
-      "h": "Não há push, em nenhuma direção",
-      "p": "Sem webhooks, sem eventos iniciados pelo servidor, sem URL de callback para registrar. Reagir a e-mails novos significa fazer polling, por exemplo <code>email_read</code> com <code>action: \"list\"</code> e só os não lidos, no intervalo que o seu fluxo precisar. Os limites de taxa valem por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano."
+      "h": "E-mails novos: polling, ou um webhook no Pro e no Business",
+      "p": "O endpoint só responde a solicitações. Para reagir a e-mails novos, você pode fazer polling, por exemplo <code>email_read</code> com <code>action: \"list\"</code> e só os não lidos, no intervalo que o seu fluxo precisar. No Pro e no Business, você pode em vez disso registrar uma URL HTTPS no painel, e o MCPEmails envia um POST assinado para ela quando chega e-mail, geralmente em cerca de dois minutos. Veja mcpemails.com/docs/api. Os limites de taxa valem por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano."
     }
   ],
   "limits": [
     "As solicitações têm limite de taxa por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano. Uma resposta 429 traz Retry-After.",
-    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados.",
+    "O endpoint MCP funciona só com solicitação e resposta. Para reagir a e-mails que chegam, faça polling em intervalos programados ou, no Pro e no Business, registre um webhook: o MCPEmails então faz um POST na sua URL HTTPS quando chega e-mail, geralmente em cerca de dois minutos.",
     "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
   ],
   "faq": [

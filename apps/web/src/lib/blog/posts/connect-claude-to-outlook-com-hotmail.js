@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Claude connected to a personal Outlook.com or Hotmail inbox through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-11-11T09:00:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['Claude', 'Outlook', 'Tutorial', 'MCP'],
   featured: false,
   content: `There are two ways to connect Claude to a personal Outlook.com, Hotmail, Live or MSN address. Claude's own Microsoft 365 connector accepts a personal Microsoft account on the Free, Pro, Max and Ultra plans, with no administrator involved. The other route is MCPEmails: add the mailbox with **Connect with Microsoft**, then add one URL to Claude as a custom connector. The second route covers what the built-in connector leaves out: attachments, several mailboxes behind one connection, Team and Enterprise plans, and the same inbox in ChatGPT or any other MCP client. An old hotmail.com address works the same way as a new outlook.com one on both.
@@ -78,7 +78,7 @@ Claude uses the \`email_read\` tool to list and open the messages. If it answers
 - "Draft a reply to the latest email from my landlord, but don't send it."
 - "Move every newsletter from this month into a folder called Reading."
 
-If you also have Gmail, iCloud or a work mailbox, connect them the same way and Claude sees all of them through the same connector. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explains how Claude keeps them apart.
+If you also have Gmail, iCloud or a work mailbox, connect them the same way and Claude sees all of them through the same connector. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explains how Claude keeps them apart.
 
 ## What Claude can do with an Outlook.com inbox
 

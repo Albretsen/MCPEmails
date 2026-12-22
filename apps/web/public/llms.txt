@@ -92,6 +92,12 @@
 - [Generic IMAP with Claude](https://mcpemails.com/connect/imap/claude)
 - [Generic IMAP with ChatGPT](https://mcpemails.com/connect/imap/chatgpt)
 - [Generic IMAP with Gemini](https://mcpemails.com/connect/imap/gemini)
+- [STRATO with Claude](https://mcpemails.com/connect/strato/claude)
+- [STRATO with ChatGPT](https://mcpemails.com/connect/strato/chatgpt)
+- [GMX with Claude](https://mcpemails.com/connect/gmx/claude)
+- [GMX with ChatGPT](https://mcpemails.com/connect/gmx/chatgpt)
+- [IONOS with Claude](https://mcpemails.com/connect/ionos/claude)
+- [IONOS with ChatGPT](https://mcpemails.com/connect/ionos/chatgpt)
 
 ## Who it is for
 - [Email for business](https://mcpemails.com/for/business): One person running every company mailbox (info@, sales@, invoices@, support@) from one agent. Pro covers up to 10 mailboxes on one login; Personal covers up to three; Business is for a team at $29 per person a month: each person's own mailboxes stay private, and shared addresses are company-wide.

@@ -2,7 +2,7 @@
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
 // serialised into every marketing page, and this copy is only read here.
-// en, nb, es and fr are written out; other locales render English.
+// en, nb, es, fr and de are written out; other locales render English.
 //
 // EVERY CLAIM HERE IS CHECKED AGAINST THE CODE (2026-12-08). Change the code
 // and this copy together:
@@ -357,6 +357,87 @@ const TRUST_PAGE_COPY = {
     ],
     "contactTitle": "Une question restée sans réponse ?",
     "contactBody": "Envoyez vos questions et questionnaires de sécurité à"
+  },
+  "de": {
+    "meta": {
+      "title": "Vertrauen: So gehen wir mit Ihren Firmen-E-Mails um",
+      "description": "Was MCPEmails liest, was es speichert und wo. Verschlüsselung, Zugriff im Workspace, Audit-Log, Löschung, AV-Vertrag und Unterauftragsverarbeiter."
+    },
+    "eyebrow": "Vertrauen",
+    "title": "Ist MCPEmails sicher für unsere E-Mails?",
+    "lead": "Was Einkauf und IT brauchen, um diese Frage zu beantworten: was wir lesen, was wir speichern, wo es liegt und wer es sehen kann.",
+    "cards": [
+      {
+        "id": "mail",
+        "title": "Ihre E-Mails werden live gelesen, nicht gespeichert",
+        "body": "E-Mails werden aus dem Postfach abgerufen, wenn Ihr KI-Assistent danach fragt. Von den E-Mails, die er liest, behalten wir keine Kopie. Ausnahmen sind einige Funktionen, die sich einen Teil einer Nachricht merken müssen, solange Sie sie nutzen: geplante und zurückgehaltene E-Mails, Erinnerungen zum Nachfassen und eine Datei, die Sie als Anhang hochladen.",
+        "link": "Worauf wir zugreifen und was wir speichern"
+      },
+      {
+        "id": "region",
+        "title": "Gespeichert in einer Region: Stockholm",
+        "body": "Kundendaten werden in einer Region gespeichert: Stockholm, Schweden (EU). Während eine Anfrage läuft, gehen E-Mails durch Server in der EU und in den USA (Ost). Gespeichert werden sie dort nicht.",
+        "link": "Liste der Unterauftragsverarbeiter ansehen"
+      },
+      {
+        "id": "credentials",
+        "title": "Zugangsdaten sind verschlüsselt",
+        "body": "Postfach-Passwörter und Zugriffstoken werden mit AES-256-GCM verschlüsselt gespeichert. Der Schlüssel ist ein Server-Geheimnis, das getrennt von der Datenbank aufbewahrt wird. API-Schlüssel werden nur als SHA-256-Hash gespeichert, und der gesamte Datenverkehr läuft über TLS 1.2 oder höher.",
+        "link": "Wie Zugangsdaten geschützt sind"
+      },
+      {
+        "id": "access",
+        "title": "Persönliche Postfächer bleiben privat",
+        "body": "In einem Team-Workspace ist jedes Postfach entweder persönlich oder mit dem Unternehmen geteilt. Ein persönliches Postfach bleibt privat für die Person, die es verbunden hat. Auch der Inhaber und die Admins des Workspace können es nicht sehen."
+      },
+      {
+        "id": "audit",
+        "title": "Audit-Log in jedem Tarif",
+        "body": "Inhaber und Admins sehen ein Audit-Log der Aktivität im Workspace. Sie können es als CSV exportieren. Das ist in jedem Tarif enthalten."
+      },
+      {
+        "id": "leaving",
+        "title": "Der Zugriff endet, wenn jemand geht",
+        "body": "Verlässt jemand den Workspace, werden seine API-Schlüssel, seine Verbindungen zu KI-Apps und sein Zugriff auf jedes einzelne Postfach sofort widerrufen. Seine persönlichen Postfächer gehen mit ihm. Firmenpostfächer bleiben beim Unternehmen."
+      },
+      {
+        "id": "deletion",
+        "title": "Löschung nach einem veröffentlichten Zeitplan",
+        "body": "Wird ein Konto gelöscht, wird alles nach einem veröffentlichten Zeitplan gelöscht. Sie bekommen eine E-Mail, wenn die Löschung abgeschlossen ist.",
+        "link": "Zeitplan für die Löschung ansehen"
+      },
+      {
+        "id": "code",
+        "title": "Open Source",
+        "body": "Der MCP-Server ist Open Source unter AGPL-3.0. Der gehostete Dienst läuft mit demselben Code, Sie können ihn also lesen oder selbst hosten.",
+        "link": "Quellcode lesen"
+      }
+    ],
+    "docsTitle": "Dokumente für Ihre Prüfung",
+    "docs": [
+      {
+        "id": "dpa",
+        "label": "Auftragsverarbeitungsvertrag",
+        "note": "Teil unserer Bedingungen und gilt für jeden Kunden. Laden Sie ihn als PDF herunter."
+      },
+      {
+        "id": "subprocessors",
+        "label": "Unterauftragsverarbeiter",
+        "note": "Jeder Unterauftragsverarbeiter, den wir einsetzen. Kein KI-Anbieter steht auf der Liste."
+      },
+      {
+        "id": "security",
+        "label": "Sicherheit",
+        "note": "Die vollständige Sicherheitsseite, mit den Details zu jedem Punkt oben."
+      },
+      {
+        "id": "report",
+        "label": "Sicherheitslücke melden",
+        "note": "Schreiben Sie an unsere Sicherheitsadresse. Die Angaben stehen auch in security.txt."
+      }
+    ],
+    "contactTitle": "Eine Frage, die diese Seite nicht beantwortet?",
+    "contactBody": "Senden Sie Sicherheitsfragen und Fragebögen an"
   }
 };
 

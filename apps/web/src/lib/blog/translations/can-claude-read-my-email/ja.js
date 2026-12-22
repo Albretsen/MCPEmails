@@ -4,7 +4,7 @@ const translation = {
     'GmailとOutlookなら、Claude純正のコネクタで可能です。Yahoo、iCloud、IMAPのメールボックスや複数のプロバイダーをまとめて使うには、MCPサーバーが必要です。',
   coverAlt:
     'Gmail、Microsoft 365、Yahoo、iCloud、IMAPのメールボックスでメールを読み、送信するClaude',
-  content: `**はい、Claudeはメールを読むことも送信することもできます。ただし、Claudeに接続したメールボックスに限られます。** GmailとOutlookはClaude純正のコネクタで接続できます。GoogleアカウントはGmailコネクタ、職場アカウントと、Free、Pro、Max、Ultraプランでの個人用Outlook.comアドレスはMicrosoft 365コネクタです。どちらも読み取りと検索ができ、初期設定では送信のたびに承認を求めます。職場のMicrosoft 365アカウントは、管理者が書き込みツールを有効にするまで送信できません。Yahoo、iCloud、IMAPホスト上の会社のメールボックス、または複数のプロバイダーを1つの接続でまとめて使う場合は、MCPEmailsのようなMCPサーバーが必要です。
+  content: `**はい、Claudeはメールを読むことも送信することもできます。ただし、Claudeに接続したメールボックスに限られます。** GmailとOutlookはClaude純正のコネクタで接続できます。Googleアカウント（複数も可）はGmailコネクタ、職場アカウントと、Free、Pro、Max、Ultraプランでの個人用Outlook.comアドレスはMicrosoft 365コネクタです。どちらも読み取りと検索ができ、初期設定では送信のたびに承認を求めます。職場のMicrosoft 365アカウントは、管理者が書き込みツールを有効にするまで送信できません。Yahoo、iCloud、IMAPホスト上の会社のメールボックス、または複数のプロバイダーを1つの接続でまとめて使う場合は、MCPEmailsのようなMCPサーバーが必要です。
 
 このページでは、あなたがどのケースに当てはまるかを整理します。AnthropicとGoogleの製品に関する情報は、2026年10月に各社のページで確認し、2026年12月にもう一度確認したものです。これらの製品は頻繁に変わるため、各セクションに根拠となるページへのリンクを載せています。
 
@@ -25,7 +25,7 @@ ClaudeのGmailコネクタは、Claudeのコネクタディレクトリに「Goo
 できないこと：
 
 - **大きな添付ファイル**：Claudeは約12MBを超えるGmailの添付ファイルを開けません。また、添付ファイルを開く機能はすべての組織で使えるわけではない、とAnthropicは説明しています。
-- **Googleアカウントは1つ**：記事では「接続したGoogleアカウント」へのアクセスとして説明されており、2つ目を追加する方法には触れていません。
+- **複数のGoogleアカウントはベータ機能**：2026年12月16日から、**カスタマイズ**でGmailを開いて**Add another account**（別のアカウントを追加）を選ぶと、Claudeがひとつのチャットですべてのアカウントを検索できます。[Anthropicの変更履歴](https://claude.com/changelog/connect-multiple-google-accounts)は、個人向けのFree、Pro、Maxプランを対象として挙げています。
 
 Googleは同じGmail MCPサーバーを、ほかのMCPクライアント向けにも[公開しています](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)。自分のGoogle Cloudプロジェクトで、自分のOAuthクライアントを使って設定します。ツール一覧には、送信、返信、転送も加わりました。対応するのは引き続きGmailだけです。
 
@@ -50,7 +50,6 @@ ClaudeのMicrosoft 365コネクタは、企業のMicrosoft 365テナントに属
 - **iCloudメール**
 - **個人用のOutlook.com、Hotmail、Live**のアドレス（個人用アカウントの選択肢が表示されないTeamまたはEnterpriseプランの場合）
 - **IMAPホスト上の会社のメールボックス**：Fastmail、Zoho Mail、IONOS、STRATO、cPanelのホスティング、または自社サーバー
-- **2つ目のGoogleアカウント**：Anthropicの記事は接続済みのGoogleアカウント1つについて説明しており、別のアカウントの追加には触れていません。
 - **複数のプロバイダーを1つの接続で**：info@、自分のアドレス、個人のGmailを1回の質問でまとめて検索するような使い方
 
 FastmailとZoho Mailは独自のMCPサーバーを提供しており、カスタムコネクタとしてClaudeに追加できます。ただし、それぞれ自社のメールボックスにしか届きません。Claudeのどちらのヘルプ記事にも、送信を後の時刻に予約する機能は書かれていません。[ClaudeとChatGPTの純正コネクタの比較](/native-connectors-vs-mcp)では、各機能を出典と確認日付きで一覧にしています。
@@ -88,7 +87,7 @@ https://mcpemails.com/api/mcp
 
 2026年10月下旬に再確認した[AnthropicのGoogle Workspaceの記事](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors)によると、Gmailコネクタはメールの下書き、保存済み下書きの一覧表示、送信、返信、転送ができます。初期設定では、送信、返信、転送のたびにClaudeが承認を求めます。TeamプランとEnterpriseプランでは、オーナーがコネクタを有効にし、メンバーが毎回の確認なしでこれらの操作を実行できるかどうかを決めます。
 
-送信元は、接続した1つのGoogleアカウントです。コード実行とファイル作成をオンにしていれば、Claudeは1通あたり約12MBまでの添付ファイルを開けます。
+送信元は、接続したGoogleアカウントです。コード実行とファイル作成をオンにしていれば、Claudeは1通あたり約12MBまでの添付ファイルを開けます。
 
 ### ClaudeのMicrosoft 365コネクタ
 
@@ -122,10 +121,10 @@ MCPEmailsを通すと、ClaudeはGmail、Outlook、iCloud、Yahoo、会社のIMA
 はい。ClaudeのGmailコネクタは送信、返信、転送ができ、初期設定ではまず承認を求めます。Microsoft 365コネクタは書き込みツールを有効にすると送信できます。MCPEmails経由では、接続時に送信のアクセス権を与えていれば、Claudeは接続済みのどのメールボックスからでも送信でき、書くよう頼まれたメールはまず下書きとして保存します。
 
 **ClaudeのGmailコネクタでメールを送信できますか？**
-はい。AnthropicはGmailコネクタの機能として送信、返信、転送を挙げており、いずれも初期設定では承認を求めます。送信元は接続した1つのGoogleアカウントです。
+はい。AnthropicはGmailコネクタの機能として送信、返信、転送を挙げており、いずれも初期設定では承認を求めます。送信元は接続したGoogleアカウントです。
 
 **ClaudeでGmailを読めますか？**
-はい。Claude純正のGmailコネクタで、接続したGoogleアカウントのメールを読めます。複数のGoogleアカウントを使いたい場合や、同じチャットでGmailとほかのプロバイダーを一緒に使いたい場合は、Googleのアプリ パスワードを使ってMCPEmails経由で接続してください。
+はい。Claude純正のGmailコネクタで読めます。2026年12月16日から複数のGoogleアカウントを保持できるようになりました。Anthropicが個人向けのFree、Pro、Maxプランを対象に挙げているベータ機能です。同じチャットでGmailとほかのプロバイダーを一緒に使いたい場合は、Googleのアプリ パスワードを使ってMCPEmails経由で接続してください。
 
 **ClaudeでOutlookやHotmailのメールにアクセスできますか？**
 職場や学校のMicrosoft 365アカウントは、管理者が承認すればClaudeのMicrosoft 365コネクタを使えます。個人用のOutlook.comやHotmailのアドレスも、Free、Pro、Max、Ultraの各プランならこのコネクタに接続できます（添付ファイルは不可）。MCPEmailsはClaudeのどのプランでも、どちらのアカウントも添付ファイル付きで接続できますが、職場アカウントの場合は、組織として一度アプリを承認するためにIT管理者が必要になることがあります。
@@ -144,7 +143,7 @@ MCPEmailsを通すと、ClaudeはGmail、Outlook、iCloud、Yahoo、会社のIMA
 
 ## 次のステップ
 
-メールがすべて1つのGmailアカウントにあるなら、まずClaudeのGmailコネクタを試してください。それ以外の場合は、[無料で始めて](/signup)メールボックスを接続し、Claudeに\`https://mcpemails.com/api/mcp\`を追加して、今日返信が必要なメールを聞いてみてください。`,
+メールがすべてGmailにあるなら、まずClaudeのGmailコネクタを試してください。それ以外の場合は、[無料で始めて](/signup)メールボックスを接続し、Claudeに\`https://mcpemails.com/api/mcp\`を追加して、今日返信が必要なメールを聞いてみてください。`,
 };
 
 export default translation;

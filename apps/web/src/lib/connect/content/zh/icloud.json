@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "App 专用密码",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple 的文档规定用户名是 iCloud 地址中的名称部分，即 johnappleseed 而不是 johnappleseed@icloud.com。如果被拒绝，请使用完整地址。",
+    "usernameForm": "在 MCPEmails 中请填写完整的 iCloud 地址，例如 johnappleseed@icloud.com。Apple 的文档把名称部分 johnappleseed 作为 IMAP 用户名。在 MCPEmails 中这只是备选方案：如果正确的 App 专用密码被拒绝，请改用 IMAP / SMTP 而不是 iCloud Mail 卡片来连接邮箱，并在“高级设置”下的“用户名（可选）”中填写名称部分。",
     "status": "active"
   },
   "meta": {
@@ -52,8 +52,8 @@
       "p": "Apple 只为受双重认证保护的 Apple 账户签发 App 专用密码。如果 account.apple.com 的 Sign-In and Security 中没有 App-Specific Passwords，原因就在这里，开启双重认证是第一步，而不是可有可无的加固措施。"
     },
     {
-      "h": "用户名通常不是你的完整邮箱地址",
-      "p": "Apple 的文档规定，收信用户名是 iCloud 地址的<b>名称部分</b>，例如 <code>johnappleseed</code> 而不是 <code>johnappleseed@icloud.com</code>。这与本站几乎所有其他服务商正好相反，习惯性地填入完整地址的人常会因此出错。较早的 <code>@me.com</code> 和 <code>@mac.com</code> 地址，以及 iCloud+ 自定义域名地址，都以同一个主账户名称登录。如果短格式被拒绝，Apple 自己的文档给出的备选方案是完整地址。"
+      "h": "在 MCPEmails 中填写完整的 iCloud 地址",
+      "p": "请使用<b>完整地址</b>（例如 <code>johnappleseed@icloud.com</code>）和 App 专用密码登录。Apple 的文档规定，收信用户名是地址的名称部分，即 <code>johnappleseed</code>，其他一些邮件程序要求使用这种格式。较早的 <code>@me.com</code> 和 <code>@mac.com</code> 地址，以及 iCloud+ 自定义域名地址，都属于同一个账户，并使用该账户的 iCloud 主地址登录。如果正确的 App 专用密码仍被拒绝，请改用 <b>IMAP / SMTP</b> 而不是 iCloud Mail 卡片来连接邮箱：填写 <code>imap.mail.me.com</code>（端口 993）和 <code>smtp.mail.me.com</code>（端口 587，STARTTLS），打开<b>高级设置</b>，在<b>用户名（可选）</b>中填写名称部分。"
     },
     {
       "h": "发信使用 587 上的 STARTTLS，升级之前什么都不提供",
@@ -80,15 +80,15 @@
     },
     {
       "q": "iCloud 邮件的 IMAP 和 SMTP 设置是什么？",
-      "a": "IMAP 为 imap.mail.me.com，端口 993，使用隐式 TLS。SMTP 为 smtp.mail.me.com，端口 587，使用 STARTTLS，而不是 465 上的隐式 TLS。两者的密码都是 Apple App 专用密码。Apple 的文档规定收信用户名为地址的名称部分。两个服务器均已在本页所示日期通过实时 TLS 连接确认。"
+      "a": "IMAP 为 imap.mail.me.com，端口 993，使用隐式 TLS。SMTP 为 smtp.mail.me.com，端口 587，使用 STARTTLS，而不是 465 上的隐式 TLS。两者的密码都是 Apple App 专用密码。在 MCPEmails 中，用户名是你的完整 iCloud 地址。Apple 的文档规定收信用户名为地址的名称部分，其他一些邮件程序要求使用这种格式。两个服务器均已在本页所示日期通过实时 TLS 连接确认。"
     },
     {
       "q": "为什么我的 Apple 密码被拒绝？",
-      "a": "因为 iCloud 从不接受邮件客户端使用 Apple 账户密码。你需要在 account.apple.com 的 Sign-In and Security 下创建一个 App 专用密码，而该部分只有在开启双重认证后才会出现。如果密码正确但登录仍然失败，请尝试以地址的名称部分而不是完整地址作为用户名。"
+      "a": "因为 iCloud 从不接受邮件客户端使用 Apple 账户密码。你需要在 account.apple.com 的 Sign-In and Security 下创建一个 App 专用密码，而该部分只有在开启双重认证后才会出现。如果 App 专用密码正确，但在 MCPEmails 中登录仍然失败，请改用 IMAP / SMTP 而不是 iCloud Mail 卡片来连接，打开“高级设置”，在“用户名（可选）”中填写地址的名称部分（@ 之前的部分）。"
     },
     {
       "q": "可以用于 @me.com、@mac.com 或 iCloud+ 自定义域名吗？",
-      "a": "可以。它们都是同一个 iCloud 邮箱，通过相同的服务器和相同的 App 专用密码访问。iCloud+ 自定义域名地址是你 iCloud 账户上的一个别名，而不是单独的邮箱，所以它以你的主账户名称认证，其邮件也会进入同样的文件夹。"
+      "a": "可以。它们都是同一个 iCloud 邮箱，通过相同的服务器和相同的 App 专用密码访问。iCloud+ 自定义域名地址是你 iCloud 账户上的一个别名，而不是单独的邮箱，所以你使用 iCloud 主地址登录，其邮件也会进入同样的文件夹。"
     },
     {
       "q": "我的 iCloud 邮件会存储在你们的服务器上吗？",

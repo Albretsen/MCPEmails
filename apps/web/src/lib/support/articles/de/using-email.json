@@ -1,0 +1,251 @@
+{
+  "area": "using-email",
+  "title": "E-Mails mit Ihrem Assistenten nutzen",
+  "articles": [
+    {
+      "id": "read-and-search-email",
+      "title": "E-Mails lesen und durchsuchen",
+      "summary": "Fragen Sie in normalen Worten, nach Absender, Betreff oder Datum. Lesen ändert Ihr Postfach nie.",
+      "keywords": "lesen suchen finden auflisten ungelesen nachrichten posteingang zusammenfassen von betreff datum anhang markiert ordner",
+      "steps": [
+        "Fragen Sie nach Neuem, zum Beispiel: „Zeig mir meine ungelesenen E-Mails von heute.“",
+        "Beschreiben Sie eine Nachricht über Absender, Empfänger, Wörter im Betreff, Datum oder Anhänge.",
+        "Bitten Sie Ihren Assistenten weiterzulesen, wenn eine lange E-Mail vorzeitig endet.",
+        "Nennen Sie einen Ordner, etwa Gesendet oder Archiv, um E-Mails dort zu lesen.",
+        "Bitten Sie ihn, Nachrichten als gelesen zu markieren. Das Lesen allein tut das nie."
+      ],
+      "links": [
+        {
+          "label": "Tool-Referenz",
+          "href": "/docs#tools"
+        }
+      ]
+    },
+    {
+      "id": "search-misses-messages",
+      "title": "Nachrichten finden, die eine Suche übersehen hat",
+      "summary": "Nennen Sie den Ordner, nutzen Sie ganze Wörter, und suchen Sie bei Outlook Wörter und Filter getrennt.",
+      "keywords": "suche fehlt nicht gefunden ordner archiv gesendet imap gmail outlook ganzes wort papierkorb spam filter gesendete e-mails kopie search missing not found sent folder trash",
+      "steps": [
+        "Bei IMAP-Postfächern nennen Sie Ihren Archiv- oder Gesendet-Ordner. Durchsucht wird sonst nur der Posteingang.",
+        "Bei Gmail und Outlook nennen Sie den Papierkorb, um ihn zu durchsuchen. Gmail lässt außerdem Spam aus.",
+        "Bei Gmail und Outlook nutzen Sie für den Betreff ganze Wörter. Wortteile finden nichts.",
+        "Bei Outlook fragen Sie nach Wörtern und nach Filtern wie ungelesen oder Datum in getrennten Suchen.",
+        "Bei IMAP-Postfächern wird der Filter „hat einen Anhang“ ignoriert."
+      ],
+      "links": [
+        {
+          "label": "Kompatibilität der Anbieter",
+          "href": "/docs/providers"
+        }
+      ]
+    },
+    {
+      "id": "send-new-email",
+      "title": "Eine neue E-Mail senden",
+      "summary": "Sagen Sie, an wen die E-Mail geht und was darin stehen soll. Eine gesendete E-Mail lässt sich nicht zurückholen.",
+      "keywords": "senden schreiben verfassen neue e-mail empfänger an cc bcc antwort an kontakt adresse jemanden finden freigabe",
+      "steps": [
+        "Bitten Sie zum Beispiel: „Schreib an ola@example.com und frag, ob Donnerstag um 10 Uhr passt.“",
+        "Fragen Sie „Wie lautet Annas E-Mail-Adresse?“, um sie in Ihren letzten E-Mails zu finden.",
+        "Fügen Sie Cc, Bcc oder eine Antwortadresse hinzu. Bis zu 50 Empfänger pro Feld.",
+        "Bitten Sie stattdessen um einen Entwurf, wenn Sie die E-Mail erst prüfen möchten.",
+        "Ist die Freigabe vor dem Senden eingeschaltet, muss ein Inhaber oder Admin sie unter Freigaben freigeben."
+      ],
+      "links": [
+        {
+          "label": "Freigaben",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "reply-and-forward",
+      "title": "Auf eine E-Mail antworten oder sie weiterleiten",
+      "summary": "Antworten bleiben in der Unterhaltung. Weiterleitungen kommen so an, wie das Original gesendet wurde, mit Anhängen.",
+      "keywords": "antworten allen antworten erwidern weiterleiten wg unterhaltung thread anhänge notiz eml reply reply all forward fwd conversation attachments",
+      "steps": [
+        "Bitten Sie zum Beispiel: „Antworte Ola, dass Donnerstag passt.“",
+        "Sagen Sie „allen antworten“, um alle einzuschließen. Sonst bekommt nur der Absender die Antwort.",
+        "Zum Weiterleiten nennen Sie die Nachricht und die neuen Empfänger, auf Wunsch mit einer Notiz.",
+        "Bitten Sie darum, die Anhänge wegzulassen oder das Original als Anhang weiterzuleiten.",
+        "In einer Anfrage können Sie bis zu 50 Nachrichten an dieselben Personen weiterleiten."
+      ],
+      "links": []
+    },
+    {
+      "id": "save-as-draft",
+      "title": "Eine E-Mail als Entwurf speichern",
+      "summary": "Bitten Sie um einen Entwurf, um eine E-Mail erst zu prüfen. Er liegt im Ordner Entwürfe Ihres Postfachs.",
+      "keywords": "entwurf speichern nicht gesendet später prüfen bearbeiten ändern antwortentwurf entwürfe ordner draft save unsent review edit drafts folder",
+      "steps": [
+        "Bitten Sie zum Beispiel: „Entwirf eine Antwort an Ola, aber sende sie nicht.“",
+        "Wenn Sie möchten, öffnen Sie ihn im Ordner Entwürfe Ihres gewohnten Mailprogramms.",
+        "Bitten Sie Ihren Assistenten, Text, Betreff oder Empfänger zu ändern oder Dateien anzuhängen.",
+        "Bitten Sie ihn, den Entwurf zu senden, wenn er fertig ist. Das Senden lässt sich nicht rückgängig machen.",
+        "Bitten Sie ihn, Ihre Entwürfe aufzulisten oder einen zu löschen."
+      ],
+      "links": [
+        {
+          "label": "Entwürfe im Chat bearbeiten",
+          "href": "/help#article-draft-editor-card"
+        }
+      ]
+    },
+    {
+      "id": "draft-editor-card",
+      "title": "Einen Entwurf im Chat bearbeiten und senden",
+      "summary": "Wo Ihr KI-Client sie anzeigt, erscheint ein vorbereiteter Entwurf als Karte, die Sie bearbeiten und senden können.",
+      "keywords": "entwurfskarte entwurf bearbeiten karte im chat senden rückgängig verwerfen speichern ausblenden ausschalten anzeigen draft editor card edit send undo discard hide",
+      "body": [
+        "Blenden Sie die Karte für ein einzelnes Postfach in seinen Details unter Postfächer aus, oder für den ganzen Workspace unter Einstellungen, Entwurfskarte."
+      ],
+      "steps": [
+        "Ändern Sie Empfänger, Betreff oder Text in der Karte und speichern Sie dann. Speichern sendet nichts.",
+        "Wählen Sie Send. Drücken Sie innerhalb weniger Sekunden Undo, um den Entwurf zu behalten.",
+        "Mit dem Papierkorb-Symbol verwerfen Sie den Entwurf bei Ihrem Anbieter.",
+        "Bei Gmail und IMAP-Postfächern bitten Sie Ihren Assistenten, Entwürfe mit Anhängen zu bearbeiten.",
+        "Um die Karten auszublenden, öffnen Sie More options und wählen Turn off draft cards…"
+      ],
+      "links": [
+        {
+          "label": "Postfächer",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "email-attachments",
+      "title": "Anhänge senden, lesen und speichern",
+      "summary": "Hängen Sie bis zu 20 Dateien an (insgesamt 10 MB), lesen Sie den Text einer Datei oder laden Sie Dateien bis 25 MB herunter.",
+      "keywords": "anhang anhängen datei pdf csv herunterladen auslesen lesen größe limit 10 MB 25 MB eml original word docx excel xlsx powerpoint pptx zip bild attachment attach file",
+      "steps": [
+        "Bitten Sie Ihren Assistenten, eine Datei an eine E-Mail oder einen Entwurf anzuhängen.",
+        "Nennen Sie eine Datei, die schon in Ihrem Postfach liegt, um sie weiterzusenden, ohne sie erneut hochzuladen.",
+        "Bitten Sie ihn, den Text einer Datei zu lesen: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, angehängte E-Mails, Kalendereinladungen, Kontakte, ZIP-Archive oder jede reine Textdatei.",
+        "In Claude kommen Bilder und gescannte PDFs als Bilder zurück, die es ansehen kann. Alte .xls- und .ppt-Dateien werden nicht gelesen.",
+        "Fragen Sie nach dem Original einer E-Mail, um die ganze Nachricht als .eml-Datei zu bekommen."
+      ],
+      "links": []
+    },
+    {
+      "id": "organize-email",
+      "title": "Nachrichten verschieben, archivieren und markieren",
+      "summary": "Nachrichten verschieben, kopieren, archivieren und markieren und Ordner verwalten. Das meiste lässt sich rückgängig machen.",
+      "keywords": "verschieben archivieren ordner label markieren stern gelesen ungelesen kopieren organisieren sortieren erstellen umbenennen ordner löschen gmail labels massenhaft move archive flag",
+      "body": [
+        "Gmail arbeitet mit Labels: Beim Verschieben bekommt die Nachricht das Label und verlässt den Posteingang."
+      ],
+      "steps": [
+        "Bitten Sie zum Beispiel: „Verschiebe die Belege dieser Woche in den Ordner Belege.“",
+        "Bitten Sie darum, Nachrichten zu archivieren, zu markieren, die Markierung zu entfernen oder sie als gelesen oder ungelesen zu kennzeichnen.",
+        "Bitten Sie darum, alles zu verschieben, was eine Suche findet, bis zu 500 Nachrichten pro Anfrage.",
+        "Bitten Sie darum, Ordner zu erstellen, umzubenennen oder zu löschen. Einen Ordner zu löschen lässt sich nicht rückgängig machen.",
+        "Kopieren funktioniert überall, außer bei Gmail, wenn es über die Anmeldung mit Google verbunden ist."
+      ],
+      "links": [
+        {
+          "label": "Kompatibilität der Anbieter",
+          "href": "/docs/providers"
+        }
+      ]
+    },
+    {
+      "id": "delete-email",
+      "title": "E-Mails löschen",
+      "summary": "Gelöschte E-Mails kommen in den Papierkorb. Endgültiges Löschen überspringt den Papierkorb und lässt sich nicht rückgängig machen.",
+      "keywords": "löschen entfernen papierkorb endgültig dauerhaft massenhaft aufräumen delete remove trash bin permanent erase expunge bulk clean up",
+      "steps": [
+        "Bitten Sie darum, eine Nachricht, eine Liste von Nachrichten oder alles zu löschen, was eine Suche findet.",
+        "Pro Anfrage werden bis zu 500 Nachrichten gelöscht.",
+        "Bitten Sie nur dann um endgültiges Löschen, wenn Sie es wirklich wollen.",
+        "Gmail, das über die Anmeldung mit Google verbunden ist, unterstützt nur den Papierkorb.",
+        "Prüfen Sie, ob Ihr Konnektor oder API-Schlüssel die Berechtigung zum Löschen hat."
+      ],
+      "links": [
+        {
+          "label": "API-Schlüssel",
+          "href": "/dashboard/keys"
+        }
+      ]
+    },
+    {
+      "id": "schedule-email",
+      "title": "Eine E-Mail für später planen",
+      "summary": "Nennen Sie einen Zeitpunkt in der Zukunft und die Zeitzone. Die Zustellung kann sich um bis zu eine Minute verzögern.",
+      "keywords": "planen später senden verzögert zeitgesteuert zukunft warteschlange geplante e-mail abbrechen morgen früh zeitzone",
+      "steps": [
+        "Bitten Sie zum Beispiel: „Sende das morgen um 09:00 Uhr Berliner Zeit an Ola.“",
+        "Fragen Sie „Welche E-Mails sind geplant?“, um zu sehen, was ansteht.",
+        "Bitten Sie darum, eine geplante E-Mail abzubrechen, bevor das Senden beginnt.",
+        "Geben Sie die Dateien direkt mit. Dateien aus anderen E-Mails lassen sich hier nicht wiederverwenden.",
+        "Ist die Freigabe vor dem Senden eingeschaltet, wartet die E-Mail zuerst unter Freigaben."
+      ],
+      "links": [
+        {
+          "label": "Freigaben",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "signature-and-sender-name",
+      "title": "Signatur und Absendernamen festlegen",
+      "summary": "Jedes Postfach hat eine eigene Signatur und einen eigenen Absendernamen. Legen Sie beides unter Postfächer fest oder bitten Sie Ihren Assistenten darum.",
+      "keywords": "signatur grußformel fußzeile logo bild absendername anzeigename von name antwort weiterleitung html signature sender name display name",
+      "steps": [
+        "Klicken Sie unter Postfächer auf das Postfach und öffnen Sie dann Signature & sending.",
+        "Füllen Sie Absendername aus und wählen Sie Name speichern.",
+        "Nutzen Sie unter E-Mail-Signatur Formatierter Text oder HTML-Quelltext und wählen Sie dann Signatur speichern.",
+        "Wählen Sie unter Bei Antworten und Weiterleitungen: Immer hinzufügen, Nur bei erster Antwort oder Nie hinzufügen.",
+        "Schalten Sie Bilder in die Nachricht einbetten ein, wenn Ihr Logo nicht angezeigt wird."
+      ],
+      "links": [
+        {
+          "label": "Postfächer",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "multiple-inboxes",
+      "title": "Mit mehreren Postfächern arbeiten",
+      "summary": "Sagen Sie, welche Adresse gemeint ist. Fragen Sie „Welche Postfächer habe ich?“, um alle zu sehen.",
+      "keywords": "mehrere postfächer konten welches postfach absenderadresse wechseln senden als alias send as",
+      "steps": [
+        "Nennen Sie die Adresse, zum Beispiel: „Antworte von vertrieb@ auf Annas letzte E-Mail.“",
+        "Senden Sie von einem Alias, den Gmail bestätigt hat, oder von einem, der unter Senden-als-Adressen eingetragen ist.",
+        "Ein Postfach fehlt? Prüfen Sie unter API-Schlüssel den Postfachzugriff dieses Schlüssels.",
+        "Free verbindet ein Postfach, Personal drei, Pro bis zu 10 und Business 10 oder mehr."
+      ],
+      "links": [
+        {
+          "label": "API-Schlüssel",
+          "href": "/dashboard/keys"
+        },
+        {
+          "label": "Preise",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "built-in-email-routines",
+      "title": "Die eingebauten E-Mail-Routinen nutzen",
+      "summary": "Manche KI-Clients listen fertige Routinen von MCPEmails auf. Sie laufen nur, wenn Sie sie starten.",
+      "keywords": "routinen prompts sichten nachfassen morgenüberblick entscheidungen aufräumen antwortentwürfe geplante e-mails routines triage follow-up morning brief clean up",
+      "steps": [
+        "Sehen Sie im Prompt- oder Befehlsmenü Ihres KI-Clients nach. Nicht jeder Client zeigt sie an.",
+        "Morning inbox triage ordnet neue ungelesene E-Mails nach Wichtigkeit, ohne etwas zu ändern.",
+        "Follow-up radar findet Unterhaltungen, in denen noch eine Antwort aussteht.",
+        "Prepare reply drafts schreibt Entwürfe, die Sie prüfen.",
+        "Clean up safely schlägt einen Plan vor, bevor es etwas ändert."
+      ],
+      "links": []
+    }
+  ]
+}

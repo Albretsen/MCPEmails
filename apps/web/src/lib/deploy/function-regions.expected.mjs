@@ -208,6 +208,7 @@ export const ROUTES = [
   ['app/[locale]/cancel/page.js', 'arn1', '0', '-'],
   ['app/[locale]/withdrawal/page.js', 'arn1', '0', '-'],
   ['app/[locale]/dpa/page.js', 'arn1', '0', '-'],
+  ['app/[locale]/impressum/page.js', 'arn1', '0', '-'],
   ['app/[locale]/trust/page.js', 'arn1', '0', '-'],
   ['app/[locale]/billing/feedback/page.js', 'arn1', '0', '-'],
   ['app/admin/early-access/page.js', 'arn1', '2+', 'EU staging only, Google access requests'],

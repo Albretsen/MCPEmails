@@ -75,7 +75,7 @@ iCloudが唯一のメールボックスで、ChatGPTが唯一のAIアプリな�
 MCPEmailsを検討する価値があるのは、次のような場合です。
 
 - **Claudeを使っている**、またはClaude、ChatGPT、コーディングツールを行き来していて、それぞれで同じ受信トレイを使いたい。
-- **メールボックスが複数ある。** iCloud、Gmail、Yahoo、Outlook.com、会社のIMAPの受信トレイを1つのアカウントに接続すれば、どのクライアントからもURL 1つですべてが見えます。エージェントがそれらをどう区別するかは[ClaudeとChatGPTで複数のメールアカウントを使う方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
+- **メールボックスが複数ある。** iCloud、Gmail、Yahoo、Outlook.com、会社のIMAPの受信トレイを1つのアカウントに接続すれば、どのクライアントからもURL 1つですべてが見えます。エージェントがそれらをどう区別するかは[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 - **読むだけでなく、メールを仕分けて片付けたい。** フォルダー、移動、アーカイブ、予約送信、常設のルールです。
 
 ChatGPTでは、MCPEmailsをカスタムMCPサーバーとして追加します。OpenAIがこれを提供しているのはchatgpt.comのBusinessとEnterprise/Eduで、Proでは読み取りと取得のツールに限られ、Freeでは追加できません。手順は[ChatGPTのセットアップページ](/docs/chatgpt)にあります。

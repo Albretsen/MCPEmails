@@ -51,12 +51,12 @@
     },
     {
       "h": "Nada chega sozinho",
-      "p": "O servidor funciona só com solicitação e resposta, sem webhooks nem push. Um agente do Warp vê os e-mails quando olha, então uma verificação agendada ou pedida explicitamente é o que transforma isso num monitor. Fique atento aos limites de taxa se fizer polling com muita frequência."
+      "p": "A conexão funciona só com solicitação e resposta e nunca envia e-mails para o Warp. Um agente do Warp vê os e-mails quando olha, então uma verificação agendada ou pedida explicitamente é o que transforma isso num monitor. Fique atento aos limites de taxa se fizer polling com muita frequência. No Pro e no Business, um webhook pode chamar seu próprio script quando chega e-mail."
     }
   ],
   "limits": [
     "As solicitações têm limite de taxa por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano. Uma resposta 429 traz Retry-After.",
-    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados.",
+    "A conexão MCP funciona só com solicitação e resposta. Ela nunca envia e-mails novos para o aplicativo, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados ou, no Pro e no Business, use um webhook para iniciar um fluxo de trabalho ou script.",
     "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
   ],
   "faq": [

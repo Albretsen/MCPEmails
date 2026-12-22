@@ -48,7 +48,7 @@
   "gotchas": [
     {
       "h": "Gmail 已经有官方连接器和 MCP 服务器，为什么还要用 MCPEmails？",
-      "p": "Claude 内置了由 Google 开发的 Gmail 连接器，可以在一个 Google 账户中读取、搜索和发送邮件，ChatGPT 也有自己的 Gmail 应用。Google 的 Gmail MCP 服务器 <code>gmailmcp.googleapis.com</code> 面向开发者：你需要在自己的 Google Cloud 项目中用自己的 OAuth 客户端启用它。如果你只需要在 Claude 或 ChatGPT 中使用一个 Gmail 账户，就用内置连接器。MCPEmails 适用于其他情况：多个 Gmail 账户，或者 Gmail 加上 Outlook、iCloud、Yahoo 或公司 IMAP 邮箱，全部通过<b>一个</b> MCP URL 提供，在 Claude、ChatGPT 和 Cursor 中表现一致。"
+      "p": "Claude 内置了由 Google 开发的 Gmail 连接器，可以读取、搜索和发送邮件，ChatGPT 也有自己的 Gmail 应用。两者都可以添加多个 Google 账户；在 Claude 中，这是面向个人 Free、Pro 和 Max 方案的测试版功能。Google 的 Gmail MCP 服务器 <code>gmailmcp.googleapis.com</code> 面向开发者：你需要在自己的 Google Cloud 项目中用自己的 OAuth 客户端启用它。如果你只需要在 Claude 或 ChatGPT 中使用 Gmail，就用内置连接器。MCPEmails 适用于其他情况：Gmail 加上 Outlook、iCloud、Yahoo 或公司 IMAP 邮箱，全部通过<b>一个</b> MCP URL 提供，在 Claude、ChatGPT 和 Cursor 中表现一致。"
     },
     {
       "h": "从其他地址发信需要先验证发件地址",
@@ -71,7 +71,7 @@
   "faq": [
     {
       "q": "Claude 能用于 Gmail 吗？",
-      "a": "能，只要在两者之间有一个替 Claude 与 Gmail 通信的东西。MCPEmails 就是其中之一：你创建一个 Google 应用专用密码，粘贴一个 MCP URL，Claude 就能读取、搜索、发送、回复、转发和定时邮件。Google 也发布了覆盖 Gmail 的官方 Workspace MCP 服务器。实际的区别在于，MCPEmails 不限于 Google，所以同一个 URL 也能为你的其他邮箱服务。"
+      "a": "能。Claude 有自己的 Gmail 连接器，由 Google 开发：在 Claude 的连接器设置中打开它，并用 Google 登录。如果你在 Claude 里只需要 Gmail，这就够了。当你想让 Gmail 和其他服务商的邮箱一起用，或者想在 ChatGPT、Cursor 和其他 MCP 客户端里使用同一批邮箱时，MCPEmails 更合适：你创建一个 Google 应用专用密码，粘贴一个 MCP URL，Claude 就能读取、搜索、发送、回复、转发和定时邮件。"
     },
     {
       "q": "Gmail MCP 服务器的 URL 是什么？免费吗？",

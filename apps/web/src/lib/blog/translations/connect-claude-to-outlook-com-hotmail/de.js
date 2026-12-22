@@ -71,7 +71,7 @@ Claude nutzt das Tool \`email_read\`, um die Nachrichten aufzulisten und zu öff
 - „Entwerfen Sie eine Antwort auf die letzte E-Mail meines Vermieters, aber senden Sie sie nicht.“
 - „Verschieben Sie alle Newsletter aus diesem Monat in einen Ordner namens Lesen.“
 
-Wenn Sie auch Gmail, iCloud oder ein Postfach von der Arbeit haben, verbinden Sie diese auf dieselbe Weise, und Claude sieht alle über denselben Konnektor. [Mehrere E-Mail-Konten in Claude und ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt, wie Claude sie auseinanderhält.
+Wenn Sie auch Gmail, iCloud oder ein Postfach von der Arbeit haben, verbinden Sie diese auf dieselbe Weise, und Claude sieht alle über denselben Konnektor. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt, wie Claude sie auseinanderhält.
 
 ## Was Claude mit einem Postfach bei Outlook.com kann
 

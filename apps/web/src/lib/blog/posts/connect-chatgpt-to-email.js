@@ -8,7 +8,7 @@ const post = {
     'Connect ChatGPT and OpenAI Codex to Gmail, Outlook, iCloud, Fastmail and IMAP email with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-12-21T00:00:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['ChatGPT', 'Codex', 'MCP', 'Email', 'Tutorial'],
   featured: false,
   content: `For a mailbox on your own domain, use the [ChatGPT IMAP connector](/connect/imap/chatgpt). Add the inbox to MCPEmails, then choose **Any Mailbox** in ChatGPT. For Gmail or Outlook, check whether your workspace already offers the access you need.
@@ -29,7 +29,7 @@ If orders@ forwards to your personal address, connecting that inbox could also e
 
 ## What you need
 
-- **Access to Any Mailbox in ChatGPT.** Availability depends on your plan, workspace, role and region. [Custom MCP servers](https://help.openai.com/en/articles/12584461) have separate requirements.
+- **ChatGPT, on any plan.** Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may need to allow it first. [Custom MCP servers](https://help.openai.com/en/articles/12584461) have separate requirements.
 - **A free MCPEmails account.** [Create one here](/signup). The free plan holds one connected inbox and needs no card.
 - **One mailbox.** Gmail, Outlook or Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex, or anything that speaks IMAP and SMTP.
 
@@ -59,7 +59,7 @@ Connect more than one mailbox if your plan allows it. ChatGPT discovers them wit
 
 ## Step 2: Add the connector in ChatGPT
 
-**Quickest route: the plugin directory.** Since 16 November 2026, MCPEmails is in the ChatGPT plugin directory as **Any Mailbox**. In ChatGPT, open **Plugins**, search for Any Mailbox, choose **Install plugin** if shown, then **Connect** when prompted, and sign in to MCPEmails. Whether a plugin can be installed depends on your ChatGPT plan, workspace, role and region. If you cannot install it, add a custom MCP server with the steps below.
+**Quickest route: the plugin directory.** Since 16 November 2026, MCPEmails is in the ChatGPT plugin directory as **Any Mailbox**. In ChatGPT, open **Plugins**, search for Any Mailbox, choose **Install plugin** if shown, then **Connect** when prompted, and sign in to MCPEmails. Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may need to allow it first. If your workspace does not allow it, add a custom MCP server with the steps below.
 
 1. On chatgpt.com, open **Plugins**, then **Personal**, and click **Add** at the top right.
 2. Choose **Add custom MCP server** and name it MCPEmails.

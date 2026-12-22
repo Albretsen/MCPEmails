@@ -8,7 +8,7 @@ const post = {
     'One AI agent connected to work, personal, and side-business email accounts with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-09-26T09:00:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['Multiple inboxes', 'Email', 'MCP', 'Workflow'],
   featured: false,
   content: `Almost nobody has one mailbox. You have a work address, a personal address, and at least one more for a side business or a domain you still own. Every question that crosses two accounts becomes a manual search in two places.
@@ -19,7 +19,7 @@ One AI agent across all of them removes the switching, but only if the agent kno
 
 ## Why one agent beats switching mail clients
 
-A mail client shows you accounts. It does not answer questions. "Which of my accounts did the Stripe receipt land in?" is a search across three mailboxes plus a judgement. An agent with access to every mailbox does that in one request, and you stop being the router. The second gain: one set of habits, because the same tools sit behind every account. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers the connector setup in both apps.
+A mail client shows you accounts. It does not answer questions. "Which of my accounts did the Stripe receipt land in?" is a search across three mailboxes plus a judgement. An agent with access to every mailbox does that in one request, and you stop being the router. The second gain: one set of habits, because the same tools sit behind every account. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers the connector setup in both apps.
 
 ## Your agent finds the mailboxes itself
 

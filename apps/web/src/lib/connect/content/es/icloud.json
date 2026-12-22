@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "Contraseña específica de aplicación",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple documenta como nombre de usuario la parte del nombre de tu dirección de iCloud, johnappleseed en lugar de johnappleseed@icloud.com. Si se rechaza, usa la dirección completa.",
+    "usernameForm": "En MCPEmails, introduce tu dirección de iCloud completa, por ejemplo johnappleseed@icloud.com. Apple documenta como nombre de usuario de IMAP la parte del nombre, johnappleseed. En MCPEmails eso es solo una alternativa: si se rechaza una contraseña específica de aplicación correcta, conecta el buzón mediante IMAP / SMTP en lugar de la tarjeta iCloud Mail e introduce la parte del nombre en Usuario (opcional), dentro de Configuración avanzada.",
     "status": "active"
   },
   "meta": {
@@ -52,8 +52,8 @@
       "p": "Apple solo emite contraseñas específicas de aplicación para una cuenta de Apple protegida con autenticación de doble factor. Si Contraseñas específicas de app no aparece en Inicio de sesión y seguridad en account.apple.com, esa es la razón, y activar la 2FA es el primer paso, no una medida de refuerzo opcional."
     },
     {
-      "h": "El nombre de usuario no suele ser tu dirección de correo completa",
-      "p": "Apple documenta como nombre de usuario de entrada la <b>parte del nombre</b> de la dirección de iCloud, por ejemplo <code>johnappleseed</code> en lugar de <code>johnappleseed@icloud.com</code>. Es lo contrario que en casi todos los demás proveedores de este sitio, y despista a quien pega su dirección por costumbre. Las direcciones antiguas <code>@me.com</code> y <code>@mac.com</code>, y las direcciones de dominio propio de iCloud+, inician sesión todas con ese mismo nombre de cuenta principal. Si se rechaza la forma corta, la propia documentación de Apple indica la dirección completa como alternativa."
+      "h": "En MCPEmails, introduce tu dirección de iCloud completa",
+      "p": "Inicia sesión con la <b>dirección completa</b>, por ejemplo <code>johnappleseed@icloud.com</code>, y una contraseña específica de aplicación. La documentación de Apple indica como nombre de usuario de entrada la parte del nombre, <code>johnappleseed</code>, y algunos otros programas de correo esperan esa forma. Las direcciones antiguas <code>@me.com</code> y <code>@mac.com</code>, y las direcciones de dominio propio de iCloud+, pertenecen todas a la misma cuenta e inician sesión con su dirección principal de iCloud. Si aun así se rechaza una contraseña específica de aplicación correcta, conecta el buzón mediante <b>IMAP / SMTP</b> en lugar de la tarjeta iCloud Mail: introduce <code>imap.mail.me.com</code> en el puerto 993 y <code>smtp.mail.me.com</code> en el puerto 587 con STARTTLS, abre <b>Configuración avanzada</b> y escribe la parte del nombre en <b>Usuario (opcional)</b>."
     },
     {
       "h": "El correo saliente usa STARTTLS en el 587, y no se ofrece nada hasta la actualización",
@@ -80,15 +80,15 @@
     },
     {
       "q": "¿Cuáles son los ajustes IMAP y SMTP de iCloud Mail?",
-      "a": "IMAP es imap.mail.me.com en el puerto 993 con TLS implícito. SMTP es smtp.mail.me.com en el puerto 587 con STARTTLS, no con TLS implícito en el 465. La contraseña es una contraseña específica de aplicación de Apple para ambos. Apple documenta como nombre de usuario de entrada la parte del nombre de tu dirección. Ambos servidores se confirmaron con una conexión TLS real en la fecha que indica esta página."
+      "a": "IMAP es imap.mail.me.com en el puerto 993 con TLS implícito. SMTP es smtp.mail.me.com en el puerto 587 con STARTTLS, no con TLS implícito en el 465. La contraseña es una contraseña específica de aplicación de Apple para ambos. En MCPEmails el nombre de usuario es tu dirección de iCloud completa. Apple documenta como nombre de usuario de entrada la parte del nombre de la dirección, que es lo que esperan algunos otros programas de correo. Ambos servidores se confirmaron con una conexión TLS real en la fecha que indica esta página."
     },
     {
       "q": "¿Por qué se rechaza mi contraseña de Apple?",
-      "a": "Porque iCloud nunca acepta la contraseña de la cuenta de Apple desde un cliente de correo. Necesitas una contraseña específica de aplicación creada en account.apple.com, en Inicio de sesión y seguridad, y esa sección solo aparece cuando la autenticación de doble factor está activada. Si la contraseña es correcta y el inicio de sesión sigue fallando, prueba como nombre de usuario la parte del nombre de tu dirección en lugar de la dirección completa."
+      "a": "Porque iCloud nunca acepta la contraseña de la cuenta de Apple desde un cliente de correo. Necesitas una contraseña específica de aplicación creada en account.apple.com, en Inicio de sesión y seguridad, y esa sección solo aparece cuando la autenticación de doble factor está activada. Si la contraseña específica de aplicación es correcta y el inicio de sesión en MCPEmails sigue fallando, conéctate mediante IMAP / SMTP en lugar de la tarjeta iCloud Mail, abre Configuración avanzada e introduce en Usuario (opcional) la parte del nombre de tu dirección, la que va antes de la @."
     },
     {
       "q": "¿Funciona con @me.com, @mac.com o un dominio propio de iCloud+?",
-      "a": "Sí. Todos son el mismo buzón de iCloud, accesible por los mismos servidores con la misma contraseña específica de aplicación. Una dirección de dominio propio de iCloud+ es un alias de tu cuenta de iCloud y no un buzón aparte, así que se autentica con el nombre de tu cuenta principal y su correo llega a las mismas carpetas."
+      "a": "Sí. Todos son el mismo buzón de iCloud, accesible por los mismos servidores con la misma contraseña específica de aplicación. Una dirección de dominio propio de iCloud+ es un alias de tu cuenta de iCloud y no un buzón aparte, así que inicias sesión con tu dirección principal de iCloud y su correo llega a las mismas carpetas."
     },
     {
       "q": "¿Se almacena mi correo de iCloud en sus servidores?",

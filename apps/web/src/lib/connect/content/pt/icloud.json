@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "Senha específica de app",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "A Apple documenta o nome de usuário como a parte do nome do seu endereço do iCloud, johnappleseed em vez de johnappleseed@icloud.com. Se for recusado, use o endereço completo.",
+    "usernameForm": "No MCPEmails, informe seu endereço completo do iCloud, por exemplo johnappleseed@icloud.com. A Apple documenta a parte do nome, johnappleseed, como nome de usuário do IMAP. No MCPEmails isso é só uma alternativa: se uma senha específica de app correta for recusada, conecte a caixa por IMAP / SMTP em vez do cartão iCloud Mail e informe a parte do nome em Nome de usuário (opcional), em Configurações avançadas.",
     "status": "active"
   },
   "meta": {
@@ -52,8 +52,8 @@
       "p": "A Apple só emite senhas específicas de app para uma Conta Apple protegida com autenticação de dois fatores. Se Senhas específicas de apps não aparece em Início de sessão e segurança em account.apple.com, esse é o motivo, e ativar a autenticação de dois fatores é o primeiro passo, não uma medida opcional de reforço."
     },
     {
-      "h": "O nome de usuário geralmente não é seu endereço de e-mail completo",
-      "p": "A Apple documenta o nome de usuário de entrada como a <b>parte do nome</b> do endereço do iCloud, por exemplo <code>johnappleseed</code> em vez de <code>johnappleseed@icloud.com</code>. É o contrário de quase todos os outros provedores deste site, e pega quem copia o endereço por hábito. Endereços antigos <code>@me.com</code> e <code>@mac.com</code>, e endereços de domínio personalizado do iCloud+, entram todos com esse mesmo nome da conta principal. Se a forma curta for recusada, a própria documentação da Apple indica o endereço completo como alternativa."
+      "h": "No MCPEmails, informe seu endereço completo do iCloud",
+      "p": "Entre com o <b>endereço completo</b>, por exemplo <code>johnappleseed@icloud.com</code>, e uma senha específica de app. A documentação da Apple indica como nome de usuário de entrada a parte do nome, <code>johnappleseed</code>, e alguns outros programas de e-mail esperam essa forma. Endereços antigos <code>@me.com</code> e <code>@mac.com</code>, e endereços de domínio personalizado do iCloud+, pertencem todos à mesma conta e entram com o endereço principal do iCloud dessa conta. Se mesmo assim uma senha específica de app correta for recusada, conecte a caixa por <b>IMAP / SMTP</b> em vez do cartão iCloud Mail: informe <code>imap.mail.me.com</code> na porta 993 e <code>smtp.mail.me.com</code> na porta 587 com STARTTLS, abra <b>Configurações avançadas</b> e coloque a parte do nome em <b>Nome de usuário (opcional)</b>."
     },
     {
       "h": "O envio é STARTTLS na 587, e nada é oferecido antes do upgrade",
@@ -80,15 +80,15 @@
     },
     {
       "q": "Quais são as configurações de IMAP e SMTP do iCloud Mail?",
-      "a": "O IMAP é imap.mail.me.com na porta 993 com TLS implícito. O SMTP é smtp.mail.me.com na porta 587 com STARTTLS, não TLS implícito na 465. A senha é uma senha específica de app da Apple para os dois. A Apple documenta o nome de usuário de entrada como a parte do nome do seu endereço. Os dois hosts foram confirmados em uma conexão TLS ao vivo na data mostrada nesta página."
+      "a": "O IMAP é imap.mail.me.com na porta 993 com TLS implícito. O SMTP é smtp.mail.me.com na porta 587 com STARTTLS, não TLS implícito na 465. A senha é uma senha específica de app da Apple para os dois. No MCPEmails, o nome de usuário é seu endereço completo do iCloud. A Apple documenta o nome de usuário de entrada como a parte do nome do endereço, que é o que alguns outros programas de e-mail esperam. Os dois hosts foram confirmados em uma conexão TLS ao vivo na data mostrada nesta página."
     },
     {
       "q": "Por que minha senha da Apple é rejeitada?",
-      "a": "Porque o iCloud nunca aceita a senha da Conta Apple vinda de um cliente de e-mail. Você precisa de uma senha específica de app criada em account.apple.com, em Início de sessão e segurança, e essa seção só aparece depois que a autenticação de dois fatores está ativa. Se a senha está certa e o login ainda falha, tente a parte do nome do seu endereço como nome de usuário em vez do endereço completo."
+      "a": "Porque o iCloud nunca aceita a senha da Conta Apple vinda de um cliente de e-mail. Você precisa de uma senha específica de app criada em account.apple.com, em Início de sessão e segurança, e essa seção só aparece depois que a autenticação de dois fatores está ativa. Se a senha específica de app está certa e o login no MCPEmails ainda falha, conecte por IMAP / SMTP em vez do cartão iCloud Mail, abra Configurações avançadas e informe em Nome de usuário (opcional) a parte do nome do seu endereço, a que vem antes do @."
     },
     {
       "q": "Funciona com @me.com, @mac.com ou um domínio personalizado do iCloud+?",
-      "a": "Sim. Todos são a mesma caixa de correio do iCloud, acessada pelos mesmos hosts com a mesma senha específica de app. Um endereço de domínio personalizado do iCloud+ é um alias na sua conta do iCloud, não uma caixa separada, então ele autentica com o nome da sua conta principal e seus e-mails chegam nas mesmas pastas."
+      "a": "Sim. Todos são a mesma caixa de correio do iCloud, acessada pelos mesmos hosts com a mesma senha específica de app. Um endereço de domínio personalizado do iCloud+ é um alias na sua conta do iCloud, não uma caixa separada, então você entra com seu endereço principal do iCloud, e os e-mails desse alias chegam nas mesmas pastas."
     },
     {
       "q": "Meu e-mail do iCloud fica armazenado nos seus servidores?",

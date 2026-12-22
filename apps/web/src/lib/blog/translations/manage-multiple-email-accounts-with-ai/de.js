@@ -12,7 +12,7 @@ Ein KI-Agent über alle Konten hinweg nimmt Ihnen das Umschalten ab, aber nur, w
 
 ## Warum ein Agent besser ist als das Wechseln zwischen E-Mail-Programmen
 
-Ein E-Mail-Programm zeigt Ihnen Konten. Es beantwortet keine Fragen. „In welchem meiner Konten ist die Quittung von Stripe gelandet?“ ist eine Suche über drei Postfächer plus eine Einschätzung. Ein Agent mit Zugriff auf jedes Postfach erledigt das in einer Anfrage, und Sie hören auf, der Verteiler zu sein. Der zweite Gewinn: ein Satz Gewohnheiten, weil hinter jedem Konto dieselben Tools stehen. [Mehrere E-Mail-Konten in Claude und ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) behandelt die Einrichtung des Konnektors in beiden Apps.
+Ein E-Mail-Programm zeigt Ihnen Konten. Es beantwortet keine Fragen. „In welchem meiner Konten ist die Quittung von Stripe gelandet?“ ist eine Suche über drei Postfächer plus eine Einschätzung. Ein Agent mit Zugriff auf jedes Postfach erledigt das in einer Anfrage, und Sie hören auf, der Verteiler zu sein. Der zweite Gewinn: ein Satz Gewohnheiten, weil hinter jedem Konto dieselben Tools stehen. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) behandelt die Einrichtung des Konnektors in beiden Apps.
 
 ## Ihr Agent findet die Postfächer selbst
 
