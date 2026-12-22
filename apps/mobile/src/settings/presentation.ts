@@ -55,7 +55,7 @@ export function choice(policy: Policy, grouped: boolean) {
 }
 
 export type PreferencePage =
-  | { name: 'Mailboxes' | 'Approvals' | 'Notifications' }
+  | { name: 'Mailboxes' | 'Approvals' | 'Notifications' | 'No-approval rules' }
   | { name: 'Mailbox' | 'Sending rule' | 'New mail'; mailboxId: string };
 
 export function health(status: string) {

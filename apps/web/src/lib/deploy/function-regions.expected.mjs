@@ -271,6 +271,7 @@ export const ROUTES = [
   ['app/api/mobile/handoff/challenge/[challenge]/route.ts', 'arn1', '~', 'Verify staging Safari browser challenge'],
   ['app/api/mobile/handoff/route.ts', 'arn1', '~', 'Verify browser and mobile workspace on staging'],
   ['app/api/mobile/inbox/route.ts', 'arn1', '~', 'Discover and connect a mailbox in native setup'],
+  ['app/api/mobile/allow/route.ts', 'arn1', '~', 'No-approval rules from the phone'],
   ['app/api/mobile/mailbox/route.ts', 'arn1', '~', 'Check a mailbox and manage preferences'],
   ['app/api/mobile/metrics/route.ts', 'arn1', '~', 'Optional aggregate onboarding counters'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
