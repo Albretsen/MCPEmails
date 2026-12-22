@@ -384,7 +384,16 @@
     "hintGmail": "Die Bestätigung in zwei Schritten muss eingeschaltet sein. Ihr normales Google-Passwort funktioniert nicht.",
     "hintIcloud": "iCloud braucht die Zwei-Faktor-Authentifizierung und ein app-spezifisches Passwort. Das Passwort Ihres Apple Accounts wird abgelehnt.",
     "hintYahoo": "Yahoo braucht ein erzeugtes App-Passwort. Ihr normales Yahoo-Passwort wird abgelehnt. Schalten Sie zuerst die Bestätigung in zwei Schritten ein und erstellen Sie dann das App-Passwort.",
-    "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden.",
+    "yahooNotice": "Manche Yahoo-Konten haben keine Option „App-Passwort erstellen“. Diese Konten lassen sich noch nicht verbinden.",
+    "yahooMissing": {
+      "toggle": "Keine Option „App-Passwort erstellen“?",
+      "title": "{provider} bietet für dieses Konto keine App-Passwörter an",
+      "body": "Einen Versuch gibt es: Aktivieren Sie die Bestätigung in zwei Schritten und laden Sie die Seite neu. Fehlt die Option weiterhin, lässt sich dieses Postfach noch nicht verbinden.",
+      "notifyBody": "Wir haben bei {provider} eine Anmeldung ohne App-Passwort beantragt. {provider} hat sie noch nicht genehmigt, und es gibt keinen Termin. Wird sie freigeschaltet, können wir Ihnen einmalig eine E-Mail senden.",
+      "notify": "Per E-Mail benachrichtigen",
+      "notifyDone": "Gespeichert. Wird die Anmeldung über {provider} freigeschaltet, senden wir eine einzige E-Mail an die Adresse Ihres MCPEmails-Kontos.",
+      "notifyError": "Speichern nicht möglich. Bitte versuchen Sie es erneut."
+    },
     "hintZoho": "Schalten Sie zuerst den IMAP-Zugriff in Zoho ein: Unter Einstellungen → Mail-Konten → IMAP-Zugriff ist er standardmäßig aus. Bei aktiver Zwei-Faktor-Authentifizierung erzeugen Sie außerdem ein anwendungsspezifisches Passwort.",
     "hintYandex": "Aktivieren Sie in Yandex Mail → Einstellungen den IMAP-Zugriff sowie App-Passwörter und OAuth-Tokens. Beides ist erforderlich. Erzeugen Sie dann in Yandex ID ein App-Passwort.",
     "hintFastmail": "Fastmail wird mit einem erzeugten App-Passwort verbunden. Ihr normales Fastmail-Passwort wird abgelehnt.",

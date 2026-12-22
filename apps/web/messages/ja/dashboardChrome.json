@@ -384,7 +384,16 @@
     "hintGmail": "2 段階認証プロセスをオンにする必要があります。通常のGoogleのパスワードは使えません。",
     "hintIcloud": "iCloudでは、2ファクタ認証とアプリ用パスワードが必要です。Appleアカウントのパスワードは拒否されます。",
     "hintYahoo": "Yahooでは、生成したアプリ パスワードが必要です。通常のYahooのパスワードは拒否されます。まず2段階認証をオンにしてから、アプリ パスワードを作成してください。",
-    "yahooNotice": "一部のYahooアカウントでは、アプリ パスワードが提供されなくなりました。Generate app password（アプリ パスワードを生成）の項目がない場合、現在は接続できません。",
+    "yahooNotice": "一部のYahooアカウントにはCreate app password（アプリ パスワードを作成）の項目がありません。その場合、現在は接続できません。",
+    "yahooMissing": {
+      "toggle": "Create app password（アプリ パスワードを作成）がない場合",
+      "title": "このアカウントでは{provider}のアプリ パスワードを利用できません",
+      "body": "試せることが1つあります。2段階認証をオンにして、ページを再読み込みしてください。それでも項目がない場合、この受信トレイは現在接続できません。",
+      "notifyBody": "アプリ パスワードが不要なログイン方法を{provider}に申請しています。{provider}にはまだ承認されておらず、時期も決まっていません。利用できるようになった場合は、メールを1通だけお送りできます。",
+      "notify": "利用可能になったらメールで知らせる",
+      "notifyDone": "登録しました。{provider}のログインが利用できるようになったら、MCPEmailsアカウントのメールアドレスに1通だけお送りします。",
+      "notifyError": "保存できませんでした。もう一度お試しください。"
+    },
     "hintZoho": "まずZohoでIMAPアクセスをオンにしてください。Settings → Mail Accounts → IMAP Access は初期設定でオフです。2要素認証がオンの場合は、application-specific password（アプリケーション固有のパスワード）も生成してください。",
     "hintYandex": "Yandex Mail → Settings で、IMAPを有効にし、app passwords and OAuth tokens（アプリ パスワードとOAuthトークン）をオンにしてください。両方とも必要です。その後、Yandex IDでアプリ パスワードを生成します。",
     "hintFastmail": "Fastmailは、生成したアプリ パスワードで接続します。通常のFastmailのパスワードは拒否されます。",

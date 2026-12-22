@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-22',
+    kind: 'improved',
+    title: 'Clearer setup for Yahoo and AOL mailboxes',
+    body: 'Setup now asks whether your account offers app passwords before showing the password field. If it does not, you can ask for one email if Yahoo sign-in opens, or connect a different inbox.',
+  },
+  {
     date: '2026-12-21',
     kind: 'added',
     title: 'Check your calendar and look up saved contacts in chat',

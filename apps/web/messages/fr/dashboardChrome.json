@@ -384,7 +384,16 @@
     "hintGmail": "Nécessite la validation en deux étapes. Votre mot de passe Google habituel ne fonctionnera pas.",
     "hintIcloud": "iCloud exige la double authentification et un mot de passe pour application. Le mot de passe de votre compte Apple sera refusé.",
     "hintYahoo": "Yahoo exige un mot de passe d’application généré. Votre mot de passe Yahoo habituel sera refusé. Activez d’abord la validation en deux étapes, puis créez le mot de passe d’application.",
-    "yahooNotice": "Certains comptes Yahoo ne proposent plus de mot de passe d’application. Si le vôtre n’a pas l’option Générer un mot de passe d’application, il ne peut pas encore être connecté.",
+    "yahooNotice": "Certains comptes Yahoo n’ont pas l’option Créer un mot de passe d’application. Ces comptes ne peuvent pas encore être connectés.",
+    "yahooMissing": {
+      "toggle": "Pas d’option « Créer un mot de passe d’application » ?",
+      "title": "{provider} ne propose pas de mot de passe d’application sur ce compte",
+      "body": "Une chose à essayer : activez la validation en deux étapes, puis rechargez la page. Si l’option est toujours absente, cette boîte ne peut pas encore être connectée.",
+      "notifyBody": "Nous avons demandé à {provider} une connexion sans mot de passe d’application. {provider} ne l’a pas encore approuvée et aucune date n’est fixée. Si elle ouvre, nous pouvons vous envoyer un seul e-mail.",
+      "notify": "M’avertir par e-mail si elle ouvre",
+      "notifyDone": "C’est enregistré. Si la connexion avec {provider} ouvre, nous enverrons un seul e-mail à l’adresse de votre compte MCPEmails.",
+      "notifyError": "Enregistrement impossible. Réessayez."
+    },
     "hintZoho": "Activez d’abord l’accès IMAP dans Zoho : Paramètres → Comptes de messagerie → l’accès IMAP est désactivé par défaut. Avec la double authentification, générez aussi un mot de passe spécifique à l’application.",
     "hintYandex": "Dans Yandex Mail → Paramètres, activez IMAP ainsi que les mots de passe d’application et les jetons OAuth. Les deux sont nécessaires. Générez ensuite un mot de passe d’application dans Yandex ID.",
     "hintFastmail": "Fastmail se connecte avec un mot de passe d’application généré. Votre mot de passe Fastmail habituel sera refusé.",

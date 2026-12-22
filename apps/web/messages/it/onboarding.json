@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "Apri Account Security (Sicurezza dell'account) di {provider}.",
-        "step1Link": "Crea password per le app",
+        "step1Link": "Apri Account Security",
+        "askTitle": "Vedi Create app password (Crea password per l'app) in quella pagina?",
+        "askYes": "Sì, la vedo",
+        "askNo": "No, non c'è",
         "step2Title": "Sotto External connections (Connessioni esterne), scegli Create app password (Crea password per l'app).",
         "step2Body": "Scrivi MCPEmails, poi scegli Generate password (Genera password).",
         "step3Title": "Incolla le 16 lettere qui sotto.",
-        "missingTitle": "Non c'è, o dice che al momento non è disponibile?",
-        "missingBody": "Attiva la verifica in due passaggi e ricarica la pagina. Per gli account nuovi l'attesa può arrivare a due settimane. Usa un browser con cui accedi di solito, non una finestra privata."
+        "missingTitle": "{provider} non offre le password per le app su questo account",
+        "missingBody": "C'è una cosa da provare: attiva la verifica in due passaggi e ricarica la pagina. Se l'opzione manca ancora, questa casella non si può ancora collegare.",
+        "notifyBody": "Abbiamo chiesto a {provider} un accesso che non richiede password per le app. {provider} non l'ha ancora approvato e non c'è una data. Se viene attivato, possiamo mandarti una sola email.",
+        "notify": "Avvisami via email se viene attivato",
+        "notifyDone": "Salvato. Se l'accesso con {provider} viene attivato, manderemo una sola email all'indirizzo del tuo account MCPEmails.",
+        "notifyError": "Salvataggio non riuscito. Riprova.",
+        "foundIt": "Ho trovato l'opzione"
       },
       "gmx": {
         "step1Title": "Attiva IMAP in {provider}.",
@@ -134,8 +142,7 @@
         "hide": "Nascondi",
         "warnAccount": "Sembra una password normale. Qui {provider} richiede una password per le app: 16 lettere.",
         "warnLength": "Una password per le app ha 16 lettere. Controlla di averla copiata tutta.",
-        "warnNote": "Puoi provarla comunque.",
-        "yahooNotice": "Alcuni account Yahoo non offrono più le password per le app. Se nel tuo manca l'opzione Genera password per le app, non è ancora possibile collegarlo."
+        "warnNote": "Puoi provarla comunque."
       },
       "trust": {
         "appPassword": "Conserviamo la password per le app in forma cifrata a Stoccolma. Puoi revocarla in qualsiasi momento presso il tuo provider.",

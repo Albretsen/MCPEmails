@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "Ouvrez la sécurité du compte {provider}.",
-        "step1Link": "Créer un mot de passe d'application",
+        "step1Link": "Ouvrir la sécurité du compte",
+        "askTitle": "Voyez-vous « Créer un mot de passe d'application » sur cette page ?",
+        "askYes": "Oui, je la vois",
+        "askNo": "Non, elle est absente",
         "step2Title": "Sous Connexions externes, choisissez Créer un mot de passe d'application.",
         "step2Body": "Saisissez MCPEmails, puis Générer le mot de passe.",
         "step3Title": "Collez les 16 lettres ci-dessous.",
-        "missingTitle": "Option absente, ou fonction indisponible pour le moment ?",
-        "missingBody": "Activez la validation en deux étapes et rechargez la page. Les nouveaux comptes peuvent devoir attendre jusqu'à deux semaines. Utilisez un navigateur avec lequel vous vous connectez d'habitude, pas une fenêtre privée."
+        "missingTitle": "{provider} ne propose pas de mot de passe d'application sur ce compte",
+        "missingBody": "Une chose à essayer : activez la validation en deux étapes, puis rechargez la page. Si l'option est toujours absente, cette boîte ne peut pas encore être connectée.",
+        "notifyBody": "Nous avons demandé à {provider} une connexion sans mot de passe d'application. {provider} ne l'a pas encore approuvée et aucune date n'est fixée. Si elle ouvre, nous pouvons vous envoyer un seul e-mail.",
+        "notify": "M'avertir par e-mail si elle ouvre",
+        "notifyDone": "C'est enregistré. Si la connexion avec {provider} ouvre, nous enverrons un seul e-mail à l'adresse de votre compte MCPEmails.",
+        "notifyError": "Enregistrement impossible. Réessayez.",
+        "foundIt": "J'ai trouvé l'option"
       },
       "gmx": {
         "step1Title": "Activez IMAP chez {provider}.",
@@ -134,8 +142,7 @@
         "hide": "Masquer",
         "warnAccount": "On dirait un mot de passe habituel. {provider} demande ici un mot de passe d'application : 16 lettres.",
         "warnLength": "Un mot de passe d'application compte 16 lettres. Vérifiez que vous avez tout copié.",
-        "warnNote": "Vous pouvez quand même essayer.",
-        "yahooNotice": "Certains comptes Yahoo ne proposent plus de mot de passe d’application. Si le vôtre n’a pas l’option Générer un mot de passe d’application, il ne peut pas encore être connecté."
+        "warnNote": "Vous pouvez quand même essayer."
       },
       "trust": {
         "appPassword": "Nous conservons votre mot de passe d’application sous forme chiffrée à Stockholm. Vous pouvez le révoquer à tout moment auprès de votre fournisseur.",

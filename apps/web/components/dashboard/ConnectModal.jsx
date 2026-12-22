@@ -56,6 +56,7 @@ import {
 } from '@/lib/email-providers/app-password';
 import { authFailureHelp, connectFix } from '@/lib/email/auth-failure-help';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
 /**
@@ -725,6 +726,42 @@ export function ConnectModal(props) {
       returnNotice={attempt ? null : props.returnNotice}
       onDifferentInbox={() => setAttempt(n => n + 1)}
     />
+  );
+}
+
+/** Yahoo and AOL credentials step: what to do when the account has no app password option. */
+function YahooMissing({ kind, provider, onDifferentInbox }) {
+  const tr = useTranslations('dashboardChrome');
+  const [open, setOpen] = useState(false);
+  const { status, request } = useYahooNotify(kind);
+  return (
+    <div style={{ marginTop: 8 }}>
+      <Disclosure
+        open={open}
+        onToggle={() => setOpen(v => !v)}
+        label={tr('connect.yahooMissing.toggle')}
+        testId="cm-yahoo-missing"
+      >
+        <p style={{ margin: 0, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.yahooMissing.title', { provider })}</p>
+        <p style={{ margin: 0 }}>{tr('connect.yahooMissing.body', { provider })}</p>
+        <p role="status" style={{ margin: 0 }}>
+          {tr(status === 'done' ? 'connect.yahooMissing.notifyDone' : 'connect.yahooMissing.notifyBody', { provider })}
+        </p>
+        {status === 'error' && <p role="alert" style={{ margin: 0 }}>{tr('connect.yahooMissing.notifyError')}</p>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {status !== 'done' && (
+            <Btn variant="secondary" size="sm" busy={status === 'saving'} onClick={request} className="cm-yahoo-notify">
+              {tr('connect.yahooMissing.notify')}
+            </Btn>
+          )}
+          {onDifferentInbox && (
+            <Btn variant="ghost" size="sm" onClick={onDifferentInbox} className="cm-yahoo-different">
+              {tr('connect.fix.differentInbox')}
+            </Btn>
+          )}
+        </div>
+      </Disclosure>
+    </div>
   );
 }
 
@@ -1783,6 +1820,10 @@ function ConnectAttempt({
     email: form.email,
     host: isGeneric ? form.imapHost : null,
   });
+  // AOL runs on Yahoo's account system but has no policy of its own here.
+  const yahooKind = provider === 'yahoo' || activePolicy?.provider === 'yahoo'
+    ? 'yahoo'
+    : isGeneric && findMailHostPreset({ email: form.email, host: form.imapHost })?.id === 'aol' ? 'aol' : null;
   const appPasswordUrl = activePolicy?.helpUrl ?? null;
   const appPasswordProvider = activePolicy?.label ?? providerLabel();
   /** Named guidance for the credential, when we know what this provider calls it. */
@@ -4127,8 +4168,8 @@ function ConnectAttempt({
                 )}
                 {/* Yahoo no longer shows "Generate app password" on some
                     accounts (help.yahoo.com SLN15241), and there is no OAuth
-                    path until Yahoo approves our mail access (MCPE-20). It is
-                    said again, unfolded, on the Yahoo credentials step. */}
+                    path until Yahoo approves our mail access (MCPE-20). The
+                    credentials step says what to do about it (YahooMissing). */}
                 {provider === 'yahoo' && (
                   <p data-testid="cm-yahoo-notice" style={{ margin: 0, color: 'var(--fg-3)' }}>
                     {tr('connect.yahooNotice')}
@@ -4428,16 +4469,13 @@ function ConnectAttempt({
                     )}
                   </div>
                 )}
-                {(provider === 'yahoo' || activePolicy?.provider === 'yahoo') && (
-                  <p data-testid="cm-yahoo-notice-form" style={{
-                    margin: '8px 0 0',
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 12,
-                    lineHeight: 1.5,
-                    color: 'var(--fg-3)',
-                  }}>
-                    {tr('connect.yahooNotice')}
-                  </p>
+                {yahooKind && (
+                  <YahooMissing
+                    key={yahooKind}
+                    kind={yahooKind}
+                    provider={yahooKind === 'aol' ? 'AOL' : 'Yahoo'}
+                    onDifferentInbox={isReconnect ? null : onDifferentInbox}
+                  />
                 )}
               </div>
 

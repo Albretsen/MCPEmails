@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "Abra a segurança da conta do {provider}.",
-        "step1Link": "Criar senha de app",
+        "step1Link": "Abrir a segurança da conta",
+        "askTitle": "Você vê “Criar senha de aplicativo” nessa página?",
+        "askYes": "Sim, aparece",
+        "askNo": "Não, não aparece",
         "step2Title": "Em Conexões externas, escolha Criar senha de aplicativo.",
         "step2Body": "Digite MCPEmails e depois Gerar senha.",
         "step3Title": "Cole as 16 letras abaixo.",
-        "missingTitle": "Não aparece, ou diz que não está disponível no momento?",
-        "missingBody": "Ative a verificação em duas etapas e recarregue. Contas novas podem esperar até duas semanas. Use um navegador em que você normalmente faz login, não uma janela anônima."
+        "missingTitle": "O {provider} não oferece senha de app nesta conta",
+        "missingBody": "Há uma coisa a tentar: ative a verificação em duas etapas e recarregue a página. Se a opção continuar ausente, esta caixa de entrada ainda não pode ser conectada.",
+        "notifyBody": "Pedimos ao {provider} um login que não precisa de senha de app. O {provider} ainda não aprovou e não há data. Se for liberado, podemos enviar um único e-mail para você.",
+        "notify": "Avise-me por e-mail se for liberado",
+        "notifyDone": "Salvo. Se o login com {provider} for liberado, enviaremos um único e-mail para o endereço da sua conta MCPEmails.",
+        "notifyError": "Não foi possível salvar. Tente de novo.",
+        "foundIt": "Encontrei a opção"
       },
       "gmx": {
         "step1Title": "Ative o IMAP no {provider}.",
@@ -134,8 +142,7 @@
         "hide": "Ocultar",
         "warnAccount": "Isso parece uma senha comum. O {provider} precisa de uma senha de app aqui: 16 letras.",
         "warnLength": "Uma senha de app tem 16 letras. Confira se você copiou tudo.",
-        "warnNote": "Mesmo assim, você pode tentar.",
-        "yahooNotice": "Algumas contas do Yahoo não oferecem mais senha de app. Se a sua não tem a opção Generate app password (gerar senha de app), ela ainda não pode ser conectada."
+        "warnNote": "Mesmo assim, você pode tentar."
       },
       "trust": {
         "appPassword": "Armazenamos sua senha de app criptografada em Estocolmo. Você pode revogá-la a qualquer momento no seu provedor.",

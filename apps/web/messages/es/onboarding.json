@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "Abre la seguridad de la cuenta de {provider}.",
-        "step1Link": "Crear contraseña de aplicación",
+        "step1Link": "Abrir la seguridad de la cuenta",
+        "askTitle": "¿Ves «Crear contraseña de aplicación» en esa página?",
+        "askYes": "Sí, la veo",
+        "askNo": "No, no aparece",
         "step2Title": "En Conexiones externas, elige Crear contraseña de aplicación.",
         "step2Body": "Escribe MCPEmails y luego pulsa Generar contraseña.",
         "step3Title": "Pega las 16 letras abajo.",
-        "missingTitle": "¿No aparece, o dice que no está disponible ahora?",
-        "missingBody": "Activa la verificación en dos pasos y recarga la página. Las cuentas nuevas pueden tener que esperar hasta dos semanas. Usa un navegador con el que sueles iniciar sesión, no una ventana privada."
+        "missingTitle": "{provider} no ofrece contraseñas de aplicación en esta cuenta",
+        "missingBody": "Hay una cosa que puedes probar: activa la verificación en dos pasos y recarga la página. Si la opción sigue sin aparecer, este buzón todavía no se puede conectar.",
+        "notifyBody": "Hemos pedido a {provider} un inicio de sesión que no necesita contraseña de aplicación. {provider} aún no lo ha aprobado y no hay fecha. Si se abre, podemos enviarte un único correo.",
+        "notify": "Avísame por correo si se abre",
+        "notifyDone": "Guardado. Si se abre el inicio de sesión con {provider}, enviaremos un único correo a la dirección de tu cuenta de MCPEmails.",
+        "notifyError": "No se pudo guardar. Inténtalo de nuevo.",
+        "foundIt": "He encontrado la opción"
       },
       "gmx": {
         "step1Title": "Activa IMAP en {provider}.",
@@ -134,8 +142,7 @@
         "hide": "Ocultar",
         "warnAccount": "Parece una contraseña normal. {provider} necesita aquí una contraseña de aplicación: 16 letras.",
         "warnLength": "Una contraseña de aplicación tiene 16 letras. Comprueba que la copiaste entera.",
-        "warnNote": "Puedes probarla igualmente.",
-        "yahooNotice": "Algunas cuentas de Yahoo ya no ofrecen contraseñas de aplicación. Si la tuya no tiene la opción Generar contraseña de aplicación, todavía no se puede conectar."
+        "warnNote": "Puedes probarla igualmente."
       },
       "trust": {
         "appPassword": "Guardamos tu contraseña de aplicación cifrada en Estocolmo. Puedes revocarla en cualquier momento desde tu proveedor.",

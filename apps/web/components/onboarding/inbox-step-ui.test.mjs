@@ -146,6 +146,58 @@ test('?provider= preselects a panel before an address is typed', async (t) => {
   assert.ok(q(view, '.onb-provider[data-kind="yahoo"]'));
 });
 
+test('Yahoo and AOL ask whether the option is there before showing a password field', async (t) => {
+  for (const [kind, address] of [['yahoo', 'me@yahoo.com'], ['aol', 'me@aol.com']]) {
+    const calls = stubFetch(t, { '/api/onboarding/yahoo-notify': () => ({ status: 200, json: { ok: true } }) });
+    const view = await render(t);
+    await typeInto(q(view, '[data-testid="onb-email"]'), address);
+    await waitFor(() => q(view, '[data-testid="onb-yahoo-ask"]'), { message: `${kind} question` });
+    assert.equal(q(view, '[data-testid="onb-password"]'), null, 'no password field before an answer');
+    assert.equal(q(view, '[data-testid="onb-connect"]'), null);
+
+    await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+    assert.ok(q(view, '[data-testid="onb-yahoo-missing"]'));
+    assert.equal(q(view, '[data-testid="onb-password"]'), null, 'nothing to paste without the option');
+    await flush(() => q(view, '[data-testid="onb-yahoo-notify"]').click());
+    await waitFor(() => !q(view, '[data-testid="onb-yahoo-notify"]'), { message: 'saved' });
+    assert.deepEqual(calls.find((c) => c.path === '/api/onboarding/yahoo-notify').body, { provider: kind }, 'the mailbox address is not sent');
+
+    await flush(() => q(view, '[data-testid="onb-yahoo-found"]').click());
+    assert.ok(q(view, '[data-testid="onb-password"]'), 'found it: the form is back');
+    assert.equal(q(view, '[data-testid="onb-email"]').value, address);
+    await view.unmount();
+  }
+});
+
+test('Yahoo: a failed notify request says so and can be retried', async (t) => {
+  let status = 500;
+  stubFetch(t, { '/api/onboarding/yahoo-notify': () => ({ status, json: {} }) });
+  const view = await render(t, { provider: 'yahoo' });
+  await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+  const before = q(view, '[data-testid="onb-yahoo-notify-status"]').textContent;
+  await flush(() => q(view, '[data-testid="onb-yahoo-notify"]').click());
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-missing"] [role="alert"]'), { message: 'error shown' });
+  assert.equal(q(view, '[data-testid="onb-yahoo-notify-status"]').textContent, before, 'no confirmation');
+  status = 200;
+  await flush(() => q(view, '[data-testid="onb-yahoo-notify"]').click());
+  await waitFor(() => !q(view, '[data-testid="onb-yahoo-notify"]'), { message: 'saved on retry' });
+  assert.equal(q(view, '[data-testid="onb-yahoo-missing"] [role="alert"]'), null);
+});
+
+test('Yahoo: another address, or another inbox, asks again', async (t) => {
+  stubFetch(t, {});
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'a@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-no"]'));
+  await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'b@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-ask"]'), { message: 'asked again' });
+  await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+  await flush(() => q(view, '[data-testid="onb-yahoo-different"]').click());
+  assert.equal(q(view, '[data-testid="onb-email"]').value, '');
+  assert.equal(q(view, '[data-testid="onb-yahoo-missing"]'), null);
+});
+
 test('failures keep the address, show the fix, and offer a support email after the second', async (t) => {
   const calls = stubFetch(t, {
     '/api/inboxes/app-password': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'account_password_used', phase: 'authentication' } }),
