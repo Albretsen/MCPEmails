@@ -34,6 +34,7 @@ type Row = Record<string, any>;
 
 class FakeQuery {
   private filters: Array<[string, unknown]> = [];
+  private lists: Array<[string, unknown[]]> = [];
   private op: 'select' | 'update' | 'insert' = 'select';
   private patch: Row = {};
   private db: FakeDb;
@@ -46,6 +47,7 @@ class FakeQuery {
   insert(row: Row) { this.op = 'insert'; this.patch = row; return this; }
   update(patch: Row) { this.op = 'update'; this.patch = patch; return this; }
   eq(column: string, value: unknown) { this.filters.push([column, value]); return this; }
+  in(column: string, values: unknown[]) { this.lists.push([column, values]); return this; }
   or() { return this; }
   neq() { return this; }
   order() { return this; }
@@ -64,7 +66,8 @@ class FakeQuery {
       return { data: null, error: failure ? error : null };
     }
     if (this.op === 'update') this.db.beforeUpdate?.(this.table);
-    const matched = rows.filter((row) => this.filters.every(([c, v]) => (c === 'payload->>approval_id' ? row.payload?.approval_id : row[c]) === v));
+    const matched = rows.filter((row) => this.filters.every(([c, v]) => (c === 'payload->>approval_id' ? row.payload?.approval_id : row[c]) === v) &&
+      this.lists.every(([c, values]) => values.includes(row[c])));
     if (this.op === 'update') {
       for (const row of matched) {
         const before = JSON.stringify([row.payload, row.summary, row.send_at]);
