@@ -194,7 +194,7 @@
         "message_id": "ID del messaggio assegnato dal provider per un'azione su un solo messaggio (move, copy, archive), ottenuto da un list, read o search precedente.",
         "message_ids": "ID dei messaggi assegnati dal provider per un'azione in blocco (move_batch, copy_batch, flag). Massimo 500 per chiamata.",
         "destination_folder_id": "Cartella di destinazione (move, move_batch, copy, copy_batch): un alias canonico (inbox, sent, drafts, trash, archive, spam), il nome di una cartella o etichetta (ad es. 'Receipts') oppure un ID di cartella nativo del provider preso da folder_list. Nomi e alias vengono risolti automaticamente.",
-        "flag_action": "Per l'azione 'flag': la modifica da applicare a ogni messaggio: \"read\" o \"unread\" per impostare lo stato di lettura, oppure \"flag\"/\"unflag\" per aggiungere o rimuovere una stella o un contrassegno di follow-up."
+        "flag_action": "Per l'azione 'flag': la modifica da applicare a ogni messaggio: \"read\" o \"unread\" per impostare lo stato di lettura, \"flag\"/\"unflag\" per aggiungere o rimuovere una stella o un contrassegno di follow-up, oppure \"answered\"/\"unanswered\" per aggiungere o rimuovere il contrassegno di risposta inviata (solo caselle IMAP)."
       }
     },
     "email_search_and_move": {
