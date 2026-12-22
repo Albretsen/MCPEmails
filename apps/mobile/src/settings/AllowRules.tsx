@@ -108,7 +108,8 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
       <Row title={rule.recipients.join(', ')} detail={ruleStatus(rule, pausedAll)} id={'allow-rule-' + rule.id}
         icon={<Mark name={{ ios: 'arrowshape.turn.up.right', android: 'forward' }} tone={rule.state === 'on' && !pausedAll ? 'blue' : 'amber'} />} />
       <Row title={t('Automations')} detail={rule.allAutomations ? t('All automations')
-        : rule.automations.map(({ name, changed }) => changed ? name + ' (' + t('changed, so it waits for approval') + ')' : name).join(', ')
+        : [...rule.automations.map(({ name, changed }) => changed ? name + ' (' + t('changed, so it waits for approval') + ')' : name),
+          ...(rule.otherAutomations ? [t('{count} you can’t see', { count: rule.otherAutomations })] : [])].join(', ')
           || t('Chosen automations')} />
       <Row title={t('Inboxes')} detail={rule.allInboxes ? t('All inboxes')
         : [...rule.inboxes, ...(rule.otherInboxes ? [t('{count} you can’t see', { count: rule.otherInboxes })] : [])].join(', ')} />
@@ -125,7 +126,8 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
     {prompt && focused && <DecisionPrompt destructive={prompt.action === 'remove'}
       title={prompt.action === 'remove' ? t('Remove this rule?') : t('Resume this rule?')}
       details={prompt.rule.recipients.join(', ') + '\n\n' + (prompt.action === 'remove'
-        ? t('Forwards to these addresses wait for approval again.') : t('Forwards to these addresses go out again without anyone approving them first.'))}
+        ? t('Forwards to these addresses wait for approval again.') : t('Forwards to these addresses go out again without anyone approving them first.') +
+          (prompt.rule.otherAutomations ? '\n\n' + t('This includes automations you can’t see: {count}.', { count: prompt.rule.otherAutomations }) : ''))}
       action={prompt.action === 'remove' ? t('Remove rule') : t('Resume')} cancel={() => setPrompt(undefined)}
       confirm={() => {
         const { rule, action } = prompt;
