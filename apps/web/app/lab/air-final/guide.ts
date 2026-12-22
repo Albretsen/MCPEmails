@@ -1,3 +1,4 @@
+import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '@/lib/store-links.mjs';
 export const steps = [
   ['Connect your mailbox', 'Keep your address and your email app. Sign in with Microsoft or Fastmail, or connect your provider with an app password.', '/connect', 'Find your provider'],
   ['Choose what AI can do', 'Start with read-only access. When you’re ready to send, you can require approval for each message.', '/docs/read-only-access', 'Explore permissions'],
@@ -23,6 +24,7 @@ export const resources = {
     ['/for/founders','For founders'], ['/for/business','For small businesses'], ['/for/teams','For teams'], ['/invoice-collection','Invoice collection'],
     ['/self-hosting','Self-hosting'], ['/native-connectors-vs-mcp','Native connectors vs. MCP'],
     ['/best-email-mcp-servers','Compare email MCP servers'],
+    [APP_STORE_URL,storeLabels.en[0]], [GOOGLE_PLAY_URL,storeLabels.en[1]],
   ],
   Providers: [
     ['/connect/gmail','Gmail'], ['/connect/google-workspace','Google Workspace'], ['/connect/outlook','Outlook & Microsoft 365'],
