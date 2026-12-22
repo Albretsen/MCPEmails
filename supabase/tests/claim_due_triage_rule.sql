@@ -7,7 +7,7 @@
 
 BEGIN;
 
-SELECT plan(15);
+SELECT plan(16);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -86,6 +86,9 @@ SELECT is(pg_temp.claim(), NULL, 'nothing left');
 
 SELECT ok(NOT has_function_privilege('authenticated', 'public.claim_due_triage_rule(uuid, integer)', 'EXECUTE'), 'members cannot claim');
 SELECT ok(has_function_privilege('service_role', 'public.claim_due_triage_rule(uuid, integer)', 'EXECUTE'), 'the server can');
+
+SELECT ok(pg_get_functiondef('public.dispatch_triage_rules()'::regprocedure) LIKE '%c_max_requests constant integer := 12;%',
+          'the cron function may start twelve workers');
 
 SELECT * FROM finish();
 ROLLBACK;

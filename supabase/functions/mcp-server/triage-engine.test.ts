@@ -715,11 +715,13 @@ Deno.test("a claim that fails first is a 500; one that fails later keeps what ra
 
 Deno.test("the cron function fires as many workers as the engine expects", () => {
   const dir = new URL("../../migrations/", import.meta.url);
+  // The last migration to set it for this function wins; the last match in a
+  // file that edits the number is the new value.
   const latest = [...Deno.readDirSync(dir)].map((f) => f.name).sort().reverse()
     .map((name) => Deno.readTextFileSync(new URL(name, dir)))
-    .find((sql) => /FUNCTION public\.dispatch_triage_rules\(\)\s+RETURNS/.test(sql)) ?? "";
+    .find((sql) => sql.includes("public.dispatch_triage_rules()") && sql.includes("c_max_requests constant integer :=")) ?? "";
   assertEquals(
-    Number(latest.match(/c_max_requests constant integer := (\d+);/)?.[1]),
+    Number([...latest.matchAll(/c_max_requests constant integer := (\d+);/g)].at(-1)?.[1]),
     TRIAGE_DISPATCH_FANOUT,
     "c_max_requests and TRIAGE_DISPATCH_FANOUT",
   );
