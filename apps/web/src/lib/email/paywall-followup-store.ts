@@ -31,7 +31,7 @@ import type {
   LedgerRow,
   PaywallFollowupStore,
 } from '@/lib/email/paywall-followup';
-import { SEQUENCE, pickFirstPaywalls, templateFor } from '@/lib/email/paywall-followup';
+import { LIMIT_EMAIL_WINDOW_MS, SEQUENCE, pickFirstPaywalls, templateFor } from '@/lib/email/paywall-followup';
 
 type Db = SupabaseClient<Database>;
 type LedgerUpdate = Database['public']['Tables']['lifecycle_email_sends']['Update'];
@@ -206,6 +206,24 @@ export class SupabasePaywallFollowupStore implements PaywallFollowupStore {
       }
     }
 
+    // The allowance-used-up email (billing-lifecycle.ts), latest per workspace.
+    const limitEmails = new Map<string, string>();
+    const limitSince = new Date(Date.now() - LIMIT_EMAIL_WINDOW_MS).toISOString();
+    for (const ids of chunks(workspaceIds)) {
+      const { data, error } = await this.db
+        .from('billing_email_sends')
+        .select('workspace_id, sent_at')
+        .eq('template', 'usage_limit_reached')
+        .in('workspace_id', ids)
+        .gte('sent_at', limitSince);
+      if (error) throw new Error(`limit email read failed: ${error.message}`);
+      for (const row of data ?? []) {
+        if (!row.workspace_id || !row.sent_at) continue;
+        const known = limitEmails.get(row.workspace_id);
+        if (!known || known < row.sent_at) limitEmails.set(row.workspace_id, row.sent_at);
+      }
+    }
+
     const ledger = new Map<string, LedgerRow[]>();
     for (const ids of chunks(ownerIds)) {
       for (const row of await this.readLedger(ids)) {
@@ -236,6 +254,7 @@ export class SupabasePaywallFollowupStore implements PaywallFollowupStore {
         internal: matchesInternal(o?.email ?? null, listed),
         inboxCount: inboxCounts.get(f.workspaceId) ?? 0,
         ownerCountries: w ? countries.get(w.owner_id) ?? [] : [],
+        limitEmailSentAt: limitEmails.get(f.workspaceId) ?? null,
         ledger: w ? ledger.get(w.owner_id) ?? [] : [],
       };
     });

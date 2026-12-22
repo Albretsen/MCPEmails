@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-22',
+    kind: 'added',
+    title: 'An email when an automation switches itself off',
+    body:
+      'When an automation switches itself off after repeated failed runs, the workspace owner now gets an email that names the automation and the reason, with a link to the automations page. One email covers every automation that stopped, and you get at most one a day.',
+  },
+  {
+    date: '2026-12-22',
     kind: 'improved',
     title: 'Approvals show the complete message',
     body:

@@ -25,8 +25,9 @@
  * it has to sound like. Every dependency this route needs already exists here.
  *
  * THREE MODES
- *   POST (default)     re-project due plan changes, then claim and send
- *                      whatever is due.
+ *   POST (default)     re-project due plan changes, queue the notice about
+ *                      automations that switched themselves off, then claim
+ *                      and send whatever is due.
  *   POST ?mode=emails  claim and send whatever is due, nothing else (the
  *                      mcp-server's kick).
  *   POST ?mode=sweep   scan active subscriptions for cards that are about to
@@ -82,6 +83,7 @@ import {
 } from '@/lib/billing/lifecycle-queue';
 import { dispatchBillingEmails } from '@/lib/billing/lifecycle-dispatch';
 import { lifecycleMode } from '@/lib/billing/lifecycle-mode';
+import { queueAutomationOffNotices } from '@/lib/billing/automation-off-notice';
 import { reprojectDuePlanChanges } from '@/lib/billing/plan-change-reproject';
 
 export const maxDuration = 60;
@@ -124,6 +126,9 @@ export async function POST(request: Request): Promise<Response> {
   const planChanges =
     mode === 'emails' ? undefined : await reprojectDuePlanChanges(createServiceRoleClient(), stripe);
 
+  // Queued here so the dispatch below sends it in the same run. Never throws.
+  const automationsOff = mode === 'emails' ? undefined : await queueAutomationOffNotices(createServiceRoleClient());
+
   // The claim, the freshness checks, the kill switch and the send all live
   // in src/lib/billing/lifecycle-dispatch.ts, shared with the immediate kick.
   const outcome = await dispatchBillingEmails({ db: createServiceRoleClient(), stripe });
@@ -136,7 +141,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const { wouldSend, ...result } = outcome;
-  console.log('[lifecycle-dispatch]', JSON.stringify({ ...result, wouldSend }));
+  console.log('[lifecycle-dispatch]', JSON.stringify({ ...result, wouldSend, automationsOff }));
   return Response.json(
     { ...result, ...(wouldSend.length ? { wouldSend } : {}) },
     { status: 200 },

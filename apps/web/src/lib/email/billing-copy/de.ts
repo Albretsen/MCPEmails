@@ -313,6 +313,36 @@ export const de: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1
+        ? `Ihre Automatisierung „${rule}“ hat sich abgeschaltet`
+        : `${count} Ihrer Automatisierungen haben sich abgeschaltet`,
+    title: (count) =>
+      count === 1 ? 'Eine Automatisierung hat sich abgeschaltet' : `${count} Automatisierungen haben sich abgeschaltet`,
+    lead: (count, rule) =>
+      count === 1
+        ? `Die Automatisierung „${rule}“ wurde nach fünf fehlgeschlagenen Läufen in Folge gestoppt. Sie verarbeitet keine neuen E-Mails.`
+        : `${count} Automatisierungen wurden nach jeweils fünf fehlgeschlagenen Läufen in Folge gestoppt. Sie verarbeiten keine neuen E-Mails.`,
+    more: (count) => `und ${count} weitere`,
+    whyHeading: 'Warum',
+    causes: {
+      connection: 'Die Verbindung Ihrer KI-App ist beendet. Verbinden Sie MCPEmails in der KI-App neu.',
+      key: 'Der verwendete API-Schlüssel wurde widerrufen oder hat keine Berechtigung für die Aktion oder das Postfach. Wählen Sie einen Schlüssel, der funktioniert.',
+      inbox: 'Das Zielpostfach ist nicht mehr verfügbar.',
+      search: 'Das Postfach konnte nicht durchsucht werden. Prüfen Sie die Verbindung des Postfachs.',
+      folder: 'Der Zielordner wurde im Postfach nicht gefunden.',
+      settings: 'Die gespeicherten Einstellungen sind nicht mehr gültig. Bearbeiten und speichern Sie sie erneut.',
+      unknown: 'Das Ausführungsprotokoll auf der Seite Automatisierungen zeigt, was passiert ist.',
+    },
+    restart: (count) =>
+      count === 1
+        ? 'Sie bleibt aus, bis Sie die Ursache behoben und sie auf der Seite Automatisierungen wieder eingeschaltet haben. Es wurde nichts gelöscht: Die Regel und ihre Einstellungen sind unverändert.'
+        : 'Sie bleiben aus, bis Sie die Ursache behoben und sie auf der Seite Automatisierungen wieder eingeschaltet haben. Es wurde nichts gelöscht: Die Regeln und ihre Einstellungen sind unverändert.',
+    cta: 'Automatisierungen öffnen',
+  },
+
   dunning1: {
     subject: 'Ihre MCPEmails-Zahlung ist fehlgeschlagen',
     title: 'Ihre Zahlung ist fehlgeschlagen',
