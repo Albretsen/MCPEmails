@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-22',
     kind: 'fixed',
+    title: 'Search values are matched as plain text on Gmail and Outlook',
+    body:
+      'On inboxes connected through Google or Microsoft sign-in, a search or automation filter value such as "-invoice" or "in:inbox" (on Gmail also "invoice OR offer") is now matched as the text you typed. Previously, the provider could read it as a search command, so "-invoice" matched mail without that word.',
+  },
+  {
+    date: '2026-12-22',
+    kind: 'fixed',
     title: 'Automations keep to their schedule',
     body:
       'Automations now start close to the time they are due and keep the interval you set, so a daily automation stays at its time of day. Previously, runs could start late at busy times and each delay carried into the next run, so an hourly automation slowly drifted later.',
