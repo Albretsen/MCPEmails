@@ -1,0 +1,48 @@
+// nb, es, fr, zh, de, pt, ja, it, ko
+// The first three are push text. scripts/ios-strings.cjs copies them into the iOS app.
+export default {
+  'An approval expires soon.': [
+    'En forespørsel utløper snart.',
+    'Una solicitud de aprobación caduca pronto.',
+    'Une demande d’approbation expire bientôt.',
+    '有一项审批请求即将过期。',
+    'Eine Freigabeanfrage läuft bald ab.',
+    'Um pedido de aprovação expira em breve.',
+    '承認リクエストがまもなく期限切れになります。',
+    'Una richiesta di approvazione sta per scadere.',
+    '승인 요청이 곧 만료됩니다.',
+  ],
+  '%@ approvals expire soon.': [
+    '%@ forespørsler utløper snart.',
+    '%@ solicitudes de aprobación caducan pronto.',
+    '%@ demandes d’approbation expirent bientôt.',
+    '有 %@ 项审批请求即将过期。',
+    '%@ Freigabeanfragen laufen bald ab.',
+    '%@ pedidos de aprovação expiram em breve.',
+    '%@件の承認リクエストがまもなく期限切れになります。',
+    '%@ richieste di approvazione stanno per scadere.',
+    '승인 요청 %@건이 곧 만료됩니다.',
+  ],
+  'A mailbox needs to be reconnected.': [
+    'En postkasse må kobles til på nytt.',
+    'Hay que volver a conectar un buzón.',
+    'Une boîte mail doit être reconnectée.',
+    '有一个邮箱需要重新连接。',
+    'Ein Postfach muss neu verbunden werden.',
+    'Uma caixa de e-mail precisa ser reconectada.',
+    'メールボックスの再接続が必要です。',
+    'Una casella deve essere ricollegata.',
+    '메일함을 다시 연결해야 합니다.',
+  ],
+  'Includes a reminder before a request expires and an alert when a mailbox needs to be reconnected.': [
+    'Inkluderer en påminnelse før en forespørsel utløper, og et varsel når en postkasse må kobles til på nytt.',
+    'Incluye un recordatorio antes de que caduque una solicitud y un aviso cuando haya que volver a conectar un buzón.',
+    'Inclut un rappel avant l’expiration d’une demande et une alerte lorsqu’une boîte mail doit être reconnectée.',
+    '包括请求过期前的提醒，以及邮箱需要重新连接时的通知。',
+    'Umfasst eine Erinnerung, bevor eine Anfrage abläuft, und einen Hinweis, wenn ein Postfach neu verbunden werden muss.',
+    'Inclui um lembrete antes de um pedido expirar e um alerta quando uma caixa de e-mail precisa ser reconectada.',
+    'リクエストの期限が切れる前のリマインダーと、メールボックスの再接続が必要なときの通知も含まれます。',
+    'Include un promemoria prima della scadenza di una richiesta e un avviso quando una casella deve essere ricollegata.',
+    '요청이 만료되기 전 알림과 메일함을 다시 연결해야 할 때의 알림이 포함됩니다.',
+  ],
+} satisfies Record<string, readonly string[]>;

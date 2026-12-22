@@ -54,6 +54,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/inboxes/app-password/route.ts': 60,
   'app/api/inboxes/fastmail-app-password/route.ts': 60,
   'app/api/mobile/mailbox/route.ts': 90, // credential health checks
+  'app/api/mobile/settings/approvals/route.ts': 60, // up to 50 decisions, none started after 15 s
   'app/api/mobile/inbox/route.ts': 90, // shared IMAP and SMTP probes
   'app/api/inboxes/imap/route.ts': 90, // relay retry after direct detection (relay-fallback.ts)
   'app/api/internal/activation-help/dispatch/route.ts': 60,
@@ -263,6 +264,10 @@ export const ROUTES = [
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
   // Keep authenticated mobile reads, revision checks and mutations next to the database.
   ['app/api/mobile/assistant/route.ts', 'arn1', '~', 'Verify assistant connection for mobile setup'],
+  ['app/api/mobile/automations/[id]/route.ts', 'arn1', '~', 'One automation, and turning it on or off'],
+  ['app/api/mobile/automations/[id]/runs/[runId]/route.ts', 'arn1', '~', 'What one run did'],
+  ['app/api/mobile/automations/[id]/runs/route.ts', 'arn1', '~', 'Older runs of one automation'],
+  ['app/api/mobile/automations/route.ts', 'arn1', '~', 'Automations on the phone'],
   ['app/api/mobile/consent/launch/route.ts', 'arn1', '0', 'Prepare paired assistant launch in the requesting browser'],
   ['app/api/mobile/consent/route.ts', 'arn1', '~', 'Pair managed staging browser for explicit OAuth consent'],
   ['app/api/mobile/devices/route.ts', 'arn1', '~', 'EU staging only, mobile device registration'],
@@ -271,15 +276,18 @@ export const ROUTES = [
   ['app/api/mobile/handoff/challenge/[challenge]/route.ts', 'arn1', '~', 'Verify staging Safari browser challenge'],
   ['app/api/mobile/handoff/route.ts', 'arn1', '~', 'Verify browser and mobile workspace on staging'],
   ['app/api/mobile/inbox/route.ts', 'arn1', '~', 'Discover and connect a mailbox in native setup'],
+  ['app/api/mobile/allow/route.ts', 'arn1', '~', 'No-approval rules from the phone'],
   ['app/api/mobile/mailbox/route.ts', 'arn1', '~', 'Check a mailbox and manage preferences'],
   ['app/api/mobile/metrics/route.ts', 'arn1', '~', 'Optional aggregate onboarding counters'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
+  ['app/api/mobile/settings/approvals/route.ts', 'arn1', '~ (up to 50 decisions, 5 at a time)', 'one dispatch for eligible immediate sends'],
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/policy/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/review/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/status/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/support/route.ts', 'arn1', '~', 'Resend, one support ticket from the app'],
   ['app/api/oauth/authorize/route.ts', 'arn1', '10-11', 'CIMD fetch (client-hosted, memoised)'],
   ['app/api/oauth/register/route.ts', 'arn1', '2', '-'],
   ['app/api/referrals/route.ts', 'arn1', '~8 (POST attach ~10)', 'Stripe API x0-3 (balance; paid-history check on POST)'],

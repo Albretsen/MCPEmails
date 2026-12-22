@@ -64,3 +64,17 @@ With EU staging revision `44adc9558`, separate panel arrivals reached the backgr
 The signed build with the embedded content extension installed on the physical iPhone and confirmed its hosted session. Lock-screen decisions on physical hardware still need a hands-on test. Keep Android on the authenticated confirmation flow.
 
 A third live arrival with Show message details disabled showed only generic copy and Review. Review opened the matching draft in the app and left the request pending. Details were re-enabled on the first synthetic mailbox for hands-on testing.
+
+## Reminders, icon count and notices (0.2.0)
+
+Migration `20261223090000_mobile_reminders_and_notices.sql`, worker `apps/web/src/lib/mobile/notices.ts`. They need a build that states `capabilities` when it registers. Build 11 sends none and keeps getting approval alerts only. Deploy the server before that build: an older server refuses the extra field.
+
+**Before a request expires.** One reminder per request and phone. A request held for 2 days or longer: 24 hours before. Shorter: 2 hours before, or a quarter of the time when that is less. Never in the first hour (or first half of a shorter window), and never for a window under 20 minutes. Quiet hours move it to when they end if 15 minutes remain, otherwise to 10 minutes before they start. Requests due within the same hour share one push. It opens the first to expire that this person can still decide. The existing `*-mobile-push-retry` cron plans it once a minute, and the existing signed wake delivers it.
+
+**Icon count.** The requests this person can decide in the workspace the phone is registered for, the same rows Attention lets them select. Approval, reminder and connection pushes carry it on iPhone. A silent push corrects it when a request is decided elsewhere or expires. The app sets it from each verified snapshot and clears it on sign-out and opt-out. Android has no way to set a number: it shows a dot, or on some launchers the number of the approval notification still on screen. Opening the app with nothing to decide removes that notification.
+
+**Notices.** `public.enqueue_mobile_notice('connection', user, workspace, inbox, dedupe)`, service role only. True means queued on at least one phone. The same dedupe value for the same person is refused for 180 days. The worker drops the notice if the mailbox no longer needs reconnecting. Quiet hours postpone it, but it is dropped 10 hours after it was queued. Right before delivery `connection_notice_clear()` (`20261223110000`) runs again: no notice when an alert email is on record or close, or when the person now belongs to the running `inbox_broken_alert` experiment. A tap opens Settings, that mailbox.
+
+**Quiet hours.** Every phone push follows the quiet hours the person saved for that mailbox (`push_preferences`, one setting for browsers and phones), through `mobile_push_private.quiet_at()`. This works for every build, and hours saved before this change count too. They apply even when "Web notifications" is off. A new request in quiet hours makes no sound then or later: it waits in Attention and the iPhone icon count still updates. A reminder or notice moves as described above. When several mailboxes share a reminder, the quiet ones are left out and get their own later. Web push is unchanged.
+
+Apply `20261223090000` before `20261223110000`. In the other order nothing breaks, but no notice is sent until both are in.

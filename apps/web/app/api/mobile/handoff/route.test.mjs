@@ -118,6 +118,20 @@ test('the link alone cannot sign in, and only one browser redemption succeeds', 
   assert.ok(!granted.headers.get('set-cookie').includes(token));
 });
 
+test('the automations page opens with its own API routes and nothing else', async () => {
+  const { redeem } = await pair('automations');
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/dashboard/automations?view=task');
+  for (const [path, accepted, method] of [
+    ['/dashboard/automations?view=task', true], ['/api/automations', true], ['/api/no-approval-rules', true],
+    // Counting waiting forwards before a delete. Deciding on one stays out.
+    ['/api/approvals', true], ['/api/approvals', false, 'POST'], ['/api/approvals', false, 'PATCH'], ['/api/approvals/some-id', false],
+    ['/api/approvals/some-id', false, 'POST'],
+    ['/api/no-approval-rules/some-id', false, 'PATCH'],
+    ['/dashboard/keys', false], ['/api/api-keys', false], ['/api/inboxes', false], ['/api/automations-other', false],
+  ]) assert.equal(await authenticates(grant, path, method), accepted, path);
+});
+
 test('existing browser sessions must match both account and workspace', async () => {
   const { context } = await (await issue({ target: 'security', workspaceId: workspace })).json();
   const check = async value => {
@@ -352,6 +366,18 @@ test('Safari inbox setup allows only discovery, the web save handlers and a scop
     assert.equal(await authenticates(grant, path), false);
     assert.equal(await authenticates(grant, path, 'POST'), false);
   }
+});
+
+test('the automations page opens with automation access only, and cannot change which sends skip approval', async () => {
+  const { approve, redeem } = await safari('automations');
+  assert.equal((await approve()).status, 200);
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/dashboard/automations?view=task');
+  for (const path of ['/dashboard/automations', '/api/automations', '/api/automations/x/runs', '/api/no-approval-rules', '/api/approvals'])
+    assert.equal(await authenticates(grant, path), true, path);
+  assert.equal(await authenticates(grant, '/api/automations/x', 'PATCH'), true);
+  for (const path of ['/api/approvals', '/api/approvals/x', '/api/no-approval-rules', '/api/no-approval-rules/pause', '/api/api-keys', '/api/inboxes/imap'])
+    assert.equal(await authenticates(grant, path, 'POST'), false, path);
 });
 
 test('mailbox tasks outlast the launch link, other tasks do not, and the app token still caps both', async t => {

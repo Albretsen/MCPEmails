@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decideSelection, eligible, selectionKey } from '../src/settings/batch.ts';
-import { canAct } from '../src/settings/approval.ts';
-import type { AppData, AttentionItem } from '../src/settings/contract.ts';
+import { readFileSync } from 'node:fs';
+import {
+  approvable, batchChange, batchSize, eligible, readResults, remaining, selectionKey, settle, summary, type Outcome,
+} from '../src/settings/batch.ts';
+import { createSettingsClient } from '../src/settings/client.ts';
+import { isAppData, type AppData, type AttentionItem } from '../src/settings/contract.ts';
 
 const item: AttentionItem = {
   kind: 'approval', id: 'one', mailboxId: 'main', revision: 2, createdAt: '2026-12-21T10:00:00Z',
@@ -27,43 +30,111 @@ test('Select all only includes permitted, reviewable approvals', () => {
     assert.notEqual(selectionKey(item), selectionKey({ ...item, ...change }));
 });
 
-for (const action of ['approve', 'reject'] as const) {
-  test(action + ' passes exact revisions serially and excludes new arrivals', async () => {
-    let current = data;
-    const progress: number[] = [];
-    const changes: string[] = [];
-    let writing = false;
-    const total = await decideSelection(eligible(current), action, async change => {
-      assert.ok(!writing && canAct(current, change));
-      assert.equal(change.action, action);
-      assert.equal(change.draft, undefined);
-      writing = true;
-      await Promise.resolve();
-      changes.push(change.id);
-      current = { ...current, attention: [...current.attention.filter(a => a.id !== change.id), { ...item, id: 'later' }] };
-      writing = false;
-      return true;
-    }, () => true, n => progress.push(n));
-    assert.equal(total, 3);
-    assert.deepEqual(changes, ['one', 'two', 'three']);
-    assert.deepEqual(progress, [1, 2, 3]);
-  });
-}
+test('a sender to check is left out of approving many, never out of denying or the count', () => {
+  const warned = { ...item, id: 'warned', senderWarning: 'sender_failed' };
+  const later = { ...item, id: 'later', senderWarning: 'a_newer_reason' };
+  const attention = [item, warned, later];
+  assert.deepEqual(eligible({ ...data, attention }), attention);
+  assert.deepEqual(approvable(attention), [item]);
+  assert.deepEqual(batchChange(attention, 'reject').items.map(row => row.id), ['one', 'warned', 'later']);
+  // The reason never travels back: the server reads its own.
+  assert.ok(!JSON.stringify(batchChange(attention, 'reject')).includes('senderWarning'));
+});
 
-test('revision changes, interruption and uncertain delivery stop remaining writes without retries', async () => {
-  for (const failure of ['revision', 'background', 'transport']) {
-    let current = data;
-    let active = true;
-    const calls: string[] = [];
-    const done = await decideSelection(eligible(current), 'approve', async change => {
-      if (!canAct(current, change)) return false;
-      calls.push(change.id);
-      if (failure === 'transport' && change.id === 'two') throw new Error('timeout');
-      if (failure === 'background') active = false;
-      if (failure === 'revision') current = { ...data, attention: [{ ...queue[1], revision: 3 }, queue[2]] };
-      return true;
-    }, () => active, () => {});
-    assert.equal(done, 1);
-    assert.deepEqual(calls, failure === 'transport' ? ['one', 'two'] : ['one']);
+test('the sender warning is optional, and an unknown reason is still a warning', () => {
+  const read = (senderWarning?: unknown) => isAppData(account([{ ...many(1)[0], senderWarning } as AttentionItem]));
+  assert.ok(isAppData(account(many(1))));
+  for (const value of [undefined, 'sender_failed', 'sender_unverified', 'a_newer_reason']) assert.ok(read(value));
+  for (const value of [1, true, {}, '']) assert.ok(!read(value));
+});
+
+const uuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...item, id: uuid(i + 10), mailboxId: uuid(1) }));
+const account = (attention: AttentionItem[]): AppData => ({ ...data, workspaceId: uuid(2), user: { ...data.user, id: uuid(3) },
+  mailboxes: [{ ...data.mailboxes[0], id: uuid(1) }], attention });
+const answers = (outcomes: Record<string, Outcome>) => new Map(Object.entries(outcomes));
+
+test('a selection is one request with exact versions, and only a very large one is split', async () => {
+  for (const [size, sizes] of [[1, [1]], [30, [30]], [50, [50]], [51, [50, 1]], [120, [50, 50, 20]]] as const) {
+    const items = many(size);
+    const seen: { action: string; items: object[] }[] = [];
+    const client = createSettingsClient(async <T>(path: string, options?: { method?: string; body?: unknown }) => {
+      assert.equal(options?.method + ' ' + path, 'PATCH /settings/approvals');
+      const body = options!.body as typeof seen[number];
+      seen.push(body);
+      return { ...account([]), results: body.items.map(row => ({ id: (row as { id: string }).id, outcome: 'done' })) } as T;
+    });
+    const reported = new Map<string, Outcome>();
+    const result = await client.decideAll(batchChange(items, 'approve'), rows => rows.forEach((v, k) => reported.set(k, v)));
+    assert.ok(!('results' in result));
+    assert.deepEqual(seen.map(body => body.items.length), sizes);
+    assert.deepEqual(seen.flatMap(body => body.items), items.map(({ id, mailboxId, createdAt, revision }) => ({ id, mailboxId, createdAt, revision })));
+    assert.ok(seen.every(body => body.action === 'approve'));
+    assert.equal(reported.size, size);
   }
+  const server = readFileSync('../web/src/lib/mobile/approvals.ts', 'utf8');
+  assert.equal(Number(/BATCH_MAX = (\d+)/.exec(server)?.[1]), batchSize);
+});
+
+test('a group whose answer is lost is not repeated, and earlier answers survive', async () => {
+  const items = many(120);
+  let calls = 0;
+  const client = createSettingsClient(async <T>(_: string, options?: { body?: unknown }) => {
+    if (++calls === 2) throw new Error('timeout');
+    return { ...account([]), results: (options!.body as { items: { id: string }[] }).items.map(({ id }) => ({ id, outcome: 'done' })) } as T;
+  });
+  const reported = new Map<string, Outcome>();
+  await assert.rejects(client.decideAll(batchChange(items, 'approve'), rows => rows.forEach((v, k) => reported.set(k, v))));
+  assert.equal(calls, 2);
+  const { outcomes } = settle(batchChange(items, 'approve'), reported, account(items.slice(50)));
+  assert.equal([...outcomes.values()].filter(v => v === 'done').length, 50);
+  assert.equal([...outcomes.values()].filter(v => v === 'unknown').length, 70);
+});
+
+test('a lost answer becomes success only from this person’s own decision, and an approval only with its send', () => {
+  const change = batchChange(queue, 'approve');
+  const entry = { id: 'one', mailboxId: 'main', kind: 'approval' as const, status: 'approved' as const, actor: 'You',
+    createdAt: item.createdAt, updatedAt: item.createdAt, version: '2', subject: 'Workshop', recipients: [] };
+  const read = (activity: AppData['activity'], attention: AttentionItem[] = []) =>
+    settle(change, new Map(), { ...data, attention, activity }).outcomes.get('one');
+  const send = { ...entry, id: 'send', kind: 'send' as const, status: 'scheduled' as const, approvalId: 'one' };
+  assert.equal(read([entry, send]), 'done');
+  assert.equal(read([entry, { ...send, status: 'sent' }]), 'done');
+  // Approved with nothing queued never goes out. Saying approved would hide that.
+  assert.equal(read([entry]), 'unknown');
+  for (const other of [{ approvalId: 'two' }, { approvalId: undefined }, { status: 'cancelled' as const }, { status: 'failed' as const }])
+    assert.equal(read([entry, { ...send, ...other }]), 'unknown');
+  const denied = (activity: AppData['activity']) =>
+    settle(batchChange(queue, 'reject'), new Map(), { ...data, attention: [], activity }).outcomes.get('one');
+  assert.equal(denied([{ ...entry, status: 'rejected' }]), 'done');
+  assert.equal(denied([entry]), 'unknown');
+  assert.equal(settle(change, new Map(), { ...data, attention: [], noDelivery: true, activity: [entry] }).outcomes.get('one'), 'done');
+  assert.equal(read([]), 'unknown');
+  assert.equal(read([{ ...entry, actor: 'Kim' }, send]), 'unknown');
+  assert.equal(read([{ ...entry, status: 'rejected' }]), 'unknown');
+  assert.equal(read([entry, send], queue), 'unknown');
+  assert.equal(settle(change, answers({ one: 'done' })).outcomes.get('two'), 'unknown');
+  // An answer the latest snapshot contradicts is not a success either.
+  assert.equal(settle(change, answers({ one: 'done' }), data).outcomes.get('one'), 'unknown');
+  assert.deepEqual([...readResults([{ id: 'one', outcome: 'later-word' }, { outcome: 'done' }, null])], [['one', 'unknown']]);
+  assert.equal(readResults(undefined).size, 0);
+});
+
+test('what still waits as it was stays selected; changed and decided items do not', () => {
+  const change = batchChange(queue, 'approve');
+  const fresh = { ...data, attention: [{ ...queue[1], revision: 3 }, queue[2]] };
+  const settled = settle(change, answers({ one: 'done', two: 'changed', three: 'mailbox' }), fresh);
+  assert.deepEqual(remaining(queue, settled), [selectionKey(queue[2])]);
+  assert.deepEqual(remaining(queue, settle(change, new Map())), []);
+});
+
+test('the message counts successes and names every other reason', () => {
+  const all = answers({ a: 'done', b: 'done' });
+  assert.equal(summary('approve', all), '2 drafts approved');
+  assert.equal(summary('reject', all), '2 drafts denied');
+  assert.equal(summary('approve', answers({ a: 'done' })), 'Draft approved');
+  assert.equal(summary('approve', answers({ a: 'done', b: 'done', c: 'changed', d: 'changed', e: 'mailbox' })),
+    '2 drafts approved\n3 not approved: changed since you looked (2), mailbox disconnected (1)');
+  assert.equal(summary('reject', answers({ a: 'expired', b: 'unknown' })),
+    '1 not denied: expired\n1 not confirmed. Check what’s still waiting before you try again.');
 });

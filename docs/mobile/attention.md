@@ -21,6 +21,18 @@ The launcher takes an optional scenario argument. Development builds accept the 
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
 
+## Tabs
+
+A signed-in account has three tabs: Attention, Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
+
+- **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
+- **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
+- **Selecting several approvals** hides the bar. The decision bar takes its place.
+- **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
+- **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one.
+
+`@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
+
 ## Session boundaries
 
 A cold preview renders without starting the authentication controller. Opening a preview from a running app keeps any real session’s background and expiry checks mounted. Guest screens receive no account object. Entering preview locks an already protected session, including during a pending refresh. Exiting returns to the current account gate, never a fabricated success. Preview links cannot interrupt a submitted sign-in, device unlock or sign-out. Cold restoration and device unlock skip the flight and sound. A fresh login mounts Home immediately and plays the existing arrival once, respecting Reduce Motion.
@@ -38,3 +50,24 @@ For an isolated server check, use the [local fixture](backend.md) and run `node 
 - On iPhone 17, the walkthrough used native simulator controls after Maestro stalled on a sheet interaction. The revised iOS flow passed syntax validation only.
 - On Pixel 9, all 29 Maestro steps passed. For a running Android development build, open `mcpemails-dev://preview/attention`. From a stopped build, first connect the development client to Metro on port 8087, then open the preview.
 - Both native targets were checked in light and dark appearances. Verify tactile feedback on physical hardware. A full development reload can restore the app's regular signed-in session. Relaunch the sample preview and confirm Settings offers **Exit preview** before sharing captures.
+
+## Disconnected mailboxes
+
+Attention, Settings and the web use one rule (`apps/web/src/lib/inboxes/health.ts`): only a refused sign-in counts,
+never a timeout. The mailbox carries `connection` while it is broken: what is on hold, and whether this person can
+reconnect it. It goes away with the next refresh after a reconnect.
+
+`queue_connection_notices()` (every ten minutes, `20261223110000_connection_notices.sql`) decides who gets one phone
+notice, 2 to 12 hours into a break. Quiet hours can hold it for at most 10 more. The alert emails start at 24 hours and never depend on it. While the
+`inbox_broken_alert` experiment is not concluded, paid and assigned workspaces get no notice.
+
+## Pull to refresh
+
+`SkyScrollView` takes `refresh` and draws the paper plane. `src/attention/pull.ts` holds the rules as pure steps
+(tested), `PullRefresh.tsx` runs them on the UI thread. Pass only a refresh the person pulled for (`usePullRefresh`):
+a background refresh must never move the page.
+
+- iOS: the pull is the negative scroll offset. The page stays open through a content shift that grows as the native
+  bounce returns, not through a top inset, which would jump.
+- Android: `PullView.kt` in `modules/air-preview` reports the pull through nested scrolling. A build without it, and
+  any phone with a screen reader on, gets the system `RefreshControl`.

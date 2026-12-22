@@ -1,7 +1,7 @@
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, AppState, BackHandler, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { validateDraft } from '../approval/fixture';
 import { formatSchedule } from '../approval/scheduleUtils';
@@ -10,10 +10,10 @@ import { feedback, useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
 import { Touch } from '../ui/Touch';
 import { reviewDraft } from './approval';
-import { decideSelection, eligible, selectionKey, type Decide, type Decision } from './batch';
+import { approvable, batchChange, eligible, remaining, selectionKey, summary as resultSummary, type DecideAll, type Decision } from './batch';
 import type { AppData, AttentionItem } from './contract';
 
-export type BatchProps = { decide: Decide; verifyDecisions: boolean; blocked: boolean };
+export type BatchProps = { decide: DecideAll; verifyDecisions: boolean; blocked: boolean };
 
 export function useSelection(data: AppData, stale: boolean) {
   const focused = useIsFocused();
@@ -36,6 +36,8 @@ export function useSelection(data: AppData, stale: boolean) {
     const listener = AppState.addEventListener('change', state => { if (state === 'background') reset(); });
     return () => { back.remove(); listener.remove(); };
   }, [active]);
+  // Everything leaves the list at once. What still waits as it was stays selected.
+  const keep = (left: string[]) => { freeze(undefined); select(left.length ? left : undefined); };
   function toggle(item: AttentionItem) {
     dismiss();
     const key = selectionKey(item);
@@ -50,7 +52,7 @@ export function useSelection(data: AppData, stale: boolean) {
     }}>
     <Text style={[s.linkText, { color: air.blue }]}>{!active ? t('Select') : all ? t('Clear all') : t('Select all')}</Text>
   </Touch>;
-  return { active, freeze, control, selected, toggle, available, reset, notice, dismiss, report };
+  return { active, freeze, control, selected, toggle, available, reset, keep, notice, dismiss, report };
 }
 
 type Selection = ReturnType<typeof useSelection>;
@@ -61,9 +63,12 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const [action, setAction] = useState<Decision>();
-  const [completed, setCompleted] = useState(0);
-  const { selected, toggle, reset, report } = selection;
-  const count = selected.length;
+  const { selected, toggle, reset, dismiss, report, notice } = selection;
+  // An approval leaves out what has to be opened first. A denial takes everything.
+  const approving = approvable(selected);
+  const chosen = action === 'approve' ? approving : selected;
+  const count = chosen.length;
+  const held = selected.length - count;
   const { verify, busy, error } = useVerification({ id: data.workspaceId, revision: 0, simulation: false });
   const alive = useRef(true);
   useLayoutEffect(() => {
@@ -73,32 +78,40 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
     });
     return () => { alive.current = false; listener.remove(); };
   }, []);
+  // The bar takes the place of the toast while something is still selected.
+  useEffect(() => {
+    if (notice && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(notice.message);
+  }, [notice]);
   const mailbox = (item: AttentionItem) => data.mailboxes.find(box => box.id === item.mailboxId)?.email ?? '';
-  const invalid = () => action === 'approve' && selected.find(item => validateDraft(reviewDraft(item.draft!, mailbox(item))));
+  const invalid = () => action === 'approve' && chosen.find(item => validateDraft(reviewDraft(item.draft!, mailbox(item))));
   const problem = !busy && invalid();
   const deny = action === 'reject';
   const label = deny ? t('Deny') : t('Approve');
   const summary = t('{count} selected', { count });
+  const working = deny ? t('Denying…') : t('Approving…');
   const confirm = () => {
     if (!action || busy || blocked || !count || invalid()) return;
-    setCompleted(0);
     void verify(label + ' · ' + summary, async () => {
       const current = () => alive.current;
       selection.freeze(selected);
-      const done = await decideSelection(selected, action, decide, current, setCompleted);
-      if (current()) {
-        const outcome = done === 1 ? (deny ? t('Draft rejected') : t('Draft approved'))
-          : deny ? t('{count} drafts denied', { count: done }) : t('{count} drafts approved', { count: done });
-        const warning = t('Check Attention for the latest decision before retrying.');
-        report({ message: done === count ? outcome : done ? outcome + '\n' + warning : warning, persistent: done < count });
-        reset();
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(working);
+      const settled = await decide(batchChange(chosen, action), current);
+      if (!current()) return false;
+      if (!settled) {
+        // Nothing was sent. The sheet stays open with the reason.
+        selection.freeze(undefined);
+        return false;
       }
-      return done === count;
+      report({ message: resultSummary(action, settled.outcomes),
+        persistent: [...settled.outcomes.values()].some(outcome => outcome !== 'done') });
+      setAction(undefined);
+      selection.keep(remaining(chosen, settled));
+      return true;
     }, verifyDecisions);
   };
   const disabled = blocked || count === 0 || busy;
   const button = (title: string, id: string, danger: boolean, onPress: () => void, muted = false) =>
-    <Touch testID={id} accessibilityRole="button" disabled={disabled || muted} onPress={() => { feedback(); onPress(); }}
+    <Touch testID={id} accessibilityRole="button" accessibilityState={{ busy }} disabled={disabled || muted} onPress={() => { feedback(); onPress(); }}
       style={[s.button, { backgroundColor: danger ? id === 'batch-confirm' ? '#b12138' : air.errorWash : '#2346df',
         opacity: disabled || muted ? .5 : 1 }]}>
       <Text style={[s.buttonText, { color: danger && id !== 'batch-confirm' ? air.error : '#fff' }]}>{title}</Text>
@@ -106,16 +119,22 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
   return <View style={{ backgroundColor: air.paper, borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line,
     paddingBottom: Math.max(inset.bottom, 12), paddingHorizontal: Math.max(inset.left, inset.right, 20) }}>
     <View style={s.width}>
+      {!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" style={[s.detail, { color: air.ink, paddingTop: 12 }]}>
+        {notice.message}
+      </Text>}
       <View style={s.bar}>
-        <Text accessibilityLiveRegion="polite" style={[s.linkText, { color: air.ink }]}>{summary}</Text>
-        <Touch testID="batch-cancel" accessibilityRole="button" style={s.link} onPress={reset}>
+        <Text accessibilityLiveRegion="polite" style={[s.linkText, { color: air.ink }]}>{t('{count} selected', { count: selected.length })}</Text>
+        <Touch testID="batch-cancel" accessibilityRole="button" style={s.link} onPress={() => { dismiss(); reset(); }}>
           <Text style={[s.linkText, { color: air.blue }]}>{t('Cancel')}</Text>
         </Touch>
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={s.flex}>{button(t('Deny'), 'batch-deny', true, () => setAction('reject'))}</View>
-        <View style={s.flex}>{button(t('Approve'), 'batch-approve', false, () => setAction('approve'))}</View>
+        <View style={s.flex}>{button(t('Approve'), 'batch-approve', false, () => setAction('approve'), !approving.length)}</View>
       </View>
+      {!!selected.length && !approving.length && <Text testID="batch-check-sender" style={[s.detail, { color: air.amber, paddingTop: 4 }]}>
+        {t('Check the sender before you approve')}
+      </Text>}
     </View>
     {!!action && <Modal transparent animationType="fade" onRequestClose={() => { if (!busy) setAction(undefined); }}>
       <View style={[s.shade, { paddingTop: inset.top + 14 }]} accessibilityViewIsModal>
@@ -133,9 +152,12 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
             </Touch>
           </View>
           <Text style={[s.detail, { color: air.body }]}>{summary}{data.noDelivery ? ' · ' + t('Staging · No email will be sent')
-            : deny ? '' : ' · ' + t('Unscheduled drafts send immediately.')}</Text>
+            : deny ? '' : ' · ' + t('Unscheduled drafts start sending right away.')}</Text>
+          {held > 0 && <Text testID="batch-left-out" style={[s.detail, { color: air.amber, marginTop: 8 }]}>
+            {t('{count} left out. Open to check the sender.', { count: held })}
+          </Text>}
           <ScrollView style={{ marginVertical: 12 }} contentContainerStyle={{ paddingHorizontal: 4 }}>
-            {selected.map((item, i) => {
+            {chosen.map((item, i) => {
               const draft = item.draft!;
               return <View key={selectionKey(item)} style={[s.item, { borderTopColor: air.line, borderTopWidth: i ? StyleSheet.hairlineWidth : 0 }]}>
                 <View style={[s.flex, { gap: 4 }]}>
@@ -146,6 +168,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
                     [t('From'), data.mailboxes.length > 1 ? [mailbox(item)] : []]
                   ].map(([key, list]) => Array.isArray(list) && list.length > 0 &&
                     <Text key={String(key)} style={[s.detail, { color: air.body }]}>{key} · {list.join(', ')}</Text>)}
+                  {item.notes?.map(note => <Text key={note} style={[s.detail, { color: air.body }]}>{note}</Text>)}
                 </View>
                 <Touch accessibilityRole="button" accessibilityLabel={[t('Remove'), draft.subject, ...draft.to].join(', ')}
                   testID={'batch-remove-' + i} style={s.close} disabled={busy} onPress={() => {
@@ -159,7 +182,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
           {(error || problem) && <Text style={{ color: air.error, marginBottom: 12 }}>
             {error || (problem && problem.subject + ' · ' + validateDraft(reviewDraft(problem.draft!, mailbox(problem))))}
           </Text>}
-          {button(busy ? completed + ' / ' + count : label + ' (' + count + ')', 'batch-confirm', deny, confirm, !!problem)}
+          {button(busy ? working : label + ' (' + count + ')', 'batch-confirm', deny, confirm, !!problem)}
         </View>
       </View>
     </Modal>}

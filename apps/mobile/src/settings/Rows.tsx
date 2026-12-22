@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
@@ -23,7 +23,9 @@ export function Page({ children, refresh, refreshing = false, id }: {
   return (
     <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
       refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} /> : undefined}
-      contentContainerStyle={[s.page, { paddingHorizontal: Math.max(space[20], inset.left, inset.right), paddingBottom: inset.bottom + 28 }]}>
+      contentContainerStyle={[s.page, { paddingHorizontal: Math.max(space[20], inset.left, inset.right),
+        // iOS adds the safe area itself, the tab bar included.
+        paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}>
       {children}
     </ScrollView>
   );

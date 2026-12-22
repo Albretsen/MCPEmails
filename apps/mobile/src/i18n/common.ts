@@ -14,6 +14,7 @@ export default {
   "Try again": ["Prøv igjen","Inténtalo de nuevo","Réessayer","重试","Erneut versuchen","Tentar novamente","もう一度試す","Riprova","다시 시도"],
   "Sign out": ["Logg ut","Cerrar sesión","Se déconnecter","退出登录","Abmelden","Sair","ログアウト","Esci","로그아웃"],
   "Attention": ["Oppfølging","Pendientes","À traiter","待办","Offen","Pendências","要対応","Da gestire","확인 필요"],
+  "Activity": ["Aktivitet","Actividad","Activité","活动","Aktivität","Atividade","アクティビティ","Attività","활동"],
   "Settings": ["Innstillinger","Ajustes","Réglages","设置","Einstellungen","Configurações","設定","Impostazioni","설정"],
   "Recent activity": ["Siste aktivitet","Actividad reciente","Activité récente","最近活动","Letzte Aktivität","Atividade recente","最近のアクティビティ","Attività recente","최근 활동"],
   "Finish later": ["Fullfør senere","Terminar después","Terminer plus tard","稍后完成","Später abschließen","Concluir depois","後で完了","Completa più tardi","나중에 완료"],

@@ -3,10 +3,9 @@ appId: com.mcpemails.staging
 ---
 - extendedWaitUntil:
     visible:
-      id: open-activity
+      id: home
     timeout: 25000
-- tapOn:
-    id: open-activity
+- tapOn: Activity
 - assertVisible:
     id: activity-list
 - tapOn:

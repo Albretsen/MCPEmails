@@ -1867,10 +1867,10 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
           dashboardInboxes={inboxes}
           onConnect={() => openConnect('other')}
         /></Suspense>}
-        {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
         </>}
+        {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "security" && <SecurityPage taskView={taskView} auditLog={auditLog} userRole={userRole} />}
         {!taskView && route === "help" && <HelpSection key={helpKey} onNavigateSection={setRoute} />}
       </div>

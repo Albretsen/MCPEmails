@@ -297,7 +297,7 @@ export function NotificationSettings({ controller = getPushController() }: { con
                             onChange={(e) => e.currentTarget.value && setQuiet({ start: quiet.start, end: e.currentTarget.value })}
                           />
                         </label>
-                        <span className={s.settingsHint}>{quiet.timezone.replace(/_/g, " ")}. Mail that arrives then is not announced later.</span>
+                        <span className={s.settingsHint}>{quiet.timezone.replace(/_/g, " ")}. Mail that arrives then is not announced later. Quiet hours also silence phone notifications.</span>
                       </div>
                     ) : null}
                   </section>

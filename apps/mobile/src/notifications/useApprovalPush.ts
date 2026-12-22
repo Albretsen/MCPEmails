@@ -3,13 +3,17 @@ import { requireOptionalNativeModule } from 'expo';
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Access } from '../auth/Account';
+import { rating } from '../rating/rating';
 import type { AppData } from '../settings/contract';
 import { createPushController } from './pushController';
 import { approvalGrants, type GrantStore } from './approvalGrant';
+import { createBadge } from './badge';
 
 const native = requireOptionalNativeModule<GrantStore & {
+  capabilities?: string[];
+  setBadge?(count: number): void;
   addListener?(event: 'tokenChanged', fn: () => void): { remove(): void };
   registerAsync(): Promise<{ platform: 'ios' | 'android'; token: string }>;
   statusAsync(): Promise<string>;
@@ -29,6 +33,7 @@ const grants = approvalGrants(
   () => AppState.currentState === 'active',
 );
 export const bindApprovalSession = grants.bind;
+const badge = createBadge(native);
 
 const key = production ? 'mcpemails.production.push.v1' : managed ? 'mcpemails.staging.managed.push.v1' : 'mcpemails.staging.push.v1';
 const preference = key + '.opt-in';
@@ -55,15 +60,26 @@ const controller = createPushController({
   },
 });
 
-export function useApprovalPush(request: Access['request'], data?: AppData) {
+// fresh is the verified snapshot while the app is in front, never a stale one.
+export function useApprovalPush(request: Access['request'], data?: AppData, fresh?: AppData) {
+  const latest = useRef(fresh);
+  latest.current = fresh;
   const userId = data?.user.id;
   const workspaceId = data?.workspaceId;
   useEffect(() => {
     if (!userId || !workspaceId) return;
     const leave = controller.attach(userId, workspaceId, request);
     const stop = controller.subscribe(() => {
-      if (controller.snapshot() === 'on') grants.registered(request, userId, workspaceId);
-      else grants.revoke();
+      const state = controller.snapshot();
+      if (state === 'on') {
+        grants.registered(request, userId, workspaceId);
+        badge.allow(userId, workspaceId);
+        if (latest.current) badge.show(latest.current);
+      } else {
+        grants.revoke();
+        // A failed check keeps the last count. Only a settled "no" clears it.
+        if (state === 'off' || state === 'denied' || state === 'unavailable') badge.clear();
+      }
     });
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active') void controller.refresh();
@@ -73,14 +89,19 @@ export function useApprovalPush(request: Access['request'], data?: AppData) {
     });
     return () => { sub.remove(); rotated?.remove(); stop(); grants.revoke(); leave(); };
   }, [request, userId, workspaceId]);
+  useEffect(() => { if (fresh) badge.show(fresh); }, [fresh]);
 }
 
 export function usePushPreference() {
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
-  return { state, enable: controller.enable, disable: controller.disable };
+  const enable = () => controller.enable().then(() => {
+    if (controller.snapshot() === 'denied') rating.hold();
+  });
+  return { state, enable, disable: controller.disable };
 }
 
 export function disconnectPush(...args: Parameters<typeof controller.signOut>) {
   grants.revoke();
+  badge.clear();
   return controller.signOut(...args);
 }

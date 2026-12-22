@@ -1,4 +1,5 @@
 import { clearJourney } from './src/journey/events';
+import { rating } from './src/rating/rating';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
@@ -212,7 +213,7 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
   if (!label) return null;
   return <Animated.View pointerEvents="none" entering={reduced ? undefined : welcomeAssistant}
     exiting={reduced ? undefined : settleAssistant} style={{ position: 'absolute', alignSelf: 'center',
-      flexDirection: 'row', alignItems: 'center', gap: 8, bottom: bottom + 22, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
+      flexDirection: 'row', alignItems: 'center', gap: 8, bottom: bottom + 76, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
     <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tintColor={air.paper} size={22} />
     <Text testID="assistant-connected" accessibilityLiveRegion="polite"
       style={{ flexShrink: 1, fontSize: 16, fontWeight: '600', color: air.paper, textAlign: 'center' }}>{label}</Text>
@@ -288,6 +289,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
 }) {
   const auth = useAuth(mode);
   const hadAccount = useRef(false);
+  useEffect(() => { if (auth.freshSignIn) rating.hold(); }, [auth.freshSignIn]);
   useEffect(() => {
     if (auth.status === 'signedIn') hadAccount.current = true;
     if (auth.status === 'signingOut' || (auth.status === 'signedOut' && hadAccount.current)) {

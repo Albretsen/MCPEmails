@@ -6,9 +6,10 @@ import { Touch } from '../ui/Touch';
 
 // Keep private content owned by this review. A native Alert can survive
 // session expiry, navigation or a revision change after the screen unmounts.
-export function DecisionPrompt({ title, action, details, destructive, confirm, cancel, cancelLabel = t('Cancel') }: {
+export function DecisionPrompt({ title, action, details, destructive, confirm, cancel, cancelLabel = t('Cancel'), other }: {
   title: string;
   cancelLabel?: string;
+  other?: { label: string; open: () => void };
   action: string;
   details: string;
   destructive: boolean;
@@ -42,6 +43,10 @@ export function DecisionPrompt({ title, action, details, destructive, confirm, c
               backgroundColor: destructive ? '#ba2438' : '#2141dc' }}>
             <Text style={{ textAlign: 'center', fontWeight: '600', fontSize: 17, color: '#fff' }}>{action}</Text>
           </Touch>
+          {other && <Touch accessibilityRole="button" testID="other-decision" onPress={() => close(other.open)}
+            style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ textAlign: 'center', fontWeight: '600', fontSize: 17, color: air.blue }}>{other.label}</Text>
+          </Touch>}
           <Touch accessibilityRole="button" testID="cancel-decision" onPress={() => close(cancel)}
             style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ textAlign: 'center', fontWeight: '600', fontSize: 17, color: air.blue }}>{cancelLabel}</Text>

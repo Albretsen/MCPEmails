@@ -180,14 +180,13 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
     <SkyScrollView testID="home" contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
         paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
-      refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={press(refresh)}
-        progressViewOffset={insets.top} tintColor={air.blue} colors={[air.blue]} />}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+      refresh={{ refreshing: state.refreshing, onRefresh: refresh }}
+      backdrop={<View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
         <LinearGradient colors={[air.sky, clear ? air.dark ? '#182e50' : '#a6dbff' : air.page, air.page]}
           locations={[0, clear ? .33 : .95, 1]} style={{ height: clear ? '84%' : 360 }} />
         {!clear && <Image accessible={false} source={air.dark ? require('../ui/wisp-night.png') : require('../ui/wisp-day.png')}
           style={{ position: 'absolute', right: -18, top: insets.top + 52, width: width * .58, height: width * .262, opacity: .82 }} />}
-      </View>
+      </View>}>
       <View style={styles.column}>
         <View style={styles.bar}>
           <Touch accessibilityRole="button" testID="open-scenarios" onPress={press(openScenarios)}

@@ -21,6 +21,12 @@ The staging backend uses a bearer token, an active Auth session and the user's d
 
 The dedicated account has no mail credentials. It accepts only synthetic recipients under `fixture.invalid`. Edits persist on staging. A decision records the outcome without entering the dispatcher. Ordinary authorized accounts use the existing approval decision flow, which can deliver mail. Never run these destructive test scenarios on an ordinary account.
 
+### No-approval rules
+
+`POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.
+
+Nothing is offered unless the automation's recipients and note still match the held email, or when a condition is not plain words (Gmail and Outlook read values such as `-invoice` or `in:inbox` as search operators) or the automation's name has control or direction characters. A lost answer is shown as not confirmed, never as not saved. The list and the resume prompt count the automations the person can't see, because resuming switches those on too.
+
 ## Repeating the live test
 
 Set `MOBILE_FIXTURE_CLI` to the absolute path of `scripts/mobile-fixture/run.py` in the operator checkout. Its README covers adding seed modules. Keep the private identity file outside both repositories.

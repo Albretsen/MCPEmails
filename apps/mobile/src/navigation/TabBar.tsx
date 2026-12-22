@@ -1,0 +1,54 @@
+import { createNativeBottomTabNavigator, type NativeBottomTabNavigationOptions } from '@react-navigation/bottom-tabs/unstable';
+import { useIsFocused } from '@react-navigation/native';
+import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
+import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-screens/experimental';
+import { useAttention } from '../attention/theme';
+import { useStoppedAutomations } from '../automations/Automations';
+import { t } from '../i18n/index.ts';
+import type { AppData } from '../settings/contract';
+import { tabBadges, tabIcons, type TabRoutes } from './tabs';
+
+// The system's own bar: UITabBarController on iOS, Liquid Glass from iOS 26,
+// and Material's bottom navigation on Android. Nothing here is drawn by us.
+export const Tab = createNativeBottomTabNavigator<TabRoutes>();
+
+/** Mount it below AutomationsProvider: one badge comes from there. */
+export function SystemTabs({ data, reduced, hidden, children }: {
+  data: AppData; reduced: boolean; hidden: boolean; children: ReactNode;
+}) {
+  const air = useAttention();
+  const badges = tabBadges(data, useStoppedAutomations());
+  return <Tab.Navigator screenOptions={({ route }) => options(route.name, { air, badges, reduced, hidden })}>{children}</Tab.Navigator>;
+}
+
+function options(name: keyof TabRoutes, { air, badges, reduced, hidden }: {
+  air: ReturnType<typeof useAttention>; badges: ReturnType<typeof tabBadges>; reduced: boolean; hidden: boolean;
+}): NativeBottomTabNavigationOptions {
+  const icon = tabIcons[name];
+  return {
+    title: t(name), headerShown: false,
+    tabBarIcon: ({ focused }) => Platform.OS === 'ios'
+      ? { type: 'sfSymbol', name: icon.ios[focused ? 1 : 0] } : { type: 'image', source: { uri: icon.android } },
+    tabBarBadge: badges[name],
+    // One color for every tab: iOS paints all badges like the open tab's.
+    tabBarBadgeStyle: { backgroundColor: '#2346df', color: '#fff' },
+    tabBarActiveTintColor: air.blue, tabBarBlurEffect: 'systemDefault',
+    tabBarStyle: { display: hidden ? 'none' : 'flex', ...Platform.OS === 'android' && { backgroundColor: air.paper } },
+    tabBarVisibilityAnimationEnabled: !reduced,
+    // Our pages handle their own insets, measured by TabPane.
+    overrideScrollViewContentInsetAdjustmentBehavior: false,
+  };
+}
+
+// Measures the safe area again inside the tab, so every `inset.bottom` in it
+// ends above the bar. iOS content scrolls under the glass. Android's bar is
+// opaque and covers its content, so there the page itself ends at the bar.
+export function TabPane({ children, toast }: { children: ReactNode; toast?: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const frame = useSafeAreaFrame();
+  const focused = useIsFocused();
+  const pane = <SafeAreaProvider initialMetrics={{ insets, frame }}>{children}{focused && toast}</SafeAreaProvider>;
+  return Platform.OS === 'android' ? <SafeAreaView edges={{ bottom: true }} insetType="interface">{pane}</SafeAreaView> : pane;
+}

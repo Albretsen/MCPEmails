@@ -1,6 +1,9 @@
 import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
 import { stackAddresses } from './addressUtils';
+import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
+import { allowSummary, type Offer } from '../settings/allow';
+import { SenderWarning } from './SenderWarning';
 import { DecisionPrompt } from './DecisionPrompt';
 import { decisionProtection } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
@@ -37,9 +40,11 @@ type Live = {
   stale: boolean;
   noDelivery: boolean;
   readOnly?: boolean;
+  senderWarning?: string;
   editable: boolean;
   remote?: RemoteFiles;
   recipientDomain?: string;
+  allow?: LoadOffer;
   save: (next: Draft, files?: EditAttachment[]) => Promise<boolean>;
 };
 type Props = {
@@ -47,7 +52,7 @@ type Props = {
   item: AttentionItem | (Pick<AttentionItem, 'id' | 'revision' | 'time'> & { assistant: string });
   choice?: 'APPROVE' | 'REJECT';
   simulation: boolean;
-  onDecision: (decision: Decision, edited?: Draft) => Promise<boolean>;
+  onDecision: (decision: Decision, edited?: Draft, allow?: Offer) => Promise<boolean>;
 };
 
 function Conversation({ item }: { item: AttentionItem }) {
@@ -220,6 +225,8 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const { verify, busy: verifying, error } = useVerification({ id: item.id, revision: item.revision, simulation });
   const focused = useIsFocused();
   const busy = !!(local.busy || verifying || live?.saving || live?.stale || live?.revalidating);
+  // Not beside a choice made on a notification: that is for this email only.
+  const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
   const [prompt, setPrompt] = useState<Decision>();
   const available = focused && !busy && !live?.readOnly;
   useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
@@ -231,11 +238,12 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
     const problem = approving && validateDraft(draft);
     if (problem) return Alert.alert(t('Check your draft'), problem);
     if (live && protection) {
-      if (protection.confirm && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
+      const always = approving && allowing ? offer : undefined;
+      if ((protection.confirm || always) && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
         setPrompt(decision);
         return;
       }
-      void verify(approving ? approval : t('Reject this draft'), () => onDecision(decision),
+      void verify(approving ? approval : t('Reject this draft'), () => onDecision(decision, undefined, always),
         protection.verify, confirmed);
       return;
     }
@@ -267,15 +275,17 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
       <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : item.time} title={draft.title}
           busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
+        <SenderWarning reason={live?.senderWarning} />
         <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
+        {offer && !live?.readOnly && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />}
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
       </ScrollView>
       {!inline && controls}
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
         title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}
-        action={prompt === 'approved' ? approval : t('Reject')}
-        details={prompt === 'rejected' ? draft.title : sendSummary(draft)}
+        action={prompt === 'approved' ? allowing ? t('Approve & always allow') : approval : t('Reject')}
+        details={prompt === 'rejected' ? draft.title : sendSummary(draft) + (allowing && offer ? '\n\n' + allowSummary(offer, draft.mailbox) : '')}
         cancel={() => setPrompt(undefined)}
         confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
       {editing && <EditDraft draft={draft} local={local} simulation={simulation} live={live}

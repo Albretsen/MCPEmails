@@ -1,4 +1,5 @@
 import { AccountAccessLost } from '../auth/accountTransport.ts';
+import { groups, readResults, type BatchChange, type Results } from './batch.ts';
 import { isAppData, type RecoveryCommand, type AppData, type ApprovalChange, type NotificationPreferences, type Policy } from './contract.ts';
 
 type Request = <T>(path: string, options?: {
@@ -8,7 +9,7 @@ type Request = <T>(path: string, options?: {
 export function createSettingsClient(request: Request) {
   let user: string | undefined;
   let workspace: string | undefined;
-  async function read(path: string, signal?: AbortSignal, body?: unknown): Promise<AppData> {
+  async function read(path: string, signal?: AbortSignal, body?: unknown, report?: (results: Results) => void): Promise<AppData> {
     const result = await request<unknown>(path, { signal, method: body ? 'PATCH' : 'GET', body });
     if (signal?.aborted || !isAppData(result)) throw new Error('Settings unavailable');
     if (user && user !== result.user.id) throw new AccountAccessLost();
@@ -19,13 +20,23 @@ export function createSettingsClient(request: Request) {
       throw new AccountAccessLost();
     }
     workspace = result.workspaceId;
-    return result;
+    if (!report) return result;
+    const { results, ...data } = result as AppData & { results?: unknown };
+    report(readResults(results));
+    return data;
   }
   return {
     load: (signal?: AbortSignal) => read('/settings', signal),
     recover: (command: RecoveryCommand, signal?: AbortSignal) => read('/settings', signal, command),
     changeApproval: (change: ApprovalChange, signal?: AbortSignal) =>
       read('/settings/approval', signal, change),
+    // Reports each group as it lands, so a later lost answer can't hide an earlier one.
+    async decideAll(change: BatchChange, report: (results: Results) => void, signal?: AbortSignal) {
+      let data: AppData | undefined;
+      for (const group of groups(change)) data = await read('/settings/approvals', signal, group, report);
+      if (!data) throw new Error('Nothing selected');
+      return data;
+    },
     setPolicy: (mailboxId: string, policy: Policy, expectedPolicy: Policy, signal?: AbortSignal) =>
       read('/settings/policy', signal, { mailboxId, policy, expectedPolicy }),
     setNotifications: (mailboxId: string, preferences: NotificationPreferences, signal?: AbortSignal) =>

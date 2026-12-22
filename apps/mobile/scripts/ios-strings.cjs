@@ -20,6 +20,7 @@ const permissions = {
   NSContactsUsageDescription: ['Use contact names and email addresses to suggest recipients while editing a draft.','Bruk navn og e-postadresser fra kontakter til å foreslå mottakere når du redigerer utkast.','Usa los nombres y correos de tus contactos para sugerir destinatarios al editar un borrador.','Utilisez les noms et adresses e-mail des contacts pour suggérer des destinataires pendant la modification d’un brouillon.','编辑草稿时，使用通讯录中的姓名和邮箱地址推荐收件人。','Namen und E-Mail-Adressen deiner Kontakte dienen beim Bearbeiten eines Entwurfs als Empfängervorschläge.','Use os nomes e e-mails dos contatos para sugerir destinatários ao editar um rascunho.','下書きの編集中に宛先を提案するため、連絡先の名前とメールアドレスを使用します。','Usa i nomi e gli indirizzi email dei contatti per suggerire destinatari durante la modifica di una bozza.','초안 편집 시 연락처의 이름과 이메일 주소를 사용해 수신자를 추천합니다.'],
 };
 const shared = ['Review', 'Attachment', 'No subject', 'Attachments', 'Approve', 'Approve & send', 'Approve schedule',
+  'An approval expires soon.', '%@ approvals expire soon.', 'A mailbox needs to be reconnected.',
   'Reject', 'From', 'To', 'Cc', 'Bcc', 'Staging · No email will be sent'];
 function write(folder, file, entries) {
   const lines = Object.entries(entries).map(([key, value]) => {

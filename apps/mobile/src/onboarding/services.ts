@@ -10,7 +10,7 @@ const publicTargets = {
   claudeConnectors: 'https://claude.ai/customize/connectors',
   ...assistantLinks,
 };
-const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft', 'inbox', 'assistant'] as const;
+const targets = ['attention', 'security', 'mailbox', 'keys', 'members', 'automations', 'deleteAccount', 'gmail', 'outlook', 'icloud', 'imap', 'microsoft', 'inbox', 'assistant'] as const;
 export type SetupDestination = keyof typeof publicTargets | typeof targets[number];
 type Account = {
   automatic?: boolean; environment: string; status: string; userId: string | null;

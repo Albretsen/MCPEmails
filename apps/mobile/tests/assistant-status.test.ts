@@ -73,3 +73,11 @@ test('per-client history rejects malformed, stale, duplicate or ambiguous receip
     await assert.rejects(probe({ ...result, profiles }));
   }
 });
+
+test('a disconnected assistant is optional, named and never counts as connected', async () => {
+  const status = await probe({ user, workspaceId, disconnected: ['claude', 'chatgpt'] });
+  assert.deepEqual(status.disconnected, ['claude', 'chatgpt']);
+  assert.ok(needsAssistant(status));
+  for (const disconnected of [null, {}, [null], ['other'], ['raw name']])
+    await assert.rejects(probe({ user, workspaceId, disconnected }));
+});

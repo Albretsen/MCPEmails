@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { PreviewControls, useInlineControls, DraftCard, DraftHeading, reviewPage } from '../approval/Review';
+import { SenderWarning } from '../approval/SenderWarning';
 import { panel, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
 import type { OpeningState } from './opening';
@@ -57,6 +58,7 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
           style={{ fontSize: 17, fontWeight: '600', color: air.ink }}>{message}</Text>}
         {waiting && <DraftHeading assistant={t('Review')} title={preview?.draft.title} reserveEdit={!preview || preview.editable} busy={!!preview}
           time={preview && new Date(preview.createdAt).toLocaleString(dateLocale)} />}
+        {waiting && <SenderWarning reason={preview?.senderWarning} />}
         {waiting && (preview ? <DraftCard draft={preview.draft} /> : <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
           style={[panel, { backgroundColor: air.paper }]}>
           <View style={{ padding: 16, gap: 12 }}>

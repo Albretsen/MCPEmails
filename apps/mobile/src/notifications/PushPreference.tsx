@@ -18,7 +18,8 @@ export function PushPreference() {
   const press = state === 'denied' ? () => void Linking.openSettings()
     : state === 'busy' || state === 'unavailable' ? undefined
     : state === 'on' || state === 'retryOff' ? disable : enable;
-  return <Section label={t('This device')} note={t('You’ll still see new requests in the app when phone notifications are off.')}>
+  return <Section label={t('This device')} note={t('Includes a reminder before a request expires and an alert when a mailbox needs to be reconnected.')
+    + ' ' + t('You’ll still see new requests in the app when phone notifications are off.')}>
     <Row title={t('Approval requests')} detail={detail} id="approval-push"
       icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
       end={state === 'busy' ? <ActivityIndicator /> : undefined} onPress={press} />

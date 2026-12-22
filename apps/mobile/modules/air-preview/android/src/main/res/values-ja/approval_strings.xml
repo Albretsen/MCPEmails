@@ -12,4 +12,9 @@
     <string name="mcp_page">%2$dページ中%1$dページ</string>
     <string name="mcp_unavailable">PDFをプレビューできません</string>
     <string name="mcp_chooser">添付ファイルを開くアプリ</string>
+    <string name="mcp_expiring">承認依頼の期限がまもなく切れます</string>
+    <string name="mcp_expiring_many">%1$d件の承認依頼の期限がまもなく切れます</string>
+    <string name="mcp_reconnect">メールボックスの再接続が必要です</string>
+    <string name="mcp_reconnect_open">MCPEmailsを開いて再接続してください。</string>
+    <string name="mcp_mailboxes">メールボックスの接続</string>
 </resources>

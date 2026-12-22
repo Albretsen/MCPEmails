@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // Use the actual bounded request reader without loading the mail stack.
 for (const [mod, names] of Object.entries({
   activity: ['activityTarget', 'changeActivity'], auth: ['mobileContext'],
-  snapshot: ['reviewSnapshot', 'snapshot'], approvals: ['changeApproval'],
+  snapshot: ['reviewSnapshot', 'snapshot'], approvals: ['changeApproval', 'decideBatch'],
   attachments: ['readAttachment'], settings: ['changeSetting'], events: ['notifyMobile'],
 })) {
   const namedExports = Object.fromEntries(names.map(key => [key, assert.fail]));
