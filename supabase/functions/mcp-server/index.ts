@@ -275,6 +275,9 @@ type ProviderErrorAuditDetails =
   | SubscriptionAuditDetails
   // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
   | AttachmentAuditDetails
+  // Where an email_search that ran out of time was, and its shape
+  // (search-timeout-message.ts). Written on a partial SUCCESS too: numbers only.
+  | SearchDeadlineAuditDetails
   // email_extract's outcome, format and sizes, written on SUCCESS too
   // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
   | ExtractAuditDetails;
@@ -936,7 +939,19 @@ import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
 import { freshMailOAuthAccessToken, isYahooOAuthInbox } from "./mail-oauth.ts";
 import { sealApprovalSummary } from "./approval-summary.ts";
 import { imapSelectCommand, isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
-import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
+import { currentImapTimings, ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
+import {
+  fetchNewestFirst,
+  foldersWithoutResultsText,
+  matchesNotSentText,
+  missingPreviewsNote,
+  partialFoldersNote,
+  partialPageNote,
+  partialPagingNote,
+  type SearchProgress,
+  summaryBatchSize,
+} from "./imap-search-partial.ts";
+import { searchShape, sizeBucket } from "./imap-search-shape.ts";
 import { type AttachmentBytesSink, attachmentData, partData, withAttachmentBytesSink } from "./attachment-bytes.ts";
 import { decodeBase64Lenient, encodeBase64 } from "./fast-base64.ts";
 import { decodeGmailBase64UrlField } from "./gmail-base64url-stream.ts";
@@ -1036,7 +1051,7 @@ import {
 } from "./validation-observability.ts";
 import { remediesFor, withSiblingOperations } from "./argument-remedies.ts";
 import { withGuessedArgumentHints } from "./argument-guesses.ts";
-import { emailSearchTimeoutText } from "./search-timeout-message.ts";
+import { emailSearchTimeoutText, type SearchDeadlineAuditDetails, searchDeadlineAuditDetails } from "./search-timeout-message.ts";
 import {
   closeDraftLine,
   draftIdIsRecordable,
@@ -15916,6 +15931,13 @@ async function searchImapMessages(
   deadlineAtMs?: number,
   envelopeOnly = false,
   scanMode: "interactive" | "rule" | "preview" = "interactive",
+  /**
+   * Given by email_search only: where to leave an answer built from whatever
+   * has arrived, for its caller to use if the deadline fires first. Also what
+   * allows a page to come in batches and stop part-way. See
+   * imap-search-partial.ts.
+   */
+  progress?: SearchProgress<SearchEmailsResult>,
 ): Promise<SearchEmailsResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -15989,6 +16011,125 @@ async function searchImapMessages(
     const candidates: Array<{ folder: string; summary: ImapMessageSummary; time: number }> = [];
     const folderTimesMs: number[] = [];
     let skippedFolders: string[] = [];
+    const timings = currentImapTimings();
+    timings?.setFacts({ folders_requested: searchFolders.length, folders_done: 0 });
+    /** The page was cut from the UID list before it was fetched (email_search, one folder). */
+    let pageCut = false;
+    /** Batched pages only: how far into the page the fetched messages reach. */
+    let batched: { covered: number; wanted: number } | null = null;
+    /** The folder being searched, until the loop is done. */
+    let current: string | null = null;
+    let currentMatches: number | null = null;
+    let largestMailbox = 0;
+    const previews = new Map<string, ImapMessageSummary>();
+
+    type RankedPage = Array<{ folder: string; summary: ImapMessageSummary }>;
+    // Sort by envelope date descending; messages with an unparseable/absent date
+    // sort last, tie-broken by UID descending (newest arrival first).
+    const rankPage = (): RankedPage => {
+      candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
+      return (scan || pageCut ? candidates : candidates.slice(offset, offset + limit))
+        .map(({ folder, summary }) => ({ folder, summary }));
+    };
+    const withPreviews = (ranked: RankedPage): RankedPage =>
+      ranked.map(({ folder, summary }) => ({
+        folder,
+        summary: previews.get(`${folder}\u0000${summary.uid}`) ?? summary,
+      }));
+    /**
+     * The one place a result is built, for a search that ran to its end and
+     * for one cut off by the deadline (`salvage` below), so the two cannot
+     * describe the same state differently.
+     *
+     * @param cutOff  the note and the finished folders of a multi-folder
+     *                search whose deadline fired while a folder was running.
+     */
+    const respond = (page: RankedPage, cutOff?: { note: string; finished: string[] }): SearchEmailsResult => {
+      const messages: SearchEmailSummary[] = page.map(({ folder, summary: s }) => ({
+        id: encodeImapId(folder, s.uid),
+        from: decodeEnvelopeAddress(s.envelope.from[0] ?? { name: "", email: "" }),
+        to: s.envelope.to.map(decodeEnvelopeAddress),
+        subject: decodeEnvelopeSubject(s.envelope.subject),
+        date: s.envelope.date,
+        preview: tidyPreview(s.preview),
+        is_read: s.flags.includes("\\Seen"),
+        is_answered: hasAnsweredFlag(s.flags),
+        ...(scan?.envelopeOnly.has(s.uid) ? {} : { has_attachments: s.hasAttachments }),
+        folder,
+        thread_id: String(s.uid),
+        // The ENVELOPE this FETCH already carries holds the Message-ID: free.
+        rfc_message_id: bareMessageId(s.envelope.messageId),
+        ...flaggedField(() => s.flags.includes("\\Flagged")),
+        ...threadFields(() => ({ messageId: s.envelope.messageId, inReplyTo: s.envelope.inReplyTo, references: referencesOfHeaderBlock(s.referencesHeader) })),
+        ...gmailThreadField(() => s.gmThreadId),
+      }));
+
+      const partialPage = batched !== null && batched.covered < batched.wanted;
+      const searchedFolders = cutOff?.finished ??
+        searchFolders.slice(0, searchFolders.length - skippedFolders.length);
+      const shown = [...notes];
+      if (cutOff) shown.push(cutOff.note);
+      else if (skippedFolders.length > 0) shown.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
+      if (batched && partialPage) shown.push(partialPageNote(batched.covered, batched.wanted));
+      const foldersMissing = cutOff !== undefined || skippedFolders.length > 0;
+      if (foldersMissing) {
+        const paging = partialPagingNote(searchedFolders, total, offset + page.length);
+        if (paging) shown.push(paging);
+      }
+      if (partialPage || foldersMissing) timings?.setFacts({ partial_result: 1 });
+      // A batched page ends where its last batch did, so nothing falls between
+      // it and the next one.
+      const next = offset + (batched ? batched.covered : limit);
+      return {
+        messages,
+        ...(scan?.previewNote ? { incompletePreview: scan.previewNote } : {}),
+        // IMAP UID SEARCH returns the full matching set for every folder scanned,
+        // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool),
+        // unless a folder was not scanned: then there is no total to give.
+        total: incomplete || foldersMissing ? null : total,
+        total_is_estimate: false,
+        has_more: scan ? scan.next !== null : !foldersMissing && next < total,
+        next_offset: scan ? scan.next : next,
+        query_normalized: criteria,
+        searched_folders: searchedFolders,
+        ...(shown.length ? { notes: shown } : {}),
+      };
+    };
+    if (progress) {
+      progress.salvage = () => {
+        // NetEase's own local scan keeps its own deadline and its own cursor.
+        if (scan) return null;
+        if (singlePass) {
+          if (currentMatches === null || currentMatches === 0) return null;
+          if (!batched || batched.covered === 0) {
+            return { known: matchesNotSentText(currentMatches, searchFolders[0], { atLeast: incomplete }) };
+          }
+          return { result: respond(rankPage()) };
+        }
+        const finished = searchFolders.slice(0, folderTimesMs.length);
+        if (finished.length === 0) {
+          return currentMatches
+            ? { known: matchesNotSentText(currentMatches, searchFolders[0], { notSearched: searchFolders.slice(1) }) }
+            : null;
+        }
+        const ranked = rankPage();
+        // `current` is null once the loop is over: only previews were missing.
+        if (current === null) {
+          if (ranked.length === 0) return null;
+          const result = respond(withPreviews(ranked));
+          const missing = ranked.filter(({ folder, summary }) => !previews.has(`${folder}\u0000${summary.uid}`));
+          return { result: { ...result, notes: [...(result.notes ?? []), missingPreviewsNote(missing.length)] } };
+        }
+        const notStarted = searchFolders.slice(finished.length + 1);
+        // Not a later page either: the offset was counted over more folders.
+        if (ranked.length === 0 || offset > 0) {
+          return { known: foldersWithoutResultsText(finished, total, current, notStarted) };
+        }
+        return {
+          result: respond(ranked, { note: partialFoldersNote(finished, current, notStarted), finished }),
+        };
+      };
+    }
     for (const [index, folder] of searchFolders.entries()) {
       if (
         deadlineAtMs !== undefined &&
@@ -15998,7 +16139,11 @@ async function searchImapMessages(
         break;
       }
       const folderStartedMs = imapClockMs();
+      current = folder;
+      currentMatches = null;
       await session.select(folder);
+      largestMailbox = Math.max(largestMailbox, client.selectedMessageCount() ?? 0);
+      timings?.setFacts({ mailbox_size: sizeBucket(largestMailbox) });
       if (singlePass && directEnterpriseSearch(inbox.imap_host, search, deadlineAtMs)) {
         scan = await recoverEmptySearch(client, inbox.imap_host, search, deadlineAtMs,
           enterprisePage(client, offset, limit, () => session.abort(), scanMode));
@@ -16023,31 +16168,60 @@ async function searchImapMessages(
           notes.push(recovery.note);
         }
       }
-      total += allUids.length;
-      const candidateUids = allUids
-        .slice()
-        .sort((a, b) => b - a)
-        .slice(0, CANDIDATE_CAP);
+      currentMatches = allUids.length;
+      const newestFirst = allUids.slice().sort((a, b) => b - a);
       // The first pass ranks candidates by envelope date. It carries the
       // preview too when this is the only pass there will be, and when anyone
       // is going to read it.
-      const summaries = await client.fetchSummaries(candidateUids, {
-        includePreview: singlePass && needPreview,
-        rank: !singlePass && needPreview,
-        envelopeOnly,
-      });
-      for (const summary of summaries) {
-        const date = Date.parse(summary.envelope.date ?? "");
-        candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+      const fetchCandidates = (uids: number[]) =>
+        client.fetchSummaries(uids, {
+          includePreview: singlePass && needPreview,
+          rank: !singlePass && needPreview,
+          envelopeOnly,
+        });
+      const keep = (summaries: ImapMessageSummary[]) => {
+        for (const summary of summaries) {
+          const date = Date.parse(summary.envelope.date ?? "");
+          candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+        }
+      };
+      // For email_search over one folder the page is cut from the UID list
+      // here, and sorted by date afterwards. Cutting it after the date sort, as
+      // the callers below still do, moves the page boundaries whenever UID and
+      // date order differ, and messages fall between two pages.
+      pageCut = progress !== undefined && singlePass;
+      const pageUids = pageCut ? newestFirst.slice(offset, offset + limit) : newestFirst.slice(0, CANDIDATE_CAP);
+      // A large page, a slow host or little time left: in batches, so that
+      // running out of time leaves the first part of the page.
+      const batchSize = pageCut && deadlineAtMs !== undefined
+        ? summaryBatchSize(pageUids.length, inbox.imap_host, deadlineAtMs - imapClockMs())
+        : null;
+      if (batchSize !== null && deadlineAtMs !== undefined) {
+        const reach = { covered: 0, wanted: pageUids.length };
+        batched = reach;
+        total += allUids.length;
+        await fetchNewestFirst({
+          uids: pageUids,
+          batchSize,
+          host: inbox.imap_host,
+          deadlineAtMs,
+          fetch: fetchCandidates,
+          onBatch: (summaries, covered) => {
+            keep(summaries);
+            reach.covered = covered;
+          },
+        });
+      } else {
+        const summaries = await fetchCandidates(pageUids);
+        total += allUids.length;
+        keep(summaries);
       }
       folderTimesMs.push(imapClockMs() - folderStartedMs);
+      timings?.setFacts({ folders_done: folderTimesMs.length });
     }
-    const searchedFolders = searchFolders.slice(0, searchFolders.length - skippedFolders.length);
+    current = null;
 
-    // Sort by envelope date descending; messages with an unparseable/absent date
-    // sort last, tie-broken by UID descending (newest arrival first).
-    candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
-    const rankedPage = (scan ? candidates : candidates.slice(offset, offset + limit)).map(({folder, summary}) => ({folder, summary}));
+    const rankedPage = rankPage();
 
     // `preview` is a declared string field in the tool response, so a
     // multi-folder search fetches it for the final page only, once the global
@@ -16067,7 +16241,6 @@ async function searchImapMessages(
         uids.set(summary.uid, summary);
         pageByFolder.set(folder, uids);
       }
-      const previews = new Map<string, ImapMessageSummary>();
       // Preview the still-selected mailbox first. Only the I/O order changes:
       // the ranked page below remains the authority for the response order.
       for (const [folder, uids] of session.selectedFirst(pageByFolder)) {
@@ -16075,45 +16248,9 @@ async function searchImapMessages(
         const summaries = await client.fetchSummaries([...uids.keys()], { ranked: uids });
         for (const summary of summaries) previews.set(`${folder}\u0000${summary.uid}`, summary);
       }
-      page = rankedPage.map(({ folder, summary }) => ({
-        folder,
-        summary: previews.get(`${folder}\u0000${summary.uid}`) ?? summary,
-      }));
+      page = withPreviews(rankedPage);
     }
-
-    const messages: SearchEmailSummary[] = page.map(({ folder, summary: s }) => ({
-      id: encodeImapId(folder, s.uid),
-      from: decodeEnvelopeAddress(s.envelope.from[0] ?? { name: "", email: "" }),
-      to: s.envelope.to.map(decodeEnvelopeAddress),
-      subject: decodeEnvelopeSubject(s.envelope.subject),
-      date: s.envelope.date,
-      preview: tidyPreview(s.preview),
-      is_read: s.flags.includes("\\Seen"),
-      is_answered: hasAnsweredFlag(s.flags),
-      ...(scan?.envelopeOnly.has(s.uid) ? {} : { has_attachments: s.hasAttachments }),
-      folder,
-      thread_id: String(s.uid),
-      // The ENVELOPE this FETCH already carries holds the Message-ID: free.
-      rfc_message_id: bareMessageId(s.envelope.messageId),
-      ...flaggedField(() => s.flags.includes("\\Flagged")),
-      ...threadFields(() => ({ messageId: s.envelope.messageId, inReplyTo: s.envelope.inReplyTo, references: referencesOfHeaderBlock(s.referencesHeader) })),
-      ...gmailThreadField(() => s.gmThreadId),
-    }));
-
-    if (skippedFolders.length > 0) notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
-    return {
-      messages,
-      ...(scan?.previewNote ? { incompletePreview: scan.previewNote } : {}),
-      total: incomplete ? null : total,
-      // IMAP UID SEARCH returns the full matching set for every folder scanned,
-      // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool).
-      total_is_estimate: false,
-      has_more: scan ? scan.next !== null : offset + limit < total,
-      next_offset: scan ? scan.next : offset + limit,
-      query_normalized: criteria,
-      searched_folders: searchedFolders,
-      ...(notes.length ? { notes } : {}),
-    };
+    return respond(page);
   } catch (err) {
     if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
     // The search failed mid-exchange; do not hand a possibly-desynchronised
@@ -25464,6 +25601,17 @@ async function executeSearchEmails(
   const session = imapSessionFor(inbox);
 
   let searchResult: SearchEmailsResult;
+  // What the IMAP search has found so far, for when its time runs out.
+  const progress: SearchProgress<SearchEmailsResult> = { salvage: null };
+  let scopeNotes: string[] = [];
+  let known: string | undefined;
+  const isImap = isImapProvider(inbox);
+  if (isImap) currentImapTimings()?.setFacts(searchShape(search, hasAllFoldersToken(includeFolders)));
+  /** The value-free record of a search that ran out of time. See its type. */
+  const deadlineDetails = () => {
+    const fields = isImap ? currentImapTimings()?.logFields() : null;
+    return fields ? { logErrorDetails: searchDeadlineAuditDetails(fields) } : {};
+  };
   try {
     // ── Provider dispatch with 30-second timeout ────────────────────────────
     // The provider call is built as a thunk rather than started here, because
@@ -25501,6 +25649,9 @@ async function executeSearchEmails(
             true,
             session ?? undefined,
             deadlineAtMs,
+            false,
+            "interactive",
+            progress,
           );
         break;
       default:
@@ -25538,6 +25689,7 @@ async function executeSearchEmails(
       } catch (err) {
         throw new IncludeFoldersFailure(err);
       }
+      scopeNotes = scope.notes;
       const found = await runSearch(scope.folders);
       return scope.notes.length > 0 ? { ...found, notes: [...scope.notes, ...(found.notes ?? [])] } : found;
     };
@@ -25549,7 +25701,23 @@ async function executeSearchEmails(
         // Nothing to cancel on the HTTP providers: abandoning a fetch costs a
         // socket the OS reaps, not one of the five slots the account is allowed.
         session ? () => session.abort() : null,
-      );
+      ).catch((err) => {
+        // Out of time, by our clock or by the client's idle limit. Anything
+        // already found is an answer, with a note saying what it does not
+        // cover. With no message to show it stays an error, and `known` lets
+        // that error say what the search did find out.
+        const outOfTime = err instanceof Error &&
+          (err.message === "search_timeout" || classifyProviderError(err) === "read_timeout");
+        const kept = outOfTime ? progress.salvage?.() ?? null : null;
+        if (kept === null) throw err;
+        if ("known" in kept) {
+          known = kept.known;
+          throw err;
+        }
+        currentImapTimings()?.setFacts({ partial_result: 2 });
+        const notes = [...scopeNotes, ...(kept.result.notes ?? [])];
+        return { ...kept.result, ...(notes.length > 0 ? { notes } : {}) };
+      });
     } catch (caught) {
       // A folder-resolution failure: a named folder error is answered here, and
       // anything else is unwrapped and classified below like a search failure.
@@ -25577,12 +25745,13 @@ async function executeSearchEmails(
               type: "text",
               // On IMAP it also names the list operation and a cheaper search:
               // see search-timeout-message.ts.
-              text: emailSearchTimeoutText(inbox.provider, Math.round(SEARCH_TIMEOUT_MS / 1000)),
+              text: emailSearchTimeoutText(inbox.provider, Math.round(SEARCH_TIMEOUT_MS / 1000), known),
             }],
             isError: true,
           },
           logStatus: "error",
           logErrorCode: "search_timeout",
+          ...deadlineDetails(),
         };
       }
 
@@ -25607,10 +25776,11 @@ async function executeSearchEmails(
           inboxId,
           error: err,
           boundary: "read",
-          text:
-            "The mail server stopped responding partway through the search, so no " +
-            "results were returned. Nothing is wrong with the query. Retry it, and " +
-            "if it keeps stalling narrow the folders searched with include_folders.",
+          text: known
+            ? `The mail server stopped responding partway through the search. ${known}`
+            : "The mail server stopped responding partway through the search, so no " +
+              "results were returned. Nothing is wrong with the query. Retry it, and " +
+              "if it keeps stalling narrow the folders searched with include_folders.",
         });
       }
 
@@ -25721,6 +25891,9 @@ async function executeSearchEmails(
   if (searchResult.has_more && providerName === "imap" && providerNext !== null) {
     searchResult.next_offset = providerNext;
   }
+  // A partial answer says so before it shows anything.
+  const partial = currentImapTimings()?.fact("partial_result") !== undefined;
+  if (partial && searchResult.notes) searchResult = { notes: searchResult.notes, ...searchResult };
   return {
     result: {
       ...jsonOk(markUntrusted(searchResult as unknown as Record<string, unknown>)),
@@ -25728,6 +25901,7 @@ async function executeSearchEmails(
     },
     logStatus: "success",
     logErrorCode: null,
+    ...(partial ? deadlineDetails() : {}),
   };
 }
 
