@@ -86,7 +86,10 @@ test('34 stopped rules are one email, and a second run adds none', async () => {
   const { fake, db } = setup(Array.from({ length: 34 }, (_, i) => ({ id: `r${i}` })));
   assert.equal((await queueAutomationOffNotices(db, NOW)).queued, 1);
   await dispatchBillingEmails({ db, stripe });
-  await queueAutomationOffNotices(db, new Date(NOW.getTime() + 5 * MIN));
+  // Past the hour as well: the unique key alone would let that one through.
+  for (const later of [5 * MIN, 61 * MIN, 23 * HOUR]) {
+    assert.equal((await queueAutomationOffNotices(db, new Date(NOW.getTime() + later))).due, 0);
+  }
   await dispatchBillingEmails({ db, stripe });
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, 'owner@example.test');
