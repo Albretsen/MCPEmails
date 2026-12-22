@@ -1,3 +1,4 @@
+import { GMAIL_SCOPES, grantedGmailScope } from './gmail-grant.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -144,4 +145,14 @@ test('two approved addresses can connect independently, including a former IMAP 
   assert.equal((await check()).loginHint, email);
   rows.push({ email_address: email, provider: 'gmail', deleted_at: '2026-01-02' });
   assert.equal((await check()).allowed, false);
+});
+
+test('mailbox access asks for one Gmail permission and records the returned grant', () => {
+  const modify = 'https://www.googleapis.com/auth/gmail.modify';
+  assert.deepEqual(GMAIL_SCOPES, ['openid', 'email', modify]);
+  const returned = modify + ' https://www.googleapis.com/auth/userinfo.email openid';
+  assert.equal(grantedGmailScope(returned), returned);
+  for (const partial of [undefined, '', 'openid email', modify + '.other', 'https://www.googleapis.com/auth/gmail.readonly']) {
+    assert.throws(() => grantedGmailScope(partial), /missing mailbox/);
+  }
 });

@@ -200,7 +200,7 @@ export default async function PrivacyPage({ params, searchParams }) {
                   ),
                 })}
               </p>
-              <p>{t('howWeUseData.googleP2')}</p>
+              <p>{t.rich('howWeUseData.googleP2', richTags)}</p>
               <ul>
                 <li>{t.rich('howWeUseData.googleScopeReadonly', richTags)}</li>
                 <li>{t.rich('howWeUseData.googleScopeSend', richTags)}</li>
