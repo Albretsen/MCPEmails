@@ -3,6 +3,7 @@ import Animated, {
   Extrapolation, interpolate, useAnimatedProps, useAnimatedStyle, useDerivedValue,
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { wakePath } from './wake';
 import { arrival, fadeOut } from './arrivalTiming';
 import { type Clock, cycle } from './Breeze';
 
@@ -10,7 +11,6 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 // AirHome uses the "breeze" variant of lab/air/Sky.tsx. Its original paper
 // texture is 1774 × 887. The trailing fold at (250, 411) is the bank pivot.
-const loopStops = [0, .125, .25, .375, .5, .625, .75, .875, 1];
 const legs = [
   // milliseconds, horizontal travel (viewport left after pivot), vertical travel
   [175, -.022, .012], [460, .12, -.052], [670, .317, -.076],
@@ -26,23 +26,12 @@ function flightAt(wind: number, ms: number, distance: number) {
   const sail = cycle(t, 13000, [0, .14, .45, .67, .86, 1], [0, 33, -17, 12, -12, 0]);
   const lift = cycle(t, 8400, [0, .14, .46, .69, .92, 1], [0, -33, 6, -16, 5, 0]);
   const tilt = cycle(t, 6200, [0, .11, .38, .64, .88, 1], [0, -5, 3, -2, 3, 0]);
-  const lag = cycle(t, 14000, loopStops, [0, -13, -22, -14, 1, 10, -3, -8, 0]);
-  const loop = cycle(t, 14000, loopStops, [0, 8, -9, -13, -5, 8, 13, 4, 0]);
   const pull = cycle(Math.min(ms, 175), 350, [0, .5, 1], [0, 1, 0]);
   const dx = sail * carry + distance * legs[0][1] * pull;
   const dy = lift * carry + 887 * legs[0][2] * pull;
   let x = 250 + dx;
   let y = 411 + dy;
-  // Keep the offscreen end outside the left edge. The fixed final control
-  // point preserves the tangent into the tail while the loop ripples.
-  let d = 'M-64 449 C' + (64 + loop + dx) + ' ' + (439 + lag + dy)
-    + ' ' + (173 + loop + dx) + ' ' + (370 + lag + dy)
-    + ' ' + (135 + loop + dx) + ' ' + (364 + lag + dy)
-    + ' C' + (89 + loop + dx) + ' ' + (356 + lag + dy)
-    + ' ' + (42 + loop + dx) + ' ' + (463 + lag + dy)
-    + ' ' + (163 + loop + dx) + ' ' + (436 + lag + dy)
-    + ' C' + (193 + loop + dx) + ' ' + (429 + lag + dy)
-    + ' ' + (223 + dx) + ' ' + (422 + dy) + ' ' + x + ' ' + y;
+  let d = wakePath(t, dx, dy);
 
   // Append only the flown portion of each cubic. Subdivide at the exact
   // aircraft position, so the path endpoint and the pivot cannot diverge.
@@ -113,7 +102,7 @@ export function Flight({ width, height, clock, wind, dark, inset }: Props) {
             <Stop offset={1} stopColor={ink} />
           </LinearGradient>
         </Defs>}
-        <AnimatedPath animatedProps={trail} stroke={inset ? 'url(#wake)' : ink} strokeWidth={3.5} strokeLinecap="round" fill="none" />
+        <AnimatedPath animatedProps={trail} stroke={inset ? 'url(#wake)' : ink} strokeWidth={4.2} strokeLinecap="round" fill="none" />
       </Svg>
       <Animated.Image
         accessible={false}

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
 import { stackAddresses } from './addressUtils';
 import { DecisionPrompt } from './DecisionPrompt';
@@ -6,7 +7,7 @@ import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
@@ -17,6 +18,7 @@ import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
 import { contextFor, draftFor, validateDraft, type Draft } from './fixture';
+import { sendSummary } from './sendSummary';
 import { formatSchedule } from './scheduleUtils';
 import { showFile } from './Files';
 import { useLocalFiles, type RemoteFiles } from './localFiles';
@@ -59,7 +61,7 @@ function Conversation({ item }: { item: AttentionItem }) {
         style={s.row}
       >
         <SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum' }} size={20} tintColor={air.blue} />
-        <Text style={[s.label, s.grow, { color: air.ink }]}>Conversation</Text>
+        <Text style={[s.label, s.grow, { color: air.ink }]}>{t('Conversation')}</Text>
         <SymbolView name={expanded ? { ios: 'chevron.up', android: 'expand_less' }
           : { ios: 'chevron.down', android: 'expand_more' }} size={16} tintColor={air.muted} />
       </Touch>
@@ -91,11 +93,11 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }
       <Text style={[s.author, { color: air.blue }]}>{assistant}</Text>
       {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>{time}</Text>
         : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
-      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel="Edit draft"
+      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit draft')}
         disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
         style={[s.edit, busy && { opacity: 0.45 }, !edit && !busy && { opacity: 0 }]} onPress={edit}>
         <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
-        <Text style={[s.label, { color: air.blue }]}>Edit</Text>
+        <Text style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
       </Touch>}
     </View>
     {title ? <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{title}</Text>
@@ -109,17 +111,17 @@ export function DraftCard({ draft, open }: { draft: Draft; open?: (name: string)
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
-  const addresses = [['From', draft.mailbox], ['To', draft.recipient], ['Cc', draft.cc], ['Bcc', draft.bcc]];
-  if (draft.scheduled) addresses.push(['Send', formatSchedule(draft.scheduled)]);
+  const addresses = [[t('From'), draft.mailbox], [t('To'), draft.recipient], [t('Cc'), draft.cc], [t('Bcc'), draft.bcc]];
+  if (draft.scheduled) addresses.push([t('Send'), formatSchedule(draft.scheduled)]);
 
   return <View style={[panel, { backgroundColor: air.paper }]}>
     <View style={s.addresses}>
       {addresses.map(([label, address]) => (
-        <View key={label} accessible accessibilityLabel={label + ' ' + (address || 'None')} style={stacked ? { gap: 4 } : s.address}>
+        <View key={label} accessible accessibilityLabel={label + ' ' + (address || t('None'))} style={stacked ? { gap: 4 } : s.address}>
           <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : 48 * fontScale }]}>{label}</Text>
           {stacked && address
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
-            : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || 'None'}</Text>}
+            : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
         </View>
       ))}
     </View>
@@ -128,7 +130,7 @@ export function DraftCard({ draft, open }: { draft: Draft; open?: (name: string)
     </View>
     {draft.attachments.map((name, index) => (
       <Touch key={name} disabled={!open} testID={open ? 'attachment-' + index : undefined} accessibilityRole="button"
-        accessibilityLabel={'View attachment, ' + name} onPress={open ? () => open(name) : undefined}
+        accessibilityLabel={t('View attachment,') + ' ' + name} onPress={open ? () => open(name) : undefined}
         style={[s.row, { opacity: open ? 1 : 0.45, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }]}>
         <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={20} tintColor={air.blue} />
         <Text style={[s.label, s.grow, { color: air.blue }]}>{name}</Text>
@@ -144,13 +146,13 @@ export function useInlineControls() {
 }
 
 function approvalLabel(draft?: Draft, noDelivery?: boolean) {
-  return draft?.scheduled ? 'Approve schedule' : noDelivery ? 'Approve' : 'Approve & send';
+  return draft?.scheduled ? t('Approve schedule') : noDelivery ? t('Approve') : t('Approve & send');
 }
 
 function DeliveryNote({ simulation }: { simulation: boolean }) {
   const air = useAttention();
   return <Text style={[s.note, { color: air.muted }]}>
-    {simulation ? 'Preview only · No email will be sent' : 'Staging · No email will be sent'}
+    {simulation ? t('Preview only · No email will be sent') : t('Staging · No email will be sent')}
   </Text>;
 }
 
@@ -184,7 +186,7 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
           testID={actions ? (choice ? 'cancel-alert-choice' : 'reject-draft') : undefined}
           style={[s.button, { backgroundColor: skeleton ? air.line : air.paper }]}>
           <Text style={[s.buttonText, { color: choice ? air.ink : air.error }, skeleton && { opacity: 0 }]}>
-            {choice ? 'Cancel' : 'Reject'}
+            {choice ? t('Cancel') : t('Reject')}
           </Text>
         </Touch>
         <Touch accessibilityRole="button" accessibilityState={{ busy, disabled }} disabled={disabled}
@@ -192,7 +194,7 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
           style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? air.error : air.blue }]}>
           {!choice && !skeleton && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
           {spinning && <ActivityIndicator color="#fff" />}
-          <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? 'Confirm rejection' : approval}</Text>
+          <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? t('Confirm rejection') : approval}</Text>
         </Touch>
       </View>
     </View>
@@ -227,43 +229,43 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
     if (!available) return;
     const approving = decision === 'approved';
     const problem = approving && validateDraft(draft);
-    if (problem) return Alert.alert('Check your draft', problem);
+    if (problem) return Alert.alert(t('Check your draft'), problem);
     if (live && protection) {
       if (protection.confirm && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
         setPrompt(decision);
         return;
       }
-      void verify(approving ? approval : 'Reject this draft', () => onDecision(decision),
+      void verify(approving ? approval : t('Reject this draft'), () => onDecision(decision),
         protection.verify, confirmed);
       return;
     }
-    void verify((approving ? 'Approve' : 'Reject') + ' this sample draft?',
+    void verify(approving ? t('Approve this sample draft?') : t('Reject this sample draft?'),
       () => onDecision(decision, approving ? draft : undefined));
   }
 
   function reject() {
     if (protection) return decide('rejected');
-    Alert.alert('Reject this draft?', draft.title, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Reject', style: 'destructive', onPress: () => decide('rejected') },
+    Alert.alert(t('Reject this draft?'), draft.title, [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Reject'), style: 'destructive', onPress: () => decide('rejected') },
     ]);
   }
 
   const controls = live?.readOnly ? (
-    <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>Read-only access</Text>
+    <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>{t('Read-only access')}</Text>
   ) : (
     <ReviewControls approval={approval} choice={selection} busy={busy} spinning={verifying || live?.saving}
       actions={{ secondary: selection ? () => select(undefined) : reject,
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       {error && <ErrorText message={error} />}
-      {live?.stale && <ErrorText message="Connection interrupted. Checking the latest draft…" />}
+      {live?.stale && <ErrorText message={t('Connection interrupted. Checking the latest draft…')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
   );
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
-        <DraftHeading assistant={item.assistant} time={edited ? 'Edited' : item.time} title={draft.title}
+        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : item.time} title={draft.title}
           busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
         <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
         {!live && 'kind' in item && <Conversation item={item} />}
@@ -271,10 +273,9 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
       </ScrollView>
       {!inline && controls}
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
-        title={prompt === 'approved' ? approval + '?' : 'Reject this draft?'}
-        action={prompt === 'approved' ? approval : 'Reject'}
-        details={prompt === 'rejected' ? draft.title : draft.title + '\n\nTo ' + draft.recipient +
-          (draft.scheduled ? '\n' + formatSchedule(draft.scheduled) : '')}
+        title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}
+        action={prompt === 'approved' ? approval : t('Reject')}
+        details={prompt === 'rejected' ? draft.title : sendSummary(draft)}
         cancel={() => setPrompt(undefined)}
         confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
       {editing && <EditDraft draft={draft} local={local} simulation={simulation} live={live}

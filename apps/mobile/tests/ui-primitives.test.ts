@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const files = [...globSync('src/**/*.tsx'), 'App.tsx'];
+
+test('text fields and icons go through the shared components', () => {
+  assert.ok(files.length > 40);
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8');
+    // A raw controlled TextInput drops letters typed right after focus.
+    if (!file.endsWith('ui/Field.tsx')) assert.doesNotMatch(source, /<TextInput\b/, file);
+    // A raw SymbolView reads its system name aloud before the real label.
+    if (!file.endsWith('ui/Symbol.tsx')) assert.doesNotMatch(source, /from 'expo-symbols'/, file);
+  }
+});
+
+test('a text field the app empties is cleared with the direct command', () => {
+  // setNativeProps({ text: '' }) does nothing on a field that started empty, so an
+  // address stayed typed in the recipient field after it became a chip.
+  const code = readFileSync('src/ui/Field.tsx', 'utf8').replace(/\/\/.*$/gm, '');
+  assert.match(code, /input\.current\?\.clear\(\)/);
+  assert.doesNotMatch(code, /setNativeProps/);
+});

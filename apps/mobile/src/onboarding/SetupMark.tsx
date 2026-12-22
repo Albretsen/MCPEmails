@@ -1,4 +1,4 @@
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { Image, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useAttention } from '../attention/theme';

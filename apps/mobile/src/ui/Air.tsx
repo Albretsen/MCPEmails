@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { Touch, space } from './Touch';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -28,9 +29,9 @@ const night = {
   line: '#52698a', wash: '#1d3050', paper: '#111d33', error: '#ffb1b8',
 };
 
-export function useAir() {
+export function useAir(overSky = false) {
   const sky = useContext(SkyContext);
-  return useColorScheme() === 'dark' ? night : sky ? skyDay : day;
+  return useColorScheme() === 'dark' ? night : (sky || overSky) ? skyDay : day;
 }
 
 export function Page({ children, sky, environment, welcome = false, registration = false, arrival, form = false, appleNeedsSetup = false, testLogin = false, openPreview }: {
@@ -54,7 +55,8 @@ export function Page({ children, sky, environment, welcome = false, registration
   const compact = height < 730;
   const showBrand = !form;
   const overSky = arrival === undefined;
-  const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) : compact ? .31 : .36;
+  const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) :
+    route?.name === 'SignIn' ? (compact ? .25 : .29) : compact ? .31 : .36;
   const artHeight = sky?.height ?? Math.min(400, Math.max(160, height * skyFraction));
   const departure = useContext(DepartingSky);
   useLayoutEffect(() => {
@@ -119,13 +121,13 @@ export function Page({ children, sky, environment, welcome = false, registration
         <View style={styles.footer}>
           {!testLogin && openPreview && (
             <Touch testID="preview-entry" accessibilityRole="button" onPress={openPreview} style={styles.preview}>
-              <Text style={{ textAlign: 'center', fontSize: 15, fontWeight: '600', color: air.dark ? air.blue : skyDay.blue }}>Preview with sample data</Text>
+              <Text style={{ textAlign: 'center', fontSize: 15, fontWeight: '600', color: air.dark ? air.blue : skyDay.blue }}>{t("Preview with sample data")}</Text>
             </Touch>
           )}
           {!testLogin && <Text style={[styles.note, { color: !air.dark && overSky ? skyDay.body : air.body }]}>
-            {environment === 'unconfigured' ? 'Sign-in is unavailable in this build' : environment === 'sample' ? 'Preview only · No account changes'
-              : environment === 'fixture' ? 'Local test · Use only @example.com accounts'
-              : environment === 'production' ? 'MCPEmails' : appleNeedsSetup ? 'Staging · Apple sign-in needs setup' : 'MCPEmails · Staging'}
+            {environment === 'unconfigured' ? t("Sign-in is unavailable in this build") : environment === 'sample' ? t("Preview only · No account changes")
+              : environment === 'fixture' ? t("Local test · Use only @example.com accounts")
+              : environment === 'production' ? 'MCPEmails' : appleNeedsSetup ? t("Staging · Apple sign-in needs setup") : t("MCPEmails · Staging")}
           </Text>}
         </View>
       </View>

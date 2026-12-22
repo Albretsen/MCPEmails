@@ -1,7 +1,9 @@
+import { t } from '../i18n/index.ts';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
+import { selectGoal, recordStep } from '../journey/events';
 import type { useAuth } from '../auth/useAuth';
 import type { Scenario } from '../firstRun/scenarios';
 import { useReducedMotion } from '../ui/Motion';
@@ -20,7 +22,7 @@ type Routes = {
   Result: { decision: 'approved' | 'rejected' };
   Register: undefined;
   SignIn: undefined;
-  Credentials: { signupStartedAt: number } | undefined;
+  Credentials: { registration: true; signupStartedAt?: never } | { registration?: never; signupStartedAt: number } | undefined;
 };
 const Stack = createNativeStackNavigator<Routes>();
 
@@ -49,6 +51,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
   const environment = auth?.environment;
   const staging = environment !== 'fixture';
   const busy = auth?.status === 'submitting';
+  const realSession = auth && staging && !auth.automatic;
   const signup = !staging || !auth || auth.automatic || auth.methods?.signup === true;
   const [entry, setEntry] = useState<Entry | null>(auth && !realEntry ? null : 'Welcome');
   useEffect(() => {
@@ -81,7 +84,6 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
   function register(navigation: NativeStackNavigationProp<Routes>) {
     if (!navigation.isFocused() || busy) return;
     auth?.clearError();
-    if (!signup) return signIn(navigation);
     if (navigation.getState().routes.some(route => route.name === 'Register')) navigation.popTo('Register');
     else navigation.navigate('Register');
   }
@@ -89,10 +91,14 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
   function demo(navigation: NativeStackNavigationProp<Routes>) {
     return {
       onBack: navigation.goBack,
-      onChoose: (id: Scenario['id']) => navigation.navigate('Example', { id }),
+      onChoose: (id: Scenario['id']) => {
+        if (realSession) selectGoal(id);
+        navigation.navigate('Example', { id });
+      },
       onReview: () => navigation.navigate('Review'),
       onDecision: (decision: Routes['Result']['decision']) => {
         if (!navigation.isFocused()) return;
+        if (realSession) recordStep('sample');
         // Back from the receipt must not reopen a decided sample.
         navigation.reset({ index: 2, routes: [
           { name: 'Welcome' }, { name: 'Demo' }, { name: 'Result', params: { decision } },
@@ -115,7 +121,10 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
         <Stack.Screen name="Demo" options={{ headerShown: false }}>
           {({ navigation }) => <Demo {...demo(navigation)} />}
         </Stack.Screen>
-        <Stack.Screen name="Example" options={{ headerShown: false }}>
+        <Stack.Screen name="Example" options={{ headerShown: false }}
+          listeners={({ route }) => ({
+            focus: () => { if (realSession && route.params.id !== 'reply') recordStep('sample'); },
+          })}>
           {({ navigation, route }) => <Demo {...demo(navigation)} choiceId={route.params.id} />}
         </Stack.Screen>
         <Stack.Screen name="Review" options={{ headerShown: false }}>
@@ -125,9 +134,13 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
           {({ navigation, route }) => <Demo {...demo(navigation)} decision={route.params.decision} />}
         </Stack.Screen>
         <Stack.Screen name="Register" options={{ headerTransparent: true }}
-          listeners={{ beforeRemove: () => auth?.clearError() }}>
+          listeners={{
+            focus: () => { if (realSession) recordStep('register'); },
+            beforeRemove: () => auth?.clearError(),
+          }}>
           {({ navigation }) => staging ? (
             <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} registration
+              onNativeRegistration={() => navigation.navigate('Credentials', { registration: true })}
               openPreview={realEntry ? openPreview : undefined} onSignIn={() => signIn(navigation)}
               onBrowserRegistration={signupStartedAt => navigation.navigate('Credentials', { signupStartedAt })} onPreviewRegistration={onSample}
               openPassword={() => navigation.navigate('Credentials')} />
@@ -140,17 +153,18 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
           {({ navigation }) => staging ? (
             <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} backToTest={backToTest}
+              showWelcome={realSession && !navigation.canGoBack() ? () => navigation.replace('Welcome') : undefined}
               openPreview={openPreview} openRegistration={signup ? () => register(navigation) : undefined}
               openPassword={() => navigation.navigate('Credentials')} onPreviewRegistration={onSample} />
           ) : (
             <Credentials auth={auth} openPreview={openPreview} openRegistration={signup ? () => register(navigation) : undefined} />
           )}
         </Stack.Screen>
-        <Stack.Screen name="Credentials" options={{
-          title: 'Sign in with password', headerTitleAlign: 'center',
+        <Stack.Screen name="Credentials" options={({ route }) => ({
+          title: route.params?.registration ? t('Create account') : t('Sign in with password'), headerTitleAlign: 'center',
           headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' },
-        }} listeners={{ beforeRemove: () => auth?.clearError() }}>
-          {({ navigation, route }) => <Credentials auth={auth} signupStartedAt={route.params?.signupStartedAt}
+        })} listeners={{ beforeRemove: () => auth?.clearError() }}>
+          {({ navigation, route }) => <Credentials auth={auth} registration={route.params?.registration} signupStartedAt={route.params?.signupStartedAt}
             onSignIn={() => signIn(navigation)} openRegistration={signup ? () => register(navigation) : undefined} />}
         </Stack.Screen>
       </Stack.Navigator>

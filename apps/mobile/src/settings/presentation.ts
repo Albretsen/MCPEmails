@@ -1,12 +1,13 @@
+import { t } from '../i18n/index.ts';
 import type { PendingNotifications } from './notificationWriter.ts';
 import { isRecord } from './contract.ts';
 import type { AppData, Mailbox, NotificationPreferences, Policy } from './contract.ts';
 
 export const rules = {
-  dashboard: ['Dashboard approval', 'Review each send on your phone or in the dashboard.'],
-  inline: ['Review card in chat', 'Show a card in your AI app. Open the secure review page to decide.'],
-  chat: ['Confirm in chat', 'Your assistant asks first. No separate approval request is created.'],
-  off: ['No approval', 'Your assistant can send without asking first.'],
+  dashboard: [t('Dashboard approval'), t('Review each send on your phone or in the dashboard.')],
+  inline: [t('Review card in chat'), t('Show a card in your AI app. Open the secure review page to decide.')],
+  chat: [t('Confirm in chat'), t('Your assistant asks first. No separate approval request is created.')],
+  off: [t('No approval'), t('Your assistant can send without asking first.')],
 } satisfies Record<Policy, [string, string]>;
 
 export function groupedRules({ data, stale }: Pick<Store, 'data' | 'stale'>, platform: string) {
@@ -18,12 +19,12 @@ export function groupedRules({ data, stale }: Pick<Store, 'data' | 'stale'>, pla
 export function ruleText(policy: Policy, grouped: boolean, chatEnabled: boolean) {
   if (!grouped) return rules[policy];
   switch (policy) {
-    case 'dashboard': return ['Review before sending', 'Approve or reject requests on your phone or in the dashboard.'];
-    case 'inline': return ['Review before sending', 'Also show a review card in supported chats.'];
+    case 'dashboard': return [t('Review before sending'), t('Approve or reject requests on your phone or in the dashboard.')];
+    case 'inline': return [t('Review before sending'), t('Also show a review card in supported chats.')];
     case 'chat': return chatEnabled
-      ? ['Confirm in chat', 'Your assistant asks first. No separate approval is required.']
-      : ['Confirm in chat (inactive)', 'Your workspace paused confirmation. Mail may send without asking.'];
-    case 'off': return ['Send automatically', 'Your assistant can send without asking. Safety checks still apply.'];
+      ? [t('Confirm in chat'), t('Your assistant asks first. No separate approval is required.')]
+      : [t('Confirm in chat (inactive)'), t('Your workspace paused confirmation. Mail may send without asking.')];
+    case 'off': return [t('Send automatically'), t('Your assistant can send without asking. Safety checks still apply.')];
   }
 }
 
@@ -59,12 +60,12 @@ export type PreferencePage =
 
 export function health(status: string) {
   switch (status) {
-    case 'active': return 'Connected';
-    case 'disconnected': case 'expired': return 'Reconnect needed';
-    case 'error': return 'Connection issue';
-    case 'paused': return 'Paused';
-    case 'pending': return 'Connection pending';
-    default: return 'Check connection';
+    case 'active': return t('Connected');
+    case 'disconnected': case 'expired': return t('Reconnect needed');
+    case 'error': return t('Connection issue');
+    case 'paused': return t('Paused');
+    case 'pending': return t('Connection pending');
+    default: return t('Check connection');
   }
 }
 

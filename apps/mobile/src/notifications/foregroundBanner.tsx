@@ -1,6 +1,7 @@
+import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { bannerFrame, finishBanner, remainingBannerTime, type Banner } from './bannerTransition';
@@ -51,7 +52,7 @@ function Card({ banner, leaving, finished, dismiss, review, lease, deferred }: A
     return () => cancelAnimation(progress);
   }, [finished, key, leaving, progress, reduced]);
 
-  const title = 'New approval request';
+  const title = t('New approval request');
   useEffect(() => {
     if (leaving || lease.current?.key === key) return;
     lease.current = { key, started: Date.now() };
@@ -83,17 +84,17 @@ function Card({ banner, leaving, finished, dismiss, review, lease, deferred }: A
       <View style={[s.shadow, { backgroundColor: air.paper, borderCurve: panel.borderCurve }]}>
         <View style={[panel, s.card, { backgroundColor: air.paper, borderColor: air.line }]}>
           <Touch disabled={leaving} accessibilityRole="button" testID="approval-notification" accessibilityLiveRegion="polite"
-            accessibilityHint={deferred ? 'Opens the request after closing this sheet' : 'Opens the request for review'} onPress={() => review(false)}
+            accessibilityHint={deferred ? t('Opens the request after closing this sheet') : t('Opens the request for review')} onPress={() => review(false)}
             onLongPress={() => { feedback(); review(true); }} onAccessibilityEscape={dismiss} style={s.open}>
             <View style={[s.icon, { backgroundColor: air.wash }]}>
               <SymbolView name={{ ios: 'paperplane.fill', android: 'send' }} size={21} tintColor={air.blue} />
             </View>
             <View style={s.copy}>
               <Text style={[s.title, { color: air.ink }]}>{title}</Text>
-              <Text numberOfLines={1} style={[s.subject, { color: air.body }]}>{deferred ? 'Review after closing this sheet' : subject || 'Tap to review'}</Text>
+              <Text numberOfLines={1} style={[s.subject, { color: air.body }]}>{deferred ? t('Review after closing this sheet') : subject || t('Tap to review')}</Text>
             </View>
           </Touch>
-          <Touch disabled={leaving} accessibilityRole="button" testID="dismiss-notification" accessibilityLabel="Dismiss notification"
+          <Touch disabled={leaving} accessibilityRole="button" testID="dismiss-notification" accessibilityLabel={t('Dismiss notification')}
             onPress={dismiss} style={s.close}>
             <SymbolView name={{ ios: 'xmark.circle.fill', android: 'close' }} size={22} tintColor={air.muted} />
           </Touch>

@@ -79,6 +79,13 @@ async function authorization(platform: Platform, route: Sender) {
   return data.access_token;
 }
 
+// The English source doubles as the lookup key so older bundles without
+// the localized resource have a readable fallback. Never include mail content.
+export function iosAlert(kind: 'review' | 'test') {
+  return { title: 'MCPEmails', 'loc-key': kind === 'review'
+    ? 'An approval is ready for review.' : 'Your test notification arrived.' };
+}
+
 // Never spread a database row into a provider payload.
 export function payloads(ref: Review, packageName = staging.package) {
   const { userId, workspaceId, id, createdAt, revision } = ref;
@@ -86,7 +93,7 @@ export function payloads(ref: Review, packageName = staging.package) {
   const collapse = createHash('sha256').update(JSON.stringify(review)).digest('hex');
   return {
     collapse,
-    ios: { aps: { alert: { title: 'MCPEmails', body: 'An approval is ready for review.' }, sound: 'default', category }, review },
+    ios: { aps: { alert: iosAlert('review'), sound: 'default', category }, review },
     android: { data: { review: JSON.stringify(review) }, android: {
       priority: 'high', ttl: '60s', collapse_key: collapse, restricted_package_name: packageName,
     } },
@@ -98,7 +105,7 @@ export async function deliver(platform: Platform, token: string, ref: Review | {
   if (!route) throw new Error('Mobile sender unavailable');
   const body = 'test' in ref ? {
     collapse: ref.test,
-    ios: { aps: { alert: { title: 'MCPEmails', body: 'Your test notification arrived.' }, sound: 'default' }, test: ref.test },
+    ios: { aps: { alert: iosAlert('test'), sound: 'default' }, test: ref.test },
     android: { data: { test: ref.test }, android: { priority: 'high', ttl: '60s', restricted_package_name: route.package } },
   } : payloads(ref, route.package);
   const auth = 'Bearer ' + await authorization(platform, route);

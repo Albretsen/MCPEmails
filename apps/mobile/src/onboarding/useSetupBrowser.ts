@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
@@ -74,9 +75,9 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
         else update();
       }
       if (!current() || dismissed) return;
-      if (!opened) Alert.alert('Couldn’t open setup', 'Check your connection and try again.', [
-        { text: 'Cancel', style: 'cancel' }, { text: 'Try again', onPress: () => void present() },
-        ...(assistant && !externalAssistant ? [{ text: 'Open in external browser', onPress: () => { if (current()) start('assistant', focused, true, assistantClient); } }] : []),
+      if (!opened) Alert.alert(t('Couldn’t open setup'), t('Check your connection and try again.'), [
+        { text: t('Cancel'), style: 'cancel' }, { text: t('Try again'), onPress: () => void present() },
+        ...(assistant && !externalAssistant ? [{ text: t('Open in external browser'), onPress: () => { if (current()) start('assistant', focused, true, assistantClient); } }] : []),
       ]);
     }
     void present();

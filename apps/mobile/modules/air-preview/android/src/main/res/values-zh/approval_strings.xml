@@ -1,0 +1,15 @@
+<resources>
+    <string name="mcp_approvals">审批</string>
+    <string name="mcp_request">请求审批</string>
+    <string name="mcp_open">打开 MCPEmails 以审核。</string>
+    <string name="mcp_review">审核</string>
+    <string name="mcp_approve">批准…</string>
+    <string name="mcp_reject">拒绝…</string>
+    <string name="mcp_done">完成</string>
+    <string name="mcp_previous">上一页</string>
+    <string name="mcp_next">下一页</string>
+    <string name="mcp_loading">正在加载 PDF…</string>
+    <string name="mcp_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="mcp_unavailable">无法预览 PDF</string>
+    <string name="mcp_chooser">选择应用打开附件</string>
+</resources>

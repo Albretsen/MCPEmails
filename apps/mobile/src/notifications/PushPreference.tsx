@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { ActivityIndicator, Linking } from 'react-native';
 import { Mark, Row, Section } from '../settings/Rows';
 import { usePushPreference } from './useApprovalPush';
@@ -5,22 +6,22 @@ import { usePushPreference } from './useApprovalPush';
 export function PushPreference() {
   const { state, enable, disable } = usePushPreference();
   const detail = {
-    on: 'On · Tap to turn off',
-    off: 'Turn on notifications',
-    denied: 'Allow notifications in device settings',
-    busy: 'Updating…',
-    waiting: 'Waiting for notification setup',
-    unavailable: 'Push unavailable on this build or device',
-    error: 'Couldn’t connect. Tap to retry.',
-    retryOff: 'Couldn’t turn off. Tap to retry.',
+    on: t('On · Tap to turn off'),
+    off: t('Turn on notifications'),
+    denied: t('Allow notifications in device settings'),
+    busy: t('Updating…'),
+    waiting: t('Waiting for notification setup'),
+    unavailable: t('Push unavailable on this build or device'),
+    error: t('Couldn’t connect. Tap to retry.'),
+    retryOff: t('Couldn’t turn off. Tap to retry.'),
   }[state];
   const press = state === 'denied' ? () => void Linking.openSettings()
     : state === 'busy' || state === 'unavailable' ? undefined
     : state === 'on' || state === 'retryOff' ? disable : enable;
-  return <Section label="This device" note="You’ll still see new requests in the app when phone notifications are off.">
-    <Row title="Approval requests" detail={detail} id="approval-push"
+  return <Section label={t('This device')} note={t('You’ll still see new requests in the app when phone notifications are off.')}>
+    <Row title={t('Approval requests')} detail={detail} id="approval-push"
       icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
       end={state === 'busy' ? <ActivityIndicator /> : undefined} onPress={press} />
-    {state === 'waiting' && <Row title="Cancel notification setup" tone="blue" onPress={disable} />}
+    {state === 'waiting' && <Row title={t('Cancel notification setup')} tone="blue" onPress={disable} />}
   </Section>;
 }

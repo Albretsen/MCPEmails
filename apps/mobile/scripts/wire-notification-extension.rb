@@ -75,6 +75,22 @@ group = project.main_group.find_subpath(target_name, true)
   ref = group.files.find { |f| f.path == path } || group.new_file(path)
   review.source_build_phase.add_file_reference(ref, true) if sources.include?(path)
 end
+# Both processes read Localizable.strings from their own main bundle.
+# Permission descriptions belong only to the app that requests them.
+system('node', '../scripts/ios-strings.cjs', exception: true)
+languages = project.main_group.find_subpath('MobileLanguages', true)
+{ 'Localizable.strings' => [host, review], 'InfoPlist.strings' => [host] }.each do |name, targets|
+  variant = languages.children.find { |child| child.name == name } || languages.new_variant_group(name)
+  Dir.glob("MobileLanguages/*.lproj/#{name}").sort.each do |path|
+    code = File.basename(File.dirname(path), '.lproj')
+    project.root_object.known_regions << code unless project.root_object.known_regions.include?(code)
+    ref = variant.files.find { |child| child.path == path } || variant.new_file(path)
+    ref.name = code
+    ref.last_known_file_type = 'text.plist.strings'
+  end
+  targets.each { |target| target.resources_build_phase.add_file_reference(variant, true) }
+end
+
 host.add_dependency(review) unless host.dependencies.any? { |dep| dep.target == review }
 phase_name = 'Embed MCPEmails Review'
 phase = host.copy_files_build_phases.find { |p| p.name == phase_name } || host.new_copy_files_build_phase(phase_name)

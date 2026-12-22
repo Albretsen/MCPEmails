@@ -1,6 +1,8 @@
+import { Field } from '../ui/Field';
+import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import type { Draft } from './fixture';
 import { addresses, addressInput, examples, fields, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
@@ -33,13 +35,13 @@ function useAddressBook(simulation: boolean) {
   async function load() {
     if (simulation || status) return;
     const id = ++generation.current;
-    setStatus('Loading contacts…');
+    setStatus(t('Loading contacts…'));
     try {
       const { Contact, ContactField, requestPermissionsAsync } = await import('expo-contacts');
       if (id !== generation.current) return;
       const permission = await requestPermissionsAsync();
       if (id !== generation.current) return;
-      if (!permission.granted) return setStatus('No access. Enter addresses manually.');
+      if (!permission.granted) return setStatus(t('No access. Enter addresses manually.'));
       const index: Entry[] = [];
       const limit = 200;
       for (let offset = 0; ; offset += limit) {
@@ -54,9 +56,9 @@ function useAddressBook(simulation: boolean) {
         if (page.length < limit) break;
       }
       setEntries(index);
-      setStatus(index.length ? 'Device suggestions on for this edit' : 'No email addresses found.');
+      setStatus(index.length ? t('Device suggestions on for this edit') : t('No email addresses found.'));
     } catch {
-      if (id === generation.current) setStatus('Contacts unavailable. Enter addresses manually.');
+      if (id === generation.current) setStatus(t('Contacts unavailable. Enter addresses manually.'));
     }
   }
   return { entries: simulation ? examples : entries, status, load };
@@ -101,10 +103,10 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
               <View style={[s.chips, !stacked && { flex: 1 }]}>
                 {chips.map((address, index) => {
                   const lower = address.toLowerCase();
-                  const issue = !validEmail(address) ? 'Invalid email' :
-                    (counts.get(lower) ?? 0) > 1 ? 'Duplicate' : '';
+                  const issue = !validEmail(address) ? t('Invalid email') :
+                    (counts.get(lower) ?? 0) > 1 ? t('Duplicate') : '';
                   return (
-                    <Pressable key={index} accessibilityRole="button" accessibilityLabel={'Remove ' + address + ' from ' + label + (issue ? ', ' + issue : '')}
+                    <Pressable key={index} accessibilityRole="button" accessibilityLabel={t('Remove {address} from {field}', { address, field: label }) + (issue ? ', ' + issue : '')}
                       onPress={() => { feedback(); update(chips.filter((_, i) => i !== index), input); }}
                       style={[s.chip, { backgroundColor: issue ? air.errorWash : air.wash }]}>
                       {stacked ? <AddressValue value={address} style={{ color: issue ? air.error : air.blue, fontSize: 15 }} />
@@ -113,7 +115,7 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
                     </Pressable>
                   );
                 })}
-                <TextInput selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
+                <Field selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
                   style={[s.input, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
                   multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
                   onFocus={() => setFocused(key)} onBlur={() => { commit(); setFocused(current => current === key ? undefined : current); }}
@@ -131,7 +133,7 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
         );
       })}
       {!simulation && !domain && <Pressable accessibilityRole="button" disabled={!!status} onPress={load} style={s.contacts}>
-        <Text style={{ color: status ? air.muted : air.blue }}>{status || 'Use device contacts for this edit'}</Text>
+        <Text style={{ color: status ? air.muted : air.blue }}>{status || t('Use device contacts for this edit')}</Text>
       </Pressable>}
     </View>
   );

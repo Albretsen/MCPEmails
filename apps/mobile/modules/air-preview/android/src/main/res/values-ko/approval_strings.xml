@@ -1,0 +1,15 @@
+<resources>
+    <string name="mcp_approvals">승인</string>
+    <string name="mcp_request">승인 요청</string>
+    <string name="mcp_open">MCPEmails를 열어 검토하세요.</string>
+    <string name="mcp_review">검토</string>
+    <string name="mcp_approve">승인…</string>
+    <string name="mcp_reject">거절…</string>
+    <string name="mcp_done">완료</string>
+    <string name="mcp_previous">이전</string>
+    <string name="mcp_next">다음</string>
+    <string name="mcp_loading">PDF 불러오는 중…</string>
+    <string name="mcp_page">전체 %2$d페이지 중 %1$d페이지</string>
+    <string name="mcp_unavailable">PDF 미리보기 불가</string>
+    <string name="mcp_chooser">첨부파일 열기</string>
+</resources>

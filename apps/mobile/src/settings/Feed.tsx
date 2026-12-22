@@ -1,12 +1,15 @@
+import { ResultToast } from '../attention/DecisionToast';
+import { SelectionBar, useSelection, type BatchProps } from './Selection';
+import { t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
 import { useAssistantStatus } from '../onboarding/useAssistantStatus';
 import Animated, { Easing, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useReducedMotion } from '../ui/Motion';
 import { accountLabels } from './identity';
-import { emptyFeed, type inboxAccess } from './feedState';
+import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,13 +33,13 @@ function AssistantSkeleton() {
     const timer = setTimeout(() => show(true), 200);
     return () => clearTimeout(timer);
   }, []);
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel="Checking assistant connection"
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Checking assistant connection')}
     testID="assistant-loading" style={[StyleSheet.absoluteFill, { borderRadius: 100, backgroundColor: air.line, opacity: visible ? .65 : 0 }]} />;
 }
 
 const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
 
-export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access }: {
+export function Feed({ data, settings, activity, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, ...batch }: BatchProps & {
   access?: ReturnType<typeof inboxAccess>;
   practice?: () => void;
   opening?: boolean;
@@ -57,11 +60,13 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
   const showSetup = assistant.completed === false;
   const unknown = assistant.completed === undefined;
   const pull = usePullRefresh(() => { assistant.retry(); refresh(); }, refreshing);
+  const selection = useSelection(data, stale);
   const blocks = [
-    ['For approval', data.attention.filter(item => item.kind === 'approval')],
-    ['Needs a fix', data.attention.filter(item => item.kind !== 'approval')],
+    [t('For approval'), data.attention.filter(item => item.kind === 'approval')],
+    [t('Needs a fix'), data.attention.filter(item => item.kind !== 'approval')],
   ] as const;
   return (
+    <>
     <SkyScrollView testID="home"
       contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
       refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
@@ -72,61 +77,74 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
         <View style={s.head}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[s.caption, { color: air.body }]}>{accountLabels(data).workspace}{data.noDelivery ? ' · Staging' : ''}</Text>
-            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: air.ink }]}>Attention</Text>
+            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: air.ink }]}>{t('Attention')}</Text>
           </View>
-          <Touch testID="open-settings" accessibilityLabel="Settings" accessibilityRole="button"
+          <Touch testID="open-settings" accessibilityLabel={t('Settings')} accessibilityRole="button"
             style={[s.gear, { backgroundColor: air.paper }]} onPress={settings}>
             <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={air.ink} />
           </Touch>
         </View>
-        {stale ? <Section label="Updates paused">
-          <Row title="Try again" tone="blue" detail="Couldn’t check for new requests." onPress={refresh} />
+        {stale ? <Section label={t('Updates paused')}>
+          <Row title={t('Try again')} tone="blue" detail={t('Couldn’t check for new requests.')} onPress={refresh} />
         </Section> : <>
-          {blocks.map(([label, items]) => items.length ? <Section label={label} key={label}>
+          {blocks.map(([label, items], group) => items.length ? <Section label={label} key={label} action={!group && selection.control}>
             {items.map((item, index) => {
               const mailbox = data.mailboxes.find(box => box.id === item.mailboxId);
-              return <Row key={item.id} icon={<ItemIcon kind={item.kind} />} title={item.subject}
-                detail={item.recipients.length ? 'To ' + item.recipients.join(', ') : mailbox?.email}
-                id={'attention-' + item.kind + '-' + index} onPress={() => open(item)} />;
+              const selectable = selection.available.includes(item);
+              const choosing = selection.active && selectable;
+              const checked = selection.selected.includes(item);
+              const toggle = () => selection.toggle(item);
+              return <Row key={item.id} icon={choosing
+                ? <View style={{ width: 36, alignItems: 'center' }}>
+                  <SymbolView name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
+                    : { ios: 'circle', android: 'radio_button_unchecked' }} size={27} tintColor={checked ? air.blue : air.muted} />
+                </View> : <ItemIcon kind={item.kind} />} title={attentionSubject(item)}
+                onLongPress={selectable ? toggle : undefined} selected={choosing ? checked : undefined}
+                end={choosing ? false : undefined}
+                detail={item.recipients.length ? t('To') + " " + item.recipients.join(', ') : mailbox?.email}
+                id={'attention-' + item.kind + '-' + index} onPress={choosing ? toggle : () => open(item)} />;
             })}
           </Section> : null)}
           {!data.attention.length && <View style={s.clear}>
-            <SymbolView accessible={false} name={empty.icon} size={48} tintColor={air.blue} />
+            <SymbolView name={empty.icon} size={48} tintColor={air.blue} />
             <Text accessibilityRole="header" style={[s.title, { fontSize: 25, textAlign: 'center', color: air.ink }]}>
               {empty.title}
             </Text>
             {!empty.connected && access === 'restricted' &&
-              <Text style={[s.help, { color: air.body }]}>Ask a workspace owner to connect an inbox.</Text>}
+              <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner to connect an inbox.')}</Text>}
             {!empty.connected && access === 'unknown' &&
-              <Action secondary label="Check inbox access" testID="retry-inbox-access" onPress={refresh} />}
+              <Action secondary label={t('Check inbox access')} testID="retry-inbox-access" onPress={refresh} />}
             {!empty.connected && connect && <>
-              <Text style={[s.help, { color: air.body }]}>Review drafts from your assistant here before they’re sent.</Text>
-              <Action label="Connect an inbox" testID="connect-inbox" busy={opening} onPress={connect} />
+              <Text style={[s.help, { color: air.body }]}>{t('Review drafts from your assistant here before they’re sent.')}</Text>
+              <Action label={t('Connect an inbox')} testID="connect-inbox" busy={opening} onPress={connect} />
             </>}
             {data.activity && (empty.connected || data.activity.length > 0) && <Touch testID="open-activity" accessibilityRole="button" onPress={activity}
               style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ color: air.blue, fontSize: 17, fontWeight: '600' }}>Recent activity</Text>
+              <Text style={{ color: air.blue, fontSize: 17, fontWeight: '600' }}>{t('Recent activity')}</Text>
             </Touch>}
             {empty.connected && setup && <View style={s.assistantSlot}>
-              <ActionFootprint label={assistant.completed && practice ? "Set up approvals" : "Connect an assistant"} />
+              <ActionFootprint label={assistant.completed && practice ? t('Set up approvals') : t('Connect an assistant')} />
               {showSetup ? <Animated.View style={StyleSheet.absoluteFill} exiting={reduced ? undefined : retireSetup}>
-                <Action label="Connect an assistant" testID="connect-assistant" busy={opening} onPress={setup} />
+                <Action label={t('Connect an assistant')} testID="connect-assistant" busy={opening} onPress={setup} />
               </Animated.View> : assistant.completed && practice ?
                 <View style={StyleSheet.absoluteFill}>
-                  <Action label="Set up approvals" testID="first-approval" onPress={practice} />
+                  <Action label={t('Set up approvals')} testID="first-approval" onPress={practice} />
                 </View> : unknown && (assistant.unavailable ?
                 <View style={StyleSheet.absoluteFill}>
-                  <Action secondary testID="retry-assistant" label="Retry check" onPress={assistant.retry} />
+                  <Action secondary testID="retry-assistant" label={t('Retry check')} onPress={assistant.retry} />
                 </View> : <AssistantSkeleton />)}
             </View>}
           </View>}
           {!!data.attention.length && data.activity && <Section>
-            <Row id="open-activity" title="Recent activity" onPress={activity}
+            <Row id="open-activity" title={t('Recent activity')} onPress={activity}
               icon={<Mark name={{ ios: 'clock.arrow.circlepath', android: 'history' }} />} />
           </Section>}
         </>}
       </View>
     </SkyScrollView>
+    {selection.notice && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}
+    {selection.active && <SelectionBar {...batch} data={data} selection={selection} />}
+    </>
   );
 }
 

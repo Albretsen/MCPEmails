@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { assistants, clientIds, type Assistant } from './model.ts';
 import type { Access } from '../auth/Account';
 import { isRecord } from '../settings/contract.ts';
@@ -34,7 +35,7 @@ export function connectedAssistant(status?: AssistantStatus) {
 }
 
 export function connectionLabel(name: Assistant) {
-  return (name === 'Other' ? 'Assistant' : name) + ' connected';
+  return name === 'Other' ? t('Assistant connected') : t('{name} connected', { name });
 }
 
 export type Milestone = { completed: boolean; resetAt: string | null };
@@ -60,7 +61,7 @@ export async function readAssistantSnapshot(
   auth: Pick<Access, 'request'> & { userId: string | null },
   signal: AbortSignal,
 ): Promise<AssistantResult> {
-  const failure = () => new Error('Couldn’t check assistant status.');
+  const failure = () => new Error(t('Couldn’t check assistant status.'));
   if (signal.aborted || !auth.userId) throw failure();
   const result = await auth.request<unknown>('/assistant', { method: 'GET', signal });
   if (signal.aborted || !isRecord(result)) throw failure();

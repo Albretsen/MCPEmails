@@ -57,7 +57,7 @@ private fun Context.messaging(): FirebaseMessaging? = runCatching {
 private fun Context.makeChannel() {
   if (Build.VERSION.SDK_INT >= 26) {
     getSystemService(NotificationManager::class.java).createNotificationChannel(
-      NotificationChannel(channel, "Approvals", NotificationManager.IMPORTANCE_HIGH)
+      NotificationChannel(channel, getString(R.string.mcp_approvals), NotificationManager.IMPORTANCE_HIGH)
     )
   }
 }
@@ -172,8 +172,8 @@ class ApprovalMessagingService : FirebaseMessagingService() {
     val raw = message.data["review"]
     if (reference(raw) == null) return
     makeChannel()
-    val title = "Approval requested"
-    val body = "Open MCPEmails to review."
+    val title = getString(R.string.mcp_request)
+    val body = getString(R.string.mcp_open)
     val icon = R.drawable.ic_approval
     fun alert() = NotificationCompat.Builder(this, channel)
       .setSmallIcon(icon).setContentTitle(title).setContentText(body)
@@ -186,11 +186,11 @@ class ApprovalMessagingService : FirebaseMessagingService() {
       .setAutoCancel(true).setContentIntent(tap)
       .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(alert().build())
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-      .addAction(NotificationCompat.Action.Builder(icon, "Review", tap)
+      .addAction(NotificationCompat.Action.Builder(icon, getString(R.string.mcp_review), tap)
         .setAuthenticationRequired(true).build())
-      .addAction(NotificationCompat.Action.Builder(icon, "Approve…", open("APPROVE"))
+      .addAction(NotificationCompat.Action.Builder(icon, getString(R.string.mcp_approve), open("APPROVE"))
         .setAuthenticationRequired(true).build())
-      .addAction(NotificationCompat.Action.Builder(icon, "Reject…", open("REJECT"))
+      .addAction(NotificationCompat.Action.Builder(icon, getString(R.string.mcp_reject), open("REJECT"))
         .setAuthenticationRequired(true).build())
       .setPriority(NotificationCompat.PRIORITY_HIGH).build()
     try {

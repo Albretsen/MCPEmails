@@ -1,4 +1,5 @@
-import { SymbolView } from 'expo-symbols';
+import { t } from '../i18n/index.ts';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,14 +23,14 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
   const [expanded, setExpanded] = useState(false);
   const { busy, verify, error } = useVerification({ id: item.id, revision: item.revision, simulation });
   const draft = draftFor(item);
-  const approve = draft.scheduled ? 'Approve schedule' : 'Approve & send';
+  const approve = draft.scheduled ? t('Approve schedule') : t('Approve & send');
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility('New approval request. Expand the preview for actions.');
+    AccessibilityInfo.announceForAccessibility(t('New approval request. Expand the preview for actions.'));
   }, [item.id]);
   const close = () => { if (!busy) onDismiss(); };
   const dismiss = (
-    <Pressable testID="dismiss-notification" accessibilityRole="button" accessibilityLabel="Dismiss notification"
+    <Pressable testID="dismiss-notification" accessibilityRole="button" accessibilityLabel={t('Dismiss notification')}
       disabled={busy} onPress={close} style={s.close}>
       <SymbolView name={{ ios: 'xmark.circle.fill', android: 'close' }} tintColor={air.muted} size={23} />
     </Pressable>
@@ -37,7 +38,7 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
   const title = (
     <View style={s.brand}>
       <SymbolView name={{ ios: 'envelope.fill', android: 'mail' }} tintColor={air.blue} size={17} />
-      <Text style={[s.label, { color: air.blue }]}>{expanded ? item.assistant + ' · ' : ''}Notification preview</Text>
+      <Text style={[s.label, { color: air.blue }]}>{expanded ? item.assistant + ' · ' : ''}{t('Notification preview')}</Text>
     </View>
   );
 
@@ -47,11 +48,11 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
       <View style={[s.banner, { top: insets.top + 8 }]}>
         <View style={[panel, s.row, { backgroundColor: air.paper, borderColor: air.line, borderWidth: 1 }]}>
           <Pressable testID="expand-notification" accessibilityRole="button" accessibilityState={{ expanded: false }}
-            accessibilityHint="Shows the draft preview and actions" onPress={expand} onLongPress={expand}
+            accessibilityHint={t('Shows the draft preview and actions')} onPress={expand} onLongPress={expand}
             style={s.summary}>
             {title}
-            <Text style={[s.heading, { color: air.ink }]}>New approval request</Text>
-            <Text style={[s.body, { color: air.muted }]}>Expand for actions</Text>
+            <Text style={[s.heading, { color: air.ink }]}>{t('New approval request')}</Text>
+            <Text style={[s.body, { color: air.muted }]}>{t('Expand for actions')}</Text>
           </Pressable>
           {dismiss}
         </View>
@@ -77,21 +78,21 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
             </View>
             <View style={s.message}>
               <Text accessibilityRole="header" style={[s.heading, { color: air.ink }]}>{draft.title}</Text>
-              <Text style={[s.body, { color: air.body }]}>From {draft.mailbox}</Text>
-              <Text style={[s.body, { color: air.body }]}>To {draft.recipient}</Text>
-              {!!draft.cc && <Text style={[s.body, { color: air.body }]}>Cc {draft.cc}</Text>}
-              {!!draft.bcc && <Text style={[s.body, { color: air.body }]}>Bcc {draft.bcc}</Text>}
+              <Text style={[s.body, { color: air.body }]}>{t('From')} {draft.mailbox}</Text>
+              <Text style={[s.body, { color: air.body }]}>{t('To')} {draft.recipient}</Text>
+              {!!draft.cc && <Text style={[s.body, { color: air.body }]}>{t('Cc')} {draft.cc}</Text>}
+              {!!draft.bcc && <Text style={[s.body, { color: air.body }]}>{t('Bcc')} {draft.bcc}</Text>}
               <Text numberOfLines={4} style={[s.preview, { color: air.ink }]}>{draft.summary}</Text>
               <Text style={[s.body, { color: air.muted }]}>
-                {draft.attachments.length} {draft.attachments.length === 1 ? 'attachment' : 'attachments'}
+                {t('Attachments')} · {draft.attachments.length}
                 {draft.scheduled ? ' · ' + formatSchedule(draft.scheduled) : ''}
               </Text>
-              <Text style={[s.body, { color: air.muted }]}>Sample only. No email will be sent.</Text>
+              <Text style={[s.body, { color: air.muted }]}>{t('Sample only. No email will be sent.')}</Text>
               {error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.body, { color: air.error }]}>{error}</Text>}
             </View>
             {action('notification-approve', approve, air.blue, () => void verify(approve, () => onDecision('approved')))}
-            {action('notification-reject', 'Reject', air.error, () => void verify('Reject request', () => onDecision('rejected')))}
-            {action('notification-review', 'Review', air.ink, onReview)}
+            {action('notification-reject', t('Reject'), air.error, () => void verify(t('Reject request'), () => onDecision('rejected')))}
+            {action('notification-review', t('Review'), air.ink, onReview)}
           </ScrollView>
         </View>
       </View>

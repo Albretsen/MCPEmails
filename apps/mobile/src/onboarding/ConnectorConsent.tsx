@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import * as Local from 'expo-local-authentication';
 import * as Browser from 'expo-web-browser';
@@ -53,7 +54,7 @@ export function ConnectorConsent({ link: { ticket, close }, request, userId, wor
           userId, workspaceId, signal, nonce, request, foreground: decisionForeground,
           async verify(vendor) {
             const result = await Local.authenticateAsync({
-              promptMessage: 'Confirm sign-in for ' + names[vendor],
+              promptMessage: t('Confirm sign-in for {name}', { name: names[vendor] }),
               biometricsSecurityLevel: 'strong', disableDeviceFallback: false,
             });
             return result.success;
@@ -104,34 +105,34 @@ export function ConsentSheet({ state, vendor, email, workspace, close, confirm, 
   const air = useAttention();
   const name = vendor && names[vendor];
   const confirming = state === 'confirm' || state === 'verifying';
-  const heading = state === 'checking' ? 'Checking request…' : state === 'failed' ? 'Couldn’t verify this request' :
-    state === 'done' ? 'Review permissions' : 'Connect ' + name + '?';
+  const heading = state === 'checking' ? t('Checking request…') : state === 'failed' ? t('Couldn’t verify this request') :
+    state === 'done' ? t('Review permissions') : t('Connect {name}?', { name });
   return <Modal visible transparent animationType="none" onRequestClose={close}>
     <ScrollView style={s.backdrop} contentContainerStyle={s.container} contentInsetAdjustmentBehavior="automatic">
       <View accessibilityViewIsModal style={[panel, s.card, { backgroundColor: air.paper }]}>
         {name && <SetupMark name={name} large />}
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[s.heading, { color: air.ink }]}>{heading}</Text>
         {confirming && name && <>
-          <Text style={[s.copy, { color: air.body }]}>Only continue if you started this in your own {name} account.</Text>
+          <Text style={[s.copy, { color: air.body }]}>{t('Only continue if you started this in your own {name} account.', { name })}</Text>
           <View style={[panel, s.identity, { backgroundColor: air.page }]}>
-            <Text style={[s.caption, { color: air.muted }]}>MCPEmails account</Text>
+            <Text style={[s.caption, { color: air.muted }]}>{t('MCPEmails account')}</Text>
             <Text style={[s.value, { color: air.ink }]}>{email}</Text>
-            <Text style={[s.caption, { color: air.muted, marginTop: 9 }]}>Workspace</Text>
+            <Text style={[s.caption, { color: air.muted, marginTop: 9 }]}>{t('Workspace')}</Text>
             <Text style={[s.value, { color: air.ink }]}>{workspace}</Text>
           </View>
-          <Text style={[s.copy, { color: air.body }]}>You’ll choose what {name} can access after you verify.</Text>
-          <Action label="Confirm account" testID="consent-verify" busy={state === 'verifying'} onPress={confirm} />
+          <Text style={[s.copy, { color: air.body }]}>{t('You’ll choose what {name} can access after you verify.', { name })}</Text>
+          <Action label={t('Confirm account')} testID="consent-verify" busy={state === 'verifying'} onPress={confirm} />
         </>}
         {state === 'done' && <>
-          <Text style={[s.copy, { color: air.body }]}>Switch back to {name} or the tab where you started. Permissions will open automatically.</Text>
+          <Text style={[s.copy, { color: air.body }]}>{t('Switch back to {name} or the tab where you started. Permissions will open automatically.', { name })}</Text>
           {open && <>
-            <Text style={[s.copy, { color: air.body }]}>Can’t find the tab? Open permissions in your browser.</Text>
-            <Action label="Open permissions" testID="consent-resume" onPress={open} />
+            <Text style={[s.copy, { color: air.body }]}>{t('Can’t find the tab? Open permissions in your browser.')}</Text>
+            <Action label={t('Open permissions')} testID="consent-resume" onPress={open} />
           </>}
         </>}
-        {state === 'failed' && <Text style={[s.copy, { color: air.body }]}>Start again in the browser where you opened this connection. Use a regular tab on this iPhone.</Text>}
+        {state === 'failed' && <Text style={[s.copy, { color: air.body }]}>{t('Start again in the browser where you opened this connection. Use a regular tab on this iPhone.')}</Text>}
         <Touch testID="consent-close" accessibilityRole="button" style={s.close} onPress={close}>
-          <Text style={[s.value, { color: air.blue }]}>{confirming || state === 'checking' ? 'Cancel' : 'Close'}</Text>
+          <Text style={[s.value, { color: air.blue }]}>{confirming || state === 'checking' ? t('Cancel') : t('Close')}</Text>
         </Touch>
       </View>
     </ScrollView>

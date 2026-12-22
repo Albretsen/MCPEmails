@@ -16,7 +16,9 @@ module.exports = ({ config }) => {
     config.android.versionCode = number;
     config.plugins = config.plugins.filter(entry => (Array.isArray(entry) ? entry[0] : entry) !== 'expo-dev-client');
   }
-  config.ios.infoPlist = { ...config.ios.infoPlist, MCPReviewTeam: '$(DEVELOPMENT_TEAM)' };
+  config.ios.infoPlist = { ...config.ios.infoPlist, MCPReviewTeam: '$(DEVELOPMENT_TEAM)',
+    CFBundleLocalizations: ['en', 'nb', 'es', 'fr', 'zh-Hans', 'de', 'pt', 'ja', 'it', 'ko'],
+  };
   const environment = process.env.MOBILE_APNS_ENV;
   if (environment) {
     if (!production && environment !== 'development') throw new Error('Only sandbox APNs is supported');

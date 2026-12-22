@@ -1,9 +1,10 @@
+import { t } from '../i18n/index.ts';
 import { AddressValue } from '../approval/AddressValue';
 import { stackAddresses } from '../approval/addressUtils';
 import { useReducedMotion } from '../ui/Motion';
 import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -36,10 +37,10 @@ function Draft({ decide }: { decide: (choice: Decision) => void }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
-  const rows = [['From', 'alex@example.com'], ['To', 'Maya Chen · maya@example.com']];
+  const rows = [[t("From"), 'alex@example.com'], [t("To"), 'Maya Chen · maya@example.com']];
   return (
     <View>
-      <Text accessibilityRole="header" style={[s.subject, { color: air.ink }]}>Friday’s design review</Text>
+      <Text accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{t("Friday’s design review")}</Text>
       <View style={[panel, { backgroundColor: air.paper }]}>
         <View style={s.addresses}>
           {rows.map(([label, value]) => (
@@ -51,14 +52,14 @@ function Draft({ decide }: { decide: (choice: Decision) => void }) {
           ))}
         </View>
         <Text style={[s.prose, { color: air.ink, borderColor: air.line }]}>
-          {'Hi Maya,\n\nFriday at 10 works for me. See you then!\n\nAlex'}
+          {t("Hi Maya,\n\nFriday at 10 works for me. See you then!\n\nAlex")}
         </Text>
       </View>
       <View style={s.decisions}>
-        <Action testID="demo-approve" label="Approve sample" onPress={() => decide('approved')} />
+        <Action testID="demo-approve" label={t("Approve sample")} onPress={() => decide('approved')} />
         <Touch accessibilityRole="button" testID="demo-reject" onPress={() => decide('rejected')}
           style={s.reject}>
-          <Text style={[s.request, { color: air.error, textAlign: 'center' }]}>Reject sample</Text>
+          <Text style={[s.request, { color: air.error, textAlign: 'center' }]}>{t("Reject sample")}</Text>
         </Touch>
       </View>
     </View>
@@ -69,21 +70,22 @@ function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | '
   const air = useAttention();
   const reduced = useReducedMotion();
   const clock = useSharedValue(reduced ? 1560 : 280);
-  const receipt = decision === 'approved' ? 'Sample approved.' : 'Sample rejected.';
+  const receipt = decision === 'approved' ? t("Sample approved.") : t("Sample rejected.");
   useEffect(() => {
     clock.value = reduced ? 1560 : withTiming(1560, { duration: 700, easing: Easing.linear });
   }, [clock, reduced]);
   useEffect(() => {
     void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
-    AccessibilityInfo.announceForAccessibility(receipt + ' No email was sent. You’re all caught up.');
+    AccessibilityInfo.announceForAccessibility(receipt + t("No email was sent."));
   }, [receipt]);
   return (
     <Sky>
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
-        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>You’re all caught up</Text>
-        <Text style={[s.receipt, { color: air.dark ? air.body : '#284767' }]}>{receipt} No email was sent.</Text>
-        <Action label="Create account" testID="demo-register" onPress={onRegister} />
+        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Text>
+        <Text style={[s.receipt, { color: air.dark ? air.body : '#284767' }]}>{receipt} {t("No email was sent.")}</Text>
+        <Text style={[s.next, { color: air.ink }]}>{t("Connect your inbox and AI assistant to review real requests here.")}</Text>
+        <Action label={t("Create account")} testID="demo-register" onPress={onRegister} />
         <AccountLink testID="demo-sign-in" onPress={onSignIn} />
       </Animated.View>
     </Sky>
@@ -95,10 +97,10 @@ export function Demo({ choiceId, review, decision, onChoose, onReview, onDecisio
   const inset = useSafeAreaInsets();
   const choice = scenarios.find(item => item.id === choiceId);
   useEffect(() => {
-    if (review) AccessibilityInfo.announceForAccessibility('Review sample draft. No email will be sent.');
+    if (review) AccessibilityInfo.announceForAccessibility(t("Review sample draft. No email will be sent."));
   }, [review]);
   const back = (
-    <Touch accessibilityRole="button" accessibilityLabel="Back" testID="demo-back"
+    <Touch accessibilityRole="button" accessibilityLabel={t("Back")} testID="demo-back"
       onPress={onBack} style={s.back}>
       <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={21} tintColor={air.ink} />
     </Touch>
@@ -116,18 +118,18 @@ export function Demo({ choiceId, review, decision, onChoose, onReview, onDecisio
       <LinearGradient pointerEvents="none" colors={[air.dark ? '#1b355b' : '#b6e3ff', air.page]} style={s.tint} />
       <View style={s.header}>
         {back}
-        {review && <Text accessibilityRole="header" style={[s.heading, { color: air.ink }]}>Review draft</Text>}
-        <Touch testID="demo-skip" accessibilityRole="button" accessibilityHint="Go to account creation"
+        {review && <Text accessibilityRole="header" style={[s.heading, { color: air.ink }]}>{t("Review draft")}</Text>}
+        <Touch testID="demo-skip" accessibilityRole="button" accessibilityHint={t("Go to account creation")}
           onPress={onRegister} style={s.skip}>
-          <Text style={[s.message, { color: air.blue }]}>Sign up</Text>
+          <Text style={[s.message, { color: air.blue }]}>{t("Sign up")}</Text>
         </Touch>
       </View>
       <ScrollView contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[s.body, { paddingTop: choice ? space[20] : space[48], paddingBottom: inset.bottom + 24 }]}>
+        contentContainerStyle={[s.body, { paddingTop: space[20], paddingBottom: inset.bottom + 24 }]}>
         {review ? <Draft decide={onDecision} />
           : choice ? <Answer scenario={choice} onRegister={onRegister} onReview={onReview} />
           : <Choices choose={item => onChoose(item.id)} />}
-        <Text style={[s.disclaimer, { color: air.muted }]}>Sample only · No email will be sent</Text>
+        <Text style={[s.disclaimer, { color: air.muted }]}>{t("Sample only · No email will be sent")}</Text>
       </ScrollView>
     </View>
   );
@@ -152,5 +154,6 @@ const s = StyleSheet.create({
   reject: { minHeight: 50, justifyContent: 'center', alignItems: 'center', flexDirection: 'row' },
   disclaimer: { fontSize: 14, textAlign: 'center' },
   title: { fontSize: 31, textAlign: 'center', fontWeight: '700', letterSpacing: -1.05, marginTop: 20 },
-  receipt: { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 9, marginBottom: 33 },
+  next: { fontSize: 18, lineHeight: 25, textAlign: 'center', marginVertical: 22 },
+  receipt: { fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 9 },
 });

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { approvalOpening } from '../notifications/opening';
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
@@ -137,7 +138,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayNotifications,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        Alert.alert('Check web notifications', 'We couldn’t confirm your changes. Check the latest settings and try again.');
+        Alert.alert(t('Check web notifications'), t('We couldn’t confirm your changes. Check the latest settings and try again.'));
         void run();
       }
     },
@@ -149,7 +150,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayRule,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        Alert.alert('Check the sending rule', 'We couldn’t verify your change. Check the latest rule before sending.');
+        Alert.alert(t('Check the sending rule'), t('We couldn’t verify your change. Check the latest rule before sending.'));
         void run();
       }
     },
@@ -194,9 +195,9 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       void run().then(refreshed => {
         if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
         interruptedNotifications = false;
-        Alert.alert('Check web notifications', refreshed
-          ? 'Saving was interrupted. We refreshed your settings. Check that your changes are there.'
-          : 'Saving was interrupted. Refresh your settings to check your changes.');
+        Alert.alert(t('Check web notifications'), refreshed
+          ? t('Saving was interrupted. We refreshed your settings. Check that your changes are there.')
+          : t('Saving was interrupted. Refresh your settings to check your changes.'));
       });
       disconnect = subscribe(
         (signal, onEvent) => request('/events', { signal, onEvent }),
@@ -250,7 +251,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
 
   function act(change: ApprovalChange, focused?: () => boolean) {
     const value = current.current;
-    if (!value || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
+    if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
+        value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
     return run(change, false, focused);
   }
 

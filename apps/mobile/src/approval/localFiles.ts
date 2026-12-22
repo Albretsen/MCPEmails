@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { toByteArray } from 'base64-js';
 import { randomUUID } from 'expo-crypto';
 import { maxBytes, maxFiles, previewMatches, safeName, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
@@ -78,10 +79,10 @@ export function useLocalFiles(remote?: RemoteFiles) {
         }
       }
       if (added.length < result.assets.length) {
-        Alert.alert('Some files were skipped', 'Choose files with unique names or rename them in Files.');
+        Alert.alert(t('Some files were skipped'), t('Choose files with unique names or rename them in Files.'));
       }
     } catch {
-      if (mounted.current) Alert.alert('Couldn’t add files', 'Check that the files are available on this device and try again.');
+      if (mounted.current) Alert.alert(t('Couldn’t add files'), t('Check that the files are available on this device and try again.'));
     } finally {
       selecting.current = false;
       if (mounted.current) setBusy(false);
@@ -109,7 +110,7 @@ export function useLocalFiles(remote?: RemoteFiles) {
       assets.current.set(name, asset);
       return asset;
     } catch {
-      if (mounted.current) Alert.alert('Preview unavailable', 'Check your connection or reopen the latest draft.');
+      if (mounted.current) Alert.alert(t('Preview unavailable'), t('Check your connection or reopen the latest draft.'));
     } finally {
       clearTimeout(timeout);
       fetching.current = null;
@@ -160,17 +161,17 @@ export async function previewFile(asset: LocalFile, onUnavailable?: () => void) 
       // Do not show OS errors containing local paths.
     }
     if (onUnavailable) return onUnavailable();
-    Alert.alert('Preview unavailable', 'This device can’t display that file. You can still keep or remove it.');
+    Alert.alert(t('Preview unavailable'), t('This device can’t display that file. You can still keep or remove it.'));
   }
   if (Platform.OS === 'android') {
     if (/\.(apk|apks|aab|xapk|exe|msi|bat|cmd|sh|jar)$/i.test(asset.name) ||
         asset.mimeType === 'application/vnd.android.package-archive') {
-      return Alert.alert('Preview unavailable', 'Installers and executable files can’t be opened here.');
+      return Alert.alert(t('Preview unavailable'), t('Installers and executable files can’t be opened here.'));
     }
     if (mime === 'application/pdf') return open();
-    return Alert.alert('Open with another app?', 'The app you choose will be able to read this attachment.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Choose app', onPress: open },
+    return Alert.alert(t('Open with another app?'), t('The app you choose will be able to read this attachment.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Choose app'), onPress: open },
     ]);
   }
   await open();

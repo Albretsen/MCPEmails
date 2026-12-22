@@ -74,6 +74,27 @@ function draftFiles(value: unknown): string[] {
   });
 }
 
+// A held schedule is stored signed (signature-compose.ts#heldSchedulePayload):
+// the HTML part is the plain body plus one signature block. The phone shows the
+// text part, so this accepts that shape only when the block reads the same as
+// the signature text shown. Anything else is shown from its HTML, without editing.
+const SIGNATURE_TEXT = '\n\n-- \n';
+const SIGNATURE_OPEN = '\n<div class="mcpemails-signature">';
+function signedHtml(text: string, html: unknown) {
+  const at = text.lastIndexOf(SIGNATURE_TEXT);
+  if (at < 0 || typeof html !== 'string') return false;
+  const prefix = plainHtml(text.slice(0, at)) + SIGNATURE_OPEN;
+  if (!html.startsWith(prefix) || !html.endsWith('</div>')) return false;
+  const parts = html.slice(prefix.length, -'</div>'.length).split(/<[^<>]*>/);
+  // A literal bracket is stored escaped, so one left here is broken markup.
+  if (parts.some(part => /[<>]/.test(part))) return false;
+  const shown = parts.join('')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const squash = (value: string) => value.replace(/\s+/g, '');
+  return squash(shown) === squash(text.slice(at + SIGNATURE_TEXT.length));
+}
+
 // A forward holds the original locator and optional note. A reply holds
 // threading arguments. The queue resolves subjects and reply recipients
 // before sealing its summary. Never rewrite these as composed email sends.
@@ -116,7 +137,8 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
   // message, and never offer an edit that would drop it or flatten the HTML.
   const labels = reviewLabels(ctx.language);
   const html = message.html_body;
-  const rich = !ctx.fixture && !!html && html !== plainHtml(text);
+  const rich = !ctx.fixture && !!html && html !== plainHtml(text) &&
+    !(row.operation === 'schedule_create' && signedHtml(text, html));
   // An automation rule only ever writes a plain note. HTML there is unexpected.
   if (rich && (typeof html !== 'string' || (row.operation === 'email_forward' && row.triage_rule_name))) return null;
   let shown = text;

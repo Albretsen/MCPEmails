@@ -1,7 +1,8 @@
+import { clearJourney } from './src/journey/events';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from './src/ui/Symbol';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -212,7 +213,7 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
   return <Animated.View pointerEvents="none" entering={reduced ? undefined : welcomeAssistant}
     exiting={reduced ? undefined : settleAssistant} style={{ position: 'absolute', alignSelf: 'center',
       flexDirection: 'row', alignItems: 'center', gap: 8, bottom: bottom + 22, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
-    <SymbolView accessible={false} name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tintColor={air.paper} size={22} />
+    <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tintColor={air.paper} size={22} />
     <Text testID="assistant-connected" accessibilityLiveRegion="polite"
       style={{ flexShrink: 1, fontSize: 16, fontWeight: '600', color: air.paper, textAlign: 'center' }}>{label}</Text>
   </Animated.View>;
@@ -260,7 +261,7 @@ function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth
   }
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
     <AssistantCache.Provider value={assistant}>
-      <Dashboard consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
+      <Dashboard joined={newAccount} consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
       {ready && assistant && <AssistantNotice cache={assistant} />}
     </AssistantCache.Provider>
   </Account.Provider>;
@@ -286,6 +287,14 @@ function AppContent({ preview, exit, mode, changeMode }: {
   preview: Preview | null; exit: () => void; mode: typeof defaultMode; changeMode?: () => void;
 }) {
   const auth = useAuth(mode);
+  const hadAccount = useRef(false);
+  useEffect(() => {
+    if (auth.status === 'signedIn') hadAccount.current = true;
+    if (auth.status === 'signingOut' || (auth.status === 'signedOut' && hadAccount.current)) {
+      hadAccount.current = false;
+      clearJourney();
+    }
+  }, [auth.status]);
   useEffect(() => {
     if (auth.status === 'signingOut' || auth.status === 'signedOut') void hints.clear();
   }, [auth.status]);

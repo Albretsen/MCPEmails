@@ -1,11 +1,13 @@
+import { Field } from '../ui/Field';
+import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import type { EditAttachment } from './attachmentProtocol';
 import { Touch, space } from '../ui/Touch';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { type ReactNode, useState } from 'react';
 import {
   AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -29,16 +31,16 @@ function Sheet({ title, children, close, save, status }: SheetProps) {
               {!save && <View style={s.action} />}
               {save && (
                 <Touch accessibilityRole="button" testID="cancel-draft" onPress={close} style={s.action}>
-                  <Text style={[s.control, { color: air.blue }]}>Cancel</Text>
+                  <Text style={[s.control, { color: air.blue }]}>{t('Cancel')}</Text>
                 </Touch>
               )}
               <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{status ?? title}</Text>
               <Touch accessibilityRole="button" testID={save ? 'save-draft' : 'close-attachment'}
                 disabled={!!status} onPress={save ?? close} style={s.action}>
-                <Text style={[s.control, { color: air.blue, fontWeight: '600' }]}>{save ? 'Save' : 'Done'}</Text>
+                <Text style={[s.control, { color: air.blue, fontWeight: '600' }]}>{save ? t('Save') : t('Done')}</Text>
               </Touch>
             </View>
-            <ScrollView pointerEvents={status === 'Saving…' ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
+            <ScrollView pointerEvents={status === t('Saving…') ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
               keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               {children}
             </ScrollView>
@@ -54,7 +56,7 @@ type AttachmentProps = { name: string; local: LocalFiles; close: () => void };
 
 export function Attachment({ name, local, close }: AttachmentProps) {
   return (
-    <Sheet title="Attachment" close={close}>
+    <Sheet title={t('Attachment')} close={close}>
       <FileContents name={name} asset={local.find(name)} />
     </Sheet>
   );
@@ -81,9 +83,9 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   function dismiss() {
     if (live?.saving || encoding) return;
     if (next === initial) return cancel();
-    Alert.alert('Discard changes?', 'Your previous draft will be kept.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: cancel },
+    Alert.alert(t('Discard changes?'), t('Your previous draft will be kept.'), [
+      { text: t('Keep editing'), style: 'cancel' },
+      { text: t('Discard'), style: 'destructive', onPress: cancel },
     ]);
   }
   async function commit() {
@@ -96,47 +98,47 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       bcc: normalizeRecipients(next.bcc),
     };
     const message = validateDraft(normalized);
-    if (message) return Alert.alert('Check your draft', message);
+    if (message) return Alert.alert(t('Check your draft'), message);
     if (live) {
       if (normalized.title.length > 1000 || normalized.summary.length > 20000) {
-        return Alert.alert('Shorten your draft', 'Use up to 1,000 characters for the subject and 20,000 for the message.');
+        return Alert.alert(t('Shorten your draft'), t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
       }
       const recipients = [normalized.recipient, normalized.cc, normalized.bcc].flatMap(addresses);
-      if (recipients.length > 50) return Alert.alert('Check recipients', 'Use up to 50 addresses in total.');
+      if (recipients.length > 50) return Alert.alert(t('Check recipients'), t('Use up to 50 addresses in total.'));
       const domain = live.recipientDomain;
       if (domain && recipients.some(address => !address.endsWith('@' + domain))) {
-        return Alert.alert('Check recipients', 'Use only @' + domain + ' addresses in this workspace.');
+        return Alert.alert(t('Check recipients'), t('Use only @{domain} addresses in this workspace.', { domain }));
       }
       let attachments;
       if (local.remote) {
         setEncoding(true);
         try { attachments = await local.prepare(next.attachments); }
         catch {
-          return Alert.alert('Check attachments', 'Use up to 10 non-empty files with unique names, 5 MB total.');
+          return Alert.alert(t('Check attachments'), t('Use up to 10 non-empty files with unique names, 5 MB total.'));
         } finally { setEncoding(false); }
       }
       if (!await live.save(normalized, attachments)) {
-        Alert.alert('Couldn’t verify your changes', 'Review the latest draft before trying again.');
+        Alert.alert(t('Couldn’t verify your changes'), t('Review the latest draft before trying again.'));
         return;
       }
     } else save(normalized);
     feedback();
-    AccessibilityInfo.announceForAccessibility('Draft updated. Review your changes before approving.');
+    AccessibilityInfo.announceForAccessibility(t('Draft updated. Review your changes before approving.'));
   }
   return (
-    <Sheet status={live?.saving || encoding ? 'Saving…' : live?.stale ? 'Reconnecting…' : undefined} title="Edit draft" close={dismiss} save={commit}>
-      {live ? <Text style={[s.label, { color: air.body }]}>From {draft.mailbox}</Text> :
-      <Options title="From" choices={senders} selected={[next.mailbox]} prefix="sender"
+    <Sheet status={live?.saving || encoding ? t('Saving…') : live?.stale ? t('Reconnecting…') : undefined} title={t('Edit draft')} close={dismiss} save={commit}>
+      {live ? <Text style={[s.label, { color: air.body }]}>{t('From')} {draft.mailbox}</Text> :
+      <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => setNext({ ...next, mailbox })} />}
-      {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>Use @{live.recipientDomain} addresses</Text>}
+      {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
       <Recipients domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation} />
       <View style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
-          const label = key === 'title' ? 'Subject' : 'Message';
+          const label = key === 'title' ? t('Subject') : t('Message');
           return (
             <View key={key} style={[s.field, { borderTopColor: air.line, borderTopWidth: key === 'title' ? 0 : StyleSheet.hairlineWidth }]}>
               <Text style={[s.label, { color: focused === key ? air.blue : air.muted }]}>{label}</Text>
-              <TextInput selectionColor={air.blue} onFocus={() => setFocused(key)}
+              <Field selectionColor={air.blue} onFocus={() => setFocused(key)}
                 onBlur={() => setFocused(active => active === key ? undefined : active)}
                 accessibilityLabel={label} testID={'draft-' + key}
                 value={next[key]} onChangeText={text => setNext(current => ({ ...current, [key]: text }))}

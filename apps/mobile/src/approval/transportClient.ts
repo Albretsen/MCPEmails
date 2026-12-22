@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 export { port } from './transportProtocol.ts';
 import { decodeSnapshot, host, ids, isDecision, path, protocol, type Device, type PreviewDecision } from './transportProtocol.ts';
 
@@ -6,7 +7,7 @@ type Pending = {
   finish: (accepted?: boolean) => void;
 };
 
-const unavailable = () => new Error('The sample computer is unavailable. Reconnect and try again.');
+const unavailable = () => new Error(t('The sample computer is unavailable. Reconnect and try again.'));
 
 // Tail a fresh preview from the first snapshot. Subsequent snapshots also
 // repair gaps after a disconnected device rejoins the same preview.

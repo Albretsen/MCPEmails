@@ -263,6 +263,21 @@ jobs:
         if: "!cancelled() && steps.install.outcome == 'success'"
         run: cd apps/client && npm run typecheck && npm test && npm run build
 
+  # The phone app. It ships through the stores, so nothing here deploys it.
+  mobile:
+    name: Mobile App
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Version, types and tests
+        run: cd apps/mobile && node scripts/check-release.mjs && npm run typecheck && npm test
+
   # The edge function is a separate runtime with a separate test suite, and
   # until now nothing ran it. That mattered more than it looked: the MCP server
   # is where mail credentials are decrypted and where every mailbox operation
@@ -487,7 +502,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [audit, test, card, deno, build, db]
+    needs: [audit, test, card, mobile, deno, build, db]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

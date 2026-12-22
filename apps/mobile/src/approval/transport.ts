@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { AppState, Platform } from 'react-native';
 import type { connectPreview } from './transportClient';
 import type { PreviewDecision } from './transportProtocol';
@@ -27,6 +28,6 @@ export function subscribeToPreviewRequests(
 }
 
 export async function publishPreviewDecision(id: string, decision: PreviewDecision) {
-  if (!__DEV__ || !current) throw new Error('No active sample computer.');
+  if (!__DEV__ || !current) throw new Error(t('No active sample computer.'));
   return current.decide(id, decision);
 }

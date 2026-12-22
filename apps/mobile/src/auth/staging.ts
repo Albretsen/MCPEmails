@@ -181,8 +181,8 @@ export function stagingAuth(config: Config, transport: Transport) {
     return data.sessions.length === 1 ? data.sessions[0].createdAt : undefined;
   }
 
-  async function grant(type: 'password' | 'pkce' | 'id_token' | 'refresh_token', data: object, expected?: ExpectedIdentity, signupStartedAt?: number) {
-    const response = await post('/token?grant_type=' + type, data);
+  async function grant(type: 'signup' | 'password' | 'pkce' | 'id_token' | 'refresh_token', data: object, expected?: ExpectedIdentity, signupStartedAt?: number) {
+    const response = await post(type === 'signup' ? '/signup' : '/token?grant_type=' + type, data);
     if (response.status === 429) throw new AuthError('Please wait a moment before trying again.');
     if (!response.ok) {
       const reason = await response.json().catch(() => null);
@@ -196,11 +196,17 @@ export function stagingAuth(config: Config, transport: Transport) {
         throw new AuthError(expected?.provider === 'apple' ? appleRestricted : denied);
       if (expected?.provider === 'apple')
         throw new AuthError('We couldn’t finish signing in with Apple. Try again.');
+      if (type === 'signup')
+        throw new AuthError('Couldn’t create your account. Try signing in or use another email address.');
       throw new AuthError(type === 'password'
         ? 'Check your email and password and try again.'
         : 'Sign-in could not be completed. Try again.');
     }
     const result = await response.json();
+    // Confirmation policy can change while the form is open. Never treat
+    // a user-only response as proof of registration or an active session.
+    if (type === 'signup' && !result?.access_token)
+      throw new AuthError('Check your inbox for a confirmation link, then sign in.');
     const session = readSession(result);
     try {
       // A linked identity may differ from the user's original provider.
@@ -212,6 +218,7 @@ export function stagingAuth(config: Config, transport: Transport) {
         if (!matches) throw new InvalidSession('Couldn’t verify the requested sign-in method.');
       }
       const sessionCreated = await validate(session);
+      if (type === 'signup') session.newAccount = true;
       // Browser registration may leave a second session. Compare the server's
       // account age to elapsed time in this signup flow, avoiding clock skew.
       // This hint only opens setup. It never changes permissions or policies.
@@ -238,12 +245,22 @@ export function stagingAuth(config: Config, transport: Transport) {
       method: 'GET', headers: { apikey: config.key! },
     });
     if (!response.ok) throw new AuthError('Couldn’t check sign-in options. Try again.');
-    const { external, disable_signup } = await response.json();
+    const { external, disable_signup, mailer_autoconfirm } = await response.json();
     return {
       google: external?.google === true, github: external?.github === true,
       apple: external?.apple === true, email: external?.email === true,
       signup: disable_signup === false,
+      // Confirmation links belong to the browser flow that starts PKCE.
+      nativeSignup: external?.email === true && disable_signup === false && mailer_autoconfirm === true,
     };
+  }
+
+  async function register(email: string, password: string) {
+    // Recheck before transmitting a password, including after a background
+    // resume. Server-side signup, invitation and SSO policy still apply.
+    if (!(await methods()).nativeSignup)
+      throw new AuthError('Registration options changed. Go back and try again.');
+    return grant('signup', { email, password });
   }
 
   return {
@@ -253,7 +270,10 @@ export function stagingAuth(config: Config, transport: Transport) {
       return grant('id_token', { provider: 'apple', id_token: identityToken, nonce }, { provider: 'apple', subject });
     },
     authenticate(create: boolean, email: string, password: string, signupStartedAt?: number) {
-      if (create) throw new AuthError(production ? 'Choose a provider to create your account.' : 'Registration is unavailable on staging.');
+      if (create) {
+        if (!password.trim() || password.length < 8) throw new AuthError('Use at least 8 characters.');
+        return register(email.trim(), password);
+      }
       return grant('password', { email: email.trim(), password }, undefined, signupStartedAt);
     },
     exchange(provider: 'github' | 'google', url: string, verifier: string) {

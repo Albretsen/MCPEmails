@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useEffect, useRef } from 'react';
 import { AppState, Modal, ScrollView, Text, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
@@ -5,7 +6,7 @@ import { Touch } from '../ui/Touch';
 
 // Keep private content owned by this review. A native Alert can survive
 // session expiry, navigation or a revision change after the screen unmounts.
-export function DecisionPrompt({ title, action, details, destructive, confirm, cancel, cancelLabel = 'Cancel' }: {
+export function DecisionPrompt({ title, action, details, destructive, confirm, cancel, cancelLabel = t('Cancel') }: {
   title: string;
   cancelLabel?: string;
   action: string;

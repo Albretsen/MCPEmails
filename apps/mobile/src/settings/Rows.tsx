@@ -1,4 +1,4 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ export function Mark({ name, tone = 'blue' }: { name: Symbol; tone?: 'blue' | 'g
   const air = useAttention();
   return (
     <View style={[s.mark, { backgroundColor: tone === 'error' ? air.errorWash : tone === 'amber' ? air.amberWash : air.wash }]}>
-      <SymbolView accessible={false} name={name} size={20} tintColor={air[tone]} />
+      <SymbolView name={name} size={20} tintColor={air[tone]} />
     </View>
   );
 }
@@ -29,10 +29,13 @@ export function Page({ children, refresh, refreshing = false, id }: {
   );
 }
 
-export function Section({ children, label, note }: { children: ReactNode; label?: string; note?: string }) {
+export function Section({ children, label, note, action }: { action?: ReactNode; children: ReactNode; label?: string; note?: string }) {
   const air = useAttention();
   return <View style={{ gap: space[8] }}>
-    {label && <Text accessibilityRole="header" style={[s.label, { color: air.body }]}>{label}</Text>}
+    {label && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Text accessibilityRole="header" style={[s.label, { color: air.body, flexShrink: 1 }]}>{label}</Text>
+      {action}
+    </View>}
     <View style={[panel, { backgroundColor: air.paper }]}>
       {Children.toArray(children).map((node, i) => (
         <Fragment key={i}>
@@ -47,10 +50,10 @@ export function Section({ children, label, note }: { children: ReactNode; label?
 
 type RowProps = {
   title: string; detail?: string; id?: string; icon?: ReactNode; end?: ReactNode;
-  onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
+  onLongPress?: () => void; onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
 };
 
-export function Row({ title, detail, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
+export function Row({ title, detail, icon, onPress, onLongPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
   const air = useAttention();
   const content = <>
     {icon}
@@ -58,12 +61,13 @@ export function Row({ title, detail, icon, onPress, selected, end, id, disabled,
       <Text style={[s.title, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
       {detail && <Text style={[s.detail, { color: air.muted }]}>{detail}</Text>}
     </View>
-    {end ?? (selected ? <SymbolView accessible={false} name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
-      : onPress && selected === undefined ? <SymbolView accessible={false} name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
+    {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
+      : onPress && selected === undefined ? <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
         : null)}
   </>;
   return onPress ? (
     <Touch testID={id} disabled={disabled} accessibilityRole="button" accessibilityState={{ selected, disabled }}
+      delayLongPress={400} onLongPress={onLongPress ? () => { feedback(); onLongPress(); } : undefined}
       onPress={() => { feedback(); onPress(); }} style={s.row}>{content}</Touch>
   ) : <View testID={id} style={s.row} accessible={!end}>{content}</View>;
 }

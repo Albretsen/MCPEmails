@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { notificationAsync, NotificationFeedbackType } from 'expo-haptics';
@@ -89,8 +90,8 @@ function Handled({ close }: { close: () => void }) {
   return (
     <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center', gap: 12 }}>
       <Text accessibilityRole="header" accessibilityLiveRegion="polite"
-        style={{ color: air.ink, textAlign: 'center', fontSize: 22, fontWeight: '600' }}>This request was already handled</Text>
-      <Action label="Back to Attention" testID="close-handled" secondary onPress={close} />
+        style={{ color: air.ink, textAlign: 'center', fontSize: 22, fontWeight: '600' }}>{t('This request was already handled')}</Text>
+      <Action label={t('Back to Attention')} testID="close-handled" secondary onPress={close} />
     </View>
   );
 }
@@ -146,9 +147,9 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
     if (!item || item.kind !== 'approval' || pending.current.has(item.revision)) return false;
     const draft = choice === 'approved' ? edited ?? draftFor(item) : undefined;
     if (draft) {
-      const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : 'Choose an available sender.';
+      const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : t('Choose an available sender.');
       if (issue) {
-        Alert.alert('Check the sample draft', issue);
+        Alert.alert(t('Check the sample draft'), issue);
         return false;
       }
     }
@@ -164,7 +165,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       return true;
     } catch {
       if (latest.current && currentItem(latest.current, item)) {
-        Alert.alert('Decision not confirmed', 'Check the connection to the sample computer and try again.');
+        Alert.alert(t('Decision not confirmed'), t('Check the connection to the sample computer and try again.'));
       }
       return false;
     } finally {
@@ -185,8 +186,8 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
           {({ navigation }) => <Inbox {...{ navigation, state, dispatch, decide, simulation }} />}
         </Stack.Screen>
         <Stack.Screen name="Detail" options={({ route }) => ({
-          title: route.params.item.kind === 'approval' ? 'Review draft'
-            : route.params.item.kind === 'failed' ? 'Failed send' : 'Mailbox connection',
+          title: route.params.item.kind === 'approval' ? t('Review draft')
+            : route.params.item.kind === 'failed' ? t('Failed send') : t('Mailbox connection'),
         })}>
           {({ navigation, route }) => {
             const item = currentItem(state, route.params.item);
@@ -206,10 +207,10 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
             }} />;
           }}
         </Stack.Screen>
-        <Stack.Screen name="Recent" options={{ title: 'Recent activity' }}>
+        <Stack.Screen name="Recent" options={{ title: t('Recent activity') }}>
           {() => <Recent recent={state.recent} />}
         </Stack.Screen>
-        <Stack.Screen name="Settings" options={({ route }) => ({ title: route.params?.name ?? 'Settings' })}>
+        <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
           {({ navigation, route }) => (
             <Preferences page={route.params} store={settings} open={page => navigation.push('Settings', page)}
               reconnect={id => {
@@ -221,7 +222,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
           )}
         </Stack.Screen>
         <Stack.Screen name="Scenarios" options={{
-          title: 'Preview', presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
+          title: t('Preview'), presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
           sheetGrabberVisible: true, sheetAllowedDetents: [.8, 1],
         }}>
           {({ navigation }) => (
@@ -320,10 +321,10 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
             resumeSetup={!completed && setup.step !== 'mailbox' ? () => openSetup(navigation) : undefined}
             openSettings={() => navigation.navigate('Settings')} exitPreview={exitPreview} />}
         </Stack.Screen>
-        <Stack.Screen name="Settings">
+        <Stack.Screen name="Settings" options={{ title: t('Settings') }}>
           {({ navigation }) => (
             <Settings auth={auth} summary={typeof snapshot === 'object' ? snapshot : undefined} setup={guide ? {
-              label: completed ? 'Revisit setup' : setup.step === 'mailbox' ? 'Set up your account' : 'Resume setup',
+              label: completed ? t('Revisit setup') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
               saveFailed,
               open: () => openSetup(navigation),
             } : undefined} exitPreview={exitPreview ?? navigation.goBack} />
@@ -340,7 +341,7 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
               <Pressable testID="setup-skip" accessibilityRole="button"
                 style={{ minHeight: Platform.OS === 'ios' ? 44 : 48, paddingHorizontal: Platform.OS === 'ios' ? 12 : 8, justifyContent: 'center' }}
                 onPress={() => leaveSetup(navigation, false)}>
-                <Text style={{ color: air.blue, fontSize: 17 }}>{guide ? 'Finish later' : 'Exit setup'}</Text>
+                <Text style={{ color: air.blue, fontSize: 17 }}>{guide ? t('Finish later') : t('Exit setup')}</Text>
               </Pressable>
             ),
           })}>

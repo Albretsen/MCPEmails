@@ -1,6 +1,8 @@
+import { Field } from '../ui/Field';
+import { dateLocale, t } from '../i18n/index.ts';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
-import { Switch, Text, TextInput, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import type { useAuth } from '../auth/useAuth';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
@@ -62,7 +64,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
         });
         if (signal.aborted) return;
         if (opened) refresh?.();
-        else setFeedback('Couldn’t open mailbox settings. Try again.');
+        else setFeedback(t('Couldn’t open mailbox settings. Try again.'));
         return;
       }
       if (!details) return;
@@ -73,53 +75,53 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
       if (signal.aborted) return;
       if (response.workspaceId !== workspaceId || response.user.id !== userId || response.mailboxId !== id) throw Error();
       if (action === 'check') {
-        setCheck((response.health === 'healthy' ? 'Connection is healthy' :
-          response.health === 'rejected' ? 'Reconnect this mailbox' : 'Couldn’t reach provider. Try again') +
-          ' · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        setCheck((response.health === 'healthy' ? t('Connection is healthy') :
+          response.health === 'rejected' ? t('Reconnect this mailbox') : t('Couldn’t reach provider. Try again')) +
+          ' · ' + new Date().toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' }));
       } else {
         if (typeof response.name !== 'string') throw Error();
         setDetails(response);
         if (action === 'sender') setName(response.name);
-        setFeedback('Saved');
+        setFeedback(t('Saved'));
       }
       refresh?.();
     } catch {
-      if (!signal.aborted) setFeedback(action === 'check' ? 'Couldn’t check the connection. Try again.' :
-        'Couldn’t save. Reopen the mailbox to check the latest settings.');
+      if (!signal.aborted) setFeedback(action === 'check' ? t('Couldn’t check the connection. Try again.') :
+        t('Couldn’t save. Reopen the mailbox to check the latest settings.'));
     } finally {
       running.current = false;
       if (!signal.aborted) setBusy('');
     }
   }
 
-  if (failed || !details) return <Section label="Connection tools">
+  if (failed || !details) return <Section label={t('Connection tools')}>
     {failed ? <>
-      <Row title="Try again" detail="Couldn’t load mailbox tools." tone="blue" disabled={!!busy}
+      <Row title={t('Try again')} detail={t('Couldn’t load mailbox tools.')} tone="blue" disabled={!!busy}
         onPress={() => { setFailed(false); setRetry(value => value + 1); }} />
-      <Row id="mailbox-reconnect" title="Reconnect mailbox" detail={feedback || 'Open this mailbox in your browser'}
+      <Row id="mailbox-reconnect" title={t('Reconnect mailbox')} detail={feedback || t('Open this mailbox in your browser')}
         tone="blue" disabled={!!busy} onPress={() => void run('repair')} />
-    </> : <Row title="Loading mailbox tools…" />}
+    </> : <Row title={t('Loading mailbox tools…')} />}
   </Section>;
   return <>
-    <Section label="Connection tools">
-      <Row id="mailbox-check" title={busy === 'check' ? 'Checking…' : 'Check connection'} detail={check}
+    <Section label={t('Connection tools')}>
+      <Row id="mailbox-check" title={busy === 'check' ? t('Checking…') : t('Check connection')} detail={check}
         tone="blue" disabled={!!busy} onPress={() => void run('check')} />
-      <Row id="mailbox-reconnect" title="Reconnect mailbox" detail="Open this mailbox in your browser"
+      <Row id="mailbox-reconnect" title={t('Reconnect mailbox')} detail={t('Open this mailbox in your browser')}
         tone="blue" disabled={!!busy} onPress={() => void run('repair')} />
     </Section>
-    <Section label="Sending">
+    <Section label={t('Sending')}>
       <View style={{ padding: 16, gap: 10 }}>
-        <Text style={{ color: air.ink, fontWeight: '600', fontSize: 17 }}>Sender name</Text>
-        <TextInput testID="mailbox-sender" accessibilityLabel="Sender name" value={name} maxLength={100}
+        <Text style={{ color: air.ink, fontWeight: '600', fontSize: 17 }}>{t('Sender name')}</Text>
+        <Field testID="mailbox-sender" accessibilityLabel={t('Sender name')} value={name} maxLength={100}
           editable={!busy} onChangeText={text => { setFeedback(''); setName(text); }}
           placeholder={box.email} placeholderTextColor={air.muted} returnKeyType="done"
           style={{ minHeight: 44, paddingHorizontal: 12, fontSize: 17, color: air.ink,
             backgroundColor: air.page, borderRadius: 12, borderCurve: 'continuous' }} />
       </View>
-      {name !== details.name && <Row id="mailbox-save" title={busy === 'sender' ? 'Saving…' : 'Save sender name'}
+      {name !== details.name && <Row id="mailbox-save" title={busy === 'sender' ? t('Saving…') : t('Save sender name')}
         tone="blue" disabled={!!busy} onPress={() => void run('sender')} />}
-      {typeof details.showDraft === 'boolean' && <Row title="Draft editor card" detail="Show editable drafts in supported assistants"
-        end={<Switch testID="mailbox-draft" accessibilityLabel="Show draft editor card"
+      {typeof details.showDraft === 'boolean' && <Row title={t('Draft editor card')} detail={t('Show editable drafts in supported assistants')}
+        end={<Switch testID="mailbox-draft" accessibilityLabel={t('Show draft editor card')}
           value={details.showDraft} disabled={!!busy} onValueChange={() => void run('draft')} />} />}
     </Section>
     {!!feedback && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 15 }}>{feedback}</Text>}

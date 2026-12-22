@@ -1,0 +1,15 @@
+<resources>
+    <string name="mcp_approvals">承認</string>
+    <string name="mcp_request">承認依頼</string>
+    <string name="mcp_open">MCPEmailsを開いて確認してください。</string>
+    <string name="mcp_review">確認</string>
+    <string name="mcp_approve">承認…</string>
+    <string name="mcp_reject">却下…</string>
+    <string name="mcp_done">完了</string>
+    <string name="mcp_previous">前へ</string>
+    <string name="mcp_next">次へ</string>
+    <string name="mcp_loading">PDFを読み込み中…</string>
+    <string name="mcp_page">%2$dページ中%1$dページ</string>
+    <string name="mcp_unavailable">PDFをプレビューできません</string>
+    <string name="mcp_chooser">添付ファイルを開くアプリ</string>
+</resources>

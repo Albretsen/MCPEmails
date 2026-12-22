@@ -1,7 +1,10 @@
+import { t } from '../i18n/index.ts';
 import { openPasswordRecovery, openSignupPage } from '../onboarding/services';
-import { isHosted, scheme } from '../auth/deployment.ts';
+import { present } from '../onboarding/browser';
+import { isHosted, scheme, webOrigin } from '../auth/deployment.ts';
+import { Field } from './Field';
 import { Touch, space } from './Touch';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from './Symbol';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   AppState, Keyboard, Linking, StyleSheet, Text, TextInput, View,
@@ -23,8 +26,8 @@ type Props = {
 export function Credentials({ auth, ...props }: Omit<Props, 'auth'> & { auth: Props['auth'] | null }) {
   if (!auth) return (
     <Page form environment="sample">
-      <Heading title="Preview only" detail="Password entry is unavailable in the sample." />
-      {props.onSignIn && <Action testID="register-sign-in" label="Back to sign in" onPress={props.onSignIn} />}
+      <Heading title={t("Preview only")} detail={t("Password entry is unavailable in the sample.")} />
+      {props.onSignIn && <Action testID="register-sign-in" label={t("Back to sign in")} onPress={props.onSignIn} />}
     </Page>
   );
   return <CredentialsForm auth={auth} {...props} />;
@@ -36,7 +39,7 @@ function CredentialsForm({
   const air = useAir();
   const focused = useIsFocused();
   const staging = isHosted(auth.environment);
-  const registration = !staging && (create ?? !openRegistration);
+  const registration = create ?? (!staging && !openRegistration);
   const afterBrowserSignup = signupStartedAt !== undefined;
   const [opening, setOpening] = useState<'recovery' | 'signup' | null>(null);
   const submitting = auth.status === 'submitting';
@@ -81,7 +84,14 @@ function CredentialsForm({
     const opened = await (task === 'recovery' ? openPasswordRecovery(auth) : openSignupPage(auth));
     setOpening(null);
     if (opened && task === 'recovery') setRecovery('browser');
-    if (!opened) setInvalid('Couldn’t open your browser. Try again.');
+    if (!opened) setInvalid(t("Couldn’t open your browser. Try again."));
+  }
+
+  function readPolicy(path: '/terms' | '/privacy') {
+    if (busy) return;
+    Keyboard.dismiss();
+    setRevealed(false);
+    void present(webOrigin + path, 'browser').catch(() => setInvalid(t("Couldn’t open your browser. Try again.")));
   }
 
   function submit() {
@@ -90,11 +100,15 @@ function CredentialsForm({
     setRevealed(false);
     const address = email.trim();
     const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
-    const problem = badEmail ? 'Enter a valid email address.'
-      : !password ? 'Enter your password.'
-      : registration && password.length < 8 ? 'Choose a password with at least 8 characters.' : '';
+    const problem = badEmail ? t("Enter a valid email address.")
+      : !password ? t("Enter your password.")
+      : registration && password.length < 8 ? t("Choose a password with at least 8 characters.") : '';
     if (problem) {
       setInvalid(problem);
+      return;
+    }
+    if (registration && staging && !auth.methods?.nativeSignup) {
+      setInvalid(t("Registration options changed. Go back and try again."));
       return;
     }
     if (registration) auth.signUp(address, password);
@@ -107,15 +121,15 @@ function CredentialsForm({
 
   if (recovery) return (
     <Page form environment={auth.environment}>
-      <Heading title={recovery === 'request' ? 'Reset your password' : 'Finish in your browser'}
+      <Heading title={recovery === 'request' ? t("Reset your password") : t("Finish in your browser")}
         detail={recovery === 'request'
-          ? 'Enter your account email in your browser to request a reset link. Open the email link in that same browser on this phone.'
-          : 'If you requested a link, open it in the browser you used to request it. After choosing a new password, sign in here.'} />
+          ? t("Enter your account email in your browser to request a reset link. Open the email link in that same browser on this phone.")
+          : t("If you requested a link, open it in the browser you used to request it. After choosing a new password, sign in here.")} />
       {focused && !busy && <AuthNotice message={invalid || auth.error} dismiss={clearError} />}
       <Action testID="request-password-reset"
-        label={opening ? 'Opening…' : recovery === 'request' ? 'Request link in browser' : 'Request another link'}
+        label={opening ? t("Opening…") : recovery === 'request' ? t("Request link in browser") : t("Request another link")}
         secondary={recovery === 'browser'} busy={!!opening} disabled={busy} onPress={() => openBrowser('recovery')} />
-      <Action testID="recovery-sign-in" label="Back to sign in" secondary={recovery === 'request'}
+      <Action testID="recovery-sign-in" label={t("Back to sign in")} secondary={recovery === 'request'}
         disabled={busy} onPress={() => { clearError(); setRecovery(null); }} />
     </Page>
   );
@@ -124,21 +138,20 @@ function CredentialsForm({
     <Page openPreview={openPreview} form environment={auth.environment}>
       {afterBrowserSignup && (
         <Text style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
-          If you created an account in your browser, enter the same email and password here.
-        </Text>
+          {t("If you created an account in your browser, enter the same email and password here.")}</Text>
       )}
       {!staging && <Heading
-        title={registration ? 'Ready to try it with your own email?' : 'Sign in'}
-        detail={registration ? 'Use an @example.com address for this local test.'
-          : 'Your assistant drafts the email.\nYou decide what gets sent.'}
+        title={registration ? t("Ready to try it with your own email?") : t("Sign in")}
+        detail={registration ? t("Use an @example.com address for this local test.")
+          : t("Your assistant drafts the email.\nYou decide what gets sent.")}
       />}
       <View style={styles.group}>
-        <Text style={[styles.label, { color: focus === 'email' ? air.blue : air.ink }]}>Email address</Text>
+        <Text style={[styles.label, { color: focus === 'email' ? air.blue : air.ink }]}>{t("Email address")}</Text>
         <View style={frame('email')}>
-          <TextInput
+          <Field
             selectionColor={air.blue}
             testID="email"
-            accessibilityLabel="Email address"
+            accessibilityLabel={t("Email address")}
             style={[styles.input, { color: air.ink }]}
             placeholder={staging ? undefined : 'you@example.com'}
             placeholderTextColor={air.body}
@@ -159,19 +172,19 @@ function CredentialsForm({
         </View>
       </View>
       <View style={styles.group}>
-        <Text style={[styles.label, { color: focus === 'password' ? air.blue : air.ink }]}>Password</Text>
+        <Text style={[styles.label, { color: focus === 'password' ? air.blue : air.ink }]}>{t("Password")}</Text>
         <View style={frame('password')}>
-          <TextInput
+          <Field
             selectionColor={air.blue}
             ref={passwordRef}
             testID="password"
-            accessibilityLabel="Password"
+            accessibilityLabel={t("Password")}
             style={[styles.input, { color: air.ink }]}
-            placeholder={registration ? 'At least 8 characters' : undefined}
+            placeholder={registration ? t("At least 8 characters") : undefined}
             placeholderTextColor={air.body}
             autoCapitalize="none"
             autoCorrect={false}
-            autoComplete={staging ? 'current-password' : 'off'}
+            autoComplete={!staging ? 'off' : registration ? 'new-password' : 'current-password'}
             importantForAutofill={staging ? 'yes' : 'no'}
             secureTextEntry={!revealed}
             returnKeyType="go"
@@ -184,7 +197,7 @@ function CredentialsForm({
           />
           <Touch
             accessibilityRole="button"
-            accessibilityLabel={revealed ? 'Hide password' : 'Show password'}
+            accessibilityLabel={revealed ? t("Hide password") : t("Show password")}
             disabled={busy}
             style={styles.eye}
             onPress={() => setRevealed(!revealed)}
@@ -198,16 +211,26 @@ function CredentialsForm({
       </View>
       {focused && !busy && <AuthNotice message={invalid || auth.error} dismiss={clearError} />}
       <Action
-        label={registration ? (submitting ? 'Creating account…' : 'Create account') : (submitting ? 'Signing in…' : 'Sign in')}
+        label={registration ? (submitting ? t("Creating account…") : t("Create account")) : (submitting ? t("Signing in…") : t("Sign in"))}
         onPress={submit}
         busy={submitting}
         disabled={!!opening}
         testID="submit"
       />
-      {((staging && !auth.automatic) || afterBrowserSignup) && (
+      {staging && registration && (
+        <Text style={{ color: air.body, textAlign: 'center', fontSize: 15 }}>
+          {t("By creating an account you agree to our {terms}. Our {privacy} explains how we handle your data.").split(/(\{terms\}|\{privacy\})/).map(part => {
+            if (part !== '{terms}' && part !== '{privacy}') return part;
+            const terms = part === '{terms}';
+            return <Text key={part} accessibilityRole="link" style={{ color: air.blue }}
+              onPress={() => readPolicy(terms ? '/terms' : '/privacy')}>{terms ? t('Terms') : t('Privacy Policy')}</Text>;
+          })}
+        </Text>
+      )}
+      {((staging && !auth.automatic && !registration) || afterBrowserSignup) && (
         <View>
           {staging && !auth.automatic && (
-            <Action testID="forgot-password" label="Forgot password?" secondary disabled={busy} busy={opening === 'recovery'}
+            <Action testID="forgot-password" label={t("Forgot password?")} secondary disabled={busy} busy={opening === 'recovery'}
               onPress={() => {
                 Keyboard.dismiss();
                 clearError();
@@ -217,16 +240,16 @@ function CredentialsForm({
               }} />
           )}
           {afterBrowserSignup && openRegistration && !auth.automatic && (
-            <Action testID="resume-email-signup" label="Resume signup in browser" secondary disabled={busy} busy={opening === 'signup'}
+            <Action testID="resume-email-signup" label={t("Resume signup in browser")} secondary disabled={busy} busy={opening === 'signup'}
               onPress={() => openBrowser('signup')} />
           )}
           {afterBrowserSignup && onSignIn && (
-            <Action testID="cancel-email-signup" label="Back to sign in" secondary disabled={busy} onPress={onSignIn} />
+            <Action testID="cancel-email-signup" label={t("Back to sign in")} secondary disabled={busy} onPress={onSignIn} />
           )}
         </View>
       )}
       {registration && onSignIn && (
-        <Action label="Already have an account? Sign in" testID="register-sign-in" disabled={busy} secondary
+        <Action label={t("Already have an account? Sign in")} testID="register-sign-in" disabled={busy} secondary
           onPress={() => {
             Keyboard.dismiss();
             clearError();
@@ -237,7 +260,7 @@ function CredentialsForm({
       )}
       {openRegistration && !registration && !afterBrowserSignup && (
         <Action
-          label="Create account"
+          label={t("Create account")}
           onPress={() => {
             Keyboard.dismiss();
             clearError();

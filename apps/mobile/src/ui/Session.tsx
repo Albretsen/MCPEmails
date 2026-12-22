@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useContext, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from 'react-native-reanimated';
@@ -28,7 +29,7 @@ function Trail({ leaving }: { leaving: boolean }) {
       opacity: Math.min(1, phase * 6, (1 - phase) * 6),
     };
   });
-  const message = leaving ? 'Signing out…' : 'Opening MCPEmails…';
+  const message = leaving ? t("Signing out…") : t("Opening MCPEmails…");
   return <View accessible accessibilityLabel={message} accessibilityLiveRegion="polite" style={s.progress}>
     {!reduced && <View style={[s.trail, { backgroundColor: air.ink + '20' }]}>
       <Animated.View style={[s.light, { backgroundColor: air.blue }, motion]} />
@@ -56,12 +57,12 @@ export function Session({ auth }: { auth: Auth }) {
   const offline = auth.status === 'offline';
   return <Page testLogin={auth.automatic} environment={auth.environment} welcome>
     <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={s.actions}>
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{offline ? 'Couldn’t open your account' : 'Welcome back'}</Text>
+      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{offline ? t("Couldn’t open your account") : t("Welcome back")}</Text>
       <AuthNotice message={auth.error} dismiss={offline ? undefined : auth.clearError} />
       <Action testID={offline ? 'retry' : 'unlock'}
-        label={offline ? 'Try again' : auth.biometric ? 'Unlock with ' + auth.biometric : 'Unlock'}
+        label={offline ? t("Try again") : auth.biometric ? t("Unlock with {method}", { method: auth.biometric }) : t("Unlock")}
         onPress={offline ? auth.retry : auth.unlock} disabled={unlocking} />
-      <Action label="Sign out" testID="sign-out" secondary disabled={unlocking} onPress={auth.signOut} />
+      <Action label={t("Sign out")} testID="sign-out" secondary disabled={unlocking} onPress={auth.signOut} />
     </Animated.View>
   </Page>;
 }

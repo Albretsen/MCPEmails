@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { useState } from 'react';
 import { Text } from 'react-native';
@@ -16,10 +17,10 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
   const air = useAttention();
   const [error, setError] = useState(false);
   if (!data.noDelivery && data.canManageInboxes !== true) return <Page refresh={refresh}>
-    <Section label="Mailbox disconnected">
-      <Row title={box.email} detail="Ask a workspace owner to reconnect this mailbox." />
+    <Section label={t('Mailbox disconnected')}>
+      <Row title={box.email} detail={t('Ask a workspace owner to reconnect this mailbox.')} />
     </Section>
-    <Action secondary label="Go back" testID="request-close" onPress={back} />
+    <Action secondary label={t('Go back')} testID="request-close" onPress={back} />
   </Page>;
   async function connect() {
     setError(false);
@@ -32,14 +33,14 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
     else refresh();
   }
   return <Page refresh={refresh}>
-    <Section label="Mailbox disconnected" note={data.noDelivery
-      ? 'Restore this test mailbox without connecting a real email account.'
-      : 'Check the address in your browser and select Reconnect. Close the browser when you’re done.'}>
+    <Section label={t('Mailbox disconnected')} note={data.noDelivery
+      ? t('Restore this test mailbox without connecting a real email account.')
+      : t('Check the address in your browser and select Reconnect. Close the browser when you’re done.')}>
       <Row title={box.email} detail={box.provider} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
     </Section>
-    {error && <Text accessibilityRole="alert" style={{ color: air.error }}>Couldn’t reconnect. Check the mailbox and try again.</Text>}
-    <Action testID="reconnect-mailbox" label={stale ? 'Check connection' : data.noDelivery ? 'Reconnect mailbox' : 'Open mailbox'}
+    {error && <Text accessibilityRole="alert" style={{ color: air.error }}>{t('Couldn’t reconnect. Check the mailbox and try again.')}</Text>}
+    <Action testID="reconnect-mailbox" label={stale ? t('Check connection') : data.noDelivery ? t('Reconnect mailbox') : t('Open mailbox')}
       busy={saving} onPress={stale ? refresh : connect} />
-    <Action secondary label="Go back" testID="request-close" onPress={back} />
+    <Action secondary label={t('Go back')} testID="request-close" onPress={back} />
   </Page>;
 }

@@ -1,3 +1,4 @@
+import { t, dateLocale } from '../i18n/index.ts';
 import type { ActivityCommand, ActivityEntry } from '../settings/contract.ts';
 
 export const filters = ['All', 'Scheduled', 'Decisions', 'Failed'] as const;
@@ -30,10 +31,10 @@ export function timeline(rows: ActivityEntry[], filter: Filter) {
 export function dayName(day: number, now = new Date()) {
   const midnight = new Date(now);
   const date = midnight.getDate();
-  if (day === midnight.setHours(0, 0, 0, 0)) return 'Today';
-  if (day === midnight.setDate(date - 1)) return 'Yesterday';
-  if (day === midnight.setDate(midnight.getDate() + 2)) return 'Tomorrow';
-  return new Date(day).toLocaleDateString(undefined, {
+  if (day === midnight.setHours(0, 0, 0, 0)) return t('Today');
+  if (day === midnight.setDate(date - 1)) return t('Yesterday');
+  if (day === midnight.setDate(midnight.getDate() + 2)) return t('Tomorrow');
+  return new Date(day).toLocaleDateString(dateLocale, {
     weekday: 'short', month: 'short', day: 'numeric',
     year: new Date(day).getFullYear() === now.getFullYear() ? undefined : 'numeric',
   });
@@ -41,9 +42,9 @@ export function dayName(day: number, now = new Date()) {
 
 export function scheduleIssue(sendAt: string, original?: string, now = Date.now()) {
   const time = Date.parse(sendAt);
-  if (!Number.isFinite(time) || time < now + 60_000) return 'Choose a time at least one minute from now.';
-  if (time > now + 365 * 86400000) return 'Choose a time within the next 365 days.';
-  if (original && time === Date.parse(original)) return 'Choose a different date or time.';
+  if (!Number.isFinite(time) || time < now + 60_000) return t('Choose a time at least one minute from now.');
+  if (time > now + 365 * 86400000) return t('Choose a time within the next 365 days.');
+  if (original && time === Date.parse(original)) return t('Choose a different date or time.');
 }
 
 export function permitted(row: ActivityEntry, action: ActivityCommand['action']) {

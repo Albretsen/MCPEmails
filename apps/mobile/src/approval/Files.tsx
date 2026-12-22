@@ -1,6 +1,7 @@
+import { t } from '../i18n/index.ts';
 import { Touch, space } from '../ui/Touch';
 import { File } from 'expo-file-system';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -30,10 +31,10 @@ export function FileContents({ name, asset }: { name: string; asset?: LocalFile 
           style={{ width: '100%', aspectRatio: 1 }} onError={() => setFailed(true)} />
       ) : asset && (failed || type === 'system') ? (
         <Touch accessibilityRole="button" testID="open-preview" style={s.row} onPress={() => previewFile(asset)}>
-          <Text style={[s.control, { color: air.blue }]}>Open preview</Text>
+          <Text style={[s.control, { color: air.blue }]}>{t('Open preview')}</Text>
         </Touch>
       ) : asset && text === undefined ? <ActivityIndicator color={air.blue} /> : (
-        <Text selectable style={[s.prose, { color: air.ink }]}>{(asset ? text : files[name]) || 'Empty file'}</Text>
+        <Text selectable style={[s.prose, { color: air.ink }]}>{(asset ? text : files[name]) || t('Empty file')}</Text>
       )}
     </View>
   );
@@ -62,17 +63,17 @@ export function Files({ local, names, setNames, show }: Props) {
   }
   return (
     <View style={{ gap: space[8] }}>
-      <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>Attachments</Text>
+      <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>{t('Attachments')}</Text>
       <View style={[panel, { backgroundColor: air.paper }]}>
         {names.map((name, index) => (
           <View key={name} style={[s.line, { borderBottomColor: air.line }]}>
-            <Touch testID={'file-' + index} accessibilityRole="button" accessibilityLabel={'Preview ' + name}
+            <Touch testID={'file-' + index} accessibilityRole="button" accessibilityLabel={t('Preview') + ' ' + name}
               onPress={() => showFile(name, local, show)} style={[s.row, s.grow]}>
               <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={18} tintColor={air.blue} />
               <Text style={[s.grow, s.control, { color: air.blue }]}>{name}</Text>
             </Touch>
             <Touch accessibilityRole="button" testID={'remove-file-' + index}
-              accessibilityLabel={'Remove ' + name} style={s.remove}
+              accessibilityLabel={t('Remove') + ' ' + name} style={s.remove}
               onPress={() => { feedback(); setNames(names.filter(value => value !== name)); }}>
               <SymbolView name={{ ios: 'minus.circle', android: 'remove_circle_outline' }} size={21} tintColor={air.error} />
             </Touch>
@@ -82,10 +83,10 @@ export function Files({ local, names, setNames, show }: Props) {
           style={s.row}>
           {local.busy ? <ActivityIndicator color={air.blue} /> :
             <SymbolView name={{ ios: 'plus', android: 'add' }} size={18} tintColor={air.blue} />}
-          <Text style={[s.control, { color: air.blue }]}>Add files</Text>
+          <Text style={[s.control, { color: air.blue }]}>{t('Add files')}</Text>
         </Touch>
       </View>
-      <Text style={[s.hint, { color: air.body }]}>{local.remote ? 'Up to 10 files, 5 MB total. Files upload when you save.' : 'Files stay on this device for the preview.'}</Text>
+      <Text style={[s.hint, { color: air.body }]}>{local.remote ? t('Up to 10 files, 5 MB total. Files upload when you save.') : t('Files stay on this device for the preview.')}</Text>
     </View>
   );
 }

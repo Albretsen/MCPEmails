@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { AppData } from './contract.ts';
 
 // Hide My Email addresses can seed both the profile and the default
@@ -11,8 +12,8 @@ export function accountLabels({ user, workspaceName }: Pick<AppData, 'user' | 'w
   }
   const name = label(user.displayName);
   return {
-    profile: name ?? (relay ? 'Apple account' : user.email),
-    detail: name || relay ? user.email : 'Signed in',
-    workspace: label(workspaceName) ?? (relay ? name ?? 'Personal workspace' : user.email),
+    profile: name ?? (relay ? t('Apple account') : user.email),
+    detail: name || relay ? user.email : t('Signed in'),
+    workspace: label(workspaceName) ?? (relay ? name ?? t('Personal workspace') : user.email),
   };
 }

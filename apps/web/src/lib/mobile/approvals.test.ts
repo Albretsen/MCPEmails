@@ -129,6 +129,25 @@ test('ordinary decisions use shared queue path; a lost approval or rejection nev
   }
 });
 
+test('a signed schedule stays editable only when its HTML signature reads like the text', async () => {
+  const signed = (html: string) => ({
+    operation: 'schedule_create', send_at: future,
+    payload: seal({ ...source, body: 'Hi <you>\n\n-- \nDana & Co\nOslo',
+      html_body: `Hi &lt;you&gt;\n<div class="mcpemails-signature">${html}</div>` }),
+  });
+  const ok = setup(false, signed('<p><b>Dana &amp; Co</b></p><p>Oslo</p>'));
+  const [item] = await readApprovals(ok.ctx);
+  assert.equal(item.canDecide, true);
+  assert.equal(item.draft?.editable, true);
+  assert.ok(item.draft?.body.endsWith('Dana & Co\nOslo'));
+  await changeApproval(ok.ctx, { ...key, action: 'approve' });
+  assert.equal(ok.calls.filter(c => c === 'POST scheduled_sends').length, 1);
+  const [other] = await readApprovals(setup(false, signed('<p>Something else</p>')).ctx);
+  assert.equal(other.canDecide, true);
+  assert.equal(other.draft?.editable, false);
+  assert.match(other.draft!.body, /Something else[\s\S]*Dana & Co/);
+});
+
 test('unsupported operations and viewers never expose actionable drafts', async () => {
   for (const patch of [{ operation: 'draft_send' }, { operation: 'other' }]) {
     const { ctx } = setup(false, patch);
@@ -170,6 +189,14 @@ test('a differing amount or sign in the text part is always shown', async () => 
   for (const [html, text] of [['Pay 1.00 EUR', 'Pay 100 EUR'], ['Net -500', 'Net 500'], ['Yes', 'Yes?']]) {
     const item = await read({ body: text, html_body: '<p>' + html + '</p>' });
     assert.ok(item.draft!.body.startsWith(html) && item.draft!.body.endsWith(text), text);
+  }
+});
+
+test('the same signature is not repeated, with or without its own dashes', async () => {
+  for (const dashes of ['', '-- <br>']) {
+    const item = await read({ body: 'Hello\n\n-- \nAnn', html_body: 'Hello\n<div class="mcpemails-signature">' + dashes + 'Ann</div>' });
+    assert.doesNotMatch(item.draft!.body, /Plain-text/);
+    assert.match(item.draft!.body, /Ann$/);
   }
 });
 
