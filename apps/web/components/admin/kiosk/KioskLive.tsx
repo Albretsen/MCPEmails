@@ -53,6 +53,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { DEFAULT_KIOSK_WINDOW_DAYS } from './windows';
 
 const REFRESH_MS = 5 * 60 * 1000;
@@ -156,10 +157,11 @@ export function KioskLive({
       router.refresh();
     }
 
-    const soft = setInterval(tick, REFRESH_MS);
+    // Nothing while the tab is hidden; one refresh the moment it is shown.
+    const soft = startVisiblePoll({ poll: tick, intervalMs: () => REFRESH_MS });
     const hard = setTimeout(() => window.location.reload(), HARD_RELOAD_MS);
     return () => {
-      clearInterval(soft);
+      soft.stop();
       clearTimeout(hard);
     };
   }, [router, deployment]);

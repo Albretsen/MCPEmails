@@ -32,7 +32,7 @@
 import { cache } from 'react';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { after } from 'next/server';
-import { trackGrowthLoad } from '@/lib/analytics/growth-refresh';
+import { freshnessWindow, trackGrowthLoad } from '@/lib/analytics/growth-refresh';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { createGate } from '@/lib/analytics/rpc-gate';
 import type { Database } from '@/types/database.types';
@@ -176,7 +176,7 @@ export async function cachedSection<T>(
         payload: await trackGrowthLoad(keyParts[0], load, after),
         fetchedAt: new Date().toISOString(),
       }),
-      ['growth', CACHE_GENERATION, ...keyParts],
+      ['growth', CACHE_GENERATION, freshnessWindow(Date.now(), GROWTH_REVALIDATE_SECONDS), ...keyParts],
       { revalidate: GROWTH_REVALIDATE_SECONDS, tags: [GROWTH_TAG, tag] },
     );
     const { payload, fetchedAt } = await cached();
