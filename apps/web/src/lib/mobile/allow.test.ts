@@ -183,7 +183,7 @@ for (const [name, options] of Object.entries<Record<string, any>>({
   'an address the rules cannot hold': { payload: { to: ['a/b@example.com'] }, rule: { action: { type: 'forward', to: ['a/b@example.com'] } } },
   'conditions that cannot be shown': { rule: { filter: { from: 'a@example.com', raw: 'ALL' } } },
   'conditions with hidden text': { rule: { filter: { subject: 'Invoice\u202e' } } },
-  ...Object.fromEntries(['-invoice', 'in:inbox', 'larger:1', 'OR', 'inv*', '{a b}', '(a b)', '"invoice"', 'a|b', 'in\u2029voice'].map(text =>
+  ...Object.fromEntries(['-invoice', 'in:inbox', 'larger:1', 'OR', 'invoice OR offer', 'invoice in:inbox', 'invoice -offer', 'inv*', '{a b}', '(a b)', '"invoice"', 'a|b', 'in\u2029voice'].map(text =>
     ['the search operator ' + JSON.stringify(text), { rule: { filter: { text } } }])),
   'the sender "me"': { rule: { filter: { from: 'me' } } },
   ...Object.fromEntries(['\u2028', '\u2029', '\u202e', '\u2066', '\u2069', '\u061c', '\u200f', '\u0007', '\n'].map(c =>

@@ -49,7 +49,8 @@ const hidden = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const visible = (value: string) => value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ');
 
 // Gmail and Outlook read some values as search operators ("-invoice",
-// "in:inbox", "larger:1", "OR", a trailing *), so the automation would match
+// "in:inbox", "larger:1", "OR", a trailing *), also between other words and
+// inside quotes, so the automation would match
 // other mail than the words say. Only plain words and addresses pass, for every
 // provider: a value turned away here only means no option on the phone.
 const words = /^[\p{L}\p{N}@][\p{L}\p{N}\p{M} .@_'’&#+-]*$/u;
@@ -57,7 +58,7 @@ const operator = /^(and|or|not|near|onear|words|xrank|around)$/i;
 function literal(field: string, value: string) {
   if (field === 'since' || field === 'before') return true; // validateFilter: ISO dates only
   // from:me is the mailbox itself on Gmail.
-  return words.test(value) && /[\p{L}\p{N}]/u.test(value) && !operator.test(value) &&
+  return words.test(value) && /[\p{L}\p{N}]/u.test(value) && !value.split(/\s+/).some(word => operator.test(word) || /^[-+]/.test(word)) &&
     !(['from', 'to', 'cc'].includes(field) && /^me$/i.test(value));
 }
 
