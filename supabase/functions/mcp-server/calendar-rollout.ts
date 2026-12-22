@@ -5,7 +5,7 @@ export const calendarStaging = (url?: string) =>
 export const calendarEnabled = (url?: string, release?: string) =>
   calendarStaging(url) ||
   (url === "https://mcpemails.com" &&
-    (release === "pilot" || release === "read"));
+    (release === "pilot" || release === "read" || release === "full"));
 
 const calendars = [
   "graph",
@@ -44,25 +44,35 @@ function allowed(raw: unknown, names: string[]) {
     : [];
 }
 
-// Production reads can be opened to all workspaces without admitting Google,
-// imports or mutations. The pilot still requires an explicit workspace list.
+// Production modes. "read" opens reads to all workspaces without imports or
+// changes. "full" also honours the write switches in the rollout row. The pilot
+// requires an explicit workspace list. Google has its own switches in each mode.
 export function rolloutMode(url?: string, release?: string) {
   if (calendarStaging(url)) return false;
-  if (url === "https://mcpemails.com" && release === "read") return "read";
+  if (
+    url === "https://mcpemails.com" &&
+    (release === "read" || release === "full")
+  ) return release;
   return true;
 }
 
 export function rolloutPolicy(
   data: Record<string, unknown> | null,
   workspace: string,
-  pilot: boolean | "read" = false,
+  pilot: boolean | "read" | "full" = false,
 ) {
   const ids = data?.workspace_ids;
   const active = data?.enabled === true && !!workspace &&
     ((pilot !== true && ids === null) ||
       (Array.isArray(ids) && ids.includes(workspace)));
-  // Keep Google out of the production pilot even if a staging row is copied.
-  const released = (provider: string) => !pilot || provider !== "google";
+  // Production admits Google only through its own switches, so a copied staging
+  // row stays closed. Named workspaces can use it before the general release.
+  const named = active && !!pilot && Array.isArray(data.google_workspace_ids) &&
+    data.google_workspace_ids.includes(workspace);
+  const googleApproved = active && !!pilot &&
+    (named || data.google_open === true);
+  const released = (provider: string) =>
+    !pilot || provider !== "google" || googleApproved;
   const calendarProviders = active
     ? allowed(data.calendar_providers, calendars).filter(released)
     : [];
@@ -78,9 +88,14 @@ export function rolloutPolicy(
   return {
     calendarProviders,
     contactProviders,
+    // These workspaces need no separate early access decision.
+    googleApproved,
+    // Production requests contacts.readonly only.
+    googleContactWrites: !pilot,
     contactWrites: pilot !== "read" && contactProviders.length > 0 &&
       data?.contact_writes === true,
-    writes: pilot !== "read" && calendarProviders.length > 0 &&
+    // The named workspaces can test reviewed event changes in read mode.
+    writes: (pilot !== "read" || named) && calendarProviders.length > 0 &&
       data?.writes === true,
     contact: (provider: string) => contactProviders.includes(provider),
     calendar(provider: string, account: string) {
@@ -111,16 +126,16 @@ type PolicyTable = {
 export async function getRollout(
   db: Database,
   workspace: string,
-  pilot: boolean | "read" = false,
+  pilot: boolean | "read" | "full" = false,
 ) {
   try {
     // Keep Supabase's generic query builder local to this table. The dashboard
     // and Deno use different versions of the client and a missing table fails closed.
     const table = db.from("calendar_rollout") as PolicyTable;
+    // Select every column: naming one that a database does not have yet would
+    // fail the whole read and close Microsoft and CalDAV too.
     const { data, error } = await table
-      .select(
-        "enabled,calendar_providers,contact_providers,contact_imports,contact_writes,writes,workspace_ids",
-      )
+      .select("*")
       .eq("id", true).maybeSingle();
     if (!error && data && typeof data === "object") {
       return rolloutPolicy(data as Record<string, unknown>, workspace, pilot);
