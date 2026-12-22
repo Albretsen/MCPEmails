@@ -161,3 +161,47 @@ Deno.test("regional layouts keep references to quotes separate from actual quote
   const reverse = read("Factuur\n789056Factuurnummer:\n5 april 2025Factuurdatum:\nTotaal € 300,50");
   assertEquals([reverse.number, reverse.issueDate, reverse.amount], ["789056", "5 april 2025", "300,50"]);
 });
+
+Deno.test("refund PDFs identify only refunded amounts and never inherit payment or tax currencies", () => {
+  const source = {
+    company: "Example Works",
+    verified: true,
+    subject: "Your refund from Example",
+    filename: "Refund-1234-5678.pdf",
+    text: "Refund\nInvoice number I-100\nReceipt number 1234-5678\nDate issued December 18, 2026\n" +
+      "Bill to: Example Works\n$12.34 refunded on December 18, 2026\n" +
+      "VAT amount in NOK: kr 130.00\nTotal USD 123.45\nAmount paid $123.45\n" +
+      "Refund instructions\n1234-5678 · $12.34 refunded on December 18, 2026",
+  };
+  const r = classifyInvoice(source)!;
+  assertEquals([r.kind, r.number, r.issueDate, r.amount, r.currency, r.confident, r.linkedInvoiceNumber], [
+    "refund",
+    "1234-5678",
+    "December 18, 2026",
+    "12.34",
+    null,
+    false,
+    undefined,
+  ]);
+  const verified = classifyInvoice({ ...source, text: source.text.replaceAll("$12.34", "USD 12.34") })!;
+  assertEquals([verified.currency, verified.confident], ["USD", true]);
+  const conflict = classifyInvoice({ ...source, text: source.text + "\nAmount refunded USD 101.00" })!;
+  assertEquals([conflict.amount, conflict.confident], [null, false]);
+  const incomplete = classifyInvoice({ ...source, text: "Receipt\nInvoice number I-100\nTotal USD 101.00" })!;
+  assertEquals([incomplete.kind, incomplete.amount, incomplete.number, incomplete.confident], [
+    "refund",
+    null,
+    null,
+    false,
+  ]);
+  const original = classifyInvoice({ ...source, text: base + "Total USD 123.45", filename: "Invoice-RX-109.pdf" })!;
+  assertEquals([original.kind, original.confident], ["invoice", false]);
+});
+
+Deno.test("receipt links require exactly one explicitly referenced invoice", () => {
+  const receipt = "Receipt\nReceipt number 1111-1111\nInvoice number INV-200\nTotal USD 10.00";
+  assertEquals(read(receipt).linkedInvoiceNumber, "INV-200");
+  assertEquals(read(receipt + "\nInvoice number INV-300").linkedInvoiceNumber, undefined);
+  assertEquals(read(receipt.replace("Invoice number", "Order number")).linkedInvoiceNumber, undefined);
+  assertEquals(read(base).linkedInvoiceNumber, undefined);
+});

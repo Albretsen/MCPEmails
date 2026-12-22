@@ -17,7 +17,16 @@ export function invoiceLanguages(input: unknown): OcrLanguage[] {
   return [...new Set(input)];
 }
 
+type DocumentKind = Exclude<InvoiceCandidate['kind'], 'unknown'>;
+export type SupplierRule = {
+  sender: string;
+  kinds: DocumentKind[];
+  destinations: InvoiceDestination[];
+};
 export type Settings = {
+  companyAliases?: string[];
+  refunds?: boolean;
+  supplierRules?: SupplierRule[];
   ocrLanguages?: OcrLanguage[];
   inboxIds: string[];
   mode: 'review' | 'automatic' | 'collect';
@@ -36,6 +45,9 @@ export const defaults: Settings = {
   mode: 'review',
   frequency: 'immediate',
   company: '',
+  companyAliases: [],
+  refunds: false,
+  supplierRules: [],
   enabled: false,
   receipts: false,
   creditNotes: false,
@@ -90,6 +102,36 @@ export function destinations(input: unknown): InvoiceDestination[] {
   );
   return result;
 }
+export function companyAliases(input: unknown = []) {
+  requireInput(Array.isArray(input) && input.length <= 20, 'Choose up to 20 billing aliases.');
+  const values = input.map((v) => {
+    requireInput(typeof v === 'string' && v.trim().length >= 3 && v.length <= 160 &&
+      !/[\p{Cc}\p{Cf}]/u.test(v), 'Check each billing alias.');
+    return v.trim();
+  });
+  requireInput(new Set(values.map(v => v.toLowerCase())).size === values.length, 'Remove duplicate aliases.');
+  return values;
+}
+
+function supplierRules(input: unknown = [], targets: InvoiceDestination[]): SupplierRule[] {
+  requireInput(Array.isArray(input) && input.length <= 100, 'Choose up to 100 supplier rules.');
+  const rules = input.map((rule) => {
+    requireInput(rule && Array.isArray(rule.kinds) && rule.kinds.length > 0 && rule.kinds.length <= 4 &&
+      rule.kinds.every((k: unknown) => typeof k === 'string' && ['invoice', 'receipt', 'credit', 'refund'].includes(k)) &&
+      new Set(rule.kinds).size === rule.kinds.length, 'Check each supplier document selection.');
+    const subset = destinations(rule.destinations);
+    requireInput(subset.length && subset.every(d => targets.some(t => t.type === d.type && t.value === d.value)),
+      'Choose configured destinations for each supplier.');
+    return { sender: email(rule.sender), kinds: rule.kinds, destinations: subset };
+  });
+  requireInput(new Set(rules.map(r => r.sender)).size === rules.length, 'Use one rule per sender.');
+  return rules;
+}
+
+export function destinationsFor(settings: Settings, sender: string) {
+  return settings.supplierRules?.find(r => r.sender === sender.toLowerCase())?.destinations ?? settings.destinations;
+}
+
 export function validateSettings(s: Settings, plan: Plan, verified: string[], cloud: string[]) {
   requireInput(
     s &&
@@ -98,6 +140,7 @@ export function validateSettings(s: Settings, plan: Plan, verified: string[], cl
       ['weekly', 'immediate'].includes(s.frequency) &&
       typeof s.company === 'string' &&
       s.company.length <= 160 &&
+      (s.refunds === undefined || typeof s.refunds === 'boolean') &&
       [s.enabled, s.receipts, s.creditNotes, s.monthlySummary ?? false].every((v) => typeof v === 'boolean'),
   );
   const targets = destinations(s.destinations);
@@ -124,6 +167,9 @@ export function validateSettings(s: Settings, plan: Plan, verified: string[], cl
     mode: s.mode,
     frequency: s.frequency,
     company: s.company.trim(),
+    companyAliases: companyAliases(s.companyAliases),
+    supplierRules: supplierRules(s.supplierRules, targets),
+    refunds: s.refunds ?? false,
     enabled: s.enabled,
     receipts: s.receipts,
     creditNotes: s.creditNotes,
@@ -160,7 +206,10 @@ export function previewDates(from: unknown, to: unknown, plan: Plan, now = new D
 export function classify(item: InvoiceCandidate, s: Settings, preview: boolean, similar: boolean) {
   const sender = item.sender.toLowerCase();
   if (s.excludedSenders.includes(sender)) return { status: 'skipped', reason: 'excluded' };
-  if ((item.kind === 'receipt' && !s.receipts) || (item.kind === 'credit' && !s.creditNotes))
+  const rule = s.supplierRules?.find(r => r.sender === sender);
+  if (rule ? item.kind !== 'unknown' && !rule.kinds.includes(item.kind) :
+    (item.kind === 'receipt' && !s.receipts) || (item.kind === 'credit' && !s.creditNotes) ||
+    (item.kind === 'refund' && !s.refunds))
     return { status: 'skipped', reason: 'disabled_kind' };
   if (similar) return { status: 'review', reason: 'possible_duplicate' };
   if (
@@ -171,7 +220,7 @@ export function classify(item: InvoiceCandidate, s: Settings, preview: boolean, 
     item.kind === 'unknown'
   )
     return { status: 'review', reason: item.reason };
-  if (s.trustedSenders.length && !s.trustedSenders.includes(sender))
+  if ((s.supplierRules?.length && !rule) || (s.trustedSenders.length && !s.trustedSenders.includes(sender)))
     return { status: 'review', reason: 'unverified_sender' };
   if (s.mode === 'review' && !preview) return { status: 'review', reason: item.reason };
   return { status: 'ready', reason: preview ? 'preview' : item.reason };

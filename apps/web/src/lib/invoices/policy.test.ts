@@ -5,6 +5,7 @@ import {
   classify,
   defaults,
   destinations,
+  destinationsFor,
   email,
   invoiceLanguages,
   nextMonday,
@@ -171,4 +172,36 @@ test('retain three decimal currency amounts in exports and search', () => {
   assert.ok(!invoiceFilter('35750', '')(item));
   const csv = new TextDecoder().decode(invoiceCsv([{ item, filename: 'source.pdf' }]));
   assert.ok(csv.includes('"35.750","KWD"'));
+});
+
+test('billing aliases are explicit, bounded names and legacy configurations still work', () => {
+  const validate = (companyAliases: string[]) =>
+    validateSettings({ ...settings, companyAliases }, 'pro', [address], []);
+  assert.deepEqual(validate(['  Alternate Ltd ']).companyAliases, ['Alternate Ltd']);
+  for (const aliases of [[''], ['A\nB'], ['Example', 'EXAMPLE'], ['a'.repeat(161)], Array(21).fill('Ltd')])
+    assert.throws(() => validate(aliases));
+  assert.equal(classify({ ...file, kind: 'refund' }, settings, false, false).status, 'skipped');
+  assert.equal(classify({ ...file, kind: 'refund' }, { ...settings, refunds: true }, false, false).status, 'ready');
+});
+
+test('exact supplier rules constrain kinds and recipients without relaxing safety checks', () => {
+  const other = { type: 'email' as const, value: 'other@example.test' };
+  const rule = { sender: file.sender.toUpperCase(), kinds: ['refund' as const], destinations: [other] };
+  const validate = (rules = [rule]) => validateSettings({
+    ...settings, destinations: [...settings.destinations, other], supplierRules: rules,
+  }, 'pro', [address, other.value], []);
+  const s = validate();
+  const refund = { ...file, kind: 'refund' as const };
+  assert.deepEqual(destinationsFor(s, file.sender), [other]);
+  assert.deepEqual(destinationsFor(s, address), s.destinations);
+  assert.equal(classify(file, s, false, false).status, 'skipped');
+  assert.equal(classify(refund, s, false, false).status, 'ready');
+  assert.equal(classify({ ...file, sender: 'x' + file.sender }, s, false, false).status, 'review');
+  assert.equal(classify(refund, { ...s, trustedSenders: [address] }, false, false).status, 'review');
+  assert.equal(classify(refund, { ...s, excludedSenders: [file.sender] }, false, false).status, 'skipped');
+  assert.equal(classify({ ...refund, confident: false }, s, false, false).status, 'review');
+  assert.throws(() => validate([rule, { ...rule, sender: file.sender }]));
+  assert.throws(() => validate([{ ...rule, destinations: [] }]));
+  assert.throws(() => validate([{ ...rule, destinations: [{ ...other, value: file.sender }] }]));
+  assert.throws(() => validate([{ ...rule, kinds: [] }]));
 });

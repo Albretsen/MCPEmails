@@ -824,6 +824,11 @@ export class ImapClient {
     this.buffer = new Uint8Array(64 * 1024);
   }
 
+  /** The command holding the socket, for {@link destroy} to report. Timed calls only. */
+  private running: { phase: ImapPhase; startedMs: number; startedBytes: number } | null = null;
+  /** When the running command last received a byte, or began. */
+  private lastByteMs = 0;
+
   /**
    * Serialize a command body on the single IMAP socket. Each call awaits the
    * prior one's completion before its `fn` runs, so concurrent callers are
@@ -841,9 +846,12 @@ export class ImapClient {
     const body = timing === null || phase === null ? fn : async () => {
       const startedMs = imapClockMs();
       const startedBytes = this.bytesRead;
+      this.running = { phase, startedMs, startedBytes };
+      this.lastByteMs = startedMs;
       try {
         return await fn();
       } finally {
+        this.running = null;
         timing.addCommand(phase, imapClockMs() - startedMs, this.bytesRead - startedBytes);
       }
     };
@@ -926,8 +934,9 @@ export class ImapClient {
     const deadlineMs = leaseClock.now() + LEASE_WAIT_MS;
     const maxAttempts = 3;
     let lastErr: unknown;
-    if (relayConfigured()) await refreshLearnedRelayHosts();
+    if (timing) timing.connectStartedMs = startedMs;
     try {
+      if (relayConfigured()) await refreshLearnedRelayHosts();
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         let lease: ImapLease;
         const queuedFromMs = leaseClock.now();
@@ -968,7 +977,10 @@ export class ImapClient {
         }
       }
     } finally {
-      if (timing) timing.connectMs += imapClockMs() - startedMs;
+      if (timing) {
+        timing.connectMs += imapClockMs() - startedMs;
+        timing.connectStartedMs = null;
+      }
     }
     throw new ImapConnectionLimitError(
       `IMAP connection limit reached for ${cfg.host}: the server refused the connection ` +
@@ -983,10 +995,12 @@ export class ImapClient {
     const timing = currentImapTimings();
     if (timing === null) return await ImapClient.connectWithRetry(cfg, null);
     const startedMs = imapClockMs();
+    timing.connectStartedMs = startedMs;
     try {
       return await ImapClient.connectWithRetry(cfg, timing);
     } finally {
       timing.connectMs += imapClockMs() - startedMs;
+      timing.connectStartedMs = null;
     }
   }
 
@@ -3014,6 +3028,15 @@ export class ImapClient {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    if (this.timing && this.running) {
+      const nowMs = imapClockMs();
+      this.timing.noteAborted(
+        this.running.phase,
+        nowMs - this.running.startedMs,
+        this.bytesRead - this.running.startedBytes,
+        nowMs - this.lastByteMs,
+      );
+    }
     // Any command that has not reached its read yet must not start one, and
     // any loop already waiting for a tagged completion has to stop waiting.
     this.eofReached = true;
@@ -3076,7 +3099,10 @@ export class ImapClient {
     if (this.destroyed) return null;
     try {
       const read = await withTimeout(this.conn.read(view), this.readIdleTimeoutMs);
-      if (read !== null) this.bytesRead += read;
+      if (read !== null) {
+        this.bytesRead += read;
+        if (this.running) this.lastByteMs = imapClockMs();
+      }
       return read;
     } catch (err) {
       if (this.destroyed) return null;

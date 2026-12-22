@@ -153,7 +153,13 @@ export async function bodyInvoice(source: BodySource) {
     fields.kind === "unknown" || documentKind(subject) !== fields.kind ||
     documentKind(text.slice(0, 1000)) !== fields.kind
   ) return null;
-  const kind = fields.kind === "invoice" ? "Invoice" : fields.kind === "receipt" ? "Receipt" : "Credit note";
+  const kind = fields.kind === "invoice"
+    ? "Invoice"
+    : fields.kind === "receipt"
+    ? "Receipt"
+    : fields.kind === "refund"
+    ? "Refund"
+    : "Credit note";
   const issueDate = fields.issueDate.replace(/[年月]/g, "-");
   const bytes = summaryPdf(kind + " summary", sender, fields.number, issueDate, fields.amount + " " + fields.currency);
   return {

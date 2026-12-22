@@ -35,6 +35,18 @@ import { AsyncLocalStorage } from "node:async_hooks";
  */
 export type ImapPhase = "select" | "search" | "fetch" | "list" | "status" | "logout" | "other";
 
+/**
+ * What kind of email_search ran (imap-search-shape.ts) and how far it got:
+ * flags as 0 or 1, counts, and sizes rounded to a bucket. A closed list, so a
+ * new name is a decision made here.
+ */
+export type SearchFact =
+  | "q_from" | "q_to" | "q_cc" | "q_subject" | "q_body" | "q_text" | "q_raw" | "q_flags"
+  | "q_since" | "q_before" | "q_span_days" | "q_non_ascii"
+  | "all_folders" | "folders_requested" | "folders_done" | "mailbox_size"
+  /** 1: stopped by its own time check. 2: built after the deadline fired. */
+  | "partial_result";
+
 const PHASES: readonly ImapPhase[] = [
   "select",
   "search",
@@ -87,7 +99,39 @@ export class ImapCallTimings {
    * is written, and a field that is sometimes there is worse than none.
    */
   logoutsDeferred = 0;
+  /**
+   * When the connect in progress began, or null. A call that ends while still
+   * connecting would otherwise log 0 for the only thing it did.
+   */
+  connectStartedMs: number | null = null;
   readonly #phaseMs = new Map<ImapPhase, number>();
+  readonly #facts = new Map<SearchFact, number>();
+  #aborted: Record<string, number> = {};
+
+  /** Record facts about the search; the last value of a name wins. */
+  setFacts(facts: Partial<Record<SearchFact, number>>): void {
+    for (const [name, value] of Object.entries(facts)) this.#facts.set(name as SearchFact, value);
+  }
+
+  fact(name: SearchFact): number | undefined {
+    return this.#facts.get(name);
+  }
+
+  /**
+   * The command cut off when its connection was destroyed. {@link addCommand}
+   * only hears of a command once it settles, which after an abort can be later
+   * than the log line: that hole was two thirds of all timeout time.
+   *
+   * @param quietMs  since the server last sent a byte. Close to `elapsedMs`
+   *                 means it never answered; small means it was still sending.
+   */
+  noteAborted(phase: ImapPhase, elapsedMs: number, bytesRead: number, quietMs: number): void {
+    this.#aborted = {
+      [`aborted_${phase}_ms`]: Math.round(elapsedMs),
+      aborted_bytes: bytesRead,
+      aborted_quiet_ms: Math.round(quietMs),
+    };
+  }
 
   /** Charge one command's wall time, and the bytes it read, to a phase. */
   addCommand(phase: ImapPhase, elapsedMs: number, bytesRead: number): void {
@@ -109,7 +153,7 @@ export class ImapCallTimings {
   logFields(): Record<string, number> | null {
     // A call the per-mailbox queue turned away never dialled, but its wait is
     // the whole story of that call, so it still gets a record.
-    if (this.connectAttempts === 0 && this.leaseWaitMs === 0) return null;
+    if (this.connectAttempts === 0 && this.leaseWaitMs === 0 && this.connectStartedMs === null) return null;
     const fields: Record<string, number> = {
       imap_connects: this.connects,
       connect_attempts: this.connectAttempts,
@@ -125,7 +169,10 @@ export class ImapCallTimings {
       logout_deferred: this.logoutsDeferred,
     };
     for (const phase of PHASES) fields[`${phase}_ms`] = Math.round(this.phaseMs(phase));
-    return fields;
+    if (this.connectStartedMs !== null) {
+      fields.aborted_connect_ms = Math.round(imapClockMs() - this.connectStartedMs);
+    }
+    return { ...fields, ...this.#aborted, ...Object.fromEntries(this.#facts) };
   }
 }
 

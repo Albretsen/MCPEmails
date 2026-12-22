@@ -29,28 +29,28 @@ test('the public resource explains erasure and returns through sign-in without a
   assert.equal(requests.length, 0);
 });
 
-test('only the browser account can confirm, cancel clears the address, refusal stays on page', async t => {
+test('confirmation needs explicit consent, cancel clears it, and only the session address is submitted', async t => {
   const email = 'review@example.invalid';
   const { container, requests } = await render(t, email);
   const click = selector => flush(() => container.querySelector(selector).click());
-  const input = () => container.querySelector('input');
-  const type = value => flush(() => {
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input(), value);
-    input().dispatchEvent(new window.Event('input', { bubbles: true }));
-  });
+  const submit = () => container.querySelector('.removal-delete');
+  assert.equal(container.querySelector('bdi').textContent, email);
   await click('button');
-  await type('different@example.invalid');
-  assert.equal(container.querySelector('[role=dialog] button:last-child').disabled, true);
-  await type(email);
-  await click('[role=dialog] button:first-child');
+  assert.equal(container.querySelector('input').type, 'checkbox');
+  assert.ok(submit().disabled);
+  await click('.removal-delete');
+  await click('label');
+  assert.ok(!submit().disabled);
+  await click('.removal-cancel');
   await click('button');
-  assert.equal(input().value, '');
+  assert.equal(container.querySelector('input').checked, false);
+  assert.ok(submit().disabled);
   assert.equal(requests.length, 0);
-  await type(email);
-  await click('[role=dialog] button:last-child');
+  await click('input');
+  await click('.removal-delete');
   assert.deepEqual(requests, [['/api/user/delete-account', 'DELETE', { confirmEmail: email, locale: 'en' }]]);
   assert.match(container.textContent, /Refused for test/);
-  await click('[role=dialog] button:last-child');
+  await click('.removal-delete');
   assert.equal(requests.length, 2);
   assert.match(container.textContent, /account is closed/);
   assert.equal(container.textContent.includes(email), false);
@@ -58,28 +58,13 @@ test('only the browser account can confirm, cancel clears the address, refusal s
   assert.equal(container.querySelector('[role=status] a').getAttribute('href'), 'https://support.apple.com/102571');
 });
 
-test('keyboard resize reveals the confirmation field and allows scrolling away to the buttons', async t => {
-  const original = { innerWidth: window.innerWidth, visualViewport: window.visualViewport };
-  const viewport = Object.assign(new window.EventTarget(), { scale: 1, height: 667, offsetTop: 0 });
-  Object.assign(window, { innerWidth: 375, visualViewport: viewport });
-  t.after(() => Object.assign(window, original));
+test('retention details are available before confirming without opening the keyboard', async t => {
   const { container, requests } = await render(t, 'review@example.invalid');
-  await flush(() => container.querySelector('button').click());
-  const field = container.querySelector('input');
-  field.focus();
-  const reveal = t.mock.fn();
-  field.scrollIntoView = reveal;
-  viewport.height = 310;
-  viewport.dispatchEvent(new window.Event('resize'));
-  const style = document.documentElement.style;
-  assert.equal(style.getPropertyValue('--mobile-height'), '310px');
-  assert.equal(reveal.mock.callCount(), 1);
-  viewport.offsetTop = 22;
-  viewport.dispatchEvent(new window.Event('scroll'));
-  assert.equal(style.getPropertyValue('--mobile-top'), '22px');
-  assert.equal(reveal.mock.callCount(), 1);
-  viewport.scale = 2;
-  viewport.dispatchEvent(new window.Event('resize'));
-  assert.equal(style.getPropertyValue('--mobile-height'), '');
+  const details = container.querySelector('details');
+  assert.equal(details.open, false);
+  await flush(() => container.querySelector('summary').click());
+  assert.equal(details.open, true);
+  assert.match(details.textContent, /no automatic refund/);
+  assert.equal(details.querySelector('a').getAttribute('href'), '/security#deletion');
   assert.equal(requests.length, 0);
 });

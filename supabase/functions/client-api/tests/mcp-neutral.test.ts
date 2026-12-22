@@ -229,7 +229,7 @@ Deno.test("MCP IMAP list: the read fixes apply (decoded subject, clean preview);
   assert(!wireJson.includes("color:red"), "no CSS in a preview");
 
   // The threading fields do NOT: not a key, not a value, not a FETCH item.
-  assertEquals(Object.keys(mcpRows[0]), ["id", "from", "to", "subject", "date", "preview", "is_read", "has_attachments", "folder", "thread_id"]);
+  assertEquals(Object.keys(mcpRows[0]), ["id", "from", "to", "subject", "date", "preview", "is_read", "is_answered", "has_attachments", "folder", "thread_id"]);
   for (const key of [...THREAD_KEYS, "is_flagged"]) assert(!wireJson.includes(`"${key}"`), `${key} on the MCP wire`);
   assert(!wireJson.includes("root@example.com"), "nothing read from References reaches an MCP result");
   const mcpFetches = plainPool.servers[0].commands.filter((c) => /FETCH/.test(c));

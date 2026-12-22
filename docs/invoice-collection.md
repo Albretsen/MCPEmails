@@ -168,3 +168,26 @@ views and signup clicks before considering more providers.
 OWED: 2027-01-18 — Compare Search Console impressions, clicks and queries by
 guide and language for the 14 provider pages. Review aggregate signup clicks
 and check for overlap with the five invoice landing pages before adding more.
+
+## Supplier routing and payment documents
+
+Add up to 20 approved billing names alongside the primary company. Aliases
+match the full billing name, ignoring case and whitespace and preserving
+punctuation. A preview can use different names without changing a running
+collector. Ambiguous customers and unverified senders still require review.
+
+Each of up to 100 supplier rules selects document types and a subset of
+configured destinations for an exact sender address. These types override
+the general receipt, credit note and refund choices. Exclusions and trusted
+sender checks still apply. Once any rules exist, unmatched senders cannot
+deliver automatically. Manual sends show the effective destinations and
+require separate confirmations for different routes.
+
+Refund collection is off by default. Stripe refund PDFs use the refunded
+amount, separate from the original payment. A bare dollar sign without a
+known currency requires review. The collector pairs confident receipts
+with invoices using an explicit invoice reference, sender, currency and
+amount. Both scans count toward usage. Only the invoice is submitted for
+a matching pair. If the receipt already went out, the invoice waits for
+review. Older receipts without a stored reference need a new preview of
+eligible pending documents. Sent documents are never rescanned.
