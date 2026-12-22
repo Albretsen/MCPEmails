@@ -113,7 +113,7 @@ export function allowClient(request: Request, { userId, workspaceId }: Scope) {
       return readOffer((await send({ action: 'offer', ...only(key) }, signal)).offer);
     },
     /** Never throws: without a clear answer the rule may or may not be live. Repeating is safe and tells. */
-    async create(key: ApprovalKey, { version }: Offer, signal: AbortSignal): Promise<'saved' | 'changed' | 'blocked' | 'unknown'> {
+    async create(key: ApprovalKey, { version }: Offer, signal: AbortSignal): Promise<Outcome> {
       try {
         const { result } = await send({ action: 'create', ...only(key), version,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, signal);
@@ -132,6 +132,12 @@ export function allowClient(request: Request, { userId, workspaceId }: Scope) {
       return { result: reply.result, rules };
     },
   };
+}
+
+export type Outcome = 'saved' | 'changed' | 'blocked' | 'unknown';
+/** Once a try had no clear answer it may have saved the rule, so a later refusal can't promise that it didn't. */
+export function settled(result: Outcome, unsure: boolean): Outcome {
+  return unsure && result !== 'saved' ? 'unknown' : result;
 }
 
 export function changeMessage(result: unknown) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allowClient, allowFacts, allowSummary, changeMessage, readOffer, readRules, ruleStatus, type Offer, type Rule } from '../src/settings/allow.ts';
+import { allowClient, allowFacts, allowSummary, changeMessage, readOffer, readRules, ruleStatus, settled, type Offer, type Rule } from '../src/settings/allow.ts';
 
 const scope = { userId: 'u', workspaceId: 'w' };
 const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
@@ -79,4 +79,12 @@ test('a rule never reads as on while forwards wait', () => {
   const on = ruleStatus(rule, false);
   assert.ok(on.includes('3') && on.includes('25'));
   assert.equal(new Set([on, ruleStatus(rule, true), ruleStatus({ ...rule, state: 'off' }, false), ruleStatus({ ...rule, state: 'paused' }, false)]).size, 4);
+});
+
+test('after an unclear try, only a saved rule settles it', () => {
+  for (const result of ['changed', 'blocked', 'unknown'] as const) {
+    assert.equal(settled(result, true), 'unknown');
+    assert.equal(settled(result, false), result);
+  }
+  assert.equal(settled('saved', true), 'saved');
 });

@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Switch } from 'react-native';
-import { allowClient, allowFacts, allowTitle, type ApprovalKey, type Offer } from '../settings/allow';
+import { allowClient, allowFacts, allowTitle, settled, type ApprovalKey, type Offer } from '../settings/allow';
 import { Row, Section } from '../settings/Rows';
 import { DecisionPrompt } from './DecisionPrompt';
 
@@ -48,10 +48,12 @@ type Failure = Attempt & { result: 'changed' | 'blocked' | 'unknown' };
 export function useAllow(client: ReturnType<typeof allowClient> | undefined, saved: (approvalId: string) => void) {
   const [failures, setFailures] = useState<Failure[]>([]);
   const running = useRef(new Map<string, AbortController>());
+  const unsure = useRef(new Set<string>());
   const without = (id: string) => setFailures(old => old.filter(f => f.key.id !== id));
   useEffect(() => {
     const attempts = running.current;
     setFailures([]);
+    unsure.current.clear();
     return () => {
       attempts.forEach(attempt => attempt.abort());
       attempts.clear();
@@ -62,8 +64,10 @@ export function useAllow(client: ReturnType<typeof allowClient> | undefined, sav
     const controller = new AbortController();
     running.current.set(key.id, controller);
     without(key.id);
-    const result = await client.create(key, offer, controller.signal);
+    const answer = await client.create(key, offer, controller.signal);
     if (running.current.get(key.id) !== controller) return;
+    const result = settled(answer, unsure.current.has(key.id));
+    if (result === 'unknown') unsure.current.add(key.id);
     running.current.delete(key.id);
     if (result === 'saved') saved(key.id);
     else setFailures(old => [...old, { key, offer, result }]);
