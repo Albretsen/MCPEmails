@@ -52,9 +52,9 @@ function Permissions({t,provider,canWrite}) {
       <div className="ct-between"><strong>{t.mode}</strong><Modes t={t} name="mode" value={mode} onChange={setMode}/></div>
       {editing && <input type="hidden" name="write" value="on"/>}
     </div>}
-    {['google','graph'].includes(provider) && <fieldset className="ct-stack">
+    {provider==='graph' && <fieldset className="ct-stack">
       <legend>{t.options}</legend>
-      {(provider==='google'?['directory','other']:['directory','orgContacts','folders']).map(name=>
+      {['directory','orgContacts','folders'].map(name=>
         <label className="ct-check" key={name}><input type="checkbox" name={name} checked={!!extras[name]}
           onChange={e=>setExtras({...extras,[name]:e.target.checked})}/>{t[name]}</label>)}
     </fieldset>}

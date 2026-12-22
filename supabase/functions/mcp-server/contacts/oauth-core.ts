@@ -1,5 +1,6 @@
 import { request, requireValid } from "../calendar/request.ts";
 
+import { googleConnectionsClient } from "../google-connections-client.ts";
 import type { Person } from "./person.ts";
 
 export type OAuthCredentials = {
@@ -48,9 +49,11 @@ export async function oauthToken(
   if (google && other === true) {
     scopes.push(googleAuth + "contacts.other.readonly");
   }
-  const prefix = google ? "GMAIL" : "OUTLOOK";
-  const client_id = config.env(prefix + "_CLIENT_ID"),
-    client_secret = config.env(prefix + "_CLIENT_SECRET");
+  const client = google ? googleConnectionsClient(config.env) : {
+    id: config.env("OUTLOOK_CLIENT_ID"),
+    secret: config.env("OUTLOOK_CLIENT_SECRET"),
+  };
+  const client_id = client?.id, client_secret = client?.secret;
   requireValid(
     refresh && client_id && client_secret,
     "Missing provider configuration.",

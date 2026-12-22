@@ -11,6 +11,7 @@ import { delegateLocked, failureDetails, renewDav, sharing } from './health.mjs'
 import { mayRequestConsent, mayReview, requestedGrants, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { davCalendars } from './discovery.mjs';
 import { davAccount, googleScopes } from './providers.mjs';
+import { googleConnectionsClient } from '../../../../../supabase/functions/mcp-server/google-connections-client.ts';
 import { calendarData } from './calendar-data';
 import { customDav } from './custom-dav';
 
@@ -89,7 +90,7 @@ export async function manage(form) {
 
 async function consent(owner, provider, key, write, connection, options) {
   const google = provider === 'google';
-  const clientId = google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID;
+  const clientId = google ? googleConnectionsClient(name => process.env[name])?.id : process.env.OUTLOOK_CLIENT_ID;
   if (!clientId) return null;
   const state = (google ? 'gcalendar.' : 'calendar.') + randomBytes(32).toString('base64url');
   const verifier = randomBytes(48).toString('base64url');
