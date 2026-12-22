@@ -106,7 +106,8 @@ export function reviewText(html: string, text: string, labels: { image: string; 
   const plain = (part: string) => render(part, '', true);
   let other = neutralizeText(text).trim();
   const cut = text.lastIndexOf(separator);
-  if (!other || same(plain(html), cut < 0 ? text : text.slice(0, cut) + text.slice(cut + separator.length))) return shown;
+  const sent = plain(html);
+  if (!other || same(sent, text) || (cut >= 0 && same(sent, text.slice(0, cut) + text.slice(cut + separator.length)))) return shown;
   // Our own signature often has separately written text and HTML versions.
   const sign = html.lastIndexOf(signature);
   if (cut >= 0 && sign >= 0 && same(plain(html.slice(0, sign)), text.slice(0, cut))) other = text.slice(cut).trim();

@@ -173,6 +173,14 @@ test('a differing amount or sign in the text part is always shown', async () => 
   }
 });
 
+test('the same signature is not repeated, with or without its own dashes', async () => {
+  for (const dashes of ['', '-- <br>']) {
+    const item = await read({ body: 'Hello\n\n-- \nAnn', html_body: 'Hello\n<div class="mcpemails-signature">' + dashes + 'Ann</div>' });
+    assert.doesNotMatch(item.draft!.body, /Plain-text/);
+    assert.match(item.draft!.body, /Ann$/);
+  }
+});
+
 test('a separately written text signature adds only itself', async () => {
   const item = await read({ body: 'Hello\n\n-- \nAnn, call 123', html_body: 'Hello\n<div class="mcpemails-signature"><b>Ann</b></div>' });
   assert.equal(item.draft?.body, 'Hello\nAnn\n\nPlain-text version (differs from the text above)\n--\u0020\nAnn, call 123'.replace('--\u0020\n', '-- \n'));
