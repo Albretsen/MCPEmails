@@ -513,7 +513,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 className="input"
                 type={reveal ? 'text' : 'password'}
                 name="onb-mailbox-secret"
-                autoComplete="off"
+                // iOS ignores "off" here and offers to invent a password.
+                autoComplete={mobile ? 'one-time-code' : 'off'}
                 spellCheck={false}
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); if (failure?.passwordProblem) setFailure(null); }}
