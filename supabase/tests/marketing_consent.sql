@@ -208,10 +208,15 @@ SELECT throws_ok(
   '[guard] a user cannot erase the consent record (withdrawal goes through unsubscribe)'
 );
 
+RESET ROLE;
+
+-- The unsubscribe route and the Resend webhook write as the service role.
+SET LOCAL ROLE service_role;
+
 SELECT lives_ok(
   $$UPDATE public.users SET unsubscribed_at = now()
      WHERE id = 'a7000000-0000-0000-0000-000000000001'$$,
-  '[guard] the unsubscribe columns stay writable'
+  '[guard] the unsubscribe columns stay writable by the server'
 );
 
 RESET ROLE;
