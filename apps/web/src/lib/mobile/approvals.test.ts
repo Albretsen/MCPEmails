@@ -397,6 +397,15 @@ test('exhausted automation allowance keeps a request pending and still allows de
   assert.ok(!calls.includes('POST scheduled_sends'));
 });
 
+test('a request closed before its deadline shows when it closed, and an unanswered one shows its deadline', async () => {
+  const box = { id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' };
+  const [closed, deadline] = ['2026-12-22T14:20:05.582Z', '2027-01-05T02:55:00.000Z'];
+  const early = setup(false, { ...rule, status: 'expired', decided_at: closed, expires_at: deadline });
+  assert.equal((await readActivity(early.ctx, [box]))[0].updatedAt, closed);
+  const lapsed = setup(false, { ...rule, decided_at: null, expires_at: '2026-12-17T10:00:00.000Z' });
+  assert.equal((await readActivity(lapsed.ctx, [box]))[0].updatedAt, '2026-12-17T10:00:00.000Z');
+});
+
 test('one approval covering several forwards must disclose the additional messages', async () => {
   const payload = seal({ ...forward, message_id: undefined, message_ids: ['first', 'second'] });
   for (const visible of [true, false]) {
