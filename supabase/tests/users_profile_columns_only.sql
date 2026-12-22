@@ -22,7 +22,7 @@ INSERT INTO auth.users (
    'x', now(), now(), now(), '{"provider":"email","providers":["email"]}', '{}');
 
 SELECT results_eq(
-  $$SELECT attname::text FROM pg_attribute
+  $$SELECT attname::text COLLATE "default" FROM pg_attribute
      WHERE attrelid = 'public.users'::regclass AND attnum > 0 AND NOT attisdropped
        AND has_column_privilege('authenticated', 'public.users', attname, 'UPDATE')
      ORDER BY 1$$,
