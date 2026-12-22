@@ -12,4 +12,9 @@
     <string name="mcp_page">전체 %2$d페이지 중 %1$d페이지</string>
     <string name="mcp_unavailable">PDF 미리보기 불가</string>
     <string name="mcp_chooser">첨부파일 열기</string>
+    <string name="mcp_expiring">승인 요청이 곧 만료됩니다</string>
+    <string name="mcp_expiring_many">승인 요청 %1$d건이 곧 만료됩니다</string>
+    <string name="mcp_reconnect">메일함을 다시 연결해야 합니다</string>
+    <string name="mcp_reconnect_open">MCPEmails를 열어 다시 연결하세요.</string>
+    <string name="mcp_mailboxes">메일함 연결</string>
 </resources>

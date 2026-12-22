@@ -12,4 +12,9 @@
     <string name="mcp_page">Side %1$d av %2$d</string>
     <string name="mcp_unavailable">Kan ikke vise PDF</string>
     <string name="mcp_chooser">Åpne vedlegg med</string>
+    <string name="mcp_expiring">Forespørsel utløper snart</string>
+    <string name="mcp_expiring_many">%1$d forespørsler utløper snart</string>
+    <string name="mcp_reconnect">Postkasse må kobles til på nytt</string>
+    <string name="mcp_reconnect_open">Åpne MCPEmails for å koble den til igjen.</string>
+    <string name="mcp_mailboxes">Postkassetilkobling</string>
 </resources>

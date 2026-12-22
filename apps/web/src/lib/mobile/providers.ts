@@ -6,7 +6,7 @@ import http2 from 'node:http2';
 
 export type Platform = 'ios' | 'android';
 export type Review = { userId: string; workspaceId: string; id: string; createdAt: string; revision: string };
-type Result = 'sent' | 'retry' | 'invalid';
+export type Result = 'sent' | 'retry' | 'invalid';
 
 const oauth = 'https://oauth2.googleapis.com/token';
 const production = {
@@ -79,35 +79,73 @@ async function authorization(platform: Platform, route: Sender) {
   return data.access_token;
 }
 
+// A notice that is not an approval. Only opaque identifiers, like a review.
+export type NoticeRef = { kind: 'connection'; userId: string; workspaceId: string; mailboxId: string };
+// expiring: how many held emails this reminder covers. badge: the icon count.
+type Extras = { badge?: number; expiring?: number };
+
 // The English source doubles as the lookup key so older bundles without
 // the localized resource have a readable fallback. Never include mail content.
-export function iosAlert(kind: 'review' | 'test') {
-  return { title: 'MCPEmails', 'loc-key': kind === 'review'
-    ? 'An approval is ready for review.' : 'Your test notification arrived.' };
+const alerts = {
+  review: 'An approval is ready for review.',
+  test: 'Your test notification arrived.',
+  expiring: 'An approval expires soon.',
+  connection: 'A mailbox needs to be reconnected.',
+};
+export function iosAlert(kind: keyof typeof alerts, count = 1) {
+  if (kind === 'expiring' && count > 1)
+    return { title: 'MCPEmails', 'loc-key': '%@ approvals expire soon.', 'loc-args': [String(count)] };
+  return { title: 'MCPEmails', 'loc-key': alerts[kind] };
 }
 
 // Never spread a database row into a provider payload.
-export function payloads(ref: Review, packageName = staging.package) {
+export function payloads(ref: Review, packageName = staging.package, { badge, expiring }: Extras = {}) {
   const { userId, workspaceId, id, createdAt, revision } = ref;
   const review = { userId, workspaceId, id, createdAt, revision };
   const collapse = createHash('sha256').update(JSON.stringify(review)).digest('hex');
   return {
     collapse,
-    ios: { aps: { alert: iosAlert('review'), sound: 'default', category }, review },
-    android: { data: { review: JSON.stringify(review) }, android: {
+    ios: { aps: { alert: expiring ? iosAlert('expiring', expiring) : iosAlert('review'), sound: 'default', category,
+      ...(badge === undefined ? {} : { badge }) }, review, ...(expiring ? { expiring: String(expiring) } : {}) },
+    android: { data: { review: JSON.stringify(review), ...(expiring ? { expiring: String(expiring) } : {}),
+      ...(badge === undefined ? {} : { badge: String(badge) }) }, android: {
       priority: 'high', ttl: '60s', collapse_key: collapse, restricted_package_name: packageName,
     } },
   };
 }
 
-export async function deliver(platform: Platform, token: string, ref: Review | { test: string }): Promise<Result> {
-  const route = sender(platform);
-  if (!route) throw new Error('Mobile sender unavailable');
-  const body = 'test' in ref ? {
+export function noticePayloads(ref: NoticeRef, job: string, packageName = staging.package, badge?: number) {
+  const { kind, userId, workspaceId, mailboxId } = ref;
+  const notice = { kind, userId, workspaceId, mailboxId };
+  return {
+    collapse: job, ttl: 3600,
+    ios: { aps: { alert: iosAlert(kind), sound: 'default', category: 'MCP_NOTICE_V1',
+      ...(badge === undefined ? {} : { badge }) }, notice },
+    android: { data: { notice: JSON.stringify(notice) }, android: {
+      priority: 'high', ttl: '3600s', collapse_key: job, restricted_package_name: packageName,
+    } },
+  };
+}
+
+type Message = Review | { test: string } | { notice: NoticeRef; job: string; badge?: number } | { badge: number };
+type Body = { collapse: string; ttl?: number; priority?: '5' | '10'; ios: object; android?: object };
+function bodyOf(ref: Message, packageName: string, extras?: Extras): Body {
+  if ('test' in ref) return {
     collapse: ref.test,
     ios: { aps: { alert: iosAlert('test'), sound: 'default' }, test: ref.test },
-    android: { data: { test: ref.test }, android: { priority: 'high', ttl: '60s', restricted_package_name: route.package } },
-  } : payloads(ref, route.package);
+    android: { data: { test: ref.test }, android: { priority: 'high', ttl: '60s', restricted_package_name: packageName } },
+  };
+  if ('notice' in ref) return noticePayloads(ref.notice, ref.job, packageName, ref.badge);
+  // No alert and no sound: iOS only repaints the icon. Android has no such push.
+  if (!('id' in ref)) return { collapse: 'badge', ttl: 3600, priority: '5', ios: { aps: { badge: ref.badge } } };
+  return payloads(ref, packageName, extras);
+}
+
+export async function deliver(platform: Platform, token: string, ref: Message, extras?: Extras): Promise<Result> {
+  const route = sender(platform);
+  if (!route) throw new Error('Mobile sender unavailable');
+  const body = bodyOf(ref, route.package, extras);
+  if (platform === 'android' && !body.android) return 'sent';
   const auth = 'Bearer ' + await authorization(platform, route);
   if (platform === 'android') {
     const response = await fetch(`https://fcm.googleapis.com/v1/projects/${route.project}/messages:send`, {
@@ -130,8 +168,8 @@ export async function deliver(platform: Platform, token: string, ref: Review | {
     client.on('error', () => finish('retry'));
     const req = client.request({
       ':method': 'POST', ':path': '/3/device/' + token, authorization: auth,
-      'apns-topic': route.topic, 'apns-push-type': 'alert', 'apns-priority': '10',
-      'apns-expiration': String(Math.floor(Date.now() / 1000) + 60), 'apns-collapse-id': body.collapse,
+      'apns-topic': route.topic, 'apns-push-type': 'alert', 'apns-priority': body.priority ?? '10',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + (body.ttl ?? 60)), 'apns-collapse-id': body.collapse,
     });
     req.on('error', () => finish('retry'));
     req.on('response', headers => {

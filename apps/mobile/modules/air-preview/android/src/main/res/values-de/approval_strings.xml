@@ -12,4 +12,9 @@
     <string name="mcp_page">Seite %1$d von %2$d</string>
     <string name="mcp_unavailable">PDF-Vorschau nicht verfügbar</string>
     <string name="mcp_chooser">Anhang öffnen mit</string>
+    <string name="mcp_expiring">Freigabeanfrage läuft bald ab</string>
+    <string name="mcp_expiring_many">%1$d Freigabeanfragen laufen bald ab</string>
+    <string name="mcp_reconnect">Postfach muss neu verbunden werden</string>
+    <string name="mcp_reconnect_open">Öffne MCPEmails, um es neu zu verbinden.</string>
+    <string name="mcp_mailboxes">Postfachverbindung</string>
 </resources>

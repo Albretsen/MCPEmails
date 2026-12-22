@@ -8,7 +8,7 @@ import { isAllowlistedAddress, recipientAllowlist } from '@/lib/env/app-env';
 import { createHash, createHmac, generateKeyPairSync } from 'node:crypto';
 import { drain } from '@/lib/mobile/push';
 import { encryptToken, decryptToken } from '@/lib/crypto';
-import { configured, deliver, iosAlert, payloads } from '@/lib/mobile/providers';
+import { configured, deliver, iosAlert, noticePayloads, payloads } from '@/lib/mobile/providers';
 import { approvalVersion } from '@/lib/mobile/events';
 import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
@@ -57,15 +57,17 @@ function request(body?: unknown) {
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
   automation?: boolean; authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
+  notice?: Record<string, unknown>; released?: boolean; refused?: boolean; approvalBadge?: boolean;
   quiet?: boolean; archived?: boolean; reads?: URL[]; changedOwner?: boolean; worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
   const createdAt = '2026-12-16T16:20:07.975521+00:00';
   const job = { job: 'job', lease: 'lease', revision: 1, id: session, userId, createdAt,
     platform: 'android', workspaceId: workspace, mailbox: mailboxId };
-  let claimed = false;
+  let claimed = !!opts.notice, noticed = false;
   const box = { id: mailboxId, owner_user_id: opts.otherOwner ? session : userId, email_address: 'mobile-1@fixture.invalid',
-    status: opts.offline ? 'error' : 'active', visibility: opts.company ? 'company' : 'private', provider: 'gmail', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z' };
+    status: opts.offline ? 'error' : 'active', visibility: opts.company ? 'company' : 'private', provider: 'gmail', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z',
+    last_error: opts.refused ? "The mail server refused this mailbox's password. Reconnect this inbox to restore access. (Checked 2026-12-20T10:00:00.000Z)" : null };
   const who = opts.fixture ? 'mobile@fixture.invalid' : email;
   const fixture = opts.fixture ? 'mobile-v1' : undefined;
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -107,13 +109,25 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         assert.deepEqual(value, { p_data: { action: 'quiet', job: job.job, lease: job.lease, mailbox: job.mailbox } });
         return Response.json(opts.quiet === true);
       }
+      if (name === 'mobile_notice') {
+        // Without a notice this is a database from before the migration.
+        if (!opts.notice) return Response.json({ code: 'PGRST202' }, { status: 404 });
+        if (value.p_operation === 'claim') {
+          if (noticed) return Response.json(null);
+          noticed = true;
+          return Response.json({ job: 'notice', lease: 'lease', platform: 'android', userId, workspaceId: workspace,
+            mailbox: null, approvals: [], badge: true, ...opts.notice });
+        }
+        writes.push(value);
+        return Response.json(value.p_operation === 'verify' ? opts.released === false ? null : encryptToken('device') : true);
+      }
       writes.push(value);
       if (name === 'mobile_push') {
         if (value.p_operation === 'verify') return Response.json(encryptToken('device'));
         if (value.p_operation === 'claim') {
           if (claimed) return Response.json(null);
           claimed = true;
-          return Response.json(job);
+          return Response.json({ ...job, badge: opts.approvalBadge });
         }
         return Response.json(true);
       }
@@ -424,6 +438,11 @@ test('device registration rotates by installation ID, encrypts the token and nev
   assert.ok(!JSON.stringify(writes).includes(device.token));
   assert.equal(saved.workspace, workspace);
   assert.deepEqual(writes[1].p_data, { user: userId, session, installation: device.installationId });
+  assert.ok(!('capabilities' in saved), 'build 11');
+  assert.equal((await register(request({ ...device, capabilities: 'badge' }))).status, 400);
+  assert.equal((await register(request({ ...device, capabilities: ['badge'], userId }))).status, 400);
+  assert.equal((await register(request({ ...device, capabilities: ['later', 'badge', 'expiring'] }))).status, 200);
+  assert.deepEqual((writes.at(-1)!.p_data as { capabilities: string[] }).capabilities, ['expiring', 'badge']);
 });
 
 test('missing provider does not persist tokens or misreport readiness', async t => {
@@ -486,6 +505,101 @@ for (const worker of ['ready', 'edited', 'quiet'] as const) {
     assert.ok(!JSON.stringify(writes).includes('Private message'));
   });
 }
+
+const held = { id: session, createdAt: notification.createdAt, revision: 1, mailbox: mailboxId };
+const pushKeys = () => Object.assign(process.env, {
+  MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com', MOBILE_FCM_PROJECT_ID: 'mcpemails-staging',
+  ENCRYPTION_KEY: 'cd'.repeat(32),
+  MOBILE_FCM_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' }),
+});
+type Sent = { fcm?: { data: Record<string, string> }; p_operation?: string; p_data?: Record<string, unknown> };
+async function work(t: TestContext, opts: Parameters<typeof backend>[1]) {
+  pushKeys();
+  const writes = backend(t, { fixture: true, worker: 'ready', ...opts }) as Sent[];
+  await drain();
+  return { steps: writes.map(w => w.p_operation ?? 'provider').filter(step => step !== 'claim'),
+    data: writes.find(w => w.fcm)?.fcm?.data, writes };
+}
+
+test('an approval push carries the Attention count only for a phone that shows one', async t => {
+  assert.equal((await work(t, { approvalBadge: true })).data?.badge, '1');
+  t.mock.restoreAll();
+  assert.equal((await work(t, { approvalBadge: false })).data?.badge, undefined);
+});
+
+test('a reminder opens the first request still pending and counts only those', async t => {
+  const one = await work(t, { notice: { kind: 'expiring', approvals: [{ ...held, revision: 9 }, held] } });
+  assert.deepEqual(one.steps, ['verify', 'provider', 'finish']);
+  assert.deepEqual(JSON.parse(one.data!.review), { ...notification });
+  assert.equal(one.data!.expiring, '1');
+  assert.equal(one.data!.badge, '1');
+  assert.doesNotMatch(JSON.stringify(one.writes), /Private message|Secret/);
+  t.mock.restoreAll();
+  const two = await work(t, { notice: { kind: 'expiring', approvals: [held, held] } });
+  assert.equal(two.data!.expiring, '2');
+});
+
+test('a reminder is dropped when everything was decided, access was lost or the final check fails', async t => {
+  const notice = { kind: 'expiring', approvals: [held] };
+  assert.deepEqual((await work(t, { notice: { ...notice, approvals: [{ ...held, revision: 9 }] } })).steps, ['finish']);
+  t.mock.restoreAll();
+  assert.deepEqual((await work(t, { notice, fixture: false, role: 'viewer' })).steps, ['finish']);
+  t.mock.restoreAll();
+  assert.deepEqual((await work(t, { notice, released: false })).steps, ['verify', 'finish']);
+  t.mock.restoreAll();
+  // The first of two went at the last moment: keep the lease and retry the rest.
+  assert.deepEqual((await work(t, { notice: { ...notice, approvals: [held, held] }, released: false })).steps, ['verify']);
+  t.mock.restoreAll();
+  assert.deepEqual((await work(t, { notice: { ...notice, workspaceId: session } })).steps, ['finish']);
+});
+
+test('a connection notice goes out only while the mailbox still needs reconnecting', async t => {
+  const notice = { kind: 'connection', mailbox: mailboxId };
+  for (const broken of [{ offline: true }, { refused: true }]) {
+    const { steps, data } = await work(t, { notice, ...broken });
+    assert.deepEqual(steps, ['verify', 'provider', 'finish']);
+    assert.deepEqual(data, { notice: JSON.stringify({ kind: 'connection', userId, workspaceId: workspace, mailboxId }) });
+    t.mock.restoreAll();
+  }
+  assert.deepEqual((await work(t, { notice })).steps, ['finish'], 'healthy again');
+  t.mock.restoreAll();
+  assert.deepEqual((await work(t, { notice: { ...notice, mailbox: session }, offline: true })).steps, ['finish'], 'not visible');
+  t.mock.restoreAll();
+  assert.deepEqual((await work(t, { notice: { ...notice, kind: 'later' }, offline: true })).steps, ['finish'], 'unknown kind');
+});
+
+test('iOS payloads: localized reminder, notice and count, all without mail content', () => {
+  const alone = payloads(notification).ios;
+  assert.ok(!('badge' in alone.aps) && !('expiring' in alone));
+  const { ios, android } = payloads(notification, undefined, { badge: 3, expiring: 2 });
+  assert.deepEqual(ios.aps.alert, { title: 'MCPEmails', 'loc-key': '%@ approvals expire soon.', 'loc-args': ['2'] });
+  assert.equal(ios.aps.badge, 3);
+  assert.deepEqual(ios.review, notification);
+  assert.equal(android.data.badge, '3');
+  assert.deepEqual(payloads(notification, undefined, { expiring: 1 }).ios.aps.alert, { title: 'MCPEmails', 'loc-key': 'An approval expires soon.' });
+  const row = { kind: 'connection' as const, userId, workspaceId: workspace, mailboxId, email: 'secret@example.invalid' };
+  const notice = noticePayloads(row, 'job');
+  assert.doesNotMatch(JSON.stringify(notice), /secret/);
+  assert.notEqual(notice.ios.aps.category, 'MCP_APPROVAL_REVIEW_V1');
+});
+
+test('a silent count reaches iOS alone, at low priority and with nothing to show', async t => {
+  Object.assign(process.env, { ENCRYPTION_KEY: 'cd'.repeat(32), MOBILE_APNS_TEAM_ID: 'test', MOBILE_APNS_KEY_ID: 'test',
+    MOBILE_APNS_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }) });
+  const sent: { headers?: Record<string, string>; body?: unknown } = {};
+  t.mock.method(http2, 'connect', () => ({ on() {}, destroy() {},
+    request(headers: Record<string, string>) {
+      sent.headers = headers;
+      return { on(event: string, respond: (headers: object) => void) {
+        if (event === 'response') queueMicrotask(() => respond({ ':status': 200 }));
+      }, end(body: string) { sent.body = JSON.parse(body); } };
+    } }));
+  const { steps } = await work(t, { notice: { kind: 'badge', platform: 'ios' } });
+  assert.deepEqual(steps, ['verify', 'finish']);
+  assert.deepEqual(sent.body, { aps: { badge: 1 } });
+  assert.equal(sent.headers?.['apns-priority'], '5');
+  delete process.env.MOBILE_APNS_KEY;
+});
 
 const createdAt = '2026-12-16T00:00:00Z';
 const activityKey = { id: session, mailboxId, createdAt, version: createdAt };

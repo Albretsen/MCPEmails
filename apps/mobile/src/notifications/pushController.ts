@@ -6,6 +6,8 @@ type Owner = Pick<Registration, 'userId' | 'workspaceId'> & { request: Access['r
 type State = 'off' | 'on' | 'busy' | 'denied' | 'unavailable' | 'waiting' | 'error' | 'retryOff';
 type Dependencies = {
   native: null | {
+    // What the native side can show. Absent in builds before 0.2.0.
+    capabilities?: readonly string[];
     registerAsync(): Promise<Device>;
     unregisterAsync(): Promise<void>;
     statusAsync(): Promise<string>;
@@ -87,7 +89,8 @@ export function createPushController({ native, read, save, consent, uuid }: Depe
       const timeout = setTimeout(() => control.abort(), 10000);
       try {
         const result = await account.request<{ user: { id: string }; workspaceId: string; ready: boolean }>('/devices', {
-          method, body: { platform, token, installationId, workspaceId }, signal: control.signal,
+          method, signal: control.signal, body: { platform, token, installationId, workspaceId,
+            ...(method === 'POST' && native.capabilities?.length ? { capabilities: [...native.capabilities] } : {}) },
         });
         if (result.user?.id !== account.userId || (method === 'POST' && result.workspaceId !== workspaceId) || typeof result.ready !== 'boolean') throw Error('Account changed');
         return result.ready;

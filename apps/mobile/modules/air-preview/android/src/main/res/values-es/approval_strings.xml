@@ -12,4 +12,9 @@
     <string name="mcp_page">Página %1$d de %2$d</string>
     <string name="mcp_unavailable">Vista previa no disponible</string>
     <string name="mcp_chooser">Abrir adjunto con</string>
+    <string name="mcp_expiring">Solicitud a punto de caducar</string>
+    <string name="mcp_expiring_many">%1$d solicitudes a punto de caducar</string>
+    <string name="mcp_reconnect">Hay que volver a conectar un buzón</string>
+    <string name="mcp_reconnect_open">Abre MCPEmails para volver a conectarlo.</string>
+    <string name="mcp_mailboxes">Conexión del buzón</string>
 </resources>

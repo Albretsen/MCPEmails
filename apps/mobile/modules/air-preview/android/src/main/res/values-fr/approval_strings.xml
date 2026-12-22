@@ -12,4 +12,9 @@
     <string name="mcp_page">Page %1$d sur %2$d</string>
     <string name="mcp_unavailable">Aperçu PDF indisponible</string>
     <string name="mcp_chooser">Ouvrir la pièce jointe avec</string>
+    <string name="mcp_expiring">Une demande expire bientôt</string>
+    <string name="mcp_expiring_many">%1$d demandes expirent bientôt</string>
+    <string name="mcp_reconnect">Boîte mail à reconnecter</string>
+    <string name="mcp_reconnect_open">Ouvrez MCPEmails pour la reconnecter.</string>
+    <string name="mcp_mailboxes">Connexion de la boîte mail</string>
 </resources>
