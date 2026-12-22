@@ -54,14 +54,14 @@ MCPEmails es un servidor MCP alojado para correo. Conectas cada buzón una vez, 
 
 Hay dos formas de añadirlo:
 
-- **El plugin Any Mailbox.** MCPEmails aparece en el directorio de plugins de ChatGPT como Any Mailbox. Abre **Plugins**, busca Any Mailbox, haz clic en **Install plugin** y luego en **Connect**, e inicia sesión en MCPEmails. Poder instalar un plugin depende de tu plan, espacio de trabajo, rol y región.
+- **El plugin Any Mailbox.** MCPEmails aparece en el directorio de plugins de ChatGPT como Any Mailbox. Abre **Plugins**, busca Any Mailbox, haz clic en **Install plugin** y luego en **Connect**, e inicia sesión en MCPEmails. Any Mailbox se instala en todos los planes de ChatGPT, incluidos Free, Go y Plus. En un espacio de trabajo Business o Enterprise, puede que un administrador tenga que permitirlo antes.
 - **Un servidor MCP personalizado.** En chatgpt.com, añade \`https://mcpemails.com/api/mcp\` con OAuth. La [página de ayuda de OpenAI sobre servidores MCP personalizados](https://help.openai.com/en/articles/12584461) los ofrece para Business y Enterprise/Edu en la web, solo con herramientas de lectura y obtención en Pro, y no en la app móvil. En Business, lo añade un administrador o propietario.
 
 Al iniciar sesión eliges cuánto acceso tiene ChatGPT: **Solo lectura**, **Estándar** (añade borradores y envío), **Acceso completo** (añade programación, carpetas y eliminación) o **Personalizado**, y a qué buzones puede llegar. Después escribe **@** en un chat y elige Any Mailbox, o simplemente pregunta por tu correo.
 
 Lo que obtienes además de las apps integradas:
 
-- **Varios buzones en un mismo chat.** ChatGPT llama a \`inbox_list\`, ve cada dirección conectada e indica el buzón en cada llamada. [Varias cuentas de correo en Claude y ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica esa configuración.
+- **Varios buzones en un mismo chat.** ChatGPT llama a \`inbox_list\`, ve cada dirección conectada e indica el buzón en cada llamada. [Conectar varias cuentas de Gmail a Claude y ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica esa configuración.
 - **Programar y organizar.** ChatGPT puede [programar un correo para más tarde](/blog/schedule-email-with-claude-and-chatgpt), y mover, marcar con bandera, archivar o eliminar correo cuando le das Acceso completo.
 - **Leer adjuntos.** ChatGPT puede leer un adjunto PDF, Word, Excel o de otro tipo, y descargar el archivo él mismo, sin que MCPEmails lo guarde.
 - **Los mismos buzones en otros sitios.** La conexión es un servidor MCP estándar, así que los mismos buzones funcionan en Claude, [Codex](/docs/codex), Cursor y otros clientes MCP.
@@ -108,7 +108,7 @@ No con una app integrada. Conecta Yahoo a MCPEmails con una contraseña de aplic
 El 9 de julio de 2026 OpenAI reemplazó el App Directory por el Plugin Directory. Las apps siguen existiendo; ahora se instalan como parte de plugins, desde **Plugins** en la barra lateral.
 
 **¿Qué planes de ChatGPT pueden añadir un servidor MCP personalizado?**
-OpenAI enumera Business y Enterprise/Edu en la web, y Pro con herramientas de lectura y obtención únicamente. Su página no menciona Plus, Go ni Free. Instalar un plugin como Any Mailbox es la otra vía, y depende de tu plan, espacio de trabajo, rol y región.
+OpenAI enumera Business y Enterprise/Edu en la web, y Pro con herramientas de lectura y obtención únicamente. Su página no menciona Plus, Go ni Free. La otra vía es instalar el plugin Any Mailbox. Se instala en todos los planes de ChatGPT, y en Business o Enterprise puede que un administrador tenga que permitirlo.
 
 **¿Pueden Claude o Grok leer también mi correo?**
 Sí. Consulta [¿Puede Claude leer mi correo?](/blog/can-claude-read-my-email) y [¿Puede Grok leer mi correo?](/blog/can-grok-read-my-email)

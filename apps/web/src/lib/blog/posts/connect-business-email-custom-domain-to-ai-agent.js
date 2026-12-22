@@ -8,7 +8,7 @@ const post = {
     'Connect a business email on your own domain to an AI agent with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-12-15T00:00:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['Business email', 'IMAP', 'Google Workspace', 'Tutorial'],
   featured: false,
   content: `> **On Microsoft 365?** If your company mailbox turns out to be a Microsoft tenant, this guide will help you confirm that. Connect it with **Outlook** and Sign in with Microsoft instead of IMAP; your IT admin may need to approve the app once for the whole organisation first. The [Outlook and Microsoft 365 guide](/blog/connect-outlook-microsoft-365-ai-agent-mcp) has the steps.
@@ -139,7 +139,7 @@ Managing inboxes for different clients? [Set up a workspace per client](/blog/ai
 
 ## Next step
 
-[Create a free account](/signup), connect your business mailbox, set the sender name, and add \`https://mcpemails.com/api/mcp\` to your client. Then have it call \`inbox_list\` and summarize yesterday's unread mail before you grant it anything that sends. Running more than one company mailbox? [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how they share one connector.`,
+[Create a free account](/signup), connect your business mailbox, set the sender name, and add \`https://mcpemails.com/api/mcp\` to your client. Then have it call \`inbox_list\` and summarize yesterday's unread mail before you grant it anything that sends. Running more than one company mailbox? [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how they share one connector.`,
 };
 
 export default post;

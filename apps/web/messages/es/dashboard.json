@@ -30,7 +30,7 @@
       "step3": "Inicia sesión en MCPEmails y elige a qué bandejas y con cuánto acceso llega ChatGPT. No se necesita clave de API.",
       "step4": "En un chat, escribe @ y elige Any Mailbox. La elección vale solo para ese mensaje, así que vuelve a mencionarlo con @ cuando una pregunta de seguimiento necesite tu correo.",
       "step5": "¿No aparece Any Mailbox en tu cuenta o espacio de trabajo? En chatgpt.com, abre Plugins → Personal, haz clic en «Add» y luego en «Add custom MCP server», pega la URL de arriba en «Connection», elige OAuth y haz clic en «Create as a plugin».",
-      "note": "Poder instalar un plugin depende de tu plan de ChatGPT, tu espacio de trabajo, tu rol y tu región; en Business y Enterprise, puede que un administrador tenga que permitirlo primero. OpenAI ofrece los servidores MCP personalizados para los espacios de trabajo Business y Enterprise/Edu, con acceso de solo lectura en Pro, en chatgpt.com."
+      "note": "Any Mailbox se puede instalar en todos los planes de ChatGPT, incluidos Free, Go y Plus; en Business y Enterprise, puede que un administrador tenga que permitirlo primero. OpenAI ofrece los servidores MCP personalizados para los espacios de trabajo Business y Enterprise/Edu, con acceso de solo lectura en Pro, en chatgpt.com."
     },
     "cursor": {
       "step1": "Edita ~/.cursor/mcp.json (global) o .cursor/mcp.json (proyecto).",

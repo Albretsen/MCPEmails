@@ -55,13 +55,13 @@
       "p": "Un search-and-move sur une grande boîte a été observé en production autour de 152 secondes, et le proxy accorde jusqu'à 270 secondes avant d'abandonner de lui-même. Réglez un timeout client en conséquence plutôt que les quelques secondes habituelles, sinon vous annulerez des opérations sur le point de réussir."
     },
     {
-      "h": "Pas de push, dans aucun sens",
-      "p": "Pas de webhooks, pas d'événements déclenchés par le serveur, pas d'URL de callback à enregistrer. Réagir au nouveau courrier signifie interroger régulièrement, par exemple <code>email_read</code> avec <code>action: \"list\"</code> et les non-lus uniquement, à l'intervalle dont votre workflow a besoin. Les limites s'appliquent par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule."
+      "h": "Nouveau courrier : interrogation régulière, ou webhook avec Pro et Business",
+      "p": "L'endpoint ne fait que répondre aux requêtes. Pour réagir au nouveau courrier, vous pouvez interroger régulièrement, par exemple <code>email_read</code> avec <code>action: \"list\"</code> et les non-lus uniquement, à l'intervalle dont votre workflow a besoin. Avec Pro et Business, vous pouvez à la place enregistrer une URL HTTPS dans le tableau de bord, et MCPEmails lui envoie un POST signé quand du courrier arrive, en général en deux minutes environ. Voir mcpemails.com/docs/api. Les limites s'appliquent par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule."
     }
   ],
   "limits": [
     "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
-    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "L'endpoint MCP fonctionne uniquement en requête-réponse. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers ou, avec Pro et Business, enregistrez un webhook : MCPEmails envoie alors un POST à votre URL HTTPS quand du courrier arrive, en général en deux minutes environ.",
     "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
   ],
   "faq": [

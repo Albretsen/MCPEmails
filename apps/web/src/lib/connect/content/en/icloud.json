@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "App-specific password",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple documents the username as the name part of your iCloud address, johnappleseed rather than johnappleseed@icloud.com. If that is refused, use the complete address.",
+    "usernameForm": "In MCPEmails, enter your full iCloud address, for example johnappleseed@icloud.com. Apple documents the name part, johnappleseed, as the IMAP username. In MCPEmails that is only a fallback: if a correct app-specific password is refused, connect the mailbox through IMAP / SMTP instead of the iCloud Mail card and enter the name part in Username (optional) under Advanced settings.",
     "status": "active"
   },
   "meta": {
@@ -52,8 +52,8 @@
       "p": "Apple issues app-specific passwords only to an Apple Account that is protected with two-factor authentication. If App-Specific Passwords is missing from Sign-In and Security at account.apple.com, that is why, and turning 2FA on is the first step rather than an optional hardening measure."
     },
     {
-      "h": "The username is usually not your full email address",
-      "p": "Apple documents the incoming username as the <b>name part</b> of the iCloud address, for example <code>johnappleseed</code> rather than <code>johnappleseed@icloud.com</code>. That is the opposite of nearly every other provider on this site, and it catches people who copy their address in by habit. Older <code>@me.com</code> and <code>@mac.com</code> addresses, and iCloud+ custom domain addresses, all sign in as that same primary account name. If the short form is refused, Apple's own documentation names the full address as the fallback."
+      "h": "In MCPEmails, enter your full iCloud address",
+      "p": "Sign in with the <b>full address</b>, for example <code>johnappleseed@icloud.com</code>, and an app-specific password. Apple's documentation gives the incoming username as the name part, <code>johnappleseed</code>, and some other mail programs expect that form. Older <code>@me.com</code> and <code>@mac.com</code> addresses, and iCloud+ custom domain addresses, all belong to the same account and sign in with its primary iCloud address. If a correct app-specific password is still refused, connect the mailbox through <b>IMAP / SMTP</b> instead of the iCloud Mail card: enter <code>imap.mail.me.com</code> on port 993 and <code>smtp.mail.me.com</code> on port 587 with STARTTLS, open <b>Advanced settings</b> and put the name part in <b>Username (optional)</b>."
     },
     {
       "h": "Outgoing mail is STARTTLS on 587, and nothing is offered until the upgrade",
@@ -80,15 +80,15 @@
     },
     {
       "q": "What are the iCloud Mail IMAP and SMTP settings?",
-      "a": "IMAP is imap.mail.me.com on port 993 with implicit TLS. SMTP is smtp.mail.me.com on port 587 with STARTTLS, not implicit TLS on 465. The password is an Apple app-specific password for both. Apple documents the incoming username as the name part of your address. Both hosts were confirmed from a live TLS connection on the date shown on this page."
+      "a": "IMAP is imap.mail.me.com on port 993 with implicit TLS. SMTP is smtp.mail.me.com on port 587 with STARTTLS, not implicit TLS on 465. The password is an Apple app-specific password for both. In MCPEmails the username is your full iCloud address. Apple documents the incoming username as the name part of the address, which some other mail programs expect. Both hosts were confirmed from a live TLS connection on the date shown on this page."
     },
     {
       "q": "Why is my Apple password rejected?",
-      "a": "Because iCloud never accepts the Apple Account password from a mail client. You need an app-specific password created at account.apple.com under Sign-In and Security, and that section only appears once two-factor authentication is on. If the password is right and the login still fails, try the name part of your address as the username instead of the full address."
+      "a": "Because iCloud never accepts the Apple Account password from a mail client. You need an app-specific password created at account.apple.com under Sign-In and Security, and that section only appears once two-factor authentication is on. If the app-specific password is right and the login still fails in MCPEmails, connect through IMAP / SMTP instead of the iCloud Mail card, open Advanced settings and enter the name part of your address, the part before the @, in Username (optional)."
     },
     {
       "q": "Does it work with @me.com, @mac.com or an iCloud+ custom domain?",
-      "a": "Yes. All of them are the same iCloud mailbox reached through the same hosts with the same app-specific password. An iCloud+ custom domain address is an alias on your iCloud account rather than a separate mailbox, so it authenticates as your primary account name and its mail arrives in the same folders."
+      "a": "Yes. All of them are the same iCloud mailbox reached through the same hosts with the same app-specific password. An iCloud+ custom domain address is an alias on your iCloud account rather than a separate mailbox, so you sign in with your primary iCloud address and its mail arrives in the same folders."
     },
     {
       "q": "Is my iCloud mail stored on your servers?",

@@ -45,6 +45,8 @@ export function footerProviders(locale) {
 export const FOOTER_GUIDES = [
   { slug: 'what-is-an-mcp-email-server', key: 'footer.linkWhatIsMcp', locales: ['en', 'es', 'fr', 'nb', 'zh'] },
   { slug: 'connect-any-email-to-claude-and-chatgpt', key: 'footer.linkAnyEmail', locales: ['en', 'de', 'es', 'fr', 'nb'] },
+  // Added 2026-12-22: absent from page 1 for "multiple gmail accounts claude".
+  { slug: 'multiple-email-accounts-in-claude-and-chatgpt', key: 'footer.linkMultipleAccounts', locales: ['en', 'de', 'es', 'fr', 'it', 'ja', 'nb', 'pt', 'zh'] },
 ];
 
 /** The footer guides with `localized` set where the post exists in `locale`. */

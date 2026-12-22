@@ -55,13 +55,13 @@
       "p": "A search-and-move across a large mailbox has been observed taking around 152 seconds in production, and the proxy allows up to 270 seconds before it gives up on its own. Set a client timeout that reflects that rather than the usual few seconds, or you will cancel operations that were about to succeed."
     },
     {
-      "h": "There is no push, in either direction",
-      "p": "No webhooks, no server-initiated events, no callback URL to register. Reacting to new mail means polling, for example <code>email_read</code> with <code>action: \"list\"</code> and unread only, on whatever interval your workflow needs. Rate limits apply per key in per-minute, hourly and daily windows sized to your plan."
+      "h": "New mail: poll, or use a webhook on Pro and Business",
+      "p": "The endpoint only answers requests. To react to new mail you can poll, for example <code>email_read</code> with <code>action: \"list\"</code> and unread only, on whatever interval your workflow needs. On Pro and Business you can instead register an HTTPS URL in the dashboard, and MCPEmails sends it a signed POST when mail arrives, usually within about two minutes. See mcpemails.com/docs/api. Rate limits apply per key in per-minute, hourly and daily windows sized to your plan."
     }
   ],
   "limits": [
     "Requests are rate limited per key in per-minute, hourly and daily windows sized to your plan. A 429 carries Retry-After.",
-    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule.",
+    "The MCP endpoint is request and response only. To react to arriving mail, poll on a schedule, or on Pro and Business register a webhook: MCPEmails then sends a POST to your HTTPS URL when mail arrives, usually within about two minutes.",
     "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
   ],
   "faq": [

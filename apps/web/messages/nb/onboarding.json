@@ -234,7 +234,7 @@
         "step2": "Klikk Install plugin og deretter Connect.",
         "step3": "Logg inn hos MCPEmails og gi tilgang.",
         "step4": "Skriv @ i en chat og velg Any Mailbox for å bruke den.",
-        "note": "Finner du ikke Any Mailbox i kontoen eller arbeidsområdet? Legg til en egen MCP-server i stedet: på chatgpt.com åpner du Plugins, klikker Add, velger Add custom MCP server, limer inn URL-en over som Server URL og velger OAuth. OpenAI lister egne MCP-servere for Business og Enterprise/Edu, med bare lesetilgang på Pro."
+        "note": "Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. På Business og Enterprise må kanskje en administrator tillate den først. Finner du ikke Any Mailbox i kontoen eller arbeidsområdet? Legg til en egen MCP-server i stedet: på chatgpt.com åpner du Plugins, klikker Add, velger Add custom MCP server, limer inn URL-en over som Server URL og velger OAuth. OpenAI lister egne MCP-servere for Business og Enterprise/Edu, med bare lesetilgang på Pro."
       },
       "key": {
         "creating": "Lager en API-nøkkel for {client}",

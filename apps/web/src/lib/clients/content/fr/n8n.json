@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule : une seule clé peut utiliser tout le plafond par minute de la formule, et plusieurs clés le partagent. Un workflow qui boucle sur de nombreux éléments doit respecter Retry-After et espacer ses appels.",
-    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne lance jamais un workflow de lui-même. Pour réagir au courrier entrant, démarrez le workflow avec un Schedule Trigger et demandez à l'agent de vérifier les messages non lus.",
+    "La connexion MCP fonctionne uniquement en requête-réponse, donc le MCP Client Tool ne lance jamais un workflow de lui-même. Avec Pro et Business, un webhook le peut : ajoutez un nœud déclencheur Webhook avec HTTP Method réglé sur POST, activez le workflow, puis enregistrez son URL de production (HTTPS, port 443 ou 8443) comme endpoint de webhook dans le tableau de bord MCPEmails. Le workflow démarre alors quand du courrier arrive, en général en deux minutes environ. La recette se trouve sur mcpemails.com/docs/api. Avec Free et Personal, démarrez le workflow avec un Schedule Trigger et demandez à l'agent de vérifier les messages non lus.",
     "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
   ],
   "faq": [

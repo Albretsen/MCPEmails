@@ -114,8 +114,8 @@
     }
   ],
   "limits": [
-    "Anfragen sind auf 100 pro Minute, 1.000 pro Stunde und 10.000 pro Tag je Schlüssel begrenzt.",
-    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "Anfragen sind je nach Tarif begrenzt: 60 pro Minute in Free, 120 in Personal, 300 in Pro und 1.000 in Business. Jeder Schlüssel hat außerdem Stunden- und Tageslimits, die mit dem Tarif steigen.",
+    "Die MCP-Verbindung arbeitet rein nach Anfrage und Antwort, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, lassen Sie den Agenten in festen Abständen nachsehen. In Pro und Business kann ein Webhook eine HTTPS-URL bei Ihnen aufrufen, wenn E-Mails eintreffen, meist innerhalb von etwa zwei Minuten, und ein Skript dort kann den Agenten starten.",
     "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
   ],
   "faq": [

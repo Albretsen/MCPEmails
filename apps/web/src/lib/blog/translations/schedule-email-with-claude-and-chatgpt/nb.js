@@ -44,7 +44,7 @@ Hvis e-postserveren avviser meldingen før den har tatt imot noe av den, prøver
 
 > Avbryt den planlagte e-posten til Dana.
 
-Å be om å se teksten og tidspunktet først koster én melding ekstra og fanger opp de to tingene som oftest går galt: feil mottaker og feil klokkeslett. Har du flere postkasser, sier du hvilken det skal sendes fra («fra regnskap@»). [Flere e-postkontoer i Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer hvordan assistenten skiller dem fra hverandre.
+Å be om å se teksten og tidspunktet først koster én melding ekstra og fanger opp de to tingene som oftest går galt: feil mottaker og feil klokkeslett. Har du flere postkasser, sier du hvilken det skal sendes fra («fra regnskap@»). [Koble flere Gmail-kontoer til Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer hvordan assistenten skiller dem fra hverandre.
 
 ## Tidssoner
 

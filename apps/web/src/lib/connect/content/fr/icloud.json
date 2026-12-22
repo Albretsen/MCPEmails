@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "Mot de passe pour app",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple indique que l'identifiant est la partie nom de votre adresse iCloud, johnappleseed et non johnappleseed@icloud.com. S'il est refusé, utilisez l'adresse complète.",
+    "usernameForm": "Dans MCPEmails, saisissez votre adresse iCloud complète, par exemple johnappleseed@icloud.com. Apple indique la partie nom, johnappleseed, comme identifiant IMAP. Dans MCPEmails, ce n'est qu'une solution de repli : si un mot de passe pour app correct est refusé, connectez la boîte via IMAP / SMTP au lieu de la carte iCloud Mail et saisissez la partie nom dans Nom d'utilisateur (facultatif), sous Paramètres avancés.",
     "status": "active"
   },
   "meta": {
@@ -52,8 +52,8 @@
       "p": "Apple ne délivre de mots de passe pour app qu'à un compte Apple protégé par l'identification à deux facteurs. Si App-Specific Passwords n'apparaît pas dans Sign-In and Security sur account.apple.com, c'est pour cette raison, et activer la 2FA est la première étape, pas une mesure de renforcement facultative."
     },
     {
-      "h": "L'identifiant n'est généralement pas votre adresse e-mail complète",
-      "p": "Apple indique que l'identifiant entrant est la <b>partie nom</b> de l'adresse iCloud, par exemple <code>johnappleseed</code> et non <code>johnappleseed@icloud.com</code>. C'est l'inverse de presque tous les autres fournisseurs de ce site, et cela piège ceux qui saisissent leur adresse par habitude. Les anciennes adresses <code>@me.com</code> et <code>@mac.com</code>, ainsi que les adresses de domaine personnalisé iCloud+, se connectent toutes avec ce même nom de compte principal. Si la forme courte est refusée, la documentation d'Apple indique l'adresse complète comme solution de repli."
+      "h": "Dans MCPEmails, saisissez votre adresse iCloud complète",
+      "p": "Connectez-vous avec l'<b>adresse complète</b>, par exemple <code>johnappleseed@icloud.com</code>, et un mot de passe pour app. La documentation d'Apple indique que l'identifiant entrant est la partie nom, <code>johnappleseed</code>, et certains autres logiciels de messagerie attendent cette forme. Les anciennes adresses <code>@me.com</code> et <code>@mac.com</code>, ainsi que les adresses de domaine personnalisé iCloud+, appartiennent toutes au même compte et se connectent avec son adresse iCloud principale. Si un mot de passe pour app correct est malgré tout refusé, connectez la boîte via <b>IMAP / SMTP</b> au lieu de la carte iCloud Mail, avec <code>imap.mail.me.com</code> sur le port 993 et <code>smtp.mail.me.com</code> sur le port 587 en STARTTLS, puis ouvrez <b>Paramètres avancés</b> et saisissez la partie nom dans <b>Nom d'utilisateur (facultatif)</b>."
     },
     {
       "h": "Le courrier sortant passe en STARTTLS sur le 587, et rien n'est proposé avant la mise à niveau",
@@ -80,15 +80,15 @@
     },
     {
       "q": "Quels sont les réglages IMAP et SMTP d'iCloud Mail ?",
-      "a": "IMAP : imap.mail.me.com sur le port 993 en TLS implicite. SMTP : smtp.mail.me.com sur le port 587 en STARTTLS, et non en TLS implicite sur le 465. Le mot de passe est un mot de passe pour app Apple dans les deux cas. Apple indique que l'identifiant entrant est la partie nom de votre adresse. Les deux serveurs ont été confirmés par une vraie connexion TLS à la date indiquée sur cette page."
+      "a": "IMAP : imap.mail.me.com sur le port 993 en TLS implicite. SMTP : smtp.mail.me.com sur le port 587 en STARTTLS, et non en TLS implicite sur le 465. Le mot de passe est un mot de passe pour app Apple dans les deux cas. Dans MCPEmails, l'identifiant est votre adresse iCloud complète. Apple indique que l'identifiant entrant est la partie nom de l'adresse, forme attendue par certains autres logiciels de messagerie. Les deux serveurs ont été confirmés par une vraie connexion TLS à la date indiquée sur cette page."
     },
     {
       "q": "Pourquoi mon mot de passe Apple est-il refusé ?",
-      "a": "Parce qu'iCloud n'accepte jamais le mot de passe du compte Apple depuis un client mail. Il vous faut un mot de passe pour app créé sur account.apple.com sous Sign-In and Security, et cette section n'apparaît qu'une fois l'identification à deux facteurs activée. Si le mot de passe est bon et que la connexion échoue quand même, essayez la partie nom de votre adresse comme identifiant au lieu de l'adresse complète."
+      "a": "Parce qu'iCloud n'accepte jamais le mot de passe du compte Apple depuis un client mail. Il vous faut un mot de passe pour app créé sur account.apple.com sous Sign-In and Security, et cette section n'apparaît qu'une fois l'identification à deux facteurs activée. Si le mot de passe pour app est bon et que la connexion à MCPEmails échoue quand même, connectez-vous via IMAP / SMTP au lieu de la carte iCloud Mail, ouvrez Paramètres avancés et saisissez dans Nom d'utilisateur (facultatif) la partie nom de votre adresse, celle qui précède le @."
     },
     {
       "q": "Cela fonctionne-t-il avec @me.com, @mac.com ou un domaine personnalisé iCloud+ ?",
-      "a": "Oui. Il s'agit dans tous les cas de la même boîte iCloud, jointe via les mêmes serveurs avec le même mot de passe pour app. Une adresse de domaine personnalisé iCloud+ est un alias de votre compte iCloud plutôt qu'une boîte distincte : elle s'authentifie donc avec le nom de votre compte principal, et son courrier arrive dans les mêmes dossiers."
+      "a": "Oui. Il s'agit dans tous les cas de la même boîte iCloud, jointe via les mêmes serveurs avec le même mot de passe pour app. Une adresse de domaine personnalisé iCloud+ est un alias de votre compte iCloud plutôt qu'une boîte distincte : vous vous connectez donc avec votre adresse iCloud principale, et son courrier arrive dans les mêmes dossiers."
     },
     {
       "q": "Mon courrier iCloud est-il stocké sur vos serveurs ?",

@@ -320,6 +320,7 @@
     "linkClients": "Oppsett av MCP-klienter",
     "linkWhatIsMcp": "Hva er en MCP-e-postserver?",
     "linkAnyEmail": "Koble hvilken som helst e-post til Claude og ChatGPT",
+    "linkMultipleAccounts": "Flere Gmail-kontoer i Claude",
     "linkSettingsLookup": "Finn IMAP- og SMTP-innstillinger",
     "linkPrivacy": "Personvern",
     "linkTerms": "Vilkår",

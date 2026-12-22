@@ -1,19 +1,37 @@
 const translation = {
-  title: 'Flere e-postkontoer i Claude og ChatGPT med én kobling',
+  title: 'Koble flere Gmail-kontoer til Claude og ChatGPT',
   description:
-    'Slik får du flere e-postkontoer inn i Claude og ChatGPT samtidig, også firmapostkasser hos IONOS, Zoho eller Google Workspace, med én MCP-kobling.',
+    'Koble flere Gmail-kontoer til Claude med Add another account. Når Claudes egen kobling holder, og når én MCP-kobling for alle postkassene passer bedre.',
   coverAlt:
     'Flere e-postkontoer for jobb og privat koblet til Claude og ChatGPT gjennom én MCP-kobling',
-  content: `Du vil stille ett spørsmål og få svar på tvers av alle postkassene du har ansvar for: din egen adresse, post@, salg@, fakturainnboksen, kanskje en privat Gmail. Denne guiden viser hvordan du får flere e-postkontoer inn i Claude og ChatGPT samtidig, hva de innebygde koblingene allerede dekker, og hvor du trenger en MCP-server i stedet.
+  content: `**Ja, du kan koble flere Gmail-kontoer til Claude.** Siden 16. desember 2026 tar Claudes egen Gmail-kobling mer enn én Google-konto: Åpne **Gmail** under **Customize** og velg **Add another account** (legg til en konto til). ChatGPTs Gmail-programtillegg har gjort det samme siden august 2026. Hvis alle postkassene dine er Gmail-kontoer, trenger du ikke mer.
 
-**Hopp til:** [Innebygde koblinger](#hva-de-innebygde-koblingene-gjør) · [Én kobling for alle postkassene](#én-kobling-for-alle-postkassene) · [Oppsett i Claude](#legg-den-til-i-claude) · [Oppsett i ChatGPT](#legg-den-til-i-chatgpt) · [Planer](#hvor-mange-postkasser-hver-plan-kobler-til)
+Denne guiden tar de stegene først. Deretter handler den om det de innebygde koblingene ikke dekker: din egen adresse, post@, salg@ og fakturainnboksen hos ulike leverandører, besvart i én samtale og i begge assistentene.
+
+**Hopp til:** [Flere Gmail-kontoer i Claude](#koble-flere-gmail-kontoer-til-claude) · [Innebygde koblinger](#hva-de-innebygde-koblingene-gjør) · [Én kobling for alle postkassene](#én-kobling-for-alle-postkassene) · [Oppsett i Claude](#legg-den-til-i-claude) · [Oppsett i ChatGPT](#legg-den-til-i-chatgpt) · [Planer](#hvor-mange-postkasser-hver-plan-kobler-til)
+
+## Koble flere Gmail-kontoer til Claude
+
+1. I Claude åpner du **Customize** og deretter **Gmail**.
+2. Velg **Add another account** (legg til en konto til) og logg inn med den neste Google-kontoen.
+3. Spør på tvers av dem i en samtale, for eksempel «søk i jobb-Gmail og privat Gmail etter fakturaen fra Hetzner».
+
+[Anthropics endringslogg](https://claude.com/changelog/connect-multiple-google-accounts) oppgir dette som en beta for de individuelle abonnementene Free, Pro og Max, på claude.ai, i skrivebordsappen, på iOS og Android. Samme steg legger til flere kontoer for Google Calendar og Google Drive.
+
+**Hvem det holder for.** Alle som har all e-posten i Gmail og bare trenger den i Claude. Det er ingenting å installere.
+
+**Når MCPEmails passer bedre:**
+
+- **Gmail ved siden av andre leverandører.** Outlook.com, iCloud, Yahoo eller en firmapostkasse på eget domene eller hos en hvilken som helst IMAP-vert, i samme samtale som Gmail.
+- **De samme postkassene i alle assistentene.** Én tilkobling virker i Claude, ChatGPT, Cursor og andre MCP-klienter.
+- **Mer kontroll over sending.** En sending kan vente på godkjenningen din på mcpemails.com, utenfor samtalen. En tilkobling kan være skrivebeskyttet. Sendinger kan planlegges til senere.
 
 ## Hva de innebygde koblingene gjør
 
-Begge assistentene har egne e-postkoblinger, og de har endret seg raskt, så her er status da dette ble skrevet (september 2026).
+Begge assistentene har egne e-postkoblinger, og de har endret seg raskt, så her er status i desember 2026.
 
 - **ChatGPT.** Siden slutten av august 2026 kan ChatGPTs egne programtillegg for Gmail, Google Calendar og Google Contacts ha mer enn én konto på Plus, Pro, Business og Enterprise, så en privat Gmail og en jobb-Gmail kan være med i samme samtale. I september utvidet OpenAI støtten for flere kontoer til andre programtillegg. Hvis alle postkassene dine er Google-kontoer, kan ChatGPTs eget programtillegg være alt du trenger.
-- **Claude.** Anthropics hjelpesenter beskriver Gmail-koblingen som en kobling som når «the Google account you've connected». Én Google-konto per tilkobling.
+- **Claude.** Siden 16. desember 2026 kan Gmail-koblingen ha mer enn én Google-konto, som beta på de individuelle abonnementene Free, Pro og Max. [Stegene står over](#koble-flere-gmail-kontoer-til-claude).
 
 Det ingen av dem er laget for, er postkassen et firma faktisk bruker på sitt eget domene når domenet ikke ligger hos Google eller Microsoft: IONOS, Zoho Mail, Namecheap Private Email, STRATO, Migadu, et cPanel-webhotell eller din egen server. De snakker IMAP og SMTP, og for å nå dem trenger du noe som snakker IMAP. [Slik kobler du enhver e-postkonto til Claude eller ChatGPT](/blog/connect-any-email-to-claude-and-chatgpt) går gjennom alle veiene, også de andre driftede tjenestene og de du drifter selv.
 
@@ -59,7 +77,7 @@ Har du to jobbkontoer? [Koble flere Microsoft 365-kontoer til Claude](/blog/mult
 
 ## Legg den til i ChatGPT
 
-**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, klikker **Install plugin** og deretter **Connect**, og logger inn hos MCPEmails. Om en plugin kan installeres, avhenger av ChatGPT-abonnement, arbeidsområde, rolle og region. Kan du ikke installere den, legger du til en egendefinert MCP-server med stegene under.
+**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, klikker **Install plugin** og deretter **Connect**, og logger inn hos MCPEmails. Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først. Tillater ikke arbeidsområdet den, legger du til en egendefinert MCP-server med stegene under.
 
 Et betalt ChatGPT-abonnement kan legge til en egen MCP-server på chatgpt.com i en nettleser; mobilappen kan ikke legge til en. OpenAIs hjelpeside lister Business og Enterprise/Edu, der en administrator eller eier legger den til for arbeidsområdet, og lese- og henteverktøy bare på Pro; Go og Plus nevnes ikke.
 
@@ -97,11 +115,14 @@ Hvis to personer svarer fra support@, kan du [gi dem ulike rettigheter til postk
 
 ## Vanlige spørsmål
 
+**Hvordan kobler jeg flere Gmail-kontoer til Claude?**
+I Claude åpner du **Customize**, deretter **Gmail**, velger **Add another account** (legg til en konto til) og logger inn med den neste Google-kontoen. Anthropic oppgir dette som en beta for de individuelle abonnementene Free, Pro og Max.
+
 **Kan Claude bruke mer enn én e-postkonto samtidig?**
-Ja, gjennom en MCP-server. Koble hver postkasse til MCPEmails, legg til én egendefinert kobling i Claude, så ser Claude alle sammen og oppgir postkassen i hvert kall.
+Ja. Claudes egen Gmail-kobling kan ha flere Google-kontoer. For andre leverandører, eller en blanding: Koble hver postkasse til MCPEmails, legg til én egendefinert kobling i Claude, så ser Claude alle sammen og oppgir postkassen i hvert kall.
 
 **Kan ChatGPT bruke mer enn én e-postkonto?**
-ChatGPTs eget Gmail-programtillegg kan nå ha flere Google-kontoer. For postkasser som ikke ligger hos Google, for eksempel en firmaadresse hos IONOS, Zoho eller et cPanel-webhotell, legger du til MCPEmails som en egendefinert kobling, så er alle tilkoblede postkasser tilgjengelige.
+ChatGPTs eget Gmail-programtillegg kan nå ha flere Google-kontoer. For postkasser som ikke ligger hos Google, for eksempel en firmaadresse hos IONOS, Zoho eller et cPanel-webhotell, installerer du MCPEmails som Any Mailbox fra pluginkatalogen, så er alle tilkoblede postkasser tilgjengelige.
 
 **Trenger jeg en egen kobling per postkasse?**
 Nei. Én koblings-URL dekker alle postkassene i MCPEmails-arbeidsområdet ditt, og den samme URL-en fungerer i Claude, ChatGPT og andre MCP-klienter.

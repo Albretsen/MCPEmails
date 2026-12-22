@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "Password specifica per l'app",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple indica come nome utente la parte del tuo indirizzo iCloud che precede la @: johnappleseed e non johnappleseed@icloud.com. Se viene rifiutato, usa l'indirizzo completo.",
+    "usernameForm": "In MCPEmails inserisci il tuo indirizzo iCloud completo, per esempio johnappleseed@icloud.com. Apple indica come nome utente IMAP la parte che precede la @, johnappleseed. In MCPEmails è solo un'alternativa: se una password specifica per l'app corretta viene rifiutata, collega la casella tramite IMAP / SMTP invece che con la scheda iCloud Mail e inserisci quella parte in Nome utente (facoltativo), sotto Impostazioni avanzate.",
     "status": "active"
   },
   "meta": {
@@ -52,8 +52,8 @@
       "p": "Apple rilascia le password specifiche per le app solo a un Account Apple protetto dall'autenticazione a due fattori. Se in Accesso e sicurezza su account.apple.com manca Password specifiche per le app, il motivo è questo: attivare l'autenticazione a due fattori è il primo passo, non una misura di sicurezza facoltativa."
     },
     {
-      "h": "Di solito il nome utente non è il tuo indirizzo email completo",
-      "p": "Apple indica come nome utente per la posta in arrivo la <b>parte dell'indirizzo iCloud che precede la @</b>, per esempio <code>johnappleseed</code> e non <code>johnappleseed@icloud.com</code>. È il contrario di quasi tutti gli altri provider di questo sito, e trae in inganno chi copia l'indirizzo per abitudine. I vecchi indirizzi <code>@me.com</code> e <code>@mac.com</code> e gli indirizzi con dominio personalizzato di iCloud+ accedono tutti con lo stesso nome dell'account principale. Se la forma breve viene rifiutata, la documentazione di Apple indica l'indirizzo completo come alternativa."
+      "h": "In MCPEmails inserisci il tuo indirizzo iCloud completo",
+      "p": "Accedi con l'<b>indirizzo completo</b>, per esempio <code>johnappleseed@icloud.com</code>, e una password specifica per l'app. La documentazione di Apple indica come nome utente per la posta in arrivo la parte che precede la @, <code>johnappleseed</code>, e alcuni altri programmi di posta richiedono questa forma. I vecchi indirizzi <code>@me.com</code> e <code>@mac.com</code> e gli indirizzi con dominio personalizzato di iCloud+ appartengono tutti allo stesso account e accedono con il suo indirizzo iCloud principale. Se una password specifica per l'app corretta viene comunque rifiutata, collega la casella tramite <b>IMAP / SMTP</b> invece che con la scheda iCloud Mail: inserisci <code>imap.mail.me.com</code> sulla porta 993 e <code>smtp.mail.me.com</code> sulla porta 587 con STARTTLS, apri <b>Impostazioni avanzate</b> e scrivi la parte che precede la @ in <b>Nome utente (facoltativo)</b>."
     },
     {
       "h": "La posta in uscita usa STARTTLS sulla 587, e prima del passaggio a TLS non viene offerto nulla",
@@ -80,15 +80,15 @@
     },
     {
       "q": "Quali sono le impostazioni IMAP e SMTP di iCloud Mail?",
-      "a": "IMAP è imap.mail.me.com sulla porta 993 con TLS implicito. SMTP è smtp.mail.me.com sulla porta 587 con STARTTLS, non TLS implicito sulla 465. La password è in entrambi i casi una password specifica per l'app di Apple. Apple indica come nome utente per la posta in arrivo la parte del tuo indirizzo che precede la @. Entrambi gli host sono stati confermati con una connessione TLS reale nella data indicata in questa pagina."
+      "a": "IMAP è imap.mail.me.com sulla porta 993 con TLS implicito. SMTP è smtp.mail.me.com sulla porta 587 con STARTTLS, non TLS implicito sulla 465. La password è in entrambi i casi una password specifica per l'app di Apple. In MCPEmails il nome utente è il tuo indirizzo iCloud completo. Apple indica come nome utente per la posta in arrivo la parte dell'indirizzo che precede la @, la forma che alcuni altri programmi di posta richiedono. Entrambi gli host sono stati confermati con una connessione TLS reale nella data indicata in questa pagina."
     },
     {
       "q": "Perché la mia password Apple viene rifiutata?",
-      "a": "Perché iCloud non accetta mai la password dell'Account Apple da un client di posta. Ti serve una password specifica per l'app creata su account.apple.com in Accesso e sicurezza, e quella sezione compare solo quando l'autenticazione a due fattori è attiva. Se la password è giusta e l'accesso continua a fallire, prova come nome utente la parte del tuo indirizzo che precede la @ invece dell'indirizzo completo."
+      "a": "Perché iCloud non accetta mai la password dell'Account Apple da un client di posta. Ti serve una password specifica per l'app creata su account.apple.com in Accesso e sicurezza, e quella sezione compare solo quando l'autenticazione a due fattori è attiva. Se la password specifica per l'app è giusta e l'accesso in MCPEmails continua a fallire, collega la casella tramite IMAP / SMTP invece che con la scheda iCloud Mail, apri Impostazioni avanzate e inserisci in Nome utente (facoltativo) la parte del tuo indirizzo che precede la @."
     },
     {
       "q": "Funziona con @me.com, @mac.com o un dominio personalizzato di iCloud+?",
-      "a": "Sì. Sono tutti la stessa casella iCloud, raggiunta tramite gli stessi host con la stessa password specifica per l'app. Un indirizzo con dominio personalizzato di iCloud+ è un alias del tuo account iCloud e non una casella separata, quindi si autentica con il nome del tuo account principale e la sua posta arriva nelle stesse cartelle."
+      "a": "Sì. Sono tutti la stessa casella iCloud, raggiunta tramite gli stessi host con la stessa password specifica per l'app. Un indirizzo con dominio personalizzato di iCloud+ è un alias del tuo account iCloud e non una casella separata, quindi accedi con il tuo indirizzo iCloud principale e la sua posta arriva nelle stesse cartelle."
     },
     {
       "q": "La mia posta iCloud viene salvata sui vostri server?",

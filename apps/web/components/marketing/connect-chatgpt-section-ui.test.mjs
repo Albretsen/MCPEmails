@@ -132,6 +132,8 @@ test('IMAP guides expose the settings and current plans in both layouts', async 
   const { PLANS } = await import('../../src/lib/stripe/plans.ts');
   for (const locale of ['en', 'de']) {
     const guide = await getClientGuide(locale, 'imap', 'chatgpt');
+    // The guide names the consent screen's buttons as that locale shows them.
+    const consent = JSON.parse(readFileSync(new URL(`../../messages/${locale}/auth.json`, import.meta.url), 'utf8')).authorize;
     for (const air of [false, true]) {
       const page = ClientGuide({ air, locale, providerSlug: 'imap', guide });
       const kept = Children.toArray(page.props.children).filter((c) => c?.type !== Nav && c?.type !== Footer);
@@ -139,7 +141,9 @@ test('IMAP guides expose the settings and current plans in both layouts', async 
       const doc = new JSDOM(html).window.document;
       assert.ok(doc.querySelector('a[href="' + CHATGPT_DIRECTORY_LISTING_URL + '"]'));
       assert.match(doc.querySelector('h1').textContent, /ChatGPT.*IMAP/);
-      assert.match(doc.querySelector('#how').textContent, /Read-only.*Specific inboxes/);
+      const how = doc.querySelector('#how').textContent;
+      const readOnlyAt = how.indexOf(consent.preset.readOnly.title);
+      assert.ok(readOnlyAt >= 0 && how.indexOf(consent.specificInboxes) > readOnlyAt, `${locale} consent labels`);
       for (const id of ['how', 'imap-settings', 'imap-plans']) {
         assert.ok(doc.querySelector('a[href="#' + id + '"]'));
         assert.equal(doc.querySelectorAll('#' + id).length, 1);

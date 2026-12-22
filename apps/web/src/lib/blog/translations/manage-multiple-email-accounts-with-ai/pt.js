@@ -12,7 +12,7 @@ Um agente de IA em todas elas elimina a troca, mas só se o agente souber qual c
 
 ## Por que um agente ganha de ficar trocando de cliente de e-mail
 
-Um cliente de e-mail mostra contas. Ele não responde perguntas. "Em qual das minhas contas caiu o recibo da Stripe?" é uma busca em três caixas mais um julgamento. Um agente com acesso a todas as caixas faz isso em um pedido, e você deixa de ser o roteador. O segundo ganho: um só conjunto de hábitos, porque as mesmas ferramentas estão por trás de cada conta. [Várias contas de e-mail no Claude e no ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) cobre a configuração do conector nos dois apps.
+Um cliente de e-mail mostra contas. Ele não responde perguntas. "Em qual das minhas contas caiu o recibo da Stripe?" é uma busca em três caixas mais um julgamento. Um agente com acesso a todas as caixas faz isso em um pedido, e você deixa de ser o roteador. O segundo ganho: um só conjunto de hábitos, porque as mesmas ferramentas estão por trás de cada conta. [Conectar várias contas do Gmail ao Claude e ao ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) cobre a configuração do conector nos dois apps.
 
 ## Seu agente encontra as caixas sozinho
 

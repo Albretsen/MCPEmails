@@ -234,7 +234,7 @@
         "step2": "点击 Install plugin（安装插件），再点击 Connect。",
         "step3": "登录 MCPEmails 并允许访问。",
         "step4": "在对话中输入 @ 并选择 Any Mailbox 即可使用。",
-        "note": "如果你的账户或工作区里没有 Any Mailbox，可以改为添加自定义 MCP 服务器：在 chatgpt.com 上打开 Plugins，点击 Add，选择 Add custom MCP server，把上方的 URL 粘贴为 Server URL，并选择 OAuth。OpenAI 列出的自定义 MCP 服务器支持范围是 Business 和 Enterprise/Edu，Pro 仅限只读访问。"
+        "note": "所有 ChatGPT 套餐都能安装 Any Mailbox，包括 Free、Go 和 Plus。在 Business 和 Enterprise 上，可能需要管理员先允许。如果你的账户或工作区里没有 Any Mailbox，可以改为添加自定义 MCP 服务器：在 chatgpt.com 上打开 Plugins，点击 Add，选择 Add custom MCP server，把上方的 URL 粘贴为 Server URL，并选择 OAuth。OpenAI 列出的自定义 MCP 服务器支持范围是 Business 和 Enterprise/Edu，Pro 仅限只读访问。"
       },
       "key": {
         "creating": "正在为 {client} 创建 API 密钥",

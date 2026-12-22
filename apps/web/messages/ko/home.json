@@ -320,6 +320,7 @@
     "linkClients": "MCP 클라이언트 설정",
     "linkWhatIsMcp": "MCP 이메일 서버란?",
     "linkAnyEmail": "Claude와 ChatGPT에 이메일 연결하기",
+    "linkMultipleAccounts": "Claude에서 여러 Gmail 계정 사용하기",
     "linkSettingsLookup": "IMAP 및 SMTP 설정 조회",
     "linkPrivacy": "개인정보 처리방침",
     "linkTerms": "이용약관",

@@ -34,9 +34,9 @@
  * (OpenAI renamed the app directory to the plugin directory on 2026-07-09;
  * help.openai.com/en/articles/20001256, read 2026-11-11: Plugins in the
  * sidebar, Install plugin, then Connect, then @ in a chat; the directory is
- * visible on every ChatGPT plan, but whether a given plugin can be installed
- * "depends on your plan, workspace, role, region". We have not checked which
- * plans can install Any Mailbox, so copy never names plans for it). The same
+ * visible on every ChatGPT plan). Any Mailbox installs on every ChatGPT plan
+ * (confirmed by the owner 2026-12-22); a Business or Enterprise admin may need
+ * to allow it. The plan limits above are the custom server's only. The same
  * directory serves ChatGPT and Codex. With CHATGPT_DIRECTORY_LISTING_URL set, the
  * block shows the `directory*` copy (install the plugin) instead of the
  * custom-server steps, links to the listing, and the FAQ answer switches to

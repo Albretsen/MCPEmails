@@ -22,7 +22,7 @@ Ein MCP-Server ist der Weg, der der KI Ihr tatsächliches Postfach gibt. ChatGPT
 ## Was Sie brauchen
 
 - Eine Yahoo-Mail-Adresse: yahoo.com, eine Länderversion wie yahoo.de, oder die Form ymail.com oder rocketmail.com, mit der Sie sich registriert haben.
-- **Für ChatGPT:** ein kostenpflichtiger Tarif, auf chatgpt.com im Browser. Die Hilfeseite von OpenAI führt benutzerdefinierte MCP-Server für Business und Enterprise/Edu auf, mit Lese- und Abruf-Tools nur in Pro, und erwähnt Go und Plus nicht. Free kann keinen hinzufügen, und die Mobil-App auch nicht.
+- **Für ChatGPT:** jeder Tarif, mit dem Plugin Any Mailbox. In einem Business- oder Enterprise-Workspace muss ein Admin das Plugin möglicherweise erst freigeben. Wer stattdessen einen benutzerdefinierten MCP-Server hinzufügt, braucht einen kostenpflichtigen Tarif, auf chatgpt.com im Browser. Die Hilfeseite von OpenAI führt benutzerdefinierte MCP-Server für Business und Enterprise/Edu auf, mit Lese- und Abruf-Tools nur in Pro, und erwähnt Go und Plus nicht. Free kann keinen hinzufügen, und die Mobil-App auch nicht.
 - **Für Claude:** jeder Tarif, auch Free, der einen benutzerdefinierten Konnektor erlaubt.
 - Ein kostenloses MCPEmails-Konto. [Hier erstellen](/signup); der kostenlose Tarif verbindet ein Postfach.
 
@@ -49,7 +49,7 @@ Eine AOL-Adresse ist ein eigenes Konto mit eigenem App-Passwort. Verbinden Sie s
 
 ## Schritt 3a: In ChatGPT hinzufügen
 
-**Am schnellsten: das Plugin-Verzeichnis.** Seit dem 16. November 2026 ist MCPEmails im Plugin-Verzeichnis von ChatGPT als **Any Mailbox** gelistet. Öffnen Sie in ChatGPT **Plugins**, suchen Sie nach Any Mailbox, klicken Sie auf **Install plugin** und dann auf **Connect**, und melden Sie sich bei MCPEmails an. Ob sich ein Plugin installieren lässt, hängt von Ihrem ChatGPT-Tarif, Workspace, Ihrer Rolle und Region ab. Können Sie es nicht installieren, fügen Sie mit den folgenden Schritten einen benutzerdefinierten MCP-Server hinzu.
+**Am schnellsten: das Plugin-Verzeichnis.** Seit dem 16. November 2026 ist MCPEmails im Plugin-Verzeichnis von ChatGPT als **Any Mailbox** gelistet. Öffnen Sie in ChatGPT **Plugins**, suchen Sie nach Any Mailbox, klicken Sie auf **Install plugin** und dann auf **Connect**, und melden Sie sich bei MCPEmails an. Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus. In einem Business- oder Enterprise-Workspace muss ein Admin das Plugin möglicherweise erst freigeben. Erlaubt Ihr Workspace es nicht, fügen Sie mit den folgenden Schritten einen benutzerdefinierten MCP-Server hinzu.
 
 1. Öffnen Sie auf chatgpt.com **Plugins**, dann **Persönlich**, und klicken Sie auf **Hinzufügen**.
 2. Wählen Sie **Benutzerdefinierten MCP-Server hinzufügen** und nennen Sie ihn MCPEmails.
@@ -109,12 +109,12 @@ Beim Genehmigen der Verbindung legen Sie fest, was jede KI-App darf: nur lesen o
 - **Keine Option, ein App-Passwort zu erstellen.** Aktivieren Sie zuerst die Bestätigung in zwei Schritten auf der Seite Account-Sicherheit.
 - **ChatGPT hat keine Option für einen benutzerdefinierten MCP-Server.** Sie brauchen einen kostenpflichtigen Tarif, auf chatgpt.com im Browser: OpenAI nennt Business und Enterprise/Edu, mit reinem Lesezugriff in Pro.
 - **Die KI antwortet, ohne Ihre E-Mails zu lesen.** Erwähnen Sie MCPEmails in ChatGPT in dieser Nachricht mit @. Prüfen Sie in Claude, ob MCPEmails unter Konnektoren eingeschaltet ist.
-- **Sie haben Yahoo und ein weiteres Postfach.** Verbinden Sie beide mit MCPEmails. [Mehrere E-Mail-Konten in Claude und ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt, wie die KI sie auseinanderhält.
+- **Sie haben Yahoo und ein weiteres Postfach.** Verbinden Sie beide mit MCPEmails. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt, wie die KI sie auseinanderhält.
 
 ## FAQ
 
 **Kann ChatGPT Yahoo Mail lesen?**
-Nicht von sich aus: ChatGPT hat kein Plugin für Yahoo Mail. Verbinden Sie Yahoo Mail mit einem Yahoo-App-Passwort mit einem MCP-Server wie MCPEmails, fügen Sie \`https://mcpemails.com/api/mcp\` in ChatGPT als benutzerdefinierten MCP-Server hinzu, und ChatGPT kann Ihre Yahoo-E-Mails lesen, durchsuchen und senden.
+Nicht von sich aus: ChatGPT hat kein Plugin für Yahoo Mail. Verbinden Sie Yahoo Mail mit einem Yahoo-App-Passwort mit einem MCP-Server wie MCPEmails, installieren Sie in ChatGPT das Plugin Any Mailbox, das es in jedem ChatGPT-Tarif gibt, und ChatGPT kann Ihre Yahoo-E-Mails lesen, durchsuchen und senden.
 
 **Funktioniert Claude mit Yahoo Mail?**
 Ja, über einen benutzerdefinierten Konnektor. Die eigenen E-Mail-Konnektoren von Claude decken Gmail und Microsoft 365 ab, Yahoo läuft deshalb über einen MCP-Server. Benutzerdefinierte Konnektoren funktionieren in jedem Claude-Tarif, auch in Free.

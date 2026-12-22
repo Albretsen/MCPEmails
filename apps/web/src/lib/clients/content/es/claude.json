@@ -56,8 +56,8 @@
       "p": "La pantalla de consentimiento es nuestra, no un trámite. Un token emitido sin <code>send:email</code> no puede enviar, y un token sin <code>delete:email</code> no puede eliminar, le pidan lo que le pidan al modelo. Si quieres que Claude lea y redacte pero nunca envíe, deja <code>send:email</code> sin marcar y concede <code>manage:drafts</code> en su lugar."
     },
     {
-      "h": "La conexión funciona por consulta, así que Claude no verá el correo por su cuenta",
-      "p": "No hay webhooks ni notificaciones push. Claude ve el correo nuevo cuando hace una llamada, es decir, cuando tú se lo pides. Una instrucción fija como \"revisa si hay algo de finanzas antes de empezar\" es lo que lo convierte en una rutina; nada llega sin que se pida."
+      "h": "La conexión no avisa por sí sola, así que Claude no verá el correo por su cuenta",
+      "p": "La conexión nunca envía correo a un chat. Claude ve el correo nuevo cuando hace una llamada, es decir, cuando tú se lo pides. Una instrucción fija como \"revisa si hay algo de finanzas antes de empezar\" es lo que lo convierte en una rutina; nada llega sin que se pida. Los webhooks de Pro y Business avisan a tu propio flujo de trabajo o script, no a un chat de Claude."
     },
     {
       "h": "Free admite un conector personalizado, y en Team y Enterprise lo añade un Owner",
@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
-    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
     "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
   ],
   "faq": [

@@ -114,8 +114,8 @@
     }
   ],
   "limits": [
-    "As solicitações têm limite de 100 por minuto, 1.000 por hora e 10.000 por dia por chave.",
-    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados.",
+    "As solicitações são limitadas conforme o plano: 60 por minuto no Free, 120 no Personal, 300 no Pro e 1.000 no Business. Cada chave também tem limites por hora e por dia que aumentam com o plano.",
+    "A conexão MCP funciona só com solicitação e resposta, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça o agente verificar em intervalos programados. No Pro e no Business, um webhook pode chamar uma URL HTTPS sua quando chega e-mail, geralmente em cerca de dois minutos, e um script ali pode iniciar o agente.",
     "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
   ],
   "faq": [

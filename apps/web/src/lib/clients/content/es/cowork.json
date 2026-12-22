@@ -64,8 +64,8 @@
   ],
   "limits": [
     "Cowork en sí requiere un plan de pago de Claude (Pro, Max, Team o Enterprise).",
-    "Las solicitudes están limitadas a 100 por minuto, 1.000 por hora y 10.000 al día por clave.",
-    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca inicia una tarea de Cowork por sí solo. Cowork ve el correo cuando una tarea lo pide.",
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta, así que el correo nuevo nunca inicia una tarea de Cowork por sí solo. Cowork ve el correo cuando una tarea lo pide. Los webhooks de Pro y Business avisan del correo nuevo a tu propio flujo de trabajo o script. No inician una tarea de Cowork.",
     "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
   ],
   "faq": [

@@ -22,7 +22,7 @@ Hvis ordre@ videresender til en privat innboks, kan tilkoblingen gi tilgang til 
 
 ## Dette trenger du
 
-- **Tilgang til Any Mailbox i ChatGPT.** Tilgangen avhenger av abonnement, arbeidsområde, rolle og region. Det gjelder egne krav for [egendefinerte MCP-servere](https://help.openai.com/en/articles/12584461).
+- **ChatGPT, uansett abonnement.** Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først. Det gjelder egne krav for [egendefinerte MCP-servere](https://help.openai.com/en/articles/12584461).
 - **En gratis MCPEmails-konto.** [Opprett en her](/signup). Gratisplanen rommer én tilkoblet innboks og krever ikke kort.
 - **Én postkasse.** Gmail, Outlook eller Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex, eller hva som helst som snakker IMAP og SMTP.
 
@@ -52,7 +52,7 @@ Koble til mer enn én postkasse hvis planen din tillater det. ChatGPT finner dem
 
 ## Steg 2: Legg til koblingen i ChatGPT
 
-**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, velger **Install plugin** hvis knappen vises, og deretter **Connect**, og logger inn hos MCPEmails. Om en plugin kan installeres, avhenger av ChatGPT-abonnement, arbeidsområde, rolle og region. Kan du ikke installere den, legger du til en egendefinert MCP-server med stegene under.
+**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, velger **Install plugin** hvis knappen vises, og deretter **Connect**, og logger inn hos MCPEmails. Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først. Tillater ikke arbeidsområdet den, legger du til en egendefinert MCP-server med stegene under.
 
 1. På chatgpt.com åpner du **Plugins**, deretter **Personal**, og klikker **Add** øverst til høyre.
 2. Velg **Add custom MCP server** og kall den MCPEmails.

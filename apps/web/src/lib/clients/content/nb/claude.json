@@ -56,8 +56,8 @@
       "p": "Samtykkeskjermen er vår, og den er ingen formalitet. Et token utstedt uten <code>send:email</code> kan ikke sende, og et token uten <code>delete:email</code> kan ikke slette, uansett hva modellen blir bedt om. Vil du at Claude skal lese og skrive utkast, men aldri sende, lar du <code>send:email</code> være uavkrysset og gir <code>manage:drafts</code> i stedet."
     },
     {
-      "h": "Tilkoblingen baserer seg på polling, så Claude merker ikke ny e-post av seg selv",
-      "p": "Det finnes ingen webhooks og ingen push. Claude ser ny e-post når den gjør et kall, altså når du spør. En fast instruks som \"sjekk om det har kommet noe fra økonomi før vi starter\" er det som gjør dette til en rutine; ingenting kommer uten at du ber om det."
+      "h": "Tilkoblingen varsler ikke, så Claude merker ikke ny e-post av seg selv",
+      "p": "Tilkoblingen sender aldri e-post inn i en chat. Claude ser ny e-post når den gjør et kall, altså når du spør. En fast instruks som \"sjekk om det har kommet noe fra økonomi før vi starter\" er det som gjør dette til en rutine; ingenting kommer uten at du ber om det. Webhooks på Pro og Business varsler din egen arbeidsflyt eller ditt eget skript, ikke en Claude-chat."
     },
     {
       "h": "Free gir én egen kobling, og på Team og Enterprise legger en Owner den til",
@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din. En 429 har Retry-After.",
-    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [

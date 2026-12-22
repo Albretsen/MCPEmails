@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Forespørsler begrenses per nøkkel i minutt-, time- og døgnvinduer dimensjonert etter planen din, så én nøkkel kan bruke hele planens tak per minutt, og flere nøkler deler det. En arbeidsflyt som går i løkke over mange elementer, bør respektere Retry-After og dosere kallene.",
-    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post starter aldri en arbeidsflyt av seg selv. Vil du reagere på innkommende e-post, starter du arbeidsflyten med en Schedule Trigger og lar agenten se etter uleste meldinger.",
+    "MCP-tilkoblingen er rent forespørsel og svar, så MCP Client Tool starter aldri en arbeidsflyt av seg selv. På Pro og Business kan en webhook gjøre det: legg til en Webhook-triggernode med HTTP Method satt til POST, aktiver arbeidsflyten, og registrer produksjons-URL-en (HTTPS, port 443 eller 8443) som et webhook-endepunkt i MCPEmails-dashbordet. Da starter arbeidsflyten når e-post kommer inn, vanligvis innen omtrent to minutter. Oppskriften står på mcpemails.com/docs/api. På Free og Personal starter du arbeidsflyten med en Schedule Trigger og lar agenten se etter uleste meldinger.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [

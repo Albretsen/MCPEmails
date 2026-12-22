@@ -71,7 +71,7 @@ O Claude usa a ferramenta \`email_read\` para listar e abrir as mensagens. Se el
 - "Escreva um rascunho de resposta para o último e-mail do meu locador, mas não envie."
 - "Mova todas as newsletters deste mês para uma pasta chamada Leitura."
 
-Se você também tem Gmail, iCloud ou uma caixa corporativa, conecte do mesmo jeito, e o Claude vê todas pelo mesmo conector. [Várias contas de e-mail no Claude e no ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica como o Claude as mantém separadas.
+Se você também tem Gmail, iCloud ou uma caixa corporativa, conecte do mesmo jeito, e o Claude vê todas pelo mesmo conector. [Conectar várias contas do Gmail ao Claude e ao ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica como o Claude as mantém separadas.
 
 ## O que o Claude pode fazer com uma caixa do Outlook.com
 

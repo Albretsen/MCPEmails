@@ -42,7 +42,7 @@ Collega più di una casella, se il tuo piano lo consente. ChatGPT le trova con \
 
 ## Passaggio 2: aggiungi il connettore in ChatGPT
 
-**La strada più rapida: la directory dei plugin.** Dal 16 novembre 2026 MCPEmails è nella directory dei plugin di ChatGPT con il nome **Any Mailbox**. In ChatGPT apri **Plugins**, cerca Any Mailbox, fai clic su **Install plugin** (Installa plugin), poi su **Connect** (Collega) e accedi a MCPEmails. La possibilità di installare un plugin dipende dal tuo piano ChatGPT, dal workspace, dal ruolo e dall'area geografica. Se non riesci a installarlo, aggiungi un server MCP personalizzato con i passaggi qui sotto.
+**La strada più rapida: la directory dei plugin.** Dal 16 novembre 2026 MCPEmails è nella directory dei plugin di ChatGPT con il nome **Any Mailbox**. In ChatGPT apri **Plugins**, cerca Any Mailbox, fai clic su **Install plugin** (Installa plugin), poi su **Connect** (Collega) e accedi a MCPEmails. Any Mailbox si installa su tutti i piani ChatGPT, compresi Free, Go e Plus. In un workspace Business o Enterprise un amministratore potrebbe doverlo consentire prima. Se il tuo workspace non lo consente, aggiungi un server MCP personalizzato con i passaggi qui sotto.
 
 1. Su chatgpt.com apri **Plugins**, poi **Personal** (Personali) e fai clic su **Add** (Aggiungi) in alto a destra.
 2. Scegli **Add custom MCP server** (Aggiungi server MCP personalizzato) e chiamalo MCPEmails.

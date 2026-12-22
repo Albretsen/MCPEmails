@@ -48,7 +48,7 @@
   "gotchas": [
     {
       "h": "Gmail에는 이미 공식 커넥터와 MCP 서버가 있는데, 왜 MCPEmails를 쓰나요?",
-      "p": "Claude에는 Google이 만든 기본 Gmail 커넥터가 있어 Google 계정 하나의 메일을 읽고, 검색하고, 보낼 수 있으며, ChatGPT에도 자체 Gmail 앱이 있습니다. <code>gmailmcp.googleapis.com</code>의 Google Gmail MCP 서버는 개발자용으로, 본인의 Google Cloud 프로젝트에서 본인의 OAuth 클라이언트로 직접 활성화해야 합니다. Claude나 ChatGPT 안에서 Gmail 계정 하나만 쓰면 충분하다면 기본 커넥터를 사용하세요. MCPEmails는 그 밖의 경우를 위한 서비스입니다. Gmail 계정 여러 개, 또는 Gmail과 함께 Outlook, iCloud, Yahoo, 회사 IMAP 메일함을 <b>하나의</b> MCP URL로 연결하며, Claude, ChatGPT, Cursor에서 똑같이 동작합니다."
+      "p": "Claude에는 Google이 만든 기본 Gmail 커넥터가 있어 메일을 읽고, 검색하고, 보낼 수 있으며, ChatGPT에도 자체 Gmail 앱이 있습니다. 둘 다 Google 계정을 여러 개 연결할 수 있고, Claude에서는 개인용 Free, Pro, Max 요금제의 베타 기능입니다. <code>gmailmcp.googleapis.com</code>의 Google Gmail MCP 서버는 개발자용으로, 본인의 Google Cloud 프로젝트에서 본인의 OAuth 클라이언트로 직접 활성화해야 합니다. Claude나 ChatGPT 안에서 Gmail만 쓰면 충분하다면 기본 커넥터를 사용하세요. MCPEmails는 그 밖의 경우를 위한 서비스입니다. Gmail과 함께 Outlook, iCloud, Yahoo, 회사 IMAP 메일함을 <b>하나의</b> MCP URL로 연결하며, Claude, ChatGPT, Cursor에서 똑같이 동작합니다."
     },
     {
       "h": "다른 주소로 보내려면 인증된 다른 발신 주소가 필요합니다",
@@ -71,7 +71,7 @@
   "faq": [
     {
       "q": "Claude에서 Gmail을 쓸 수 있나요?",
-      "a": "네, Claude를 대신해 Gmail과 통신해 주는 무언가가 중간에 있으면 됩니다. MCPEmails가 그런 서비스입니다. Google 앱 비밀번호를 만들고 MCP URL 하나를 붙여 넣으면 Claude가 메일 읽기, 검색, 보내기, 답장, 전달, 예약 발송을 할 수 있습니다. Google도 Gmail을 포함하는 공식 Workspace MCP 서버를 제공합니다. 실질적인 차이는 MCPEmails가 Google 전용이 아니어서, 같은 URL로 다른 메일함도 함께 쓸 수 있다는 점입니다."
+      "a": "네. Claude에는 Google이 만든 자체 Gmail 커넥터가 있습니다. Claude의 커넥터 설정에서 켜고 Google로 로그인하면 됩니다. Claude에서 Gmail만 쓰면 충분하다면 그것으로 됩니다. MCPEmails는 Gmail을 다른 메일 서비스와 함께 쓰거나, 같은 메일함을 ChatGPT, Cursor 등 다른 MCP 클라이언트에서도 쓰고 싶을 때 맞습니다. Google 앱 비밀번호를 만들고 MCP URL 하나를 붙여 넣으면 Claude가 메일 읽기, 검색, 보내기, 답장, 전달, 예약 발송을 할 수 있습니다."
     },
     {
       "q": "Gmail MCP 서버 URL은 무엇이고, 무료인가요?",

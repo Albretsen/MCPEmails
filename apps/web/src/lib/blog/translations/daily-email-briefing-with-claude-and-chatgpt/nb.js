@@ -12,7 +12,7 @@ Det finnes også en tredje vei som ikke trenger noen chat i det hele tatt: MCPEm
 
 ## Først: gi assistenten tilgang til postkassen din
 
-En planlagt oppgave kan bare oppsummere e-post den når. Claudes egen Gmail-kobling når én Google-konto, og Microsoft 365-koblingen når jobbkontoer når en administrator har godkjent den. ChatGPT har sin egen Gmail-app. For alt annet, eller for flere postkasser i samme oppsummering, kobler du dem til gjennom en MCP-server.
+En planlagt oppgave kan bare oppsummere e-post den når. Claudes egen Gmail-kobling når Google-kontoene dine, og Microsoft 365-koblingen når jobbkontoer når en administrator har godkjent den. ChatGPT har sin egen Gmail-app. For alt annet, eller for postkasser hos flere leverandører i samme oppsummering, kobler du dem til gjennom en MCP-server.
 
 MCPEmails er en driftet MCP-server. Du kobler til hver postkasse én gang, og legger deretter til én koblings-URL i Claude eller ChatGPT:
 
@@ -20,7 +20,7 @@ MCPEmails er en driftet MCP-server. Du kobler til hver postkasse én gang, og le
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Den fungerer med Gmail og Google Workspace, Outlook og Microsoft 365, iCloud, Yahoo, Fastmail, Zoho og alle postkasser som støtter IMAP og SMTP. Hver tilkoblet postkasse dukker opp i assistenten med navn, så én oppsummering kan dekke din egen adresse, post@ og en privat Gmail samtidig. [Flere e-postkontoer i Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer det oppsettet.
+Den fungerer med Gmail og Google Workspace, Outlook og Microsoft 365, iCloud, Yahoo, Fastmail, Zoho og alle postkasser som støtter IMAP og SMTP. Hver tilkoblet postkasse dukker opp i assistenten med navn, så én oppsummering kan dekke din egen adresse, post@ og en privat Gmail samtidig. [Koble flere Gmail-kontoer til Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer det oppsettet.
 
 En oppsummering leser bare, så velg **Skrivebeskyttet** tilgang når samtykkevinduet spør. En oppgave som kjører mens du er borte, kan da ikke sende, flytte eller slette noe, uansett hva e-posten den leser sier. [Skrivebeskyttet tilgang](/docs/read-only-access) viser nøyaktig hva den tilkoblingen kan gjøre.
 
@@ -86,7 +86,7 @@ Flere prompter for sortering finner du i [KI-agenter som sorterer og oppsummerer
 ## Vanlige spørsmål
 
 **Kan Claude oppsummere e-posten min hver dag?**
-Ja. Lag en planlagt oppgave i Claude (Pro, Max, Team eller Enterprise) som kjører daglig eller på hverdager, med en kobling til postkassen din. Claudes Gmail-kobling dekker én Google-konto; MCPEmails dekker alle leverandører og flere postkasser samtidig.
+Ja. Lag en planlagt oppgave i Claude (Pro, Max, Team eller Enterprise) som kjører daglig eller på hverdager, med en kobling til postkassen din. Claudes Gmail-kobling dekker Gmail; MCPEmails dekker alle leverandører, og flere leverandører samtidig.
 
 **Kan ChatGPT oppsummere innboksen min etter en tidsplan?**
 Ja. ChatGPTs planlagte oppgaver kan bruke Gmail-appen på alle abonnementer, men Free er begrenset til én gang om dagen. OpenAI sier ikke om en egendefinert MCP-server fungerer i en oppgave, så test én kjøring før du stoler på den.

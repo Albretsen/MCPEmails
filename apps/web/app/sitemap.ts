@@ -60,8 +60,8 @@ const MARKETING_PAGES: {
   { path: '/developers', lastModified: '2026-10-24', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/native-connectors-vs-mcp', lastModified: NATIVE_MODIFIED, changeFrequency: 'monthly', priority: 0.7 },
   { path: '/self-hosting', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/security', lastModified: '2026-10-20', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/trust', lastModified: '2026-12-08', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/security', lastModified: '2026-12-22', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/trust', lastModified: '2026-12-22', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/about', lastModified: '2026-08-29', changeFrequency: 'yearly', priority: 0.5 },
   { path: '/for/founders', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/for/business', lastModified: '2026-12-15', changeFrequency: 'monthly', priority: 0.8 },
@@ -72,11 +72,11 @@ const MARKETING_PAGES: {
   // The monitor writes a new run every five minutes, so the page's content
   // changes daily even when nothing ships.
   { path: '/status', lastModified: '2026-09-08', changeFrequency: 'daily', priority: 0.6 },
-  { path: '/help', lastModified: '2026-10-30', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help', lastModified: '2026-12-22', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/privacy', lastModified: '2026-12-13', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/terms', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/withdrawal', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
-  { path: '/dpa', lastModified: '2026-10-30', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/dpa', lastModified: '2026-12-22', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/cancel', lastModified: '2026-10-20', changeFrequency: 'yearly', priority: 0.3 },
 ];
 
@@ -179,11 +179,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const partialLocaleEntries: MetadataRoute.Sitemap = [
     ...organizerPaths.map(path => ({ path, lastModified: '2026-12-21', priority: 0.8, locales: organizerLocales })),
     { path: '/docs/clients', lastModified: '2026-12-13', priority: 0.9, locales: clientHubLocales() },
-    // 2026-09-26: every client page now names Outlook / Microsoft 365 among the
-    // mailboxes it can reach.
+    // 2026-12-22: every client page but Muse was corrected on webhooks and limits.
     ...CLIENTS.map((c) => ({
       path: `/docs/${c.slug}`,
-      lastModified: c.slug === 'muse' ? '2026-12-13' : '2026-09-26',
+      lastModified: c.slug === 'muse' ? '2026-12-13' : '2026-12-22',
       priority: 0.8,
       locales: c.locales,
     })),
@@ -220,10 +219,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
         locales: clientGuideLocales(provider, client),
       })),
     ).filter((e) => e.locales.length > 0),
+    // The German provider identification.
+    { path: '/impressum', lastModified: '2026-12-22', priority: 0.3, locales: ['de'] },
     // The own-domain email hub, English only (see its content.mjs).
     { path: CUSTOM_DOMAIN_PATH, lastModified: CUSTOM_DOMAIN_MODIFIED, priority: 0.8, locales: CUSTOM_DOMAIN_LOCALES },
   ].map(({ path, lastModified, priority, locales }) => ({
-    url: localePath('en', path),
+    // A page without an English version (/de/impressum) starts at its own URL.
+    url: localePath((locales as readonly string[]).includes('en') ? 'en' : locales[0], path),
     lastModified: new Date(`${lastModified}T00:00:00.000Z`),
     changeFrequency: 'monthly' as const,
     priority,

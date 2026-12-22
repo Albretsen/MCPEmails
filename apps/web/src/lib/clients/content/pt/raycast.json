@@ -51,12 +51,12 @@
     },
     {
       "h": "Nada chega sozinho",
-      "p": "O servidor funciona só com solicitação e resposta, sem webhooks e sem push. O Raycast vê os e-mails quando você pede que ele olhe, o que combina com um launcher: você abre, pergunta e recebe uma resposta. Mas isso significa que ele não é um notificador, e um \"me avise quando X chegar\" permanente não é algo que a conexão consiga fazer."
+      "p": "A conexão funciona só com solicitação e resposta e nunca envia e-mails para o Raycast. O Raycast vê os e-mails quando você pede que ele olhe, o que combina com um launcher: você abre, pergunta e recebe uma resposta. Mas isso significa que ele não é um notificador, e um \"me avise quando X chegar\" permanente não é algo que a conexão consiga fazer. Para isso, o Pro e o Business têm webhooks que chamam seu próprio script ou fluxo de trabalho quando chega e-mail."
     }
   ],
   "limits": [
     "As solicitações têm limite de taxa por chave, em janelas por minuto, por hora e por dia dimensionadas para o seu plano. Uma resposta 429 traz Retry-After.",
-    "O servidor funciona só com solicitação e resposta. Não há webhooks nem eventos iniciados pelo servidor, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados.",
+    "A conexão MCP funciona só com solicitação e resposta. Ela nunca envia e-mails novos para o aplicativo, então um e-mail novo nunca acorda seu agente sozinho. Para reagir a e-mails que chegam, faça polling em intervalos programados ou, no Pro e no Business, use um webhook para iniciar um fluxo de trabalho ou script.",
     "Os e-mails são buscados ao vivo no seu provedor a cada chamada e nunca armazenados. Só o token OAuth ou a senha de app criptografados ficam guardados, então um token revogado ou uma senha da caixa de correio alterada encerra o acesso na hora."
   ],
   "faq": [

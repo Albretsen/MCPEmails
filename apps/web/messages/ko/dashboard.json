@@ -30,7 +30,7 @@
       "step3": "MCPEmails에 로그인하고 ChatGPT에 허용할 메일함과 접근 권한 범위를 선택하세요. API 키는 필요 없습니다.",
       "step4": "채팅에서 @를 입력하고 Any Mailbox를 선택하세요. 선택은 해당 메시지에만 적용되므로, 이어지는 질문에 이메일이 필요하면 다시 @로 멘션하세요.",
       "step5": "계정이나 워크스페이스에 Any Mailbox가 없나요? chatgpt.com에서 Plugins → Personal을 열고 \"Add\", \"Add custom MCP server\"를 차례로 클릭한 뒤 \"Connection\"에 위의 URL을 붙여넣고 OAuth를 선택한 다음 \"Create as a plugin\"을 클릭하세요.",
-      "note": "플러그인 설치 가능 여부는 ChatGPT 요금제, 워크스페이스, 역할, 지역에 따라 다릅니다. Business와 Enterprise에서는 관리자가 먼저 허용해야 할 수 있습니다. OpenAI 안내에 따르면 커스텀 MCP 서버는 chatgpt.com의 Business 및 Enterprise/Edu 워크스페이스에서 지원되며, Pro에서는 읽기 전용으로 지원됩니다."
+      "note": "Any Mailbox는 Free, Go, Plus를 포함한 모든 ChatGPT 요금제에서 설치할 수 있습니다. Business와 Enterprise에서는 관리자가 먼저 허용해야 할 수 있습니다. OpenAI 안내에 따르면 커스텀 MCP 서버는 chatgpt.com의 Business 및 Enterprise/Edu 워크스페이스에서 지원되며, Pro에서는 읽기 전용으로 지원됩니다."
     },
     "cursor": {
       "step1": "~/.cursor/mcp.json(전역) 또는 .cursor/mcp.json(프로젝트)을 편집하세요.",

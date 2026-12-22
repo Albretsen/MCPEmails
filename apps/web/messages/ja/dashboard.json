@@ -30,7 +30,7 @@
       "step3": "MCPEmailsにログインし、ChatGPTがアクセスできる受信トレイとアクセスの範囲を選びます。APIキーは不要です。",
       "step4": "チャットで@を入力してAny Mailboxを選びます。選択はそのメッセージにだけ適用されるため、続けてメールを使うときは再度@メンションしてください。",
       "step5": "アカウントやワークスペースにAny Mailboxが表示されない場合は、chatgpt.comで「プラグイン」→「Personal」を開き、右上の「Add」、続いて「カスタム MCP サーバーを追加」をクリックし、「接続」の欄に上のURLを貼り付け、OAuthを選んで「プラグインとして作成」をクリックします。",
-      "note": "プラグインをインストールできるかどうかは、ChatGPTのプラン、ワークスペース、ロール、地域によって異なります。BusinessとEnterpriseでは、管理者が先に許可する必要がある場合があります。OpenAIがカスタムMCPサーバーの対象として挙げているのはBusinessとEnterprise/Eduのワークスペースで、Proでは読み取り専用のアクセスに限られ、いずれもchatgpt.comで追加します。"
+      "note": "Any Mailboxは、Free、Go、Plusを含むすべてのChatGPTプランでインストールできます。BusinessとEnterpriseでは、管理者が先に許可する必要がある場合があります。OpenAIがカスタムMCPサーバーの対象として挙げているのはBusinessとEnterprise/Eduのワークスペースで、Proでは読み取り専用のアクセスに限られ、いずれもchatgpt.comで追加します。"
     },
     "cursor": {
       "step1": "~/.cursor/mcp.json（グローバル）または.cursor/mcp.json（プロジェクト）を編集します。",

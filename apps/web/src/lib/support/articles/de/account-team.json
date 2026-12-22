@@ -1,0 +1,405 @@
+{
+  "area": "account-team",
+  "title": "Konto, Team und Abrechnung",
+  "articles": [
+    {
+      "id": "switch-workspace",
+      "title": "Workspace wechseln oder umbenennen",
+      "summary": "Jeder Workspace hat eigene Postfächer, API-Schlüssel und Mitglieder. Sie wechseln oben in der Seitenleiste.",
+      "keywords": "workspace wechseln ändern umbenennen name seitenleiste menü workspaces kunde firma switch rename",
+      "steps": [
+        "Klicken Sie oben in der Seitenleiste auf den Namen des Workspace.",
+        "Wählen Sie unter Workspaces einen anderen Workspace.",
+        "Zum Umbenennen öffnen Sie Einstellungen, ändern Name des Workspace und wählen Änderungen speichern.",
+        "Nur der Inhaber oder ein Admin kann einen Workspace umbenennen."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "create-workspace",
+      "title": "Einen weiteren Workspace erstellen",
+      "summary": "Zusätzliche Workspaces gehören zum Tarif Business. Ein neuer Workspace übernimmt Ihren Tarif.",
+      "keywords": "neuer workspace erstellen hinzufügen zweiter kunde firma team tarif mehrere workspaces new workspace create",
+      "steps": [
+        "Klicken Sie oben in der Seitenleiste auf den Namen des Workspace.",
+        "Wählen Sie Neuer Workspace.",
+        "Geben Sie einen Namen des Workspace ein und wählen Sie Workspace erstellen."
+      ],
+      "body": [
+        "Ihr Tarif gehört zu Ihrem Konto, er gilt also für jeden Workspace, dessen Inhaber Sie sind. In anderen Tarifen führt Neuer Workspace stattdessen zu den Tarifen."
+      ],
+      "links": [
+        {
+          "label": "Tarife und Preise",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "invite-member",
+      "title": "Jemanden in Ihren Workspace einladen",
+      "summary": "Inhaber und Admins laden Personen unter Mitglieder ein. Dafür brauchen Sie den Tarif Business.",
+      "keywords": "einladen mitglied kollege mitarbeiter team benutzer hinzufügen platz e-mail erneut senden einladung zurückziehen link kopieren invite member resend",
+      "steps": [
+        "Öffnen Sie Mitglieder.",
+        "Geben Sie unter Person einladen die E-Mail-Adresse ein und wählen Sie eine Rolle.",
+        "Wählen Sie Einladung senden. Der Link zum Annehmen gilt 7 Tage.",
+        "Die E-Mail ist nicht angekommen? Wählen Sie Erneut senden, oder Link kopieren und schicken Sie den Link selbst.",
+        "Um die Einladung zurückzunehmen, wählen Sie Einladung zurückziehen."
+      ],
+      "body": [
+        "Ein neues Mitglied sieht die Firmenpostfächer, die mit ihm geteilt sind, und nie die persönlichen Postfächer anderer."
+      ],
+      "links": [
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "accept-invite",
+      "title": "Eine Einladung in einen Workspace annehmen",
+      "summary": "Öffnen Sie den Link in der Einladungs-E-Mail und melden Sie sich mit der Adresse an, an die die Einladung ging.",
+      "keywords": "einladung annehmen workspace beitreten einladungslink abgelaufen andere e-mail falsches konto accept invite join expired",
+      "steps": [
+        "Öffnen Sie den Link in der Einladungs-E-Mail innerhalb von 7 Tagen.",
+        "Melden Sie sich mit genau der Adresse an, an die die Einladung ging, oder registrieren Sie sich damit.",
+        "Der Link ist abgelaufen? Bitten Sie einen Inhaber oder Admin, Erneut senden zu wählen. Ältere Links funktionieren dann nicht mehr."
+      ]
+    },
+    {
+      "id": "member-roles",
+      "title": "Was Inhaber, Admins und Mitglieder dürfen",
+      "summary": "Drei Rollen: Inhaber, Admin und Mitglied. Der Zugriff auf jedes Firmenpostfach wird pro Person festgelegt.",
+      "keywords": "rolle rollen berechtigungen inhaber admin mitglied zugriff rechte was darf jede rolle owner member roles permissions",
+      "steps": [
+        "Inhaber: verwaltet Personen, Firmenpostfächer und die Abrechnung. Es gibt einen pro Workspace, und nur der Inhaber ändert Rollen.",
+        "Admin: verwaltet Personen und Firmenpostfächer und legt fest, wer aus welchem lesen oder senden kann.",
+        "Mitglied: nutzt die eigenen Postfächer und die Firmenpostfächer, die mit ihm geteilt sind.",
+        "Niemand kann das persönliche Postfach einer anderen Person öffnen, auch Inhaber und Admins nicht.",
+        "Mitglieder sehen ihren eigenen Zugriff auf der Seite Mitglieder unter Worauf Sie zugreifen können."
+      ],
+      "links": [
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Festlegen, wer lesen oder senden kann",
+          "href": "/help#article-mailbox-access-levels"
+        }
+      ]
+    },
+    {
+      "id": "share-mailbox-with-company",
+      "title": "Ein Postfach persönlich halten oder mit der Firma teilen",
+      "summary": "Neue Postfächer sind zunächst privat. Wer eines verbunden hat, kann es mit dem Workspace teilen.",
+      "keywords": "persönlich privat ganzes unternehmen firmenpostfach geteilt teilen team sichtbarkeit wer es nutzen kann persönlich machen",
+      "steps": [
+        "Klicken Sie unter Postfächer auf das Postfach, um seine Details zu öffnen.",
+        "Wählen Sie unter Wer es nutzen kann die Option Ganzes Unternehmen. Dann kann jede Person im Workspace von diesem Postfach senden.",
+        "Ein Inhaber oder Admin kann das auf der Seite Mitglieder unter Firmenpostfächer einschränken.",
+        "Um ein Firmenpostfach wieder einer einzelnen Person zu geben, öffnet ein Inhaber oder Admin es dort und wählt Erweitert, dann Persönlich machen."
+      ],
+      "body": [
+        "Ein Postfach mit der Einstellung Privat kann nur die Person nutzen, die es verbunden hat. Inhaber und Admins sehen, wie viele jede Person hat, aber nie die Adressen oder die E-Mails."
+      ],
+      "links": [
+        {
+          "label": "Postfächer",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "mailbox-access-levels",
+      "title": "Festlegen, wer aus einem Firmenpostfach lesen oder senden kann",
+      "summary": "Inhaber und Admins stellen auf der Seite Mitglieder für jede Person Kann lesen oder Kann senden ein.",
+      "keywords": "kann lesen kann senden nur lesen lesezugriff geteilt mit ausgewählte personen alle firmenpostfach berechtigungen mich hinzufügen read only",
+      "steps": [
+        "Öffnen Sie Mitglieder. Klicken Sie unter Firmenpostfächer in der Spalte Wer es nutzen kann auf den Eintrag des Postfachs.",
+        "Stellen Sie Geteilt mit auf Nur ausgewählte Personen, Alle können lesen oder Alle können senden.",
+        "Wählen Sie unter Personen für jede Person eine Stufe: Kein Zugriff, Kann lesen oder Kann senden.",
+        "Wählen Sie Speichern. Das gilt sofort für ihre KI-Clients, ihre API-Schlüssel und den Web-Client."
+      ],
+      "body": [
+        "Kann lesen umfasst Lesen, Suchen, Anhänge und Entwürfe. Senden, Antworten, Verschieben, Löschen und alles Weitere brauchen Kann senden. Der Web-Client kennzeichnet ein solches Postfach mit Read only.",
+        "Inhaber und Admins haben auf ein Postfach mit Nur ausgewählte Personen nicht von selbst Zugriff. Mit Mich hinzufügen tragen Sie sich ein, und das Audit-Log hält das fest."
+      ],
+      "links": [
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Nur-Lese-Zugriff im Detail",
+          "href": "/docs/read-only-access"
+        }
+      ]
+    },
+    {
+      "id": "setup-two-people-shared-mailbox",
+      "title": "Zwei Personen teilen sich ein Postfach",
+      "summary": "Jede Person behält ihre eigenen Postfächer privat, und beide senden aus dem gemeinsamen.",
+      "keywords": "zwei personen partner getrennte firmen ein postfach teilen gemeinsames postfach einrichtung beispiel kollege",
+      "steps": [
+        "Der Inhaber lädt die andere Person unter Mitglieder ein, mit der Rolle Mitglied.",
+        "Jede Person verbindet ihre eigenen Postfächer. Sie sind zunächst Privat, also kann nur sie selbst sie nutzen.",
+        "Wer das gemeinsame Postfach verbunden hat, öffnet es unter Postfächer und stellt Wer es nutzen kann auf Ganzes Unternehmen.",
+        "Jetzt können beide aus diesem Postfach senden. Sonst wird nichts geteilt."
+      ],
+      "links": [
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Postfächer",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "setup-support-team",
+      "title": "Ein Support-Team an einem Postfach einrichten",
+      "summary": "Teilen Sie support@ mit den Personen, die dort antworten, und legen Sie fest, wer senden darf.",
+      "keywords": "support-team kundendienst helpdesk gemeinsames postfach support@ einrichtung beispiel wer darf senden nur lesen",
+      "steps": [
+        "Verbinden Sie support@, öffnen Sie es unter Postfächer und stellen Sie Wer es nutzen kann auf Ganzes Unternehmen.",
+        "Laden Sie jede Person unter Mitglieder ein, mit der Rolle Mitglied.",
+        "Öffnen Sie unter Firmenpostfächer support@ und stellen Sie Geteilt mit auf Nur ausgewählte Personen.",
+        "Geben Sie den Personen, die antworten, Kann senden, und allen, die nur lesen oder Entwürfe schreiben, Kann lesen. Wählen Sie Speichern.",
+        "Um Antworten zu prüfen, bevor sie rausgehen, schalten Sie für support@ die Prüfung vor dem Senden ein."
+      ],
+      "links": [
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "E-Mails vor dem Senden prüfen",
+          "href": "/help#article-turn-on-send-review"
+        }
+      ]
+    },
+    {
+      "id": "manage-members",
+      "title": "Eine Rolle ändern, ein Mitglied entfernen oder den Workspace verlassen",
+      "summary": "Änderungen gelten sofort. Persönliche Postfächer gehen mit der Person, Firmenpostfächer bleiben.",
+      "keywords": "rolle ändern mitglied entfernen workspace verlassen zugriff widerrufen hochstufen herabstufen persönliche postfächer umziehen",
+      "steps": [
+        "Unter Mitglieder ändert der Inhaber Rollen in der Spalte Rolle.",
+        "Entfernen Sie eine Person mit der Schaltfläche in ihrer Zeile und bestätigen Sie dann Mitglied entfernen. Admins können andere Admins nicht entfernen.",
+        "Um zu gehen, wählen Sie Workspace verlassen. Ihre API-Schlüssel für diesen Workspace werden widerrufen.",
+        "Ihre persönlichen Postfächer ziehen in Ihren eigenen Workspace um. Firmenpostfächer bleiben und gehen an den Inhaber über.",
+        "Der Inhaber übergibt zuerst die Inhaberschaft oder löscht den Workspace unter Einstellungen."
+      ],
+      "body": [
+        "Enthält Ihr eigener Tarif weniger Postfächer, ruhen die überzähligen, bis Sie in einen höheren Tarif wechseln. Nichts wird gelöscht."
+      ],
+      "links": [
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        },
+        {
+          "label": "Inhaberschaft übergeben",
+          "href": "/help#article-transfer-ownership"
+        },
+        {
+          "label": "Einen Workspace löschen",
+          "href": "/help#article-disconnect-or-delete"
+        }
+      ]
+    },
+    {
+      "id": "transfer-ownership",
+      "title": "Einen Workspace an jemand anderen übergeben",
+      "summary": "Der Inhaber macht ein anderes Mitglied zum Inhaber und wird selbst Admin.",
+      "keywords": "inhaberschaft übergeben inhaber übertragen neuer inhaber zum inhaber machen firma verlassen übergabe",
+      "steps": [
+        "Öffnen Sie als Inhaber die Seite Mitglieder.",
+        "Wählen Sie unter Inhaberschaft übergeben bei Neuer Inhaber die Person aus.",
+        "Wählen Sie Zum Inhaber machen und bestätigen Sie.",
+        "Sie werden Admin und können den Workspace danach verlassen. Die Abrechnung bleibt beim Workspace."
+      ],
+      "body": [
+        "Nur der neue Inhaber kann das rückgängig machen."
+      ],
+      "links": [
+        {
+          "label": "Mitglieder",
+          "href": "/dashboard/members"
+        }
+      ]
+    },
+    {
+      "id": "profile-email-language",
+      "title": "Namen, E-Mail-Adresse oder Sprache ändern",
+      "summary": "Ihr Profil und die Sprache des Dashboards ändern Sie unter Einstellungen im Bereich Konto.",
+      "keywords": "profil anzeigename e-mail-adresse ändern sprache deutsch englisch einstellungen konto profile display name language",
+      "steps": [
+        "Öffnen Sie Einstellungen.",
+        "Ändern Sie den Anzeigenamen und wählen Sie Änderungen speichern.",
+        "Wählen Sie E-Mail-Adresse ändern und geben Sie die neue Adresse ein.",
+        "Klicken Sie zum Abschluss auf den Bestätigungslink, der an die neue Adresse geht.",
+        "Wählen Sie unter Sprache eine Sprache."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "password-and-sign-in",
+      "title": "Passwort ändern oder zurücksetzen",
+      "summary": "Ändern Sie es unter Einstellungen, oder setzen Sie es auf der Anmeldeseite über Passwort vergessen? zurück.",
+      "keywords": "passwort ändern zurücksetzen vergessen anmelden login magic link anmeldelink google github password reset sign in",
+      "steps": [
+        "Füllen Sie unter Einstellungen Aktuelles Passwort und Neues Passwort aus und wählen Sie Passwort aktualisieren.",
+        "Nehmen Sie mindestens 8 Zeichen.",
+        "Vergessen? Wählen Sie auf der Anmeldeseite Passwort vergessen?. Der Link gilt 60 Minuten.",
+        "Sie können sich auch mit Google, GitHub oder einem Anmeldelink per E-Mail anmelden."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
+      "id": "active-sessions",
+      "title": "Ihre anderen Geräte abmelden",
+      "summary": "Unter Sicherheit sehen Sie jedes Gerät, das in Ihrem Konto angemeldet ist. Auf diesem Gerät bleiben Sie angemeldet.",
+      "keywords": "sitzungen geräte abmelden ausloggen andere geräte browser sicherheit laptop gestohlen sessions sign out log out devices",
+      "steps": [
+        "Öffnen Sie Sicherheit.",
+        "Prüfen Sie die Liste unter Aktive Sitzungen.",
+        "Wählen Sie dort die Schaltfläche zum Abmelden, um jede Sitzung außer dieser zu beenden."
+      ],
+      "links": [
+        {
+          "label": "Sicherheit",
+          "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "audit-log",
+      "title": "Sehen, welche Tool-Aufrufe gelaufen sind",
+      "summary": "Das Audit-Log unter Sicherheit listet jeden MCP-Tool-Aufruf mit Postfach, API-Schlüssel und Status.",
+      "keywords": "audit-log audit log protokoll aktivität verlauf tool-aufrufe wer was wann api-schlüssel sicherheit nachweis activity history tool calls",
+      "steps": [
+        "Öffnen Sie Sicherheit.",
+        "Scrollen Sie zu Audit-Log.",
+        "Jede Zeile zeigt Tool, Postfach, API-Schlüssel, Status, Zeitstempel und Dauer."
+      ],
+      "body": [
+        "Das Log enthält nie Betreff, Text oder Empfänger einer E-Mail."
+      ],
+      "links": [
+        {
+          "label": "Sicherheit",
+          "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "choose-a-plan",
+      "title": "Den passenden Tarif wählen",
+      "summary": "Zählen Sie zuerst die Postfächer, dann die Personen, die sich anmelden.",
+      "keywords": "tarif tarife free personal pro business team vergleichen welcher tarif postfächer plätze upgrade preis plan plans compare",
+      "steps": [
+        "Free: ein Postfach und 150 E-Mail-Aktionen im Monat.",
+        "Personal: bis zu 3 Postfächer und unbegrenzte E-Mail-Aktionen.",
+        "Pro: bis zu 10 Postfächer für eine Person.",
+        "Business: 10 Postfächer oder mehr, mehrere Personen, die ihre eigenen Postfächer privat behalten, und ein Workspace pro Kunde.",
+        "Preise und den vollständigen Vergleich finden Sie unter Preise."
+      ],
+      "links": [
+        {
+          "label": "Tarife und Preise",
+          "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "change-plan-or-interval",
+      "title": "Was ein Tarifwechsel oder ein anderer Abrechnungszeitraum kostet",
+      "summary": "Sie sehen den genauen Betrag und bestätigen ihn, bevor sich etwas ändert.",
+      "keywords": "upgrade downgrade tarif wechseln tarifwechsel jährlich monatlich zeitraum anteilig gutschrift betrag zahlung nicht abgeschlossen abgelehnt rechnung proration invoice",
+      "steps": [
+        "Wählen Sie unter Einstellungen im Bereich Abrechnung & Tarif Monatlich oder Jährlich und dann die Schaltfläche des Tarifs, zum Beispiel Pro wählen.",
+        "Wer neu abonniert, zahlt bei Stripe. Wer schon ein Abonnement hat, sieht zuerst den Betrag und bestätigt dann.",
+        "Ein Tarifwechsel wird anteilig berechnet. Ihr Verlängerungsdatum bleibt gleich.",
+        "Beim Wechsel zwischen monatlich und jährlich wird die ungenutzte Zeit gutgeschrieben. Ihr Abrechnungszeitraum beginnt an diesem Tag neu.",
+        "Die Zahlung wurde nicht abgeschlossen? Ihr Tarif ist unverändert. Wählen Sie Rechnung bezahlen, um sie abzuschließen."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Kündigen oder Erstattung erhalten",
+          "href": "/help#article-change-or-cancel-plan"
+        }
+      ]
+    },
+    {
+      "id": "data-and-privacy",
+      "title": "Was wir über Ihre E-Mails speichern",
+      "summary": "E-Mail-Inhalte werden nie gespeichert, außer bei geplanten oder zurückgehaltenen E-Mails. Postfach-Passwörter sind verschlüsselt.",
+      "keywords": "datenschutz daten gespeichert speicherung verschlüsselung verschlüsselt dsgvo eu training zugangsdaten passwort token löschen export auskunft privacy gdpr",
+      "steps": [
+        "E-Mails, die Ihr Assistent jetzt liest oder sendet, werden live abgerufen und nie gespeichert.",
+        "Eine geplante oder zurückgehaltene Nachricht bleibt gespeichert, bis sie gesendet oder über sie entschieden ist. Ihr Inhalt wird 7 Tage danach gelöscht, und zurückgehaltene Anfragen werden nach 90 Tagen gelöscht.",
+        "Postfach-Passwörter und Token sind mit AES-256-GCM verschlüsselt.",
+        "Kontodaten liegen in der EU, in Stockholm. Mit Ihren E-Mails werden nie KI-Modelle trainiert.",
+        "Wenn Sie eine Kopie Ihrer Daten möchten, schreiben Sie uns."
+      ],
+      "links": [
+        {
+          "label": "Datenschutzerklärung",
+          "href": "/privacy"
+        },
+        {
+          "label": "Sicherheit",
+          "href": "/security"
+        },
+        {
+          "label": "Support kontaktieren",
+          "href": "/help#contact"
+        }
+      ]
+    },
+    {
+      "id": "self-hosting",
+      "title": "MCPEmails selbst hosten",
+      "summary": "Es ist Open Source (AGPL-3.0) und läuft mit docker-compose, für Postfächer mit IMAP und SMTP.",
+      "keywords": "selbst hosten self-hosting self host open source quelloffen agpl docker docker-compose eigener server on premise",
+      "body": [
+        "Ihre Zugangsdaten werden mit einem Schlüssel verschlüsselt, den nur Sie besitzen. Die Anmeldung für Gmail und Outlook und das Dashboard gibt es nur im gehosteten Dienst."
+      ],
+      "links": [
+        {
+          "label": "Anleitung zum Self-Hosting",
+          "href": "/self-hosting"
+        }
+      ]
+    }
+  ]
+}

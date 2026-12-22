@@ -96,7 +96,7 @@
     "points": [
       "<b>收件箱访问可配置。</b>API 密钥可以限制为选定的收件箱，也可以被有意授权访问一个工作区中的所有收件箱。受限密钥无法访问未被授予权限的收件箱。",
       "<b>破坏性操作被单独分离并加以标记。</b>发送和删除是权限范围独立的工具；删除需要 <code>confirm: true</code>。客户端是否向用户展示确认提示由该客户端的策略决定。",
-      "<b>仅限邮件。</b>连接请求的是邮件访问权限，绝不是你整个账户的权限：不涉及日历、文件或联系人。在邮件范围内，访问权限较广，因为工具需要它：读取、整理、删除和发送。通过 Google 登录时，Gmail 还允许我们读取你“用这个地址发送邮件”的地址。你的智能体能用这些权限做什么，由你授予每个 AI 应用或 API 密钥的权限以及收件箱限制来收窄。",
+      "<b>仅限邮件。</b>连接邮箱时请求的是邮件访问权限，绝不是你整个账户的权限。日历、联系人和云存储是各自独立的连接，均为可选，并各自单独设置。在邮件范围内，访问权限较广，因为工具需要它：读取、整理、删除和发送。通过 Google 登录时，Gmail 还允许我们读取你“用这个地址发送邮件”的地址。你的智能体能用这些权限做什么，由你授予每个 AI 应用或 API 密钥的权限以及收件箱限制来收窄。",
       "<b>速率限制。</b>每个密钥都受速率限制，因此一个失控或被劫持的智能体无法在无人察觉的情况下扇出成千上万次操作。"
     ],
     "outro": "没有解决。但已被控制：不可逆的操作受到把关，API 密钥的权限范围和收件箱限制可缩小影响范围。"
@@ -165,7 +165,7 @@
     "title": "7. Google、Microsoft 与服务商验证",
     "p1": "Gmail 访问使用 Google 的受限权限范围，这是 Google 审查最为严格的一级。",
     "p2": "MCPEmails 对从 Google APIs 获取的信息的使用和传输给任何其他应用，均遵守 <link>Google API Services User Data Policy</link>，包括其中的 Limited Use 要求。",
-    "p3": "Outlook 和 Microsoft 365 的访问通过 Microsoft Graph 进行，所用应用的发布者已通过 Microsoft 验证，并且只申请 Microsoft 同意页面上列出的一组具名权限：Mail.ReadWrite、Mail.Send、offline_access、openid、profile 和 email。对于 Fastmail、iCloud、Yahoo、Zoho、Yandex 及其他 IMAP 服务商，你使用服务商签发的应用密码进行连接，可随时撤销，我们也无需过度请求宽泛的 OAuth 权限范围。Fastmail 也可以通过 Fastmail 登录连接，只请求一项邮件权限。"
+    "p3": "Outlook 和 Microsoft 365 的邮件访问通过 Microsoft Graph 进行，所用应用的发布者已通过 Microsoft 验证，并且只申请 Microsoft 同意页面上列出的一组具名权限：Mail.ReadWrite、Mail.Send、offline_access、openid、profile 和 email。对于 Fastmail、iCloud、Yahoo、Zoho、Yandex 及其他 IMAP 服务商，你使用服务商签发的应用密码进行连接，可随时撤销，我们也无需过度请求宽泛的 OAuth 权限范围。Fastmail 也可以通过 Fastmail 登录连接，只请求一项邮件权限。"
   },
   "subprocessors": {
     "title": "8. 次级处理方",

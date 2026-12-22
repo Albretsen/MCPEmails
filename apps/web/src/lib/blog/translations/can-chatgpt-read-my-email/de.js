@@ -54,14 +54,14 @@ MCPEmails ist ein gehosteter MCP-Server für E-Mails. Sie verbinden jedes Postfa
 
 Es gibt zwei Wege, es hinzuzufügen:
 
-- **Das Plugin Any Mailbox.** MCPEmails steht im Plugin-Verzeichnis von ChatGPT als Any Mailbox. Öffnen Sie **Plugins**, suchen Sie Any Mailbox, klicken Sie auf **Install plugin**, dann auf **Connect**, und melden Sie sich bei MCPEmails an. Ob Sie ein Plugin installieren können, hängt von Tarif, Workspace, Rolle und Region ab.
+- **Das Plugin Any Mailbox.** MCPEmails steht im Plugin-Verzeichnis von ChatGPT als Any Mailbox. Öffnen Sie **Plugins**, suchen Sie Any Mailbox, klicken Sie auf **Install plugin**, dann auf **Connect**, und melden Sie sich bei MCPEmails an. Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus. In einem Business- oder Enterprise-Workspace muss ein Admin das Plugin möglicherweise erst freigeben.
 - **Ein benutzerdefinierter MCP-Server.** Fügen Sie auf chatgpt.com \`https://mcpemails.com/api/mcp\` mit OAuth hinzu. Die [Hilfeseite von OpenAI zu benutzerdefinierten MCP-Servern](https://help.openai.com/en/articles/12584461) führt sie für Business und Enterprise/Edu im Web auf, in Pro nur mit Lese- und Abruf-Tools, und nicht in der Mobil-App. Bei Business fügt ein Admin oder Owner ihn hinzu.
 
 Bei der Anmeldung wählen Sie, wie viel ChatGPT bekommt: **Nur-Lese-Zugriff**, **Standard** (dazu Entwürfe und Senden), **Vollzugriff** (dazu Planen, Ordner und Löschen) oder **Benutzerdefiniert**, und welche Postfächer es erreichen darf. Tippen Sie dann in einem Chat **@** und wählen Sie Any Mailbox, oder fragen Sie einfach nach Ihren E-Mails.
 
 Was Sie über die integrierten Apps hinaus bekommen:
 
-- **Mehrere Postfächer in einem Chat.** ChatGPT ruft \`inbox_list\` auf, sieht jede verbundene Adresse und nennt bei jedem Aufruf das Postfach. [Mehrere E-Mail-Konten in Claude und ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt diese Einrichtung.
+- **Mehrere Postfächer in einem Chat.** ChatGPT ruft \`inbox_list\` auf, sieht jede verbundene Adresse und nennt bei jedem Aufruf das Postfach. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt diese Einrichtung.
 - **Planen und organisieren.** ChatGPT kann [eine E-Mail für später planen](/blog/schedule-email-with-claude-and-chatgpt) und E-Mails verschieben, kennzeichnen, archivieren oder löschen, sobald Sie Vollzugriff geben.
 - **Anhänge lesen.** ChatGPT kann einen Anhang als PDF, Word, Excel oder in einem anderen Format lesen und die Datei selbst herunterladen, ohne dass MCPEmails sie aufbewahrt.
 - **Dieselben Postfächer anderswo.** Die Verbindung ist ein Standard-MCP-Server, dieselben Postfächer funktionieren also auch in Claude, [Codex](/docs/codex), Cursor und anderen MCP-Clients.
@@ -108,7 +108,7 @@ Nicht mit einer integrierten App. Verbinden Sie Yahoo mit einem App-Passwort von
 Am 9. Juli 2026 hat OpenAI das App-Verzeichnis durch das Plugin-Verzeichnis ersetzt. Apps gibt es weiterhin; sie werden jetzt als Teil von Plugins installiert, über **Plugins** in der Seitenleiste.
 
 **Welche ChatGPT-Tarife können einen benutzerdefinierten MCP-Server hinzufügen?**
-OpenAI nennt Business und Enterprise/Edu im Web sowie Pro mit reinen Lese- und Abruf-Tools. Plus, Go und Free erwähnt die Seite nicht. Ein Plugin wie Any Mailbox zu installieren ist der andere Weg und hängt von Tarif, Workspace, Rolle und Region ab.
+OpenAI nennt Business und Enterprise/Edu im Web sowie Pro mit reinen Lese- und Abruf-Tools. Plus, Go und Free erwähnt die Seite nicht. Der andere Weg ist das Plugin Any Mailbox. Es lässt sich in jedem ChatGPT-Tarif installieren, und in einem Business- oder Enterprise-Workspace muss ein Admin es möglicherweise freigeben.
 
 **Können Claude oder Grok meine E-Mails auch lesen?**
 Ja. Siehe [Kann Claude meine E-Mails lesen?](/blog/can-claude-read-my-email) und [Kann Grok meine E-Mails lesen?](/blog/can-grok-read-my-email)

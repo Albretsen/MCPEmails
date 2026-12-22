@@ -320,6 +320,7 @@
     "linkClients": "Configuração de clientes MCP",
     "linkWhatIsMcp": "O que é um servidor MCP de e-mail?",
     "linkAnyEmail": "Conecte qualquer e-mail ao Claude e ao ChatGPT",
+    "linkMultipleAccounts": "Várias contas do Gmail no Claude",
     "linkSettingsLookup": "Consulta de configurações IMAP e SMTP",
     "linkPrivacy": "Privacidade",
     "linkTerms": "Termos",

@@ -33,7 +33,7 @@
     },
     {
       "h": "Install Any Mailbox from the plugin directory",
-      "p": "Any Mailbox is the plugin MCPEmails publishes in the ChatGPT Plugin directory, which replaced the app directory on 9 July 2026. In ChatGPT, open <b>Plugins</b> in the sidebar, find Any Mailbox (or open its listing, linked below), click <b>Install plugin</b> and then <b>Connect</b>. You can browse the directory on every ChatGPT plan, on the web, desktop and mobile; whether a plugin can be installed depends on your plan, workspace, role and region."
+      "p": "Any Mailbox is the plugin MCPEmails publishes in the ChatGPT Plugin directory, which replaced the app directory on 9 July 2026. In ChatGPT, open <b>Plugins</b> in the sidebar, find Any Mailbox (or open its listing, linked below), click <b>Install plugin</b> and then <b>Connect</b>. You can browse the directory on every ChatGPT plan, on the web, desktop and mobile; Any Mailbox installs on every plan, including Free, Go and Plus."
     },
     {
       "h": "Sign in to MCPEmails",
@@ -71,7 +71,7 @@
   "gotchas": [
     {
       "h": "Install once, then make sure the chat is using it",
-      "p": "Whether you can install a plugin depends on your ChatGPT plan, workspace, role and region. On Business and Enterprise, an admin may need to make the plugin available for the workspace first. The custom MCP server, the fallback, is web-only and needs a paid plan: OpenAI lists it for Business and Enterprise/Edu, with read and fetch tools only on Pro. In both cases the step people miss is in the chat: if ChatGPT answers without looking at your mail, type <b>@</b> and pick Any Mailbox (or MCPEmails, for the custom server) so that message uses it."
+      "p": "Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. On Business and Enterprise, an admin may need to make the plugin available for the workspace first. The custom MCP server, the fallback, is web-only and needs a paid plan: OpenAI lists it for Business and Enterprise/Edu, with read and fetch tools only on Pro. In both cases the step people miss is in the chat: if ChatGPT answers without looking at your mail, type <b>@</b> and pick Any Mailbox (or MCPEmails, for the custom server) so that message uses it."
     },
     {
       "h": "Pick OAuth, not no-authentication, when you create the custom server",
@@ -84,7 +84,7 @@
   ],
   "limits": [
     "Requests are rate limited per key in per-minute, hourly and daily windows sized to your plan. A 429 carries Retry-After.",
-    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
     "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
   ],
   "faq": [
@@ -102,7 +102,7 @@
     },
     {
       "q": "Why can I not add a custom MCP server in ChatGPT?",
-      "a": "Custom MCP servers are added on chatgpt.com: the mobile app does not offer it. OpenAI's help page names Business and Enterprise/Edu for full support, where only an admin or owner can add and publish one, and Pro for read and fetch tools only; Go and Plus are not mentioned. The Any Mailbox plugin is the simpler route when your account can install it: there is no URL to paste. If MCPEmails is added but ChatGPT does not use it, type <b>@</b> in the chat and pick it; the pick applies to one message at a time."
+      "a": "Custom MCP servers are added on chatgpt.com: the mobile app does not offer it. OpenAI's help page names Business and Enterprise/Edu for full support, where only an admin or owner can add and publish one, and Pro for read and fetch tools only; Go and Plus are not mentioned. The Any Mailbox plugin is the simpler route and installs on every ChatGPT plan: there is no URL to paste. If MCPEmails is added but ChatGPT does not use it, type <b>@</b> in the chat and pick it; the pick applies to one message at a time."
     },
     {
       "q": "Do I need an API key for ChatGPT?",

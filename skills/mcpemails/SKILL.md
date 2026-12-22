@@ -70,8 +70,9 @@ header on the server entry instead of `auth: oauth`.
 - When a tool answers that a send is waiting for approval, tell the user it is
   held in their MCPEmails dashboard. Do not retry the send.
 - Never delete mail unless the user asked for that exact deletion.
-- New mail does not wake the agent: the server has no webhooks. Check on a
-  schedule if the user wants regular triage.
+- New mail does not wake the agent: the MCP connection never pushes. Check on a
+  schedule if the user wants regular triage. On Pro and Business, a webhook can
+  start the user's own workflow when mail arrives (mcpemails.com/docs/api).
 
 ## If the tools are missing
 

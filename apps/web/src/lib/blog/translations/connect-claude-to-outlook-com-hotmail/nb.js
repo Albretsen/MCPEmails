@@ -71,7 +71,7 @@ Claude bruker verktøyet \`email_read\` til å liste opp og åpne meldingene. F�
 - «Skriv et utkast til svar på den siste e-posten fra utleieren min, men ikke send det.»
 - «Flytt alle nyhetsbrev fra denne måneden til en mappe som heter Lesestoff.»
 
-Har du også Gmail, iCloud eller en jobbpostkasse, kobler du dem til på samme måte, og Claude ser alle sammen gjennom den samme koblingen. [Flere e-postkontoer i Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer hvordan Claude holder dem fra hverandre.
+Har du også Gmail, iCloud eller en jobbpostkasse, kobler du dem til på samme måte, og Claude ser alle sammen gjennom den samme koblingen. [Koble flere Gmail-kontoer til Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer hvordan Claude holder dem fra hverandre.
 
 ## Dette kan Claude gjøre med en Outlook.com-innboks
 

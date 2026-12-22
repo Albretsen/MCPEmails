@@ -39,14 +39,14 @@
         },
         {
           "h": "Choose what ChatGPT can access",
-          "p": "Sign in to the same MCPEmails account. Choose <b>Read-only</b> and <b>Specific inboxes</b>. All boxes may still be checked. Uncheck every other mailbox and verify the count shows one before selecting <b>Grant access</b>."
+          "p": "Sign in to the same MCPEmails account. Choose <b>Read-only</b> and <b>Specific inboxes</b>. All boxes may still be checked. Uncheck every other mailbox and verify the count shows one before selecting <b>Allow access</b>."
         },
         {
           "h": "Check the connection",
           "p": "Type <b>@Any</b> and select <b>Any Mailbox</b>. Ask “How many inboxes can you access? List only the count and provider types.” If the result matches, ask for the three latest subjects in your Inbox."
         }
       ],
-      "note": "Can’t install Any Mailbox? Availability depends on your ChatGPT plan, workspace, role and region. If your workspace allows custom MCP servers, the full guide covers that option.",
+      "note": "Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may have to allow it first. Adding MCPEmails as a custom MCP server is a separate route with its own plan limits, and the full guide covers it.",
       "docsLink": "Full ChatGPT setup guide",
       "listingLabel": "Open Any Mailbox in ChatGPT"
     },
@@ -113,6 +113,48 @@
         }
       ],
       "short": "IMAP"
+    },
+    "strato": {
+      "name": "your STRATO mailbox",
+      "prep": [
+        {
+          "h": "Set the mailbox password at STRATO",
+          "p": "Sign in to the STRATO Kundenlogin, open your package and go to <b>E-Mail</b>, then <b>E-Mail-Adressen verwalten</b>. Select the address and set a new password. This password belongs to the mailbox. It is not the one you sign in to the Kundenlogin with."
+        },
+        {
+          "h": "Add the mailbox in MCPEmails",
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter the full address and the mailbox password here. Keep the password out of chat. The STRATO servers are prefilled. Select <b>Connect inbox</b>."
+        }
+      ],
+      "short": "STRATO"
+    },
+    "gmx": {
+      "name": "GMX Mail",
+      "prep": [
+        {
+          "h": "Allow mail apps in GMX",
+          "p": "Sign in to GMX in a browser, click the circle with your initials and open <b>E-Mail-Einstellungen</b>. Under <b>E-Mail empfangen</b>, choose <b>POP3/IMAP</b> and move the slider to <b>POP3- und IMAP-Zugriff erlauben</b>. On gmx.com: the <b>Email</b> tab, then <b>Settings</b>, then <b>POP3 & IMAP</b>."
+        },
+        {
+          "h": "Add the mailbox in MCPEmails",
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter your full GMX address and your GMX password here. Keep the password out of chat. If two-factor sign-in is on at GMX, enter a GMX app password instead. Select <b>Connect inbox</b>."
+        }
+      ],
+      "short": "GMX"
+    },
+    "ionos": {
+      "name": "your IONOS mailbox",
+      "prep": [
+        {
+          "h": "Set the mailbox password at IONOS",
+          "p": "In the IONOS control panel, open <b>Email</b>, pick the address and set or reset its password. IONOS gives every email address its own password. It is not the one you sign in to IONOS with."
+        },
+        {
+          "h": "Add the mailbox in MCPEmails",
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter the full address and the mailbox password here. Check the server names: <code>imap.ionos.com</code> and <code>smtp.ionos.com</code> are for ionos.com. For ionos.de use <code>imap.ionos.de</code> and <code>smtp.ionos.de</code>, for ionos.co.uk the .co.uk names. Select <b>Connect inbox</b>."
+        }
+      ],
+      "short": "IONOS"
     }
   },
   "pages": {
@@ -120,22 +162,30 @@
       "claude": {
         "meta": {
           "title": "Connect Yahoo Mail to Claude",
-          "description": "Connect Yahoo Mail to Claude in five steps: a Yahoo app password, MCPEmails, and a custom connector in claude.ai or Claude Desktop. One inbox free."
+          "description": "Claude has no built-in Yahoo Mail connector. Connect Yahoo with an app password and a custom connector. Works on the free Claude plan. One inbox free."
         },
         "h1": "Connect Yahoo Mail to Claude",
-        "answer": "Claude has no built-in Yahoo Mail connector. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. Claude can then read, search, draft, send and organize your Yahoo mail.",
+        "answer": "Yes, Claude can read Yahoo Mail, but not through a built-in connector: Claude's own email connectors cover Gmail and Microsoft 365. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. This works on every Claude plan, Free included, and one inbox is free on MCPEmails. Claude can then read, search, draft, send and organize your Yahoo mail.",
         "faq": [
           {
-            "q": "Does Claude have a Yahoo Mail connector?",
+            "q": "Does Claude have a built-in Yahoo Mail connector?",
             "a": "No. Claude's built-in connectors cover Gmail and Microsoft 365, not Yahoo. A custom connector pointing at an MCP server such as MCPEmails is how Claude reaches a Yahoo inbox."
+          },
+          {
+            "q": "Which Claude plan do I need, and what does it cost?",
+            "a": "Any plan works. Claude's Free plan allows one custom connector, which is all Yahoo Mail needs, and Pro and Max allow more. claude.ai and Claude Desktop share the same connectors. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+          },
+          {
+            "q": "Can I use Yahoo Mail with Claude on my phone?",
+            "a": "Yes. Add the connector once in claude.ai or Claude Desktop. It is then available in Claude for iOS and Android the next time you sign in there. MCPEmails is hosted, so no computer has to stay on."
+          },
+          {
+            "q": "What if Yahoo shows no option to create an app password?",
+            "a": "Turn on two-step verification for your Yahoo account, then reload the Account Security page. If the option is still missing, Yahoo is not offering app passwords on that account and the mailbox cannot connect yet. MCPEmails has asked Yahoo for a sign-in that needs no app password. Yahoo has not approved it and there is no date. In the MCPEmails connect form you can ask for one email if it opens."
           },
           {
             "q": "Why is my Yahoo password rejected?",
             "a": "Yahoo does not accept your account password from outside apps. Create an app password under External connections on the Yahoo Account Security page and use that."
-          },
-          {
-            "q": "Does it work in Claude Desktop and on the free Claude plan?",
-            "a": "Yes. claude.ai and Claude Desktop share the same connectors, so adding MCPEmails in one makes it available in the other. Claude's Free plan allows one custom connector."
           },
           {
             "q": "Is my Yahoo mail stored?",
@@ -146,14 +196,30 @@
       "chatgpt": {
         "meta": {
           "title": "Connect Yahoo Mail to ChatGPT",
-          "description": "Connect Yahoo Mail to ChatGPT with Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and a Yahoo app password. One inbox free."
+          "description": "ChatGPT has no built-in Yahoo Mail connector. Install Any Mailbox, the MCPEmails plugin, on any ChatGPT plan and add a Yahoo app password. One inbox free."
         },
         "h1": "Connect Yahoo Mail to ChatGPT",
-        "answer": "Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. Type @ in a chat, pick Any Mailbox, and ChatGPT can read, search, draft, send and organize your Yahoo mail.",
+        "answer": "Yes, ChatGPT can read Yahoo Mail, but it has no built-in Yahoo connector: its own mail apps cover Gmail, Outlook and iCloud Mail. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. Any Mailbox installs on every ChatGPT plan, Free included, and one inbox is free on MCPEmails. Type @ in a chat, pick Any Mailbox, and ChatGPT can read, search, draft, send and organize your Yahoo mail.",
         "faq": [
           {
-            "q": "Can ChatGPT read Yahoo Mail?",
-            "a": "Yes, through a plugin. Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, connects ChatGPT to a Yahoo inbox you have connected to MCPEmails with a Yahoo app password."
+            "q": "Can ChatGPT read my Yahoo Mail?",
+            "a": "Yes, through a plugin. Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, connects ChatGPT to a Yahoo inbox you have connected to MCPEmails with a Yahoo app password. ChatGPT can then read, search, draft, send and organize that mail."
+          },
+          {
+            "q": "Is there a built-in Yahoo connector in ChatGPT?",
+            "a": "No. ChatGPT's own mail apps are Gmail, Outlook and iCloud Mail, and OpenAI lists no Yahoo app. A plugin such as Any Mailbox is how ChatGPT reaches Yahoo Mail."
+          },
+          {
+            "q": "Which ChatGPT plan do I need, and what does it cost?",
+            "a": "Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may have to allow it first. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+          },
+          {
+            "q": "Can I use Yahoo Mail with ChatGPT on my phone?",
+            "a": "ChatGPT shows its plugin directory on the web, in the desktop app and in the mobile app. MCPEmails is hosted, so no computer has to stay on. Only the fallback route differs: a custom MCP server can be added on chatgpt.com, not in the mobile app."
+          },
+          {
+            "q": "What if Yahoo shows no option to create an app password?",
+            "a": "Turn on two-step verification for your Yahoo account, then reload the Account Security page. If the option is still missing, Yahoo is not offering app passwords on that account and the mailbox cannot connect yet. MCPEmails has asked Yahoo for a sign-in that needs no app password. Yahoo has not approved it and there is no date. In the MCPEmails connect form you can ask for one email if it opens."
           },
           {
             "q": "Why is my Yahoo password rejected?",
@@ -200,22 +266,30 @@
       "claude": {
         "meta": {
           "title": "Connect iCloud Mail to Claude",
-          "description": "Connect iCloud Mail to Claude in five steps: an Apple app-specific password, MCPEmails, and a custom connector in claude.ai or Claude Desktop. No Mac needed."
+          "description": "Claude has no built-in iCloud Mail connector. Connect iCloud with an Apple app-specific password and a custom connector. Free Claude plan, no Mac needed."
         },
         "h1": "Connect iCloud Mail to Claude",
-        "answer": "Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. Claude can then read, search, draft, send and organize the mail you see in Apple Mail.",
+        "answer": "Claude has no built-in iCloud Mail connector: its own email connectors cover Gmail and Microsoft 365. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. This works on every Claude plan, Free included, and one inbox is free on MCPEmails. Claude can then read, search, draft, send and organize the mail you see in Apple Mail.",
         "faq": [
           {
-            "q": "Does Claude work with iCloud Mail?",
-            "a": "Yes, through a custom connector. Claude's built-in connectors do not include iCloud. MCPEmails connects the mailbox over IMAP with an Apple app-specific password and gives Claude read, search, draft, send, schedule and organize access."
+            "q": "Does Claude have a built-in iCloud Mail connector?",
+            "a": "No. Claude's built-in connectors cover Gmail and Microsoft 365, not iCloud. A custom connector does the job: MCPEmails connects the mailbox with an Apple app-specific password and gives Claude read, search, draft, send, schedule and organize access."
+          },
+          {
+            "q": "Which Claude plan do I need, and what does it cost?",
+            "a": "Any plan works. Claude's Free plan allows one custom connector, which is all iCloud Mail needs, and Pro and Max allow more. claude.ai and Claude Desktop share the same connectors. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+          },
+          {
+            "q": "Does it work on my iPhone, and does my Mac need to be on?",
+            "a": "It works on a phone and your Mac can stay off. Add the connector once in claude.ai or Claude Desktop, and it is available in Claude for iOS and Android the next time you sign in there. MCPEmails is hosted and connects to Apple's mail servers directly. Folders kept only On My Mac are not included."
+          },
+          {
+            "q": "What if I see no App-Specific Passwords option?",
+            "a": "Apple offers app-specific passwords only on an Apple Account with two-factor authentication. If App-Specific Passwords is missing under Sign-In and Security at account.apple.com, turn two-factor authentication on first, then create the password."
           },
           {
             "q": "Does it work with an iCloud+ custom domain address?",
             "a": "Yes. A custom domain address is an alias on your iCloud account, so its mail arrives in the same inbox. Sign in with your iCloud account and the app-specific password. To send from the custom address, add it as a Send As address and confirm the code emailed to it."
-          },
-          {
-            "q": "Does my Mac need to be on?",
-            "a": "No. MCPEmails is hosted and connects to Apple's mail servers directly, so Claude reaches your iCloud mail from any device. Folders kept only On My Mac are not included."
           },
           {
             "q": "Can Claude use iCloud and my other inboxes together?",
@@ -226,14 +300,30 @@
       "chatgpt": {
         "meta": {
           "title": "Connect iCloud Mail to ChatGPT",
-          "description": "Use iCloud Mail in ChatGPT through Any Mailbox, the MCPEmails plugin, with custom domain addresses and your other inboxes in the same plugin. One inbox free."
+          "description": "ChatGPT has a built-in iCloud Mail plugin on every plan. Any Mailbox, the MCPEmails plugin, adds your other inboxes and Claude. One inbox free."
         },
         "h1": "Connect iCloud Mail to ChatGPT",
-        "answer": "Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. ChatGPT can then read, search, draft, send and organize your iCloud mail, including mail to an iCloud+ custom domain, and the same inbox works in Claude.",
+        "answer": "ChatGPT has a built-in iCloud Mail plugin from OpenAI, on every plan, that connects one iCloud mailbox with an Apple app-specific password. If iCloud in ChatGPT is all you need, use that. To have the same iCloud inbox in Claude too, or next to Gmail, Outlook, Yahoo or work inboxes, connect it to MCPEmails with an Apple app-specific password, then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. Any Mailbox installs on every ChatGPT plan, Free included, and one inbox is free on MCPEmails.",
         "faq": [
           {
-            "q": "ChatGPT has its own iCloud plugin. When does MCPEmails fit?",
-            "a": "OpenAI's iCloud Mail plugin connects an iCloud mailbox to ChatGPT. MCPEmails fits when you also use Claude or another MCP client, use an iCloud+ custom domain address, or want iCloud next to Gmail, Outlook, Yahoo or work inboxes behind one plugin. It also saves drafts to your iCloud Drafts folder, schedules sends, and moves, flags and archives mail."
+            "q": "Is there a built-in iCloud connector in ChatGPT?",
+            "a": "Yes. Since 27 October 2026 OpenAI has its own iCloud Mail plugin, on every ChatGPT plan, on the web, the desktop app and iOS. It signs in with an Apple app-specific password and takes an address ending in @icloud.com, @me.com or @mac.com. It reads the iCloud mailbox only, not other accounts you have added to Apple Mail, and OpenAI's help pages do not say whether it can send."
+          },
+          {
+            "q": "When does MCPEmails fit better than ChatGPT's own iCloud plugin?",
+            "a": "MCPEmails fits when you also use Claude or another MCP client, use an iCloud+ custom domain address, or want iCloud next to Gmail, Outlook, Yahoo or work inboxes behind one plugin. It also saves drafts to your iCloud Drafts folder, schedules sends, and moves, flags and archives mail."
+          },
+          {
+            "q": "Which ChatGPT plan do I need, and what does it cost?",
+            "a": "Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may have to allow it first. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+          },
+          {
+            "q": "Can I use iCloud Mail with ChatGPT on my phone?",
+            "a": "ChatGPT shows its plugin directory on the web, in the desktop app and in the mobile app. MCPEmails is hosted, so no computer has to stay on. Only the fallback route differs: a custom MCP server can be added on chatgpt.com, not in the mobile app."
+          },
+          {
+            "q": "What if I see no App-Specific Passwords option?",
+            "a": "Apple offers app-specific passwords only on an Apple Account with two-factor authentication. If App-Specific Passwords is missing under Sign-In and Security at account.apple.com, turn two-factor authentication on first, then create the password."
           },
           {
             "q": "Does it work with an iCloud+ custom domain address?",
@@ -364,6 +454,168 @@
           {
             "q": "How do I prevent outgoing mail?",
             "a": "Grant Read-only access in MCPEmails. If you later enable sending, you can require approval for that inbox in the dashboard."
+          }
+        ]
+      }
+    },
+    "strato": {
+      "claude": {
+        "meta": {
+          "title": "Connect STRATO email to Claude",
+          "description": "Claude has no built-in STRATO connector. Connect info@ or sales@ with the mailbox password and a custom connector. Works on the free Claude plan."
+        },
+        "h1": "Connect STRATO email to Claude",
+        "answer": "Claude has no built-in connector for STRATO email. Connect your STRATO mailbox to MCPEmails with your full email address and the password of that mailbox, not your STRATO customer login, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. This works on every Claude plan, Free included, and one mailbox is free on MCPEmails. Claude can then read, search, draft, send and organize your STRATO mail.",
+        "faq": [
+          {
+            "q": "Does Claude work with STRATO email?",
+            "a": "Yes, through a custom connector. Claude's built-in connectors cover Gmail and Microsoft 365, not STRATO. MCPEmails connects the STRATO mailbox, and the same connection works in ChatGPT, Cursor and other MCP clients."
+          },
+          {
+            "q": "Which STRATO password do I use?",
+            "a": "The password set for that email address, with the full address as the username. It is not your STRATO customer login. Set it in the Kundenlogin under E-Mail, E-Mail-Adressen verwalten. STRATO issues no app passwords for mail and has no switch to turn on first."
+          },
+          {
+            "q": "Why is my STRATO password rejected?",
+            "a": "Most often because it is the password of the STRATO customer login. Each mailbox has its own password. Set a new one for the address in the Kundenlogin and enter that one in MCPEmails, with the full email address as the username."
+          },
+          {
+            "q": "Can I connect info@ and sales@ on my STRATO domain?",
+            "a": "Yes. Each address connects as its own mailbox with its own password. One mailbox is free, Personal connects three, Pro up to ten and Business as many as you need. One question can then search all of them."
+          }
+        ]
+      },
+      "chatgpt": {
+        "meta": {
+          "title": "Connect STRATO email to ChatGPT",
+          "description": "Connect STRATO email to ChatGPT with Any Mailbox, the MCPEmails plugin, and the mailbox password. Works on every ChatGPT plan. One mailbox free."
+        },
+        "h1": "Connect STRATO email to ChatGPT",
+        "answer": "ChatGPT has no built-in connector for STRATO email: its own mail apps cover Gmail, Outlook and iCloud Mail. Connect your STRATO mailbox to MCPEmails with your full email address and the password of that mailbox, not your STRATO customer login. Then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. Any Mailbox installs on every ChatGPT plan, Free included, and one mailbox is free on MCPEmails. ChatGPT can then read, search, draft, send and organize your STRATO mail.",
+        "faq": [
+          {
+            "q": "Can ChatGPT read my STRATO email?",
+            "a": "Yes, through a plugin. ChatGPT's own mail apps cover Gmail, Outlook and iCloud Mail, not STRATO. Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, connects ChatGPT to a STRATO mailbox you have added to MCPEmails. It installs on every ChatGPT plan, including Free."
+          },
+          {
+            "q": "Which STRATO password do I use?",
+            "a": "The password set for that email address, with the full address as the username. It is not your STRATO customer login. Set it in the Kundenlogin under E-Mail, E-Mail-Adressen verwalten. STRATO issues no app passwords for mail and has no switch to turn on first."
+          },
+          {
+            "q": "Can I connect info@ and sales@ on my STRATO domain?",
+            "a": "Yes. Each address connects as its own mailbox with its own password. One mailbox is free, Personal connects three, Pro up to ten and Business as many as you need. One question can then search all of them."
+          },
+          {
+            "q": "Is my STRATO mail stored?",
+            "a": "No. Messages are fetched live from STRATO for each request and handed to your assistant. The password is stored encrypted and message bodies are not kept."
+          }
+        ]
+      }
+    },
+    "gmx": {
+      "claude": {
+        "meta": {
+          "title": "Connect GMX Mail to Claude",
+          "description": "Claude has no built-in GMX connector. Allow mail apps in GMX, add the mailbox to MCPEmails and add a custom connector in Claude. One inbox free."
+        },
+        "h1": "Connect GMX Mail to Claude",
+        "answer": "Claude has no built-in connector for GMX. Switch on access for mail apps in your GMX settings, connect the mailbox to MCPEmails with your GMX address and password, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. This works on every Claude plan, Free included, and one inbox is free on MCPEmails. Claude can then read, search, draft, send and organize your GMX mail.",
+        "faq": [
+          {
+            "q": "Does Claude work with GMX Mail?",
+            "a": "Yes, through a custom connector. Claude's built-in connectors cover Gmail and Microsoft 365, not GMX. MCPEmails connects the GMX mailbox once access for mail apps is switched on in GMX, and the same connection works in ChatGPT, Cursor and other MCP clients."
+          },
+          {
+            "q": "How do I allow access in GMX?",
+            "a": "Sign in to GMX in a browser, click your initials, open E-Mail-Einstellungen, choose POP3/IMAP under E-Mail empfangen and move the slider to POP3- und IMAP-Zugriff erlauben. On gmx.com it is the Email tab, Settings, POP3 & IMAP. Until this is on, GMX refuses every mail app, and the error looks exactly like a wrong password."
+          },
+          {
+            "q": "Do I need a GMX app password?",
+            "a": "Only when two-factor sign-in is on. Then create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and enter it in MCPEmails instead of your GMX password. GMX shows it only once. Without two-factor sign-in, your normal GMX password is the right one."
+          },
+          {
+            "q": "Why did my GMX connection stop working?",
+            "a": "GMX switches access for mail apps off again when a mailbox has not used it for a long time. Sign in through a browser, switch POP3 and IMAP access back on, and the connection works again with the same password."
+          }
+        ]
+      },
+      "chatgpt": {
+        "meta": {
+          "title": "Connect GMX Mail to ChatGPT",
+          "description": "Connect GMX Mail to ChatGPT with Any Mailbox, the MCPEmails plugin. Allow mail apps in GMX first. Works on every ChatGPT plan. One inbox free."
+        },
+        "h1": "Connect GMX Mail to ChatGPT",
+        "answer": "ChatGPT has no built-in connector for GMX: its own mail apps cover Gmail, Outlook and iCloud Mail. Switch on access for mail apps in your GMX settings and connect the mailbox to MCPEmails with your GMX address and password. Then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. Any Mailbox installs on every ChatGPT plan, Free included, and one inbox is free on MCPEmails. ChatGPT can then read, search, draft, send and organize your GMX mail.",
+        "faq": [
+          {
+            "q": "Can ChatGPT read my GMX mail?",
+            "a": "Yes, through a plugin. ChatGPT's own mail apps cover Gmail, Outlook and iCloud Mail, not GMX. Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, connects ChatGPT to a GMX mailbox you have added to MCPEmails. It installs on every ChatGPT plan, including Free."
+          },
+          {
+            "q": "How do I allow access in GMX?",
+            "a": "Sign in to GMX in a browser, click your initials, open E-Mail-Einstellungen, choose POP3/IMAP under E-Mail empfangen and move the slider to POP3- und IMAP-Zugriff erlauben. On gmx.com it is the Email tab, Settings, POP3 & IMAP. Until this is on, GMX refuses every mail app, and the error looks exactly like a wrong password."
+          },
+          {
+            "q": "Do I need a GMX app password?",
+            "a": "Only when two-factor sign-in is on. Then create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and enter it in MCPEmails instead of your GMX password. GMX shows it only once. Without two-factor sign-in, your normal GMX password is the right one."
+          },
+          {
+            "q": "Why did my GMX connection stop working?",
+            "a": "GMX switches access for mail apps off again when a mailbox has not used it for a long time. Sign in through a browser, switch POP3 and IMAP access back on, and the connection works again with the same password."
+          }
+        ]
+      }
+    },
+    "ionos": {
+      "claude": {
+        "meta": {
+          "title": "Connect IONOS email to Claude",
+          "description": "Claude has no built-in IONOS connector. Connect your IONOS mailbox with its own password and a custom connector. Works on the free Claude plan."
+        },
+        "h1": "Connect IONOS email to Claude",
+        "answer": "Claude has no built-in connector for IONOS email. Connect your IONOS mailbox to MCPEmails with your full email address and the password of that address, not your IONOS account login, then add MCPEmails to Claude as a custom connector with the URL https://mcpemails.com/api/mcp. This works on every Claude plan, Free included, and one mailbox is free on MCPEmails. Claude can then read, search, draft, send and organize your IONOS mail.",
+        "faq": [
+          {
+            "q": "Does Claude work with IONOS email?",
+            "a": "Yes, through a custom connector. Claude's built-in connectors cover Gmail and Microsoft 365, not an IONOS mailbox. MCPEmails connects the mailbox, and the same connection works in ChatGPT, Cursor and other MCP clients."
+          },
+          {
+            "q": "Which IONOS password do I use?",
+            "a": "The password of the email address itself, with the full address as the username. IONOS gives every email address its own password, and it is not your IONOS account login. In the IONOS control panel, open Email, select the address and set a new password for it."
+          },
+          {
+            "q": "Which IONOS server names are right for my mailbox?",
+            "a": "The ones from the IONOS site where you bought it. ionos.com gives imap.ionos.com and smtp.ionos.com, IONOS Germany imap.ionos.de and smtp.ionos.de, and IONOS UK imap.ionos.co.uk and smtp.ionos.co.uk. Check them in the MCPEmails form before you connect."
+          },
+          {
+            "q": "What about a Microsoft 365 mailbox bought through IONOS?",
+            "a": "It is not on the IONOS mail servers. In MCPEmails, choose Outlook and sign in with Microsoft instead. An IT admin may need to approve MCPEmails once first."
+          }
+        ]
+      },
+      "chatgpt": {
+        "meta": {
+          "title": "Connect IONOS email to ChatGPT",
+          "description": "Connect IONOS email to ChatGPT with Any Mailbox, the MCPEmails plugin, and the password of the address. Works on every ChatGPT plan. One mailbox free."
+        },
+        "h1": "Connect IONOS email to ChatGPT",
+        "answer": "ChatGPT has no built-in connector for IONOS email: its own mail apps cover Gmail, Outlook and iCloud Mail. Connect your IONOS mailbox to MCPEmails with your full email address and the password of that address, not your IONOS account login. Then install Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, and sign in. Any Mailbox installs on every ChatGPT plan, Free included, and one mailbox is free on MCPEmails. ChatGPT can then read, search, draft, send and organize your IONOS mail.",
+        "faq": [
+          {
+            "q": "Can ChatGPT read my IONOS email?",
+            "a": "Yes, through a plugin. ChatGPT's own mail apps cover Gmail, Outlook and iCloud Mail, not an IONOS mailbox. Any Mailbox, the MCPEmails plugin in the ChatGPT plugin directory, connects ChatGPT to an IONOS mailbox you have added to MCPEmails. It installs on every ChatGPT plan, including Free."
+          },
+          {
+            "q": "Which IONOS password do I use?",
+            "a": "The password of the email address itself, with the full address as the username. IONOS gives every email address its own password, and it is not your IONOS account login. In the IONOS control panel, open Email, select the address and set a new password for it."
+          },
+          {
+            "q": "Which IONOS server names are right for my mailbox?",
+            "a": "The ones from the IONOS site where you bought it. ionos.com gives imap.ionos.com and smtp.ionos.com, IONOS Germany imap.ionos.de and smtp.ionos.de, and IONOS UK imap.ionos.co.uk and smtp.ionos.co.uk. Check them in the MCPEmails form before you connect."
+          },
+          {
+            "q": "What about a Microsoft 365 mailbox bought through IONOS?",
+            "a": "It is not on the IONOS mail servers. In MCPEmails, choose Outlook and sign in with Microsoft instead. An IT admin may need to approve MCPEmails once first."
           }
         ]
       }

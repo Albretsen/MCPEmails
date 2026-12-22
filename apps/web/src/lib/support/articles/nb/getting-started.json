@@ -197,7 +197,7 @@
         "I en chat skriver du @ og velger Any Mailbox. Velg den igjen når et oppfølgingsspørsmål trenger e-posten din."
       ],
       "body": [
-        "Any Mailbox er navnet MCPEmails har i pluginkatalogen i ChatGPT. Om en plugin kan installeres, avhenger av ChatGPT-abonnement, arbeidsområde, rolle og region.",
+        "Any Mailbox er navnet MCPEmails har i pluginkatalogen i ChatGPT. Den kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde må kanskje en administrator tillate den først.",
         "Er Any Mailbox ikke tilgjengelig for deg, legger du heller til en egendefinert MCP-server: på chatgpt.com åpner du Plugins og deretter Personal, velger Add og så Add custom MCP server, limer inn https://mcpemails.com/api/mcp under Connection, velger OAuth, huker av for I understand and want to continue og velger Create as a plugin. Dette virker i nettleseren på chatgpt.com, ikke i mobilappen. OpenAIs hjelpeside nevner Business og Enterprise/Edu, der en administrator eller eier legger den til for arbeidsområdet, og skrivebeskyttet tilgang på Pro."
       ],
       "links": [

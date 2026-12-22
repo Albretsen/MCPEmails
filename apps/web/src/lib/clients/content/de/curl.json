@@ -55,13 +55,13 @@
       "p": "Ein Suchen-und-Verschieben über ein großes Postfach hat in der Produktion schon rund 152 Sekunden gedauert, und der Proxy wartet bis zu 270 Sekunden, bevor er selbst aufgibt. Setzen Sie einen Client-Timeout, der das berücksichtigt, statt der üblichen paar Sekunden, sonst brechen Sie Operationen ab, die gleich erfolgreich gewesen wären."
     },
     {
-      "h": "Es gibt keinen Push, in keine Richtung",
-      "p": "Keine Webhooks, keine vom Server ausgelösten Ereignisse, keine Callback-URL zum Registrieren. Auf neue E-Mails reagieren heißt abfragen, zum Beispiel <code>email_read</code> mit <code>action: \"list\"</code> und nur ungelesenen Nachrichten, in dem Intervall, das Ihr Workflow braucht. Die Ratenlimits gelten je Schlüssel in Minuten-, Stunden- und Tagesfenstern, die nach Ihrem Tarif bemessen sind."
+      "h": "Neue E-Mails: abfragen oder in Pro und Business einen Webhook nutzen",
+      "p": "Der Endpunkt beantwortet nur Anfragen. Um auf neue E-Mails zu reagieren, können Sie abfragen, zum Beispiel <code>email_read</code> mit <code>action: \"list\"</code> und nur ungelesenen Nachrichten, in dem Intervall, das Ihr Workflow braucht. In Pro und Business können Sie stattdessen eine HTTPS-URL im Dashboard registrieren, und MCPEmails sendet einen signierten POST dorthin, wenn E-Mails eintreffen, meist innerhalb von etwa zwei Minuten. Mehr dazu unter mcpemails.com/docs/api. Die Ratenlimits gelten je Schlüssel in Minuten-, Stunden- und Tagesfenstern, die nach Ihrem Tarif bemessen sind."
     }
   ],
   "limits": [
     "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
-    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "Der MCP-Endpunkt arbeitet rein nach Anfrage und Antwort. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder registrieren Sie in Pro und Business einen Webhook: MCPEmails sendet dann einen POST an Ihre HTTPS-URL, wenn E-Mails eintreffen, meist innerhalb von etwa zwei Minuten.",
     "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
   ],
   "faq": [

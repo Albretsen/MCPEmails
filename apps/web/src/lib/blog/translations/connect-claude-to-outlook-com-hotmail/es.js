@@ -71,7 +71,7 @@ Claude usa la herramienta \`email_read\` para listar y abrir los mensajes. Si re
 - "Redacta una respuesta al último correo de mi casero, pero no la envíes."
 - "Mueve todos los boletines de este mes a una carpeta llamada Lectura."
 
-Si además tienes Gmail, iCloud o un buzón del trabajo, conéctalos de la misma forma y Claude los verá todos a través del mismo conector. [Varias cuentas de correo en Claude y ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica cómo Claude las mantiene separadas.
+Si además tienes Gmail, iCloud o un buzón del trabajo, conéctalos de la misma forma y Claude los verá todos a través del mismo conector. [Conectar varias cuentas de Gmail a Claude y ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica cómo Claude las mantiene separadas.
 
 ## Qué puede hacer Claude con un buzón de Outlook.com
 

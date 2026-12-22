@@ -64,8 +64,8 @@
   ],
   "limits": [
     "Cowork krever i seg selv en betalt Claude-plan (Pro, Max, Team eller Enterprise).",
-    "Forespørsler er begrenset til 100 per minutt, 1 000 per time og 10 000 per døgn per nøkkel.",
-    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri en Cowork-oppgave av seg selv. Cowork ser e-post når en oppgave ber om det.",
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar, så ny e-post vekker aldri en Cowork-oppgave av seg selv. Cowork ser e-post når en oppgave ber om det. Webhooks på Pro og Business varsler din egen arbeidsflyt eller ditt eget skript om ny e-post. De starter ikke en Cowork-oppgave.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [

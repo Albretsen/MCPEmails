@@ -4,9 +4,13 @@
 // serialised into every marketing page, and this copy is only read here.
 //
 // ENGLISH IS THE BINDING TEXT. Every locale route renders the same English
-// agreement (DPA_DOCUMENT). Only the page chrome (meta, eyebrow, the binding
-// notice and the PDF label) is localized. Do not add machine translations of
-// the agreement: a translation is a contract and needs native legal review.
+// agreement (DPA_DOCUMENT), except German, which renders a reading translation
+// (DPA_DOCUMENT_DE in content.de.mjs) under a notice that English prevails.
+// For the other locales only the page chrome (meta, eyebrow, the binding
+// notice and the PDF label) is localized. Change content.de.mjs together with
+// this file: same section ids, blocks, tokens, dates and periods. Do not add
+// another translation without native review: readers rely on it as a
+// description of the contract.
 //
 // The PDF at public/legal/mcpemails-dpa-<version>.pdf is generated from this
 // same text by scripts/build-dpa-pdf.mjs. A new version gets a new file name,
@@ -509,7 +513,8 @@ export const DPA_DOCUMENT = {
 };
 
 // Page chrome per locale. `notice` is the one localized line above the
-// English text; English needs none.
+// agreement text; English needs none. The German notice sits above the German
+// reading translation and says that English binds.
 const en = {
   meta: {
     title: 'Data Processing Agreement',
@@ -565,7 +570,7 @@ const de = {
   },
   eyebrow: 'Rechtliches',
   notice:
-    'Dieser Vertrag liegt derzeit nur auf Englisch vor. Die englische Fassung ist verbindlich, Übersetzungen können folgen.',
+    'Dies ist eine deutsche Übersetzung zum Lesen. Verbindlich ist die englische Fassung; weicht die Übersetzung von ihr ab, gilt der englische Text.',
   pdf: 'PDF herunterladen',
 };
 

@@ -1,0 +1,269 @@
+{
+  "area": "safety-automation",
+  "title": "Sicherheit und Automatisierung",
+  "articles": [
+    {
+      "id": "turn-on-send-review",
+      "title": "E-Mails vor dem Senden prüfen",
+      "summary": "Stellen Sie für ein Postfach Vor dem Senden prüfen ein. Dann wartet jede vorbereitete E-Mail auf Ihre Freigabe.",
+      "keywords": "freigabe prüfung vor dem senden prüfen zurückhalten freigeben prüfkarte nur dashboard sofort senden sicherheit",
+      "steps": [
+        "Klicken Sie unter Postfächer auf das Postfach, um seine Details zu öffnen.",
+        "Öffnen Sie Signature & sending.",
+        "Wählen Sie Auf mcpemails.com freigeben, mit Karte im Chat oder Nur auf mcpemails.com freigeben.",
+        "Wählen Sie Signatur speichern. Damit ist auch die Einstellung zur Prüfung gespeichert."
+      ],
+      "body": [
+        "In beiden Prüfmodi wird nichts zugestellt, bevor es in einem angemeldeten Browser freigegeben ist: bei einem Firmenpostfach von einem Inhaber oder Admin, bei Ihrem eigenen privaten Postfach von Ihnen. Sofort senden schaltet die Prüfung aus."
+      ],
+      "links": [
+        {
+          "label": "Postfächer",
+          "href": "/dashboard/inboxes"
+        }
+      ]
+    },
+    {
+      "id": "approve-held-send",
+      "title": "Eine zurückgehaltene E-Mail freigeben oder ablehnen",
+      "summary": "Zurückgehaltene E-Mails warten unter Freigaben. Über Firmenpostfächer entscheidet ein Inhaber oder Admin, über Ihre eigenen privaten entscheiden Sie.",
+      "keywords": "freigaben ausstehend senden freigeben ablehnen zurückgehaltene e-mail wartet prüfung abgelaufen 24 stunden inhaber admin approvals pending approve reject held expired",
+      "steps": [
+        "Öffnen Sie Freigaben.",
+        "Wählen Sie Prüfen und freigeben, dann Freigeben und senden.",
+        "Oder wählen Sie Ablehnen, dann Anfrage ablehnen. Nichts wird gesendet."
+      ],
+      "body": [
+        "Eine Anfrage, über die innerhalb von 24 Stunden niemand entscheidet, läuft ab und wird nie gesendet. Bitten Sie Ihren Assistenten, die E-Mail erneut vorzubereiten, wenn Sie sie noch senden möchten.",
+        "Eine E-Mail, die für ein privates Postfach zurückgehalten wird, geht nur an die Person, die es verbunden hat."
+      ],
+      "links": [
+        {
+          "label": "Freigaben",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-from-email-or-slack",
+      "title": "Zurückgehaltene E-Mails per E-Mail oder Slack freigeben",
+      "summary": "Wer über eine zurückgehaltene E-Mail entscheiden darf, bekommt eine E-Mail mit Schaltflächen zum Freigeben und Ablehnen. Für die Entscheidung müssen Sie trotzdem angemeldet sein.",
+      "keywords": "freigeben e-mail slack link schaltfläche zurückgehaltene e-mail benachrichtigung webhook kanal handy ablehnen approve notification channel phone reject",
+      "steps": [
+        "Etwa eine Minute nachdem eine E-Mail zurückgehalten wurde, bekommen Sie eine E-Mail mit Schaltflächen zum Freigeben und Ablehnen.",
+        "Drücken Sie eine davon. MCPEmails öffnet die zurückgehaltene E-Mail. Melden Sie sich an, wenn Sie gefragt werden.",
+        "Prüfen Sie sie und bestätigen Sie dann mit Freigeben und senden oder Ablehnen.",
+        "Für Slack: Wählen Sie unter Freigaben im Bereich Einstellungen neben Slack-Kanal die Schaltfläche Verbinden. Fügen Sie die URL des eingehenden Slack-Webhooks ein und wählen Sie Verbinden.",
+        "Der Hinweis So bekommen Sie eine Webhook-URL unter dem Feld zeigt, wie Sie eine anlegen."
+      ],
+      "body": [
+        "Jeder Link funktioniert einmal und läuft zusammen mit der zurückgehaltenen E-Mail ab. In Slack erscheinen nur E-Mails aus Firmenpostfächern, die mit allen geteilt sind, nie aus privaten Postfächern oder aus solchen, die nur mit ausgewählten Personen geteilt sind."
+      ],
+      "links": [
+        {
+          "label": "Freigaben",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "recipient-hold",
+      "title": "Eine Nachricht an viele Empfänger zurückhalten",
+      "summary": "Inhaber und Admins legen fest, ab wann Kopien einer identischen Nachricht auf Freigabe warten.",
+      "keywords": "empfänger zurückhalten viele empfänger bcc massenversand newsletter freigabe identische nachricht limit erhöhen recipients hold mass send raise",
+      "steps": [
+        "Öffnen Sie Freigaben.",
+        "Suchen Sie unter Einstellungen die Zeile Eine Nachricht an mehr als N Empfänger pro Stunde zurückhalten.",
+        "Geben Sie eine neue Zahl ein und wählen Sie Speichern. Das kann nur ein Inhaber oder Admin ändern."
+      ],
+      "body": [
+        "Kopien über dieser Zahl, die ein Assistent sofort sendet, warten unter Freigaben. Geplante Kopien kommen nicht dorthin: Sie bleiben geplant und gehen nach einer Stunde von selbst raus. Eine neue Zahl gilt, sobald eine laufende Sperre endet. Andere E-Mails werden normal gesendet."
+      ],
+      "links": [
+        {
+          "label": "Freigaben",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "use-workflow-prompts",
+      "title": "Einen fertigen Workflow ausführen",
+      "summary": "Kopieren Sie eine Routine aus Workflows in Ihren Assistenten, zum Beispiel Morning inbox triage.",
+      "keywords": "workflows prompts routinen vorlagen morgens posteingang sichten nachfassen entscheidungen aufräumen prompt kopieren morning triage follow-up radar decision tracker",
+      "steps": [
+        "Öffnen Sie Workflows.",
+        "Wählen Sie bei einer Routine Copy prompt.",
+        "Fügen Sie den Text in Ihren KI-Assistenten ein und füllen Sie die eckigen Klammern aus."
+      ],
+      "body": [
+        "Clients, die MCP-Prompts unterstützen, können diese Routinen auch direkt auflisten. Prompts geben nie zusätzliche Berechtigungen: Die Berechtigungen Ihrer Verbindung bestimmen weiterhin jede Aktion."
+      ],
+      "links": [
+        {
+          "label": "Workflows",
+          "href": "/dashboard/workflows"
+        }
+      ]
+    },
+    {
+      "id": "stop-bulk-run",
+      "title": "Einen laufenden Massenvorgang stoppen",
+      "summary": "Workflows listet laufende Massenvorgänge zum Verschieben und Markieren. Stop hält Arbeit an, die noch nicht begonnen hat.",
+      "keywords": "massenvorgang stoppen abbrechen große aufgaben fortschritt massenhaft verschieben markieren bulk run stop cancel large-work controls progress",
+      "steps": [
+        "Öffnen Sie Workflows und scrollen Sie zu Large-work controls.",
+        "Wählen Sie in der laufenden Zeile Stop."
+      ],
+      "body": [
+        "Stop macht Nachrichten, die schon geändert wurden, nicht rückgängig."
+      ],
+      "links": [
+        {
+          "label": "Workflows",
+          "href": "/dashboard/workflows"
+        }
+      ]
+    },
+    {
+      "id": "create-automation",
+      "title": "Eine Automatisierung erstellen",
+      "summary": "Eine Automatisierung führt eine gespeicherte Suche nach Zeitplan aus und wendet eine feste Aktion auf die Treffer an.",
+      "keywords": "automatisierung regel zeitplan filter sortieren posteingang sichten unbeaufsichtigt neue automatisierung treffer anzeigen automation rule schedule preview matches",
+      "steps": [
+        "Öffnen Sie Automatisierungen und wählen Sie Neue Automatisierung.",
+        "Wählen Sie das Postfach, den API-Schlüssel, wie oft sie läuft und die Nachrichten pro Lauf.",
+        "Legen Sie unter Welche Nachrichten den Filter fest und wählen Sie dann Treffer anzeigen.",
+        "Wählen Sie unter Was passieren soll die Aktion und dann Automatisierung erstellen.",
+        "Schalten Sie sie in der Spalte Status ein. Neue Automatisierungen sind zunächst aus."
+      ],
+      "body": [
+        "Nur Inhaber und Admins des Workspace können Automatisierungen erstellen oder ändern. Ihr Assistent kann auch eine anlegen, wenn sein Schlüssel die Berechtigung manage:automations hat."
+      ],
+      "links": [
+        {
+          "label": "Automatisierungen",
+          "href": "/dashboard/automations"
+        }
+      ]
+    },
+    {
+      "id": "automation-safety",
+      "title": "Was eine Automatisierung kann und was nicht",
+      "summary": "Automatisierungen verschieben, vergeben Labels, markieren als gelesen, leiten weiter oder erstellen einen Antwortentwurf. Sie löschen nie E-Mails.",
+      "keywords": "automatisierung sicherheit löschen weiterleiten freigabe antwortentwurf vorlage grenzen limits läuft als api-schlüssel automation safety delete forward approval draft",
+      "steps": [
+        "Weiterleitungen warten immer unter Freigaben, bis eine Person sie freigibt.",
+        "Antwortentwurf erstellen speichert nur einen Entwurf. Nichts wird gesendet.",
+        "Jeder Lauf bearbeitet höchstens die Nachrichten pro Lauf, die Sie eingestellt haben (1 bis 200).",
+        "Sie handelt mit ihrem API-Schlüssel. Wird der Schlüssel widerrufen, stoppt sie."
+      ],
+      "links": [
+        {
+          "label": "Sicherheitsmodell für Automatisierungen",
+          "href": "/docs#automation-safety"
+        }
+      ]
+    },
+    {
+      "id": "automation-run-log",
+      "title": "Sehen, was eine Automatisierung getan hat",
+      "summary": "Das Ausführungsprotokoll zeigt jeden Lauf und was mit jeder Nachricht passiert ist.",
+      "keywords": "ausführungsprotokoll protokoll verlauf automatisierung nachrichten angewendet fehlgeschlagen übersprungen wartet auf freigabe run log history",
+      "steps": [
+        "Öffnen Sie Automatisierungen und wählen Sie bei der Automatisierung Protokoll.",
+        "Wählen Sie bei einem Lauf Nachrichten, um jede Nachricht und ihr Ergebnis zu sehen."
+      ],
+      "body": [
+        "Wenn Sie eine Automatisierung löschen, bleibt ihr Ausführungsprotokoll erhalten."
+      ],
+      "links": [
+        {
+          "label": "Automatisierungen",
+          "href": "/dashboard/automations"
+        }
+      ]
+    },
+    {
+      "id": "automation-switched-off",
+      "title": "Eine Automatisierung hat sich selbst ausgeschaltet",
+      "summary": "Nach 5 fehlgeschlagenen Läufen in Folge schaltet sich eine Automatisierung aus. Beheben Sie die Ursache und schalten Sie sie wieder ein.",
+      "keywords": "automatisierung schlägt fehl fehlgeschlagen deaktiviert ausgeschaltet wiederholte fehler neu verbinden schlüssel widerrufen automation failing disabled switched off",
+      "steps": [
+        "Öffnen Sie Automatisierungen und lesen Sie den Grund, der in der Zeile steht.",
+        "Beheben Sie ihn: Verbinden Sie zum Beispiel das Postfach neu oder wählen Sie einen gültigen API-Schlüssel.",
+        "Schalten Sie sie in der Spalte Status wieder ein."
+      ],
+      "links": [
+        {
+          "label": "Automatisierungen",
+          "href": "/dashboard/automations"
+        }
+      ]
+    },
+    {
+      "id": "read-usage-page",
+      "title": "Die Seite Nutzung lesen",
+      "summary": "Nutzung zeigt Tool-Aufrufe pro Tag, nach Tool und nach Postfach, und bei einem Free-Workspace das monatliche Kontingent.",
+      "keywords": "nutzung statistik aufrufe pro tag nach tool nach postfach verlauf kontingent zähler dashboard usage analytics allowance",
+      "body": [
+        "Der Verlauf reicht bei Free einen Monat zurück, bei Personal 90 Tage und bei Pro und Business 2 Jahre. Ein Free-Workspace sieht außerdem, wie viele seiner 150 E-Mail-Aktionen im Monat verbraucht sind und wann die Zählung neu beginnt."
+      ],
+      "links": [
+        {
+          "label": "Nutzung",
+          "href": "/dashboard/usage"
+        },
+        {
+          "label": "Nutzungslimit erreicht",
+          "href": "/help#article-usage-limit-reached"
+        }
+      ]
+    },
+    {
+      "id": "rate-limited",
+      "title": "Mein Assistent wird durch ein Ratenlimit gebremst",
+      "summary": "Zu viele Anfragen in kurzer Zeit. Warten Sie die Sekunden ab, die der Fehler nennt, und versuchen Sie es dann erneut.",
+      "keywords": "ratenlimit rate limit 429 zu viele anfragen retry_after retry-after pro minute gedrosselt langsamer too many requests throttled",
+      "body": [
+        "Jeder API-Schlüssel hat ein Limit pro Minute, pro Stunde und pro Tag, je nach Tarif. Jeder Workspace hat außerdem eine Obergrenze pro Minute: Free 60, Personal 120, Pro 300, Business 1.000."
+      ],
+      "links": [
+        {
+          "label": "Ratenlimits",
+          "href": "/docs#rate-limits"
+        }
+      ]
+    },
+    {
+      "id": "usage-notification-emails",
+      "title": "E-Mails zu Ihrer Nutzung",
+      "summary": "Bei Free bekommt der Inhaber des Workspace eine E-Mail bei 80 % und bei 100 % des monatlichen Kontingents.",
+      "keywords": "benachrichtigung e-mail nutzung warnung 80 prozent limit erreicht automatisierung pausiert hinweis notification usage warning alert",
+      "body": [
+        "Ist das Kontingent aufgebraucht, pausieren die Automatisierungen, und Sie bekommen eine E-Mail mit dem Datum, an dem sie weiterlaufen. Personal, Pro und Business haben unbegrenzte E-Mail-Aktionen, dort gibt es diese E-Mails nicht."
+      ],
+      "links": [
+        {
+          "label": "Nutzungslimit erreicht",
+          "href": "/help#article-usage-limit-reached"
+        }
+      ]
+    },
+    {
+      "id": "new-mail-alerts",
+      "title": "Ihren Assistenten auf neue E-Mails reagieren lassen",
+      "summary": "MCPEmails startet Ihren Assistenten nie von sich aus. Bitten Sie ihn, nach ungelesenen E-Mails zu sehen, oder nutzen Sie eine Automatisierung.",
+      "keywords": "benachrichtigungen neue e-mail push webhook alarm auslöser abfragen eingehende e-mail echtzeit trigger",
+      "body": [
+        "Eine eingehende E-Mail löst nie von selbst einen Aufruf Ihres Assistenten aus. Lassen Sie Ihren Assistenten nach Zeitplan nach ungelesenen E-Mails sehen, oder lassen Sie eine Automatisierung sortieren. Bei Pro und Business kann ein Webhook unter API-Schlüssel Ihre eigene URL benachrichtigen."
+      ],
+      "links": [
+        {
+          "label": "Automatisierungen",
+          "href": "/dashboard/automations"
+        }
+      ]
+    }
+  ]
+}

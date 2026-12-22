@@ -24,7 +24,7 @@ MCPサーバーは、AIに本物のメールボックスそのものを渡せる
 ## 必要なもの
 
 - Yahoo Mailのアドレス。yahoo.com、yahoo.co.ukのような国別版、または登録時に使ったymail.comやrocketmail.comの形式です（Yahoo!メールの@yahoo.co.jpは上記の専用ページへ）。
-- **ChatGPTの場合：** 有料プランで、ブラウザーのchatgpt.comから操作します。OpenAIのヘルプページでは、カスタムMCPサーバーの対象としてBusinessとEnterprise/Eduが挙げられ、Proでは読み取りと取得のツールに限られます。GoとPlusへの言及はありません。Freeでは追加できず、モバイルアプリからも追加できません。
+- **ChatGPTの場合：** どのプランでも、Any Mailboxプラグインで使えます。BusinessやEnterpriseのワークスペースでは、先に管理者の許可が必要な場合があります。代わりにカスタムMCPサーバーを追加する場合は、有料プランで、ブラウザーのchatgpt.comから操作します。OpenAIのヘルプページでは、カスタムMCPサーバーの対象としてBusinessとEnterprise/Eduが挙げられ、Proでは読み取りと取得のツールに限られます。GoとPlusへの言及はありません。Freeでは追加できず、モバイルアプリからも追加できません。
 - **Claudeの場合：** どのプランでも使えます。Freeプランでもカスタムコネクタを1つ追加できます。
 - 無料のMCPEmailsアカウント。[こちらから作成できます](/signup)。無料プランは受信トレイを1つ接続できます。
 
@@ -51,7 +51,7 @@ AOLのアドレスは別のアカウントで、アプリ パスワードも別�
 
 ## ステップ3a：ChatGPTに追加する
 
-**いちばん簡単な方法：プラグインディレクトリ。** 2026年11月16日から、MCPEmailsはChatGPTのプラグインディレクトリに**Any Mailbox**として掲載されています。ChatGPTで**プラグイン**を開き、Any Mailboxを検索して**プラグインをインストール**、続いて**接続**をクリックし、MCPEmailsにログインします。プラグインをインストールできるかどうかは、ChatGPTのプラン、ワークスペース、ロール、地域によって異なります。インストールできない場合は、以下の手順でカスタムMCPサーバーを追加します。
+**いちばん簡単な方法：プラグインディレクトリ。** 2026年11月16日から、MCPEmailsはChatGPTのプラグインディレクトリに**Any Mailbox**として掲載されています。ChatGPTで**プラグイン**を開き、Any Mailboxを検索して**プラグインをインストール**、続いて**接続**をクリックし、MCPEmailsにログインします。Any MailboxはFree、Go、Plusを含むすべてのChatGPTプランでインストールできます。BusinessやEnterpriseのワークスペースでは、先に管理者の許可が必要な場合があります。ワークスペースで許可されていない場合は、以下の手順でカスタムMCPサーバーを追加します。
 
 1. chatgpt.comで**プラグイン**、**Personal**（パーソナル）の順に開き、**Add**（追加）をクリックします。
 2. **カスタム MCP サーバーを追加**を選び、名前をMCPEmailsにします。
@@ -112,12 +112,12 @@ YahooのメールがMCPEmailsに保存されることはありません。ChatGP
 - **アドレスが@yahoo.co.jpや@ymail.ne.jpである。** それはYahoo! JAPANのYahoo!メールで、このページの手順は当てはまりません。[Yahoo!メールの接続ページ](/connect/yahoo-japan)をご覧ください。
 - **ChatGPTにカスタムMCPサーバーを追加する項目がない。** 有料プランで、ブラウザーのchatgpt.comから操作する必要があります。OpenAIが挙げているのはBusinessとEnterprise/Eduで、Proでは読み取り専用のアクセスに限られます。
 - **AIがメールを読まずに答える。** ChatGPTでは、そのメッセージで@からMCPEmailsを指定してください。Claudeでは、コネクタの一覧でMCPEmailsがオンになっているか確認してください。
-- **Yahooのほかにもメールボックスがある。** 両方をMCPEmailsに接続してください。AIがそれらをどう区別するかは[ClaudeとChatGPTで複数のメールアカウントを使う方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
+- **Yahooのほかにもメールボックスがある。** 両方をMCPEmailsに接続してください。AIがそれらをどう区別するかは[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 
 ## よくある質問
 
 **ChatGPTはYahoo Mailを読めますか？**
-単体では読めません。ChatGPTにYahoo Mailのプラグインはありません。Yahooのアプリ パスワードでYahoo MailをMCPEmailsのようなMCPサーバーに接続し、\`https://mcpemails.com/api/mcp\`をカスタムMCPサーバーとしてChatGPTに追加すれば、ChatGPTがYahooのメールを閲覧、検索、送信できるようになります。
+単体では読めません。ChatGPTにYahoo Mailのプラグインはありません。Yahooのアプリ パスワードでYahoo MailをMCPEmailsのようなMCPサーバーに接続し、ChatGPTでAny Mailboxプラグインをインストールすれば（すべてのChatGPTプランで使えます）、ChatGPTがYahooのメールを閲覧、検索、送信できるようになります。
 
 **ClaudeはYahoo Mailで使えますか？**
 はい、カスタムコネクタ経由で使えます。Claude独自のメールコネクタはGmailとMicrosoft 365向けなので、YahooはMCPサーバーを通します。カスタムコネクタはFreeプランを含むすべてのClaudeプランで使えます。

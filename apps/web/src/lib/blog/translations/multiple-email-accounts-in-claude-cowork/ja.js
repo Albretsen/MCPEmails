@@ -1,9 +1,9 @@
 const translation = {
   title: 'Claude Coworkで複数のメールアカウントを使う方法（個人用Outlookにも対応）',
   description:
-    'Claude Coworkは、Gmailコネクタで1つのGoogleアカウントに、Microsoft 365コネクタでログインした1つのMicrosoftアカウントにアクセスできます。職場と個人の複数の受信トレイを、1つのCoworkタスクで扱う方法を説明します。',
+    'Claude Coworkは、Claudeのコネクタを通じてGmailとMicrosoftのメールにアクセスできます。職場と個人のすべての受信トレイを、1つのCoworkタスクで扱う方法を説明します。',
   coverAlt: 'GmailやOutlook.comを含む職場と個人のメールアカウントを、1つのClaude Coworkタスクに接続した様子',
-  content: `**Claude CoworkはClaudeのチャットと同じコネクタを使うため、メールに関する制限も同じです。Gmailコネクタで使えるGoogleアカウントは1つだけ、Microsoft 365コネクタで使えるMicrosoftアカウントも1つだけで、個人用のOutlook.comアカウントを受け付けるのはFree、Pro、Max、Ultraの各プランに限られます。** 2つ目のGmail、TeamやEnterpriseプランでの個人用のOutlook.comやHotmailのアドレス、IMAPホスト上の会社のメールボックス、添付ファイル付きの送信には、カスタムコネクタが必要です。MCPEmailsのようなMCPサーバーを使えば、カスタムコネクタ1つで、接続したすべてのメールボックスをそれぞれの名前でCoworkタスクから使えます。
+  content: `**Claude CoworkはClaudeのチャットと同じコネクタを使うため、メールに関する制限も同じです。GmailコネクタではGoogleアカウントを、Microsoft 365コネクタではMicrosoftアカウントを1つ使え、個人用のOutlook.comアカウントを受け付けるのはFree、Pro、Max、Ultraの各プランに限られます。** 2026年12月16日から、Gmailコネクタは複数のGoogleアカウントを保持できます。Anthropicが個人向けのFree、Pro、Maxプランを対象に挙げているベータ機能で、変更履歴はCoworkに触れていません。TeamやEnterpriseプランでの個人用のOutlook.comやHotmailのアドレス、YahooやiCloud、IMAPホスト上の会社のメールボックス、添付ファイル付きの送信には、カスタムコネクタが必要です。MCPEmailsのようなMCPサーバーを使えば、カスタムコネクタ1つで、接続したすべてのメールボックスをそれぞれの名前でCoworkタスクから使えます。
 
 **目次：** [組み込みコネクタ](#coworkの組み込みメールコネクタで使えるもの) · [複数の受信トレイ](#1つのcoworkタスクで複数の受信トレイを使う) · [設定](#設定方法) · [権限](#送信は自分の管理下に置く) · [よくある質問](#よくある質問)
 
@@ -11,11 +11,11 @@ const translation = {
 
 Anthropicの[Coworkガイド](https://support.claude.com/en/articles/13345190-get-started-with-cowork)では、コネクタはチャットと同じ**カスタマイズ → コネクタ**ページで管理します。現在、ClaudeアプリではチャットとCoworkが同じ画面にまとめられています。Claudeアカウントで接続しているものが、そのままCoworkタスクで使えるものです。
 
-- **Gmail。** ClaudeのGmailコネクタは、メールの閲覧、検索、下書き作成、送信ができます。[Anthropicの記事](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors)には「接続したGoogleアカウント」へのアクセスと書かれており、2つ目のアカウントの追加には触れていません。このコネクタで個人用と仕事用のGmailを並べて使うことはできません。
+- **Gmail。** ClaudeのGmailコネクタは、メールの閲覧、検索、下書き作成、送信ができます。2026年12月16日から複数のGoogleアカウントを保持できます。**カスタマイズ**でGmailを開き、**Add another account**（別のアカウントを追加）を選びます。[Anthropicの変更履歴](https://claude.com/changelog/connect-multiple-google-accounts)は、これを個人向けのFree、Pro、Maxプランのベータ機能として挙げており、対象はclaude.ai、デスクトップアプリ、モバイルアプリです。CoworkやTeam、Enterpriseプランには触れていないため、Coworkタスクから両方のアカウントが見えるかを確かめてから使ってください。
 - **Microsoft 365。** [Microsoft 365コネクタ](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365)が受け付けるのは、職場や学校のアカウント（最初にグローバル管理者の同意が必要で、読み取り専用の状態から始まります）か、Free、Pro、Max、Ultraの各プランでは@outlook.comや@hotmail.comのような個人用Microsoftアカウント（管理者は不要）です。TeamとEnterpriseのプランには個人用の選択肢が表示されず、書き込みツールは添付ファイルを拒否します。
 - **それ以外のすべて。** Yahoo、iCloud、Fastmail、Zoho、IONOS、自社のメールサーバーには、Claudeの組み込みコネクタがありません。
 
-つまり、職場のメールボックスに加えて個人用のOutlook.comや2つ目のGmailを使う、というよくある組み合わせは、組み込みコネクタだけではCoworkで扱えません。
+つまり、GmailにYahoo、iCloud、会社のIMAPメールボックスを加える、あるいはTeamプランで職場のメールボックスに個人用のOutlook.comを加える、といったよくある組み合わせは、組み込みコネクタだけではCoworkで扱えません。
 
 ## 1つのCoworkタスクで複数の受信トレイを使う
 
@@ -63,12 +63,12 @@ Coworkタスクは多くの手順を自分で進めるため、確認なしで�
 
 > MCPEmailsを使って、最新の問い合わせへの返信をsales@から下書きし、下書きとして保存してください。送信はしないでください。
 
-同じ要約を頼まずに毎朝受け取りたい場合は、1つ目のプロンプトをスケジュールに設定します。Claudeのスケジュールタスクは[ClaudeとChatGPTで毎日のメール要約を自動化する方法](/blog/daily-email-briefing-with-claude-and-chatgpt)で説明しています。ClaudeのチャットとChatGPTでの同じ設定は、[ClaudeとChatGPTで複数のメールアカウントを使う方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
+同じ要約を頼まずに毎朝受け取りたい場合は、1つ目のプロンプトをスケジュールに設定します。Claudeのスケジュールタスクは[ClaudeとChatGPTで毎日のメール要約を自動化する方法](/blog/daily-email-briefing-with-claude-and-chatgpt)で説明しています。ClaudeのチャットとChatGPTでの同じ設定は、[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 
 ## よくある質問
 
 **Claude Coworkで2つのGmailアカウントを使えますか？**
-Claudeの組み込みGmailコネクタでは使えません。Anthropicはこのコネクタについて、接続した1つのGoogleアカウントにアクセスすると説明しています。両方のアカウントをGoogleのアプリ パスワードでMCPEmailsに接続し、MCPEmailsをカスタムコネクタとして追加すれば、Coworkタスクから両方を使えます。
+2026年12月16日から、Claudeの組み込みGmailコネクタは複数のGoogleアカウントを保持できます。Anthropicが個人向けのFree、Pro、Maxプランを対象に挙げているベータ機能です。CoworkはClaudeアカウントのコネクタを使いますが、Anthropicの変更履歴はCoworkに触れていません。タスクから両方のアカウントが見えない場合は、両方をGoogleのアプリ パスワードでMCPEmailsに接続し、MCPEmailsをカスタムコネクタとして追加すれば、Coworkタスクから両方を使えます。
 
 **Coworkで個人用のOutlook.comやHotmailのメールを読めますか？**
 Free、Pro、Max、Ultraなら、ClaudeのMicrosoft 365コネクタで読めます（添付ファイルは不可）。TeamやEnterpriseのプランの場合、または添付ファイルやほかのメールボックスも一緒に使いたい場合は、アドレスをMicrosoftでのログインでMCPEmailsに接続し、MCPEmailsをClaudeに追加してください。手順は[ClaudeをHotmail・Outlook.comに接続する方法](/blog/connect-claude-to-outlook-com-hotmail)にあります。

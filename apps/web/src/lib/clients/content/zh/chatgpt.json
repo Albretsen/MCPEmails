@@ -33,7 +33,7 @@
     },
     {
       "h": "从插件目录安装 Any Mailbox",
-      "p": "Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录中发布的插件，该目录已于 2026 年 7 月 9 日取代应用目录。在 ChatGPT 侧边栏打开 <b>Plugins</b>，找到 Any Mailbox（或打开下方链接的插件页面），点击 <b>Install plugin</b>（安装插件），再点击 <b>Connect</b>。所有 ChatGPT 套餐都能浏览插件目录，网页版、桌面版和移动版均可；能否安装某个插件取决于你的套餐、工作区、角色和地区。"
+      "p": "Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录中发布的插件，该目录已于 2026 年 7 月 9 日取代应用目录。在 ChatGPT 侧边栏打开 <b>Plugins</b>，找到 Any Mailbox（或打开下方链接的插件页面），点击 <b>Install plugin</b>（安装插件），再点击 <b>Connect</b>。所有 ChatGPT 套餐都能浏览插件目录，网页版、桌面版和移动版均可；Any Mailbox 在所有套餐上都能安装，包括 Free、Go 和 Plus。"
     },
     {
       "h": "登录 MCPEmails",
@@ -71,7 +71,7 @@
   "gotchas": [
     {
       "h": "安装一次，再确认对话中确实在用它",
-      "p": "能否安装插件取决于你的 ChatGPT 套餐、工作区、角色和地区。在 Business 和 Enterprise 中，可能需要管理员先为工作区启用该插件。作为备用方案的自定义 MCP 服务器只能在网页版添加，且需要付费套餐：OpenAI 将其列为 Business 和 Enterprise/Edu 支持，Pro 仅限读取和获取工具。两种方式最容易漏掉的一步都在对话里：如果 ChatGPT 没有查看你的邮件就作答，请输入 <b>@</b> 并选择 Any Mailbox（自定义服务器则选 MCPEmails），让这条消息使用它。"
+      "p": "所有 ChatGPT 套餐都能安装 Any Mailbox，包括 Free、Go 和 Plus。在 Business 和 Enterprise 中，可能需要管理员先为工作区启用该插件。作为备用方案的自定义 MCP 服务器只能在网页版添加，且需要付费套餐：OpenAI 将其列为 Business 和 Enterprise/Edu 支持，Pro 仅限读取和获取工具。两种方式最容易漏掉的一步都在对话里：如果 ChatGPT 没有查看你的邮件就作答，请输入 <b>@</b> 并选择 Any Mailbox（自定义服务器则选 MCPEmails），让这条消息使用它。"
     },
     {
       "h": "创建连接器时选择 OAuth，而不是无认证",
@@ -84,7 +84,7 @@
   ],
   "limits": [
     "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "服务器只做请求与响应。没有 webhook，也没有服务器主动发起的事件，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询。",
+    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
     "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
   ],
   "faq": [
@@ -102,7 +102,7 @@
     },
     {
       "q": "为什么我无法在 ChatGPT 中添加自定义 MCP 服务器？",
-      "a": "自定义 MCP 服务器在 chatgpt.com 上添加，移动应用不提供此选项。OpenAI 的帮助页面将 Business 和 Enterprise/Edu 列为完整支持（只有管理员或所有者能添加并发布），Pro 仅限读取和获取工具；未提及 Go 或 Plus。如果你的账户可以安装 Any Mailbox 插件，它是更简单的途径：无需粘贴 URL。如果已添加 MCPEmails 但 ChatGPT 没有使用它，请在对话中输入 <b>@</b> 并选择 MCPEmails；每次选择只对一条消息有效。"
+      "a": "自定义 MCP 服务器在 chatgpt.com 上添加，移动应用不提供此选项。OpenAI 的帮助页面将 Business 和 Enterprise/Edu 列为完整支持（只有管理员或所有者能添加并发布），Pro 仅限读取和获取工具；未提及 Go 或 Plus。Any Mailbox 插件是更简单的途径，所有 ChatGPT 套餐都能安装：无需粘贴 URL。如果已添加 MCPEmails 但 ChatGPT 没有使用它，请在对话中输入 <b>@</b> 并选择 MCPEmails；每次选择只对一条消息有效。"
     },
     {
       "q": "ChatGPT 需要 API 密钥吗？",

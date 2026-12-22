@@ -54,14 +54,14 @@ MCPEmails est un serveur MCP hébergé pour l'e-mail. Vous y connectez chaque bo
 
 Il y a deux façons de l'ajouter :
 
-- **Le plugin Any Mailbox.** MCPEmails figure dans l'annuaire de plugins de ChatGPT sous le nom Any Mailbox. Ouvrez **Plugins**, trouvez Any Mailbox, cliquez sur **Install plugin**, puis sur **Connect**, et connectez-vous à MCPEmails. La possibilité d'installer un plugin dépend de votre offre, de votre espace de travail, de votre rôle et de votre région.
+- **Le plugin Any Mailbox.** MCPEmails figure dans l'annuaire de plugins de ChatGPT sous le nom Any Mailbox. Ouvrez **Plugins**, trouvez Any Mailbox, cliquez sur **Install plugin**, puis sur **Connect**, et connectez-vous à MCPEmails. Any Mailbox s'installe sur toutes les offres ChatGPT, y compris Free, Go et Plus. Dans un espace de travail Business ou Enterprise, un administrateur doit parfois l'autoriser d'abord.
 - **Un serveur MCP personnalisé.** Sur chatgpt.com, ajoutez \`https://mcpemails.com/api/mcp\` avec OAuth. La [page d'aide d'OpenAI sur les serveurs MCP personnalisés](https://help.openai.com/en/articles/12584461) les propose pour Business et Enterprise/Edu sur le web, avec les outils de lecture et de récupération seulement sur Pro, et pas dans l'application mobile. Sur Business, un administrateur ou un propriétaire l'ajoute.
 
 À la connexion, vous choisissez l'étendue des accès de ChatGPT : **Lecture seule**, **Standard** (ajoute les brouillons et l'envoi), **Accès complet** (ajoute la planification, les dossiers et la suppression) ou **Personnalisé**, ainsi que les boîtes qu'il peut atteindre. Tapez ensuite **@** dans une conversation et choisissez Any Mailbox, ou posez simplement votre question sur vos e-mails.
 
 Ce que vous obtenez en plus des apps intégrées :
 
-- **Plusieurs boîtes dans une même conversation.** ChatGPT appelle \`inbox_list\`, voit chaque adresse connectée et indique la boîte concernée à chaque appel. [Plusieurs comptes e-mail dans Claude et ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explique cette configuration.
+- **Plusieurs boîtes dans une même conversation.** ChatGPT appelle \`inbox_list\`, voit chaque adresse connectée et indique la boîte concernée à chaque appel. [Connecter plusieurs comptes Gmail à Claude et ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explique cette configuration.
 - **Planifier et ranger.** ChatGPT peut [planifier un e-mail pour plus tard](/blog/schedule-email-with-claude-and-chatgpt), et déplacer, marquer d'un indicateur, archiver ou supprimer des e-mails une fois que vous lui avez accordé l'Accès complet.
 - **Lire les pièces jointes.** ChatGPT peut lire une pièce jointe PDF, Word, Excel ou autre, et télécharger le fichier lui-même, sans que MCPEmails le conserve.
 - **Les mêmes boîtes ailleurs.** La connexion est un serveur MCP standard : les mêmes boîtes fonctionnent donc dans Claude, [Codex](/docs/codex), Cursor et d'autres clients MCP.
@@ -108,7 +108,7 @@ Pas avec une app intégrée. Connectez Yahoo à MCPEmails avec un mot de passe d
 Le 9 juillet 2026, OpenAI a remplacé l'App Directory par le Plugin Directory. Les apps existent toujours ; elles s'installent désormais dans des plugins, depuis **Plugins** dans la barre latérale.
 
 **Quelles offres ChatGPT peuvent ajouter un serveur MCP personnalisé ?**
-OpenAI cite Business et Enterprise/Edu sur le web, et Pro avec les outils de lecture et de récupération seulement. Sa page ne mentionne ni Plus, ni Go, ni Free. Installer un plugin comme Any Mailbox est l'autre voie, et dépend de votre offre, de votre espace de travail, de votre rôle et de votre région.
+OpenAI cite Business et Enterprise/Edu sur le web, et Pro avec les outils de lecture et de récupération seulement. Sa page ne mentionne ni Plus, ni Go, ni Free. L'autre voie est d'installer le plugin Any Mailbox. Il s'installe sur toutes les offres ChatGPT, et sur Business ou Enterprise un administrateur doit parfois l'autoriser.
 
 **Claude ou Grok peuvent-ils aussi lire mes e-mails ?**
 Oui. Voir [Claude peut-il lire mes e-mails ?](/blog/can-claude-read-my-email) et [Grok peut-il lire mes e-mails ?](/blog/can-grok-read-my-email)

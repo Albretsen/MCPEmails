@@ -12,7 +12,7 @@ Es gibt einen dritten Weg, der ganz ohne Chat auskommt: MCPEmails kann zur gewü
 
 ## Zuerst: Geben Sie dem Assistenten Ihr Postfach
 
-Eine geplante Aufgabe kann nur E-Mails zusammenfassen, die sie erreicht. Der eigene Gmail-Konnektor von Claude erreicht ein Google-Konto, und sein Microsoft 365-Konnektor erreicht geschäftliche Konten, sobald ein Administrator ihn genehmigt hat. ChatGPT hat eine eigene Gmail-App. Für alles andere, oder für mehrere Postfächer in einer Übersicht, verbinden Sie die Postfächer über einen MCP-Server.
+Eine geplante Aufgabe kann nur E-Mails zusammenfassen, die sie erreicht. Der eigene Gmail-Konnektor von Claude erreicht Ihre Google-Konten, und sein Microsoft 365-Konnektor erreicht geschäftliche Konten, sobald ein Administrator ihn genehmigt hat. ChatGPT hat eine eigene Gmail-App. Für alles andere, oder für Postfächer bei mehreren Anbietern in einer Übersicht, verbinden Sie die Postfächer über einen MCP-Server.
 
 MCPEmails ist ein gehosteter MCP-Server. Sie verbinden jedes Postfach einmal und fügen dann eine einzige Konnektor-URL zu Claude oder ChatGPT hinzu:
 
@@ -20,7 +20,7 @@ MCPEmails ist ein gehosteter MCP-Server. Sie verbinden jedes Postfach einmal und
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Das funktioniert mit Gmail und Google Workspace, Outlook und Microsoft 365, iCloud, Yahoo, Fastmail, Zoho und jedem Postfach, das IMAP und SMTP spricht. Jedes verbundene Postfach erscheint im Assistenten mit Namen, sodass eine Übersicht Ihre eigene Adresse, info@ und ein privates Gmail-Konto zusammen abdecken kann. [Mehrere E-Mail-Konten in Claude und ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt diese Einrichtung.
+Das funktioniert mit Gmail und Google Workspace, Outlook und Microsoft 365, iCloud, Yahoo, Fastmail, Zoho und jedem Postfach, das IMAP und SMTP spricht. Jedes verbundene Postfach erscheint im Assistenten mit Namen, sodass eine Übersicht Ihre eigene Adresse, info@ und ein privates Gmail-Konto zusammen abdecken kann. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt diese Einrichtung.
 
 Eine Übersicht liest nur, verbinden Sie also mit **Nur-Lese-Zugriff**, wenn der Einwilligungsbildschirm danach fragt. Eine Aufgabe, die läuft, während Sie weg sind, kann dann nichts senden, verschieben oder löschen, egal was in den gelesenen E-Mails steht. [Nur-Lese-Zugriff](/docs/read-only-access) listet genau auf, was diese Verbindung kann.
 
@@ -86,7 +86,7 @@ Weitere Prompts für die Triage finden Sie unter [Triage und Posteingangszusamme
 ## FAQ
 
 **Kann Claude meine E-Mails jeden Tag zusammenfassen?**
-Ja. Legen Sie in Claude (Pro, Max, Team oder Enterprise) eine geplante Aufgabe an, die täglich oder an Werktagen läuft, mit einem Konnektor zu Ihrem Postfach. Der Gmail-Konnektor von Claude deckt ein Google-Konto ab, MCPEmails deckt jeden Anbieter und mehrere Postfächer gleichzeitig ab.
+Ja. Legen Sie in Claude (Pro, Max, Team oder Enterprise) eine geplante Aufgabe an, die täglich oder an Werktagen läuft, mit einem Konnektor zu Ihrem Postfach. Der Gmail-Konnektor von Claude deckt Gmail ab, MCPEmails deckt jeden Anbieter und mehrere Anbieter gleichzeitig ab.
 
 **Kann ChatGPT meinen Posteingang nach Zeitplan zusammenfassen?**
 Ja. Die geplanten Aufgaben von ChatGPT können in jedem Tarif die Gmail-App nutzen, in Free höchstens einmal am Tag. OpenAI sagt nicht, ob ein benutzerdefinierter MCP-Server innerhalb einer Aufgabe funktioniert, testen Sie also einen Lauf, bevor Sie sich darauf verlassen.
