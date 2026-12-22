@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-22',
+    kind: 'fixed',
+    title: 'Automations keep to their schedule',
+    body:
+      'Automations now start close to the time they are due and keep the interval you set, so a daily automation stays at its time of day. Previously, runs could start late at busy times and each delay carried into the next run, so an hourly automation slowly drifted later.',
+  },
+  {
+    date: '2026-12-22',
     kind: 'added',
     title: "MCPEmails app for iPhone and Android",
     body:

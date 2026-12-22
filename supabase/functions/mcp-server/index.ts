@@ -543,6 +543,7 @@ import {
   type TriageSearchOptions,
   validateTriageFilter,
   TRIAGE_MAX_MESSAGES_PER_RUN,
+  TRIAGE_MAX_RUNS_PER_HOST,
 } from "./triage-engine.ts";
 import { purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
 import { sendViaSmtp, SmtpAuthError, SmtpRateLimitError, SmtpContentRefusedError, SmtpIpBlockedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
@@ -41945,20 +41946,6 @@ const TRIAGE_RULE_COLUMNS =
   "paused_reason, paused_until, include_past_mail, active_from, deep_scan_floor, scan_drained_at";
 
 /**
- * The plan-limit pause, as a PostgREST filter: `paused_until IS NULL OR
- * paused_until <= now()`. Applied by BOTH the due query and the claim CAS.
- *
- * Not in `triage_rules_due_idx` and it cannot be: `now()` is not IMMUTABLE,
- * and a predicate of `paused_until IS NULL` would drop a rule out of the
- * index for good the moment it was paused, the opposite of self-lifting
- * (migration 20260912200000, section 4). The index still narrows the scan to
- * enabled, live, unclaimed rules; this filter is applied on top.
- */
-function triageNotPausedFilter(nowIso: string): string {
-  return `paused_until.is.null,paused_until.lte.${nowIso}`;
-}
-
-/**
  * HMAC-SHA256(ENCRYPTION_KEY, provider_message_id).
  *
  * Reuses `idempotencyDigest`, which is exactly this construction and already
@@ -41995,7 +41982,7 @@ type TriageRunSession = {
  * Until 2026-09-17 it filtered on `id` and nothing else, while `resolveInbox`
  * / `resolveInboxArg` — the only two ways an ordinary tool call ever reaches a
  * mailbox — require `deleted_at is null` AND `status = 'active'`. Nothing
- * upstream closed the gap: `listDueRules` and the claim CAS both check the
+ * upstream closed the gap: the claim checks the
  * RULE (enabled, not deleted, not leased, due, not paused) and neither reads
  * `inboxes`. So a rule pointed at a mailbox that was later revoked or
  * soft-deleted kept trying to triage it.
@@ -42089,69 +42076,18 @@ const triageStore: TriageStore = {
       .lt("running_since", cutoffIso);
   },
 
-  async listDueRules(nowIso, limit) {
+  async claimNextRule(preferInboxId) {
+    // Every predicate (due, enabled, not paused, mailbox idle, host below its
+    // cap) lives in the function, migration 20261222230000, which also clears a
+    // lifted pause.
     const { data, error } = await supabase
-      .from("triage_rules")
-      .select(TRIAGE_RULE_COLUMNS)
-      .eq("enabled", true)
-      .is("deleted_at", null)
-      .is("running_since", null)
-      .not("next_run_at", "is", null)
-      .lte("next_run_at", nowIso)
-      .or(triageNotPausedFilter(nowIso))
-      .order("next_run_at", { ascending: true })
-      .limit(limit);
+      .rpc("claim_due_triage_rule", {
+        p_prefer_inbox: preferInboxId,
+        p_max_per_host: TRIAGE_MAX_RUNS_PER_HOST,
+      })
+      .select(TRIAGE_RULE_COLUMNS);
     if (error) throw new Error(error.message);
-    return (data ?? []) as unknown as TriageRuleRow[];
-  },
-
-  async claimRule(ruleId, nowIso) {
-    // The CAS. Every predicate from the due query is repeated here on purpose:
-    // between the SELECT and this UPDATE another invocation may have claimed the
-    // rule, or a user may have disabled or deleted it, or its workspace may have
-    // run out of allowance and paused it, and the claim must lose in all four
-    // cases. A zero-row result is that loss.
-    //
-    // The claim is also where a lifted pause is cleared. The predicate above
-    // already proves `paused_until` has passed (or was never set), so writing
-    // both columns back to null costs nothing extra and leaves no stale reason
-    // on a rule that is running again. The resume needs no other write: a rule
-    // paused to the end of its period becomes due the minute the period ends.
-    const { data, error } = await supabase
-      .from("triage_rules")
-      .update({ running_since: nowIso, paused_reason: null, paused_until: null })
-      .eq("id", ruleId)
-      .is("running_since", null)
-      .eq("enabled", true)
-      .is("deleted_at", null)
-      .lte("next_run_at", nowIso)
-      .or(triageNotPausedFilter(nowIso))
-      .select("id");
-    if (error) throw new Error(error.message);
-    return Array.isArray(data) && data.length > 0;
-  },
-
-  async inboxLeaseHeld(inboxId, exceptRuleId) {
-    // Any lease, stale or not: a lease the stale sweep has not yet released
-    // may still belong to a run with a live IMAP session.
-    const { data, error } = await supabase
-      .from("triage_rules")
-      .select("id")
-      .eq("inbox_id", inboxId)
-      .neq("id", exceptRuleId)
-      .not("running_since", "is", null)
-      .limit(1);
-    if (error) throw new Error(error.message);
-    return Array.isArray(data) && data.length > 0;
-  },
-
-  async abandonClaim(ruleId, claimedAtIso) {
-    const { error } = await supabase
-      .from("triage_rules")
-      .update({ running_since: null })
-      .eq("id", ruleId)
-      .eq("running_since", claimedAtIso);
-    if (error) throw new Error(error.message);
+    return ((data ?? []) as unknown as TriageRuleRow[])[0] ?? null;
   },
 
   async releaseRule(ruleId, update) {
