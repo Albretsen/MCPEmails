@@ -79,7 +79,26 @@ function apply(cli: string, change: Change, scope: Input) {
 const fallback = fileURLToPath(new URL('../../../scripts/mobile-fixture/run.py', import.meta.url));
 let writing = false;
 const failure = (status: number) => ({ status, body: { error: 'Settings unavailable' } });
+// This helper writes through a command line tool, one row at a time. The
+// deployed API decides a batch in one go (apps/web/src/lib/mobile/approvals.ts).
+async function handleBatch(input: Input): Promise<{ status: number; body: unknown }> {
+  const { action, items } = isRecord(input.body) ? input.body : {};
+  if (input.method !== 'PATCH' || (action !== 'approve' && action !== 'reject') || !Array.isArray(items) ||
+      !items.length || items.length > 50) return failure(400);
+  const changes = items.map(item => ({ ...item, action }));
+  if (!changes.every(isApprovalChange) || new Set(changes.map(c => c.id)).size !== changes.length) return failure(400);
+  const results = [];
+  for (const change of changes) {
+    const { status } = await handleFixtureRequest({ ...input, path: '/settings/approval', body: change });
+    if (status === 401) return failure(401);
+    results.push({ id: change.id, outcome: status === 200 ? 'done' : status === 403 ? 'not_allowed' : status === 409 ? 'changed' : 'unknown' });
+  }
+  const { status, body } = await handleFixtureRequest({ ...input, method: 'GET', path: '/settings', body: undefined });
+  return status === 200 ? { status, body: { ...body as object, results } } : failure(status);
+}
+
 export async function handleFixtureRequest(input: Input): Promise<{status: number; body: unknown}> {
+  if (input.path === '/settings/approvals') return handleBatch(input);
   const read = input.path === '/settings';
   if (!read && input.path !== '/settings/approval' && input.path !== '/settings/policy' && input.path !== '/settings/notifications') return failure(404);
   if (input.method !== (read ? 'GET' : 'PATCH')) return failure(405);

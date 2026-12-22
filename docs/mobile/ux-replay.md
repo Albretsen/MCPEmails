@@ -134,6 +134,22 @@ Use the isolated test account for every case that sends. A normal account create
 | H10 History | Open more than 20 runs and show older runs. | No repeats or gaps. |
 | H11 Fit | 80-character name, largest text, German, VoiceOver and TalkBack. | Text wraps, the switch stays tappable and reads the automation's name. |
 
+### Several approvals at once
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| J1 Approve many | Select all 10 → Approve → confirm → one Face ID check. | Approving, with no counter. All rows leave together. 10 drafts approved. |
+| J2 Deny many | Select 5 → Deny → confirm. | All leave together, nothing is sent. |
+| J3 One changed | Select 3 and edit one from the computer just before confirming. Repeat after approving one on the web. | The others are approved. The edited one stays, unselected. The handled one is reported as handled and is sent once. |
+| J4 Disconnected | Select 3, one from a disconnected mailbox. | Two approved, the third stays selected with the reason. |
+| J5 Lost signal | Confirm 10, then airplane mode while approving. Separately go to the Home screen at once. | Nothing unconfirmed is called approved. After reconnecting the list shows the truth. No email is sent twice. |
+| J6 Face ID canceled | Confirm, cancel Face ID. | Nothing decided, the selection is kept. |
+| J7 Over 50 | Select 60 → Approve. | One check, one busy state, one message. |
+| J8 Plan limit | Two automation forwards left on a Free account, approve 4. | Two approved, two stay with the reason. |
+| J9 Mixed schedule | Approve one scheduled and one unscheduled draft together. | One starts sending, the other goes at its time. |
+| J10 Count and voice | 10 waiting, approve 7. Repeat with VoiceOver and TalkBack. | The icon shows 3. Busy state and result are each read once. |
+| J11 Older app | Build 11: select and approve 3. | Works as before, with its counter. |
+
 ### Store rating
 
 I1 to I7 need a development build and `EXPO_PUBLIC_RATING_TEST=enabled` (see [native setup](native.md)). Force-quit between cases.
