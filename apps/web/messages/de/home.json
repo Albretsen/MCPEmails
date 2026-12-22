@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "E-Mail-MCP-Server für Gmail, Outlook und IMAP",
-    "description": "Verbinden Sie Gmail, Outlook oder IMAP mit Claude, ChatGPT oder Cursor. E-Mails suchen, entwerfen und versenden. Ein Postfach ist kostenlos."
+    "description": "Gehosteter E-Mail-MCP-Server: Gmail, Outlook oder IMAP mit Claude, ChatGPT oder Cursor verbinden. Keine Installation. Ein Postfach kostenlos."
   },
   "nav": {
     "features": "Funktionen",

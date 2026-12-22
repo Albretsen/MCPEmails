@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organizza la posta in cartelle, comprese le sottocartelle. Gli strumenti per le etichette valgono solo per Gmail, ma l'azione etichetta di un'automazione applica al messaggio una categoria di Outlook.",
     "Microsoft Graph non può combinare una ricerca testuale con i filtri per non lette, allegati, contrassegnate o data. Quando una ricerca include del testo, quei filtri non vengono applicati e il risultato indica quali sono stati esclusi.",
-    "In invio sono ammessi fino a 10 MB di allegati per messaggio; il download degli allegati e l'inoltro dei messaggi originali funzionano fino a 25 MB.",
+    "In invio sono ammessi fino a 15 MB di allegati per messaggio; il download degli allegati e l'inoltro dei messaggi originali funzionano fino a 25 MB.",
     "La versione self-hosted si collega solo via IMAP e SMTP. L'accesso con Microsoft fa parte del servizio gestito."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Che cosa può fare la mia AI in Microsoft 365?",
-      "a": "Leggere, cercare, inviare, rispondere e inoltrare; lavorare con le bozze; creare e usare cartelle, comprese le sottocartelle; spostare, copiare e archiviare; contrassegnare; eliminare spostando nel Cestino o in modo definitivo; inviare fino a 10 MB di allegati per messaggio e scaricare allegati o inoltrare messaggi originali fino a 25 MB; programmare gli invii; eseguire regole di automazione; gestire la tua firma."
+      "a": "Leggere, cercare, inviare, rispondere e inoltrare; lavorare con le bozze; creare e usare cartelle, comprese le sottocartelle; spostare, copiare e archiviare; contrassegnare; eliminare spostando nel Cestino o in modo definitivo; inviare fino a 15 MB di allegati per messaggio e scaricare allegati o inoltrare messaggi originali fino a 25 MB; programmare gli invii; eseguire regole di automazione; gestire la tua firma."
     },
     {
       "q": "La mia posta viene salvata sui vostri server?",

@@ -1,7 +1,9 @@
 {
   "_sources": [
     "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
-    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords",
+    "https://claude.com/docs/office-agents/outlook",
+    "https://support.claude.com/en/articles/15183774-connect-to-microsoft-365"
   ],
   "auth": {
     "method": "oauth",
@@ -11,18 +13,47 @@
     "status": "active"
   },
   "meta": {
-    "title": "Outlook mit Claude, ChatGPT und Cursor verbinden",
-    "description": "Outlook.com, Hotmail, Live oder MSN mit Claude, ChatGPT, Cursor oder jedem MCP-Client verbinden. Mit Microsoft anmelden, kein App-Passwort nötig."
+    "title": "Claude und ChatGPT mit Outlook verbinden: so geht's",
+    "description": "Drei Wege, Claude mit Outlook zu verbinden: Add-in, Microsoft 365-Konnektor oder MCPEmails mit Anhängen, mehr Postfächern und ChatGPT. Ein Postfach kostenlos."
   },
   "hero": {
     "eyebrow": "Claude für Outlook",
-    "titleLine1": "Outlook mit Claude verbinden,",
-    "titleLine2": "und mit ChatGPT, Cursor und jedem MCP-Client",
-    "lead": "So verbinden Sie Outlook mit Claude: Fügen Sie Ihr Postfach mit der Anmeldung bei Microsoft zu MCPEmails hinzu und tragen Sie eine URL in Claude ein. Der integrierte Microsoft 365-Konnektor von Claude nimmt in den Einzeltarifen jetzt auch ein privates Konto an, allerdings nur in Claude und ohne Anhänge. MCPEmails verbindet private Konten bei Outlook.com, Hotmail, Live und MSN einmal für jeden MCP-Client, und Sie lesen, suchen, senden, beantworten, planen und sortieren E-Mails, Anhänge eingeschlossen.",
+    "titleLine1": "Claude mit Outlook verbinden,",
+    "titleLine2": "und genauso ChatGPT und Cursor",
+    "lead": "Es gibt drei Wege: das Outlook-Add-in von Claude, den Microsoft 365-Konnektor von Claude und MCPEmails. Die Tabelle unten zeigt, welcher zu Ihrem Tarif und Ihrem Konto passt. MCPEmails verbindet Postfächer bei Outlook.com, Hotmail, Live und MSN über die Anmeldung bei Microsoft und sendet Anhänge. In Claude oder Cursor fügen Sie es mit einer URL hinzu, in ChatGPT über das Plugin Any Mailbox.",
     "meta0": "1 Postfach dauerhaft kostenlos",
     "meta1": "Mit Microsoft anmelden, kein App-Passwort",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Ja. MCPEmails ist ein gehosteter MCP-Server, der ein privates Microsoft-Konto, also eine Adresse mit outlook.com, hotmail.com, live.com oder msn.com, über Microsoft Graph verbindet. Sie klicken auf Mit Microsoft verbinden, melden sich an und erteilen den Zugriff auf Microsofts Zustimmungsbildschirm, wo MCPEmails als verifizierter Herausgeber erscheint. Es gibt kein App-Passwort und keine IMAP-Einstellung, und bei einem privaten Konto ist kein Administrator beteiligt. Fügen Sie eine URL in Claude, Cursor oder einen anderen MCP-Client ein, und der Agent kann Ihre E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen. Wählen Sie in ChatGPT Any Mailbox. Ein Postfach ist dauerhaft kostenlos."
+    "answer": "MCPEmails ist ein gehosteter MCP-Server, der ein privates Microsoft-Konto, also eine Adresse mit outlook.com, hotmail.com, live.com oder msn.com, über Microsoft Graph verbindet. Sie klicken auf Mit Microsoft verbinden, melden sich an und erteilen den Zugriff auf Microsofts Zustimmungsbildschirm, wo MCPEmails als verifizierter Herausgeber erscheint. Es gibt kein App-Passwort und keine IMAP-Einstellung, und bei einem privaten Konto ist kein Administrator beteiligt. Fügen Sie eine URL in Claude, Cursor oder einen anderen MCP-Client ein, und der Agent kann Ihre E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen. Wählen Sie in ChatGPT Any Mailbox. Ein Postfach ist dauerhaft kostenlos."
+  },
+  "routes": {
+    "title": "Drei Wege, Claude mit Outlook zu verbinden",
+    "intro": "Entscheidend ist, wo Sie arbeiten möchten und welches Konto Sie haben. Das Add-in arbeitet in Outlook. Der Microsoft 365-Konnektor und MCPEmails arbeiten in Claude.",
+    "colRoute": "Weg",
+    "colPlans": "Claude-Tarife",
+    "colAccounts": "Konten",
+    "colLimits": "Gut zu wissen",
+    "rows": [
+      {
+        "name": "Add-in Claude for Outlook",
+        "plans": "Pro, Max, Team und Enterprise. Nicht Free.",
+        "accounts": "Ein Exchange Online-Postfach über Microsoft 365.",
+        "limits": "Arbeitet in Outlook im Web, unter Windows und auf dem Mac; Antworten landen als ungesendete Entwürfe. Nicht in Outlook für iOS oder Android, nicht mit freigegebenen oder delegierten Postfächern und nicht mit Gmail-, Yahoo-, iCloud-, IMAP- oder POP-Konten, die zu Outlook hinzugefügt wurden."
+      },
+      {
+        "name": "Microsoft 365-Konnektor von Claude",
+        "plans": "Jeder Claude-Tarif.",
+        "accounts": "Private Konten (Outlook.com, Hotmail, Live, MSN) in Free, Pro, Max und Ultra, ohne Administrator. Arbeits- und Schulkonten, sobald ein Globaler Administrator in Microsoft Entra zugestimmt hat; in Team und Enterprise muss zusätzlich der Owner der Claude-Organisation Microsoft 365 aktivieren.",
+        "limits": "Arbeitet in Claude. Entwirft und sendet E-Mails, aber ohne Anhänge. Deckt auch Kalender und OneDrive ab."
+      },
+      {
+        "name": "MCPEmails",
+        "plans": "Jeder Claude-Tarif, als benutzerdefinierter Konnektor. Free erlaubt einen benutzerdefinierten Konnektor; in Team und Enterprise fügt ihn ein Owner hinzu.",
+        "accounts": "Private Konten ohne Administrator. Bei einem Geschäftskonto muss die IT eventuell einmal zustimmen. Außerdem Gmail, iCloud, Yahoo und jedes IMAP-Postfach.",
+        "limits": "Arbeitet in der KI-App, nicht in Outlook. Sendet Anhänge bis 15 MB pro Nachricht. Dieselbe Verbindung funktioniert in ChatGPT, Cursor und anderen MCP-Clients. Ein Postfach ist kostenlos; weitere Postfächer brauchen einen bezahlten Tarif."
+      }
+    ],
+    "note": "Wenn das Add-in oder der Microsoft 365-Konnektor abdeckt, was Sie brauchen, nutzen Sie diese Lösung. MCPEmails ist die bessere Wahl, wenn Sie Anhänge senden, mehrere Postfächer hinter einer Verbindung möchten oder neben Claude auch ChatGPT oder Cursor nutzen."
   },
   "method": {
     "title": "So verbindet sich Outlook.com: Anmeldung mit Microsoft",
@@ -67,13 +98,17 @@
   "limits": [
     "Outlook ordnet E-Mails in Ordnern, auch in verschachtelten. Die Label-Tools gibt es nur für Gmail, aber die Label-Aktion einer Automatisierung weist der Nachricht in Outlook eine Kategorie zu.",
     "Microsoft Graph kann eine Textsuche nicht mit den Filtern für ungelesen, Anhang, markiert oder Datum kombinieren. Enthält eine Suche Text, werden diese Filter nicht angewendet, und das Ergebnis nennt die ausgelassenen Filter.",
-    "Beim Senden sind bis zu 10 MB Anhänge pro Nachricht möglich; Anhänge herunterladen und Originale weiterleiten funktioniert bis 25 MB.",
+    "Beim Senden sind bis zu 15 MB Anhänge pro Nachricht möglich; Anhänge herunterladen und Originale weiterleiten funktioniert bis 25 MB.",
     "Die Self-Hosting-Version verbindet sich nur über IMAP und SMTP. Die Anmeldung mit Microsoft gehört zum gehosteten Dienst."
   ],
   "faq": [
     {
-      "q": "Funktioniert Claude mit Outlook.com?",
-      "a": "Ja. Verbinden Sie Ihr Outlook.com-Postfach mit MCPEmails, indem Sie sich mit Microsoft anmelden, und fügen Sie eine MCP-URL in Claude ein. Dann kann Claude Ihre E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen. Dieselbe URL funktioniert in ChatGPT, Cursor und anderen MCP-Clients."
+      "q": "Kann man Claude mit Outlook verbinden?",
+      "a": "Ja, auf drei Wegen. Das Add-in Claude for Outlook arbeitet in Outlook, für Microsoft 365-Postfächer und in den bezahlten Claude-Tarifen. Der Microsoft 365-Konnektor von Claude arbeitet in Claude und nimmt in den Tarifen Free, Pro, Max und Ultra auch ein privates Outlook.com-Konto an. MCPEmails verbindet Ihr Postfach über die Anmeldung bei Microsoft und eine URL in Claude und sendet Anhänge. Dieselbe URL funktioniert in Cursor und anderen MCP-Clients, und ChatGPT nutzt das Plugin Any Mailbox."
+    },
+    {
+      "q": "Ist MCPEmails dasselbe wie das Add-in Claude for Outlook?",
+      "a": "Nein. Claude for Outlook ist das Add-in von Anthropic. Es läuft in Outlook im Web, unter Windows und auf dem Mac, setzt einen der Tarife Pro, Max, Team oder Enterprise und ein Exchange Online-Postfach über Microsoft 365 voraus und entwirft Antworten, die ungesendet im Verfassen-Bereich von Outlook landen. MCPEmails ist ein eigener Dienst und arbeitet stattdessen in der KI-App: Sie fügen ihn in jedem Claude-Tarif als benutzerdefinierten Konnektor zu Claude hinzu, und er erreicht auch Postfächer bei Gmail, iCloud, Yahoo oder per IMAP, die das Add-in nicht unterstützt."
     },
     {
       "q": "Nimmt der Microsoft 365-Konnektor von Claude mein Outlook.com-Konto an?",
@@ -89,7 +124,7 @@
     },
     {
       "q": "Was kann meine KI in Outlook.com tun?",
-      "a": "Lesen, suchen, senden, antworten und weiterleiten; mit Entwürfen arbeiten; Ordner anlegen und nutzen, auch verschachtelte; verschieben, kopieren und archivieren; markieren; in den Papierkorb oder endgültig löschen; bis zu 10 MB Anhänge pro Nachricht senden und Anhänge herunterladen oder Originale weiterleiten bis 25 MB; Sendungen planen; Automatisierungsregeln ausführen; und Ihre Signatur verwalten."
+      "a": "Lesen, suchen, senden, antworten und weiterleiten; mit Entwürfen arbeiten; Ordner anlegen und nutzen, auch verschachtelte; verschieben, kopieren und archivieren; markieren; in den Papierkorb oder endgültig löschen; bis zu 15 MB Anhänge pro Nachricht senden und Anhänge herunterladen oder Originale weiterleiten bis 25 MB; Sendungen planen; Automatisierungsregeln ausführen; und Ihre Signatur verwalten."
     },
     {
       "q": "Ist das dasselbe wie die Verbindung eines geschäftlichen Microsoft 365-Kontos?",

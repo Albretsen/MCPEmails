@@ -1,7 +1,9 @@
 {
   "_sources": [
     "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
-    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords",
+    "https://claude.com/docs/office-agents/outlook",
+    "https://support.claude.com/en/articles/15183774-connect-to-microsoft-365"
   ],
   "auth": {
     "method": "oauth",
@@ -11,18 +13,47 @@
     "status": "active"
   },
   "meta": {
-    "title": "Outlook.com을 Claude, ChatGPT, Cursor에 연결",
-    "description": "Outlook.com, Hotmail, Live, MSN 메일을 Claude, ChatGPT, Cursor 등 MCP 클라이언트에 연결하세요. Microsoft로 로그인하며 앱 비밀번호는 필요 없습니다. 메일함 1개 계속 무료."
+    "title": "Claude를 Outlook과 Hotmail에 연결하는 방법",
+    "description": "Claude를 Outlook에 연결하는 방법은 세 가지입니다. 추가 기능, Microsoft 365 커넥터, 그리고 첨부 파일과 여러 메일함, ChatGPT까지 지원하는 MCPEmails. 메일함 1개 무료."
   },
   "hero": {
     "eyebrow": "Outlook.com + AI",
-    "titleLine1": "Outlook.com을 Claude,",
-    "titleLine2": "ChatGPT, Cursor 등 모든 MCP 클라이언트에 연결",
-    "lead": "이제 Claude의 Microsoft 365 커넥터도 개인용 요금제에서 개인 계정을 연결할 수 있지만, Claude 안에서만 쓸 수 있고 첨부 파일은 지원하지 않습니다. MCPEmails는 개인 Outlook.com, Hotmail, Live, MSN 메일함을 한 번 연결해 모든 MCP 클라이언트에서 쓸 수 있게 합니다. Microsoft로 로그인하고 접근 권한을 승인하면, URL 하나로 첨부 파일을 포함한 메일 읽기, 검색, 보내기, 답장, 예약 발송, 정리를 할 수 있습니다.",
+    "titleLine1": "Claude를 Outlook에 연결하는 방법,",
+    "titleLine2": "ChatGPT와 Cursor에서도 똑같이",
+    "lead": "방법은 세 가지입니다. Claude의 Outlook 추가 기능, Claude의 Microsoft 365 커넥터, 그리고 MCPEmails입니다. 어느 쪽이 요금제와 계정에 맞는지는 아래 표에서 확인하세요. MCPEmails는 Microsoft 로그인으로 Outlook.com, Hotmail, Live, MSN 메일을 연결하고 첨부 파일도 보낼 수 있습니다. Claude와 Cursor에는 URL 하나로, ChatGPT에는 Any Mailbox 플러그인으로 추가합니다.",
     "meta0": "메일함 1개 계속 무료",
     "meta1": "Microsoft로 로그인, 앱 비밀번호 불필요",
     "meta2": "메일은 실시간으로 가져오며 저장하지 않습니다",
-    "answer": "네. MCPEmails는 호스팅형 MCP 서버로, outlook.com, hotmail.com, live.com, msn.com으로 끝나는 개인 Microsoft 계정을 Microsoft Graph로 연결합니다. Microsoft로 연결을 클릭해 로그인한 다음 Microsoft 동의 화면에서 접근 권한을 승인하면 되며, 이 화면에 MCPEmails는 확인된 게시자로 표시됩니다. 앱 비밀번호도, 입력할 IMAP 설정도 없고, 개인 계정이라면 관리자가 관여할 일도 없습니다. URL 하나를 Claude, Cursor 등 MCP 클라이언트에 붙여 넣으면 에이전트가 메일 읽기, 검색, 보내기, 답장, 전달, 예약 발송, 분류를 할 수 있습니다. ChatGPT에서는 Any Mailbox를 선택하세요. 메일함 1개는 계속 무료입니다."
+    "answer": "MCPEmails는 호스팅형 MCP 서버로, outlook.com, hotmail.com, live.com, msn.com으로 끝나는 개인 Microsoft 계정을 Microsoft Graph로 연결합니다. Microsoft로 연결을 클릭해 로그인한 다음 Microsoft 동의 화면에서 접근 권한을 승인하면 되며, 이 화면에 MCPEmails는 확인된 게시자로 표시됩니다. 앱 비밀번호도, 입력할 IMAP 설정도 없고, 개인 계정이라면 관리자가 관여할 일도 없습니다. URL 하나를 Claude, Cursor 등 MCP 클라이언트에 붙여 넣으면 에이전트가 메일 읽기, 검색, 보내기, 답장, 전달, 예약 발송, 분류를 할 수 있습니다. ChatGPT에서는 Any Mailbox를 선택하세요. 메일함 1개는 계속 무료입니다."
+  },
+  "routes": {
+    "title": "Claude를 Outlook에 연결하는 세 가지 방법",
+    "intro": "어디에서 작업할지, 어떤 계정을 쓰는지에 따라 고르세요. 추가 기능은 Outlook 안에서 동작합니다. Microsoft 365 커넥터와 MCPEmails는 Claude 안에서 동작합니다.",
+    "colRoute": "방법",
+    "colPlans": "Claude 요금제",
+    "colAccounts": "계정",
+    "colLimits": "알아둘 점",
+    "rows": [
+      {
+        "name": "Claude for Outlook 추가 기능",
+        "plans": "Pro, Max, Team, Enterprise. Free는 제외.",
+        "accounts": "Microsoft 365의 Exchange Online 사서함.",
+        "limits": "웹, Windows, Mac용 Outlook 안에서 동작하며, 답장은 보내지 않은 초안으로 남습니다. iOS 및 Android용 Outlook, 공유 또는 위임된 사서함, Outlook에 추가한 Gmail, Yahoo, iCloud, IMAP, POP 계정은 지원하지 않습니다."
+      },
+      {
+        "name": "Claude의 Microsoft 365 커넥터",
+        "plans": "모든 Claude 요금제.",
+        "accounts": "개인 계정(Outlook.com, Hotmail, Live, MSN)은 Free, Pro, Max, Ultra에서 관리자 없이 연결됩니다. 회사 또는 학교 계정은 Microsoft Entra 전역 관리자의 동의가 필요합니다. Team과 Enterprise에서는 Claude 조직 소유자가 Microsoft 365도 활성화해야 합니다.",
+        "limits": "Claude 안에서 동작합니다. 메일 초안 작성과 발송은 되지만 첨부 파일은 지원하지 않습니다. 캘린더와 OneDrive도 다룹니다."
+      },
+      {
+        "name": "MCPEmails",
+        "plans": "모든 Claude 요금제. 커스텀 커넥터로 추가합니다. Free는 커스텀 커넥터 1개까지, Team과 Enterprise에서는 소유자가 추가합니다.",
+        "accounts": "개인 계정은 관리자가 필요 없습니다. 회사 계정은 IT 관리자의 승인이 한 번 필요할 수 있습니다. Gmail, iCloud, Yahoo, 모든 IMAP 메일함도 연결됩니다.",
+        "limits": "Outlook 안이 아니라 AI 앱 안에서 동작합니다. 메일 하나에 첨부 파일을 15 MB까지 보낼 수 있습니다. 같은 연결을 ChatGPT, Cursor 등 다른 MCP 클라이언트에서도 씁니다. 메일함 1개는 무료이고, 더 연결하려면 유료 요금제가 필요합니다."
+      }
+    ],
+    "note": "추가 기능이나 Microsoft 365 커넥터로 충분하다면 그쪽을 쓰세요. 첨부 파일을 보내야 하거나, 여러 메일함을 연결 하나로 묶고 싶거나, Claude와 함께 ChatGPT나 Cursor도 쓴다면 MCPEmails가 더 잘 맞습니다."
   },
   "method": {
     "title": "Outlook.com 연결 방식: Microsoft로 로그인",
@@ -67,13 +98,17 @@
   "limits": [
     "Outlook은 하위 폴더를 포함한 폴더로 메일을 정리합니다. 라벨 도구는 Gmail 전용이지만, 자동화의 라벨 작업은 메일에 Outlook 범주를 적용합니다.",
     "Microsoft Graph에서는 텍스트 검색을 읽지 않음, 첨부 파일, 플래그, 날짜 필터와 함께 쓸 수 없습니다. 검색에 텍스트가 포함되면 이 필터들은 적용되지 않으며, 어떤 필터가 빠졌는지 결과에 표시됩니다.",
-    "보낼 때는 메일 하나에 첨부 파일을 10 MB까지 넣을 수 있고, 첨부 파일 다운로드와 원본 전달은 25 MB까지 가능합니다.",
+    "보낼 때는 메일 하나에 첨부 파일을 15 MB까지 넣을 수 있고, 첨부 파일 다운로드와 원본 전달은 25 MB까지 가능합니다.",
     "셀프 호스팅 버전은 IMAP과 SMTP로만 연결합니다. Microsoft 로그인은 호스팅 서비스에서 제공하는 기능입니다."
   ],
   "faq": [
     {
-      "q": "Claude에서 Outlook.com을 쓸 수 있나요?",
-      "a": "네. Microsoft로 로그인해 Outlook.com 메일함을 MCPEmails에 연결하고 MCP URL 하나를 Claude에 붙여 넣으면, Claude가 메일 읽기, 검색, 보내기, 답장, 전달, 예약 발송, 분류를 할 수 있습니다. 같은 URL을 ChatGPT, Cursor 등 다른 MCP 클라이언트에서도 쓸 수 있습니다."
+      "q": "Claude를 Outlook에 연결할 수 있나요?",
+      "a": "네, 세 가지 방법이 있습니다. Claude for Outlook 추가 기능은 Outlook 안에서 동작하며, Microsoft 365 사서함과 Claude 유료 요금제가 대상입니다. Claude의 Microsoft 365 커넥터는 Claude 안에서 동작하며, Free, Pro, Max, Ultra 요금제에서는 개인 Outlook.com 계정도 연결할 수 있습니다. MCPEmails는 Microsoft 로그인과 URL 하나로 메일함을 Claude에 연결하고 첨부 파일도 보낼 수 있습니다. 같은 URL을 Cursor 등 다른 MCP 클라이언트에서도 쓸 수 있고, ChatGPT에서는 Any Mailbox 플러그인을 씁니다."
+    },
+    {
+      "q": "MCPEmails는 Claude for Outlook 추가 기능과 같은 건가요?",
+      "a": "아니요. Claude for Outlook은 Anthropic이 만든 추가 기능입니다. 웹, Windows, Mac용 Outlook 안에서 동작하고, Pro, Max, Team, Enterprise 요금제 중 하나와 Microsoft 365의 Exchange Online 사서함이 필요하며, 작성한 답장은 보내지 않은 상태로 Outlook의 작성 창에 들어갑니다. MCPEmails는 별도의 서비스로, AI 앱 안에서 동작합니다. 어떤 Claude 요금제에서든 커스텀 커넥터로 추가할 수 있고, 추가 기능이 지원하지 않는 Gmail, iCloud, Yahoo, IMAP 메일함에도 연결됩니다."
     },
     {
       "q": "Claude의 Microsoft 365 커넥터로 Outlook.com 계정을 연결할 수 있나요?",
@@ -89,7 +124,7 @@
     },
     {
       "q": "AI가 Outlook.com에서 무엇을 할 수 있나요?",
-      "a": "메일 읽기, 검색, 보내기, 답장, 전달, 초안 작업, 하위 폴더를 포함한 폴더 만들기와 사용, 이동, 복사, 보관, 플래그 지정, 휴지통으로 삭제 또는 영구 삭제, 메일 하나당 10 MB까지 첨부 파일 보내기, 25 MB까지 첨부 파일 다운로드 또는 원본 전달, 예약 발송, 자동화 규칙 실행, 서명 관리를 할 수 있습니다."
+      "a": "메일 읽기, 검색, 보내기, 답장, 전달, 초안 작업, 하위 폴더를 포함한 폴더 만들기와 사용, 이동, 복사, 보관, 플래그 지정, 휴지통으로 삭제 또는 영구 삭제, 메일 하나당 15 MB까지 첨부 파일 보내기, 25 MB까지 첨부 파일 다운로드 또는 원본 전달, 예약 발송, 자동화 규칙 실행, 서명 관리를 할 수 있습니다."
     },
     {
       "q": "회사 Microsoft 365 계정을 연결하는 것과 같은가요?",

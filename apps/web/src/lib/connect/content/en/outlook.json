@@ -1,7 +1,9 @@
 {
   "_sources": [
     "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
-    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords",
+    "https://claude.com/docs/office-agents/outlook",
+    "https://support.claude.com/en/articles/15183774-connect-to-microsoft-365"
   ],
   "auth": {
     "method": "oauth",
@@ -11,18 +13,47 @@
     "status": "active"
   },
   "meta": {
-    "title": "Connect Outlook.com to Claude, ChatGPT and Cursor",
-    "description": "Connect Outlook.com, Hotmail, Live or MSN mail to Claude, ChatGPT, Cursor or any MCP client. Sign in with Microsoft, no app password. One inbox free, forever."
+    "title": "How to Connect Claude to Outlook and Hotmail",
+    "description": "Three ways to connect Claude to Outlook: the add-in, the Microsoft 365 connector, or MCPEmails, with attachments, more mailboxes and ChatGPT. One inbox free."
   },
   "hero": {
     "eyebrow": "Outlook.com + AI",
-    "titleLine1": "Connect Outlook.com to Claude,",
-    "titleLine2": "and ChatGPT, Cursor, any MCP client",
-    "lead": "Claude's own Microsoft 365 connector now takes a personal account on its individual plans, inside Claude only and without attachments. MCPEmails connects personal Outlook.com, Hotmail, Live and MSN inboxes once for every MCP client: sign in with Microsoft, approve access, and read, search, send, reply, schedule and organize mail, attachments included, with one URL.",
+    "titleLine1": "How to connect Claude to Outlook,",
+    "titleLine2": "and do the same in ChatGPT and Cursor",
+    "lead": "There are three ways: Claude's Outlook add-in, Claude's Microsoft 365 connector, and MCPEmails. The table below shows which one fits your plan and account. MCPEmails connects Outlook.com, Hotmail, Live and MSN mail with a Microsoft sign-in and sends attachments. Add it to Claude or Cursor with one URL, or to ChatGPT with the Any Mailbox plugin.",
     "meta0": "1 inbox free, forever",
     "meta1": "Sign in with Microsoft, no app password",
     "meta2": "Email fetched live, never stored",
-    "answer": "Yes. MCPEmails is a hosted MCP server that connects a personal Microsoft account, an address ending in outlook.com, hotmail.com, live.com or msn.com, through Microsoft Graph. You click Connect with Microsoft, sign in, and approve access on Microsoft's consent screen, where MCPEmails appears as a verified publisher. There is no app password and no IMAP setting to enter, and no administrator is involved for a personal account. Paste one URL into Claude, Cursor or any MCP client and the agent can read, search, send, reply, forward, schedule and file your mail. In ChatGPT, connect Any Mailbox. One inbox is free, forever."
+    "answer": "MCPEmails is a hosted MCP server that connects a personal Microsoft account, an address ending in outlook.com, hotmail.com, live.com or msn.com, through Microsoft Graph. You click Connect with Microsoft, sign in, and approve access on Microsoft's consent screen, where MCPEmails appears as a verified publisher. There is no app password and no IMAP setting to enter, and no administrator is involved for a personal account. Paste one URL into Claude, Cursor or any MCP client and the agent can read, search, send, reply, forward, schedule and file your mail. In ChatGPT, connect Any Mailbox. One inbox is free, forever."
+  },
+  "routes": {
+    "title": "Three ways to connect Claude to Outlook",
+    "intro": "Choose by where you want to work and which account you have. The add-in works inside Outlook. The Microsoft 365 connector and MCPEmails work inside Claude.",
+    "colRoute": "Route",
+    "colPlans": "Claude plans",
+    "colAccounts": "Accounts",
+    "colLimits": "Good to know",
+    "rows": [
+      {
+        "name": "Claude for Outlook add-in",
+        "plans": "Pro, Max, Team and Enterprise. Not Free.",
+        "accounts": "An Exchange Online mailbox through Microsoft 365.",
+        "limits": "Works inside Outlook on the web, on Windows and on Mac, and replies land as unsent drafts. Not in Outlook for iOS or Android, not with shared or delegated mailboxes, and not with Gmail, Yahoo, iCloud, IMAP or POP accounts added to Outlook."
+      },
+      {
+        "name": "Claude's Microsoft 365 connector",
+        "plans": "Every Claude plan.",
+        "accounts": "Personal accounts (Outlook.com, Hotmail, Live, MSN) on Free, Pro, Max and Ultra, with no admin. Work or school accounts once a Microsoft Entra Global Administrator has consented; on Team and Enterprise, the Claude organization owner also has to enable Microsoft 365.",
+        "limits": "Works inside Claude. Drafts and sends mail, but without attachments. Also covers calendar and OneDrive."
+      },
+      {
+        "name": "MCPEmails",
+        "plans": "Every Claude plan, as a custom connector. Free allows one custom connector; on Team and Enterprise an owner adds it.",
+        "accounts": "Personal accounts with no admin. A work account may need its IT admin to approve once. Also Gmail, iCloud, Yahoo and any IMAP mailbox.",
+        "limits": "Works in the AI app, not inside Outlook. Sends attachments up to 15 MB per message. The same connection works in ChatGPT, Cursor and other MCP clients. One inbox is free; more inboxes need a paid plan."
+      }
+    ],
+    "note": "If the add-in or the Microsoft 365 connector covers what you need, use it. MCPEmails is the better choice when you send attachments, want several mailboxes behind one connection, or use ChatGPT or Cursor as well as Claude."
   },
   "method": {
     "title": "How Outlook.com connects: Sign in with Microsoft",
@@ -67,13 +98,17 @@
   "limits": [
     "Outlook organizes mail in folders, including nested folders. The label tools are Gmail-only, but an automation's label action applies an Outlook category to the message.",
     "Microsoft Graph cannot combine a text search with the unread, attachment, flagged or date filters. When a search includes text, those filters are not applied, and the result says which ones were left out.",
-    "Sending carries up to 10 MB of attachments per message; downloading attachments and forwarding originals work up to 25 MB.",
+    "Sending carries up to 15 MB of attachments per message; downloading attachments and forwarding originals work up to 25 MB.",
     "The self-hosted version connects over IMAP and SMTP only. Signing in with Microsoft is part of the hosted service."
   ],
   "faq": [
     {
-      "q": "Does Claude work with Outlook.com?",
-      "a": "Yes. Connect your Outlook.com mailbox to MCPEmails by signing in with Microsoft, paste one MCP URL into Claude, and Claude can read, search, send, reply, forward, schedule and file your mail. The same URL works in ChatGPT, Cursor and other MCP clients."
+      "q": "Can Claude connect to Outlook?",
+      "a": "Yes, in three ways. The Claude for Outlook add-in works inside Outlook, for Microsoft 365 mailboxes on Claude's paid plans. Claude's Microsoft 365 connector works inside Claude and takes a personal Outlook.com account on the Free, Pro, Max and Ultra plans. MCPEmails connects your mailbox with a Microsoft sign-in and one URL in Claude, and sends attachments. The same URL works in Cursor and other MCP clients, and ChatGPT uses the Any Mailbox plugin."
+    },
+    {
+      "q": "Is MCPEmails the same as the Claude for Outlook add-in?",
+      "a": "No. Claude for Outlook is Anthropic's add-in. It runs inside Outlook on the web, on Windows and on Mac, needs a Pro, Max, Team or Enterprise plan and an Exchange Online mailbox through Microsoft 365, and drafts replies that land unsent in Outlook's compose pane. MCPEmails is a separate service that works in the AI app instead: you add it to Claude as a custom connector, on any Claude plan, and it also reaches Gmail, iCloud, Yahoo or IMAP mailboxes, which the add-in does not support."
     },
     {
       "q": "Does Claude's Microsoft 365 connector take my Outlook.com account?",
@@ -89,7 +124,7 @@
     },
     {
       "q": "What can my AI do in Outlook.com?",
-      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 10 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature."
+      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 15 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature."
     },
     {
       "q": "Is this the same as connecting a work Microsoft 365 account?",

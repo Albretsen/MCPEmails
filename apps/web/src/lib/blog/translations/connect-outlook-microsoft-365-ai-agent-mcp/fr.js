@@ -73,7 +73,7 @@ Outlook se connecte via Microsoft Graph, pas via IMAP. Chaque appel d'outil de v
 ## Ce que votre agent peut faire avec une boîte Outlook
 
 - Lire et rechercher des e-mails.
-- Envoyer, répondre et transférer. Un message envoyé peut contenir jusqu'à 10 Mo de pièces jointes, et le téléchargement d'une pièce jointe ou le transfert d'un original avec ses pièces jointes fonctionne jusqu'à 25 Mo.
+- Envoyer, répondre et transférer. Un message envoyé peut contenir jusqu'à 15 Mo de pièces jointes, et le téléchargement d'une pièce jointe ou le transfert d'un original avec ses pièces jointes fonctionne jusqu'à 25 Mo.
 - Travailler avec des brouillons et programmer un envoi pour plus tard.
 - Travailler avec les dossiers, y compris les dossiers imbriqués.
 - Déplacer, copier et archiver des messages.

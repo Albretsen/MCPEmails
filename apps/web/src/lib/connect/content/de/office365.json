@@ -68,7 +68,7 @@
   "limits": [
     "Outlook ordnet E-Mails in Ordnern, auch in verschachtelten. Die Label-Tools gibt es nur für Gmail, aber die Label-Aktion einer Automatisierung weist der Nachricht in Outlook eine Kategorie zu.",
     "Microsoft Graph kann eine Textsuche nicht mit den Filtern für ungelesen, Anhang, markiert oder Datum kombinieren. Enthält eine Suche Text, werden diese Filter nicht angewendet, und das Ergebnis nennt die ausgelassenen Filter.",
-    "Beim Senden sind bis zu 10 MB Anhänge pro Nachricht möglich; das Herunterladen von Anhängen und das Weiterleiten von Originalen funktioniert bis 25 MB.",
+    "Beim Senden sind bis zu 15 MB Anhänge pro Nachricht möglich; das Herunterladen von Anhängen und das Weiterleiten von Originalen funktioniert bis 25 MB.",
     "Die Self-Hosting-Version verbindet sich nur über IMAP und SMTP. Die Anmeldung mit Microsoft gehört zum gehosteten Dienst."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Was kann meine KI in Microsoft 365 tun?",
-      "a": "Lesen, suchen, senden, antworten und weiterleiten; mit Entwürfen arbeiten; Ordner anlegen und nutzen, auch verschachtelte; verschieben, kopieren und archivieren; markieren; in den Papierkorb oder endgültig löschen; bis zu 10 MB Anhänge pro Nachricht senden sowie Anhänge herunterladen oder Originale weiterleiten bis 25 MB; Sendungen planen; Automatisierungsregeln ausführen; und Ihre Signatur verwalten."
+      "a": "Lesen, suchen, senden, antworten und weiterleiten; mit Entwürfen arbeiten; Ordner anlegen und nutzen, auch verschachtelte; verschieben, kopieren und archivieren; markieren; in den Papierkorb oder endgültig löschen; bis zu 15 MB Anhänge pro Nachricht senden sowie Anhänge herunterladen oder Originale weiterleiten bis 25 MB; Sendungen planen; Automatisierungsregeln ausführen; und Ihre Signatur verwalten."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

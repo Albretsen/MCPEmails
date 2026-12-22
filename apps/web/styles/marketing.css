@@ -1632,6 +1632,25 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .providers-conn-tbl .feat-name a { color: var(--fg-1); font-weight: 600; }
 .providers-conn-tbl .feat-name a:hover { text-decoration: underline; }
+/* The "which way fits you" table (ConnectProviderView `routes`): its cells are
+   sentences, so on a phone each row stacks into a card instead of scrolling
+   the useful columns off screen. */
+.connect-routes tbody th {
+  padding: 11px 20px; text-align: left; vertical-align: top;
+  font-weight: 600; border-bottom: 1px solid var(--border-1);
+}
+.connect-routes tbody tr:last-child th { border-bottom: none; }
+@media (max-width: 760px) {
+  .connect-routes thead { display: none; }
+  .connect-routes, .connect-routes tbody, .connect-routes tr, .connect-routes td, .connect-routes tbody th { display: block; }
+  .connect-routes tbody tr { padding: 14px 0; border-bottom: 1px solid var(--border-1); }
+  .connect-routes tbody tr:last-child { border-bottom: none; }
+  .comparison-tbl.connect-routes tbody :is(th, td) { padding: 4px 18px; border-bottom: none; }
+  .connect-routes td[data-label]::before {
+    content: attr(data-label); display: block;
+    margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--fg-3);
+  }
+}
 
 /* ---------------------------------------------------------------------------
    Connect provider pages and the /connect hub.

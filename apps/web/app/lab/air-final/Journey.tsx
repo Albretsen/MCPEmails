@@ -20,7 +20,7 @@ export function Guide() {
     </figure>
     <div>
       <h2 id="email-mcp-server">What is an <em>email MCP server?</em></h2>
-      <p>An email MCP server connects your AI app to your inbox through the Model Context Protocol. MCPEmails works with Gmail, Outlook and any supported IMAP mailbox, including email on your own domain.</p>
+      <p>An email MCP server connects AI apps to your inbox. MCPEmails is hosted, with no install, and links Gmail or Outlook to Claude, ChatGPT or Cursor. It also works with any supported IMAP mailbox, including email on your own domain.</p>
       <div className={s.steps}>
         {steps.map(([title, body, url, label], i) => <details key={title} open={i === 0} name="walkthrough">
           <summary><span>0{i+1}</span>{title}</summary>

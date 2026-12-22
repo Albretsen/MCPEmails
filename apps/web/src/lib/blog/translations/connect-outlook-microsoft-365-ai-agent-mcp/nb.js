@@ -73,7 +73,7 @@ Outlook kobles til via Microsoft Graph, ikke IMAP. Hvert verktøykall agenten gj
 ## Hva agenten kan gjøre med en Outlook-innboks
 
 - Lese og søke i e-post.
-- Sende, svare og videresende. En melding du sender kan ha opptil 10 MB vedlegg, og nedlasting av et vedlegg eller videresending av en original med vedleggene fungerer opptil 25 MB.
+- Sende, svare og videresende. En melding du sender kan ha opptil 15 MB vedlegg, og nedlasting av et vedlegg eller videresending av en original med vedleggene fungerer opptil 25 MB.
 - Jobbe med utkast, og planlegge en sending til senere.
 - Jobbe med mapper, også nestede mapper.
 - Flytte, kopiere og arkivere meldinger.

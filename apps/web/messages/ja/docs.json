@@ -672,7 +672,7 @@
     },
     "notes": {
       "gmail": "<b>Gmailのフォルダーとラベル:</b> Gmailは階層型のフォルダーではなく、フラットなラベルの仕組みを使います。「移動」はラベルの追加/削除として実装されています。Gmail REST APIではネイティブのコピーは使えません。これらのGmailの行はGmail APIコネクタについてのものです。アプリ パスワードを使ってIMAPで接続したGmailメールボックスは、コピーを含めてIMAPの列に従います。",
-      "outlook": "<b>Outlook (Microsoft Graph):</b> 検索にはKQLを使います。テキスト条件 (from、to、cc、subject、body、text、query) は、unread、has_attachment、flagged、日付のフィルターと組み合わせられません。両方を送った場合、それらのフィルターは適用されず、どれが外されたかが結果に示されます。一致するすべてに作用するツールでは、代わりにその組み合わせが拒否されます。Outlookにはラベルではなくフォルダーがあるため、ラベル用のツールはGmail専用です。自動化のlabelアクションはOutlookの分類項目を適用します。添付ファイル：送信時はメッセージあたり最大10 MB、添付ファイルのダウンロードや元のメッセージの転送では最大25 MBです。",
+      "outlook": "<b>Outlook (Microsoft Graph):</b> 検索にはKQLを使います。テキスト条件 (from、to、cc、subject、body、text、query) は、unread、has_attachment、flagged、日付のフィルターと組み合わせられません。両方を送った場合、それらのフィルターは適用されず、どれが外されたかが結果に示されます。一致するすべてに作用するツールでは、代わりにその組み合わせが拒否されます。Outlookにはラベルではなくフォルダーがあるため、ラベル用のツールはGmail専用です。自動化のlabelアクションはOutlookの分類項目を適用します。添付ファイル：送信時はメッセージあたり最大15 MB、添付ファイルのダウンロードや元のメッセージの転送では最大25 MBです。",
       "permanentDelete": "<b>完全削除:</b> Gmail APIでは、削除したメッセージはゴミ箱に移動し、完全なexpungeは提供されていません。Microsoft Graphでは可能で、Outlookの受信トレイでpermanent: trueを指定するとpermanentDeleteを使い、削除済みアイテムを経由しません。すべてのIMAP受信トレイ (アプリ パスワードのGmail、Fastmail、iCloud、Yahoo、Zoho、Yandex、汎用) は、ゴミ箱への移動と完全なexpungeの両方に対応しています。",
       "contacts_db": "<b>連絡先の検索 (ライブスキャン):</b> すべてのプロバイダーが<code>contact_search</code>に対応しています。一致するメールの最近の範囲をヘッダーのみでその場でスキャンし、一致するやり取りの相手を見つけます。連絡先テーブルはありません。呼び出しの間に何も保存されず、件数はスキャンした範囲で一致したメッセージだけを反映します。",
       "scheduling": "<b>予約送信:</b> サーバー側の<code>scheduled_sends</code>キューにより、すべてのプロバイダーで利用できます。<code>schedule</code>ツールの<code>create</code>、<code>list</code>、<code>cancel</code>アクションを使います。配信には各プロバイダーの既存の送信経路を使うため、プロバイダー独自の予約送信APIは必要ありません。",
