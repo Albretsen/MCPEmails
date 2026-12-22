@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Email MCP Server for Gmail, Outlook & IMAP",
-    "description": "Connect Gmail, Outlook or IMAP to Claude, ChatGPT or Cursor. Search, draft and send email across multiple inboxes. Start free with one inbox."
+    "description": "MCPEmails is a hosted email MCP server. Connect Gmail, Outlook or any IMAP inbox to Claude, ChatGPT or Cursor. Nothing to install. One inbox free."
   },
   "nav": {
     "features": "Features",

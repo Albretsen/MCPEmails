@@ -73,7 +73,7 @@ Outlook se conecta a través de Microsoft Graph, no de IMAP. Cada llamada a una 
 ## Qué puede hacer tu agente con una bandeja de Outlook
 
 - Leer y buscar correo.
-- Enviar, responder y reenviar. Un mensaje que envías puede llevar hasta 10 MB de adjuntos, y descargar un adjunto o reenviar un original con sus adjuntos funciona hasta 25 MB.
+- Enviar, responder y reenviar. Un mensaje que envías puede llevar hasta 15 MB de adjuntos, y descargar un adjunto o reenviar un original con sus adjuntos funciona hasta 25 MB.
 - Trabajar con borradores y programar un envío para más tarde.
 - Trabajar con carpetas, incluidas las carpetas anidadas.
 - Mover, copiar y archivar mensajes.

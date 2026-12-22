@@ -68,7 +68,7 @@
   "limits": [
     "O Outlook organiza o e-mail em pastas, incluindo pastas aninhadas. As ferramentas de marcadores são só do Gmail, mas a ação de marcador de uma automação aplica uma categoria do Outlook à mensagem.",
     "O Microsoft Graph não consegue combinar uma pesquisa por texto com os filtros de não lido, anexo, sinalizado ou data. Quando a pesquisa inclui texto, esses filtros não são aplicados, e o resultado informa quais ficaram de fora.",
-    "O envio aceita até 10 MB de anexos por mensagem; baixar anexos e encaminhar originais funciona até 25 MB.",
+    "O envio aceita até 15 MB de anexos por mensagem; baixar anexos e encaminhar originais funciona até 25 MB.",
     "A versão auto-hospedada se conecta apenas via IMAP e SMTP. Entrar com a Microsoft faz parte do serviço hospedado."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "O que minha IA consegue fazer no Microsoft 365?",
-      "a": "Ler, pesquisar, enviar, responder e encaminhar; trabalhar com rascunhos; criar e usar pastas, incluindo aninhadas; mover, copiar e arquivar; sinalizar; excluir para a lixeira ou definitivamente; enviar até 10 MB de anexos por mensagem e baixar anexos ou encaminhar originais de até 25 MB; agendar envios; executar regras de automação; e gerenciar sua assinatura."
+      "a": "Ler, pesquisar, enviar, responder e encaminhar; trabalhar com rascunhos; criar e usar pastas, incluindo aninhadas; mover, copiar e arquivar; sinalizar; excluir para a lixeira ou definitivamente; enviar até 15 MB de anexos por mensagem e baixar anexos ou encaminhar originais de até 25 MB; agendar envios; executar regras de automação; e gerenciar sua assinatura."
     },
     {
       "q": "Meu e-mail fica armazenado nos seus servidores?",

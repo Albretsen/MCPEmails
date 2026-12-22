@@ -1,7 +1,9 @@
 {
   "_sources": [
     "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
-    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords",
+    "https://claude.com/docs/office-agents/outlook",
+    "https://support.claude.com/en/articles/15183774-connect-to-microsoft-365"
   ],
   "auth": {
     "method": "oauth",
@@ -11,18 +13,47 @@
     "status": "active"
   },
   "meta": {
-    "title": "Connecter Outlook.com à Claude, ChatGPT et Cursor",
-    "description": "Connectez Outlook.com, Hotmail, Live ou MSN à Claude, ChatGPT, Cursor ou tout client MCP. Connexion avec Microsoft, sans mot de passe d'application."
+    "title": "Comment connecter Claude à Outlook et Hotmail",
+    "description": "Trois façons de connecter Claude à Outlook : le complément, le connecteur Microsoft 365 ou MCPEmails, avec pièces jointes, plusieurs boîtes et ChatGPT."
   },
   "hero": {
     "eyebrow": "Outlook.com + IA",
-    "titleLine1": "Connectez Outlook.com à Claude,",
-    "titleLine2": "et à ChatGPT, Cursor, tout client MCP",
-    "lead": "Le connecteur Microsoft 365 intégré à Claude accepte désormais un compte personnel sur ses formules individuelles, dans Claude uniquement et sans pièces jointes. MCPEmails connecte les boîtes personnelles Outlook.com, Hotmail, Live et MSN une seule fois pour tous les clients MCP : connectez-vous avec Microsoft, autorisez l'accès, puis lisez, cherchez, envoyez, répondez, planifiez et classez vos e-mails, pièces jointes comprises, avec une seule URL.",
+    "titleLine1": "Comment connecter Claude à Outlook,",
+    "titleLine2": "et faire de même dans ChatGPT et Cursor",
+    "lead": "Il existe trois façons : le complément Claude pour Outlook, le connecteur Microsoft 365 de Claude et MCPEmails. Le tableau ci-dessous indique laquelle correspond à votre formule et à votre compte. MCPEmails connecte les boîtes Outlook.com, Hotmail, Live et MSN avec une connexion Microsoft et envoie des pièces jointes. Vous l'ajoutez à Claude ou Cursor avec une seule URL, et à ChatGPT avec le plugin Any Mailbox.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Connexion avec Microsoft, sans mot de passe d'application",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Oui. MCPEmails est un serveur MCP hébergé qui connecte un compte Microsoft personnel, une adresse se terminant par outlook.com, hotmail.com, live.com ou msn.com, via Microsoft Graph. Vous cliquez sur Se connecter avec Microsoft, vous vous identifiez, puis vous approuvez l'accès sur l'écran de consentement de Microsoft, où MCPEmails apparaît comme éditeur vérifié. Aucun mot de passe d'application ni paramètre IMAP à saisir, et aucun administrateur n'intervient pour un compte personnel. Collez une URL dans Claude, Cursor ou tout client MCP, et l'agent peut lire, rechercher, envoyer, répondre, transférer, planifier et classer vos e-mails. Dans ChatGPT, choisissez Any Mailbox. Une boîte est gratuite, pour toujours."
+    "answer": "MCPEmails est un serveur MCP hébergé qui connecte un compte Microsoft personnel, une adresse se terminant par outlook.com, hotmail.com, live.com ou msn.com, via Microsoft Graph. Vous cliquez sur Se connecter avec Microsoft, vous vous identifiez, puis vous approuvez l'accès sur l'écran de consentement de Microsoft, où MCPEmails apparaît comme éditeur vérifié. Aucun mot de passe d'application ni paramètre IMAP à saisir, et aucun administrateur n'intervient pour un compte personnel. Collez une URL dans Claude, Cursor ou tout client MCP, et l'agent peut lire, rechercher, envoyer, répondre, transférer, planifier et classer vos e-mails. Dans ChatGPT, choisissez Any Mailbox. Une boîte est gratuite, pour toujours."
+  },
+  "routes": {
+    "title": "Trois façons de connecter Claude à Outlook",
+    "intro": "Choisissez selon l'endroit où vous voulez travailler et le compte que vous avez. Le complément fonctionne dans Outlook. Le connecteur Microsoft 365 et MCPEmails fonctionnent dans Claude.",
+    "colRoute": "Solution",
+    "colPlans": "Formules Claude",
+    "colAccounts": "Comptes",
+    "colLimits": "Bon à savoir",
+    "rows": [
+      {
+        "name": "Complément Claude for Outlook",
+        "plans": "Pro, Max, Team et Enterprise. Pas Free.",
+        "accounts": "Une boîte Exchange Online via Microsoft 365.",
+        "limits": "Fonctionne dans Outlook sur le web, sous Windows et sur Mac ; les réponses arrivent en brouillons non envoyés. Ne fonctionne pas dans Outlook pour iOS ou Android, ni avec les boîtes partagées ou déléguées, ni avec les comptes Gmail, Yahoo, iCloud, IMAP ou POP ajoutés à Outlook."
+      },
+      {
+        "name": "Connecteur Microsoft 365 de Claude",
+        "plans": "Toutes les formules Claude.",
+        "accounts": "Comptes personnels (Outlook.com, Hotmail, Live, MSN) sur Free, Pro, Max et Ultra, sans administrateur. Comptes professionnels ou scolaires une fois qu'un administrateur général Microsoft Entra a donné son consentement ; sur Team et Enterprise, le propriétaire de l'organisation Claude doit aussi activer Microsoft 365.",
+        "limits": "Fonctionne dans Claude. Rédige et envoie des e-mails, mais sans pièces jointes. Couvre aussi le calendrier et OneDrive."
+      },
+      {
+        "name": "MCPEmails",
+        "plans": "Toutes les formules Claude, comme connecteur personnalisé. Free autorise un seul connecteur personnalisé ; sur Team et Enterprise, un propriétaire l'ajoute.",
+        "accounts": "Comptes personnels sans administrateur. Un compte professionnel peut demander une approbation unique de l'administrateur informatique. Aussi Gmail, iCloud, Yahoo et toute boîte IMAP.",
+        "limits": "Fonctionne dans l'application d'IA, pas dans Outlook. Envoie des pièces jointes jusqu'à 15 Mo par message. La même connexion fonctionne dans ChatGPT, Cursor et d'autres clients MCP. Une boîte est gratuite ; les suivantes demandent une formule payante."
+      }
+    ],
+    "note": "Si le complément ou le connecteur Microsoft 365 couvre vos besoins, utilisez-le. MCPEmails est le meilleur choix si vous envoyez des pièces jointes, voulez plusieurs boîtes derrière une seule connexion ou utilisez ChatGPT ou Cursor en plus de Claude."
   },
   "method": {
     "title": "Comment Outlook.com se connecte : connexion avec Microsoft",
@@ -67,13 +98,17 @@
   "limits": [
     "Outlook organise les e-mails en dossiers, y compris des dossiers imbriqués. Les outils de libellés sont réservés à Gmail, mais l'action de libellé d'une automatisation applique une catégorie Outlook au message.",
     "Microsoft Graph ne peut pas combiner une recherche textuelle avec les filtres non lu, pièce jointe, suivi ou date. Lorsqu'une recherche contient du texte, ces filtres ne sont pas appliqués et le résultat indique lesquels ont été ignorés.",
-    "À l'envoi, chaque message peut porter jusqu'à 10 Mo de pièces jointes ; le téléchargement des pièces jointes et le transfert des originaux fonctionnent jusqu'à 25 Mo.",
+    "À l'envoi, chaque message peut porter jusqu'à 15 Mo de pièces jointes ; le téléchargement des pièces jointes et le transfert des originaux fonctionnent jusqu'à 25 Mo.",
     "La version auto-hébergée se connecte uniquement en IMAP et SMTP. La connexion avec Microsoft fait partie du service hébergé."
   ],
   "faq": [
     {
-      "q": "Claude fonctionne-t-il avec Outlook.com ?",
-      "a": "Oui. Connectez votre boîte Outlook.com à MCPEmails en vous identifiant avec Microsoft, collez une URL MCP dans Claude, et Claude peut lire, rechercher, envoyer, répondre, transférer, planifier et classer vos e-mails. La même URL fonctionne dans ChatGPT, Cursor et d'autres clients MCP."
+      "q": "Peut-on connecter Claude à Outlook ?",
+      "a": "Oui, de trois façons. Le complément Claude for Outlook fonctionne dans Outlook, avec les boîtes Microsoft 365 et sur les formules payantes de Claude. Le connecteur Microsoft 365 de Claude fonctionne dans Claude et accepte un compte Outlook.com personnel sur les formules Free, Pro, Max et Ultra. MCPEmails connecte votre boîte avec une connexion Microsoft et une seule URL dans Claude, et envoie des pièces jointes. La même URL fonctionne dans Cursor et d'autres clients MCP, et ChatGPT utilise le plugin Any Mailbox."
+    },
+    {
+      "q": "MCPEmails est-il la même chose que le complément Claude for Outlook ?",
+      "a": "Non. Claude for Outlook est le complément d'Anthropic. Il fonctionne dans Outlook sur le web, sous Windows et sur Mac, demande une formule Pro, Max, Team ou Enterprise et une boîte Exchange Online via Microsoft 365, et rédige des réponses qui arrivent non envoyées dans le volet de rédaction d'Outlook. MCPEmails est un service distinct qui fonctionne dans l'application d'IA : vous l'ajoutez à Claude comme connecteur personnalisé, sur n'importe quelle formule Claude, et il atteint aussi les boîtes Gmail, iCloud, Yahoo ou IMAP, que le complément ne prend pas en charge."
     },
     {
       "q": "Le connecteur Microsoft 365 de Claude accepte-t-il mon compte Outlook.com ?",
@@ -89,7 +124,7 @@
     },
     {
       "q": "Que peut faire mon IA dans Outlook.com ?",
-      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 10 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature."
+      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 15 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature."
     },
     {
       "q": "Est-ce la même chose que connecter un compte Microsoft 365 professionnel ?",

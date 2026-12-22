@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "MCP-server for e-post med Gmail, Outlook og IMAP",
-    "description": "Koble Gmail, Outlook eller IMAP til Claude, ChatGPT eller Cursor. Søk, skriv utkast og send e-post fra flere innbokser. Start gratis med én innboks."
+    "description": "Ferdig driftet MCP-server for e-post: koble Gmail, Outlook eller IMAP til Claude, ChatGPT eller Cursor. Ingenting å installere. Én innboks gratis."
   },
   "nav": {
     "features": "Funksjoner",

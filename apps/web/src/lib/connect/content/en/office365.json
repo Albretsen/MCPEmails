@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organizes mail in folders, including nested folders. The label tools are Gmail-only, but an automation's label action applies an Outlook category to the message.",
     "Microsoft Graph cannot combine a text search with the unread, attachment, flagged or date filters. When a search includes text, those filters are not applied, and the result says which ones were left out.",
-    "Sending carries up to 10 MB of attachments per message; downloading attachments and forwarding originals work up to 25 MB.",
+    "Sending carries up to 15 MB of attachments per message; downloading attachments and forwarding originals work up to 25 MB.",
     "The self-hosted version connects over IMAP and SMTP only. Signing in with Microsoft is part of the hosted service."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "What can my AI do in Microsoft 365?",
-      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 10 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature."
+      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 15 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature."
     },
     {
       "q": "Is my email stored on your servers?",

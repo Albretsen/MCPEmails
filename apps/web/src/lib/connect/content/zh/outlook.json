@@ -1,7 +1,9 @@
 {
   "_sources": [
     "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
-    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords",
+    "https://claude.com/docs/office-agents/outlook",
+    "https://support.claude.com/en/articles/15183774-connect-to-microsoft-365"
   ],
   "auth": {
     "method": "oauth",
@@ -11,18 +13,47 @@
     "status": "active"
   },
   "meta": {
-    "title": "将 Outlook.com 连接到 Claude、ChatGPT 和 Cursor",
-    "description": "将 Outlook.com、Hotmail、Live 或 MSN 邮箱连接到 Claude、ChatGPT、Cursor 或任意 MCP 客户端。使用 Microsoft 登录，无需应用专用密码。1 个收件箱永久免费。"
+    "title": "如何将 Claude 连接到 Outlook 和 Hotmail",
+    "description": "将 Claude 连接到 Outlook 有三种方式：加载项、Microsoft 365 连接器，或支持附件、多个邮箱和 ChatGPT 的 MCPEmails。1 个收件箱免费。"
   },
   "hero": {
     "eyebrow": "Outlook.com + AI",
-    "titleLine1": "将 Outlook.com 连接到 Claude，",
-    "titleLine2": "以及 ChatGPT、Cursor 和任意 MCP 客户端",
-    "lead": "Claude 自带的 Microsoft 365 连接器现在在个人版计划上也接受个人账户，但只能在 Claude 内使用，且不支持附件。MCPEmails 只需连接一次个人 Outlook.com、Hotmail、Live 或 MSN 邮箱，即可在所有 MCP 客户端中使用：使用 Microsoft 登录并授权，然后用同一个 URL 阅读、搜索、发送、回复、定时发送和整理邮件，附件也不例外。",
+    "titleLine1": "如何将 Claude 连接到 Outlook，",
+    "titleLine2": "在 ChatGPT 和 Cursor 中也一样",
+    "lead": "共有三种方式：Claude 的 Outlook 加载项、Claude 的 Microsoft 365 连接器，以及 MCPEmails。下方表格会告诉你哪一种适合你的计划和账户。MCPEmails 通过 Microsoft 登录连接 Outlook.com、Hotmail、Live 和 MSN 邮箱，并可以发送附件。在 Claude 或 Cursor 中用一个 URL 添加，在 ChatGPT 中使用 Any Mailbox 插件。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "使用 Microsoft 登录，无需应用专用密码",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "可以。MCPEmails 是一个托管的 MCP 服务器，通过 Microsoft Graph 连接个人 Microsoft 账户，即以 outlook.com、hotmail.com、live.com 或 msn.com 结尾的地址。你点击“使用 Microsoft 连接”，登录，然后在 Microsoft 的同意屏幕上批准访问，MCPEmails 在该屏幕上显示为已验证发布者。无需输入应用专用密码或 IMAP 设置，个人账户也不涉及任何管理员。把一个 URL 粘贴到 Claude、Cursor 或任意 MCP 客户端，代理即可阅读、搜索、发送、回复、转发、定时发送和归档你的邮件。在 ChatGPT 中选择 Any Mailbox。1 个收件箱永久免费。"
+    "answer": "MCPEmails 是一个托管的 MCP 服务器，通过 Microsoft Graph 连接个人 Microsoft 账户，即以 outlook.com、hotmail.com、live.com 或 msn.com 结尾的地址。你点击“使用 Microsoft 连接”，登录，然后在 Microsoft 的同意屏幕上批准访问，MCPEmails 在该屏幕上显示为已验证发布者。无需输入应用专用密码或 IMAP 设置，个人账户也不涉及任何管理员。把一个 URL 粘贴到 Claude、Cursor 或任意 MCP 客户端，代理即可阅读、搜索、发送、回复、转发、定时发送和归档你的邮件。在 ChatGPT 中选择 Any Mailbox。1 个收件箱永久免费。"
+  },
+  "routes": {
+    "title": "将 Claude 连接到 Outlook 的三种方式",
+    "intro": "根据你想在哪里使用以及你的账户类型来选择。加载项在 Outlook 内运行。Microsoft 365 连接器和 MCPEmails 在 Claude 内运行。",
+    "colRoute": "方式",
+    "colPlans": "Claude 计划",
+    "colAccounts": "账户",
+    "colLimits": "须知",
+    "rows": [
+      {
+        "name": "Claude for Outlook 加载项",
+        "plans": "Pro、Max、Team 和 Enterprise。不含 Free。",
+        "accounts": "通过 Microsoft 365 提供的 Exchange Online 邮箱。",
+        "limits": "在网页版、Windows 版和 Mac 版 Outlook 内运行，回复会保存为未发送的草稿。不支持 iOS 或 Android 版 Outlook、共享或委托邮箱，也不支持添加到 Outlook 的 Gmail、Yahoo、iCloud、IMAP 或 POP 账户。"
+      },
+      {
+        "name": "Claude 的 Microsoft 365 连接器",
+        "plans": "所有 Claude 计划。",
+        "accounts": "个人账户（Outlook.com、Hotmail、Live、MSN）在 Free、Pro、Max 和 Ultra 计划上无需管理员即可连接。工作或学校账户需要 Microsoft Entra 全局管理员先同意。在 Team 和 Enterprise 计划上，还需要 Claude 组织所有者启用 Microsoft 365。",
+        "limits": "在 Claude 内运行。可以起草和发送邮件，但不支持附件。还涵盖日历和 OneDrive。"
+      },
+      {
+        "name": "MCPEmails",
+        "plans": "所有 Claude 计划，以自定义连接器的方式添加。Free 计划可添加一个自定义连接器；Team 和 Enterprise 由所有者添加。",
+        "accounts": "个人账户无需管理员。工作账户可能需要 IT 管理员批准一次。还支持 Gmail、iCloud、Yahoo 和任意 IMAP 邮箱。",
+        "limits": "在 AI 应用内运行，而不是在 Outlook 内。每封邮件可发送最多 15 MB 的附件。同一个连接也可用于 ChatGPT、Cursor 和其他 MCP 客户端。1 个收件箱免费，更多收件箱需要付费计划。"
+      }
+    ],
+    "note": "如果加载项或 Microsoft 365 连接器已经能满足你的需要，就用它。如果你要发送附件、想把多个邮箱放在同一个连接后面，或者除了 Claude 还使用 ChatGPT 或 Cursor，MCPEmails 更合适。"
   },
   "method": {
     "title": "Outlook.com 如何连接：使用 Microsoft 登录",
@@ -67,13 +98,17 @@
   "limits": [
     "Outlook 用文件夹整理邮件，包括嵌套文件夹。标签工具仅适用于 Gmail，但自动化规则中的标签操作会为邮件添加一个 Outlook 类别。",
     "Microsoft Graph 无法将文本搜索与未读、附件、已标记或日期筛选条件组合使用。当搜索包含文本时，这些筛选条件不会生效，结果会说明省略了哪些条件。",
-    "发送时每封邮件最多可带 10 MB 附件；下载附件和转发原始邮件最大支持 25 MB。",
+    "发送时每封邮件最多可带 15 MB 附件；下载附件和转发原始邮件最大支持 25 MB。",
     "自托管版本仅通过 IMAP 和 SMTP 连接。使用 Microsoft 登录是托管服务的一部分。"
   ],
   "faq": [
     {
-      "q": "Claude 能用于 Outlook.com 吗？",
-      "a": "可以。使用 Microsoft 登录，将你的 Outlook.com 邮箱连接到 MCPEmails，把一个 MCP URL 粘贴到 Claude，Claude 就能阅读、搜索、发送、回复、转发、定时发送和归档你的邮件。同一个 URL 也适用于 ChatGPT、Cursor 和其他 MCP 客户端。"
+      "q": "Claude 能连接 Outlook 吗？",
+      "a": "可以，共有三种方式。Claude for Outlook 加载项在 Outlook 内运行，适用于 Microsoft 365 邮箱和 Claude 的付费计划。Claude 的 Microsoft 365 连接器在 Claude 内运行，在 Free、Pro、Max 和 Ultra 计划上也接受个人 Outlook.com 账户。MCPEmails 通过 Microsoft 登录和一个 URL 把你的邮箱连接到 Claude，并可以发送附件。同一个 URL 也适用于 Cursor 和其他 MCP 客户端，ChatGPT 则使用 Any Mailbox 插件。"
+    },
+    {
+      "q": "MCPEmails 和 Claude for Outlook 加载项是一回事吗？",
+      "a": "不是。Claude for Outlook 是 Anthropic 的加载项。它在网页版、Windows 版和 Mac 版 Outlook 内运行，需要 Pro、Max、Team 或 Enterprise 计划以及通过 Microsoft 365 提供的 Exchange Online 邮箱，起草的回复会以未发送状态出现在 Outlook 的撰写窗格中。MCPEmails 是另一项独立的服务，在 AI 应用内运行：你可以在任何 Claude 计划上把它作为自定义连接器添加到 Claude，它还能连接加载项不支持的 Gmail、iCloud、Yahoo 或 IMAP 邮箱。"
     },
     {
       "q": "Claude 的 Microsoft 365 连接器能用我的 Outlook.com 账户吗？",
@@ -89,7 +124,7 @@
     },
     {
       "q": "我的 AI 能在 Outlook.com 中做什么？",
-      "a": "阅读、搜索、发送、回复和转发；处理草稿；创建和使用文件夹，包括嵌套文件夹；移动、复制和归档；标记；删除到回收站或永久删除；每封邮件发送最多 10 MB 的附件，下载附件或转发原始邮件最大支持 25 MB；定时发送；运行自动化规则；以及管理你的签名。"
+      "a": "阅读、搜索、发送、回复和转发；处理草稿；创建和使用文件夹，包括嵌套文件夹；移动、复制和归档；标记；删除到回收站或永久删除；每封邮件发送最多 15 MB 的附件，下载附件或转发原始邮件最大支持 25 MB；定时发送；运行自动化规则；以及管理你的签名。"
     },
     {
       "q": "这和连接工作用的 Microsoft 365 账户一样吗？",

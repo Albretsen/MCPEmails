@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "适用于 Gmail、Outlook 和 IMAP 的邮件 MCP 服务器",
-    "description": "将 Gmail、Outlook 或 IMAP 连接到 Claude、ChatGPT 或 Cursor。跨多个收件箱搜索、起草和发送邮件。免费连接一个收件箱。"
+    "description": "将 Gmail、Outlook 或任意 IMAP 邮箱连接到 Claude、ChatGPT 或 Cursor 的托管式邮件 MCP 服务器。无需安装，1 个收件箱免费。"
   },
   "nav": {
     "features": "功能",

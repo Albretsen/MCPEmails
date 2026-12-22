@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organise les e-mails en dossiers, y compris des dossiers imbriqués. Les outils de libellés sont réservés à Gmail, mais l'action de libellé d'une automatisation applique une catégorie Outlook au message.",
     "Microsoft Graph ne peut pas combiner une recherche textuelle avec les filtres non lu, pièce jointe, suivi ou date. Lorsqu'une recherche contient du texte, ces filtres ne sont pas appliqués et le résultat indique lesquels ont été ignorés.",
-    "À l'envoi, chaque message peut porter jusqu'à 10 Mo de pièces jointes ; le téléchargement des pièces jointes et le transfert des originaux fonctionnent jusqu'à 25 Mo.",
+    "À l'envoi, chaque message peut porter jusqu'à 15 Mo de pièces jointes ; le téléchargement des pièces jointes et le transfert des originaux fonctionnent jusqu'à 25 Mo.",
     "La version auto-hébergée se connecte uniquement en IMAP et SMTP. La connexion avec Microsoft fait partie du service hébergé."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Que peut faire mon IA dans Microsoft 365 ?",
-      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 10 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature."
+      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 15 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

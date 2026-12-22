@@ -1,7 +1,9 @@
 {
   "_sources": [
     "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
-    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords",
+    "https://claude.com/docs/office-agents/outlook",
+    "https://support.claude.com/en/articles/15183774-connect-to-microsoft-365"
   ],
   "auth": {
     "method": "oauth",
@@ -11,18 +13,47 @@
     "status": "active"
   },
   "meta": {
-    "title": "Koble Outlook.com til Claude, ChatGPT og Cursor",
-    "description": "Koble Outlook.com, Hotmail, Live eller MSN til Claude, ChatGPT, Cursor eller en MCP-klient. Logg inn med Microsoft, uten app-passord. Én innboks gratis."
+    "title": "Slik kobler du Claude til Outlook og Hotmail",
+    "description": "Tre måter å koble Claude til Outlook på: tillegget, Microsoft 365-koblingen eller MCPEmails, som gir vedlegg, flere postkasser og ChatGPT. Én innboks gratis."
   },
   "hero": {
     "eyebrow": "Outlook.com + AI",
-    "titleLine1": "Koble Outlook.com til Claude,",
-    "titleLine2": "og ChatGPT, Cursor, alle MCP-klienter",
-    "lead": "Claudes egen Microsoft 365-kobling godtar nå en privat konto på de individuelle abonnementene, bare inne i Claude og uten vedlegg. MCPEmails kobler til private innbokser hos Outlook.com, Hotmail, Live og MSN én gang for alle MCP-klienter: logg inn med Microsoft, godkjenn tilgangen, og les, søk, send, svar, planlegg og organiser e-post, med vedlegg, med én URL.",
+    "titleLine1": "Slik kobler du Claude til Outlook,",
+    "titleLine2": "og gjør det samme i ChatGPT og Cursor",
+    "lead": "Det finnes tre måter: Claudes tillegg for Outlook, Claudes Microsoft 365-kobling og MCPEmails. Tabellen under viser hvilken som passer abonnementet og kontoen din. MCPEmails kobler til e-post hos Outlook.com, Hotmail, Live og MSN med Microsoft-innlogging og sender vedlegg. Du legger det til i Claude eller Cursor med én URL, og i ChatGPT med Any Mailbox-pluginen.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Logg inn med Microsoft, uten app-passord",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Ja. MCPEmails er en driftet MCP-server som kobler til en personlig Microsoft-konto, en adresse som slutter på outlook.com, hotmail.com, live.com eller msn.com, via Microsoft Graph. Du klikker Koble til med Microsoft, logger inn og godkjenner tilgangen på Microsofts samtykkeskjerm, der MCPEmails vises som verifisert utgiver. Det finnes ikke noe app-passord eller IMAP-innstilling å skrive inn, og ingen administrator er involvert for en personlig konto. Lim én URL inn i Claude, Cursor eller en annen MCP-klient, så kan agenten lese, søke i, sende, svare på, videresende, planlegge og arkivere e-posten din. Velg Any Mailbox i ChatGPT. Én innboks er gratis, for alltid."
+    "answer": "MCPEmails er en driftet MCP-server som kobler til en personlig Microsoft-konto, en adresse som slutter på outlook.com, hotmail.com, live.com eller msn.com, via Microsoft Graph. Du klikker Koble til med Microsoft, logger inn og godkjenner tilgangen på Microsofts samtykkeskjerm, der MCPEmails vises som verifisert utgiver. Det finnes ikke noe app-passord eller IMAP-innstilling å skrive inn, og ingen administrator er involvert for en personlig konto. Lim én URL inn i Claude, Cursor eller en annen MCP-klient, så kan agenten lese, søke i, sende, svare på, videresende, planlegge og arkivere e-posten din. Velg Any Mailbox i ChatGPT. Én innboks er gratis, for alltid."
+  },
+  "routes": {
+    "title": "Tre måter å koble Claude til Outlook på",
+    "intro": "Velg etter hvor du vil jobbe og hvilken konto du har. Tillegget fungerer inne i Outlook. Microsoft 365-koblingen og MCPEmails fungerer inne i Claude.",
+    "colRoute": "Måte",
+    "colPlans": "Claude-abonnementer",
+    "colAccounts": "Kontoer",
+    "colLimits": "Greit å vite",
+    "rows": [
+      {
+        "name": "Tillegget Claude for Outlook",
+        "plans": "Pro, Max, Team og Enterprise. Ikke Free.",
+        "accounts": "En Exchange Online-postkasse gjennom Microsoft 365.",
+        "limits": "Fungerer inne i Outlook på nettet, i Windows og på Mac, og svarene blir liggende som usendte utkast. Fungerer ikke i Outlook for iOS eller Android, med delte eller delegerte postkasser, eller med Gmail-, Yahoo-, iCloud-, IMAP- eller POP-kontoer som er lagt til i Outlook."
+      },
+      {
+        "name": "Claudes Microsoft 365-kobling",
+        "plans": "Alle Claude-abonnementer.",
+        "accounts": "Private kontoer (Outlook.com, Hotmail, Live, MSN) på Free, Pro, Max og Ultra, uten administrator. Jobb- og skolekontoer når en global administrator i Microsoft Entra har gitt samtykke; på Team og Enterprise må eieren av Claude-organisasjonen i tillegg slå på Microsoft 365.",
+        "limits": "Fungerer inne i Claude. Skriver utkast og sender e-post, men uten vedlegg. Dekker også kalender og OneDrive."
+      },
+      {
+        "name": "MCPEmails",
+        "plans": "Alle Claude-abonnementer, som egendefinert kobling. Free tillater én egendefinert kobling, og på Team og Enterprise legger en eier den til.",
+        "accounts": "Private kontoer uten administrator. En jobbkonto kan trenge at IT-administratoren godkjenner én gang. Også Gmail, iCloud, Yahoo og alle IMAP-postkasser.",
+        "limits": "Fungerer i AI-appen, ikke inne i Outlook. Sender vedlegg på opptil 15 MB per melding. Den samme tilkoblingen fungerer i ChatGPT, Cursor og andre MCP-klienter. Én innboks er gratis, flere krever et betalt abonnement."
+      }
+    ],
+    "note": "Hvis tillegget eller Microsoft 365-koblingen dekker det du trenger, bruk det. MCPEmails er det beste valget når du sender vedlegg, vil ha flere postkasser bak én tilkobling eller bruker ChatGPT eller Cursor i tillegg til Claude."
   },
   "method": {
     "title": "Slik kobles Outlook.com til: innlogging med Microsoft",
@@ -67,13 +98,17 @@
   "limits": [
     "Outlook organiserer e-post i mapper, også nestede mapper. Etikettverktøyene gjelder bare Gmail, men etiketthandlingen i en automatisering setter en Outlook-kategori på meldingen.",
     "Microsoft Graph kan ikke kombinere et tekstsøk med filtrene for ulest, vedlegg, flagget eller dato. Når et søk inneholder tekst, brukes ikke disse filtrene, og resultatet sier hvilke som ble utelatt.",
-    "Ved sending kan hver melding ha opptil 10 MB vedlegg; nedlasting av vedlegg og videresending av originaler fungerer opptil 25 MB.",
+    "Ved sending kan hver melding ha opptil 15 MB vedlegg; nedlasting av vedlegg og videresending av originaler fungerer opptil 25 MB.",
     "Den selvdriftede versjonen kobler bare til over IMAP og SMTP. Innlogging med Microsoft er en del av den driftede tjenesten."
   ],
   "faq": [
     {
-      "q": "Fungerer Claude med Outlook.com?",
-      "a": "Ja. Koble Outlook.com-postkassen din til MCPEmails ved å logge inn med Microsoft, lim én MCP-URL inn i Claude, så kan Claude lese, søke i, sende, svare på, videresende, planlegge og arkivere e-posten din. Den samme URL-en fungerer i ChatGPT, Cursor og andre MCP-klienter."
+      "q": "Kan Claude kobles til Outlook?",
+      "a": "Ja, på tre måter. Tillegget Claude for Outlook fungerer inne i Outlook, for Microsoft 365-postkasser og på Claudes betalte abonnementer. Claudes Microsoft 365-kobling fungerer inne i Claude og godtar en privat Outlook.com-konto på Free-, Pro-, Max- og Ultra-abonnementene. MCPEmails kobler til postkassen din med Microsoft-innlogging og én URL i Claude, og sender vedlegg. Den samme URL-en fungerer i Cursor og andre MCP-klienter, og ChatGPT bruker Any Mailbox-pluginen."
+    },
+    {
+      "q": "Er MCPEmails det samme som tillegget Claude for Outlook?",
+      "a": "Nei. Claude for Outlook er Anthropics tillegg. Det kjører inne i Outlook på nettet, i Windows og på Mac, krever et Pro-, Max-, Team- eller Enterprise-abonnement og en Exchange Online-postkasse gjennom Microsoft 365, og skriver svar som havner usendt i skrivevinduet i Outlook. MCPEmails er en egen tjeneste som fungerer i AI-appen i stedet: du legger den til i Claude som en egendefinert kobling, på alle Claude-abonnementer, og den når også postkasser hos Gmail, iCloud, Yahoo eller over IMAP, som tillegget ikke støtter."
     },
     {
       "q": "Godtar Claudes Microsoft 365-kobling Outlook.com-kontoen min?",
@@ -89,7 +124,7 @@
     },
     {
       "q": "Hva kan AI-en min gjøre i Outlook.com?",
-      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 10 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din."
+      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 15 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din."
     },
     {
       "q": "Er dette det samme som å koble til en Microsoft 365-konto på jobben?",

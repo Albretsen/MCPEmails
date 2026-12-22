@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organiserer e-post i mapper, også nestede mapper. Etikettverktøyene gjelder bare Gmail, men etiketthandlingen i en automatisering setter en Outlook-kategori på meldingen.",
     "Microsoft Graph kan ikke kombinere et tekstsøk med filtrene for ulest, vedlegg, flagget eller dato. Når et søk inneholder tekst, brukes ikke disse filtrene, og resultatet sier hvilke som ble utelatt.",
-    "Ved sending kan hver melding ha opptil 10 MB vedlegg; nedlasting av vedlegg og videresending av originaler fungerer opptil 25 MB.",
+    "Ved sending kan hver melding ha opptil 15 MB vedlegg; nedlasting av vedlegg og videresending av originaler fungerer opptil 25 MB.",
     "Den selvdriftede versjonen kobler bare til over IMAP og SMTP. Innlogging med Microsoft er en del av den driftede tjenesten."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Hva kan AI-en min gjøre i Microsoft 365?",
-      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 10 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din."
+      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 15 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

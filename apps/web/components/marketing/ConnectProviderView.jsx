@@ -159,6 +159,43 @@ export default async function ConnectProviderView({ air = false, locale, provide
     </section>
   ) : null;
 
+  // Pages whose readers can also use a built-in option (Outlook: Claude's
+  // add-in and its Microsoft 365 connector) set `routes`: a comparison table
+  // straight under the hero, because "how to connect Claude to Outlook" asks
+  // which way to take before it asks for steps.
+  const routes = content.routes ?? null;
+  const routesSection = routes && (
+    <section className="section" id="routes" style={{ paddingTop: 40, paddingBottom: air ? undefined : 0 }}>
+      <div className="container">
+        <h2 className="providers-h2">{routes.title}</h2>
+        <p className="providers-sub">{routes.intro}</p>
+        <div className="comparison-wrap connect-routes-wrap" role="region" aria-label={routes.title} tabIndex={0}>
+          <table className="comparison-tbl providers-conn-tbl connect-routes">
+            <thead>
+              <tr>
+                <th scope="col" className="feat-col" style={{ minWidth: 150, width: '18%' }}>{routes.colRoute}</th>
+                <th scope="col" style={{ minWidth: 170 }}>{routes.colPlans}</th>
+                <th scope="col" style={{ minWidth: 200 }}>{routes.colAccounts}</th>
+                <th scope="col" style={{ minWidth: 260 }}>{routes.colLimits}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {routes.rows.map((row) => (
+                <tr key={row.name}>
+                  <th scope="row" className="feat-name">{row.name}</th>
+                  <td className="tbl-val" data-label={routes.colPlans}>{row.plans}</td>
+                  <td className="tbl-val" data-label={routes.colAccounts}>{row.accounts}</td>
+                  <td className="tbl-val" data-label={routes.colLimits}>{row.limits}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="providers-sub" style={{ marginTop: 16 }}>{routes.note}</p>
+      </div>
+    </section>
+  );
+
   const method = (
     <div className="connect-callout">
       <MIcon name="lock" size={20} color="var(--cobalt-600)" />
@@ -257,6 +294,8 @@ export default async function ConnectProviderView({ air = false, locale, provide
       </section>
 
       {settingsTop && settingsSection}
+
+      {routesSection}
 
       <section className="section" style={{ paddingTop: 56, paddingBottom: 0 }}>
         <div className="container">

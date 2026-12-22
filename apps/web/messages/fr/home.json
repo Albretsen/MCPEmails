@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Serveur MCP e-mail pour Gmail, Outlook et IMAP",
-    "description": "Reliez Gmail, Outlook ou IMAP à Claude, ChatGPT ou Cursor. Recherchez, rédigez et envoyez des e-mails depuis plusieurs boîtes. Une boîte gratuite."
+    "description": "Serveur MCP e-mail hébergé : reliez Gmail, Outlook ou toute boîte IMAP à Claude, ChatGPT ou Cursor. Rien à installer. Une boîte gratuite."
   },
   "nav": {
     "features": "Fonctionnalités",

@@ -80,7 +80,7 @@ Outlook connects through Microsoft Graph, not IMAP. Every tool call your agent m
 ## What your agent can do with an Outlook inbox
 
 - Read and search mail.
-- Send, reply and forward. A message you send can carry up to 10 MB of attachments, and downloading an attachment or forwarding an original with its attachments works up to 25 MB.
+- Send, reply and forward. A message you send can carry up to 15 MB of attachments, and downloading an attachment or forwarding an original with its attachments works up to 25 MB.
 - Work with drafts, and schedule a send for later.
 - Work with folders, including nested folders.
 - Move, copy and archive messages.

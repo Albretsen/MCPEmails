@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organiza el correo en carpetas, incluidas carpetas anidadas. Las herramientas de etiquetas son solo para Gmail, pero la acción de etiquetar de una automatización aplica una categoría de Outlook al mensaje.",
     "Microsoft Graph no puede combinar una búsqueda de texto con los filtros de no leídos, adjuntos, marcados o fechas. Cuando una búsqueda incluye texto, esos filtros no se aplican y el resultado indica cuáles se omitieron.",
-    "Al enviar, cada mensaje admite hasta 10 MB de adjuntos; la descarga de adjuntos y el reenvío de originales funcionan hasta 25 MB.",
+    "Al enviar, cada mensaje admite hasta 15 MB de adjuntos; la descarga de adjuntos y el reenvío de originales funcionan hasta 25 MB.",
     "La versión autoalojada se conecta solo por IMAP y SMTP. El inicio de sesión con Microsoft forma parte del servicio alojado."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "¿Qué puede hacer mi IA en Microsoft 365?",
-      "a": "Leer, buscar, enviar, responder y reenviar; trabajar con borradores; crear y usar carpetas, incluidas las anidadas; mover, copiar y archivar; marcar; eliminar a la papelera o de forma permanente; enviar hasta 10 MB de adjuntos por mensaje, y descargar adjuntos o reenviar originales de hasta 25 MB; programar envíos; ejecutar reglas de automatización; y gestionar tu firma."
+      "a": "Leer, buscar, enviar, responder y reenviar; trabajar con borradores; crear y usar carpetas, incluidas las anidadas; mover, copiar y archivar; marcar; eliminar a la papelera o de forma permanente; enviar hasta 15 MB de adjuntos por mensaje, y descargar adjuntos o reenviar originales de hasta 25 MB; programar envíos; ejecutar reglas de automatización; y gestionar tu firma."
     },
     {
       "q": "¿Se almacena mi correo en sus servidores?",

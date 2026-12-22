@@ -1,7 +1,9 @@
 {
   "_sources": [
     "https://support.microsoft.com/en-us/office/outlook-and-other-apps-are-unable-to-connect-to-outlook-com-when-using-basic-authentication-f4202ebf-89c6-4a8a-bec3-3d60cf7deaef",
-    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords"
+    "https://support.microsoft.com/en-us/accounts-billing/manage/how-to-get-and-use-app-passwords",
+    "https://claude.com/docs/office-agents/outlook",
+    "https://support.claude.com/en/articles/15183774-connect-to-microsoft-365"
   ],
   "auth": {
     "method": "oauth",
@@ -11,18 +13,47 @@
     "status": "active"
   },
   "meta": {
-    "title": "Outlook.comをClaude、ChatGPT、Cursorに接続する",
-    "description": "Outlook.com、Hotmail、Live、MSNのメールをClaude、ChatGPT、CursorなどのMCPクライアントに接続。Microsoftでサインインするだけで、アプリ パスワードは不要。受信トレイ1つはずっと無料。"
+    "title": "OutlookをChatGPT・Claudeと連携する方法",
+    "description": "OutlookをClaudeと連携する方法は3つ。純正アドイン、Microsoft 365コネクタ、そして添付ファイルや複数のメールボックス、ChatGPTにも対応するMCPEmailsです。受信トレイ1つは無料。"
   },
   "hero": {
     "eyebrow": "Outlook.com + AI",
-    "titleLine1": "Outlook.comをClaudeに接続、",
-    "titleLine2": "そしてChatGPT、Cursor、あらゆるMCPクライアントにも",
-    "lead": "Claude純正のMicrosoft 365コネクタは、個人向けプランなら個人アカウントも受け付けるようになりましたが、使えるのはClaudeの中だけで、添付ファイルは扱えません。MCPEmailsは個人のOutlook.com、Hotmail、Live、MSNの受信トレイを一度接続すれば、すべてのMCPクライアントで使えます。Microsoftでサインインしてアクセスを承認すれば、1つのURLでメールの閲覧、検索、送信、返信、予約送信、整理が、添付ファイルも含めてできます。",
+    "titleLine1": "OutlookをChatGPTやClaudeと連携、",
+    "titleLine2": "Cursorなど他のMCPクライアントでも",
+    "lead": "Claudeとの連携方法は3つあります。Claude純正のOutlookアドイン、ClaudeのMicrosoft 365コネクタ、そしてMCPEmailsです。どれがプランとアカウントに合うかは下の表で確認できます。MCPEmailsはOutlook.com、Hotmail、Live、MSNのメールをMicrosoftのサインインで接続し、添付ファイルも送信できます。ClaudeやCursorにはURL1つで、ChatGPTにはAny Mailboxプラグインで追加します。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "Microsoftでサインイン、アプリ パスワード不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "はい。MCPEmailsはホスト型のMCPサーバーで、outlook.com、hotmail.com、live.com、msn.comで終わる個人のMicrosoftアカウントをMicrosoft Graph経由で接続します。「Microsoftで接続」をクリックしてサインインし、Microsoftの同意画面でアクセスを承認します。その画面でMCPEmailsは確認済み発行元として表示されます。アプリ パスワードもIMAP設定の入力もなく、個人アカウントでは管理者も関与しません。URLを1つClaude、Cursor、その他のMCPクライアントに貼り付ければ、エージェントがメールの閲覧、検索、送信、返信、転送、予約送信、振り分けをできるようになります。ChatGPT では Any Mailbox を選びます。受信トレイ1つはずっと無料です。"
+    "answer": "MCPEmailsはホスト型のMCPサーバーで、outlook.com、hotmail.com、live.com、msn.comで終わる個人のMicrosoftアカウントをMicrosoft Graph経由で接続します。「Microsoftで接続」をクリックしてサインインし、Microsoftの同意画面でアクセスを承認します。その画面でMCPEmailsは確認済み発行元として表示されます。アプリ パスワードもIMAP設定の入力もなく、個人アカウントでは管理者も関与しません。URLを1つClaude、Cursor、その他のMCPクライアントに貼り付ければ、エージェントがメールの閲覧、検索、送信、返信、転送、予約送信、振り分けをできるようになります。ChatGPT では Any Mailbox を選びます。受信トレイ1つはずっと無料です。"
+  },
+  "routes": {
+    "title": "ClaudeとOutlookを連携する3つの方法",
+    "intro": "作業したい場所と、お使いのアカウントで選びます。アドインはOutlookの中で動きます。Microsoft 365コネクタとMCPEmailsはClaudeの中で動きます。",
+    "colRoute": "方法",
+    "colPlans": "Claudeのプラン",
+    "colAccounts": "アカウント",
+    "colLimits": "知っておきたい点",
+    "rows": [
+      {
+        "name": "Claude for Outlookアドイン",
+        "plans": "Pro、Max、Team、Enterprise。Freeは対象外。",
+        "accounts": "Microsoft 365のExchange Onlineメールボックス。",
+        "limits": "Web版、Windows版、Mac版のOutlookの中で動き、返信は未送信の下書きとして入ります。iOS版とAndroid版のOutlook、共有または委任されたメールボックス、Outlookに追加したGmail、Yahoo、iCloud、IMAP、POPのアカウントには対応していません。"
+      },
+      {
+        "name": "ClaudeのMicrosoft 365コネクタ",
+        "plans": "Claudeのすべてのプラン。",
+        "accounts": "個人アカウント（Outlook.com、Hotmail、Live、MSN）はFree、Pro、Max、Ultraで管理者なしで接続できます。職場または学校のアカウントは、Microsoft Entraのグローバル管理者の同意が必要です。TeamとEnterpriseでは、Claudeの組織オーナーによるMicrosoft 365の有効化も必要です。",
+        "limits": "Claudeの中で動きます。メールの下書きと送信はできますが、添付ファイルは扱えません。予定表とOneDriveにも対応しています。"
+      },
+      {
+        "name": "MCPEmails",
+        "plans": "Claudeのすべてのプラン。カスタムコネクタとして追加します。Freeはカスタムコネクタ1つまで、TeamとEnterpriseではオーナーが追加します。",
+        "accounts": "個人アカウントは管理者不要。職場のアカウントはIT管理者による一度の承認が必要な場合があります。Gmail、iCloud、Yahoo、IMAPのメールボックスにも対応。",
+        "limits": "Outlookの中ではなく、AIアプリの中で動きます。メッセージあたり15 MBまでの添付ファイルを送信できます。同じ接続がChatGPT、Cursor、その他のMCPクライアントでも使えます。受信トレイ1つは無料、2つ目以降は有料プランが必要です。"
+      }
+    ],
+    "note": "アドインやMicrosoft 365コネクタで足りるなら、そちらを使ってください。添付ファイルを送りたい、複数のメールボックスを1つの接続にまとめたい、Claudeに加えてChatGPTやCursorでも使いたい場合は、MCPEmailsが向いています。"
   },
   "method": {
     "title": "Outlook.comの接続方法：Microsoftでサインイン",
@@ -67,13 +98,17 @@
   "limits": [
     "Outlookはメールをフォルダー（入れ子のフォルダーを含む）で整理します。ラベルツールはGmail専用ですが、自動化のラベル操作はメッセージにOutlookの分類を適用します。",
     "Microsoft Graphはテキスト検索を未読、添付ファイル、フラグ、日付のフィルターと組み合わせられません。検索にテキストが含まれる場合、それらのフィルターは適用されず、結果にどれが省かれたかが示されます。",
-    "送信ではメッセージあたり最大10 MBの添付ファイルを扱えます。添付ファイルのダウンロードと原本の転送は25 MBまで動作します。",
+    "送信ではメッセージあたり最大15 MBの添付ファイルを扱えます。添付ファイルのダウンロードと原本の転送は25 MBまで動作します。",
     "セルフホスト版はIMAPとSMTPでのみ接続します。Microsoftでのサインインはホスト型サービスの一部です。"
   ],
   "faq": [
     {
-      "q": "ClaudeはOutlook.comで使えますか？",
-      "a": "使えます。Microsoftでサインインしてoutlook.comのメールボックスをMCPEmailsに接続し、MCP URLを1つClaudeに貼り付ければ、Claudeがメールの閲覧、検索、送信、返信、転送、予約送信、振り分けをできるようになります。同じURLがChatGPT、Cursor、その他のMCPクライアントでも使えます。"
+      "q": "ClaudeはOutlookと連携できますか？",
+      "a": "できます。方法は3つあります。Claude for OutlookアドインはOutlookの中で動き、Microsoft 365のメールボックスとClaudeの有料プランが対象です。ClaudeのMicrosoft 365コネクタはClaudeの中で動き、Free、Pro、Max、Ultraの各プランでは個人のOutlook.comアカウントも接続できます。MCPEmailsはMicrosoftのサインインとURL1つでメールボックスをClaudeに接続し、添付ファイルも送信できます。同じURLがCursorやその他のMCPクライアントでも使え、ChatGPTではAny Mailboxプラグインを使います。"
+    },
+    {
+      "q": "MCPEmailsはClaude for Outlookアドインと同じものですか？",
+      "a": "いいえ。Claude for OutlookはAnthropicのアドインです。Web版、Windows版、Mac版のOutlookの中で動き、Pro、Max、Team、Enterpriseのいずれかのプランと、Microsoft 365のExchange Onlineメールボックスが必要で、作成した返信は未送信のままOutlookの作成ウィンドウに入ります。MCPEmailsは別のサービスで、AIアプリの中で動きます。Claudeのどのプランでもカスタムコネクタとして追加でき、アドインが対応していないGmail、iCloud、Yahoo、IMAPのメールボックスにも接続できます。"
     },
     {
       "q": "ClaudeのMicrosoft 365コネクタで私のOutlook.comアカウントは使えますか？",
@@ -89,7 +124,7 @@
     },
     {
       "q": "AIはOutlook.comで何ができますか？",
-      "a": "閲覧、検索、送信、返信、転送。下書きの操作。入れ子を含むフォルダーの作成と利用。移動、コピー、アーカイブ。フラグ。ゴミ箱への削除または完全削除。メッセージあたり最大10 MBの添付ファイル送信と、25 MBまでの添付ファイルのダウンロードや原本の転送。予約送信。自動化ルールの実行。署名の管理。"
+      "a": "閲覧、検索、送信、返信、転送。下書きの操作。入れ子を含むフォルダーの作成と利用。移動、コピー、アーカイブ。フラグ。ゴミ箱への削除または完全削除。メッセージあたり最大15 MBの添付ファイル送信と、25 MBまでの添付ファイルのダウンロードや原本の転送。予約送信。自動化ルールの実行。署名の管理。"
     },
     {
       "q": "職場のMicrosoft 365アカウントを接続するのと同じですか？",

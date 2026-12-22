@@ -630,7 +630,7 @@
     },
     "notes": {
       "gmail": "<b>Gmail 的文件夹与标签：</b>Gmail 使用扁平的标签系统而非分层的文件夹。“移动”是通过添加/移除标签来实现的。Gmail REST API 不提供原生复制。这些 Gmail 行描述的是 Gmail API 连接器：使用应用专用密码通过 IMAP 连接的 Gmail 邮箱适用 IMAP 各列，包括复制。",
-      "outlook": "<b>Outlook（Microsoft Graph）：</b>搜索使用 KQL。文本条件（from、to、cc、subject、body、text 或 query）不能与 unread、has_attachment、flagged 或日期筛选组合使用：两者同时发送时，这些筛选不会生效，结果会说明哪些被忽略；而会对每个匹配项执行操作的工具则会直接拒绝这种组合。Outlook 使用文件夹而非标签，因此标签工具仅适用于 Gmail；自动化的标签操作会应用 Outlook 类别。附件：发送时每封邮件最多 10 MB，下载附件或转发原始邮件时最多 25 MB。",
+      "outlook": "<b>Outlook（Microsoft Graph）：</b>搜索使用 KQL。文本条件（from、to、cc、subject、body、text 或 query）不能与 unread、has_attachment、flagged 或日期筛选组合使用：两者同时发送时，这些筛选不会生效，结果会说明哪些被忽略；而会对每个匹配项执行操作的工具则会直接拒绝这种组合。Outlook 使用文件夹而非标签，因此标签工具仅适用于 Gmail；自动化的标签操作会应用 Outlook 类别。附件：发送时每封邮件最多 15 MB，下载附件或转发原始邮件时最多 25 MB。",
       "permanentDelete": "<b>永久删除：</b>Gmail API 会把删除的邮件移到回收站，不提供永久彻底清除。Microsoft Graph 则提供：在 Outlook 邮箱上设置 permanent: true 会使用其 permanentDelete，跳过“已删除邮件”。所有 IMAP 邮箱（用应用专用密码连接的 Gmail、Fastmail、iCloud、Yahoo、Zoho、Yandex、通用）都同时支持回收站和硬性彻底清除。",
       "contacts_db": "<b>联系人搜索（实时扫描）：</b>所有服务商都支持 <code>contact_search</code>，它通过对你近期一段匹配邮件进行实时、仅读取邮件头的扫描来查找匹配的联系人。不存在联系人表，在两次调用之间不存储任何内容，且数量仅反映所扫描窗口内匹配的邮件。",
       "scheduling": "<b>定时：</b>通过服务器端的 <code>scheduled_sends</code> 队列为所有服务商提供支持。使用 <code>schedule</code> 工具的 <code>create</code>、<code>list</code> 和 <code>cancel</code> 操作。投递使用每个服务商现有的发送路径，无需服务商原生的定时 API。",
