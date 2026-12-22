@@ -35,11 +35,11 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   applyGmailFolderScope,
-  gmailFolderScopeQuery,
   gmailLabelIdsNeedingNames,
   gmailLabelQueryTerm,
   gmailResultFolder,
   mergeOutlookFolderPages,
+  planGmailFolderScope,
   OUTLOOK_FOLDER_FANOUT_CAP,
   type OutlookFolderPage,
   planOutlookFolderFanout,
@@ -68,7 +68,7 @@ function functionBody(name: string): string {
 // ---------------------------------------------------------------------------
 
 Deno.test("no include_folders leaves the Gmail query exactly as the translator built it", () => {
-  assertEquals(gmailFolderScopeQuery([]), null);
+  assertEquals(planGmailFolderScope([]), { query: null, byId: [] });
   assertEquals(
     applyGmailFolderScope("from:alice subject:invoice", null),
     "from:alice subject:invoice",
@@ -76,26 +76,27 @@ Deno.test("no include_folders leaves the Gmail query exactly as the translator b
 });
 
 Deno.test("one include_folders entry scopes Gmail to that label and to nothing else", () => {
-  assertEquals(gmailFolderScopeQuery(["INBOX"]), "in:inbox");
+  assertEquals(planGmailFolderScope(["INBOX"]).query, "in:inbox");
   assertEquals(
-    gmailFolderScopeQuery(["Label_7"], { Label_7: "Receipts" }),
+    planGmailFolderScope(["Label_7"], { Label_7: "Receipts" }).query,
     "label:Receipts",
   );
 });
 
 Deno.test("several include_folders entries become Gmail's brace-OR over exactly those labels", () => {
-  const scope = gmailFolderScopeQuery(["INBOX", "SENT", "Label_7"], {
+  const { query: scope } = planGmailFolderScope(["INBOX", "SENT", "Label_7"], {
     Label_7: "Receipts",
   });
   assertEquals(scope, "{in:inbox in:sent label:Receipts}");
 });
 
 Deno.test("a Gmail label set names every requested label and no unrequested one", () => {
-  const scope = gmailFolderScopeQuery(["Label_7", "Label_9"], {
+  const { query: scope } = planGmailFolderScope(["Label_7", "Label_9"], {
     Label_7: "Receipts",
     Label_9: "Invoices",
     Label_11: "Personal",
-  }) ?? "";
+  });
+  assert(scope !== null);
   assertStringIncludes(scope, "label:Receipts");
   assertStringIncludes(scope, "label:Invoices");
   assert(!scope.includes("Personal"), "an unlisted label leaked into the query");
@@ -111,19 +112,55 @@ Deno.test("a Gmail label name with spaces or a slash is quoted rather than left 
     gmailLabelQueryTerm("Label_8", { Label_8: "Work/2026" }),
     'label:"Work/2026"',
   );
-  // Gmail's search box has no escape inside a quoted phrase, so a quote in the
-  // name is dropped. That narrows the match; it can never widen it.
+});
+
+Deno.test("a Gmail label whose name holds query syntax is selected by id, never written in the query", () => {
+  for (
+    const name of [
+      "A OR B",
+      "A|B",
+      "{A B}",
+      "Clients (2026)",
+      "[Imap]/Archive",
+      "in:inbox",
+      'The "Best" Clients',
+      '""',
+      "()",
+      "🎉",
+    ]
+  ) {
+    const names = { Label_7: name, Label_9: "Invoices" };
+    assertEquals(gmailLabelQueryTerm("Label_7", names), null, name);
+    assertEquals(
+      planGmailFolderScope(["INBOX", "Label_7", "Label_9"], names),
+      { query: "{in:inbox label:Invoices}", byId: ["Label_7"] },
+      name,
+    );
+  }
   assertEquals(
-    gmailLabelQueryTerm("Label_9", { Label_9: 'The "Best" Clients' }),
-    'label:"The Best Clients"',
+    planGmailFolderScope(["Label_1", "Label_2"], { Label_1: "A OR B", Label_2: "C|D" }),
+    { query: null, byId: ["Label_1", "Label_2"] },
   );
 });
 
+Deno.test("ordinary Gmail label names keep the spelling they have always had", () => {
+  for (
+    const [name, term] of [
+      ["to-do", "label:to-do"],
+      ["A or B", 'label:"A or B"'],
+      ["R&D, misc.", 'label:"R&D, misc."'],
+      ["Größe/2026", 'label:"Größe/2026"'],
+      ["請求書", 'label:"請求書"'],
+      ["ORDERS", "label:ORDERS"],
+    ]
+  ) assertEquals(gmailLabelQueryTerm("Label_7", { Label_7: name }), term);
+});
+
 Deno.test("a Gmail label set reaching Trash or Spam asks for in:anywhere, which Gmail otherwise omits", () => {
-  assertEquals(gmailFolderScopeQuery(["INBOX", "TRASH"]), "{in:inbox in:trash} in:anywhere");
-  assertEquals(gmailFolderScopeQuery(["SPAM", "SENT"]), "{in:spam in:sent} in:anywhere");
+  assertEquals(planGmailFolderScope(["INBOX", "TRASH"]).query, "{in:inbox in:trash} in:anywhere");
+  assertEquals(planGmailFolderScope(["SPAM", "SENT"]).query, "{in:spam in:sent} in:anywhere");
   // Nothing hidden in the set, nothing added: in:anywhere would be noise.
-  assertEquals(gmailFolderScopeQuery(["INBOX", "SENT"]), "{in:inbox in:sent}");
+  assertEquals(planGmailFolderScope(["INBOX", "SENT"]).query, "{in:inbox in:sent}");
 });
 
 Deno.test("Gmail drafts and the inbox categories use the operators Gmail actually publishes", () => {
@@ -327,19 +364,17 @@ Deno.test("an Outlook message with no usable date sorts last instead of jumping 
 // The wiring in index.ts, which a test cannot import and run.
 // ---------------------------------------------------------------------------
 
-Deno.test("searchGmailMessages sends labelIds for one folder only and puts the rest in the query", () => {
+Deno.test("searchGmailMessages searches the named labels in one query and every other one by id", () => {
   const body = functionBody("searchGmailMessages");
-  assertStringIncludes(body, "gmailFolderScopeQuery(includeFolders");
-  assertStringIncludes(body, "applyGmailFolderScope(");
-  // labelIds ANDs its values, so it may never carry a multi-folder scope.
-  assert(
-    /if \(includeFolders\.length === 1\)\s*\{\s*params\.set\("labelIds"/.test(body),
-    "labelIds is no longer guarded by the single-folder check",
+  assertStringIncludes(body, "planGmailFolderScope(includeFolders, labelNamesById)");
+  assertStringIncludes(body, "applyGmailFolderScope(baseQuery, scope.query)");
+  assertStringIncludes(
+    body,
+    "for (const labelId of scope.byId) legs.push({ q: baseQuery, labelId });",
   );
-  assertEquals(
-    body.match(/params\.set\("labelIds"/g)?.length,
-    1,
-    "labelIds is set on more than one branch",
+  assertStringIncludes(
+    body,
+    "legs.push({ q: baseQuery, labelId: gmailFolderToLabel(includeFolders[0]) });",
   );
 });
 
