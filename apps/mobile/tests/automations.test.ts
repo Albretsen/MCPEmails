@@ -1,0 +1,290 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { hosted } from '../src/auth/accountTransport.ts';
+import { parseAutomation, parseDetail, type Detail, type Run } from '../src/automations/contract.ts';
+import { createAutomations, needsFix } from '../src/automations/store.ts';
+import { catchUp, checks, explain, finds, groupRuns, itemState, remedy, rowLine, runTitle, stateDetail, then } from '../src/automations/words.ts';
+
+const now = new Date(2026, 11, 22, 10, 30);
+const at = (hour: number, day = 22) => new Date(2026, 11, day, hour).toISOString();
+const run = (change: Partial<Run> = {}): Run => ({ id: 'r', at: at(9), completedAt: at(9), status: 'done', matched: 0, done: 0, queued: 0, failed: 0,
+  cause: null, forwards: null, ...change });
+const row = (change: Partial<Detail> = {}): Detail => ({
+  id: 'a', name: 'Newsletters', action: 'move', state: 'on', failing: false, cause: null, failures: 0,
+  mailbox: { id: 'm', email: 'box@example.org', name: null, state: 'ok', canReconnect: true },
+  running: false, paused: null, waiting: 0, catchUp: 'missed', intervalMinutes: 60, nextCheckAt: null, lastCheckAt: at(10), stoppedAt: null, result: null,
+  filter: [], targets: ['Reading'], withoutApproval: false, ...change });
+const broken = { ...row().mailbox, state: 'reconnect_required' as const };
+const forwards = { waiting: 0, sending: 0, sent: 0, failed: 0, rejected: 0, expired: 0 };
+const line = (change: Partial<Detail>) => rowLine(row(change), now).text;
+// Node and the phone may put a narrow space before AM.
+const plain = (text?: string) => text?.replace(/\s/g, ' ');
+
+test('the line under a name is the last run that found mail, not the last check', () => {
+  assert.match(line({ result: run({ done: 6 }) }), /^Moved 6 emails · 0?9:00/);
+  assert.equal(line({ action: 'label', result: run({ done: 1, at: at(9, 21) }) }), 'Labeled 1 email · Yesterday');
+  assert.match(line({ action: 'mark_read', result: run({ done: 4, failed: 1 }) }), /^Marked 4 read, 1 failed · /);
+  assert.match(line({ action: 'draft_reply', result: run({ done: 2 }) }), /^Drafted 2 replies · /);
+  assert.equal(line({}), 'No matching mail lately');
+  assert.equal(line({ lastCheckAt: null }), 'Waiting for its first check');
+});
+
+test('each state has its own line and only what a person must act on needs a fix', () => {
+  const fix = (change: Partial<Detail>) => needsFix(row(change));
+  const stopped = { state: 'stopped', cause: 'mailbox', failures: 5 } as const;
+  assert.equal(line({ ...stopped, mailbox: broken }), 'Stopped · Inbox disconnected');
+  assert.equal(line({ ...stopped }), 'Stopped · Inbox connected again');
+  assert.equal(line({ ...stopped, cause: 'plan' }), 'Stopped · Runs kept failing');
+  assert.equal(line({ mailbox: broken }), 'Inbox disconnected');
+  assert.match(line({ state: 'off', lastCheckAt: at(9, 18) }), /^Paused · Last checked .*18/);
+  assert.equal(line({ state: 'off', lastCheckAt: null }), 'Paused · Hasn’t checked yet');
+  assert.equal(line({ failing: true, cause: 'folder', result: run({ done: 3 }) }), 'Last run failed · Folder not found');
+  assert.equal(line({ failing: true, cause: 'unknown' }), 'Last run failed');
+  assert.equal(line({ paused: { reason: 'plan', until: at(9, 23) } }), 'Paused by your plan until Tomorrow');
+  assert.equal(line({ paused: { reason: 'parked', until: null } }), 'Paused with its inbox');
+  assert.match(line({ action: 'forward', waiting: 1, result: run({ queued: 1, forwards: { ...forwards, waiting: 1 } }) }), /^1 to approve · 0?9:00/);
+  assert.deepEqual([fix({ ...stopped }), fix({ mailbox: broken }), fix({ mailbox: { ...broken, state: 'unavailable' } })], [true, true, true]);
+  assert.deepEqual([fix({}), fix({ state: 'off', mailbox: broken }), fix({ failing: true }), fix({ paused: { reason: 'plan', until: null } })],
+    [false, false, false, false]);
+});
+
+test('a forward is only called sent when it was', () => {
+  const title = (change: Partial<Run>) => runTitle(run(change), 'forward');
+  assert.equal(title({ queued: 4, forwards: { ...forwards, waiting: 1, sent: 2, rejected: 1 } }), '1 waiting for approval, 2 sent, 1 rejected');
+  assert.equal(title({ queued: 2 }), 'Found 2 emails');
+  assert.equal(title({ done: 3 }), 'Found 3 emails');
+  assert.equal(title({ status: 'failed', cause: 'search' }), 'Failed run');
+  const item = { id: 'i', subject: null, sender: null, withoutApproval: false };
+  assert.equal(itemState({ ...item, outcome: 'done', forward: null }, 'forward').text, 'Outcome no longer on record');
+  assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }, 'forward').text, 'Sent without approval');
+  assert.equal(itemState({ ...item, outcome: 'done', forward: null }, 'move').text, 'Moved');
+});
+
+test('the fix fits the cause', () => {
+  const need = (change: Partial<Detail>) => remedy(row({ state: 'stopped', failures: 5, ...change }));
+  assert.equal(need({ cause: 'mailbox', mailbox: broken }), 'reconnect');
+  assert.equal(need({ cause: 'mailbox', mailbox: { ...broken, canReconnect: false } }), 'ask');
+  assert.equal(need({ cause: 'folder', mailbox: broken }), 'reconnect');
+  assert.equal(need({ cause: 'mailbox' }), 'reconnected');
+  assert.equal(need({ cause: 'key_revoked' }), 'web');
+  assert.equal(need({ cause: 'mailbox', mailbox: { ...broken, state: 'unavailable' } }), 'web');
+  for (const cause of ['search', 'interrupted', 'unknown', null] as const) assert.equal(need({ cause }), 'none');
+  assert.equal(explain(row({ state: 'stopped', failures: 5, cause: 'mailbox', mailbox: broken })), '5 runs in a row failed. box@example.org is disconnected.');
+  const notes = (['missed', 'all', 'new'] as const).map(value => catchUp(row({ catchUp: value })));
+  assert.equal(new Set(notes).size, 3);
+  assert.match(notes[0], /while it was off/);
+});
+
+test('details are read back in full, and an unknown condition is admitted', () => {
+  assert.equal(finds([{ field: 'subject', value: 'receipt' }, { field: 'has_attachment', value: true }]), '“receipt” in the subject\nWith an attachment');
+  assert.match(finds([{ field: 'from', value: 'a@example.org' }, { field: 'new_field', value: 'x' }]), /a@example.org\nSee the web/);
+  assert.equal(then(row({ action: 'forward', targets: ['a@example.org', 'b@example.org'] })), 'Forward to a@example.org, b@example.org');
+  assert.deepEqual([15, 60, 180, 1440].map(checks), ['Every 15 minutes', 'Every hour', 'Every 3 hours', 'Once a day']);
+  assert.match(plain(stateDetail(row({ nextCheckAt: at(11) }), now))!, /^Next check: Today, 11:00/);
+  assert.equal(stateDetail(row(), now), 'Checking soon');
+});
+
+test('failures in a row on one day are one line, and nothing else is merged', () => {
+  const failed = (id: string, hour: number, day = 22, cause: Run['cause'] = 'mailbox') => run({ id, at: at(hour, day), status: 'failed', cause });
+  const groups = groupRuns([failed('5', 6), failed('4', 5), failed('3', 2), failed('2', 20, 21), run({ id: '1', at: at(15, 21), done: 3 }),
+    failed('0', 14, 21), failed('x', 13, 21, 'folder')], 'move', now);
+  assert.deepEqual(groups.map(group => [group.id, group.title]),
+    [['5', '3 failed runs'], ['2', 'Failed run'], ['1', 'Moved 3 emails'], ['0', 'Failed run'], ['x', 'Failed run']]);
+  assert.match(plain(groups[0].time)!, /^Today, 0?2:00.* to 0?6:00/);
+});
+
+test('an unreadable reply is refused, while a new kind or cause is still listed', () => {
+  for (const change of [{ state: 'maybe' }, { waiting: -1 }, { mailbox: null }, { nextCheckAt: 'soon' }, { id: '' }])
+    assert.throws(() => parseAutomation({ ...row(), ...change }));
+  const later = parseAutomation({ ...row(), action: 'archive', cause: 'moonphase' });
+  assert.deepEqual([later.action, later.cause], ['unknown', 'unknown']);
+  assert.throws(() => parseDetail({ ...row(), filter: 'x' }));
+});
+
+type Call = { path: string; method: string; enabled?: boolean; answer(value: object): void; fail(): void };
+function server(rows = [row()]) {
+  const calls: Call[] = [];
+  const store = createAutomations((path, options) => new Promise((resolve, reject) => {
+    calls.push({ path, method: options?.method ?? 'GET', enabled: (options?.body as { enabled: boolean } | undefined)?.enabled,
+      answer: value => resolve({ workspaceId: 'w', canManage: true, ...value }), fail: () => reject(new Error('Request failed')) });
+  }), 'w');
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const next = async () => { await flush(); const call = calls.shift(); assert.ok(call, 'a request'); return call; };
+  return { store, calls, flush, next, async ready() {
+    const done = store.refresh();
+    (await next()).answer({ automations: rows });
+    await done;
+  } };
+}
+const listed = (s: ReturnType<typeof server>) => s.store.get().automations?.[0]?.state;
+
+test('a switch moves at once, then shows what the server answered', async () => {
+  const s = server();
+  await s.ready();
+  const turning = s.store.turn('a', false);
+  assert.equal(s.store.get().pending.a, false);
+  assert.equal(listed(s), 'on');
+  const call = await s.next();
+  assert.deepEqual([call.method, call.path, call.enabled], ['PATCH', '/automations/a', false]);
+  call.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  await turning;
+  assert.deepEqual([listed(s), s.store.get().pending.a, s.store.get().problem], ['off', undefined, undefined]);
+});
+
+test('quick double taps send one change at a time and end where the last tap was', async () => {
+  const s = server();
+  await s.ready();
+  const turning = s.store.turn('a', false);
+  const first = await s.next();
+  void s.store.turn('a', true);
+  void s.store.turn('a', false);
+  void s.store.turn('a', true);
+  await s.flush();
+  assert.equal(s.calls.length, 0);
+  assert.equal(s.store.get().pending.a, true);
+  first.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  const second = await s.next();
+  assert.equal(second.enabled, true);
+  second.answer({ outcome: 'saved', automation: row() });
+  await turning;
+  assert.deepEqual([listed(s), s.calls.length, s.store.get().pending.a], ['on', 0, undefined]);
+  // Back to the first goal before its answer: no second change is needed.
+  const again = s.store.turn('a', false);
+  const only = await s.next();
+  void s.store.turn('a', true);
+  void s.store.turn('a', false);
+  only.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  await again;
+  assert.deepEqual([listed(s), s.calls.length], ['off', 0]);
+});
+
+test('a refused change goes back to the stored state and says why', async () => {
+  const s = server([row({ state: 'off' })]);
+  await s.ready();
+  for (const kind of ['running', 'key_missing_scope', 'invalid', 'changed'] as const) {
+    const turning = s.store.turn('a', true);
+    (await s.next()).answer({ outcome: kind, automation: row({ state: 'off' }) });
+    await turning;
+    assert.deepEqual([listed(s), s.store.get().pending.a, s.store.get().problem?.kind], ['off', undefined, kind]);
+  }
+  const turning = s.store.turn('a', true);
+  (await s.next()).answer({ outcome: 'gone', automation: null });
+  await turning;
+  assert.deepEqual([s.store.get().automations, s.store.get().opened.a, s.store.get().problem?.kind], [[], 'gone', 'gone']);
+});
+
+test('a lost answer is checked with the server, never assumed', async () => {
+  const s = server();
+  await s.ready();
+  const turning = s.store.turn('a', false);
+  (await s.next()).fail();
+  const check = await s.next();
+  assert.equal(check.path, '/automations');
+  check.answer({ automations: [row({ state: 'off' })] });
+  await turning;
+  assert.deepEqual([listed(s), s.store.get().problem?.kind], ['off', 'failed']);
+});
+
+test('a list read that overlaps a change is read again instead of undoing it', async () => {
+  const s = server();
+  await s.ready();
+  const reading = s.store.refresh();
+  const old = await s.next();
+  const turning = s.store.turn('a', false);
+  const change = await s.next();
+  old.answer({ automations: [row()] });
+  await s.flush();
+  assert.equal(s.calls.length, 0);
+  change.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  await turning;
+  assert.equal(listed(s), 'off');
+  (await s.next()).answer({ automations: [row({ state: 'off', name: 'Renamed' })] });
+  await reading;
+  assert.deepEqual([listed(s), s.store.get().automations?.[0].name], ['off', 'Renamed']);
+});
+
+test('changes to two automations do not wait for each other', async () => {
+  const s = server([row(), row({ id: 'b' })]);
+  await s.ready();
+  const both = [s.store.turn('a', false), s.store.turn('b', false)];
+  const [a, b] = [await s.next(), await s.next()];
+  b.answer({ outcome: 'saved', automation: row({ id: 'b', state: 'off' }) });
+  a.answer({ outcome: 'changed', automation: row({ failing: true }) });
+  await Promise.all(both);
+  assert.deepEqual(s.store.get().automations?.map(item => item.state), ['on', 'off']);
+});
+
+test('a reader without the role cannot send a change', async () => {
+  const s = server();
+  const done = s.store.refresh();
+  (await s.next()).answer({ automations: [row()], canManage: false });
+  await done;
+  await s.store.turn('a', false);
+  assert.deepEqual([s.calls.length, s.store.get().pending.a], [0, undefined]);
+});
+
+test('offline keeps the last list and marks it, and a first failure is not an empty list', async () => {
+  const s = server();
+  const first = s.store.refresh();
+  (await s.next()).fail();
+  await first;
+  assert.deepEqual([s.store.get().automations, s.store.get().stale], [undefined, true]);
+  await s.ready();
+  const later = s.store.refresh();
+  (await s.next()).fail();
+  await later;
+  assert.deepEqual([listed(s), s.store.get().stale], ['on', true]);
+  // Another workspace's reply is never shown.
+  const moved = s.store.refresh();
+  (await s.next()).answer({ automations: [], workspaceId: 'other' });
+  await moved;
+  assert.equal(listed(s), 'on');
+});
+
+test('an open page follows the list, pages its history once, and closes when deleted', async () => {
+  const s = server();
+  await s.ready();
+  const opening = s.store.open('a');
+  (await s.next()).answer({ automation: row(), runs: [run({ id: '3' }), run({ id: '2' })], next: at(8) });
+  await opening;
+  const page = () => { const value = s.store.get().opened.a; assert.ok(value && typeof value === 'object'); return value; };
+  const more = s.store.more('a');
+  void s.store.more('a');
+  const older = await s.next();
+  assert.equal(older.path, '/automations/a/runs?before=' + encodeURIComponent(at(8)));
+  assert.equal(s.calls.length, 0);
+  older.answer({ runs: [run({ id: '2' }), run({ id: '1' })], next: null });
+  await more;
+  assert.deepEqual([page().runs.map(item => item.id), page().next], [['3', '2', '1'], null]);
+  const elsewhere = s.store.refresh();
+  (await s.next()).answer({ automations: [row({ state: 'stopped', name: 'Renamed' })] });
+  await elsewhere;
+  assert.deepEqual([page().automation.state, page().automation.name, page().automation.targets], ['stopped', 'Renamed', ['Reading']]);
+  const deleted = s.store.refresh();
+  (await s.next()).answer({ automations: [] });
+  await deleted;
+  assert.equal(s.store.get().opened.a, 'gone');
+});
+
+test('the account transport reaches only the automation reads and the one switch', async () => {
+  const uuid = '11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const sent: string[] = [];
+  const headers = { 'x-mcpemails-mobile': 'settings-v1', 'content-type': 'application/json' };
+  const transport = (async (input: string, options: { method?: string }) => {
+    const probe = !options.method;
+    if (!probe) sent.push(options.method + ' ' + input.split('/api/mobile')[1]);
+    const response = Response.json({ user: { id: 'me' } }, { status: probe ? 401 : 200, headers });
+    Object.defineProperty(response, 'url', { value: input });
+    return response;
+  }) as unknown as typeof fetch;
+  const go = (path: string, method: 'GET' | 'PATCH' | 'POST' | 'DELETE' = 'GET') =>
+    hosted(transport, 'me', 'test-token', () => true, path, { method, body: {} });
+  const allowed: [string, ('GET' | 'PATCH')?][] = [['/automations'], ['/automations/' + uuid], ['/automations/' + uuid, 'PATCH'],
+    ['/automations/' + uuid + '/runs?before=' + encodeURIComponent('2026-12-22T09:00:00.123456+00:00')], ['/automations/' + uuid + '/runs/' + uuid]];
+  for (const [path, method] of allowed) await go(path, method);
+  assert.equal(sent.length, allowed.length);
+  for (const [path, method] of [['/automations', 'POST'], ['/automations', 'PATCH'], ['/automations/' + uuid, 'DELETE'], ['/automations/../settings'],
+    ['/automations/' + uuid + '/runs', 'PATCH'], ['/automations/' + uuid + '/runs?before=x&run_id=' + uuid], ['/automations/' + uuid + '\n']] as const)
+    await assert.rejects(go(path, method));
+  assert.equal(sent.length, allowed.length);
+});

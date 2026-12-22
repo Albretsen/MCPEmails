@@ -88,7 +88,7 @@ test('release dashboard links stay outside the app, privacy and signup avoid das
         context: target + '.1900000000000.' + 'r'.repeat(22) + '.' + 'h'.repeat(43) } as T;
     },
   };
-  for (const target of ['attention', 'security', 'mailbox', 'keys', 'members', 'gmail', 'outlook', 'icloud', 'imap'] as const) {
+  for (const target of ['attention', 'security', 'mailbox', 'keys', 'members', 'automations', 'gmail', 'outlook', 'icloud', 'imap'] as const) {
     assert.ok(await openSetupPage(account, target, open, { workspaceId: 'workspace', external: false }));
     const [url, kind] = opened.pop()!;
     assert.equal(kind, 'external');

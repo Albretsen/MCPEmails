@@ -30,7 +30,7 @@ export function onHold(c?: Connection): { title: string; detail?: string }[] {
     scheduled && { title: scheduled === 1 ? t('{count} scheduled email', { count: scheduled }) : t('{count} scheduled emails', { count: scheduled }) },
     automations && { title: automations === 1 ? t('{count} automation', { count: automations }) : t('{count} automations', { count: automations }) },
     stopped && (stopped === 1
-      ? { title: t('{count} automation switched itself off', { count: stopped }), detail: t('Turn it on again on the web after you reconnect.') }
-      : { title: t('{count} automations switched themselves off', { count: stopped }), detail: t('Turn them on again on the web after you reconnect.') }),
+      ? { title: t('{count} automation switched itself off', { count: stopped }), detail: t('Turn it on again in Automations after you reconnect.') }
+      : { title: t('{count} automations switched themselves off', { count: stopped }), detail: t('Turn them on again in Automations after you reconnect.') }),
   ].filter(row => !!row);
 }
