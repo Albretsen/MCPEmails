@@ -129,22 +129,26 @@ Deno.test("budget: the note names what was searched AND what was not", () => {
   assertStringIncludes(note, "include_folders listed 4 folders");
   assertStringIncludes(note, "covered 2 of them: INBOX, Archive");
   assertStringIncludes(note, "NOT searched: Sent, Receipts");
-  assertStringIncludes(note, "`total` counts only the folders searched");
+  assertStringIncludes(note, "`total` is null for that reason");
 });
 
 Deno.test("only email_search hands the IMAP search a deadline", () => {
   const search = functionSource("searchImapMessages");
   assertStringIncludes(search, "deadlineAtMs?: number,");
   assertStringIncludes(search, "deadlineAtMs !== undefined &&");
-  assertStringIncludes(search, "notes.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders))");
+  assertStringIncludes(search, "shown.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders))");
   // The note appears only when something was skipped.
   assertStringIncludes(search, "skippedFolders.length > 0");
 
-  assertStringIncludes(functionSource("executeSearchEmails"), "deadlineAtMs,\n          );");
+  assertStringIncludes(
+    functionSource("executeSearchEmails"),
+    "deadlineAtMs,\n            false,\n            \"interactive\",\n            progress,\n          );",
+  );
   // The mutating tools act on the result set: no deadline, so never partial.
   for (const name of ["executeSearchAndMove", "executeSearchAndDelete"]) {
     const body = functionSource(name);
     assert(!body.includes("deadlineAtMs"), `${name} must not get a partial result set`);
+    assert(!body.includes("progress"), `${name} must not salvage a partial result set`);
   }
 });
 
