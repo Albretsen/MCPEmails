@@ -16,8 +16,8 @@ test('text fields and icons go through the shared components', () => {
 });
 
 test('a text field the app empties is cleared with the direct command', () => {
-  // setNativeProps({ text: '' }) does nothing on a field that started empty: a
-  // rejected password and a finished address stayed on screen.
+  // setNativeProps({ text: '' }) does nothing on a field that started empty, so an
+  // address stayed typed in the recipient field after it became a chip.
   const code = readFileSync('src/ui/Field.tsx', 'utf8').replace(/\/\/.*$/gm, '');
   assert.match(code, /input\.current\?\.clear\(\)/);
   assert.doesNotMatch(code, /setNativeProps/);
