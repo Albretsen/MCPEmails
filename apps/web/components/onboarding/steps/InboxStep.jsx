@@ -513,8 +513,10 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 className="input"
                 type={reveal ? 'text' : 'password'}
                 name="onb-mailbox-secret"
-                // iOS ignores "off" here and offers to invent a password.
-                autoComplete={mobile ? 'one-time-code' : 'off'}
+                // iOS can still offer to invent a password here. "one-time-code"
+                // did not stop that and hid the saved passwords people need;
+                // "current-password" offers the MCPEmails login instead.
+                autoComplete="off"
                 spellCheck={false}
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); if (failure?.passwordProblem) setFailure(null); }}
