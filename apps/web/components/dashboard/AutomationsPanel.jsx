@@ -465,7 +465,7 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
           overview={noApproval?.overview ?? null}
           automations={rules}
           inboxes={inboxes}
-          onChanged={loadNoApproval}
+          onChanged={() => Promise.all([loadNoApproval(), reload()])}
         />
       ) : null}
 

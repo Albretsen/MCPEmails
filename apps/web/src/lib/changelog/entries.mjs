@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-23',
+    kind: 'improved',
+    title: 'See exactly what a no-approval rule covers before you confirm',
+    body:
+      "When you turn on or re-confirm a no-approval rule on the Automations page, the dialog now shows each chosen automation's inbox, conditions, addresses and note. The rule saves only if the automation still matches what you were shown, and if it changed in the meantime you are asked to check it again.",
+  },
+  {
     date: '2026-12-22',
     kind: 'fixed',
     title: 'Automations keep to their schedule',

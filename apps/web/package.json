@@ -277,6 +277,7 @@
     "test:automations-routes": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/api/automations/routes.test.ts",
     "test:approvals-waiting-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/approvals-waiting-ui.test.mjs",
     "test:forward-notices": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/forward-notices.test.ts",
+    "test:no-approval-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/no-approval-dialog-ui.test.mjs",
     "test:no-approval": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/approvals/no-approval.test.ts app/api/no-approval-rules/routes.test.ts",
     "test:reader-index": "node --test --import ./scripts/register-dom-tests.mjs src/lib/legal/reader-index.test.mjs",
     "test:air-consent": "node --test --import ./scripts/register-dom-tests.mjs src/components/AirConsent.test.mjs"

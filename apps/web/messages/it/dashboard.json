@@ -2193,7 +2193,8 @@
         "automations_required": "Scegli almeno un'automazione.",
         "invalid_inbox": "Scegli almeno una casella.",
         "invalid_limit": "Inserisci un limite giornaliero da 1 a {max}.",
-        "invalid_time_zone": "Quel fuso orario non è riconosciuto."
+        "invalid_time_zone": "Quel fuso orario non è riconosciuto.",
+        "automation_changed": "Questa automazione è cambiata dopo che hai aperto questa finestra. Controllala così com'è adesso, poi riprova."
       },
       "reason": {
         "address_not_covered": "In attesa di approvazione: non tutti gli indirizzi sono coperti da una regola senza approvazione.",
@@ -2212,7 +2213,15 @@
         "sends_paused_provider_refusals": "In attesa di approvazione: il provider di posta ha rifiutato messaggi recenti da questa casella.",
         "sends_frozen": "In attesa di approvazione: l'invio è sospeso per questo workspace.",
         "coverage_off": "In attesa di approvazione: la regola senza approvazione per questo indirizzo è disattivata."
-      }
+      },
+      "shownNoConditions": "Tutta la posta della casella",
+      "shownTo": "A",
+      "shownInbox": "Casella",
+      "shownNote": "Nota aggiunta",
+      "shownNoNote": "Nessuna",
+      "shownUnavailable": "Impossibile mostrare questa automazione. Ricarica la pagina e riprova.",
+      "signatureNote": "Questi inoltri partono senza la firma della casella.",
+      "confirmChosenHeading": "Cosa stai confermando"
     }
   },
   "workflows": {
