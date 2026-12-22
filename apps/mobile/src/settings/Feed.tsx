@@ -144,7 +144,7 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
         </>}
       </View>
     </SkyScrollView>
-    {selection.notice && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}
+    {selection.notice && !selection.active && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}
     {selection.active && <SelectionBar {...batch} data={data} selection={selection} />}
     </>
   );

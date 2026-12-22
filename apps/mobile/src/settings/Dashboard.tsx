@@ -258,9 +258,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
         {({ navigation }) => <><Feed key={JSON.stringify([data.workspaceId, data.user.id, data.noDelivery, auth.verifyDecisions])}
           decide={async (change, current) => {
             const focused = () => current() && navigation.isFocused();
-            if (!focused() || !await state.act(change, focused)) return false;
-            if (live && focused()) recordStep('review');
-            return true;
+            const settled = focused() ? await state.decideAll(change, focused) : undefined;
+            if (live && focused() && [...settled?.outcomes.values() ?? []].includes('done')) recordStep('review');
+            return settled;
           }}
           verifyDecisions={auth.verifyDecisions} blocked={state.saving || state.revalidating}
           {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}

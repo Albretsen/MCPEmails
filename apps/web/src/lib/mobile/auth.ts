@@ -19,9 +19,12 @@ export type MobileContext = {
 
 export class MobileError extends Error {
   readonly status: number;
-  constructor(status: number) {
+  /** Why one approval was refused. Read by a batch, never sent as is. */
+  readonly reason?: string;
+  constructor(status: number, reason?: string) {
     super('Mobile request unavailable');
     this.status = status;
+    this.reason = reason;
   }
 }
 

@@ -1,7 +1,8 @@
 import { production, productionProject } from './deployment.ts';
 import { consumeEvents } from './events.ts';
 import type { Options } from './fixtureClient.ts';
-export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval']);
+export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval',
+  'PATCH /settings/approvals']);
 
 const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 // Read automations and their runs, and turn one on or off. Nothing else.

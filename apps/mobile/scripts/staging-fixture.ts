@@ -8,7 +8,8 @@ import { handleFixtureRequest } from './fixture-data.ts';
 
 export const fixturePort = 55473;
 const loopback = '127.0.0.1';
-const allowed = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval']);
+const allowed = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval',
+  'PATCH /settings/approvals']);
 type Handler = (args: FixtureScope & {
   path: string; method: string; body: unknown; isCurrent: () => boolean;
 }) => Promise<{ status: number; body: unknown }>;
@@ -54,7 +55,7 @@ export function fixtureServer(handle: Handler, login: () => Promise<FixtureSessi
       if (route === 'GET /health') return reply(response, 200, { ready: true });
       if (!allowed.has(route) && route !== 'POST /session' && route !== 'DELETE /session') return reply(response, 404);
       const length = Number(request.headers['content-length'] ?? 0);
-      if (!Number.isSafeInteger(length) || length > (route === 'PATCH /settings/approval' ? 128 * 1024 : 8192)) return reply(response, 413);
+      if (!Number.isSafeInteger(length) || length > (route === 'PATCH /settings/approval' ? 128 * 1024 : 16384)) return reply(response, 413);
       let body: unknown;
       if (method === 'PATCH' || method === 'POST') {
         if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(request.headers['content-type'] ?? '') || !length) {

@@ -10,6 +10,7 @@ import type { Access } from '../auth/Account';
 import { Alert, AppState } from 'react-native';
 import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
+import { groups, settle, type BatchChange, type Outcome, type Results, type Settled } from './batch';
 import { canRecover, canFinishRecovery, recovered } from './recovery';
 import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
 import { createNotificationWriter, type PendingNotifications } from './notificationWriter';
@@ -44,7 +45,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const writing = useRef(false);
 
   const run = useCallback(async function sync(
-    write?: ApprovalChange | RecoveryCommand | { id: string; update: Update },
+    write?: ApprovalChange | RecoveryCommand | (BatchChange & { sent: () => void; report: (results: Results) => void }) | { id: string; update: Update },
     manual = false,
     focused?: () => boolean,
   ): Promise<boolean> {
@@ -56,7 +57,10 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       if (!before || !session || !focused) return false;
       const valid = () => !session.signal.aborted && session === resumed.current && focused();
       if (!await decisionForeground(valid) || !valid() || !current.current || failures.current) return false;
-      if ('version' in write ? !canFinishRecovery(before, current.current, write)
+      // The server judges each item of a batch. Here only the account must be the same.
+      if ('items' in write ? !current.current.canWrite || current.current.workspaceId !== before.workspaceId ||
+          current.current.user.id !== before.user.id
+        : 'version' in write ? !canFinishRecovery(before, current.current, write)
         : !canAct(current.current, write)) return false;
     } else if (write && AppState.currentState !== 'active') return false;
     if (!active.current || writing.current || (write && needsRefresh.current)) return false;
@@ -74,13 +78,15 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         setRefreshing(false);
         setStale(true);
       }
-    }, write ? 35000 : 12000);
+    }, write ? 35000 * ('items' in write ? groups(write).length : 1) : 12000);
     writing.current = !!write;
     setSaving(!!write);
     setRefreshing(manual);
 
     try {
-      const value = write && 'action' in write ? 'version' in write
+      if (write && 'items' in write) write.sent();
+      const value = write && 'items' in write ? await client.decideAll({ action: write.action, items: write.items }, write.report, signal)
+        : write && 'action' in write ? 'version' in write
         ? await client.recover(write, signal) : await client.changeApproval(write, signal)
         : write ? 'policy' in write.update
         ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
@@ -103,6 +109,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         }
         return true;
       }
+      if ('items' in write) return true;
       if ('action' in write) return 'version' in write ? recovered(value, write) : confirmed(value, write);
       const box = value.mailboxes.find(item => item.id === write.id);
       return !!box && ('policy' in write.update ? box.policy === write.update.policy
@@ -114,6 +121,12 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           resumed.current?.abort();
           current.current = undefined;
           setData(undefined);
+        } else if (write && 'items' in write) {
+          // Some of these may have gone through. Block other changes until
+          // decideAll has read what is still waiting.
+          needsRefresh.current = true;
+          setRevalidating(true);
+          return false;
         }
         setStale(true);
         rating.hold();
@@ -265,13 +278,30 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     });
   }
 
+  // One request, then one snapshot. Never repeats a request by itself: without a
+  // clear answer it reads the account again and reports only what that shows.
+  async function decideAll(change: BatchChange, focused: () => boolean): Promise<Settled | undefined> {
+    const value = current.current;
+    if (!value?.canWrite || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
+        value.noDelivery !== data.noDelivery || stale || failures.current) return undefined;
+    const session = resumed.current;
+    const reported = new Map<string, Outcome>();
+    let sent = false;
+    const answered = await run({ ...change, sent: () => { sent = true; }, report: results => results.forEach((outcome, id) => reported.set(id, outcome)) }, false, focused);
+    if (!sent) return undefined;
+    const fresh = () => !session?.signal.aborted && session === resumed.current;
+    if (!fresh()) return settle(change, reported);
+    const known = answered || await run();
+    return settle(change, reported, known && fresh() ? current.current : undefined);
+  }
+
   function recover(command: RecoveryCommand, focused?: () => boolean) {
     const value = current.current;
     if (!value || stale || failures.current || !canRecover(value, command)) return Promise.resolve(false);
     return run(command, false, focused);
   }
 
-  return { act, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
+  return { act, decideAll, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };
