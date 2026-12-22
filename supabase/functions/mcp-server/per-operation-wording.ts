@@ -35,12 +35,12 @@ export const PER_OPERATION_REWORDINGS: ReadonlyArray<readonly [string, string]> 
   ["from a prior email_read call.", "from a prior email_list, email_search or email_read call."],
   ["list from action: read.", "list from email_read."],
   [
-    "Apply a read/unread/flag/unflag action to one or more messages in a single call. " +
-    "Use action 'read' or 'unread' to change read status, or 'flag'/'unflag' to add or " +
-    "remove a star/follow-up flag.",
-    "Mark one or more messages read or unread, or add or remove a star/follow-up flag, in " +
-    "a single call. Set flag_action to 'read' or 'unread' to change read status, or to " +
-    "'flag'/'unflag' to add or remove the flag.",
+    "Apply a read/unread/flag/unflag/answered/unanswered action to one or more messages in a single call. " +
+    "Use action 'read' or 'unread' to change read status, 'flag'/'unflag' to add or " +
+    "remove a star/follow-up flag, or 'answered'/'unanswered' to",
+    "Mark one or more messages read or unread, add or remove a star/follow-up flag, or mark " +
+    "them replied, in a single call. Set flag_action to 'read' or 'unread' to change read " +
+    "status, to 'flag'/'unflag' to add or remove the flag, or to 'answered'/'unanswered' to",
   ],
   ["SEPARATE from email_organize, and flagged", "SEPARATE from email_move and email_move_batch, and flagged"],
   [
