@@ -171,6 +171,7 @@ export const BILLING_TEMPLATES = [
   'payment_failed_restart',
   'plan_ending_5d',
   'annual_renewal_30',
+  'automation_switched_off',
 ] as const;
 
 export type BillingTemplate = (typeof BILLING_TEMPLATES)[number];
@@ -211,6 +212,18 @@ export function isPassTemplate(template: string): template is PassTemplate {
  * line: the 14-day refund in the terms (5.4) covers a FIRST charge only.
  */
 export const ANNUAL_RENEWAL_TEMPLATE = 'annual_renewal_30' as const satisfies BillingTemplate;
+
+/**
+ * One summary per workspace when automations switched themselves off after
+ * repeated failures (src/lib/billing/automation-off-notice.ts). Keyed by
+ * workspace like the usage notices, but not one of them: it has no numbers, no
+ * offer and its own freshness check. Transactional: the customer's own service
+ * has stopped working.
+ */
+export const AUTOMATION_OFF_TEMPLATE = 'automation_switched_off' as const satisfies BillingTemplate;
+
+/** Why rules stopped; each has one sentence in the copy files. */
+export type AutomationOffCause = keyof BillingCopy['automationOff']['causes'];
 
 export type BillingCategory = 'transactional' | 'marketing';
 
@@ -444,6 +457,15 @@ export type LifecyclePayload = {
   /** The triage rule that was paused (automation_paused_limit only). */
   rule_id?: string | null;
   rule_name?: string | null;
+
+  // ── Automations switched off (automation_switched_off only) ──────────────
+
+  /** Every rule the email covers; re-read right before the send. */
+  rule_ids?: string[] | null;
+  rule_count?: number | null;
+  /** The first few names, in order. */
+  rule_names?: string[] | null;
+  causes?: AutomationOffCause[] | null;
 
   // ── Pause ────────────────────────────────────────────────────────────────
 
@@ -2269,6 +2291,59 @@ export function composeBillingEmail(
             options.slice(1).map((option) => pLink(opening(c, option.label), option.url)).join(''),
           ctaUrl: options[0].url,
           ctaLabel: options[0].label,
+          footerNote: supportFooterHtml(c),
+        }),
+      };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Automations that switched themselves off. What stopped, why, and what
+    // to do. No offer of any kind.
+    // ─────────────────────────────────────────────────────────────────────
+    case 'automation_switched_off': {
+      const count = payload.rule_count ?? 0;
+      const names = (payload.rule_names ?? []).map((n) => n.trim() || c.usage.unnamedAutomation);
+      if (count < 1 || names.length === 0) {
+        console.error(`[billing-email] ${template} not composed: no rules in the payload.`);
+        return null;
+      }
+      const t = c.automationOff;
+      const automationsUrl = `${base}/dashboard/automations`;
+      const lead = t.lead(count, names[0]);
+      const listed = count > 1 ? [...names, ...(count > names.length ? [t.more(count - names.length)] : [])] : [];
+      const known = (payload.causes ?? []).filter((cause) => Object.prototype.hasOwnProperty.call(t.causes, cause));
+      const causes = (known.length ? known : (['unknown'] as const)).map((cause) => t.causes[cause]);
+      const restart = t.restart(count);
+      const body = [
+        lead,
+        ...(listed.length ? ['', ...listed.map((name) => `- ${name}`)] : []),
+        '',
+        heading(l, t.whyHeading),
+        ...causes,
+        '',
+        restart,
+        automationsUrl,
+        '',
+        ...signOff(c, base),
+      ].join('\n');
+
+      return {
+        subject: t.subject(count, names[0]),
+        category,
+        body,
+        htmlBody: shell({
+          lang: c.lang,
+          title: t.title(count),
+          html:
+            p(lead) +
+            (listed.length
+              ? `<ul style="margin:0 0 20px;padding-left:20px;font-size:15px;color:#334155;line-height:1.6;">${listed.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}</ul>`
+              : '') +
+            h(t.whyHeading) +
+            causes.map((cause) => p(cause)).join('') +
+            p(restart),
+          ctaUrl: automationsUrl,
+          ctaLabel: t.cta,
           footerNote: supportFooterHtml(c),
         }),
       };

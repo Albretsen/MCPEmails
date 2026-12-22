@@ -305,6 +305,38 @@ export const pt: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1
+        ? `A automação "${rule}" foi desativada automaticamente`
+        : `${count} das suas automações foram desativadas automaticamente`,
+    title: (count) =>
+      count === 1
+        ? 'Uma automação foi desativada automaticamente'
+        : `${count} automações foram desativadas automaticamente`,
+    lead: (count, rule) =>
+      count === 1
+        ? `A automação "${rule}" parou depois de cinco execuções com falha seguidas. Ela não está processando novos e-mails.`
+        : `${count} automações pararam, cada uma depois de cinco execuções com falha seguidas. Elas não estão processando novos e-mails.`,
+    more: (count) => `e mais ${count}`,
+    whyHeading: 'Por quê',
+    causes: {
+      connection: 'A conexão do seu app de IA foi encerrada. Reconecte o MCPEmails no app de IA.',
+      key: 'A chave de API usada foi revogada ou não tem permissão para a ação ou para a caixa de entrada. Escolha uma chave que funcione.',
+      inbox: 'A caixa de entrada usada não está mais disponível.',
+      search: 'Não foi possível pesquisar na caixa de correio. Verifique a conexão da caixa de entrada.',
+      folder: 'A pasta de destino não foi encontrada na caixa de correio.',
+      settings: 'As configurações salvas não são mais válidas. Edite e salve de novo.',
+      unknown: 'O histórico de execuções na página Automações mostra o que aconteceu.',
+    },
+    restart: (count) =>
+      count === 1
+        ? 'Ela fica desativada até você corrigir a causa e ativá-la de novo na página Automações. Nada foi excluído: a regra e as configurações dela continuam iguais.'
+        : 'Elas ficam desativadas até você corrigir a causa e ativá-las de novo na página Automações. Nada foi excluído: as regras e as configurações delas continuam iguais.',
+    cta: 'Abrir Automações',
+  },
+
   dunning1: {
     subject: 'Seu pagamento do MCPEmails não foi concluído',
     title: 'Seu pagamento não foi concluído',
