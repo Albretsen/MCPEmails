@@ -9,7 +9,7 @@ import {
   bracketedMessageId,
   encodeReplyDraftInfo,
   markOriginal,
-  parseReplyDraftInfo,
+  parseDraftInfo,
 } from "./answered-flag.ts";
 import { ImapClient } from "./imap-client.ts";
 import { type FakeMailbox, FakeImapServer, fakeTextMessage } from "./imap-fake-server.ts";
@@ -30,13 +30,15 @@ Deno.test("X-Draft-Info: written the way Roundcube reads it, and read back", () 
   assertEquals(encodeReplyDraftInfo({ folder: "INBOX", uid: 42 }), `type=reply; uid=42; folder=B::${btoa("INBOX")}`);
   const accented = encodeReplyDraftInfo({ folder: "INBOX.Envoyés; é", uid: 7 })!;
   assertStringIncludes(accented, btoa("INBOX.Envoy&AOk-s; &AOk-"));
-  assertEquals(parseReplyDraftInfo(accented), { folder: "INBOX.Envoyés; é", uid: 7 });
-  assertEquals(parseReplyDraftInfo("type=reply; uid=9; folder=INBOX; dsn=on"), { folder: "INBOX", uid: 9 });
+  assertEquals(parseDraftInfo(accented), { how: "replied", at: { folder: "INBOX.Envoyés; é", uid: 7 } });
+  assertEquals(parseDraftInfo("type=reply; uid=9; folder=INBOX; dsn=on"), { how: "replied", at: { folder: "INBOX", uid: 9 } });
+  assertEquals(parseDraftInfo("type=forward; uid=9; folder=INBOX"), { how: "forwarded", at: { folder: "INBOX", uid: 9 } });
+  for (const bad of [null, "", "nonsense", "type=other; uid=9; folder=INBOX"]) assertEquals(parseDraftInfo(bad), null, String(bad));
+  // The kind is known, the message is not: several UIDs, none, or an unusable folder.
   for (
-    const bad of [null, "", "nonsense", "type=forward; uid=9; folder=INBOX", "type=reply; uid=1:9; folder=INBOX",
-      "type=reply; uid=0; folder=INBOX", "type=reply; uid=9", "type=reply; uid=9; folder=B::%%%",
-      `type=reply; uid=9; folder=B::${btoa("IN\r\nBOX")}`]
-  ) assertEquals(parseReplyDraftInfo(bad), null, String(bad));
+    const vague of ["uid=1:9; folder=INBOX", "uid=1,2; folder=INBOX", "uid=0; folder=INBOX", "uid=9", "uid=9; folder=B::%%%",
+      `uid=9; folder=B::${btoa("IN\r\nBOX")}`]
+  ) assertEquals(parseDraftInfo(`type=reply; ${vague}`), { how: "replied" }, vague);
   assertEquals(encodeReplyDraftInfo({ folder: "INBOX", uid: NaN }), null);
 });
 
@@ -161,7 +163,13 @@ interface SendWorld {
 async function send(
   tool: string,
   args: Row,
-  options: { mailboxes?: FakeMailbox[]; smtpHost?: string; store?: (client: ImapClient) => void } = {},
+  options: {
+    mailboxes?: FakeMailbox[];
+    smtpHost?: string;
+    store?: (client: ImapClient) => void;
+    /** Delay, in ms, of the nth connection (1-based). */
+    connectDelay?: (n: number) => number;
+  } = {},
 ): Promise<{ world: SendWorld; value: Awaited<ReturnType<typeof server.dispatchExecutor>> }> {
   const world: SendWorld = {
     mailboxes: options.mailboxes ?? [
@@ -210,7 +218,8 @@ async function send(
         return Promise.resolve({ ok: true, uid });
       };
       options.store?.(client);
-      return Promise.resolve(client);
+      const delay = options.connectDelay?.(world.connections) ?? 0;
+      return delay ? new Promise((resolve) => setTimeout(() => resolve(client), delay)) : Promise.resolve(client);
     };
     // deno-lint-ignore no-explicit-any
     (Deno as any).connect = () => Promise.resolve(smtpConn(world.transmitted));
@@ -290,6 +299,43 @@ Deno.test("a reply draft: named for Roundcube, kept through an update, marked on
   assert(sent.world.appended.every(([, raw]) => !/x-draft-info/i.test(raw)));
 });
 
+// In-Reply-To is on a forward too: Roundcube names the kind in X-Draft-Info,
+// Thunderbird by X-Forwarded-Message-Id.
+const FORWARD_DRAFTS: Record<string, string[]> = {
+  Roundcube: [`X-Draft-Info: type=forward; uid=5; folder=B::${btoa("INBOX")}`],
+  "Roundcube, several messages": ["X-Draft-Info: type=forward; uid=5,6; folder=INBOX"],
+  Thunderbird: ["X-Forwarded-Message-Id: <m5@example.com>"],
+};
+for (const [client, extra] of Object.entries(FORWARD_DRAFTS)) {
+  for (const smtpHost of [undefined, "smtp.gmail.com"]) {
+    Deno.test(`a forward draft from ${client} is marked forwarded, edited or not (${smtpHost ?? "own SMTP"})`, async () => {
+      const raw = ["From: owner@example.com", "To: c@example.com", "Subject: Fwd: x", "Message-ID: <d1@example.com>",
+        "In-Reply-To: <m5@example.com>", "References: <m5@example.com>", ...extra, "", "fyi"].join(CRLF);
+      const mailboxes = (): FakeMailbox[] => [
+        { name: "INBOX", messages: [fakeTextMessage(5), fakeTextMessage(6)] },
+        { name: "Sent", attrs: ["\\Sent"], messages: [] },
+        { name: "Drafts", attrs: ["\\Drafts"], messages: [{ uid: 9, flags: ["\\Draft"], raw }] },
+      ];
+      const direct = await send("draft_send", { draft_id: "Drafts:9" }, { mailboxes: mailboxes(), smtpHost });
+      sentOk(direct.value);
+      assertEquals(flagsOf(direct.world.mailboxes, "INBOX", 5), ["$Forwarded"]);
+      assert(!/x-draft-info/i.test(direct.world.transmitted[0]));
+
+      const edited = await send("draft_update", { draft_id: "Drafts:9", body: "edited" }, { mailboxes: mailboxes(), smtpHost });
+      sentOk(edited.value);
+      if (smtpHost) assert(!edited.world.appended[0][1].includes(btoa("INBOX")), "no folder name where Gmail may send it");
+      const drafts = edited.world.mailboxes.find((b) => b.name === "Drafts")!.messages;
+      const sent = await send("draft_send", { draft_id: `Drafts:${drafts[drafts.length - 1].uid}` }, {
+        mailboxes: edited.world.mailboxes, smtpHost,
+      });
+      sentOk(sent.value);
+      assertEquals(flagsOf(sent.world.mailboxes, "INBOX", 5), ["$Forwarded"]);
+      assertEquals(flagsOf(sent.world.mailboxes, "INBOX", 6), []);
+      assert(!/x-draft-info/i.test(sent.world.transmitted[0]));
+    });
+  }
+}
+
 Deno.test("a reply draft on a Gmail host carries no X-Draft-Info", async () => {
   const { world, value } = await send("draft_reply", { message_id: "INBOX:5", body: "x" }, { smtpHost: "smtp.gmail.com" });
   sentOk(value);
@@ -324,6 +370,26 @@ Deno.test("a mailbox that stalls on the flag is dropped at the deadline", async 
   sentOk(value);
   assertEquals([world.transmitted.length, destroyed], [1, 1]);
   assert(performance.now() - started < 9_000);
+});
+
+Deno.test("a slow connection for the flag alone is dropped at the same deadline", async () => {
+  let destroyed = 0;
+  const started = performance.now();
+  const { world, value } = await send("email_reply", { message_id: "INBOX:5", body: "ok" }, {
+    smtpHost: "smtp.gmail.com",
+    connectDelay: (n) => n === 2 ? 6_500 : 0,
+    store: (client) => {
+      const real = client.destroy.bind(client);
+      client.destroy = () => {
+        destroyed++;
+        real();
+      };
+    },
+  });
+  sentOk(value);
+  assert(performance.now() - started < 6_450, "the send did not wait for the connection");
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  assertEquals([world.transmitted.length, destroyed, flagsOf(world.mailboxes, "INBOX", 5)], [1, 1, []]);
 });
 
 // ── Setting and reading it by hand ──────────────────────────────────────────

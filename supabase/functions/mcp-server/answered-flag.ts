@@ -120,25 +120,64 @@ export function encodeReplyDraftInfo(at: ImapLocation): string | null {
   return `type=reply; uid=${at.uid}; folder=B::${btoa(wire)}`;
 }
 
-/** Reads an X-Draft-Info value, ours or Roundcube's own. Only a reply to one message is understood. */
-export function parseReplyDraftInfo(value: string | null | undefined): ImapLocation | null {
+/** What a draft that is being forwarded says when it names no usable location. */
+export const FORWARD_DRAFT_INFO = "type=forward; uid=0";
+
+/**
+ * Reads an X-Draft-Info value, ours or Roundcube's own. `at` is missing when
+ * the value names no single message (Roundcube lists several for a forward of
+ * several). Null for anything that is not a reply or a forward.
+ */
+export function parseDraftInfo(
+  value: string | null | undefined,
+): { how: OriginalToMark["how"]; at?: ImapLocation } | null {
   if (!value) return null;
   const fields = new Map<string, string>();
   for (const part of value.split(/;\s*/)) {
     const eq = part.indexOf("=");
     if (eq > 0) fields.set(part.slice(0, eq).trim(), part.slice(eq + 1).trim());
   }
+  const type = fields.get("type");
+  if (type !== "reply" && type !== "forward") return null;
+  const how = type === "reply" ? "replied" : "forwarded";
   const uid = fields.get("uid") ?? "";
-  if (fields.get("type") !== "reply" || !/^[1-9]\d{0,9}$/.test(uid)) return null;
+  if (!/^[1-9]\d{0,9}$/.test(uid)) return { how };
   let folder = fields.get("folder") ?? "";
   if (folder.startsWith("B::")) {
     try {
       folder = atob(folder.slice(3).replace(/\s+/g, ""));
     } catch {
-      return null;
+      return { how };
     }
   }
   // deno-lint-ignore no-control-regex
-  if (folder.length === 0 || /[\x00-\x1f\x7f]/.test(folder)) return null;
-  return { folder: decodeModifiedUtf7(folder), uid: Number(uid) };
+  if (folder.length === 0 || /[\x00-\x1f\x7f]/.test(folder)) return { how };
+  return { how, at: { folder: decodeModifiedUtf7(folder), uid: Number(uid) } };
+}
+
+/**
+ * The message a stored draft answers or forwards, from the draft's own headers.
+ *
+ * In-Reply-To alone does not mean a reply: Roundcube and Thunderbird write it
+ * on a forward too. Roundcube says which in X-Draft-Info, Thunderbird by
+ * adding X-Forwarded-Message-Id.
+ */
+export function originalOfDraft(header: (name: string) => string | null | undefined): OriginalToMark | null {
+  const info = parseDraftInfo(header(DRAFT_INFO_HEADER));
+  const forwarded = header("X-Forwarded-Message-Id");
+  const how = info?.how ?? (forwarded ? "forwarded" : "replied");
+  const rfcMessageId = (how === "forwarded" && forwarded) || header("In-Reply-To");
+  return rfcMessageId ? { how, at: info?.at, rfcMessageId } : null;
+}
+
+/**
+ * The X-Draft-Info a rebuilt draft keeps, so an edit through us does not lose
+ * whether it is a reply or a forward. With `named` false the mailbox location
+ * is left out: a host whose own web client may send the draft as it stands.
+ */
+export function carriedDraftInfo(header: (name: string) => string | null | undefined, named: boolean): string | undefined {
+  const stored = header(DRAFT_INFO_HEADER);
+  const info = parseDraftInfo(stored);
+  if (info && named) return stored!.trim();
+  return info?.how === "forwarded" || (!info && header("X-Forwarded-Message-Id")) ? FORWARD_DRAFT_INFO : undefined;
 }

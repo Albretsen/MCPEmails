@@ -1178,14 +1178,14 @@ import {
 } from "./reply-collision.ts";
 import {
   ANSWERED_FLAG,
+  carriedDraftInfo,
   DRAFT_INFO_HEADER,
   encodeReplyDraftInfo,
   hasAnsweredFlag,
-  type ImapLocation,
   MARK_ORIGINAL_DEADLINE_MS,
   markOriginal,
   type OriginalToMark,
-  parseReplyDraftInfo,
+  originalOfDraft,
 } from "./answered-flag.ts";
 import {
   buildCloudSaveTool,
@@ -16493,22 +16493,20 @@ function logMarkOriginalFailed(inbox: InboxRow, err: unknown): void {
 }
 
 /**
- * Mark the original replied or forwarded (answered-flag.ts) on an open
- * connection. Never throws, and gives up after MARK_ORIGINAL_DEADLINE_MS: the
- * message has gone out, and nothing here may make that look otherwise.
+ * Run marking work with a deadline. Never throws, and gives up after
+ * MARK_ORIGINAL_DEADLINE_MS: the message has gone out, and nothing here may
+ * make that look otherwise. `expire` drops the connection.
  */
-async function markOriginalOnClient(inbox: InboxRow, client: ImapClient, original: OriginalToMark): Promise<void> {
+async function withMarkDeadline(inbox: InboxRow, work: Promise<unknown>, expire: () => void): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // The loser of the race may still reject once the connection is closed.
+  work.catch(() => {});
   try {
-    const work = markOriginal(client, original);
-    // The loser of the race may still reject once the connection is closed.
-    work.catch(() => {});
     await Promise.race([
       work,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          // logout() queues behind the stalled command; destroy() does not.
-          client.destroy();
+          expire();
           reject(new Error("mark_original_deadline"));
         }, MARK_ORIGINAL_DEADLINE_MS);
       }),
@@ -16520,13 +16518,33 @@ async function markOriginalOnClient(inbox: InboxRow, client: ImapClient, origina
   }
 }
 
+/** Mark the original replied or forwarded (answered-flag.ts) on an open connection. */
+async function markOriginalOnClient(inbox: InboxRow, client: ImapClient, original: OriginalToMark): Promise<void> {
+  // logout() queues behind a stalled command; destroy() does not.
+  await withMarkDeadline(inbox, markOriginal(client, original), () => client.destroy());
+}
+
+/**
+ * The same over a connection of its own. The deadline covers the connect too:
+ * without EdgeRuntime.waitUntil (self-host) the send waits for this.
+ */
 async function markOriginalOverOwnConnection(inbox: InboxRow, original: OriginalToMark): Promise<void> {
-  const client = await connectInboxImap(inbox, await imapLoginSecret(inbox));
-  try {
-    await markOriginalOnClient(inbox, client, original);
-  } finally {
-    await client.logout().catch(() => {});
-  }
+  let client: ImapClient | null = null;
+  let expired = false;
+  const work = async () => {
+    const opened = await connectInboxImap(inbox, await imapLoginSecret(inbox));
+    if (expired) return opened.destroy();
+    client = opened;
+    try {
+      await markOriginal(opened, original);
+    } finally {
+      await opened.logout().catch(() => {});
+    }
+  };
+  await withMarkDeadline(inbox, work(), () => {
+    expired = true;
+    client?.destroy();
+  });
 }
 
 /** Implements `email_send` for IMAP inboxes via SMTP submission. */
@@ -31954,8 +31972,8 @@ interface DraftParams {
   threadId?: string;
   inReplyTo?: string;
   references?: string;
-  /** IMAP only: the answered message, for X-Draft-Info (answered-flag.ts). */
-  replyingTo?: ImapLocation;
+  /** IMAP only: the X-Draft-Info value (answered-flag.ts). Never from a tool argument. */
+  draftInfo?: string;
   /**
    * A Reply-To to write into a REBUILT draft (IMAP, Gmail). Set only by the
    * partial write, which carries the stored one through; no tool argument
@@ -32150,7 +32168,7 @@ function draftMimeFor(
     replyTo: params.replyTo,
     inReplyTo: params.inReplyTo,
     references: params.references,
-    draftInfo: params.replyingTo ? encodeReplyDraftInfo(params.replyingTo) ?? undefined : undefined,
+    draftInfo: params.draftInfo,
     attachments: mimeAttachments(params.attachments),
   });
 }
@@ -32275,7 +32293,7 @@ async function imapCreateDraft(
     messageId,
     inReplyTo: params.inReplyTo,
     references: params.references,
-    draftInfo: params.replyingTo ? encodeReplyDraftInfo(params.replyingTo) ?? undefined : undefined,
+    draftInfo: params.draftInfo,
     attachments: mimeAttachments(params.attachments),
   });
 
@@ -32341,13 +32359,14 @@ async function imapCreateDraft(
   }
 }
 
-/** The answered message a stored draft names (answered-flag.ts), or null. Never throws. */
-async function storedReplyDraftInfo(client: ImapClient, uid: number): Promise<ImapLocation | null> {
+/** The X-Draft-Info an updated draft keeps from its stored copy (answered-flag.ts). Never throws. */
+async function storedDraftInfo(client: ImapClient, uid: number, named: boolean): Promise<string | undefined> {
   try {
-    const rows = await client.fetchHeaderFields([uid], [DRAFT_INFO_HEADER]);
-    return parseReplyDraftInfo(headerValueIn(rows.find((row) => row.uid === uid)?.headers ?? "", DRAFT_INFO_HEADER));
+    const rows = await client.fetchHeaderFields([uid], [DRAFT_INFO_HEADER, "X-Forwarded-Message-Id"]);
+    const headers = rows.find((row) => row.uid === uid)?.headers ?? "";
+    return carriedDraftInfo((name) => headerValueIn(headers, name), named);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -32386,12 +32405,12 @@ async function imapUpdateDraft(
     const existing = await client.uidSearch(`UID ${oldUid}`);
     if (!existing.includes(oldUid)) throw new Error("draft_not_found");
 
-    // The rebuild writes only the fields it is given, so what lets Roundcube
-    // mark the answered message is carried over from the stored draft.
-    const replyingTo = params.inReplyTo && !smtpFilesSentCopyItself(inbox.smtp_host)
-      ? await storedReplyDraftInfo(client, oldUid)
-      : null;
-    const mime = draftMimeFor(from, replyingTo ? { ...params, replyingTo } : params, messageId, embedded);
+    // The rebuild writes only the fields it is given, so what says which
+    // message is answered or forwarded is carried over from the stored draft.
+    const draftInfo = params.inReplyTo
+      ? await storedDraftInfo(client, oldUid, !smtpFilesSentCopyItself(inbox.smtp_host))
+      : undefined;
+    const mime = draftMimeFor(from, { ...params, draftInfo }, messageId, embedded);
 
     let newUid: number | undefined;
     const res = await client.appendWithFlags(folder, mime, ["\\Draft", "\\Seen"]);
@@ -32630,18 +32649,7 @@ async function imapSendDraft(
   // Step 4: Append to Sent folder (best-effort). Use the BCC-stripped copy so
   // the Sent record matches what was actually transmitted. Skipped on Gmail
   // SMTP, which files its own copy (see appendToSentFolder).
-  const inReplyTo = getHeader(parsed.headers, "in-reply-to");
-  await appendToSentFolder(
-    inbox,
-    sentMime,
-    inReplyTo
-      ? {
-        how: "replied",
-        rfcMessageId: inReplyTo,
-        at: parseReplyDraftInfo(getHeader(parsed.headers, DRAFT_INFO_HEADER)) ?? undefined,
-      }
-      : null,
-  );
+  await appendToSentFolder(inbox, sentMime, originalOfDraft((name) => getHeader(parsed.headers, name)));
 
   // Step 5: Delete the draft (best-effort — failure must not fail the send).
   // Whether it worked is checked and reported (`draft_removed`), never thrown:
@@ -34923,7 +34931,7 @@ async function executeCreateReplyDraft(
     if (
       inbox.provider !== "gmail" && !smtpFilesSentCopyItself(inbox.smtp_host) &&
       Number.isInteger(answered.uid) && answered.uid > 0
-    ) params.replyingTo = answered;
+    ) params.draftInfo = encodeReplyDraftInfo(answered) ?? undefined;
     const created = inbox.provider === "gmail" ? await gmailCreateDraft(inbox, params) : await imapCreateDraft(inbox, params);
     // Opens the draft's line (draft-lineage.ts). Fail-soft.
     const replyRevision = await recordDraftLine(apiKey, inbox, null, created.draft_id, "agent", created.created_at);
