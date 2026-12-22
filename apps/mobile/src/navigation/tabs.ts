@@ -1,3 +1,4 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { badgeCount } from '../notifications/badge.ts';
 import type { ActivityKey } from '../settings/recovery.ts';
 import type { AppData } from '../settings/contract.ts';
@@ -5,9 +6,13 @@ import type { AppData } from '../settings/contract.ts';
 // Each tab is a stack of its own. Pages inside one keep the tab bar. Decisions,
 // settings and setup belong to the stack around the tabs and cover the bar.
 export type AttentionRoutes = { Feed: undefined; History: ActivityKey };
-export type AutomationRoutes = { AutomationList: undefined };
+export type AutomationRoutes = { AutomationList: undefined; Automation: { id: string }; Run: { id: string; runId: string } };
 export type ActivityRoutes = { Timeline: undefined; History: ActivityKey };
-export type TabRoutes = { Attention: undefined; Automations: undefined; Activity: undefined };
+export type TabRoutes = {
+  Attention: NavigatorScreenParams<AttentionRoutes> | undefined;
+  Automations: NavigatorScreenParams<AutomationRoutes> | undefined;
+  Activity: NavigatorScreenParams<ActivityRoutes> | undefined;
+};
 
 // The icons of Material and SF Symbols for one meaning. Android reads its own
 // from modules/air-preview/android/src/main/res/drawable.
@@ -31,9 +36,3 @@ export function tabBadges(data: AppData, stopped: number) {
 // Leaves whatever covers the tabs and shows the Attention list itself, also
 // when another tab or a page inside Attention was open before.
 export const attentionHome = { screen: 'Attention', params: { screen: 'Feed', pop: true } } as const;
-
-// Identifies whose numbers a shared value holds. Another person or workspace
-// on this phone never sees them.
-export function workspaceKey(environment: string, { user, workspaceId }: Pick<AppData, 'user' | 'workspaceId'>) {
-  return JSON.stringify([environment, user.id, workspaceId]);
-}

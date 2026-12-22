@@ -1,7 +1,8 @@
 import { t } from '../i18n/index.ts';
+import { rating } from '../rating/rating';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Switch } from 'react-native';
-import { allowClient, allowFacts, allowTitle, type ApprovalKey, type Offer } from '../settings/allow';
+import { allowClient, allowFacts, allowTitle, settled, type ApprovalKey, type Offer } from '../settings/allow';
 import { Row, Section } from '../settings/Rows';
 import { DecisionPrompt } from './DecisionPrompt';
 
@@ -41,17 +42,19 @@ export function AllowOption({ offer, mailbox, on, setOn, disabled }: {
 }
 
 type Attempt = { key: ApprovalKey; offer: Offer };
-type Failure = Attempt & { result: 'changed' | 'blocked' | 'retry' };
+type Failure = Attempt & { result: 'changed' | 'blocked' | 'unknown' };
 
 // Lives above the review, which closes as soon as the email is approved. One
 // attempt per approval, so a second approval never drops the first one's rule.
 export function useAllow(client: ReturnType<typeof allowClient> | undefined, saved: (approvalId: string) => void) {
   const [failures, setFailures] = useState<Failure[]>([]);
   const running = useRef(new Map<string, AbortController>());
+  const unsure = useRef(new Set<string>());
   const without = (id: string) => setFailures(old => old.filter(f => f.key.id !== id));
   useEffect(() => {
     const attempts = running.current;
     setFailures([]);
+    unsure.current.clear();
     return () => {
       attempts.forEach(attempt => attempt.abort());
       attempts.clear();
@@ -62,25 +65,33 @@ export function useAllow(client: ReturnType<typeof allowClient> | undefined, sav
     const controller = new AbortController();
     running.current.set(key.id, controller);
     without(key.id);
-    const result = await client.create(key, offer, controller.signal);
+    const answer = await client.create(key, offer, controller.signal);
     if (running.current.get(key.id) !== controller) return;
+    const result = settled(answer, unsure.current.has(key.id));
+    if (result === 'unknown') unsure.current.add(key.id);
     running.current.delete(key.id);
     if (result === 'saved') saved(key.id);
-    else setFailures(old => [...old, { key, offer, result }]);
+    else {
+      rating.hold();
+      setFailures(old => [...old, { key, offer, result }]);
+    }
   }
   return { create, failure: failures[0], clear: () => setFailures(old => old.slice(1)) };
 }
 
-// Says plainly that the email went through and the rule did not.
+// Never says what future forwards do: an earlier try, or another rule, may
+// already let them through. The rules list is where that is true or not.
 export function AllowFailure({ failure, retry, close, open }: {
   failure: Failure; retry: () => void; close: () => void; open: () => void;
 }) {
-  const again = failure.result === 'retry';
-  return <DecisionPrompt destructive={false} title={t('Email approved, rule not saved')}
-    details={again ? t('Future forwards still wait for approval until the rule is saved.')
-      : failure.result === 'blocked' ? t('No-approval rules are paused, or one for this is off or needs a check. Future forwards still wait for approval.')
-        : t('The automation or your access changed. Future forwards still wait for approval.')}
-    action={again ? t('Try again') : t('See rules')} confirm={again ? retry : open} cancelLabel={t('Not now')}
-    // Leaving the app is not an answer. It shows again on return.
-    cancel={() => { if (AppState.currentState === 'active') close(); }} />;
+  // Leaving the app is not an answer. It shows again on return.
+  const cancel = () => { if (AppState.currentState === 'active') close(); };
+  if (failure.result === 'unknown') return <DecisionPrompt destructive={false} title={t('Rule not confirmed')}
+    details={t('Your email was approved, but we couldn’t confirm whether the rule was saved. Forwards like this may already go out without approval.')}
+    action={t('Try again')} confirm={retry} other={{ label: t('See rules'), open }} cancelLabel={t('Not now')} cancel={cancel} />;
+  return <DecisionPrompt destructive={false} title={t('Email approved, no rule added')}
+    details={failure.result === 'blocked'
+      ? t('No-approval rules are paused, or one for this is off or needs a check. See your rules for what applies now.')
+      : t('The automation, the email or your access changed. See your rules for what applies now.')}
+    action={t('See rules')} confirm={open} cancelLabel={t('Not now')} cancel={cancel} />;
 }

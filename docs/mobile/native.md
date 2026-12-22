@@ -37,6 +37,12 @@ The staging iOS target is `com.mcpemails.staging`. [MOB-04](owner-tasks.md) reco
 
 Simulator builds do not require a device provisioning profile. For a physical iPhone, sign a development build with the registered team and a matching updated profile. Use an owner-approved staging test identity to check cancellation, permitted sign-in, restoration and sign-out. Record only outcomes, never tokens or account details.
 
+## Store rating popup
+
+The app asks for a store rating with the system popup only, right after a person's own approval empties Attention. The rules are in `apps/mobile/src/rating/policy.ts`. The counts stay on the phone. Never add a button, a question or a reward: [Apple 5.6.1](https://developer.apple.com/app-store/review/guidelines/) and [Google Play](https://developer.android.com/guide/playcore/in-app-review) forbid it.
+
+To see it in a development build, start Metro with `EXPO_PUBLIC_RATING_TEST=enabled`, approve the last request in Attention and leave the screen alone for five seconds. This skips the waiting rules and works with the staging account. Metro prints `Store rating:` and the outcome. iOS always shows the popup in a development build. Android shows it only for a build installed from Google Play, such as internal testing. TestFlight never shows it.
+
 ## Rebuild from this checkout
 
 Use Node 24, npm, Xcode with an iOS runtime and CocoaPods, Docker Desktop and the Android SDK with JDK 17. In zsh, source the mobile-agent environment if installed. Run `npm ci` at the repository root, then run these commands in apps/mobile.

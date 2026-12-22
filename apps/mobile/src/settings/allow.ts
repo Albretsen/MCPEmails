@@ -5,12 +5,12 @@ import { t } from '../i18n/index.ts';
 // that answer and echoes its version back after the approval.
 type Condition = { field: string; value: string | boolean };
 export type Offer = {
-  recipients: string[]; automation: string; conditions: Condition[]; version: string; dailyLimit: number;
+  recipients: string[]; automation: string; conditions: Condition[]; note: string; version: string; dailyLimit: number;
 };
 export type ApprovalKey = { id: string; mailboxId: string; createdAt: string; revision: number };
 export type Rule = {
   id: string; version: string; name: string; recipients: string[];
-  allAutomations: boolean; automations: { name: string; changed: boolean }[];
+  allAutomations: boolean; automations: { name: string; changed: boolean }[]; otherAutomations: number;
   allInboxes: boolean; inboxes: string[]; otherInboxes: number;
   dailyLimit: number; usedToday: number; verifiedOnly: boolean; state: 'on' | 'off' | 'paused';
 };
@@ -44,6 +44,7 @@ function phrase({ field, value }: Condition) {
 // agree to something the screen cannot say.
 export function readOffer(value: unknown): Offer | undefined {
   if (!record(value) || !strings(value.recipients) || !value.recipients.length || typeof value.automation !== 'string' ||
+      !value.automation || typeof value.note !== 'string' ||
       typeof value.version !== 'string' || !value.version || !count(value.dailyLimit) || !value.dailyLimit ||
       !Array.isArray(value.conditions) || !value.conditions.length ||
       !value.conditions.every(c => record(c) && typeof c.field === 'string' &&
@@ -56,7 +57,7 @@ export function readRules(value: unknown): Rules | undefined {
       !Array.isArray(value.rules) || !value.rules.every(r => record(r) && typeof r.id === 'string' && typeof r.version === 'string' &&
         typeof r.name === 'string' && strings(r.recipients) && typeof r.allAutomations === 'boolean' &&
         Array.isArray(r.automations) && r.automations.every(a => record(a) && typeof a.name === 'string' && typeof a.changed === 'boolean') &&
-        typeof r.allInboxes === 'boolean' && strings(r.inboxes) && count(r.otherInboxes) && count(r.dailyLimit) &&
+        typeof r.allInboxes === 'boolean' && strings(r.inboxes) && count(r.otherInboxes) && count(r.otherAutomations) && count(r.dailyLimit) &&
         count(r.usedToday) && typeof r.verifiedOnly === 'boolean' && ['on', 'off', 'paused'].includes(String(r.state)))) return undefined;
   return { canManage: value.canManage, pausedAll: value.pausedAll, rules: value.rules as Rule[] };
 }
@@ -69,9 +70,11 @@ export function allowTitle({ recipients }: Offer) {
 export function allowFacts(offer: Offer, mailbox: string): [string, string][] {
   return [
     [t('To'), offer.recipients.join(', ')],
-    ...(offer.automation ? [[t('Automation'), offer.automation] as [string, string]] : []),
+    [t('Automation'), offer.automation],
     [t('Inbox'), mailbox],
     [t('Which emails'), offer.conditions.map(phrase).join(', ')],
+    // On one line, so its text can't pass for a line of ours.
+    ...(offer.note.trim() ? [[t('Note added'), '"' + offer.note.trim().replace(/\s+/g, ' ') + '"'] as [string, string]] : []),
     [t('Limits'), t('Up to {count} forwards a day, only from verified senders', { count: offer.dailyLimit })],
   ];
 }
@@ -109,13 +112,13 @@ export function allowClient(request: Request, { userId, workspaceId }: Scope) {
     async offer(key: ApprovalKey, signal: AbortSignal) {
       return readOffer((await send({ action: 'offer', ...only(key) }, signal)).offer);
     },
-    /** Never throws: an unknown outcome is a retry, and repeating is safe. */
-    async create(key: ApprovalKey, { version }: Offer, signal: AbortSignal): Promise<'saved' | 'changed' | 'blocked' | 'retry'> {
+    /** Never throws: without a clear answer the rule may or may not be live. Repeating is safe and tells. */
+    async create(key: ApprovalKey, { version }: Offer, signal: AbortSignal): Promise<Outcome> {
       try {
         const { result } = await send({ action: 'create', ...only(key), version,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, signal);
-        return result === 'saved' || result === 'changed' || result === 'blocked' ? result : 'retry';
-      } catch { return 'retry'; }
+        return result === 'saved' || result === 'changed' || result === 'blocked' ? result : 'unknown';
+      } catch { return 'unknown'; }
     },
     async list(signal: AbortSignal) {
       const rules = readRules(await send({ action: 'list' }, signal));
@@ -129,6 +132,12 @@ export function allowClient(request: Request, { userId, workspaceId }: Scope) {
       return { result: reply.result, rules };
     },
   };
+}
+
+export type Outcome = 'saved' | 'changed' | 'blocked' | 'unknown';
+/** Once a try had no clear answer it may have saved the rule, so a later refusal can't promise that it didn't. */
+export function settled(result: Outcome, unsure: boolean): Outcome {
+  return unsure && result !== 'saved' ? 'unknown' : result;
 }
 
 export function changeMessage(result: unknown) {

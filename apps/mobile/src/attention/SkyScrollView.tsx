@@ -57,7 +57,9 @@ function Pullable({ contentContainerStyle, backdrop, children, refresh, ...props
   const air = useAttention();
   const { page, wrap, scroll, control, drawing } = usePullToRefresh(refresh, props);
   const list = (
-    <Animated.ScrollView {...props} {...scroll} refreshControl={control} contentContainerStyle={{ flexGrow: 1 }}>
+    <Animated.ScrollView {...props} {...scroll} refreshControl={control} contentContainerStyle={{ flexGrow: 1,
+      // Android only lets a finger drag a page that can move. A short one is one pixel or two too tall.
+      minHeight: wrap ? '100.1%' : undefined }}>
       <Animated.View style={[{ flexGrow: 1, backgroundColor: air.page }, contentContainerStyle, page]}>
         {backdrop}{drawing}{children}
       </Animated.View>

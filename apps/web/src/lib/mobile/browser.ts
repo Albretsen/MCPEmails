@@ -58,11 +58,12 @@ function accepts(target: Target, request: NextRequest) {
   if (path === targets[target].split('?')[0]) return true;
   switch (target) {
     case 'microsoft': return path === '/auth/outlook/callback';
+    // Which forwards skip approval is shown there, and changed on the dashboard.
+    case 'automations': return /^\/api\/automations(\/|$)/.test(path) || (request.method === 'GET' && path === '/api/no-approval-rules');
     case 'keys': return /^\/api\/api-keys(\/|$)/.test(path);
     case 'security': return /^\/api\/security(\/|$)/.test(path);
     case 'deleteAccount': return path === '/api/user/delete-account';
     case 'members': return /^\/api\/workspaces\/(members|invite|invite-resend|invite-cancel)(\/|$)/.test(path);
-    case 'automations': return /^\/api\/(automations|no-approval-rules)(\/|$)/.test(path);
     case 'attention': return false;
     default: return /^\/(api\/inboxes|auth\/(gmail|outlook|fastmail|zoho|mail-oauth))(\/|$)/.test(path);
   }

@@ -23,7 +23,9 @@ The dedicated account has no mail credentials. It accepts only synthetic recipie
 
 ### No-approval rules
 
-`POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved switched off, checked against the automation and switched on, so an interruption never leaves a rule that allows more than the person read. Writes run as the person's own session.
+`POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.
+
+Nothing is offered unless the automation's recipients and note still match the held email, or when a condition is not plain words (Gmail and Outlook read values such as `-invoice` or `in:inbox` as search operators) or the automation's name has control or direction characters. A lost answer is shown as not confirmed, never as not saved. The list and the resume prompt count the automations the person can't see, because resuming switches those on too.
 
 ## Repeating the live test
 

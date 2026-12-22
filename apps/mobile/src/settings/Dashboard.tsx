@@ -48,13 +48,13 @@ import type { AppData } from './contract';
 import { Preferences } from './Preferences';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
-import { Automations } from '../automations/Automations';
-import { useStoppedAutomations } from '../automations/stopped';
+import { AutomationDetail, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
 import { TabHeader } from '../navigation/TabHeader';
-import { Tab, tabOptions, TabPane } from '../navigation/TabBar';
-import { attentionHome, tabBadges, workspaceKey, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
+import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
+import { attentionHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
   type TabRoutes } from '../navigation/tabs';
 import { useSettings } from './useSettings';
+import { rating } from '../rating/rating';
 
 type Routes = { Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
@@ -138,8 +138,6 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
   }, []);
   const { data, refresh, refreshing, stale } = state;
-  const scopeKey = data ? workspaceKey(auth.environment, data) : '';
-  const stopped = useStoppedAutomations(scopeKey);
   const workspaceId = data?.workspaceId;
   const allowance = useMemo(() => workspaceId && auth.userId
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
@@ -257,25 +255,27 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     }} />;
   const stackOptions = { headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
     headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' } as const;
-  const badges = tabBadges(data, stopped);
   const toast = receipt && <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} />;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
+  const reconnect = (mailboxId: string) => {
+    const problem = data.attention.find(item => item.kind === 'disconnected' && item.mailboxId === mailboxId);
+    if (!problem || !navigationRef.isReady()) return false;
+    const { id, revision, createdAt } = problem;
+    navigationRef.dispatch(StackActions.push('Request', { id, revision, createdAt, mailboxId }));
+    return true;
+  };
+  const openAttention = () => { if (navigationRef.isReady()) navigationRef.navigate('Tabs', attentionHome); };
   // Registered wherever it opens from, so Back returns there: a tab, or setup.
   const history = ({ route, navigation }: {
     route: { params: ActivityKey };
     navigation: { goBack: () => void; isFocused: () => boolean };
   }) => <ActivityDetail data={data} entry={activityEntry(data, route.params)}
     stale={stale} saving={state.saving} back={navigation.goBack}
-    reconnect={() => {
-      const problem = data.attention.find(item => item.kind === 'disconnected' && item.mailboxId === route.params.mailboxId);
-      if (problem && navigation.isFocused()) {
-        const { id, revision, createdAt, mailboxId } = problem;
-        navigationRef.dispatch(StackActions.push('Request', { id, revision, createdAt, mailboxId }));
-      }
-    }}
+    reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }}
     act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />;
-  return <BannerLayer.Provider value={{ ...layers, banner }}>
+  return <AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
+    <BannerLayer.Provider value={{ ...layers, banner }}>
     <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
       accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
     <NavigationContainer initialState={start ? {
@@ -285,7 +285,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
     <Stack.Navigator screenOptions={stackOptions}>
       <Stack.Screen name="Tabs" options={{ headerShown: false }}>
-        {({ navigation }) => <Tab.Navigator screenOptions={({ route }) => tabOptions(route.name, { air, badges, reduced, hidden: selecting })}>
+        {({ navigation }) => <SystemTabs data={data} reduced={reduced} hidden={selecting}>
           <Tab.Screen name="Attention">
             {() => <TabPane toast={toast}><AttentionStack.Navigator screenOptions={stackOptions}>
               <AttentionStack.Screen name="Feed" options={{ headerShown: false }}>
@@ -317,8 +317,15 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           <Tab.Screen name="Automations">
             {() => <TabPane toast={toast}><AutomationStack.Navigator screenOptions={stackOptions}>
               <AutomationStack.Screen name="AutomationList" options={{ headerShown: false }}>
-                {({ navigation: inner }) => <Automations key={scopeKey} workspaceKey={scopeKey} canManage={data.canWrite}
-                  navigation={inner} header={header('Automations')} />}
+                {({ navigation: inner }) => <Automations open={id => inner.navigate('Automation', { id })} header={header('Automations')} />}
+              </AutomationStack.Screen>
+              <AutomationStack.Screen name="Automation" options={{ title: t('Automation') }}>
+                {({ navigation: inner, route }) => <AutomationDetail id={route.params.id} back={inner.goBack}
+                  openRun={runId => inner.navigate('Run', { id: route.params.id, runId })}
+                  openAttention={openAttention} reconnect={mailboxId => inner.isFocused() && reconnect(mailboxId)} />}
+              </AutomationStack.Screen>
+              <AutomationStack.Screen name="Run" options={{ title: t('Run') }}>
+                {({ route }) => <AutomationRun {...route.params} openAttention={openAttention} />}
               </AutomationStack.Screen>
             </AutomationStack.Navigator></TabPane>}
           </Tab.Screen>
@@ -331,7 +338,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
               <ActivityStack.Screen name="History" options={{ title: t('Details') }}>{history}</ActivityStack.Screen>
             </ActivityStack.Navigator></TabPane>}
           </Tab.Screen>
-        </Tab.Navigator>}
+        </SystemTabs>}
       </Stack.Screen>
       <Stack.Screen name="Practice" options={{ title: t('Recent activity') }}>
         {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}
@@ -453,6 +460,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
               onDecision={async (decision, _edited, always) => {
                 const action = decision === 'approved' ? 'approve' : 'reject';
                 if (!navigation.isFocused() || !await state.act({ id, mailboxId, createdAt, revision, action }, navigation.isFocused)) return false;
+                if (route.params.choice) rating.pass();
                 // After the approval, and only then. The server checks it again.
                 if (always && action === 'approve') void allow.create({ key: { id, mailboxId, createdAt, revision }, offer: always });
                 if (navigation.isFocused()) {
@@ -503,7 +511,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     </NavigationContainer>
     </View>
     {cover}
-  </BannerLayer.Provider>;
+  </BannerLayer.Provider>
+  </AutomationsProvider>;
 }
 
 const s = StyleSheet.create({ caption: { fontSize: 15, lineHeight: 21 } });

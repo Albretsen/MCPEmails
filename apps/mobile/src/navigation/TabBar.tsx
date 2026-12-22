@@ -4,15 +4,26 @@ import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from 'react-native-screens/experimental';
-import type { useAttention } from '../attention/theme';
+import { useAttention } from '../attention/theme';
+import { useStoppedAutomations } from '../automations/Automations';
 import { t } from '../i18n/index.ts';
-import { tabIcons, type tabBadges, type TabRoutes } from './tabs';
+import type { AppData } from '../settings/contract';
+import { tabBadges, tabIcons, type TabRoutes } from './tabs';
 
 // The system's own bar: UITabBarController on iOS, Liquid Glass from iOS 26,
 // and Material's bottom navigation on Android. Nothing here is drawn by us.
 export const Tab = createNativeBottomTabNavigator<TabRoutes>();
 
-export function tabOptions(name: keyof TabRoutes, { air, badges, reduced, hidden }: {
+/** Mount it below AutomationsProvider: one badge comes from there. */
+export function SystemTabs({ data, reduced, hidden, children }: {
+  data: AppData; reduced: boolean; hidden: boolean; children: ReactNode;
+}) {
+  const air = useAttention();
+  const badges = tabBadges(data, useStoppedAutomations());
+  return <Tab.Navigator screenOptions={({ route }) => options(route.name, { air, badges, reduced, hidden })}>{children}</Tab.Navigator>;
+}
+
+function options(name: keyof TabRoutes, { air, badges, reduced, hidden }: {
   air: ReturnType<typeof useAttention>; badges: ReturnType<typeof tabBadges>; reduced: boolean; hidden: boolean;
 }): NativeBottomTabNavigationOptions {
   const icon = tabIcons[name];

@@ -29,7 +29,7 @@ A signed-in account has three tabs: Attention, Automations and Activity. The bar
 - **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
 - **Selecting several approvals** hides the bar. The decision bar takes its place.
 - **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
-- **Badges**: Attention shows the number on the app icon. Automations shows what `setStoppedAutomations(workspaceKey, count)` last reported for this person and workspace.
+- **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one.
 
 `@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
 

@@ -26,11 +26,11 @@ export async function POST(request: Request) {
     if (request.signal.aborted) throw new MobileError(408);
     const reply = (result: object) =>
       Response.json({ user: { id: ctx.userId }, workspaceId: ctx.workspaceId, ...result }, { headers });
-    if (action === 'offer') return reply({ offer: await allowOffer(ctx, body) });
+    // The person's own session writes. The database checks their role again.
+    const auth = createBearerClient(request.headers.get('authorization')!.slice(7));
+    if (action === 'offer') return reply({ offer: await allowOffer(ctx, auth, body) });
     if (action !== 'list') {
       if (await checkRateLimit('mobile-allow:' + ctx.userId, 20, 60000)) throw new MobileError(429);
-      // The person's own session writes. The database checks their role again.
-      const auth = createBearerClient(request.headers.get('authorization')!.slice(7));
       if (action === 'create') return reply({ result: await allowAlways(ctx, auth, body) });
       const result = await changeRule(ctx, auth, body);
       return reply({ result, ...await allowRules(ctx) });

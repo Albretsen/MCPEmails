@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CommonActions, StackActions, StackRouter, TabRouter } from '@react-navigation/routers';
-import { setStoppedAutomations, stoppedAutomations, subscribeToStopped } from '../src/automations/stopped.ts';
 import { translate } from '../src/i18n/index.ts';
-import { attentionHome, badge, tabBadges, tabIcons, workspaceKey } from '../src/navigation/tabs.ts';
+import { attentionHome, badge, tabBadges, tabIcons } from '../src/navigation/tabs.ts';
 import { badgeCount } from '../src/notifications/badge.ts';
 import type { AppData } from '../src/settings/contract.ts';
 
@@ -29,26 +28,6 @@ test('a badge is absent at zero, short when large and never nonsense', () => {
   assert.equal(badge(NaN), undefined);
   assert.equal(badge(99), '99');
   assert.equal(badge(100), '99+');
-});
-
-test('stopped automations never carry over to another person, workspace or environment', () => {
-  const mine = workspaceKey('staging', data([]));
-  const other = workspaceKey('staging', data([], { workspaceId: 'second' }));
-  assert.notEqual(mine, other);
-  assert.notEqual(mine, workspaceKey('production', data([])));
-  assert.notEqual(mine, workspaceKey('staging', data([], { user: { id: 'kai' } })));
-  let changes = 0;
-  const stop = subscribeToStopped(() => { changes++; });
-  setStoppedAutomations(mine, 2);
-  setStoppedAutomations(mine, 2);
-  assert.equal(changes, 1);
-  assert.equal(stoppedAutomations(mine), 2);
-  assert.equal(stoppedAutomations(other), 0);
-  setStoppedAutomations(other, 0);
-  assert.equal(stoppedAutomations(mine), 0);
-  stop();
-  setStoppedAutomations(mine, 0);
-  assert.equal(changes, 2);
 });
 
 const root = StackRouter({});

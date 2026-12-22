@@ -76,7 +76,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
       paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
     {...header && { renderScrollComponent: props => <SkyScrollView {...props} page />, contentInsetAdjustmentBehavior: 'never' }}
     keyExtractor={entry => [entry.kind, entry.id, entry.createdAt].join('/')}
-    refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
+    refreshControl={<RefreshControl {...pull} tintColor={air.blue} progressViewOffset={header ? inset.top : 0} />}
     ListHeaderComponent={<>
       {header && <View style={{ marginBottom: 24 }}>{header}</View>}
       {showPractice && <View style={{ marginBottom: 18 }}>

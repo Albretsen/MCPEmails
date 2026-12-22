@@ -4,13 +4,12 @@ import type { Database } from '@/types/database.types';
 import { canDecide } from '@/lib/approvals/decide';
 import {
   canonicalJson, hasSenderWarning, isExactAddress, NO_APPROVAL_DEFAULT_LIMIT, NO_APPROVAL_MAX_NAME,
-  NO_APPROVAL_MAX_RECIPIENTS, noApprovalWriteError, validateNoApprovalInput, type NoApprovalInput,
+  NO_APPROVAL_MAX_RECIPIENTS, noApprovalWriteError, validateNoApprovalInput,
 } from '@/lib/approvals/no-approval';
 import { deleteNoApprovalRule, readNoApprovalOverview, saveNoApprovalRule } from '@/lib/approvals/no-approval-store';
 import { RECIPIENT_RULE_HOLD_REASON } from '@/lib/approvals/access';
 import { readPayload } from '@/lib/approvals/payload';
-import { validateFilter } from '@/lib/automations/rules';
-import { neutralizeText } from '@/lib/textSafety';
+import { validateFilter, validateFilterForProvider } from '@/lib/automations/rules';
 import { loadRevision } from './approvals';
 import { MobileError, type MobileContext } from './auth';
 
@@ -20,24 +19,51 @@ import { MobileError, type MobileContext } from './auth';
  *
  * The phone names the approval it showed and echoes the version it was given.
  * Recipients, automation and inbox always come from the stored request, so
- * neither the phone nor the assistant can widen or word a rule. Writes run as
- * the person's own session (no_approval_rule_save checks auth.uid()).
+ * neither the phone nor the assistant can widen or word a rule. The database
+ * compares the automation with the one shown, under a lock, as it saves
+ * (no_approval_rule_from_forward). Writes run as the person's own session.
  */
 type Auth = ReturnType<typeof createBearerClient>;
 type Approval = Database['public']['Tables']['send_approvals']['Row'];
 type Condition = { field: string; value: string | boolean };
 type Plan = {
   triageRuleId: string; mailboxId: string; recipients: string[]; automation: string;
-  conditions: Condition[]; version: string;
+  conditions: Condition[]; note: string; version: string;
+  /** The automation as read here, for the database to compare. */
+  expected: { filter: unknown; action: unknown; inbox_id: string; api_key_id: string };
 };
-/** blocked: a person switched this off or paused it. That is theirs to undo, on the rule itself. */
-export type AllowResult = 'saved' | 'changed' | 'blocked' | 'retry';
+/**
+ * saved: forwards like this go without approval now. changed: the request no
+ * longer allows a rule. blocked: a person switched this off or paused it, which
+ * is theirs to undo. unknown: it may or may not be saved, and asking again tells.
+ */
+export type AllowResult = 'saved' | 'changed' | 'blocked' | 'unknown';
 export type RuleResult = 'done' | 'changed' | 'gone' | 'blocked';
 
 // A rule can only be made right after the decision it belongs to.
 const DECISION_WINDOW = 30 * 60_000;
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const plain = (value: string) => !/[\r\n\t]/.test(value) && neutralizeText(value) === value;
+// Control, format (bidi, zero-width) and line or paragraph separator characters
+// can fake or reorder a line of what the person agrees to.
+const hidden = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+const visible = (value: string) => value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ');
+
+// Gmail and Outlook read some values as search operators ("-invoice",
+// "in:inbox", "larger:1", "OR", a trailing *), also between other words and
+// inside quotes, so the automation would match
+// other mail than the words say. Only plain words and addresses pass, for every
+// provider: a value turned away here only means no option on the phone.
+const words = /^[\p{L}\p{N}@][\p{L}\p{N}\p{M} .@_'’&#+-]*$/u;
+const operator = /^(and|or|not|near|onear|words|xrank|around)$/i;
+function literal(field: string, value: string) {
+  if (field === 'since' || field === 'before') return true; // validateFilter: ISO dates only
+  // from:me is the mailbox itself on Gmail.
+  return words.test(value) && /[\p{L}\p{N}]/u.test(value) && !value.split(/\s+/).some(word => operator.test(word) || /^[-+]/.test(word)) &&
+    !(['from', 'to', 'cc'].includes(field) && /^me$/i.test(value));
+}
+
+/** The held text is the note, then the inbox signature if it has one (signature-compose.ts). */
+const sameNote = (held: string, note: string) => held === note || held.startsWith(note + '\n\n-- \n');
 
 function addressList(value: unknown): string[] | null {
   if (value === undefined || value === null) return [];
@@ -52,13 +78,13 @@ async function plan(ctx: MobileContext, row: Approval): Promise<Plan | null> {
       row.hold_reason === RECIPIENT_RULE_HOLD_REASON || hasSenderWarning(row.no_approval_wait_reason)) return null;
   const source = readPayload(row);
   if (!source || source.inbox_id !== row.inbox_id) return null;
-  const lists = [addressList(source.to), addressList(source.cc), addressList(source.bcc)];
-  if (lists.includes(null)) return null;
-  const recipients = [...new Set(lists.flatMap(list => list!))].sort();
+  // An automation only ever fills in `to` and a plain note.
+  if ([source.cc, source.bcc, source.html_body].some(value => Array.isArray(value) ? value.length : value)) return null;
+  const recipients = [...new Set(addressList(source.to))].sort();
   if (!recipients.length || recipients.length > NO_APPROVAL_MAX_RECIPIENTS || !recipients.every(isExactAddress)) return null;
 
   const [box, automation] = await Promise.all([
-    ctx.db.from('inboxes').select('status,visibility,owner_user_id').eq('id', row.inbox_id)
+    ctx.db.from('inboxes').select('status,visibility,owner_user_id,provider').eq('id', row.inbox_id)
       .eq('workspace_id', ctx.workspaceId).is('deleted_at', null).is('parked_at', null).maybeSingle(),
     ctx.db.from('triage_rules').select('id,name,filter,action,inbox_id,api_key_id').eq('id', row.triage_rule_id)
       .eq('workspace_id', ctx.workspaceId).is('deleted_at', null).maybeSingle(),
@@ -68,52 +94,71 @@ async function plan(ctx: MobileContext, row: Approval): Promise<Plan | null> {
   if (box.data?.status !== 'active' || !rule || rule.inbox_id !== row.inbox_id) return null;
   // Only the owner decides for a private mailbox, whatever the workspace role.
   if (box.data.visibility === 'private' && box.data.owner_user_id !== ctx.userId) return null;
-  const action = rule.action as { type?: unknown; to?: unknown };
-  const allowed = action.type === 'forward' ? addressList(action.to) : null;
-  if (!allowed || !recipients.every(address => allowed.includes(address))) return null;
+  const action = rule.action as { type?: unknown; to?: unknown; note?: unknown };
+  // The held email shows what the rule would send. It has to be what the
+  // automation sends now, not what it sent when this was held.
+  if (action.type !== 'forward' || canonicalJson([...new Set(addressList(action.to))].sort()) !== canonicalJson(recipients)) return null;
+  const note = action.note ?? '';
+  if (typeof note !== 'string' || hidden.test(note.replaceAll('\n', '')) || !sameNote(typeof source.body === 'string' ? source.body : '', note)) return null;
+  if (!rule.name.trim() || hidden.test(rule.name)) return null;
   // The person must be able to read every condition they agree to.
   const filter = validateFilter(rule.filter);
-  if (!filter.ok) return null;
-  const conditions = Object.entries(filter.value).map(([field, value]) => ({ field, value: value as string | boolean }));
-  if (conditions.some(({ value }) => typeof value === 'string' && !plain(value))) return null;
+  // Nor one the provider ignores, such as an attachment on plain IMAP.
+  if (!filter.ok || !validateFilterForProvider(filter.value, box.data.provider).ok) return null;
+  const conditions = Object.entries(filter.value).map(([field, value]) => ({
+    // Gmail has no search for the text alone: it matches the whole message.
+    field: field === 'body' && box.data?.provider === 'gmail' ? 'text' : field, value: value as string | boolean,
+  }));
+  if (conditions.some(({ field, value }) => typeof value === 'string' && !literal(field, value))) return null;
   const { filter: match, inbox_id, api_key_id } = rule;
+  const expected = { filter: match, action: rule.action, inbox_id, api_key_id };
   return {
-    triageRuleId: rule.id, mailboxId: row.inbox_id, recipients, conditions,
-    automation: plain(rule.name) ? rule.name : '',
+    triageRuleId: rule.id, mailboxId: row.inbox_id, recipients, conditions, note, expected,
+    // Runs of spaces could push text onto a line of its own.
+    automation: rule.name.replace(/\s+/gu, ' ').trim(),
     version: createHash('sha256').update(canonicalJson({
-      approval: row.id, revision: row.revision, automation: rule.id, filter: match, action, inbox_id, api_key_id, recipients,
+      approval: row.id, revision: row.revision, automation: rule.id, expected, recipients,
     })).digest('base64url'),
   };
 }
 
-type Coverage = 'covered' | 'open' | 'blocked';
-/** The database decides, exactly as it does when the automation runs. */
-async function coverage(ctx: MobileContext, { triageRuleId, recipients }: Plan): Promise<Coverage> {
-  const [result, state] = await Promise.all([
-    ctx.db.rpc('no_approval_evaluate', { p_triage_rule_id: triageRuleId, p_recipients: recipients }),
-    ctx.db.from('no_approval_workspace_state').select('paused_at').eq('workspace_id', ctx.workspaceId).maybeSingle(),
-  ]);
-  if (result.error || state.error) throw new MobileError(503);
-  const { covered, reason } = result.data as { covered?: boolean; reason?: string | null };
-  if (state.data?.paused_at) return 'blocked';
-  if (covered === true) return 'covered';
-  // Any reason means a person already made a rule that touches this. A second
-  // rule would go around the one they switched off, paused or have to re-check.
-  return covered === false && reason === null ? 'open' : 'blocked';
+type Decision = { result: 'open' | 'covered' | 'saved' | 'changed' | 'blocked' };
+type Answer = { data: Decision | null; error: { code?: string; message?: string } | null };
+/** Not in the generated types until the migration is live. */
+type FromForward = { rpc(name: 'no_approval_rule_from_forward', args: {
+  p_workspace_id: string; p_triage_rule_id: string; p_expected: Plan['expected']; p_recipients: string[]; p_name: string;
+  p_daily_limit: number; p_time_zone: string; p_check_only: boolean;
+}): PromiseLike<Answer> };
+
+function decide(ctx: MobileContext, auth: Auth, { triageRuleId, expected, recipients }: Plan, timeZone: string, check: boolean) {
+  const more = recipients.length > 1 ? ' +' + (recipients.length - 1) : '';
+  return (auth as unknown as FromForward).rpc('no_approval_rule_from_forward', {
+    p_workspace_id: ctx.workspaceId, p_triage_rule_id: triageRuleId, p_expected: expected, p_recipients: recipients,
+    // Not the automation's name: an assistant may have written that one, and
+    // every member can read a rule's name.
+    p_name: recipients[0].slice(0, NO_APPROVAL_MAX_NAME - more.length) + more,
+    p_daily_limit: NO_APPROVAL_DEFAULT_LIMIT, p_time_zone: timeZone, p_check_only: check,
+  });
 }
 
-/** The option for the request on screen. null: show nothing. */
-export async function allowOffer(ctx: MobileContext, body: Record<string, unknown>) {
+/**
+ * The option for the request on screen. null: show nothing. That includes a
+ * database without no_approval_rule_from_forward: there is no unchecked way in.
+ */
+export async function allowOffer(ctx: MobileContext, auth: Auth, body: Record<string, unknown>) {
   const { row } = await loadRevision(ctx, body);
   const target = await plan(ctx, row);
-  if (!target || await coverage(ctx, target) !== 'open') return null;
-  const { recipients, automation, conditions, version } = target;
-  return { recipients, automation, conditions, version, dailyLimit: NO_APPROVAL_DEFAULT_LIMIT };
+  if (!target) return null;
+  const { data, error } = await decide(ctx, auth, target, 'UTC', true);
+  if (error || data?.result !== 'open') return null;
+  const { recipients, automation, conditions, note, version } = target;
+  return { recipients, automation, conditions, note, version, dailyLimit: NO_APPROVAL_DEFAULT_LIMIT };
 }
 
 /**
  * Runs after the approval, never before or with it: the email is what the person
- * asked for, and a rule without its decision must not exist. Safe to repeat.
+ * asked for, and a rule without its decision must not exist. One transaction, so
+ * it is saved or it is not, and repeating it finds the first one's rule.
  */
 export async function allowAlways(ctx: MobileContext, auth: Auth, body: Record<string, unknown>): Promise<AllowResult> {
   const { id, mailboxId, createdAt, revision, version, timeZone } = body;
@@ -125,66 +170,20 @@ export async function allowAlways(ctx: MobileContext, auth: Auth, body: Record<s
   if (error) throw new MobileError(503);
   const decided = Date.parse(row?.decided_at ?? '');
   if (!row || row.status !== 'approved' || row.decided_by !== ctx.userId || row.created_at !== createdAt ||
-      row.revision !== revision || !(decided > Date.now() - DECISION_WINDOW)) return 'changed';
+      row.revision !== revision) return 'changed';
   const target = await plan(ctx, row);
   if (!target || target.version !== version) return 'changed';
-  const before = await coverage(ctx, target);
-  if (before !== 'open') return before === 'covered' ? 'saved' : 'blocked';
-
-  const { recipients } = target;
-  const more = recipients.length > 1 ? ' +' + (recipients.length - 1) : '';
-  const input: NoApprovalInput = {
-    // Not the automation's name: an assistant may have written that one, and
-    // every member can read a rule's name.
-    name: recipients[0].slice(0, NO_APPROVAL_MAX_NAME - more.length) + more,
-    recipients, scope: 'chosen_automations', automation_ids: [target.triageRuleId], inbox_ids: [target.mailboxId],
-    daily_limit: NO_APPROVAL_DEFAULT_LIMIT, time_zone: zone(timeZone), verified_senders_only: true, enabled: false,
-  };
-  // Saved off, checked, then switched on. Whatever interrupts this leaves a
-  // rule that allows nothing.
-  const created = await saveNoApprovalRule(auth, ctx.workspaceId, null, input);
-  if (created.error || !created.data) return refusal(created.error);
-  const ruleId = created.data;
-  try {
-    if (await hasEarlierTwin(ctx, ruleId, target)) {
-      await deleteNoApprovalRule(auth, ctx.workspaceId, ruleId);
-      return await coverage(ctx, target) === 'covered' ? 'saved' : 'retry';
-    }
-    // Saving recorded the automation as it stands now. Make sure that is still
-    // the one the person read about.
-    if ((await plan(ctx, row))?.version !== version) {
-      await deleteNoApprovalRule(auth, ctx.workspaceId, ruleId);
-      return 'changed';
-    }
-    const enabled = await saveNoApprovalRule(auth, ctx.workspaceId, ruleId, { ...input, enabled: true });
-    if (!enabled.error && await coverage(ctx, target) === 'covered') return 'saved';
-    await deleteNoApprovalRule(auth, ctx.workspaceId, ruleId);
-    return refusal(enabled.error);
-  } catch {
-    await Promise.resolve(deleteNoApprovalRule(auth, ctx.workspaceId, ruleId)).catch(() => {});
-    return 'retry';
+  // Too late to make one, but a late retry still hears whether the first try did.
+  const late = !(decided > Date.now() - DECISION_WINDOW);
+  const answer = await decide(ctx, auth, target, timeZone.slice(0, 64), late);
+  // A refusal by the database rolled everything back. Any other error says nothing.
+  if (answer.error) return noApprovalWriteError(answer.error).status < 500 ? 'changed' : 'unknown';
+  switch (answer.data?.result) {
+    case 'saved': case 'covered': return 'saved';
+    case 'open': return 'changed';
+    case 'changed': case 'blocked': return answer.data.result;
+    default: return 'unknown';
   }
-}
-
-function refusal(error: { code?: string; message?: string } | null): AllowResult {
-  return error && noApprovalWriteError(error).status < 500 ? 'changed' : 'retry';
-}
-
-function zone(value: string) {
-  try { return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone; }
-  catch { return 'UTC'; }
-}
-
-/** Two taps that both got this far: the first keeps its rule. */
-async function hasEarlierTwin(ctx: MobileContext, ruleId: string, { triageRuleId, mailboxId, recipients }: Plan) {
-  const { data, error } = await ctx.db.from('no_approval_rules')
-    .select('id,recipients,inbox_ids,created_at,no_approval_rule_automations(triage_rule_id)')
-    .eq('workspace_id', ctx.workspaceId).eq('created_by', ctx.userId).eq('scope', 'chosen_automations')
-    .order('created_at').order('id');
-  if (error) throw new MobileError(503);
-  const same = data.filter(rule => canonicalJson([[...rule.recipients].sort(), rule.inbox_ids,
-    rule.no_approval_rule_automations.map(a => a.triage_rule_id)]) === canonicalJson([recipients, [mailboxId], [triageRuleId]]));
-  return same.length > 1 && same[0].id !== ruleId;
 }
 
 type Overview = {
@@ -200,24 +199,27 @@ type Overview = {
 export async function allowRules(ctx: MobileContext) {
   const [read, stamps, boxes] = await Promise.all([
     readNoApprovalOverview(ctx.db, ctx.workspaceId, ctx.userId),
-    ctx.db.from('no_approval_rules').select('id,updated_at').eq('workspace_id', ctx.workspaceId),
+    ctx.db.from('no_approval_rules').select('id,updated_at,no_approval_rule_automations(triage_rule_id,triage_rules(deleted_at))').eq('workspace_id', ctx.workspaceId),
     ctx.db.from('inboxes').select('id,email_address').eq('workspace_id', ctx.workspaceId).in('id', ctx.inboxIds),
   ]);
   if (!read || stamps.error || boxes.error) throw new MobileError(503);
-  const versions = new Map(stamps.data.map(rule => [rule.id, rule.updated_at]));
+  const versions = new Map(stamps.data.map(rule => [rule.id, rule]));
   const emails = new Map(boxes.data.map(box => [box.id, box.email_address]));
   const overview = read.overview as Overview;
   return {
     canManage: canDecide(ctx.role),
     pausedAll: overview.paused_all === true,
     rules: (overview.rules ?? []).flatMap(rule => {
-      const version = versions.get(rule.id);
-      if (!version) return [];
+      const stored = versions.get(rule.id);
+      if (!stored) return [];
       const inboxes = rule.inbox_ids?.flatMap(id => emails.get(id) ?? []) ?? [];
       return {
-        id: rule.id, version, name: neutralizeText(rule.name), recipients: rule.recipients,
+        id: rule.id, version: stored.updated_at, name: visible(rule.name), recipients: rule.recipients,
         allAutomations: rule.scope === 'all_automations',
-        automations: rule.automations.map(({ name, voided }) => ({ name: neutralizeText(name), changed: voided })),
+        automations: rule.automations.map(({ name, voided }) => ({ name: visible(name), changed: voided })),
+        // Resuming switches these on as well, so whoever can resume is told.
+        otherAutomations: !canDecide(ctx.role) || rule.scope === 'all_automations' ? 0 :
+          stored.no_approval_rule_automations.filter(a => a.triage_rules && !a.triage_rules.deleted_at).length - rule.automations.length,
         allInboxes: rule.inbox_ids === null, inboxes, otherInboxes: (rule.inbox_ids?.length ?? 0) - inboxes.length,
         dailyLimit: rule.daily_limit, usedToday: rule.used_today, verifiedOnly: rule.verified_senders_only,
         state: !rule.enabled ? 'off' as const : rule.paused_at ? 'paused' as const : 'on' as const,

@@ -6,6 +6,7 @@ import { Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { present } from '../onboarding/browser';
+import { rating } from '../rating/rating';
 import { Mark, Page, Row, Section } from '../settings/Rows';
 import { installedVersion } from '../settings/version.ts';
 import { Action, ErrorText } from '../ui/Air';
@@ -185,7 +186,10 @@ export function ContactForm({ owner, email, request, topic, done }: {
     <View style={[s.footer, { paddingHorizontal: side, paddingBottom: keyboard ? space[12] : inset.bottom + space[12] }]}>
       <ErrorText message={state.error && errors[state.error]} />
       <Action testID="help-send" label={sending ? t('Sending…') : t('Send message')} busy={sending}
-        onPress={() => { Keyboard.dismiss(); void form.send(request, device); }} />
+        onPress={() => { Keyboard.dismiss(); void form.send(request, device).then(() => {
+          if (form.snapshot().status === 'sent') rating.support();
+          else rating.hold();
+        }); }} />
     </View>
   </View>;
 }

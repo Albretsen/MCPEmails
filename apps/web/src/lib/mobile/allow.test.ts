@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { encryptToken } from '@/lib/crypto';
 import { allowAlways, allowOffer, allowRules, changeRule } from './allow';
 import type { MobileContext } from './auth';
@@ -21,7 +22,7 @@ const print = (rule: any) => JSON.stringify([rule.filter, rule.action, rule.inbo
  */
 function setup({ payload = {}, row = {}, box = {}, rule = {}, role = 'owner' }: Record<string, any> = {}) {
   const inboxes: any = { id: mailboxId, workspace_id: workspaceId, visibility: 'company', owner_user_id: me, status: 'active',
-    email_address: 'me@example.org', deleted_at: null, parked_at: null, ...box };
+    email_address: 'me@example.org', provider: 'gmail', deleted_at: null, parked_at: null, ...box };
   const automation: any = { id: automationId, workspace_id: workspaceId, inbox_id: mailboxId, api_key_id: 'k', name: 'Invoices',
     filter: { from: 'billing@example.net', has_attachment: true }, action: { type: 'forward', to }, deleted_at: null, ...rule };
   const approval: any = {
@@ -34,7 +35,8 @@ function setup({ payload = {}, row = {}, box = {}, rule = {}, role = 'owner' }: 
   const tables: Record<string, any[]> = {
     send_approvals: [approval], inboxes: [inboxes], triage_rules: [automation], no_approval_rules: [], no_approval_workspace_state: [],
   };
-  const state = { role, tick: 0, beforeSave: undefined as undefined | ((args: any) => any), saves: [] as any[] };
+  const state = { role, tick: 0, beforeSave: undefined as undefined | ((args: any) => any), saves: [] as any[],
+    calls: [] as any[], missing: false, loseAnswer: false };
   const covers = (r: any, list: string[]) => list.every(a => r.recipients.includes(a)) &&
     (r.scope === 'all_automations' || r.no_approval_rule_automations.some((a: any) => a.triage_rule_id === automationId));
 
@@ -50,6 +52,30 @@ function setup({ payload = {}, row = {}, box = {}, rule = {}, role = 'owner' }: 
       then: (ok: any, no: any) => Promise.resolve({ data: structuredClone(one ? rows[0] ?? null : rows), error: null }).then(ok, no),
     };
     return chain;
+  }
+  // The database compares and saves under a row lock, so nothing gets in between.
+  let lock: Promise<any> = Promise.resolve();
+  async function fromForward(args: any) {
+    if (state.missing) return { data: null, error: { code: 'PGRST202', message: 'not found' } };
+    state.calls.push(args);
+    const failed = args.p_check_only ? undefined : await state.beforeSave?.(args);
+    if (failed) return { data: null, error: failed };
+    const now = { filter: automation.filter, action: automation.action, inbox_id: automation.inbox_id, api_key_id: automation.api_key_id };
+    const answer = (result: string) => ({ data: { result }, error: null });
+    if (automation.deleted_at || !isDeepStrictEqual(now, args.p_expected)) return answer('changed');
+    if (tables.no_approval_workspace_state.some(s => s.paused_at)) return answer('blocked');
+    const { data } = await db.rpc('no_approval_evaluate', args);
+    if (data.covered) return answer('covered');
+    if (data.reason) return answer('blocked');
+    if (args.p_check_only) return answer('open');
+    const saved = await auth.rpc('no_approval_rule_save', { p_workspace_id: args.p_workspace_id, p_rule_id: null, p_name: args.p_name,
+      p_recipients: args.p_recipients, p_scope: 'chosen_automations', p_automation_ids: [args.p_triage_rule_id],
+      p_inbox_ids: [now.inbox_id], p_daily_limit: args.p_daily_limit, p_time_zone: args.p_time_zone,
+      p_verified_senders_only: true, p_enabled: true });
+    assert.equal(saved.error, null);
+    // Saved, but the answer never arrives.
+    if (state.loseAnswer) { state.loseAnswer = false; return { data: null, error: { code: '', message: 'fetch failed' } }; }
+    return answer('saved');
   }
   const db: any = { from, rpc: async (name: string, args: any) => {
     if (name === 'visible_inbox_ids') return { data: ctx.inboxIds, error: null };
@@ -71,10 +97,9 @@ function setup({ payload = {}, row = {}, box = {}, rule = {}, role = 'owner' }: 
       tables.no_approval_rules = tables.no_approval_rules.filter(r => r.id !== args.p_rule_id);
       return { data: tables.no_approval_rules.length < before, error: null };
     }
+    if (name === 'no_approval_rule_from_forward') return lock = lock.then(() => fromForward(args));
     assert.equal(name, 'no_approval_rule_save');
     state.saves.push(args);
-    const refused = await state.beforeSave?.(args);
-    if (refused) return { data: null, error: refused };
     let saved = tables.no_approval_rules.find(r => r.id === args.p_rule_id);
     if (!saved) {
       saved = { id: id(7).slice(0, -1) + state.tick, workspace_id: workspaceId, created_by: me, paused_at: null, no_approval_rule_automations: [] };
@@ -92,7 +117,7 @@ function setup({ payload = {}, row = {}, box = {}, rule = {}, role = 'owner' }: 
   const ctx = { db, fixture: false, workspaceId, userId: me, email: 'me@example.org', inboxIds: [mailboxId], role } as MobileContext;
   return {
     ctx, auth, approval, automation, inboxes, state, tables, get rules() { return tables.no_approval_rules; },
-    offer: () => allowOffer(ctx, key),
+    offer: () => allowOffer(ctx, auth, key),
     approve: (by = me) => Object.assign(approval, { status: 'approved', decided_by: by, decided_at: new Date().toISOString() }),
     create: (version: string, patch = {}) => allowAlways(ctx, auth, { ...key, version, timeZone: 'Europe/Oslo', ...patch }),
   };
@@ -109,33 +134,33 @@ async function offered(options?: Record<string, any>) {
 test('offers exactly the held recipients, this automation and its conditions', async () => {
   const s = setup();
   const offer = await s.offer();
-  assert.deepEqual({ ...offer, version: '' }, { recipients: to, automation: 'Invoices', dailyLimit: 25, version: '',
+  assert.deepEqual({ ...offer, version: '' }, { recipients: to, automation: 'Invoices', dailyLimit: 25, version: '', note: '',
     conditions: [{ field: 'from', value: 'billing@example.net' }, { field: 'has_attachment', value: true }] });
   assert.equal(s.rules.length, 0);
   assert.equal(s.state.saves.length, 0);
+  // Only a rule someone approves is written.
+  assert.ok(s.state.calls.every(a => a.p_check_only));
 });
 
-test('creates one narrow rule, off first, and repeats safely', async () => {
+test('creates one narrow rule and repeats safely', async () => {
   const { s, offer } = await offered();
   assert.equal(await s.create(offer.version), 'saved');
-  assert.deepEqual(s.state.saves.map(a => a.p_enabled), [false, true]);
   const { p_rule_id, p_enabled, ...args } = s.state.saves[0];
   assert.equal(p_rule_id, null);
-  assert.equal(p_enabled, false);
+  assert.equal(p_enabled, true);
   assert.deepEqual(args, { p_workspace_id: workspaceId, p_name: 'books@example.com', p_recipients: to, p_scope: 'chosen_automations',
     p_automation_ids: [automationId], p_inbox_ids: [mailboxId], p_daily_limit: 25, p_time_zone: 'Europe/Oslo', p_verified_senders_only: true });
   assert.equal(await s.create(offer.version), 'saved');
   assert.equal(s.rules.length, 1);
-  assert.equal(s.state.saves.length, 2);
+  assert.equal(s.state.saves.length, 1);
 });
 
 test('addresses, names or scope from the phone are never read', async () => {
   const { s, offer } = await offered();
   assert.equal(await s.create(offer.version, { recipients: ['evil@example.com'], to: ['evil@example.com'], name: 'x',
-    scope: 'all_automations', timeZone: 'Not/AZone' }), 'saved');
+    scope: 'all_automations', note: 'x' }), 'saved');
   assert.deepEqual(s.rules[0].recipients, to);
   assert.equal(s.rules[0].scope, 'chosen_automations');
-  assert.equal(s.rules[0].time_zone, 'UTC');
 });
 
 for (const [name, options] of Object.entries<Record<string, any>>({
@@ -147,10 +172,22 @@ for (const [name, options] of Object.entries<Record<string, any>>({
   'a removed automation': { rule: { deleted_at: '2026-12-22' } },
   'an automation that no longer forwards': { rule: { action: { type: 'mark_read' } } },
   'an automation moved to another inbox': { rule: { inbox_id: otherId } },
-  'a recipient the automation does not name': { payload: { cc: ['extra@example.com'] } },
+  'a copy the automation does not send': { payload: { cc: ['extra@example.com'] } },
+  'a recipient added since it was held': { rule: { action: { type: 'forward', to: [...to, 'new@example.com'] } } },
+  'a recipient removed since it was held': { payload: { to: [...to, 'old@example.com'] } },
+  'a note added since it was held': { rule: { action: { type: 'forward', to, note: 'New' } } },
+  'a note changed since it was held': { payload: { body: 'Old' }, rule: { action: { type: 'forward', to, note: 'New' } } },
+  'a note removed since it was held': { payload: { body: 'Old' } },
+  'a note with hidden text': { payload: { body: 'a\u2028b' }, rule: { action: { type: 'forward', to, note: 'a\u2028b' } } },
+  'a condition the provider ignores': { box: { provider: 'imap' } },
   'an address the rules cannot hold': { payload: { to: ['a/b@example.com'] }, rule: { action: { type: 'forward', to: ['a/b@example.com'] } } },
   'conditions that cannot be shown': { rule: { filter: { from: 'a@example.com', raw: 'ALL' } } },
   'conditions with hidden text': { rule: { filter: { subject: 'Invoice\u202e' } } },
+  ...Object.fromEntries(['-invoice', 'in:inbox', 'larger:1', 'OR', 'invoice OR offer', 'invoice in:inbox', 'invoice -offer', 'inv*', '{a b}', '(a b)', '"invoice"', 'a|b', 'in\u2029voice'].map(text =>
+    ['the search operator ' + JSON.stringify(text), { rule: { filter: { text } } }])),
+  'the sender "me"': { rule: { filter: { from: 'me' } } },
+  ...Object.fromEntries(['\u2028', '\u2029', '\u202e', '\u2066', '\u2069', '\u061c', '\u200f', '\u0007', '\n'].map(c =>
+    ['a name with ' + JSON.stringify(c), { rule: { name: 'Invoices' + c + 'Limits: 1' } }])),
   'an inactive mailbox': { box: { status: 'error' } },
 })) test('no offer for ' + name, async () => {
   assert.equal(await setup(options).offer(), null);
@@ -207,12 +244,26 @@ test('an automation edited after the person read it is refused', async () => {
   }
 });
 
-test('an automation edited while the rule is saved leaves no rule', async () => {
+test('a filter flipped while the rule is saved is never confirmed, even when flipped back', async () => {
   const { s, offer } = await offered();
+  const shown = s.automation.filter;
   s.state.beforeSave = () => { s.automation.filter = { from: 'anyone@example.net' }; };
   assert.equal(await s.create(offer.version), 'changed');
   assert.equal(s.rules.length, 0);
-  assert.ok(s.state.saves.every(a => !a.p_enabled));
+  assert.deepEqual(s.state.calls.at(-1).p_expected.filter, shown);
+  s.automation.filter = shown;
+  s.state.beforeSave = undefined;
+  assert.equal(await s.create(offer.version), 'saved');
+  assert.equal(s.rules[0].no_approval_rule_automations[0].fingerprint, print(s.automation));
+});
+
+test('before the migration nothing is offered or saved', async () => {
+  const { s, offer } = await offered();
+  s.state.missing = true;
+  assert.equal(await s.create(offer.version), 'unknown');
+  s.approval.status = 'pending';
+  assert.equal(await s.offer(), null);
+  assert.equal(s.state.saves.length, 0);
 });
 
 test('a role lost between approving and saving leaves no rule', async () => {
@@ -222,20 +273,44 @@ test('a role lost between approving and saving leaves no rule', async () => {
   assert.equal(s.rules.length, 0);
 });
 
-test('a failure while switching on cleans up and can be retried', async () => {
+test('an unknown outcome says so, and a retry ends in the truth', async () => {
+  for (const minutes of [0, 45]) {
+    const { s, offer } = await offered();
+    s.state.loseAnswer = true;
+    assert.equal(await s.create(offer.version), 'unknown');
+    assert.equal(s.rules.length, 1);
+    // Also when the retry comes too late to make a rule.
+    s.approval.decided_at = new Date(Date.now() - minutes * 60_000).toISOString();
+    assert.equal(await s.create(offer.version), 'saved');
+    assert.equal(s.rules.length, 1);
+  }
   const { s, offer } = await offered();
-  s.state.beforeSave = args => args.p_enabled ? { code: '57014', message: 'timeout' } : undefined;
-  assert.equal(await s.create(offer.version), 'retry');
-  assert.equal(s.rules.length, 0);
+  s.state.beforeSave = () => ({ code: '57014', message: 'timeout' });
+  assert.equal(await s.create(offer.version), 'unknown');
+  s.state.beforeSave = () => ({ code: '22023', message: 'no_approval_not_covered' });
+  assert.equal(await s.create(offer.version), 'changed');
   s.state.beforeSave = undefined;
   assert.equal(await s.create(offer.version), 'saved');
   assert.equal(s.rules.length, 1);
 });
 
+test('the note is shown, with or without a signature after it', async () => {
+  const rule = { action: { type: 'forward', to, note: 'For the books' } };
+  for (const body of ['For the books', 'For the books\n\n-- \nMe'])
+    assert.equal((await setup({ rule, payload: { body } }).offer())?.note, 'For the books');
+  assert.equal((await setup({ payload: { body: '\n\n-- \nMe' } }).offer())?.note, '');
+});
+
+test('Gmail matches a text condition anywhere in the message, and it says so', async () => {
+  const rule = { filter: { body: 'Invoice 2026' } };
+  assert.equal((await setup({ rule }).offer())?.conditions[0].field, 'text');
+  assert.equal((await setup({ rule, box: { provider: 'imap' } }).offer())?.conditions[0].field, 'body');
+});
+
 test('a double tap keeps one rule', async () => {
   const { s, offer } = await offered();
   const results = await Promise.all([s.create(offer.version), s.create(offer.version)]);
-  assert.ok(results.includes('saved'), results.join());
+  assert.deepEqual(results, ['saved', 'saved']);
   assert.equal(s.rules.length, 1);
   assert.equal(await s.create(offer.version), 'saved');
   assert.equal(s.rules.length, 1);
@@ -270,7 +345,7 @@ test('list, pause, resume and remove', async () => {
   await s.create(offer.version);
   const [rule] = (await allowRules(s.ctx)).rules;
   assert.deepEqual(rule, { id: rule.id, version: rule.version, name: to[0], recipients: to, allAutomations: false,
-    automations: [{ name: 'Invoices', changed: false }], allInboxes: false, inboxes: ['me@example.org'], otherInboxes: 0,
+    automations: [{ name: 'Invoices', changed: false }], otherAutomations: 0, allInboxes: false, inboxes: ['me@example.org'], otherInboxes: 0,
     dailyLimit: 25, usedToday: 2, verifiedOnly: true, state: 'on' });
   const change = (action: string, version = rule.version) => changeRule(s.ctx, s.auth, { action, ruleId: rule.id, version });
   assert.equal(await change('pause', 'older'), 'done');
@@ -296,6 +371,17 @@ test('a rule whose automations are gone can be removed but not resumed', async (
   s.rules[0].no_approval_rule_automations[0].triage_rules.deleted_at = 'now';
   assert.equal(await changeRule(s.ctx, s.auth, { action: 'resume', ruleId: s.rules[0].id, version: s.rules[0].updated_at }), 'blocked');
   assert.equal(s.rules[0].enabled, false);
+});
+
+test('automations a manager cannot see are counted, and names cannot fake a line', async () => {
+  const { s, offer } = await offered();
+  await s.create(offer.version);
+  s.automation.name = 'Invoices\u2028Limits: 1\u202e';
+  s.rules[0].no_approval_rule_automations.push({ triage_rule_id: otherId, fingerprint: 'x', triage_rules: { deleted_at: null, action: { type: 'forward' } } });
+  s.rules[0].no_approval_rule_automations.push({ triage_rule_id: id(8), fingerprint: 'x', triage_rules: { deleted_at: 'now', action: { type: 'forward' } } });
+  const [rule] = (await allowRules(s.ctx)).rules;
+  assert.equal(rule.otherAutomations, 1);
+  assert.equal(rule.automations[0].name, 'Invoices Limits: 1 ');
 });
 
 test('a member reads the list without other people’s mailboxes, and changes nothing', async () => {

@@ -1,4 +1,5 @@
 import { clearJourney } from './src/journey/events';
+import { rating } from './src/rating/rating';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
@@ -288,6 +289,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
 }) {
   const auth = useAuth(mode);
   const hadAccount = useRef(false);
+  useEffect(() => { if (auth.freshSignIn) rating.hold(); }, [auth.freshSignIn]);
   useEffect(() => {
     if (auth.status === 'signedIn') hadAccount.current = true;
     if (auth.status === 'signingOut' || (auth.status === 'signedOut' && hadAccount.current)) {
