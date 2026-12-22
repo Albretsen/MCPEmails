@@ -48,7 +48,7 @@ npm test
 npm start
 ```
 
-Leave this Metro session on loopback port 8087. The app uses Expo 58, React Native 0.88 and a native stack. The mobile React patch is pinned to the renderer. Expo's workspace resolver selects that copy for native bundles. Generated ios/ and android/ projects stay ignored. Change app.json or plugins/ for native modifications and regenerate the affected platform before rebuilding. Never edit native outputs by hand.
+Leave this Metro session on loopback port 8087. The app uses Expo 58, React Native 0.88, a native stack and native tabs. The mobile React patch is pinned to the renderer. Expo's workspace resolver selects that copy for native bundles. Generated ios/ and android/ projects stay ignored. Change app.json or plugins/ for native modifications and regenerate the affected platform before rebuilding. Never edit native outputs by hand.
 
 ### iPhone simulator
 

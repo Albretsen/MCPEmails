@@ -1,6 +1,6 @@
 # Checkpoint 7 · Activity and delivery tracking
 
-Attention keeps pending requests and problems at the top level. Recent activity appears below those groups and on the all-clear screen once the server advertises activity. Older snapshots without activity still load. Select Scheduled for upcoming sends in dispatch order, Decisions for approval outcomes or Failed for delivery problems. The device displays dates in its local time zone.
+Attention keeps pending requests and problems at the top level. Activity is its own [tab](attention.md#tabs). Older snapshots without activity still load. Select Scheduled for upcoming sends in dispatch order, Decisions for approval outcomes or Failed for delivery problems. The device displays dates in its local time zone.
 
 ## Data contract
 

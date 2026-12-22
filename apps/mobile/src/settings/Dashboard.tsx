@@ -25,7 +25,7 @@ import { OpeningReview, ReviewHeader } from '../notifications/OpeningReview';
 import { scopedReview, type ReviewPreview } from '../notifications/scopedReview';
 import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { resolveReview, reviewOpener } from '../notifications/review';
-import { StackActions, useNavigationContainerRef, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SymbolView } from '../ui/Symbol';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
@@ -46,15 +46,24 @@ import type { AppData } from './contract';
 import { Preferences } from './Preferences';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
+import { Automations } from '../automations/Automations';
+import { useStoppedAutomations } from '../automations/stopped';
+import { TabHeader } from '../navigation/TabHeader';
+import { Tab, tabOptions, TabPane } from '../navigation/TabBar';
+import { attentionHome, tabBadges, workspaceKey, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
+  type TabRoutes } from '../navigation/tabs';
 import { useSettings } from './useSettings';
 
-type Routes = { Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Activity: { practice: true } | undefined; History: ActivityKey; Attention: undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
   addListener?: (event: 'reviewReady', handler: () => void) => { remove(): void };
 }>('ReviewResponse');
 const Stack = createNativeStackNavigator<Routes>();
+const AttentionStack = createNativeStackNavigator<AttentionRoutes>();
+const AutomationStack = createNativeStackNavigator<AutomationRoutes>();
+const ActivityStack = createNativeStackNavigator<ActivityRoutes>();
 
 export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent }: {
   joined: boolean;
@@ -121,11 +130,14 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     const listener = alerts.addListener?.('reviewReady', state.checkReview);
     return () => listener?.remove();
   }, [state.checkReview]);
+  const [selecting, setSelecting] = useState(false);
   const [receipt, setReceipt] = useState<Activity>();
   const dismiss = useCallback((event: AttentionAction) => {
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
   }, []);
   const { data, refresh, refreshing, stale } = state;
+  const scopeKey = data ? workspaceKey(auth.environment, data) : '';
+  const stopped = useStoppedAutomations(scopeKey);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const scoped = bannerScope(auth, data, stale || state.revalidating, foreground);
   const assistantCache = useContext(AssistantCache);
@@ -237,58 +249,90 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       dismissCurrent();
       queue({ ref: notice, mailboxId: target.mailboxId, sheet, expires: Date.now() + 60_000 });
     }} />;
+  const stackOptions = { headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
+    headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' } as const;
+  const badges = tabBadges(data, stopped);
+  const toast = receipt && <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} />;
+  const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
+    settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
+  // Registered wherever it opens from, so Back returns there: a tab, or setup.
+  const history = ({ route, navigation }: {
+    route: { params: ActivityKey };
+    navigation: { goBack: () => void; isFocused: () => boolean };
+  }) => <ActivityDetail data={data} entry={activityEntry(data, route.params)}
+    stale={stale} saving={state.saving} back={navigation.goBack}
+    reconnect={() => {
+      const problem = data.attention.find(item => item.kind === 'disconnected' && item.mailboxId === route.params.mailboxId);
+      if (problem && navigation.isFocused()) {
+        const { id, revision, createdAt, mailboxId } = problem;
+        navigationRef.dispatch(StackActions.push('Request', { id, revision, createdAt, mailboxId }));
+      }
+    }}
+    act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />;
   return <BannerLayer.Provider value={{ ...layers, banner }}>
     <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
       accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
     <NavigationContainer initialState={start ? {
-    routes: [{ name: 'Attention' }, ...setupRoutes(guide.progress.setup)],
+    routes: [{ name: 'Tabs' }, ...setupRoutes(guide.progress.setup)],
     index: setupRoutes(guide.progress.setup).length,
   } : undefined} ref={navigationRef} onReady={() => { setMounted(true); void reviews.flush(); }}
     theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
-    <Stack.Navigator screenOptions={{ headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
-      headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' }}>
-      <Stack.Screen name="Attention" options={{ headerShown: false }}>
-        {({ navigation }) => <><Feed key={JSON.stringify([data.workspaceId, data.user.id, data.noDelivery, auth.verifyDecisions])}
-          decide={async (change, current) => {
-            const focused = () => current() && navigation.isFocused();
-            if (!focused() || !await state.act(change, focused)) return false;
-            if (live && focused()) recordStep('review');
-            return true;
-          }}
-          verifyDecisions={auth.verifyDecisions} blocked={state.saving || state.revalidating}
-          {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
-          settings={() => navigation.navigate('Settings')}
-          opening={!!browser.pending}
-          access={live ? access : undefined}
-          practice={live && offerFirstApproval(progress.completed, data.activity)
-            ? () => navigation.push('Setup', approvals) : undefined}
-          connect={live && canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined}
-          setup={live ? () => navigation.navigate('Assistants') : undefined}
-          activity={() => navigation.navigate('Activity')}
-          open={({ id, revision, createdAt, mailboxId, kind }) => {
-            const key = { id, createdAt, mailboxId, kind: 'send' as const };
-            if (kind === 'failed' && activityEntry(data, key)) navigation.navigate('History', key);
-            else navigation.navigate('Request', { id, revision, createdAt, mailboxId });
-          }} />
-          {receipt && <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} />}</>}
+    <Stack.Navigator screenOptions={stackOptions}>
+      <Stack.Screen name="Tabs" options={{ headerShown: false }}>
+        {({ navigation }) => <Tab.Navigator screenOptions={({ route }) => tabOptions(route.name, { air, badges, reduced, hidden: selecting })}>
+          <Tab.Screen name="Attention">
+            {() => <TabPane toast={toast}><AttentionStack.Navigator screenOptions={stackOptions}>
+              <AttentionStack.Screen name="Feed" options={{ headerShown: false }}>
+                {({ navigation: inner }) => <Feed key={JSON.stringify([data.workspaceId, data.user.id, data.noDelivery, auth.verifyDecisions])}
+                  decide={async (change, current) => {
+                    const focused = () => current() && inner.isFocused();
+                    if (!focused() || !await state.act(change, focused)) return false;
+                    if (live && focused()) recordStep('review');
+                    return true;
+                  }}
+                  verifyDecisions={auth.verifyDecisions} blocked={state.saving || state.revalidating}
+                  {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
+                  settings={() => navigation.navigate('Settings')} selecting={setSelecting}
+                  opening={!!browser.pending}
+                  access={live ? access : undefined}
+                  practice={live && offerFirstApproval(progress.completed, data.activity)
+                    ? () => navigation.push('Setup', approvals) : undefined}
+                  connect={live && canConnect ? () => browser.start('inbox', inner.isFocused) : undefined}
+                  setup={live ? () => navigation.navigate('Assistants') : undefined}
+                  open={({ id, revision, createdAt, mailboxId, kind }) => {
+                    const key = { id, createdAt, mailboxId, kind: 'send' as const };
+                    if (kind === 'failed' && activityEntry(data, key)) inner.navigate('History', key);
+                    else navigation.navigate('Request', { id, revision, createdAt, mailboxId });
+                  }} />}
+              </AttentionStack.Screen>
+              <AttentionStack.Screen name="History" options={{ title: t('Details') }}>{history}</AttentionStack.Screen>
+            </AttentionStack.Navigator></TabPane>}
+          </Tab.Screen>
+          <Tab.Screen name="Automations">
+            {() => <TabPane toast={toast}><AutomationStack.Navigator screenOptions={stackOptions}>
+              <AutomationStack.Screen name="AutomationList" options={{ headerShown: false }}>
+                {({ navigation: inner }) => <Automations key={scopeKey} workspaceKey={scopeKey} canManage={data.canWrite}
+                  navigation={inner} header={header('Automations')} />}
+              </AutomationStack.Screen>
+            </AutomationStack.Navigator></TabPane>}
+          </Tab.Screen>
+          <Tab.Screen name="Activity">
+            {() => <TabPane toast={toast}><ActivityStack.Navigator screenOptions={stackOptions}>
+              <ActivityStack.Screen name="Timeline" options={{ headerShown: false }}>
+                {({ navigation: inner }) => <ActivityList {...{ data, refreshing, refresh, stale }} header={header('Activity')}
+                  open={({ id, mailboxId, createdAt, kind }) => inner.navigate('History', { id, mailboxId, createdAt, kind })} />}
+              </ActivityStack.Screen>
+              <ActivityStack.Screen name="History" options={{ title: t('Details') }}>{history}</ActivityStack.Screen>
+            </ActivityStack.Navigator></TabPane>}
+          </Tab.Screen>
+        </Tab.Navigator>}
       </Stack.Screen>
-      <Stack.Screen name="Activity" options={{ title: t('Recent activity') }}>
-        {({ navigation, route }) => <ActivityList {...{ data, refreshing, refresh, stale }}
-          practice={route.params?.practice && live ? navigation.goBack : undefined}
+      <Stack.Screen name="Practice" options={{ title: t('Recent activity') }}>
+        {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}
+          practice={live ? navigation.goBack : undefined}
           open={({ id, mailboxId, createdAt, kind }) => navigation.navigate('History', { id, mailboxId, createdAt, kind })} />}
       </Stack.Screen>
-      <Stack.Screen name="History" options={{ title: t('Details') }}>
-        {({ route, navigation }) => <ActivityDetail data={data} entry={activityEntry(data, route.params)}
-          stale={stale} saving={state.saving} back={navigation.goBack}
-          reconnect={() => {
-            const problem = data.attention.find(item => item.kind === 'disconnected' && item.mailboxId === route.params.mailboxId);
-            if (problem) {
-              const { id, revision, createdAt, mailboxId } = problem;
-              navigation.push('Request', { id, revision, createdAt, mailboxId });
-            }
-          }}
-          act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />}
-      </Stack.Screen>
+      <Stack.Screen name="History" options={{ title: t('Details') }}>{history}</Stack.Screen>
       <Stack.Screen name="Setup" listeners={({ route }) => ({
         focus: () => { if (!route.params.revisit) remember(route.params); },
       })} options={({ navigation }) => ({
@@ -303,7 +347,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
           browser={{ pending: browser.pending, start: step => step === 'assistant' ? navigation.navigate('Assistants') : browser.start(step, navigation.isFocused) }}
           onPracticeRejected={() => {
-            if (navigation.isFocused()) navigation.push('Activity', { practice: true });
+            if (navigation.isFocused()) navigation.push('Practice');
           }}
           openSettings={name => navigation.push('Settings', { name })}
           send={event => {
@@ -432,7 +476,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
             </> : <Text accessibilityRole="alert" style={{ color: air.body }}>
               {stale ? t('This request couldn’t be verified.') : t('This request changed or is no longer pending.')}
             </Text>}
-            <Action secondary label={t('Back to Attention')} testID="request-close" onPress={navigation.popToTop} />
+            <Action secondary label={t('Back to Attention')} testID="request-close" onPress={() => navigation.popTo('Tabs', attentionHome)} />
           </Page>;
         }}
       </Stack.Screen>

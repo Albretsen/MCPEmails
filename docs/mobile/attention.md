@@ -21,6 +21,18 @@ The launcher takes an optional scenario argument. Development builds accept the 
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
 
+## Tabs
+
+A signed-in account has three tabs: Attention, Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
+
+- **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
+- **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
+- **Selecting several approvals** hides the bar. The decision bar takes its place.
+- **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
+- **Badges**: Attention shows the number on the app icon. Automations shows what `setStoppedAutomations(workspaceKey, count)` last reported for this person and workspace.
+
+`@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
+
 ## Session boundaries
 
 A cold preview renders without starting the authentication controller. Opening a preview from a running app keeps any real session’s background and expiry checks mounted. Guest screens receive no account object. Entering preview locks an already protected session, including during a pending refresh. Exiting returns to the current account gate, never a fabricated success. Preview links cannot interrupt a submitted sign-in, device unlock or sign-out. Cold restoration and device unlock skip the flight and sound. A fresh login mounts Home immediately and plays the existing arrival once, respecting Reduce Motion.

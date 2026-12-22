@@ -1,9 +1,10 @@
 import { t, dateLocale } from '../i18n/index.ts';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { useMemo, useState } from 'react';
-import { RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useMemo, useState, type ReactElement } from 'react';
+import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SkyScrollView } from '../attention/SkyScrollView';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Mark, Page, Row, Section } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
@@ -53,7 +54,8 @@ const empty = {
   Failed: [t('No failed sends'), t('Recent delivery problems will appear here.')],
 };
 
-export function ActivityList({ data, refreshing, refresh, open, stale, practice }: {
+export function ActivityList({ data, refreshing, refresh, open, stale, practice, header }: {
+  header?: ReactElement; // The title of the tab. A pushed page has a native one.
   practice?: () => void;
   data: AppData; refreshing: boolean; refresh: () => void; open: (entry: ActivityEntry) => void; stale: boolean;
 }) {
@@ -68,11 +70,15 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice 
   const showPractice = practice && (filter === 'All' || filter === 'Decisions');
   const compact = Math.min(width, 600) < 365 * fontScale;
   return <SectionList testID="activity-list" sections={groups} stickySectionHeadersEnabled={false}
-    style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
-    contentContainerStyle={[s.page, { paddingHorizontal: Math.max(20, inset.left, inset.right), paddingBottom: inset.bottom + 28 }]}
+    style={header ? undefined : { backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
+    contentContainerStyle={header ? { gap: 0 } : [s.page, { paddingHorizontal: Math.max(20, inset.left, inset.right),
+      // iOS adds the safe area itself.
+      paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
+    {...header && { renderScrollComponent: props => <SkyScrollView {...props} page />, contentInsetAdjustmentBehavior: 'never' }}
     keyExtractor={entry => [entry.kind, entry.id, entry.createdAt].join('/')}
     refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
     ListHeaderComponent={<>
+      {header && <View style={{ marginBottom: 24 }}>{header}</View>}
       {showPractice && <View style={{ marginBottom: 18 }}>
         <Section label={t('Practice only')} note={t('This example won’t appear in your account history.')}>
           <Row id="practice-receipt" title={t('Practice request rejected')} detail={t('No email was sent.')}

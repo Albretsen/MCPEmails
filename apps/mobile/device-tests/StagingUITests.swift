@@ -78,11 +78,9 @@ final class StagingUITests: XCTestCase {
                     }
                     check("BackButton", tap: true)
                     check("open-settings")
-                    if element("open-activity").waitForExistence(timeout: 3) {
-                        for _ in 0..<3 where !element("open-activity").isHittable {
-                            app.swipeUp()
-                        }
-                        check("open-activity", tap: true)
+                    let tab = app.tabBars.buttons.element(boundBy: 2)
+                    if tab.waitForExistence(timeout: 3) {
+                        tab.tap()
                         check("activity-list")
                         for id in ["scheduled", "decisions", "failed", "all"] {
                             let filter = "activity-filter-" + id
@@ -90,7 +88,7 @@ final class StagingUITests: XCTestCase {
                             XCTAssertTrue(element(filter).wait(for: \.isSelected, toEqual: true, timeout: 4))
                             print("UX_SELECTED \(id)")
                         }
-                        check("BackButton", tap: true)
+                        app.tabBars.buttons.element(boundBy: 0).tap()
                         check("open-settings")
                     } else {
                         print("UX_SKIP activity unavailable")

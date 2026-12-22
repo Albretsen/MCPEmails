@@ -212,7 +212,7 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
   if (!label) return null;
   return <Animated.View pointerEvents="none" entering={reduced ? undefined : welcomeAssistant}
     exiting={reduced ? undefined : settleAssistant} style={{ position: 'absolute', alignSelf: 'center',
-      flexDirection: 'row', alignItems: 'center', gap: 8, bottom: bottom + 22, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
+      flexDirection: 'row', alignItems: 'center', gap: 8, bottom: bottom + 76, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
     <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tintColor={air.paper} size={22} />
     <Text testID="assistant-connected" accessibilityLiveRegion="polite"
       style={{ flexShrink: 1, fontSize: 16, fontWeight: '600', color: air.paper, textAlign: 'center' }}>{label}</Text>
