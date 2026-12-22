@@ -11,7 +11,7 @@ import { usePullRefresh } from './usePullRefresh';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { useAttention } from '../attention/theme';
@@ -69,10 +69,10 @@ export function Feed({ data, settings, activity, open, refresh, refreshing, stal
     <>
     <SkyScrollView testID="home"
       contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
-      refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}
+      refresh={{ ...pull, failed: stale }}
+      backdrop={<LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
+        colors={[air.sky, air.page]} />}
       contentContainerStyle={{ paddingTop: inset.top + 12, paddingBottom: inset.bottom + 20 }}>
-      <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
-        colors={[air.sky, air.page]} />
       <View style={[s.content, { paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>
         <View style={s.head}>
           <View style={{ flex: 1, gap: 4 }}>
