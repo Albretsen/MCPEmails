@@ -194,7 +194,7 @@
         "message_id": "Leverandørens meldings-ID for en enkeltmeldings-handling (move, copy, archive), fra en tidligere list, read eller search.",
         "message_ids": "Leverandørens meldings-ID-er for en bunke-handling (move_batch, copy_batch, flag). Maks 500 per kall.",
         "destination_folder_id": "Målmappe (move, move_batch, copy, copy_batch): et kanonisk alias (inbox, sent, drafts, trash, archive, spam), et mappe-/etikettnavn (f.eks. 'Receipts') eller en leverandørspesifikk mappe-ID fra folder_list. Navn og alias løses automatisk.",
-        "flag_action": "For action 'flag': endringen som skal anvendes på hver melding, enten \"read\" eller \"unread\" for å sette lesestatus, eller \"flag\"/\"unflag\" for å legge til eller fjerne et stjerne-/oppfølgingsflagg."
+        "flag_action": "For action 'flag': endringen som skal anvendes på hver melding, enten \"read\" eller \"unread\" for å sette lesestatus, \"flag\"/\"unflag\" for å legge til eller fjerne et stjerne-/oppfølgingsflagg, eller \"answered\"/\"unanswered\" for å legge til eller fjerne besvart-merket (kun IMAP-innbokser)."
       }
     },
     "email_search_and_move": {

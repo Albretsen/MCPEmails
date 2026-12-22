@@ -194,7 +194,7 @@
         "message_id": "Nachrichten-ID des Anbieters für eine Aktion auf einer einzelnen Nachricht (move, copy, archive), aus einem vorherigen list, read oder search.",
         "message_ids": "Nachrichten-IDs des Anbieters für eine Stapelaktion (move_batch, copy_batch, flag). Höchstens 500 pro Aufruf.",
         "destination_folder_id": "Zielordner (move, move_batch, copy, copy_batch): ein kanonischer Alias (inbox, sent, drafts, trash, archive, spam), ein Ordner- oder Label-Name (z. B. 'Receipts') oder eine anbietereigene Ordner-ID aus folder_list. Namen und Aliase werden automatisch aufgelöst.",
-        "flag_action": "Für Aktion 'flag': die Änderung für jede Nachricht: \"read\" oder \"unread\" setzt den Lesestatus, \"flag\"/\"unflag\" fügt einen Stern bzw. eine Nachverfolgungsmarkierung hinzu oder entfernt sie."
+        "flag_action": "Für Aktion 'flag': die Änderung für jede Nachricht: \"read\" oder \"unread\" setzt den Lesestatus, \"flag\"/\"unflag\" fügt einen Stern bzw. eine Nachverfolgungsmarkierung hinzu oder entfernt sie, \"answered\"/\"unanswered\" setzt oder entfernt die Markierung „Beantwortet“ (nur IMAP-Postfächer)."
       }
     },
     "email_search_and_move": {

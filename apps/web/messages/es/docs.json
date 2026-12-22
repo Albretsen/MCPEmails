@@ -194,7 +194,7 @@
         "message_id": "ID de mensaje del proveedor para una acción de un solo mensaje (move, copy, archive), de un list, read o search previo.",
         "message_ids": "IDs de mensaje del proveedor para una acción por lotes (move_batch, copy_batch, flag). Máx. 500 por llamada.",
         "destination_folder_id": "Carpeta de destino (move, move_batch, copy, copy_batch): un alias canónico (inbox, sent, drafts, trash, archive, spam), un nombre de carpeta/etiqueta (p. ej. 'Receipts') o un ID de carpeta nativo del proveedor obtenido de folder_list. Los nombres y alias se resuelven automáticamente.",
-        "flag_action": "Para action 'flag': el cambio a aplicar a cada mensaje: \"read\" o \"unread\" para fijar el estado de lectura, o \"flag\"/\"unflag\" para añadir o quitar una estrella/marca de seguimiento."
+        "flag_action": "Para action 'flag': el cambio a aplicar a cada mensaje: \"read\" o \"unread\" para fijar el estado de lectura, \"flag\"/\"unflag\" para añadir o quitar una estrella/marca de seguimiento, o \"answered\"/\"unanswered\" para añadir o quitar la marca de respondido (solo bandejas IMAP)."
       }
     },
     "email_search_and_move": {
