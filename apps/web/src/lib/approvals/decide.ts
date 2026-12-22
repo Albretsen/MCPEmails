@@ -208,10 +208,12 @@ async function approveThenQueue(db: any, claim: Claim): Promise<ClaimResult> {
     status: 'pending',
   });
   if (!queued) return 'approved';
-  // The marker may be there although its answer was lost. Otherwise release the
+  // The marker may be there although its answer was lost. One canceled by an
+  // earlier hold sends nothing, so it does not count. Otherwise release the
   // claim, so the send can be retried rather than silently lost.
   const { data: marker, error: unread } = await db.from('scheduled_sends').select('id')
-    .eq('workspace_id', workspaceId).eq('payload_encrypted', false).eq('payload->>approval_id', approval.id).limit(1);
+    .eq('workspace_id', workspaceId).eq('payload_encrypted', false).eq('payload->>approval_id', approval.id)
+    .in('status', ['pending', 'sending', 'sent']).limit(1);
   if (unread) return 'unclear';
   if (marker?.length) return 'approved';
   const { error: held } = await runTolerantly(

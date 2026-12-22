@@ -301,6 +301,17 @@ test('before the migration: a lost answer still ends in one queued send, a faile
   }
 });
 
+test('before the migration: a send canceled by an earlier hold does not count as queued', async () => {
+  const fake = db();
+  fake.approve = 'missing';
+  fake.broken = { 'insert scheduled_sends': 'before' };
+  fake.tables.scheduled_sends.push({ workspace_id: fake.tables.send_approvals[0].workspace_id, payload: { approval_id: ID },
+    payload_encrypted: false, status: 'cancelled' });
+  const outcome = await decide(fake, 'approve', 1);
+  assert.equal(!outcome.ok && outcome.code, 'queue_failed');
+  assert.equal(fake.tables.send_approvals[0].status, 'pending');
+});
+
 test('F-04-02: approval_update after the page rendered: the stale approve is refused as changed', async () => {
   const fake = db();
   // The page rendered revision 1. The agent then rewrites the body.
