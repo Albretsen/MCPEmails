@@ -64,3 +64,13 @@ With EU staging revision `44adc9558`, separate panel arrivals reached the backgr
 The signed build with the embedded content extension installed on the physical iPhone and confirmed its hosted session. Lock-screen decisions on physical hardware still need a hands-on test. Keep Android on the authenticated confirmation flow.
 
 A third live arrival with Show message details disabled showed only generic copy and Review. Review opened the matching draft in the app and left the request pending. Details were re-enabled on the first synthetic mailbox for hands-on testing.
+
+## Reminders, icon count and notices (0.2.0)
+
+Migration `20261223090000_mobile_reminders_and_notices.sql`, worker `apps/web/src/lib/mobile/notices.ts`. They need a build that states `capabilities` when it registers. Build 11 sends none and keeps getting approval alerts only. Deploy the server before that build: an older server refuses the extra field.
+
+**Before a request expires.** One reminder per request and phone. A request held for 2 days or longer: 24 hours before. Shorter: 2 hours before, or a quarter of the time when that is less. Never in the first hour (or first half of a shorter window), and never for a window under 20 minutes. Quiet hours move it to when they end if 15 minutes remain, otherwise to 10 minutes before they start. Requests due within the same hour share one push. It opens the first to expire that this person can still decide. The existing `*-mobile-push-retry` cron plans it once a minute, and the existing signed wake delivers it.
+
+**Icon count.** The requests this person can decide in the workspace the phone is registered for, the same rows Attention lets them select. Approval, reminder and connection pushes carry it on iPhone. A silent push corrects it when a request is decided elsewhere or expires. The app sets it from each verified snapshot and clears it on sign-out and opt-out. Android has no way to set a number: it shows a dot, or on some launchers the number of the approval notification still on screen. Opening the app with nothing to decide removes that notification.
+
+**Notices.** `public.enqueue_mobile_notice('connection', user, workspace, inbox, dedupe)`, service role only. True means queued on at least one phone. The same dedupe value for the same person is refused for 180 days. The worker drops the notice if the mailbox no longer needs reconnecting. Quiet hours postpone it. A tap opens Settings, that mailbox.

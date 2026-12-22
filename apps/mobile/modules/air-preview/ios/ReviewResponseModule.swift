@@ -21,7 +21,12 @@ public final class ReviewNotificationSubscriber: ExpoAppDelegateSubscriber {
 public final class ReviewResponseModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ReviewResponse")
-    Events("reviewReady")
+    Events("reviewReady", "noticeReady")
+    // Sent with the registration, so the server only sends what this build shows.
+    Constant("capabilities") { ["expiring", "connection", "badge"] }
+    Function("setBadge") { (count: Int) in
+      UNUserNotificationCenter.current().setBadgeCount(max(0, count), withCompletionHandler: nil)
+    }
     Function("saveApprovalGrant") { (user: String, workspace: String, token: String) -> Bool in
       ApprovalGrant.save(user, workspace, token)
     }
@@ -53,6 +58,9 @@ public final class ReviewResponseModule: Module {
     }.runOnQueue(.main)
     AsyncFunction("takeAsync") { () -> [String: String]? in
       ApprovalNotifications.shared.take()
+    }
+    AsyncFunction("takeNoticeAsync") { () -> [String: String]? in
+      ApprovalNotifications.shared.takeNotice()
     }
   }
 }

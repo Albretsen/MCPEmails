@@ -12,4 +12,9 @@
     <string name="mcp_page">Page %1$d of %2$d</string>
     <string name="mcp_unavailable">PDF preview unavailable</string>
     <string name="mcp_chooser">Open attachment with</string>
+    <string name="mcp_expiring">Approval expires soon</string>
+    <string name="mcp_expiring_many">%1$d approvals expire soon</string>
+    <string name="mcp_reconnect">Mailbox needs to be reconnected</string>
+    <string name="mcp_reconnect_open">Open MCPEmails to reconnect it.</string>
+    <string name="mcp_mailboxes">Mailbox connection</string>
 </resources>

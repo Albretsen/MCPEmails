@@ -12,4 +12,9 @@
     <string name="mcp_page">第 %1$d 页，共 %2$d 页</string>
     <string name="mcp_unavailable">无法预览 PDF</string>
     <string name="mcp_chooser">选择应用打开附件</string>
+    <string name="mcp_expiring">审批请求即将过期</string>
+    <string name="mcp_expiring_many">%1$d 项审批请求即将过期</string>
+    <string name="mcp_reconnect">邮箱需要重新连接</string>
+    <string name="mcp_reconnect_open">打开 MCPEmails 以重新连接。</string>
+    <string name="mcp_mailboxes">邮箱连接</string>
 </resources>

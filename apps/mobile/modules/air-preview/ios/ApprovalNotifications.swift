@@ -8,8 +8,10 @@ import UserNotifications
 final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
   static let shared = ApprovalNotifications()
   static let category = "MCP_APPROVAL_REVIEW_V1"
+  static let noticeCategory = "MCP_NOTICE_V1"
   private let lock = NSLock()
   private var pending: (expires: TimeInterval, reference: [String: String])?
+  private var notice: (expires: TimeInterval, reference: [String: String])?
 
   func register() {
     let center = UNUserNotificationCenter.current()
@@ -27,16 +29,29 @@ final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
   }
 
   // The signed-in screen handles foreground arrivals, including when alerts are disabled.
+  // It has no banner for a reminder, so the system shows that one.
   func userNotificationCenter(_ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler complete: @escaping (UNNotificationPresentationOptions) -> Void) {
-    complete(notification.request.content.categoryIdentifier == Self.category ? [] : [.banner, .sound])
+    let content = notification.request.content
+    complete(content.categoryIdentifier == Self.category && content.userInfo["expiring"] == nil ? [] : [.banner, .sound])
   }
 
   func userNotificationCenter(_ center: UNUserNotificationCenter,
     didReceive response: UNNotificationResponse, withCompletionHandler complete: @escaping () -> Void) {
     defer { complete() }
     let content = response.notification.request.content
+    if content.categoryIdentifier == Self.noticeCategory {
+      guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+            let reference = content.userInfo["notice"] as? [String: String],
+            Set(reference.keys) == ["kind", "userId", "workspaceId", "mailboxId"],
+            reference.values.allSatisfy({ $0.utf8.count <= 64 }) else { return }
+      lock.lock()
+      notice = (ProcessInfo.processInfo.systemUptime + 120, reference)
+      lock.unlock()
+      DispatchQueue.main.async { self.listener?.sendEvent("noticeReady", [:]) }
+      return
+    }
     guard content.categoryIdentifier == Self.category,
           ["REVIEW", UNNotificationDefaultActionIdentifier].contains(response.actionIdentifier),
           let reference = content.userInfo["review"] as? [String: String],
@@ -60,7 +75,7 @@ final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
     }
     let id = UUID()
     registration = (id, promise)
-    center.requestAuthorization(options: [.alert, .sound]) { accepted, error in
+    center.requestAuthorization(options: [.alert, .sound, .badge]) { accepted, error in
       DispatchQueue.main.async {
         guard self.registration?.id == id else { return }
         guard accepted && error == nil else {
@@ -88,13 +103,22 @@ final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
   func disable() {
     finish(nil)
     _ = take()
+    _ = takeNotice()
     UIApplication.shared.unregisterForRemoteNotifications()
     let center = UNUserNotificationCenter.current()
+    center.setBadgeCount(0, withCompletionHandler: nil)
     center.getDeliveredNotifications { delivered in
       center.removeDeliveredNotifications(withIdentifiers: delivered.compactMap {
-        $0.request.content.categoryIdentifier == Self.category ? $0.request.identifier : nil
+        [Self.category, Self.noticeCategory].contains($0.request.content.categoryIdentifier) ? $0.request.identifier : nil
       })
     }
+  }
+
+  func takeNotice() -> [String: String]? {
+    lock.lock()
+    defer { notice = nil; lock.unlock() }
+    guard let value = notice, value.expires > ProcessInfo.processInfo.systemUptime else { return nil }
+    return value.reference
   }
 
   func take() -> [String: String]? {

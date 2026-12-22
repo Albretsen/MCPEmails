@@ -12,7 +12,7 @@ function localConsent() {
   };
 }
 
-function harness() {
+function harness(capabilities?: string[]) {
   let saved: string | null = null;
   let permission = 'undetermined', calls = 0, revoked = 0;
   const sent: string[] = [];
@@ -20,6 +20,7 @@ function harness() {
   const controller = createPushController({
     consent: localConsent(),
     native: {
+      capabilities,
       async statusAsync() { return permission; },
       async registerAsync() { permission = 'authorized'; return { platform: 'ios', token: String(++calls) }; },
       async unregisterAsync() { revoked++; },
@@ -32,7 +33,7 @@ function harness() {
       assert.equal(path, '/devices');
       const body = options?.body as {installationId:string;token:string};
       assert.equal(body.installationId, 'installation');
-      assert.deepEqual(Object.keys(body).sort(), ['installationId','platform','token','workspaceId']);
+      assert.deepEqual(Object.keys(body).sort(), [...(capabilities && options?.method === 'POST' ? ['capabilities'] : []), 'installationId','platform','token','workspaceId']);
       sent.push(options?.method + ' ' + body.token);
       if (offline) throw Error('offline');
       return { user:{id}, workspaceId, ready: configured } as T;
@@ -215,4 +216,13 @@ test('locked logout unregisters locally without reusing an attached bearer or se
   assert.equal(h.saved(), null);
   assert.equal(h.revoked(), 1);
   assert.deepEqual(h.sent, ['POST 1']);
+});
+
+test('a build that shows reminders and notices says so when it registers, never when it leaves', async () => {
+  const h = harness(['expiring', 'connection', 'badge']);
+  h.setup();
+  h.attach();
+  await h.controller.enable();
+  await h.controller.disable();
+  assert.deepEqual(h.sent, ['POST 1', 'DELETE 1']);
 });

@@ -12,4 +12,9 @@
     <string name="mcp_page">Página %1$d de %2$d</string>
     <string name="mcp_unavailable">Prévia de PDF indisponível</string>
     <string name="mcp_chooser">Abrir anexo com</string>
+    <string name="mcp_expiring">Pedido de aprovação expira em breve</string>
+    <string name="mcp_expiring_many">%1$d pedidos de aprovação expiram em breve</string>
+    <string name="mcp_reconnect">Caixa de e-mail precisa ser reconectada</string>
+    <string name="mcp_reconnect_open">Abra o MCPEmails para reconectá-la.</string>
+    <string name="mcp_mailboxes">Conexão da caixa de e-mail</string>
 </resources>

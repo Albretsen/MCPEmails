@@ -14,6 +14,7 @@ import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
 import { Reconnect } from './Reconnect';
 import { useApprovalPush } from '../notifications/useApprovalPush';
+import { useNoticeOpening } from '../notifications/useNoticeOpening';
 import { attentionSubject, inboxAccess, offerFirstApproval } from './feedState';
 import { Feed, ItemIcon } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
@@ -141,8 +142,15 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     return assistantCache.subscribe(check);
   }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
-  useApprovalPush(request, data);
+  useApprovalPush(request, data, stale || state.revalidating || !foreground ? undefined : data);
   const [mounted, setMounted] = useState(false);
+  useNoticeOpening(mounted && foreground && !stale && !state.revalidating && !layers.top?.modal &&
+    (openingState === 'idle' || openingState === 'checking') ? data : undefined,
+  page => {
+    const route = navigationRef.getCurrentRoute();
+    if (route?.name !== 'Settings' || JSON.stringify(route.params) !== JSON.stringify(page))
+      navigationRef.dispatch(StackActions.push('Settings', page));
+  });
   useEffect(() => {
     // Keep the launch cover until a notification screen or the normal app is ready.
     if ((!data && stale) || (openingState !== 'idle' && openingState !== 'checking') ||
