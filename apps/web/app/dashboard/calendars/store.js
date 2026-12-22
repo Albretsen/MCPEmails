@@ -5,6 +5,7 @@ import { isAdminEmail } from '@/lib/admin/require-admin';
 import {canConnect} from '../provider-setup.mjs';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import { calendarEnabled, rolloutMode, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
+import { googleConnectionsClient } from '../../../../../supabase/functions/mcp-server/google-connections-client.ts';
 import { randomUUID } from 'node:crypto';
 import { CalendarConnectionError, failureDetails, healthFailure, msScope, sharing } from './health.mjs';
 import { cookies } from 'next/headers';
@@ -99,10 +100,12 @@ async function microsoftTokens(write, params, shared = false) {
 }
 
 async function googleTokens(write, params) {
+  const client = googleConnectionsClient(name => process.env[name]);
+  if (!client) throw new GoogleCalendarError('googleAuth');
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
     body: new URLSearchParams({
-      client_id: process.env.GMAIL_CLIENT_ID, client_secret: process.env.GMAIL_CLIENT_SECRET, ...params,
+      client_id: client.id, client_secret: client.secret, ...params,
     }),
   });
   if (response.status === 429) throw new GoogleCalendarError('rateLimited');

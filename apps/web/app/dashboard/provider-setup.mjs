@@ -28,6 +28,7 @@ export function eligible(ctx, product) {
 
 export async function accessStatus(ctx, product) {
   if (!eligible(ctx,product)) return 'unavailable';
+  if (ctx.rollout.googleApproved === true) return 'approved';
   const {data,error}=await ctx.db.from('google_early_access').select('approved_at')
     .match({...ctx.owner,product}).maybeSingle();
   if (error) return 'unavailable';

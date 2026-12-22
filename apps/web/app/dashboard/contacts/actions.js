@@ -55,8 +55,7 @@ export async function manageContacts(form) {
   } else if (ctx?.rollout.contact(provider) && mayConnect(ctx,key,label,provider)) {
     const options = {
       write: get('write') === 'on',
-      directory: provider !== 'carddav' && get('directory') === 'on',
-      other: provider === 'google' && get('other') === 'on',
+      directory: provider === 'graph' && get('directory') === 'on',
       orgContacts: provider === 'graph' && get('orgContacts') === 'on',
       folders: provider === 'graph' && get('folders') === 'on',
     };

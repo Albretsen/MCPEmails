@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hosts, mayConnect, pendingMatches, scope, validGrant } from './policy.mjs';
+import { hosts, mayConnect, pendingMatches, scope, validGrant, consentOptions, mayWrite } from './policy.mjs';
 import { copy } from './copy.mjs';
 
 const ctx = { owner:{workspace_id:'w',user_id:'u'}, operator:true, keys:[{id:'key'}] };
@@ -43,6 +43,16 @@ test('OAuth additions require explicit consent and each requested permission', (
   assert.equal(scope('graph',options),'offline_access openid Contacts.ReadWrite User.ReadBasic.All OrgContact.Read.All');
   assert.equal(scope('google',options),['contacts','directory.readonly','contacts.other.readonly']
     .map(s=>'https://www.googleapis.com/auth/'+s).join(' '));
+  // A new Google consent asks for saved contacts only, whatever was submitted.
+  assert.deepEqual(consentOptions('google',options),{write:true});
+  assert.equal(scope('google',consentOptions('google',{directory:true,other:true})),
+    'https://www.googleapis.com/auth/contacts.readonly');
+  assert.equal(consentOptions('graph',options),options);
+  const writer={...ctx,keys:[{id:'key',contactWrite:true}],rollout:{contactWrites:true,contact:()=>true}};
+  assert.equal(mayWrite(writer,'key','google'),true);
+  writer.rollout.googleContactWrites=false;
+  assert.equal(mayWrite(writer,'key','google'),false);
+  assert.equal(mayWrite(writer,'key','graph'),true);
   for (const provider of ['google','graph']) {
     assert.equal(validGrant(provider,{...token,scope:scope(provider)},options),false);
     const granted = scope(provider,options).replace('offline_access openid ','');

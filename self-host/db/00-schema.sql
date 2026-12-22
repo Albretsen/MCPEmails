@@ -3913,7 +3913,9 @@ CREATE TABLE IF NOT EXISTS public.calendar_rollout (
 );
 alter table public.calendar_rollout
   add column if not exists contact_imports boolean not null default false,
-  add column if not exists contact_writes boolean not null default false;
+  add column if not exists contact_writes boolean not null default false,
+  add column if not exists google_open boolean not null default false,
+  add column if not exists google_workspace_ids uuid[] not null default '{}';
 alter table public.calendar_rollout enable row level security;
 revoke all on public.calendar_rollout from public, anon, authenticated, service_role;
 grant select on public.calendar_rollout to service_role;
@@ -3942,7 +3944,7 @@ end
 $$;
 revoke all on function public.contact_rollout_changed() from public, anon, authenticated, service_role;
 create or replace trigger contact_rollout_changed after update of
-  enabled, contact_providers, contact_writes, workspace_ids or delete
+  enabled, contact_providers, contact_writes, workspace_ids, google_open, google_workspace_ids or delete
 on public.calendar_rollout for each row execute function public.contact_rollout_changed();
 
 -- A pause and resume must never reactivate a previously approved change.
@@ -3959,7 +3961,7 @@ $$;
 revoke all on function public.calendar_rollout_changed() from public, anon, authenticated, service_role;
 drop trigger if exists calendar_rollout_changed on public.calendar_rollout;
 create trigger calendar_rollout_changed
-after update of enabled, calendar_providers, writes, workspace_ids or delete
+after update of enabled, calendar_providers, writes, workspace_ids, google_open, google_workspace_ids or delete
 on public.calendar_rollout for each row execute function public.calendar_rollout_changed();
 
 -- Membership and key transitions also invalidate any confirmation that has
