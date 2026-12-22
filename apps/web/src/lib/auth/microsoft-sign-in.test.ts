@@ -110,6 +110,11 @@ test('linking an identity never provisions a workspace: the only provisioning tr
     .filter((f) => f.endsWith('.sql'))
     .map((f) => readFileSync(path.join(migrations, f), 'utf8'))
     .join('\n');
-  assert.equal(/ON\s+auth\.identities/i.test(sql), false);
+  // The one exception, account_link_reset, only removes access.
+  const identityTriggers = [...sql.matchAll(/ON\s+auth\.identities\s+FOR\s+EACH\s+ROW\s+EXECUTE\s+FUNCTION\s+([\w.]+)/gi)].map((m) => m[1]);
+  assert.deepEqual([...new Set(identityTriggers)], ['public.account_link_reset']);
+  assert.equal(sql.match(/CREATE\s+TRIGGER[^;]*?ON\s+auth\.identities/gi)?.length, identityTriggers.length);
+  const reset = sql.slice(sql.indexOf('FUNCTION public.account_link_reset()'));
+  assert.equal(/INSERT\s+INTO\s+public\.workspaces/i.test(reset.slice(0, reset.indexOf('$$;'))), false);
   assert.match(sql, /AFTER\s+INSERT\s+ON\s+auth\.users\s+FOR\s+EACH\s+ROW\s+EXECUTE\s+FUNCTION\s+public\.handle_new_user/i);
 });

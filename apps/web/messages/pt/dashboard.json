@@ -979,6 +979,7 @@
       "emailLink": "Link de login por e-mail para {email}",
       "passwordSet": "Senha: definida",
       "passwordNotSet": "Senha: não definida. Defina uma abaixo para entrar também com seu e-mail e uma senha.",
+      "linkResets": "Na primeira vez que você vincular um login do Google ou do GitHub com o mesmo endereço de e-mail desta conta, removemos por segurança sua senha atual, suas chaves de API e as conexões com apps de IA. Depois, você pode definir uma senha e conectar seus apps de novo.",
       "loading": "Carregando…",
       "loadFailed": "Não foi possível carregar seus métodos de login.",
       "linkedAs": "{provider}: {email}",

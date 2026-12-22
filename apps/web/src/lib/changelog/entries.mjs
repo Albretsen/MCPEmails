@@ -44,6 +44,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-22',
+    kind: 'improved',
+    title: 'A clean start when you first use Google or GitHub',
+    body: "The first time you sign in with Google or GitHub to an account you created with a password, MCPEmails now removes the old password, API keys and AI app connections, so only you have access. Your inboxes and settings stay, and we email you what changed.",
+  },
+  {
+    date: '2026-12-22',
     kind: 'added',
     title: 'An email when an automation switches itself off',
     body:

@@ -48,6 +48,7 @@ nodeMock.module('@/lib/stripe/client', {
 });
 nodeMock.module('next/server', {
   namedExports: {
+    after: () => {},
     NextResponse: {
       redirect: (url: string) => new Response(null, { status: 307, headers: { location: url } }),
     },

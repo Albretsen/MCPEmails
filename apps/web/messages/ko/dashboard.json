@@ -979,6 +979,7 @@
       "emailLink": "{email}(으)로 보내는 로그인 링크",
       "passwordSet": "비밀번호: 설정됨",
       "passwordNotSet": "비밀번호: 설정 안 됨. 아래에서 설정하면 이메일과 비밀번호로도 로그인할 수 있습니다.",
+      "linkResets": "이 계정과 같은 이메일 주소의 Google 또는 GitHub 로그인을 처음 연결하면 보안을 위해 현재 비밀번호, API 키, AI 앱 연결이 삭제됩니다. 그 후 비밀번호를 설정하고 앱을 다시 연결할 수 있습니다.",
       "loading": "불러오는 중…",
       "loadFailed": "로그인 방법을 불러오지 못했습니다.",
       "linkedAs": "{provider}: {email}",

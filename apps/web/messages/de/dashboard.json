@@ -979,6 +979,7 @@
       "emailLink": "Anmeldelink per E-Mail an {email}",
       "passwordSet": "Passwort: festgelegt",
       "passwordNotSet": "Passwort: nicht festgelegt. Legen Sie unten eines fest, um sich auch mit E-Mail und Passwort anzumelden.",
+      "linkResets": "Wenn Sie zum ersten Mal eine Google- oder GitHub-Anmeldung mit derselben E-Mail-Adresse wie dieses Konto verknüpfen, entfernen wir aus Sicherheitsgründen Ihr aktuelles Passwort, Ihre API-Schlüssel und Ihre Verbindungen zu KI-Apps. Danach können Sie ein Passwort festlegen und Ihre Apps wieder verbinden.",
       "loading": "Wird geladen…",
       "loadFailed": "Ihre Anmeldemethoden konnten nicht geladen werden.",
       "linkedAs": "{provider}: {email}",
