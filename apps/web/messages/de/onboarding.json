@@ -177,6 +177,7 @@
         "network": "MCPEmails ist gerade nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
         "limit": "Dieser Workspace hat bereits alle Postfächer, die sein Plan umfasst.",
         "sessionExpired": "Sie wurden abgemeldet. Melden Sie sich erneut an und kommen Sie dann auf diese Seite zurück.",
+        "sessionExpiredMobile": "Diese Seite ist abgelaufen. Geh zurück zur MCPEmails-App und wähle dieselbe Aufgabe noch einmal.",
         "notAllowed": "Nur Workspace-Inhaber und Admins können ein Postfach verbinden.",
         "alreadyConnected": "Dieses Postfach ist in diesem Workspace schon verbunden.",
         "useMicrosoft": "Das ist ein Microsoft-Postfach. Es wird über die Microsoft-Anmeldung verbunden, nicht mit einem Passwort.",

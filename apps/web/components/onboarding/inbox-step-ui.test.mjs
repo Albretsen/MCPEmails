@@ -502,3 +502,16 @@ test('a shared Microsoft mailbox regenerates the admin approval link for delegat
   }
   assert.deepEqual(calls.filter(c => c.path.startsWith(path)).map(c => c.path), [path, path + '?shared=1']);
 });
+
+test('an ended session sends app visitors back to the app and web visitors to sign in', async (t) => {
+  const { FailurePanel } = await import('./steps/inbox/ConnectOutcome.jsx');
+  const failure = { message: 'sessionExpired', links: [] };
+  for (const mobile of [true, false]) {
+    const view = await mount(createElement(OnboardingLocaleProvider, null, createElement(FailurePanel, {
+      failure, failures: 1, kind: 'imap', mobile, onReadOnly() {}, onDifferentInbox() {},
+    })));
+    t.after(() => view.unmount());
+    assert.equal(!!q(view, 'a[href^="/login"]'), !mobile);
+    assert.equal(text(view).includes('Go back to the MCPEmails app'), mobile);
+  }
+});

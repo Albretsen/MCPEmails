@@ -81,9 +81,12 @@ export function SuccessMark({ size = 22 }) {
  * A5 on failure: the classifier's one-line fix, its links, and the named
  * fallbacks. The address stays in the field, so a retry is one paste.
  */
-export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null }) {
+export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null, mobile = false }) {
   const t = useTranslations('onboarding.steps.inbox');
   const provider = failure.provider || t(`kinds.${kind}`);
+  // Opened from the app, which is still signed in: reopen it there. The web
+  // login page would be a dead end for someone who signed up with Apple.
+  const ended = mobile && failure.message === 'sessionExpired';
 
   // An email the user sends from their own mail app: error facts only,
   // never the password.
@@ -97,7 +100,7 @@ export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOn
 
   return (
     <div className="onb-failure" role="alert" data-testid="onb-failure" data-message={failure.message}>
-      <p className="onb-fail">{t(`fail.${failure.message}`, { provider })}</p>
+      <p className="onb-fail">{t(ended ? 'fail.sessionExpiredMobile' : `fail.${failure.message}`, { provider })}</p>
       {failure.links.length > 0 && (
         <ul className="onb-fix-links">
           {failure.links.map((link) => (
@@ -115,7 +118,7 @@ export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOn
           ))}
         </ul>
       )}
-      {failure.message === 'sessionExpired' && (
+      {failure.message === 'sessionExpired' && !ended && (
         <p><a className="onb-ext-link" href={`/login?redirect=${encodeURIComponent('/onboarding')}`}>{t('fail.signIn')}</a></p>
       )}
       {failure.passwordProblem && <p className="onb-hint">{t('fail.kept')}</p>}

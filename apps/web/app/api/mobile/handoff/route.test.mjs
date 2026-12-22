@@ -354,6 +354,41 @@ test('Safari inbox setup allows only discovery, the web save handlers and a scop
   }
 });
 
+test('mailbox tasks outlast the launch link, other tasks do not, and the app token still caps both', async t => {
+  const maxAge = async target => {
+    const { approve, redeem } = await safari(target);
+    await approve();
+    return (await redeem()).cookies.get(browserCookie).maxAge;
+  };
+  // The test token lives 15 minutes, so it is the limit for a mailbox task.
+  const inbox = await maxAge('inbox');
+  assert.ok(inbox > 14 * 60 && inbox <= 15 * 60, String(inbox));
+  for (const target of ['security', 'deleteAccount', 'assistant', 'mailbox', 'imap']) {
+    const seconds = await maxAge(target);
+    assert.ok(seconds > 4 * 60 && seconds <= 5 * 60, target + ' ' + seconds);
+  }
+  const { approve, redeem } = await safari('inbox');
+  await approve();
+  const grant = await redeem();
+  const start = Date.now();
+  t.mock.method(Date, 'now', () => start + 10 * 60_000);
+  assert.equal(await authenticates(grant, '/onboarding/mobile/inbox'), true);
+  assert.equal(await authenticates(grant, '/api/inboxes/imap', 'POST'), true);
+  t.mock.method(Date, 'now', () => start + 15 * 60_000);
+  assert.equal(await authenticates(grant, '/onboarding/mobile/inbox'), false);
+});
+
+test('an ended task explains how to reopen it from the app and grants nothing', async () => {
+  for (const task of ['inbox', 'assistant']) {
+    const reply = await GET(new NextRequest(endpoint + '?ended=' + task));
+    assert.equal(reply.status, 403);
+    assert.equal(reply.cookies.getAll().length, 0);
+    assert.match(await reply.text(), /mcpemails-dev:\/\/browser\/complete"/);
+  }
+  const other = await GET(new NextRequest(endpoint + '?ended=keys'));
+  assert.equal(other.headers.get('location'), origin + '/auth/error?reason=mobile_context');
+});
+
 test('setup requires exact workspace, fresh browser proof and current mailbox rights', async () => {
   for (const target of ['inbox', 'assistant']) {
     assert.equal((await issue({ target, workspaceId: workspace })).status, 403);

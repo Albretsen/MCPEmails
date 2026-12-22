@@ -177,6 +177,7 @@
         "network": "We could not reach MCPEmails. Check your connection and try again.",
         "limit": "This workspace already has all the inboxes its plan includes.",
         "sessionExpired": "You were signed out. Sign in again, then come back to this page.",
+        "sessionExpiredMobile": "This page timed out. Go back to the MCPEmails app and choose the same task again.",
         "notAllowed": "Only workspace owners and admins can connect an inbox.",
         "alreadyConnected": "This mailbox is already connected in this workspace.",
         "useMicrosoft": "This is a Microsoft mailbox. It connects with Microsoft sign-in, not a password.",

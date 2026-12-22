@@ -177,6 +177,7 @@
         "network": "Impossible de joindre MCPEmails. Vérifiez votre connexion et réessayez.",
         "limit": "Cet espace de travail compte déjà toutes les boîtes incluses dans son offre.",
         "sessionExpired": "Vous avez été déconnecté. Reconnectez-vous, puis revenez sur cette page.",
+        "sessionExpiredMobile": "Cette page a expiré. Revenez dans l’application MCPEmails et choisissez de nouveau la même tâche.",
         "notAllowed": "Seuls les propriétaires et administrateurs de l'espace de travail peuvent connecter une boîte.",
         "alreadyConnected": "Cette boîte est déjà connectée dans cet espace de travail.",
         "useMicrosoft": "C'est une boîte Microsoft. Elle se connecte avec la connexion Microsoft, pas avec un mot de passe.",

@@ -177,6 +177,7 @@
         "network": "Vi fikk ikke kontakt med MCPEmails. Sjekk tilkoblingen og prøv igjen.",
         "limit": "Dette arbeidsområdet har allerede alle innboksene planen inkluderer.",
         "sessionExpired": "Du ble logget ut. Logg inn igjen og kom tilbake til denne siden.",
+        "sessionExpiredMobile": "Siden har vært åpen for lenge. Gå tilbake til MCPEmails-appen og velg samme oppgave på nytt.",
         "notAllowed": "Bare eiere og administratorer av arbeidsområdet kan koble til en innboks.",
         "alreadyConnected": "Denne innboksen er allerede koblet til i dette arbeidsområdet.",
         "useMicrosoft": "Dette er en Microsoft-innboks. Den kobles til med Microsoft-pålogging, ikke med passord.",
