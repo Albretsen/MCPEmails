@@ -468,6 +468,16 @@ test('a Graph move compares old and new times in the same requested zone',async 
   assert.match(after.textContent,/11:00:00 AM GMT\+1/);
 });
 
+test('a cancellation shows the event in its own time zone',async t=>{
+  const {default:Review}=await import('./Review.jsx');
+  const {calendarCopy}=await import('./copy.mjs');
+  const plan={calendar:'Demo',action:'cancel',args:{},
+    before:{start:'2026-12-30T14:00:00Z',end:'2026-12-30T14:30:00Z',time_zone:'Europe/Oslo'}};
+  const view=await mount(h(Review,{target:connection,locale:'en',keyLabel:'QA',t:calendarCopy('en'),review:{id:'cancel',plan}}));
+  t.after(view.unmount);
+  assert.match(view.container.querySelector('dl').textContent,/3:00:00 PM GMT\+1/);
+});
+
 test('one key needs no picker and refresh keeps its name while busy',async t=>{
   let finish;
   const refresh=()=>new Promise(resolve=>{finish=resolve;});
