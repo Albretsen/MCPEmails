@@ -99,7 +99,7 @@ Use the isolated test account for every case that sends. A normal account create
 | --- | --- | --- |
 | F1 Offer | As owner open a held automation forward with no rule. Turn the switch on. | The switch starts off. Recipients, automation, inbox, matching emails, note and limits are shown. |
 | F2 Switch off | Approve with the switch off. | No rule. The next forward waits. |
-| F3 Switch on | Approve with it on, with Face ID enabled. Send one more matching email from a verified sender. | The confirmation lists everything, then Face ID, then Approved. Rule saved. The next email goes without approval and today's count goes up by one. |
+| F3 Switch on | Approve with it on, with Face ID enabled. Send one more matching email from a verified sender. | The confirmation lists everything, then Face ID, then Approved. Rule saved. The next email goes without approval and today's count goes up by one. It says that these forwards go out without the inbox signature, and the next one does. |
 | F4 Cancel | Cancel the confirmation, then Face ID. | Nothing approved and no rule. |
 | F5 Lost answer | Block `/api/mobile/allow` after the offer loads and approve. Send the app to the background and return. Unblock, Try again. | Rule not confirmed, still there on return. One rule afterwards. It never says that no rule was added after an unclear try. |
 | F6 Changed underneath | While the review is open, change the automation's filter, note or recipients on the web. Approve with the switch on. | The email is approved, no rule is saved, See rules opens the list. |
