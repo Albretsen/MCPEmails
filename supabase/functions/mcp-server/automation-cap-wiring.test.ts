@@ -220,17 +220,22 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
 
   // ── The dispatcher's own tables ──────────────────────────────────────────
   if (target === "triage_rules" && method === "GET") {
-    // The stale-lease sweep asks for leased rules; nothing here is stale.
-    if (query.get("running_since") !== "is.null") return json([]);
-    return json(w.rules.filter((rule) => rule.enabled && !rule.running_since && !rule.paused_until));
+    // Only the stale-lease sweep reads the table; nothing here is stale.
+    return json([]);
+  }
+  if (target === "rpc/claim_due_triage_rule") {
+    const rule = w.rules.find((row) =>
+      row.enabled && !row.running_since && !row.paused_until && Date.parse(row.next_run_at as string) <= Date.now()
+    );
+    if (!rule) return json([]);
+    rule.running_since = new Date().toISOString();
+    return json([rule]);
   }
   if (target === "triage_rules" && method === "PATCH") {
     const rule = w.rules.find((row) => row.id === filterValue(query, "id", "eq"));
     if (!rule) return json([]);
-    const claiming = typeof body?.running_since === "string";
-    if (claiming && (rule.running_since || rule.paused_until)) return json([]);
     Object.assign(rule, body ?? {});
-    return claiming ? json([{ id: rule.id }]) : new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
   }
   if (target === "triage_runs" && method === "POST") return one({ id: "99999999-9999-4999-8999-999999999999" });
 
@@ -493,7 +498,7 @@ Deno.test("three rules parked in one cycle: one event, one funnel row, one notic
   // A second cycle a minute later has nothing due and writes nothing.
   const before = w.calls.length;
   const again = await dispatch(w);
-  assertEquals(again.due, 0, "paused rules are not due");
+  assertEquals([again.ran, again.paused], [0, 0], "paused rules are not due");
   assertEquals(count(w, "RPC record_usage_limit_event"), 1);
   assert(w.calls.length > before, "the cycle did run");
 });
