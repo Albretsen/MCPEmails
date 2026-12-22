@@ -18,7 +18,14 @@ const headers = {
   'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
   'X-MCPEmails-Mobile': 'settings-v1', 'X-Robots-Tag': 'noindex',
 };
+// How long an unopened link stays valid.
 const lifetime = 5 * 60_000;
+// Connecting a mailbox means finding or creating an app password on another
+// site, which takes longer than opening a link. These two can only add a
+// mailbox, so they get a longer browser session. Wider targets do not. It still ends with the app's own access token,
+// and every request rechecks the session, workspace and target path.
+const mailboxLifetime = 30 * 60_000;
+const mailboxTargets = new Set<keyof typeof targets>(['inbox', 'microsoft']);
 const handoffPath = '/api/mobile/handoff';
 const challengePath = handoffPath + '/challenge/';
 
@@ -142,7 +149,7 @@ export async function POST(request: Request) {
         // mobileContext already authenticated this exact bearer and checked revocation.
         const token = request.headers.get('authorization')!.slice(7);
         const exp = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).exp;
-        const expires = Math.min(Date.now() + lifetime, exp * 1000);
+        const expires = Math.min(Date.now() + (mailboxTargets.has(body.target) ? mailboxLifetime : lifetime), exp * 1000);
         if (Number.isSafeInteger(expires) && expires > Date.now() + 120000) {
           const bridge: Bridge = { ...detail, target: body.target, user: ctx.userId, workspace: ctx.workspaceId,
             session: ctx.sessionId, token, expires };
@@ -180,6 +187,13 @@ export async function GET(request: NextRequest) {
       params.set('challenge', pathname.slice(challengePath.length));
     } else if (pathname !== handoffPath || params.has('challenge')) return refused();
     if (params.size !== 1) return refused();
+    // The proxy sends an app task here once its browser session has ended.
+    // It carries no authority and only explains how to start again.
+    const ended = params.get('ended');
+    if (ended !== null) {
+      if (ended === 'inbox' || ended === 'assistant') failedTask = ended;
+      return refused();
+    }
     const state = params.get('pair');
     if (state && /^[\w-]{43}$/.test(state)) {
       // Only the initiating system browser holds the preimage. The callback
