@@ -322,7 +322,7 @@ function ShownAutomation({ automation, titled = false }) {
     [t('automations.noApproval.shownNote'), state.action.note ? String(state.action.note) : t('automations.noApproval.shownNoNote')],
   ];
   return (
-    <div data-testid="no-approval-shown" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px', fontSize: 13 }}>
+    <div data-testid="no-approval-shown" style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: '10px 12px', fontSize: 13 }}>
       {titled ? <div style={{ fontWeight: 500, overflowWrap: 'anywhere', marginBottom: 6 }}><bdi>{plainText(automation.name)}</bdi></div> : null}
       {titled && automation.voided ? <div style={{ fontSize: 12, color: 'var(--amber-700)', marginBottom: 6 }}>{t('automations.noApproval.voided')}</div> : null}
       {state ? (
