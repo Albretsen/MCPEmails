@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "Öffnen Sie die Kontosicherheit von {provider}.",
-        "step1Link": "App-Passwort erstellen",
+        "step1Link": "Kontosicherheit öffnen",
+        "askTitle": "Sehen Sie auf dieser Seite „App-Passwort erstellen“?",
+        "askYes": "Ja, die Option ist da",
+        "askNo": "Nein, sie fehlt",
         "step2Title": "Wählen Sie unter Externe Verbindungen die Option App-Passwort erstellen.",
         "step2Body": "Geben Sie MCPEmails ein und klicken Sie dann auf Passwort generieren.",
         "step3Title": "Fügen Sie die 16 Buchstaben unten ein.",
-        "missingTitle": "Nicht da, oder heißt es, die Funktion sei gerade nicht verfügbar?",
-        "missingBody": "Aktivieren Sie die Bestätigung in zwei Schritten und laden Sie die Seite neu. Bei neuen Konten kann es bis zu zwei Wochen dauern. Nutzen Sie einen Browser, in dem Sie sich sonst anmelden, kein privates Fenster."
+        "missingTitle": "{provider} bietet für dieses Konto keine App-Passwörter an",
+        "missingBody": "Einen Versuch gibt es: Aktivieren Sie die Bestätigung in zwei Schritten und laden Sie die Seite neu. Fehlt die Option weiterhin, lässt sich dieses Postfach noch nicht verbinden.",
+        "notifyBody": "Wir haben bei {provider} eine Anmeldung ohne App-Passwort beantragt. {provider} hat sie noch nicht genehmigt, und es gibt keinen Termin. Wird sie freigeschaltet, können wir Ihnen einmalig eine E-Mail senden.",
+        "notify": "Per E-Mail benachrichtigen",
+        "notifyDone": "Gespeichert. Wird die Anmeldung über {provider} freigeschaltet, senden wir eine einzige E-Mail an die Adresse Ihres MCPEmails-Kontos.",
+        "notifyError": "Speichern nicht möglich. Bitte versuchen Sie es erneut.",
+        "foundIt": "Ich habe die Option gefunden"
       },
       "gmx": {
         "step1Title": "IMAP bei {provider} einschalten.",
@@ -134,8 +142,7 @@
         "hide": "Verbergen",
         "warnAccount": "Das sieht wie ein normales Passwort aus. {provider} braucht hier ein App-Passwort: 16 Buchstaben.",
         "warnLength": "Ein App-Passwort hat 16 Buchstaben. Prüfen Sie, ob Sie alles kopiert haben.",
-        "warnNote": "Sie können es trotzdem versuchen.",
-        "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden."
+        "warnNote": "Sie können es trotzdem versuchen."
       },
       "trust": {
         "appPassword": "Wir speichern Ihr App-Passwort verschlüsselt in Stockholm. Sie können es jederzeit bei Ihrem Anbieter widerrufen.",

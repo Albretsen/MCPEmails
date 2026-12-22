@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "打开 {provider} 帐号安全页面。",
-        "step1Link": "创建应用密码",
+        "step1Link": "打开帐号安全页面",
+        "askTitle": "页面上有“创建应用密码”吗？",
+        "askYes": "有，看到了",
+        "askNo": "没有这个选项",
         "step2Title": "在外部连接下，选择创建应用密码。",
         "step2Body": "输入 MCPEmails，然后点击生成密码。",
         "step3Title": "将 16 个字母粘贴到下方。",
-        "missingTitle": "没有这个选项，或提示暂时不可用？",
-        "missingBody": "开启两步验证后刷新页面。新帐号可能需要等待最多两周。请使用你平时登录的浏览器，不要用无痕窗口。"
+        "missingTitle": "{provider} 未向此帐号提供应用密码",
+        "missingBody": "可以试一个办法：开启两步验证，然后刷新页面。如果仍然没有这个选项，这个邮箱目前还无法连接。",
+        "notifyBody": "我们已向 {provider} 申请无需应用密码的登录方式。{provider} 尚未批准，也没有确定日期。如果开放，我们可以给你发一封邮件。",
+        "notify": "开放后发邮件通知我",
+        "notifyDone": "已保存。{provider} 登录开放后，我们会向你的 MCPEmails 帐号邮箱发送一封邮件。",
+        "notifyError": "保存失败，请重试。",
+        "foundIt": "我找到这个选项了"
       },
       "gmx": {
         "step1Title": "在 {provider} 中开启 IMAP。",
@@ -134,8 +142,7 @@
         "hide": "隐藏",
         "warnAccount": "这看起来像普通密码。{provider} 在这里需要应用专用密码：16 个字母。",
         "warnLength": "应用专用密码有 16 个字母。请确认已完整复制。",
-        "warnNote": "你仍然可以试试。",
-        "yahooNotice": "部分 Yahoo 账户已不再提供应用密码。如果你的账户没有“生成应用密码”选项，目前还无法连接。"
+        "warnNote": "你仍然可以试试。"
       },
       "trust": {
         "appPassword": "我们将你的应用专用密码加密保存在斯德哥尔摩。你可以随时在邮箱服务商的设置中撤销该密码。",

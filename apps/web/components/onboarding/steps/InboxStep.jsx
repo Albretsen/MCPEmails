@@ -139,6 +139,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const [reveal, setReveal] = useState(false);
   const [manual, setManual] = useState(DEFAULT_MANUAL);
   const [advanced, setAdvanced] = useState(false);
+  // Yahoo and AOL: { kind, value: 'yes' | 'no' }, is "Create app password" there?
+  const [appPasswordAnswer, setAppPasswordAnswer] = useState(null);
 
   const [phase, setPhase] = useState('form'); // form | connecting | proof
   const [checks, setChecks] = useState({ server: false, signedIn: false, read: false });
@@ -231,6 +233,10 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     postOnboardingAction('provider_selected', { provider: legacy, entry_point: 'first_run' });
   }, [kind, funnelProvider]);
 
+  const asksAppPassword = kind === 'yahoo' || kind === 'aol';
+  const answer = asksAppPassword && appPasswordAnswer?.kind === kind ? appPasswordAnswer.value : null;
+  const passwordReady = !asksAppPassword || answer === 'yes';
+
   const formatWarning = appPasswordFormatWarning(kind, password);
 
   const differentInbox = useCallback(() => {
@@ -239,6 +245,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     setDetected(null);
     setChoice(null);
     setShowChooser(false);
+    setAppPasswordAnswer(null);
     setFailure(null);
     setFailures(0);
     setOutlookError(null);
@@ -351,7 +358,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }
 
   const microsoft = isMicrosoftKind(kind);
-  const canSubmit = !(mobile && showChooser) && Boolean(kind) && !microsoft && kind !== 'proton' && isCompleteAddress(email) && password.trim().length > 0
+  const canSubmit = !(mobile && showChooser) && Boolean(kind) && !microsoft && kind !== 'proton' && passwordReady && isCompleteAddress(email) && password.trim().length > 0
     && (!needsManual || (manual.imapHost.trim() && manual.smtpHost.trim()));
 
   return (
@@ -392,6 +399,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             setManual(DEFAULT_MANUAL);
             setAdvanced(false);
             setEmail(e.target.value);
+            // Another address may be on an account that does have the option.
+            setAppPasswordAnswer((prev) => (prev?.value === 'no' ? null : prev));
             // A delegated address can have a custom domain. Preserve the
             // explicit work-account choice while its target is edited.
             if (!mobile || choice !== 'microsoft365') setChoice(null);
@@ -441,10 +450,15 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             onDifferentInbox={differentInbox}
             outlookError={outlookError}
             returnTo={returnTo}
+            appPasswordAnswer={answer}
+            onAppPasswordAnswer={(value) => {
+              setAppPasswordAnswer({ kind, value });
+              if (value === 'yes') setTimeout(() => passwordRef.current?.focus(), 0);
+            }}
           />
         )}
 
-        {kind && !(mobile && showChooser) && !microsoft && kind !== 'proton' && (
+        {kind && !(mobile && showChooser) && !microsoft && kind !== 'proton' && passwordReady && (
           <>
             {needsManual && (
               <div className="onb-servers" data-testid="onb-manual-servers">
@@ -487,9 +501,6 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </button>
             </div>
             <p id="onb-secret-hint" className="onb-hint">{t('password.spaces')}</p>
-            {kind === 'yahoo' && (
-              <p className="onb-hint" data-testid="onb-yahoo-notice">{t('password.yahooNotice')}</p>
-            )}
             {formatWarning && (
               <p className="onb-warn" data-testid="onb-format-warning">
                 {formatWarning === 'account_password' ? t('password.warnAccount', { provider: label }) : t('password.warnLength')}{' '}

@@ -386,7 +386,16 @@
     "hintGmail": "Needs 2-Step Verification switched on. Your normal Google password will not work.",
     "hintIcloud": "iCloud needs two-factor authentication and an app-specific password. Your Apple Account password will be rejected.",
     "hintYahoo": "Yahoo needs a generated app password. Your normal Yahoo password will be rejected. Turn on two-step verification first, then create the app password.",
-    "yahooNotice": "Some Yahoo accounts no longer offer app passwords. If yours has no Generate app password option, it can't connect yet.",
+    "yahooNotice": "Some Yahoo accounts have no Create app password option. Those accounts can't connect yet.",
+    "yahooMissing": {
+      "toggle": "No “Create app password” option?",
+      "title": "{provider} isn't offering app passwords on this account",
+      "body": "One thing to try: turn on two-step verification, then reload the page. If the option is still missing, this mailbox can't connect yet.",
+      "notifyBody": "We've asked {provider} for a sign-in that needs no app password. {provider} hasn't approved it and there is no date. If it opens, we can send you one email.",
+      "notify": "Email me if it opens",
+      "notifyDone": "Saved. If {provider} sign-in opens, we'll send one email to your MCPEmails account address.",
+      "notifyError": "Couldn't save that. Try again."
+    },
     "yahooOauthButton": "Sign in with Yahoo instead",
     "hintZoho": "Turn on IMAP access in Zoho first: Settings → Mail Accounts → IMAP Access is off by default. With two-factor on, also generate an application-specific password.",
     "hintYandex": "In Yandex Mail → Settings, enable IMAP and turn on app passwords and OAuth tokens. Both are required. Then generate an app password in Yandex ID.",

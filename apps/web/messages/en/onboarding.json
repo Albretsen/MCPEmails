@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "Open {provider} Account Security.",
-        "step1Link": "Create app password",
+        "step1Link": "Open Account Security",
+        "askTitle": "Do you see “Create app password” on that page?",
+        "askYes": "Yes, I see it",
+        "askNo": "No, it's missing",
         "step2Title": "Under External connections, choose Create app password.",
         "step2Body": "Type MCPEmails, then Generate password.",
         "step3Title": "Paste the 16 letters below.",
-        "missingTitle": "Not there, or it says not available right now?",
-        "missingBody": "Turn on two-step verification and reload. New accounts can wait up to two weeks. Use a browser you normally sign in with, not a private window."
+        "missingTitle": "{provider} isn't offering app passwords on this account",
+        "missingBody": "One thing to try: turn on two-step verification, then reload the page. If the option is still missing, this mailbox can't connect yet.",
+        "notifyBody": "We've asked {provider} for a sign-in that needs no app password. {provider} hasn't approved it and there is no date. If it opens, we can send you one email.",
+        "notify": "Email me if it opens",
+        "notifyDone": "Saved. If {provider} sign-in opens, we'll send one email to your MCPEmails account address.",
+        "notifyError": "Couldn't save that. Try again.",
+        "foundIt": "I found the option"
       },
       "gmx": {
         "step1Title": "Turn on IMAP in {provider}.",
@@ -134,8 +142,7 @@
         "hide": "Hide",
         "warnAccount": "This looks like a normal password. {provider} needs an app password here: 16 letters.",
         "warnLength": "An app password has 16 letters. Check that you copied all of it.",
-        "warnNote": "You can still try it.",
-        "yahooNotice": "Some Yahoo accounts no longer offer app passwords. If yours has no Generate app password option, it can't connect yet."
+        "warnNote": "You can still try it."
       },
       "trust": {
         "appPassword": "We store your app password encrypted in Stockholm. You can revoke it at any time with your provider.",

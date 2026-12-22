@@ -78,12 +78,20 @@
       },
       "yahoo": {
         "step1Title": "{provider}のAccount Security（アカウントセキュリティ）を開きます。",
-        "step1Link": "アプリ パスワードを作成",
+        "step1Link": "Account Securityを開く",
+        "askTitle": "そのページにCreate app password（アプリ パスワードを作成）はありますか？",
+        "askYes": "はい、あります",
+        "askNo": "いいえ、ありません",
         "step2Title": "External connectionsの下にあるCreate app password（アプリ パスワードを作成）を選びます。",
         "step2Body": "MCPEmailsと入力し、Generate password（パスワードを生成）を押します。",
         "step3Title": "16文字を下に貼り付けます。",
-        "missingTitle": "項目がない、または現在利用できないと表示される場合",
-        "missingBody": "2段階認証をオンにしてページを再読み込みしてください。新しいアカウントでは最大2週間待つ必要があります。プライベートウィンドウではなく、普段ログインに使っているブラウザーで開いてください。"
+        "missingTitle": "このアカウントでは{provider}のアプリ パスワードを利用できません",
+        "missingBody": "試せることが1つあります。2段階認証をオンにして、ページを再読み込みしてください。それでも項目がない場合、この受信トレイは現在接続できません。",
+        "notifyBody": "アプリ パスワードが不要なログイン方法を{provider}に申請しています。{provider}にはまだ承認されておらず、時期も決まっていません。利用できるようになった場合は、メールを1通だけお送りできます。",
+        "notify": "利用可能になったらメールで知らせる",
+        "notifyDone": "登録しました。{provider}のログインが利用できるようになったら、MCPEmailsアカウントのメールアドレスに1通だけお送りします。",
+        "notifyError": "保存できませんでした。もう一度お試しください。",
+        "foundIt": "項目が見つかりました"
       },
       "gmx": {
         "step1Title": "{provider}でIMAPをオンにします。",
@@ -134,8 +142,7 @@
         "hide": "隠す",
         "warnAccount": "通常のパスワードのようです。{provider}ではここに16文字のアプリ パスワードが必要です。",
         "warnLength": "アプリ パスワードは16文字です。すべてコピーできているか確認してください。",
-        "warnNote": "このまま試すこともできます。",
-        "yahooNotice": "一部のYahooアカウントでは、アプリ パスワードが提供されなくなりました。Generate app password（アプリ パスワードを生成）の項目がない場合、現在は接続できません。"
+        "warnNote": "このまま試すこともできます。"
       },
       "trust": {
         "appPassword": "アプリ パスワードは暗号化してストックホルムに保存します。プロバイダーの設定でいつでも取り消せます。",

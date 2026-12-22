@@ -8346,6 +8346,35 @@ export type Database = {
           },
         ]
       }
+      yahoo_signin_waitlist: {
+        Row: {
+          created_at: string
+          notified_at: string | null
+          provider: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          notified_at?: string | null
+          provider: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          notified_at?: string | null
+          provider?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "yahoo_signin_waitlist_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       billing_funnel_by_workspace: {

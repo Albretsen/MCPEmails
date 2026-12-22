@@ -44,6 +44,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-22',
+    kind: 'improved',
+    title: 'Clearer setup for Yahoo and AOL mailboxes',
+    body: 'Setup now asks whether your account offers app passwords before showing the password field. If it does not, you can ask for one email if Yahoo sign-in opens, or connect a different inbox.',
+  },
+  {
+    date: '2026-12-22',
     kind: 'fixed',
     title: 'Searches on slow mail servers keep what they found',
     body:
