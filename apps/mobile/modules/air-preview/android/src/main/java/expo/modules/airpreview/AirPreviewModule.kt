@@ -16,6 +16,13 @@ class AirPreviewModule : Module() {
       appContext.reactContext?.resources?.configuration?.locales?.toLanguageTags() ?: ""
     }
 
+    // JavaScript keeps the system refresh spinner in builds without this view.
+    Constant("pullView") { true }
+    View(PullView::class) {
+      Events("onPull")
+      Prop("gap", 0f) { view: PullView, gap: Float -> view.gap = gap }
+    }
+
     AsyncFunction("previewAsync") { uri: String, mime: String ->
       val activity = appContext.currentActivity ?: return@AsyncFunction false
       val source = Uri.parse(uri)
