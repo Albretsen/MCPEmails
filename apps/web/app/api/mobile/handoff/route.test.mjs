@@ -613,7 +613,7 @@ test('mailbox handoffs preserve task scope after provider success, cancellation,
   t.after(() => { process.env.NEXT_PUBLIC_APP_URL = previous; });
   const { NextResponse } = await import('next/server');
   const { mailboxStart, mailboxReturn, mailboxNonce } = await import('@/lib/mobile/mailbox-task');
-  for (const provider of ['gmail', 'outlook', 'fastmail', 'zoho']) {
+  for (const provider of ['gmail', 'outlook', 'fastmail', 'zoho', 'mail-oauth']) {
     const route = origin + '/auth/' + provider;
     const start = new Request(route + '?view=task');
     const nonce = mailboxNonce(start);

@@ -930,6 +930,7 @@ import {
   zohoRestSend,
 } from "./zoho-oauth.ts";
 import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
+import { freshMailOAuthAccessToken, isYahooOAuthInbox } from "./mail-oauth.ts";
 import { sealApprovalSummary } from "./approval-summary.ts";
 import { imapSelectCommand, isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
@@ -12877,10 +12878,11 @@ function imapAuthUser(inbox: InboxRow): string {
 
 /**
  * Does this IMAP-family inbox hold a credential to sign in with: a stored
- * password, or (Zoho sign-in, zoho-oauth.ts) an OAuth refresh token?
+ * password, or (Zoho sign-in, zoho-oauth.ts; Yahoo/AOL sign-in, mail-oauth.ts)
+ * an OAuth refresh token?
  */
 function hasImapCredential(inbox: InboxRow): boolean {
-  return !!inbox.imap_password || isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox);
+  return !!inbox.imap_password || isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox) || isYahooOAuthInbox(inbox);
 }
 
 /**
@@ -12892,18 +12894,19 @@ function hasImapCredential(inbox: InboxRow): boolean {
  */
 /**
  * IMAP inboxes this worker has seen sign in with a provider's OAuth (Zoho,
- * Fastmail), so authFailedResult can tell the agent to rerun the
+ * Fastmail, Yahoo, AOL), so authFailedResult can tell the agent to rerun the
  * provider sign-in instead of "check the password". Keyed by inbox id, and
  * an inbox never switches between the two without a reconnect.
  */
 const oauthImapInboxIds = new Set<string>();
 
 async function imapLoginSecret(inbox: InboxRow): Promise<string> {
-  if (isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox)) {
+  if (isZohoOAuthInbox(inbox) || isFastmailOAuthInbox(inbox) || isYahooOAuthInbox(inbox)) {
     oauthImapInboxIds.add(inbox.id);
   }
   if (isZohoOAuthInbox(inbox)) return xoauth2Credential(await withFreshZohoToken(inbox));
   if (isFastmailOAuthInbox(inbox)) return xoauth2Credential(await withFreshFastmailToken(inbox));
+  if (isYahooOAuthInbox(inbox)) return xoauth2Credential(await withFreshYahooToken(inbox));
   if (!inbox.imap_password) throw new Error("imap_auth_failed");
   return await decryptStoredToken(inbox.imap_password);
 }
@@ -13026,6 +13029,42 @@ async function withFreshFastmailToken(inbox: InboxRow): Promise<string> {
         .update({
           status: "error",
           last_error: "Fastmail sign-in expired or was revoked. Reconnect this inbox with Sign in with Fastmail.",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    log: (event, detail) => console.warn(`[mcp-server] ${event}`, detail),
+  });
+}
+
+/**
+ * A usable access token for a Yahoo or AOL OAuth inbox (mail-oauth.ts). Yahoo
+ * and AOL keep separate client credentials; the host says which applies.
+ */
+async function withFreshYahooToken(inbox: InboxRow): Promise<string> {
+  return await freshMailOAuthAccessToken(inbox, {
+    credentials: (provider) =>
+      provider === "yahoo"
+        ? { clientId: Deno.env.get("YAHOO_CLIENT_ID")?.trim(), clientSecret: Deno.env.get("YAHOO_CLIENT_SECRET")?.trim() }
+        : { clientId: Deno.env.get("AOL_CLIENT_ID")?.trim(), clientSecret: Deno.env.get("AOL_CLIENT_SECRET")?.trim() },
+    redirectUri: Deno.env.get("MAIL_OAUTH_REDIRECT_URI") || undefined,
+    refreshThresholdMs: REFRESH_THRESHOLD_MS,
+    decrypt: decryptStoredToken,
+    encrypt: encryptForStorage,
+    persist: async (id, patch) => {
+      const { error } = await supabase
+        .from("inboxes")
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    markRevoked: async (id) => {
+      const { error } = await supabase
+        .from("inboxes")
+        .update({
+          status: "error",
+          last_error: "Yahoo sign-in expired or was revoked. Reconnect this inbox with Sign in with Yahoo.",
           updated_at: new Date().toISOString(),
         })
         .eq("id", id);
