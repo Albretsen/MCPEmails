@@ -58,5 +58,16 @@ never a timeout. The mailbox carries `connection` while it is broken: what is on
 reconnect it. It goes away with the next refresh after a reconnect.
 
 `queue_connection_notices()` (every ten minutes, `20261223110000_connection_notices.sql`) decides who gets one phone
-notice, 2 to 12 hours into a break. The alert emails start at 24 hours and never depend on it. While the
+notice, 2 to 12 hours into a break. Quiet hours can hold it for at most 10 more. The alert emails start at 24 hours and never depend on it. While the
 `inbox_broken_alert` experiment is not concluded, paid and assigned workspaces get no notice.
+
+## Pull to refresh
+
+`SkyScrollView` takes `refresh` and draws the paper plane. `src/attention/pull.ts` holds the rules as pure steps
+(tested), `PullRefresh.tsx` runs them on the UI thread. Pass only a refresh the person pulled for (`usePullRefresh`):
+a background refresh must never move the page.
+
+- iOS: the pull is the negative scroll offset. The page stays open through a content shift that grows as the native
+  bounce returns, not through a top inset, which would jump.
+- Android: `PullView.kt` in `modules/air-preview` reports the pull through nested scrolling. A build without it, and
+  any phone with a screen reader on, gets the system `RefreshControl`.

@@ -28,6 +28,7 @@ type Props = {
   openPassword?: () => void;
   registration?: boolean;
   showWelcome?: () => void;
+  openHelp?: () => void;
   openRegistration?: () => void;
   onSignIn?: () => void;
   onNativeRegistration?: () => void;
@@ -37,7 +38,7 @@ type Props = {
 };
 
 export function ProviderSignIn({
-  auth, showWelcome, onTestSignIn, backToTest, openPassword, openPreview, registration, openRegistration, onSignIn, onNativeRegistration, onBrowserRegistration, onPreviewRegistration,
+  auth, showWelcome, openHelp, onTestSignIn, backToTest, openPassword, openPreview, registration, openRegistration, onSignIn, onNativeRegistration, onBrowserRegistration, onPreviewRegistration,
 }: Props) {
   const air = useAir(true);
   const navigation = useNavigation();
@@ -172,13 +173,18 @@ export function ProviderSignIn({
                 </Text>
               </Touch>
             )}
-            {showWelcome && (
+            {(showWelcome || openHelp) && (
               <View style={styles.examples}>
-                <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"
+                {showWelcome && <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"
                   disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={showWelcome}>
                   <SymbolView name={{ ios: 'play.circle', android: 'play_circle' }} size={18} tintColor={air.blue} />
                   <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Text>
-                </Touch>
+                </Touch>}
+                {openHelp && <Touch accessibilityRole="button" accessibilityLabel={t('Help')} testID="sign-in-help"
+                  disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={openHelp}>
+                  <SymbolView name={{ ios: 'questionmark.circle', android: 'help' }} size={18} tintColor={air.blue} />
+                  <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t('Help')}</Text>
+                </Touch>}
               </View>
             )}
             {backToTest && <Action label={t("Return to test account")} testID="return-test-account"
@@ -197,7 +203,7 @@ const styles = StyleSheet.create({
     borderRadius: 32, paddingHorizontal: 18, paddingVertical: 12, marginTop: 6 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44 },
   link: { fontSize: 16, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
-  examples: { marginTop: 'auto', paddingTop: 12 },
+  examples: { marginTop: 'auto', paddingTop: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24 },
   disabled: { opacity: .56 },
   promise: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   actions: { gap: space[12], paddingTop: space[32] },

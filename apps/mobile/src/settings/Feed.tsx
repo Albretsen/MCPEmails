@@ -9,7 +9,7 @@ import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
 import { SymbolView } from '../ui/Symbol';
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { useAttention } from '../attention/theme';
 import { Action, ActionFootprint } from '../ui/Air';
@@ -70,7 +70,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   ] as const;
   return (
     <>
-    <SkyScrollView testID="home" page refreshControl={<RefreshControl {...pull} tintColor={air.blue} />}>
+    <SkyScrollView testID="home" page refresh={{ ...pull, failed: stale }}>
         <TabHeader data={data} title={t('Attention')} settings={settings} />
         {stale ? <Section label={t('Updates paused')}>
           <Row title={t('Try again')} tone="blue" detail={t('Couldn’t check for new requests.')} onPress={refresh} />

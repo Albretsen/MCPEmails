@@ -118,6 +118,17 @@ test('the link alone cannot sign in, and only one browser redemption succeeds', 
   assert.ok(!granted.headers.get('set-cookie').includes(token));
 });
 
+test('the automations page opens with its own API routes and nothing else', async () => {
+  const { redeem } = await pair('automations');
+  const grant = await redeem();
+  assert.equal(grant.headers.get('location'), origin + '/dashboard/automations?view=task');
+  for (const [path, accepted, method] of [
+    ['/dashboard/automations?view=task', true], ['/api/automations', true], ['/api/no-approval-rules', true],
+    ['/api/no-approval-rules/some-id', true, 'PATCH'],
+    ['/dashboard/keys', false], ['/api/api-keys', false], ['/api/inboxes', false], ['/api/automations-other', false],
+  ]) assert.equal(await authenticates(grant, path, method), accepted, path);
+});
+
 test('existing browser sessions must match both account and workspace', async () => {
   const { context } = await (await issue({ target: 'security', workspaceId: workspace })).json();
   const check = async value => {

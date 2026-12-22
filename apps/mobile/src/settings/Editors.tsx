@@ -132,7 +132,7 @@ export function AlertsEditor({ box, store }: Props) {
     if (valid) save({ notifications: fields });
   }
   return <Page>
-    <Section label={box.email} note={t('For new email in subscribed browsers only. Phone notifications and approval alerts are separate.')}>
+    <Section label={box.email} note={t('New email alerts in subscribed browsers. This switch doesn’t change phone notifications.')}>
       <Row title={t('Web notifications')} end={<Switch testID="web-notifications" accessibilityLabel={t('Web notifications')}
         disabled={disabled} value={next.enabled} onValueChange={enabled => update({ enabled })} />} />
     </Section>
@@ -141,7 +141,8 @@ export function AlertsEditor({ box, store }: Props) {
         end={<Switch testID="show-details" accessibilityLabel={t('Show message details')} disabled={disabled}
           value={next.payloadMode === 'rich'} onValueChange={rich => update({ payloadMode: rich ? 'rich' : 'private' })} />} />
     </Section>
-    <Section label={t('Schedule')} note={quiet ? t('Quiet hours use {zone} time.', {zone: next.quietTimezone}) : undefined}>
+    <Section label={t('Schedule')} note={t('Silences this mailbox on your phone and in your browsers. New requests still wait in Attention.')
+      + (quiet ? ' ' + t('Quiet hours use {zone} time.', {zone: next.quietTimezone}) : '')}>
       <Row title={t('Quiet hours')} end={<Switch testID="quiet-hours" accessibilityLabel={t('Quiet hours')} value={quiet} disabled={disabled}
         onValueChange={enabled => update(enabled
           ? { quietStart: 1320, quietEnd: 420, quietTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }

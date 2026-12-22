@@ -554,7 +554,7 @@ test('a reminder is dropped when everything was decided, access was lost or the 
 });
 
 test('a connection notice goes out only while the mailbox still needs reconnecting', async t => {
-  const notice = { kind: 'connection', mailbox: mailboxId };
+  const notice = { kind: 'connection', mailbox: mailboxId, ttl: 600 };
   for (const broken of [{ offline: true }, { refused: true }]) {
     const { steps, data } = await work(t, { notice, ...broken });
     assert.deepEqual(steps, ['verify', 'provider', 'finish']);
@@ -580,6 +580,8 @@ test('iOS payloads: localized reminder, notice and count, all without mail conte
   const row = { kind: 'connection' as const, userId, workspaceId: workspace, mailboxId, email: 'secret@example.invalid' };
   const notice = noticePayloads(row, 'job');
   assert.doesNotMatch(JSON.stringify(notice), /secret/);
+  const last = noticePayloads(row, 'job', undefined, undefined, 600);
+  assert.deepEqual([last.ttl, last.android.android.ttl], [600, '600s'], 'a provider never holds it past its end');
   assert.notEqual(notice.ios.aps.category, 'MCP_APPROVAL_REVIEW_V1');
 });
 

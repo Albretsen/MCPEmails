@@ -331,7 +331,7 @@ test('native setup endpoints accept only pinned hosted requests with a matching 
   };
   await assert.rejects(hosted(transport, account.userId, 'local', () => true, '/inbox', { method: 'POST' }));
   assert.deepEqual(seen, []);
-  for (const [path, method] of [['/assistant', 'GET'], ['/consent', 'POST'], ['/settings/review', 'POST']] as const) {
+  for (const [path, method] of [['/assistant', 'GET'], ['/consent', 'POST'], ['/allow', 'POST'], ['/settings/review', 'POST']] as const) {
     const run = (verb: 'GET' | 'POST') => hosted(transport, account.userId, 'local', () => true, path, { method: verb });
     await assert.rejects(run(method === 'GET' ? 'POST' : 'GET'));
     await run(method);

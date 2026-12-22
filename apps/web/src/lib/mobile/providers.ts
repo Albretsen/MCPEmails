@@ -114,20 +114,20 @@ export function payloads(ref: Review, packageName = staging.package, { badge, ex
   };
 }
 
-export function noticePayloads(ref: NoticeRef, job: string, packageName = staging.package, badge?: number) {
+export function noticePayloads(ref: NoticeRef, job: string, packageName = staging.package, badge?: number, ttl = 3600) {
   const { kind, userId, workspaceId, mailboxId } = ref;
   const notice = { kind, userId, workspaceId, mailboxId };
   return {
-    collapse: job, ttl: 3600,
+    collapse: job, ttl,
     ios: { aps: { alert: iosAlert(kind), sound: 'default', category: 'MCP_NOTICE_V1',
       ...(badge === undefined ? {} : { badge }) }, notice },
     android: { data: { notice: JSON.stringify(notice) }, android: {
-      priority: 'high', ttl: '3600s', collapse_key: job, restricted_package_name: packageName,
+      priority: 'high', ttl: ttl + 's', collapse_key: job, restricted_package_name: packageName,
     } },
   };
 }
 
-type Message = Review | { test: string } | { notice: NoticeRef; job: string; badge?: number } | { badge: number };
+type Message = Review | { test: string } | { notice: NoticeRef; job: string; badge?: number; ttl?: number } | { badge: number };
 type Body = { collapse: string; ttl?: number; priority?: '5' | '10'; ios: object; android?: object };
 function bodyOf(ref: Message, packageName: string, extras?: Extras): Body {
   if ('test' in ref) return {
@@ -135,7 +135,7 @@ function bodyOf(ref: Message, packageName: string, extras?: Extras): Body {
     ios: { aps: { alert: iosAlert('test'), sound: 'default' }, test: ref.test },
     android: { data: { test: ref.test }, android: { priority: 'high', ttl: '60s', restricted_package_name: packageName } },
   };
-  if ('notice' in ref) return noticePayloads(ref.notice, ref.job, packageName, ref.badge);
+  if ('notice' in ref) return noticePayloads(ref.notice, ref.job, packageName, ref.badge, ref.ttl);
   // No alert and no sound: iOS only repaints the icon. Android has no such push.
   if (!('id' in ref)) return { collapse: 'badge', ttl: 3600, priority: '5', ios: { aps: { badge: ref.badge } } };
   return payloads(ref, packageName, extras);

@@ -1,41 +1,67 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
+import type { ReactNode } from 'react';
+import { ScrollView, type ScrollViewProps, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space } from '../ui/Touch';
+import { type Refresh, usePullToRefresh } from './PullRefresh';
 import { useAttention } from './theme';
 
-const width = 600;
+type Props = ScrollViewProps & {
+  /** The paper plane pull to refresh. */
+  refresh?: Refresh;
+  /** Scrolls with the page, behind the plane. */
+  backdrop?: ReactNode;
+};
 
-// Below the status bar, above the tab bar and never wider than a column.
-export function useSkyPage() {
-  const inset = useSafeAreaInsets();
-  const window = useWindowDimensions();
-  return {
-    flexGrow: 1, gap: space[24], paddingTop: inset.top + 12, paddingBottom: inset.bottom + space[20],
-    paddingHorizontal: Math.max(space[20], inset.left, inset.right, (window.width - width) / 2 + space[20]),
-  };
-}
+const column = 600;
 
 // The moving content covers the two fixed colors at rest. Native bounce
-// exposes only the matching edge, including behind the refresh spinner.
+// exposes only the matching edge, including behind the refresh animation.
 // Keep the scroll view the first native child: that is where the system looks
 // for it when a person taps the open tab to return to the top.
-// `page` adds the sky and the layout of a tab.
-export function SkyScrollView({ contentContainerStyle, page, children, ...props }: ScrollViewProps & { page?: boolean }) {
+/** `page` is the first page of a tab: the sky, below the status bar and above the tab bar. */
+export function SkyScrollView({ refresh, page, ...props }: Props & { page?: boolean }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const layout = useSkyPage();
+  const { width } = useWindowDimensions();
+  const all: Omit<Props, 'refresh'> = page ? {
+    contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false,
+    scrollIndicatorInsets: { top: inset.top, bottom: inset.bottom },
+    backdrop: <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
+      colors={[air.sky, air.page]} />,
+    ...props,
+    contentContainerStyle: [{
+      gap: space[24], paddingTop: inset.top + 12, paddingBottom: inset.bottom + space[20],
+      paddingHorizontal: Math.max(space[20], inset.left, inset.right, (width - column) / 2 + space[20]),
+    }, props.contentContainerStyle],
+  } : props;
   return (
     <View style={{ flex: 1, backgroundColor: air.page,
       experimental_backgroundImage: `linear-gradient(${air.sky} 50%, ${air.page} 50%)` }}>
-      <ScrollView {...page && { contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false,
-        scrollIndicatorInsets: { top: inset.top, bottom: inset.bottom } }} {...props} contentContainerStyle={[
-        { flexGrow: 1, backgroundColor: air.page }, page && layout, contentContainerStyle,
-      ]}>
-        {page && <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
-          colors={[air.sky, air.page]} />}
-        {children}
-      </ScrollView>
+      {refresh ? <Pullable {...all} refresh={refresh} /> : <Plain {...all} />}
     </View>
   );
+}
+
+function Plain({ contentContainerStyle, backdrop, children, ...props }: Omit<Props, 'refresh'>) {
+  const air = useAttention();
+  return (
+    <ScrollView {...props} contentContainerStyle={[
+      { flexGrow: 1, backgroundColor: air.page }, contentContainerStyle,
+    ]}>{backdrop}{children}</ScrollView>
+  );
+}
+
+function Pullable({ contentContainerStyle, backdrop, children, refresh, ...props }: Props) {
+  const air = useAttention();
+  const { page, wrap, scroll, control, drawing } = usePullToRefresh(refresh, props);
+  const list = (
+    <Animated.ScrollView {...props} {...scroll} refreshControl={control} contentContainerStyle={{ flexGrow: 1 }}>
+      <Animated.View style={[{ flexGrow: 1, backgroundColor: air.page }, contentContainerStyle, page]}>
+        {backdrop}{drawing}{children}
+      </Animated.View>
+    </Animated.ScrollView>
+  );
+  return wrap ? <wrap.View style={{ flex: 1 }} gap={wrap.gap} onPull={wrap.onPull}>{list}</wrap.View> : list;
 }

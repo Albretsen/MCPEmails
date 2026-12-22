@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { mailboxHealth } from './connection';
+import { ContactForm, Help } from '../help/Help';
 import { installedVersion } from './version.ts';
 import { recentInbox } from '../onboarding/inboxAttempt';
 import { MailboxControls } from './MailboxControls';
@@ -13,10 +14,11 @@ import { WebSettings } from './WebSettings';
 import { ActivityIndicator, Platform, Switch, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
+import { AllowRules } from './AllowRules';
 import { AlertsEditor, RuleEditor } from './Editors';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { Mailbox } from './contract';
-import { displayedNotifications, policyLabel, sampleSettings, type PreferencePage, type Store } from './presentation';
+import { displayedNotifications, groupedRules, ruleText, policyLabel, sampleSettings, type PreferencePage, type Store } from './presentation';
 
 // Created only inside the disposable sample stack. No account or transport.
 export function useSampleSettings(): Store {
@@ -50,6 +52,7 @@ type Props = {
   scenarios?: () => void;
   reconnect?: (mailboxId: string) => void;
   retry?: () => void;
+  back?: () => void;
   auth?: ReturnType<typeof useAuth>;
   setup?: {
     pending?: 'inbox' | 'assistant'; attemptedAssistant?: boolean; externalAssistant?: () => void;
@@ -65,6 +68,28 @@ function AppVersion() {
     style={{ color: air.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', marginTop: -8 }}>
     {t('Version {version}', { version })}
   </Text>;
+}
+
+function HelpRow({ open }: Pick<Props, 'open'>) {
+  return <Row id="settings-help" title={t('Help')} detail={t('Guides and contact')}
+    icon={<Mark name={{ ios: 'questionmark.circle', android: 'help' }} />} onPress={() => open({ name: 'Help' })} />;
+}
+
+function HelpScreen({ page, open, store, auth, setup, back }: Props & {
+  page: Extract<PreferencePage, { name: 'Help' | 'Send us a message' }>;
+}) {
+  const { data, preview } = store;
+  const live = !preview && auth;
+  if (page.name === 'Send us a message') return live ? <ContactForm owner={data.user.id} email={data.user.email}
+    request={(path, options) => auth.request(path, options)} topic={page.topic} done={() => back?.()} /> : null;
+  return <Help article={page.article} rule={ruleText('dashboard', groupedRules(store, Platform.OS), data.chatEnabled)[0]}
+    open={article => open({ name: 'Help', article })}
+    contact={live ? topic => open({ name: 'Send us a message', topic }) : undefined}
+    shortcuts={{
+      Notifications: () => open({ name: 'Notifications' }), Approvals: () => open({ name: 'Approvals' }),
+      Mailboxes: () => open({ name: 'Mailboxes' }),
+      inbox: setup?.pending ? undefined : setup?.connect, assistant: setup?.pending ? undefined : setup?.assistant,
+    }} />;
 }
 
 function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
@@ -95,6 +120,8 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'tray', android: 'inbox' }} tone={active < total ? 'amber' : 'blue'} />} />
       <Row title={t('Approvals')} detail={t('How your assistant asks before sending')} id="settings-approvals"
         icon={<Mark name={{ ios: 'checkmark.seal', android: 'verified' }} />} onPress={() => open({ name: 'Approvals' })} />
+      {!preview && setup && !data.noDelivery && <Row title={t('No-approval rules')} detail={t('Automation forwards that go out without approval')} id="settings-allow"
+        icon={<Mark name={{ ios: 'arrowshape.turn.up.right', android: 'forward' }} />} onPress={() => open({ name: 'No-approval rules' })} />}
       <Row title={t('Notifications')} detail={!preview ? t('Approvals and web notifications') : alerts ? t('New mail in your browser') : t('Web notifications off')}
         id="settings-notifications" icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
         onPress={() => open({ name: 'Notifications' })} />
@@ -110,6 +137,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         end={<Switch testID="verify-decisions-toggle" accessibilityLabel={t('Verify each decision')}
           value={auth.verifyDecisions} onValueChange={auth.setVerifyDecisions} />} />
     </Section>}
+    <Section><HelpRow open={open} /></Section>
     {!preview && auth && !auth.automatic && <JourneyChoice settings />}
     {!preview && setup && auth && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
     {!preview && auth && switchAccount && <Section>
@@ -128,11 +156,14 @@ export function Preferences(props: Props) {
   const { page, open, store, retry } = props;
   const { data, saving, stale } = store;
   const air = useAttention();
+  // Help never depends on fresh settings. It is needed most when they fail.
+  if (page?.name === 'Help' || page?.name === 'Send us a message') return <HelpScreen {...props} page={page} />;
   // Keep the current editor visible while its controls are locked for refresh.
   if (stale && page?.name !== 'Sending rule' && page?.name !== 'New mail') return <Page>
     <Section label={t('Connection interrupted')} note={t('Refresh before changing your settings.')}>
       <Row title={t('Try again')} tone="blue" id="retry-settings" onPress={retry} />
     </Section>
+    <Section><HelpRow open={open} /></Section>
     <Finish label={t('Sign out')} id="sign-out" action={props.onExit} danger />
   </Page>;
   if (!page) return <SettingsRoot {...props} />;
@@ -160,12 +191,14 @@ export function Preferences(props: Props) {
       </Section>
     </Page>;
   }
+  if (page.name === 'No-approval rules') return props.auth && !store.preview
+    ? <AllowRules key={data.user.id + data.workspaceId} auth={props.auth} workspaceId={data.workspaceId} /> : null;
   const connectedId = !store.preview && recentInbox(data.user.id, data.workspaceId);
   const approvals = page.name === 'Approvals';
   const alerts = page.name === 'Notifications';
   const route = approvals ? 'Sending rule' : alerts ? 'New mail' : 'Mailbox';
   const note = approvals ? t('Select a mailbox to review its sending rule.') :
-    alerts ? t('Manage new mail alerts for subscribed browsers. This doesn’t turn on phone notifications.') :
+    alerts ? t('Set browser alerts and quiet hours for each mailbox. Quiet hours also silence phone notifications.') :
       t('Select a mailbox to check its connection and settings.');
   return <Page>
     {alerts && !store.preview && <PushPreference />}
