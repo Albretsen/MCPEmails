@@ -23,7 +23,7 @@ Record build SHA, platform, viewport, text size, session type, starting state, t
 | A3 Verify a receipt | Example → Find an invoice → Adobe Invoice.pdf → Done. Immediately open again twice. Repeat on a cold launch. | One page shows paid status and total. If opening fails, retry or dismiss without any claim that you can remove the sample. |
 | A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → Done → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
 | A5 Repair access | Queue → Settings → Mailboxes → Studio → Reconnect mailbox → Simulate resolution → Back to Attention → Recent activity | Studio shows Connected, the reconnect action and pending problem disappear, and history records resolution. Repeat from Attention and check Settings. |
-| A6 Silence alerts | Queue → Settings → Notifications → Alex → toggle message details and quiet hours → immediately Back → reopen. Change Until, leave, return. | No Save button. Both changes and time persist within preview. Matching start and end are rejected. Web settings never imply device push changed. |
+| A6 Silence alerts | Queue → Settings → Notifications → Alex → toggle message details and quiet hours → immediately Back → reopen. Change Until, leave, return. | No Save button. Both changes and time persist within preview. Matching start and end are rejected. The page says that quiet hours also silence the phone, and that the other web alert settings do not. |
 | A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Mailboxes → Web notifications. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | Last confirmed value survives relaunch. Unconfirmed changes are visible as pending or a warning. Refresh before retry. No changes leak to a second mailbox. Restore original values. |
 | A8 Protect a scheduled send | Queue → Print estimate → Edit → Now → Cancel → Keep editing → Cancel → Discard → Approve schedule → simulate verification | Original time remains. Confirmation says Scheduled. No immediate-send wording. |
 | A9 Reject from an alert | Queue → Preview → walkthrough, or open the queue link ending in walkthrough instead of populated. Wait for arrival, expand → Reject → simulate verification → Recent activity | One rejection, no remaining request. Repeat with Review and cancel verification. The draft remains pending. |
@@ -43,6 +43,82 @@ These synthetic cases reflect recurring support themes. Start with B1–B4 when 
 | B6 Draft versus reply | Hosted → locate a seeded message → create a standalone draft, then a linked plain-text reply draft. Inspect draft list and original thread. Delete only the two created drafts. | Both drafts are recoverable, reply points at the right thread, neither is sent. Report if read works but a write or threading fails. |
 | B7 Wrong account or limits | Hosted → select a preconfigured test account with a known allowance → inspect workspace and usage → open the assistant’s account identity → return to the app | Verify identity and active workspace before attributing a limit to the plan. No purchases. |
 | B8 Privacy and permission | Paired → compare browser details with phone notification settings → deny phone permission → reopen settings. Repeat with app lock enabled on an eligible device. | Denial has a recovery route. Locked views and notification previews do not leak details. Verify real push separately from the walkthrough. |
+
+## Features added in 0.2.0
+
+Run these on staging with a full native build. **Hold** means an email waiting for approval. Use test mailboxes only: approving really sends. Dates and database rows that a case needs are set up on staging, never on production.
+
+### Help and messages to us
+
+Use the isolated test account for every case that sends. A normal account creates a real ticket and email.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| C1 Read a guide | Settings → Help. Open each article, then Back. Tap the shortcut row where there is one. | Three groups, nine articles, five steps at most. No clipped text or `{}`. Shortcuts open the matching page. Read-only members see no shortcut to connect an inbox. |
+| C2 Names match | Compare the rule names and buttons in the articles with Settings. Repeat in German and Japanese. | Same labels in both places. |
+| C3 Full help center | Help → Open the full help center. Repeat in Norwegian. | The external browser opens `/help`, then `/nb/help`. |
+| C4 Required fields | Open the form from an article, then from the list. Send with no topic, then with no message. | The article's topic is preselected, an existing choice is kept. Clear message for each missing field, nothing sent. |
+| C5 Keyboard | On a small iPhone and an Android phone, type 15 lines, switch to the emoji keyboard, close it. | Send stays fully visible above the keyboard, the cursor stays in view, no gap is left. |
+| C6 Send once | Double-tap Send. Reopen the form after Done. | One Sending state, then Message sent with `MCPE-TEST`. The form is empty afterwards. |
+| C7 Keep the text | Send in airplane mode, reconnect, send again. Repeat with a stubbed 429. Go Back while sending on a slow network and reopen. | Offline and rate-limit errors keep the text. The retry succeeds. No second message goes out. |
+| C8 Other account | Type a message, go Back, reopen. Then sign in to another account. | The draft is kept for the same account and gone for the other. |
+| C9 Without an account | Sign-in screen → Help. Repeat from Connection interrupted and in the example. | Articles open. No form row when signed out or in the example. |
+
+### Reminders, icon count and quiet hours
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| D1 Expires soon | Hold an email with 1 h 55 min of 24 h left, lock the phone. | One reminder within about 2 min. Tap opens that review. |
+| D2 Grouped | Two holds expiring within an hour of each other. | One notification that names two. Tap opens the first to expire. |
+| D3 Not needed | Decide the hold on the web first. Separately, sign out and in after a reminder. | No reminder, and no second one. |
+| D4 Icon count | iPhone with three holds you can decide, app closed. Approve one on the web. Open the app. | The icon goes from 3 to 2 within about 2 min without a sound, and equals what can be selected in Attention. |
+| D5 No old count | Sign out. Sign in as another user. Switch workspace. Turn phone notifications off. | The previous count never shows. Delivered approval and connection alerts are gone. |
+| D6 Android | One hold, then decide it and open the app. | A dot or number while the notification shows, then none. |
+| D7 Quiet hours | Set quiet hours to cover now and hold an email. Repeat on build 11. | No alert or sound on either. The request is in Attention. On the new iPhone build the icon count still goes up. |
+| D8 Quiet hours end | Hold one email at 23:00, one at 06:30 and one at 07:01 with quiet hours 22:00 to 07:00. | Only the last one alerts. |
+| D9 Two mailboxes | Two mailboxes, one quiet, both with a hold about to expire. Repeat with two people sharing one mailbox where only one has quiet hours. | The reminder covers only the other mailbox. Only the other person's phone alerts. |
+| D10 Web alerts off | Web notifications off, quiet hours on, hold an email. | No phone alert during quiet hours. |
+| D11 Older app | Build 11 against the new server: hold an email, then queue a connection notice. Upgrade it to the new build. | Normal approval alert, no connection notice. Notifications stay on after the upgrade. |
+
+### Connection health
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| E1 Refused password | Change an IMAP mailbox's password at the provider, then have the assistant read mail. | Attention shows Mailbox disconnected, Settings shows Reconnect needed. |
+| E2 What waits | On that mailbox have one hold, two scheduled emails and one automation. Open the item. | Three lines under Waiting for you to reconnect, and one main button. |
+| E3 Clears itself | Keep the page open while the assistant fails again. Then reconnect in the browser and return. | The page stays. Then Mailbox reconnected, and the item is gone without a restart. |
+| E4 Only a timeout | Make the mail server unreachable. | Nothing in Attention and no push. |
+| E5 Cannot fix it | As a member open a broken company mailbox. Open an Outlook account that has no mailbox. | Ask a workspace owner, or Mailbox unavailable with an explanation. No reconnect button. |
+| E6 Assistant gone | Revoke an assistant's only access and open AI assistants. Authorize again. | Disconnected, then gone. |
+| E7 Reconnect push | Free workspace: leave a mailbox broken for over 2 h. Repeat, but reconnect before 2 h. | One push that opens that mailbox, none later for the same break. No push in the second case. |
+| E8 No clash with email | Queue a notice, then: add an open alert email for that inbox; or upgrade to a paid plan while the experiment runs; or use quiet hours that end over 10 h later; or break a mailbox with an hourly automation. | No push in any of them. Emails are unchanged. |
+
+### Always allow this recipient
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| F1 Offer | As owner open a held automation forward with no rule. Turn the switch on. | The switch starts off. Recipients, automation, inbox, matching emails, note and limits are shown. |
+| F2 Switch off | Approve with the switch off. | No rule. The next forward waits. |
+| F3 Switch on | Approve with it on, with Face ID enabled. Send one more matching email from a verified sender. | The confirmation lists everything, then Face ID, then Approved. Rule saved. The next email goes without approval and today's count goes up by one. |
+| F4 Cancel | Cancel the confirmation, then Face ID. | Nothing approved and no rule. |
+| F5 Lost answer | Block `/api/mobile/allow` after the offer loads and approve. Send the app to the background and return. Unblock, Try again. | Rule not confirmed, still there on return. One rule afterwards. It never says that no rule was added after an unclear try. |
+| F6 Changed underneath | While the review is open, change the automation's filter, note or recipients on the web. Approve with the switch on. | The email is approved, no rule is saved, See rules opens the list. |
+| F7 No offer | Ordinary assistant send, sender warning, member account, already covered, a rule that is off, Pause all, a filter such as `-invoice`, and a decision from a notification button. | No switch in any of them. |
+| F8 Manage | Settings → No-approval rules → Pause, Resume, Remove. Repeat as a member. | Paused forwards wait. Resume and Remove ask first and match the web. Hidden automations are counted. Members can only read. |
+
+### Paper plane refresh
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| G1 Pull and let go | Pull a little and release. Then pull until the tick and release. | First nothing is checked. Then one light tick, the plane hovers, flies off, the page closes without a jump. |
+| G2 Change your mind | Pull past the tick, move back up, release. Separately grab the page while it returns. | Nothing is checked. The page follows the finger without a jump. |
+| G3 While checking | On a slow network pull, then scroll to the last row and tap it. Pull again before it ends. | The tap opens, nothing shifts when the check ends, no second check starts. |
+| G4 Failure | Airplane mode, pull. | The plane fades and does not fly off. Updates paused and Try again show. |
+| G5 At rest | Fling the list hard to the top. Leave it open while a request arrives. Pull on All caught up. | No plane, no tick, no movement at rest. The same animation when empty. |
+| G6 Accessibility | Reduce Motion on. Then VoiceOver and TalkBack. | A still plane that fades, with Checking for updates. With a screen reader, the system spinner and spoken results. |
+| G7 Fit | Dark mode, largest text, a small iPhone and one with Dynamic Island. | The plane stays below the status bar and above the workspace name. |
+
+Repeat C1, F1, F3 and F8 in dark mode, at the largest text size, and in German and Japanese. Nothing may be cut off.
 
 ## Release matrix
 
