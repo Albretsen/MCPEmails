@@ -137,8 +137,8 @@ SELECT ok(NOT has_function_privilege('anon', 'public.sso_sign_in_required(text)'
 SELECT ok(NOT has_table_privilege('anon', 'public.auth_hook_switches', 'SELECT,INSERT,UPDATE,DELETE')
       AND NOT has_table_privilege('authenticated', 'public.auth_hook_switches', 'SELECT,INSERT,UPDATE,DELETE'),
   'browsers cannot read or flip the kill switch');
-SELECT is((SELECT count(*)::int FROM public.auth_hook_switches WHERE enabled), 3,
-  'all three switches ship on');
+SELECT is((SELECT count(*)::int FROM public.auth_hook_switches WHERE enabled), 4,
+  'all four switches ship on');
 
 -- ------------------------------------------------------------
 -- 2. Access-token hook: enforced domain

@@ -979,6 +979,7 @@
       "emailLink": "Innloggingslenke på e-post til {email}",
       "passwordSet": "Passord: satt",
       "passwordNotSet": "Passord: ikke satt. Sett et nedenfor for også å kunne logge inn med e-post og passord.",
+      "linkResets": "Første gang du kobler til en Google- eller GitHub-innlogging med samme e-postadresse som denne kontoen, fjerner vi av sikkerhetshensyn det nåværende passordet, API-nøklene og tilkoblingene til AI-apper. Etterpå kan du sette et passord og koble til appene dine igjen.",
       "loading": "Laster…",
       "loadFailed": "Kunne ikke hente innloggingsmåtene dine.",
       "linkedAs": "{provider}: {email}",

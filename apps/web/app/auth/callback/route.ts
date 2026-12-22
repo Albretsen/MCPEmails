@@ -1,7 +1,7 @@
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { connectorFragment, connectorReturn, recoveryReturn } from '@/lib/auth/connector-return.mjs';
 import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { acquisitionFromParams, isNewAccountSignup } from '@/lib/acquisition-context.mjs';
@@ -20,6 +20,7 @@ import { mayUseThisDeployment, STAGING_RESTRICTED_REASON } from '@/lib/env/app-e
 import { completeSsoSignIn, findSsoConnectionVia } from '@/lib/sso/join';
 import { addWorkspaceMemberVia } from '@/lib/sso/workspace-member';
 import { clientIpFromHeaders, recordSsoAuditVia } from '@/lib/sso/audit';
+import { mayHaveLinkReset, sendAccountLinkResetNotice } from '@/lib/email/account-link-reset';
 import { attachReferral } from '@/lib/referrals/attach';
 import { assignOnboardingAtSignup } from '@/lib/onboarding/variant';
 import { onboardingEntryPath } from '@/lib/onboarding/entry';
@@ -168,6 +169,12 @@ export async function GET(request: Request) {
       await supabase.auth.signOut({ scope: 'local' });
       return authFailure(sso.reason);
     }
+  }
+
+  // The first provider sign-in on a password account removes older access (the
+  // account_link_reset trigger). Tell the owner once, after the response.
+  if (exchangedUser && mayHaveLinkReset(exchangedUser)) {
+    after(() => sendAccountLinkResetNotice(createServiceRoleClient(), exchangedUser.id));
   }
 
   // Marketing consent ticked on the signup page before a Google/GitHub
