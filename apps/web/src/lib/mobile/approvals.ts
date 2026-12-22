@@ -67,7 +67,10 @@ function signedHtml(text: string, html: unknown) {
   if (at < 0 || typeof html !== 'string') return false;
   const prefix = plainHtml(text.slice(0, at)) + SIGNATURE_OPEN;
   if (!html.startsWith(prefix) || !html.endsWith('</div>')) return false;
-  const shown = html.slice(prefix.length, -'</div>'.length).replace(/<[^<>]*>/g, '')
+  const parts = html.slice(prefix.length, -'</div>'.length).split(/<[^<>]*>/);
+  // A literal bracket is stored escaped, so one left here is broken markup.
+  if (parts.some(part => /[<>]/.test(part))) return false;
+  const shown = parts.join('')
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   const squash = (value: string) => value.replace(/\s+/g, '');
