@@ -46,5 +46,5 @@ never a timeout. The mailbox carries `connection` while it is broken: what is on
 reconnect it. It goes away with the next refresh after a reconnect.
 
 `queue_connection_notices()` (every ten minutes, `20261223110000_connection_notices.sql`) decides who gets one phone
-notice, 2 to 12 hours into a break. The alert emails start at 24 hours and never depend on it. While the
+notice, 2 to 12 hours into a break. Quiet hours can hold it for at most 10 more. The alert emails start at 24 hours and never depend on it. While the
 `inbox_broken_alert` experiment is not concluded, paid and assigned workspaces get no notice.

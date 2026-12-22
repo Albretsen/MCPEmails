@@ -8,7 +8,7 @@ import { configured, deliver, type Platform, type Result } from './providers';
 type Held = { id: string; createdAt: string; revision: number; mailbox: string };
 type Notice = {
   job: string; lease: string; kind: string; platform: Platform; userId: string; workspaceId: string;
-  mailbox: string | null; approvals: Held[]; badge: boolean;
+  mailbox: string | null; approvals: Held[]; badge: boolean; ttl?: number;
 };
 type NoticeDB = {
   rpc(name: 'mobile_notice', params: { p_operation: 'claim' | 'verify' | 'finish'; p_data: object }):
@@ -81,7 +81,7 @@ async function send(job: Notice): Promise<Outcome> {
     if (!await needsReconnect(ctx, job.mailbox)) return 'skip';
     const sealed = await notice<string | null>('verify', { job: id, lease });
     return sealed ? deliver(job.platform, decryptToken(sealed),
-      { notice: { kind: 'connection', userId, workspaceId, mailboxId: job.mailbox! }, job: id, badge }) : 'skip';
+      { notice: { kind: 'connection', userId, workspaceId, mailboxId: job.mailbox! }, job: id, badge, ttl: job.ttl }) : 'skip';
   }
   if (job.kind !== 'expiring') return 'skip';
   const badge = job.badge ? await badgeCount(ctx) : undefined;
