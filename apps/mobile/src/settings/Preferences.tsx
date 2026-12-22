@@ -1,9 +1,11 @@
 import { t } from '../i18n/index.ts';
+import { installedVersion } from './version.ts';
 import { recentInbox } from '../onboarding/inboxAttempt';
 import { MailboxControls } from './MailboxControls';
 import { accountLabels } from './identity';
 import { PushPreference } from '../notifications/PushPreference';
 import { JourneyChoice } from '../journey/JourneyChoice';
+import Constants from 'expo-constants';
 import { useState } from 'react';
 import type { useAuth } from '../auth/useAuth';
 import { WebSettings } from './WebSettings';
@@ -54,6 +56,15 @@ type Props = {
   };
   switchAccount?: () => void;
 };
+
+function AppVersion() {
+  const air = useAttention();
+  const version = installedVersion(Constants.expoConfig, Platform.OS);
+  return version && <Text testID="app-version" selectable
+    style={{ color: air.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', marginTop: -8 }}>
+    {t('Version {version}', { version })}
+  </Text>;
+}
 
 function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
   const { data, preview } = store;
@@ -108,6 +119,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     {scenarios && <Section><Row id="preview-scenarios" title={t('Preview scenarios')}
       icon={<Mark name={{ ios: 'slider.horizontal.3', android: 'tune' }} />} onPress={scenarios} /></Section>}
     <Finish label={preview ? t('Exit preview') : t('Sign out')} id={preview ? 'exit-preview' : 'sign-out'} action={onExit} danger={!preview} />
+    <AppVersion />
   </Page>;
 }
 

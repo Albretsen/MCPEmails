@@ -1,5 +1,6 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
+  "Version {version}": ["Versjon {version}","Versión {version}","Version {version}","版本 {version}","Version {version}","Versão {version}","バージョン {version}","Versione {version}","버전 {version}"],
   "Mailbox disconnected": ["Postkassen er frakoblet","Buzón desconectado","Boîte déconnectée","邮箱已断开","Postfach getrennt","Caixa desconectada","メールボックスが切断されました","Casella scollegata","메일함 연결 해제됨"],
   "Send awaiting approval": ["Venter på godkjenning","Envío pendiente de aprobación","Envoi en attente d’approbation","发送待批准","Versand wartet auf Freigabe","Envio aguardando aprovação","送信の承認待ち","Invio in attesa di approvazione","발송 승인 대기 중"],
   "Scheduled send failed": ["Planlagt sending mislyktes","Error de envío programado","Échec de l’envoi programmé","定时发送失败","Geplanter Versand fehlgeschlagen","Falha no envio agendado","予約送信に失敗しました","Invio programmato non riuscito","예약 발송 실패"],
