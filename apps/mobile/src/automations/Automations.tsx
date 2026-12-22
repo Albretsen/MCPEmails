@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { ResultToast } from '../attention/DecisionToast';
@@ -40,6 +40,9 @@ function useSwitch(row: Automation, confirm: boolean) {
   }
   return { value, change };
 }
+
+// At the largest text sizes nothing is cut off, and a label gets its own line.
+const useLarge = () => useWindowDimensions().fontScale > 1.55;
 
 function Toggle({ row, confirm = false, disabled }: { row: Automation; confirm?: boolean; disabled?: boolean }) {
   const { value, change } = useSwitch(row, confirm);
@@ -85,6 +88,7 @@ function AutomationRow({ row, first, last, canManage, open }: {
   const air = useAttention();
   const broken = needsFix(row);
   const line = rowLine(row);
+  const lines = useLarge() ? undefined : 2;
   // Two controls side by side, not one inside the other: a screen reader
   // reaches the page and the switch separately.
   return <View style={[panel, s.row, { backgroundColor: air.paper }, !first && s.joinTop, !last && s.joinBottom]}>
@@ -92,8 +96,8 @@ function AutomationRow({ row, first, last, canManage, open }: {
     <Touch testID={'automation-' + row.id} accessibilityRole="button" style={s.main} onPress={() => { feedback(); open(); }}>
       <Mark name={icons[row.action]} tone={broken ? 'amber' : 'blue'} />
       <View style={s.copy}>
-        <Text numberOfLines={2} style={[s.name, { color: air.ink }]}>{row.name}</Text>
-        <Text numberOfLines={2} style={[s.line, { color: air[line.tone] }]}>{line.text}</Text>
+        <Text numberOfLines={lines} style={[s.name, { color: air.ink }]}>{row.name}</Text>
+        <Text numberOfLines={lines} style={[s.line, { color: air[line.tone] }]}>{line.text}</Text>
       </View>
       {!broken && !canManage && row.state === 'on' && <Text style={[s.line, { color: air.muted }]}>{t('On')}</Text>}
       {(broken || !canManage) && <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />}
@@ -154,6 +158,7 @@ function Step({ value, done }: { value: number; done?: boolean }) {
 
 function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
   const air = useAttention();
+  const large = useLarge();
   const facts = [
     [t('Inbox'), row.mailbox.email], [t('Finds'), finds(row.filter)], [t('Then'), then(row)],
     [t('Approval'), row.action !== 'forward' || row.withoutApproval === null ? '' : row.withoutApproval
@@ -161,9 +166,9 @@ function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
     [t('Checks'), checks(row.intervalMinutes)],
   ];
   return <View style={s.facts}>
-    {facts.map(([label, value]) => !!value && <View key={label} accessible style={s.fact}>
-      <Text style={[s.line, s.factLabel, { color: air.muted }]}>{label}</Text>
-      <Text style={[s.line, { color: air.ink, flex: 1 }]}>{value}</Text>
+    {facts.map(([label, value]) => !!value && <View key={label} accessible style={large ? s.stacked : s.fact}>
+      <Text style={[s.line, !large && s.factLabel, { color: air.muted }]}>{label}</Text>
+      <Text style={[s.line, { color: air.ink }, !large && { flex: 1 }]}>{value}</Text>
     </View>)}
   </View>;
 }
@@ -236,7 +241,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
   const broken = needsFix(row);
   return <View style={{ flex: 1, backgroundColor: air.page }}>
     <Page id="automation-detail" refresh={refresh} refreshing={pulling}>
-      <Text accessibilityRole="header" selectable style={[s.title, { color: air.ink }]}>{row.name}</Text>
+      <Text accessibilityRole="header" selectable maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{row.name}</Text>
       {state.stale && <Stale retry={read} />}
       {broken && <Fix row={row} canManage={canManage} web={web}
         reconnect={() => { if (!reconnect(row.mailbox.id)) void web.open(row.mailbox.id); }} />}
@@ -295,7 +300,7 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
   const { run, items } = result;
   return <Page id="automation-run" refresh={refresh} refreshing={busy}>
     <View style={{ gap: 6, paddingHorizontal: 4 }}>
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink, marginHorizontal: 0 }]}>{runTitle(run, row.action)}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink, marginHorizontal: 0 }]}>{runTitle(run, row.action)}</Text>
       <Text style={[s.note, { color: air.muted }]}>{row.name + ' · ' + moment(run.at)}</Text>
     </View>
     {run.status === 'failed' && <Section>
@@ -333,6 +338,7 @@ const s = StyleSheet.create({
   number: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   facts: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
   fact: { flexDirection: 'row', gap: 12 },
+  stacked: { gap: 2 },
   factLabel: { width: 104 },
   item: { paddingHorizontal: 16, paddingVertical: 14, gap: 3 },
   empty: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 12, gap: 14 },
