@@ -116,12 +116,14 @@ test('a normal password gets a warning that never blocks Connect', async (t) => 
 
 test('the password fields do not read as a sign-in form for this site', async (t) => {
   stubFetch(t, {});
-  const view = await render(t);
-  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@icloud.com');
-  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
-  for (const el of [q(view, '[data-testid="onb-email"]'), q(view, '[data-testid="onb-password"]')]) {
-    assert.equal(el.getAttribute('autocomplete'), 'off');
-    assert.equal(/^(email|password|username)$/.test(el.getAttribute('name')), false);
+  for (const props of [{}, { returnTo: '/onboarding/mobile/inbox' }]) {
+    const view = await render(t, props);
+    await typeInto(q(view, '[data-testid="onb-email"]'), 'me@icloud.com');
+    await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
+    for (const el of [q(view, '[data-testid="onb-email"]'), q(view, '[data-testid="onb-password"]')]) {
+      assert.equal(el.getAttribute('autocomplete'), 'off');
+      assert.equal(/^(email|password|username)$/.test(el.getAttribute('name')), false);
+    }
   }
 });
 
