@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-23',
+    kind: 'fixed',
+    title: 'Search values are matched as plain text on Gmail and Outlook',
+    body:
+      'On inboxes connected through Google or Microsoft sign-in, a search or automation filter value such as "-invoice" or "in:inbox" (on Gmail also "invoice OR offer") is now matched as the text you typed. Previously, the provider could read it as a search command, so "-invoice" matched mail without that word.',
+  },
+  {
     date: '2026-12-22',
     kind: 'fixed',
     title: 'Automations keep to their schedule',
