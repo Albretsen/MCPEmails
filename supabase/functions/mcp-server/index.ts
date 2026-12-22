@@ -498,9 +498,12 @@ import {
   sanitizeSignatureHtmlSafe,
 } from "./signature-sanitizer.ts";
 import {
+  applyReplyForwardSignature,
   applySignature,
   applySignatureOnce,
   composeSignatureBlocks,
+  heldReplyForwardArgs,
+  heldSchedulePayload,
   heldSendSnapshot,
   includeSignatureForSend,
   plainTextBodyToHtml,
@@ -508,6 +511,7 @@ import {
   signatureHalvesToClear,
   signatureHtmlToText,
   signatureOutcome,
+  type HeldAttachment,
   type SignatureOutcome,
   textCarriesOwnSignature,
 } from "./signature-compose.ts";
@@ -19318,6 +19322,32 @@ async function resolveAttachmentSpecs(
 }
 
 /**
+ * `resolveAttachmentSpecs` for a reply or forward: the files, or the tool
+ * result that says why they could not be read. Nothing has been sent.
+ */
+async function resolveOrRefuse(
+  tool: "email_reply" | "email_forward",
+  inbox: InboxRow,
+  senderInbox: InboxRow,
+  specs: readonly AttachmentSpec[],
+  inlineBytes: number,
+): Promise<{ attachments: HeldAttachment[] } | { refusal: ToolErrorResult }> {
+  try {
+    return { attachments: await resolveAttachmentSpecs(tool, senderInbox, specs, inlineBytes) };
+  } catch (err) {
+    // An auth failure keeps its own remedy: the caller needs "reconnect this
+    // inbox", not "the message could not be built".
+    if (err instanceof Error && isProviderAuthFailure(err.message)) {
+      return { refusal: authFailedResult(inbox.provider, inbox.id, "access") };
+    }
+    if (err instanceof PreTransmissionError) {
+      return { refusal: preTransmissionResult(tool, inbox.provider, inbox.id, err) };
+    }
+    throw err;
+  }
+}
+
+/**
  * Executes the `email_attachment` tool end-to-end.
  *
  * Reads the target message with attachment content, selects ONE attachment by
@@ -20243,96 +20273,6 @@ function isValidEmailAddress(email: string): boolean {
 // test can import. What stays here is `applyReplyForwardSignature`, because its
 // placement rule is interleaved with the quoting each reply/forward path does.
 // ---------------------------------------------------------------------------
-
-/**
- * Markers that indicate the new reply/forward body ALREADY contains a quoted
- * block or a previously-appended signature. Used by the `first_only` reply mode
- * to avoid double-signing when Claude iterates on a thread (each turn passes the
- * previous turn's output back in as `body`).
- *
- * Detects:
- *   - our own plain-text signature delimiter (`\n-- \n`)
- *   - our own HTML signature container
- *   - the attribution / quote lines that buildReplyTextBody / the forward
- *     header block emit ("On … wrote:", "> " quote prefix, the forwarded-message
- *     separator)
- */
-function bodyAlreadyHasQuoteOrSignature(text: string, html?: string): boolean {
-  if (/\n-- \n/.test(text)) return true;
-  if (/^\s*On .+ wrote:\s*$/m.test(text)) return true;
-  if (/^>\s?/m.test(text)) return true;
-  if (/-{3,}\s*Forwarded message\s*-{3,}/i.test(text)) return true;
-  if (html && /class="mcpemails-signature"/.test(html)) return true;
-  return false;
-}
-
-/**
- * Options for reply/forward signature placement.
- */
-interface ReplySignatureOptions {
-  /** Per-call override (Task 6). Explicit `false` suppresses the signature. */
-  include_signature?: boolean;
-}
-
-/**
- * Insert the inbox signature into a reply/forward's NEW body, AFTER the user's
- * new text and BEFORE the quoted/forwarded block is appended downstream.
- *
- * This mutates the caller-supplied new-text fields (`body` / `htmlBody`) in
- * place. Because every reply path quotes the original AFTER this new text
- * (buildReplyTextBody) and the forward path places the relayed original AFTER
- * its intro part (forward-relay.ts), appending the signature to the new text
- * here always lands it before the quote or the original. Single source of
- * signature strings: composeSignatureBlocks().
- *
- * Honours `signature_reply_mode`:
- *   - `never`      → no-op
- *   - `always`     → always append
- *   - `first_only` → append only when the new body has no existing quote or
- *                    signature marker yet (so iterating a thread doesn't stack
- *                    signatures)
- *
- * The `include_signature === false` per-call override also forces a no-op.
- */
-function applyReplyForwardSignature<
-  T extends { body?: string; htmlBody?: string },
->(
-  params: T,
-  inbox: InboxRow,
-  opts: ReplySignatureOptions = {},
-): T {
-  if (opts.include_signature === false) return params;
-
-  const mode = inbox.signature_reply_mode ?? "first_only";
-  if (mode === "never") return params;
-
-  const sig = composeSignatureBlocks(inbox);
-  if (!sig) return params;
-
-  const currentBody = params.body ?? "";
-  if (
-    mode === "first_only" &&
-    bodyAlreadyHasQuoteOrSignature(currentBody, params.htmlBody)
-  ) {
-    return params;
-  }
-
-  const sigTextBlock = `\n\n-- \n${sig.text}`;
-  const sigHtmlBlock = signatureHtmlBlock(sig.html);
-
-  // For a forward with no intro the signature becomes the only new text; the
-  // leading blank lines are still fine ahead of the forwarded-message block.
-  params.body = `${currentBody}${sigTextBlock}`;
-  // Only sign the HTML part when the caller supplied one — reply/forward paths
-  // send htmlBody raw (no HTML quoting), so a missing htmlBody means the message
-  // is text-only and the text signature above already covers it.
-  if (params.htmlBody && params.htmlBody.trim()) {
-    params.htmlBody = `${params.htmlBody}${sigHtmlBlock}`;
-  }
-
-  return params;
-}
-
 
 // ---------------------------------------------------------------------------
 // email_send — output and parameter types
@@ -21929,8 +21869,8 @@ async function executeForwardEmail(
   const messageId = messageIds[0];
 
   // Files ADDED to the forward (MCPE-36): the same shapes as email_send. They
-  // are resolved after the approval gate below, like a reply's, because a held
-  // forward is re-run from these arguments once approved.
+  // are resolved before a held forward is queued, like a reply's, so the
+  // approval stores their bytes.
   const parsedExtra = parseAttachmentInputs("email_forward", args["attachments"], {
     maxItems: 20,
     maxInlineBytes: SEND_MAX_ATTACHMENT_BYTES,
@@ -22094,17 +22034,29 @@ async function executeForwardEmail(
   });
   if ("refusal" in rule) return rule.refusal;
 
+  const heldInbox = rule.hold
+    ? recipientRuleHeldInbox(senderInbox, rule.outside)
+    : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt, brake.holdKey) : senderInbox;
+
+  // Added files are read before the hold: see executeReplyToEmail.
+  let extraAttachments: HeldAttachment[] | null = null;
+  if (parsedExtra.specs.length > 0 && sendWillBeHeld(heldInbox, apiKey)) {
+    const files = await resolveOrRefuse(
+      "email_forward", inbox, senderInbox, parsedExtra.specs, parsedExtra.inlineBytes,
+    );
+    if ("refusal" in files) return files.refusal;
+    extraAttachments = files.attachments;
+  }
+
   // Approval is deliberately enforced after all caller-controlled input and
-  // sender identity checks, but before reading/sending through the provider.
-  // Preserve the original operation arguments so the approval dispatcher can
-  // execute the same threaded forward once a human approves it.
+  // sender identity checks, but before anything is sent. The stored arguments
+  // are the finished ones (heldReplyForwardArgs), and still name the original,
+  // so the approval dispatcher executes the same forward once approved.
   try {
     const approval = await queueSendApproval(
-      rule.hold
-        ? recipientRuleHeldInbox(senderInbox, rule.outside)
-        : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt, brake.holdKey) : senderInbox,
+      heldInbox,
       apiKey,
-      { ...args, inbox_id: inbox.id },
+      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, extraAttachments),
       undefined,
       "email_forward",
     );
@@ -22117,24 +22069,12 @@ async function executeForwardEmail(
   }
 
   // ── Resolve added files (MCPE-36) ─────────────────────────────────────────
-  let extraAttachments: OutgoingAttachment[] = [];
-  if (parsedExtra.specs.length > 0) {
-    try {
-      extraAttachments = await resolveAttachmentSpecs(
-        "email_forward",
-        senderInbox,
-        parsedExtra.specs,
-        parsedExtra.inlineBytes,
-      );
-    } catch (err) {
-      if (err instanceof Error && isProviderAuthFailure(err.message)) {
-        return authFailedResult(inbox.provider, inbox.id, "access");
-      }
-      if (err instanceof PreTransmissionError) {
-        return preTransmissionResult("email_forward", inbox.provider, inboxId, err);
-      }
-      throw err;
-    }
+  if (extraAttachments === null) {
+    const files = await resolveOrRefuse(
+      "email_forward", inbox, senderInbox, parsedExtra.specs, parsedExtra.inlineBytes,
+    );
+    if ("refusal" in files) return files.refusal;
+    extraAttachments = files.attachments;
   }
 
   // ── Provider dispatch ─────────────────────────────────────────────────────
@@ -22591,16 +22531,30 @@ async function executeReplyToEmail(
   });
   if ("refusal" in rule) return rule.refusal;
 
-  // Do not contact the provider until an authorized dashboard user approves
-  // this exact reply request. The original args retain the message id needed
-  // to derive threading headers at approved-dispatch time.
+  const heldInbox = rule.hold
+    ? recipientRuleHeldInbox(senderInbox, rule.outside)
+    : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt, brake.holdKey) : senderInbox;
+
+  // Files named by reference are read before the hold, as email_send does, so
+  // the reviewer approves these bytes and not whatever the reference names
+  // later. A slot nobody has filled yet is refused here.
+  let attachments: HeldAttachment[] | null = null;
+  if (attachmentSpecs.length > 0 && sendWillBeHeld(heldInbox, apiKey)) {
+    const files = await resolveOrRefuse(
+      "email_reply", inbox, senderInbox, attachmentSpecs, parsedAttachments.inlineBytes,
+    );
+    if ("refusal" in files) return files.refusal;
+    attachments = files.attachments;
+  }
+
+  // Nothing is sent until an authorized dashboard user approves this exact
+  // reply. The stored args keep the message id, which threading is derived
+  // from at approved-dispatch time.
   try {
     const approval = await queueSendApproval(
-      rule.hold
-        ? recipientRuleHeldInbox(senderInbox, rule.outside)
-        : brake.hold ? brakeHeldInbox(senderInbox, brake.retryAt, brake.holdKey) : senderInbox,
+      heldInbox,
       apiKey,
-      { ...args, inbox_id: inbox.id },
+      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, attachments),
       undefined,
       "email_reply",
     );
@@ -22613,28 +22567,12 @@ async function executeReplyToEmail(
   }
 
   // ── Resolve referenced attachments ────────────────────────────────────────
-  // After the approval gate, unlike email_send: a reply's approval snapshot is
-  // its raw arguments (it has to be, since threading is re-derived at dispatch
-  // time), so the references are resolved by the approved re-run, against the
-  // mailbox as it stands then.
-  let attachments: Array<{ filename: string; mime_type: string; data: string }>;
-  try {
-    attachments = await resolveAttachmentSpecs(
-      "email_reply",
-      senderInbox,
-      attachmentSpecs,
-      parsedAttachments.inlineBytes,
+  if (attachments === null) {
+    const files = await resolveOrRefuse(
+      "email_reply", inbox, senderInbox, attachmentSpecs, parsedAttachments.inlineBytes,
     );
-  } catch (err) {
-    // An auth failure keeps its own remedy: the caller needs "reconnect this
-    // inbox", not "the message could not be built".
-    if (err instanceof Error && isProviderAuthFailure(err.message)) {
-      return authFailedResult(inbox.provider, inbox.id, "access");
-    }
-    if (err instanceof PreTransmissionError) {
-      return preTransmissionResult("email_reply", inbox.provider, inboxId, err);
-    }
-    throw err;
+    if ("refusal" in files) return files.refusal;
+    attachments = files.attachments;
   }
 
   // The reply's own text, without the quote or signature the provider path adds.
@@ -37408,7 +37346,7 @@ async function executeScheduleSend(
     const approval = await queueSendApproval(
       rule.hold ? recipientRuleHeldInbox(inbox, rule.outside) : inbox,
       apiKey,
-      payload,
+      heldSchedulePayload(payload, inbox),
       sendAt,
       "schedule_create",
     );
@@ -41603,11 +41541,21 @@ async function handleScheduledDispatch(
       // Apply the signature at SEND/DRAIN time (not enqueue time) so signature
       // edits made after scheduling take effect. Same single helper as the
       // interactive send path, with the company signature (MCPE-15) for the
-      // person who scheduled it.
-      applySignature(
-        sendParams,
-        await withCompanySignature(inbox, typeof row.created_by === "string" ? row.created_by : null),
-      );
+      // person who scheduled it. A schedule a person approved was signed when
+      // it was held (heldSchedulePayload) and goes out as they read it.
+      if (payload["include_signature"] !== false) {
+        applySignature(
+          sendParams,
+          await withCompanySignature(inbox, typeof row.created_by === "string" ? row.created_by : null),
+        );
+      }
+      // What a hold from here on stores: the message as it stands, signed.
+      const signedPayload = (): Record<string, unknown> => ({
+        ...payload,
+        body: sendParams.textBody,
+        ...(sendParams.htmlBody !== undefined ? { html_body: sendParams.htmlBody } : {}),
+        include_signature: false,
+      });
 
       // ── The workspace recipient rule (recipient-domain-rule.ts) ─────────
       // Asked at send time for a send nobody has approved: the rule may have
@@ -41638,7 +41586,7 @@ async function handleScheduledDispatch(
           if (!deps.holdForRecipientRule) throw new Error("recipient rule hold is not configured. Nothing was sent.");
           // Idempotent on the scheduled send's id: a retry after a failed
           // close below finds the approval it already wrote.
-          const heldId = await deps.holdForRecipientRule(db, row as Record<string, unknown>, payload);
+          const heldId = await deps.holdForRecipientRule(db, row as Record<string, unknown>, signedPayload());
           console.info("[dispatch] scheduled_send_recipient_rule_hold", {
             scheduled_send_id: row.id,
             approval_id: heldId,
@@ -41659,7 +41607,7 @@ async function handleScheduledDispatch(
         } else {
           if (!deps.reviewSchedule) throw new Error("Schedule review unavailable. Nothing was sent.");
           try {
-            await deps.reviewSchedule(db, row, payload);
+            await deps.reviewSchedule(db, row, signedPayload());
           } catch {
             // A committed insert has already closed the row. Never reopen it.
             throw new ScheduledDispatchHeld("Could not queue scheduled review. Nothing was sent.",
@@ -42367,7 +42315,7 @@ async function applyTriageAction(input: {
       const approval = await queueSendApproval(
         gatedInbox,
         ruleKey,
-        payload,
+        heldReplyForwardArgs(payload, await withCompanySignature(inboxRow, ruleKey.created_by), null),
         undefined,
         "email_forward",
         input.rule,

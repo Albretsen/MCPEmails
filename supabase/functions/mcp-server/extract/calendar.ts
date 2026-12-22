@@ -123,6 +123,8 @@ export function vcfToText(src: string, maxChars: number): { text: string; trunca
   const sink = new TextSink(maxChars);
   let inCard = false;
   let units = 0;
+  // Asked once, not once per N line: the scan covers the whole file.
+  const hasFn = /\nFN[;:]/i.test(src);
   for (const line of unfold(src)) {
     const p = parseLine(line);
     if (!p) continue;
@@ -139,7 +141,7 @@ export function vcfToText(src: string, maxChars: number): { text: string; trunca
     }
     if (!inCard) continue;
     // N only when there is no FN (vCard 2.1 files may carry N alone).
-    if (p.name === "N" && !/\nFN[;:]/i.test(src)) {
+    if (p.name === "N" && !hasFn) {
       const name = unescape(p.value).split(";").map((x) => x.trim()).filter(Boolean);
       if (name.length) sink.push(`Name: ${[...name.slice(1), name[0]].join(" ")}\n`);
       continue;

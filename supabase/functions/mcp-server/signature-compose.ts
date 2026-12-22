@@ -327,7 +327,7 @@ export function applySignature<T extends { textBody: string; htmlBody?: string }
 
 /** LF line endings, no trailing blanks on any line: the form two texts are compared in. */
 function comparableText(text: string): string {
-  return text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.replace(/[ \t]+$/, ""))
+  return text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.replace(/(?<![ \t])[ \t]+$/, ""))
     .join("\n");
 }
 
@@ -508,7 +508,7 @@ function splitAtSignature(
         const at = lastWholeLineMatch(hay, needle, endBy);
         if (at === -1) continue;
         return {
-          before: hay.slice(0, at).replace(/^\n+|\n+$/g, ""),
+          before: hay.slice(0, at).replace(/^\n+|(?<!\n)\n+$/g, ""),
           after: hay.slice(at + needle.length).replace(/^\n+/, ""),
           html: candidate.html,
         };
@@ -662,11 +662,8 @@ export interface HeldSendSnapshotInput {
  * snapshot (it is built from the send params, not from the raw arguments), so
  * an approved send appended a signature the caller explicitly refused.
  *
- * Note this is NOT the shape reply/forward/draft_send/schedule_create store:
- * those queue their RAW ARGUMENTS, because threading, recipients and the
- * signature are all re-derived at dispatch time against the mailbox as it
- * stands then. `email_send` is the only operation whose snapshot is a
- * fully-composed message.
+ * Replies, forwards and schedules are stored signed too, but keep the rest of
+ * their arguments: see `heldReplyForwardArgs` and `heldSchedulePayload`.
  */
 export function heldSendSnapshot(
   input: HeldSendSnapshotInput,
@@ -718,4 +715,166 @@ export function includeSignatureForSend(
   if (args["include_signature"] === false) return false;
   if (internalApprovalDispatch === true) return false;
   return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Replies and forwards
+// ---------------------------------------------------------------------------
+
+/** The signature columns plus the reply/forward mode. */
+export interface ReplySignatureInbox extends SignatureInbox {
+  signature_reply_mode?: string | null;
+}
+
+/**
+ * Markers that indicate the new reply/forward body ALREADY contains a quoted
+ * block or a previously-appended signature. Used by the `first_only` reply mode
+ * to avoid double-signing when Claude iterates on a thread (each turn passes the
+ * previous turn's output back in as `body`).
+ *
+ * Detects:
+ *   - our own plain-text signature delimiter (`\n-- \n`)
+ *   - our own HTML signature container
+ *   - the attribution / quote lines that buildReplyTextBody / the forward
+ *     header block emit ("On … wrote:", "> " quote prefix, the forwarded-message
+ *     separator)
+ */
+function bodyAlreadyHasQuoteOrSignature(text: string, html?: string): boolean {
+  if (/\n-- \n/.test(text)) return true;
+  if (/^\s*On .+ wrote:\s*$/m.test(text)) return true;
+  if (/^>\s?/m.test(text)) return true;
+  if (/-{3,}\s*Forwarded message\s*-{3,}/i.test(text)) return true;
+  if (html && /class="mcpemails-signature"/.test(html)) return true;
+  return false;
+}
+
+/**
+ * Options for reply/forward signature placement.
+ */
+export interface ReplySignatureOptions {
+  /** Per-call override (Task 6). Explicit `false` suppresses the signature. */
+  include_signature?: boolean;
+}
+
+/**
+ * Insert the inbox signature into a reply/forward's NEW body, AFTER the user's
+ * new text and BEFORE the quoted/forwarded block is appended downstream.
+ *
+ * This mutates the caller-supplied new-text fields (`body` / `htmlBody`) in
+ * place. Because every reply path quotes the original AFTER this new text
+ * (buildReplyTextBody) and the forward path places the relayed original AFTER
+ * its intro part (forward-relay.ts), appending the signature to the new text
+ * here always lands it before the quote or the original. Single source of
+ * signature strings: composeSignatureBlocks().
+ *
+ * Honours `signature_reply_mode`:
+ *   - `never`      → no-op
+ *   - `always`     → always append
+ *   - `first_only` → append only when the new body has no existing quote or
+ *                    signature marker yet (so iterating a thread doesn't stack
+ *                    signatures)
+ *
+ * The `include_signature === false` per-call override also forces a no-op.
+ */
+export function applyReplyForwardSignature<
+  T extends { body?: string; htmlBody?: string },
+>(
+  params: T,
+  inbox: ReplySignatureInbox,
+  opts: ReplySignatureOptions = {},
+): T {
+  if (opts.include_signature === false) return params;
+
+  const mode = inbox.signature_reply_mode ?? "first_only";
+  if (mode === "never") return params;
+
+  const sig = composeSignatureBlocks(inbox);
+  if (!sig) return params;
+
+  const currentBody = params.body ?? "";
+  if (
+    mode === "first_only" &&
+    bodyAlreadyHasQuoteOrSignature(currentBody, params.htmlBody)
+  ) {
+    return params;
+  }
+
+  const sigTextBlock = `\n\n-- \n${sig.text}`;
+  const sigHtmlBlock = signatureHtmlBlock(sig.html);
+
+  // For a forward with no intro the signature becomes the only new text; the
+  // leading blank lines are still fine ahead of the forwarded-message block.
+  params.body = `${currentBody}${sigTextBlock}`;
+  // Only sign the HTML part when the caller supplied one — reply/forward paths
+  // send htmlBody raw (no HTML quoting), so a missing htmlBody means the message
+  // is text-only and the text signature above already covers it.
+  if (params.htmlBody && params.htmlBody.trim()) {
+    params.htmlBody = `${params.htmlBody}${sigHtmlBlock}`;
+  }
+
+  return params;
+}
+
+/** An attachment with its bytes, as a held payload stores it. */
+export interface HeldAttachment {
+  filename: string;
+  mime_type: string;
+  data: string;
+}
+
+/**
+ * The arguments a held `email_reply` or `email_forward` is stored as.
+ *
+ * What a reviewer approves has to be what is sent. The raw arguments were not:
+ * the signature was read from the inbox after approval, and an attachment named
+ * by reference (`upload_id`, `source_message_id`) was fetched then too, so both
+ * could change in between without the reviewer seeing it. So the text is stored
+ * already signed, with `include_signature: false` to stop the approved re-run
+ * signing it again (the rule `heldSendSnapshot` follows), and the files are
+ * stored as bytes.
+ *
+ * `message_id` and the rest pass through: threading and, for a reply, the
+ * recipients still come from the original message at dispatch.
+ */
+export function heldReplyForwardArgs(
+  args: Record<string, unknown>,
+  inbox: ReplySignatureInbox,
+  attachments: readonly HeldAttachment[] | null,
+): Record<string, unknown> {
+  const parts: { body?: string; htmlBody?: string } = {
+    body: typeof args["body"] === "string" ? args["body"] : undefined,
+    htmlBody: typeof args["html_body"] === "string" ? args["html_body"] : undefined,
+  };
+  applyReplyForwardSignature(parts, inbox, {
+    include_signature: args["include_signature"] === false ? false : undefined,
+  });
+  return {
+    ...args,
+    ...(parts.body !== undefined ? { body: parts.body } : {}),
+    ...(parts.htmlBody !== undefined ? { html_body: parts.htmlBody } : {}),
+    ...(attachments ? { attachments } : {}),
+    include_signature: false,
+  };
+}
+
+/**
+ * The payload a held `schedule_create` is stored as: signed now, for the same
+ * reason as `heldReplyForwardArgs`. A scheduled send nobody reviews keeps its
+ * raw payload and is signed when it goes out, so a signature edit still
+ * reaches it.
+ */
+export function heldSchedulePayload(
+  payload: Record<string, unknown>,
+  inbox: SignatureInbox,
+): Record<string, unknown> {
+  const signed = applySignature({
+    textBody: typeof payload["body"] === "string" ? payload["body"] : "",
+    htmlBody: typeof payload["html_body"] === "string" ? payload["html_body"] : undefined,
+  }, inbox, { include_signature: payload["include_signature"] === false ? false : undefined });
+  return {
+    ...payload,
+    body: signed.textBody,
+    ...(signed.htmlBody !== undefined ? { html_body: signed.htmlBody } : {}),
+    include_signature: false,
+  };
 }
