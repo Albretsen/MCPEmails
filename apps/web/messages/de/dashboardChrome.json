@@ -378,7 +378,7 @@
     "googleStep1": "Wählen Sie Ihr Google-Konto und prüfen Sie, welchen Zugriff Sie gewähren.",
     "googleStep2": "Wählen Sie auf dem Bildschirm mit der Überschrift „Diese App wurde nicht von Google überprüft“ die Option Erweitert.",
     "googleStep3": "Wählen Sie den Link zu mcpemails.com (als „unsicher“ markiert) und dann Weiter.",
-    "googleStepsWhy": "„Unsicher“ ist Googles Standardformulierung für Entwickler, die Google nicht geprüft hat. Es ist kein Befund über diese App. Googles Prüfung setzt eine kostenpflichtige Sicherheitsbewertung durch Dritte voraus, die wir bewusst nicht gekauft haben.",
+    "googleStepsWhy": "„Unsicher“ ist Googles Standardformulierung für Entwickler, die Google nicht geprüft hat. Es ist kein Befund über diese App.",
     "googleStepsDuration": "Sie können den Zugriff in Ihrem Google-Konto widerrufen. Verbinden Sie das Postfach erneut, falls der Zugriff abläuft.",
     "gmailOauthToggle": "Lieber mit Google anmelden?",
     "gmailOauthBody": "Bei der Google-Anmeldung sehen Sie die angeforderten Berechtigungen. Wenn Sie ein App-Passwort verwenden, speichert MCPEmails es verschlüsselt für die Verbindung mit Gmail.",

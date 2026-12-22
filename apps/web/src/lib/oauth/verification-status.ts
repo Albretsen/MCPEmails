@@ -8,10 +8,10 @@
  *
  * Two things this flag no longer means, both of which it used to:
  *
- *  1. It is not a "review in progress" state. Google verification requires a
- *     paid third-party CASA security assessment that is not being bought, so
- *     being unverified is the steady state, not a phase. The flag should stay
- *     on, and the copy it gates must not promise that the screen goes away.
+ *  1. It does not promise a date. Google verification of gmail.modify also needs
+ *     an annual third-party CASA security assessment, so the flag stays on until
+ *     Google has approved the app, and the copy it gates must not say when the
+ *     screen goes away.
  *  2. It has nothing to do with token lifetime. The old comment here claimed
  *     access expires "roughly every 7 days" while unverified. That is wrong and
  *     conflates two unrelated things: the 7-day refresh-token expiry applies to

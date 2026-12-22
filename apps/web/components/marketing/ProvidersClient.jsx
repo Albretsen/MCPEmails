@@ -88,8 +88,8 @@ const CONNECTION = [
     smtp: { host: 'smtp.gmail.com', port: '465', security: 'TLS' },
   },
   {
-    // Gmail API, not IMAP: gmail.readonly, gmail.send, gmail.modify and
-    // gmail.settings.basic (app/auth/gmail/route.ts). Kept and demoted rather
+    // Gmail API, not IMAP: the gmail.modify scope
+    // (src/lib/oauth/gmail-grant.ts). Kept and demoted rather
     // than retired — it still carries the inboxes that connected this way, and
     // the connect modal still offers it one click down — because an unverified
     // Google app may only ever be granted consent by 100 accounts in its

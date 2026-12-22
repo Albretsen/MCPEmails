@@ -3,6 +3,7 @@ import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { mailboxStart, mailboxNonce } from '@/lib/mobile/mailbox-task';
+import { GMAIL_SCOPES } from '@/lib/oauth/gmail-grant';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
@@ -19,11 +20,9 @@ import {
  * state nonce, persists it in the `oauth_states` table (expires in 10 minutes),
  * and redirects the user to Google's authorization endpoint.
  *
- * Required Google OAuth scopes:
- *   - gmail.readonly       : list and fetch message bodies
- *   - gmail.send           : compose and send new messages
- *   - gmail.modify         : apply/remove labels, move to trash
- *   - gmail.settings.basic : discover provider-verified Send As identities
+ * openid and email identify the mailbox. gmail.modify covers reading,
+ * drafting, sending, labels, trash and reading verified Send As addresses
+ * (src/lib/oauth/gmail-grant.ts).
  *
  * access_type=offline  → Google issues a refresh token
  * prompt=consent       → Forces the consent screen so a refresh token is
@@ -49,15 +48,6 @@ import {
  */
 
 const GMAIL_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
-
-const GMAIL_SCOPES = [
-  'openid',
-  'email',
-  'https://www.googleapis.com/auth/gmail.readonly',
-  'https://www.googleapis.com/auth/gmail.send',
-  'https://www.googleapis.com/auth/gmail.modify',
-  'https://www.googleapis.com/auth/gmail.settings.basic',
-];
 
 export async function GET(request: Request): Promise<NextResponse> {
   return mailboxStart(request, await start(request));

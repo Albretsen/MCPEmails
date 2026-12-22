@@ -378,7 +378,7 @@
     "googleStep1": "Escolha sua conta do Google e confira o acesso que você está concedendo.",
     "googleStep2": "Na tela com o título “Google hasn’t verified this app” (o Google não verificou este app), escolha Advanced (avançado).",
     "googleStep3": "Escolha “Go to mcpemails.com (unsafe)” (acessar mcpemails.com, não seguro) e depois Continue (continuar).",
-    "googleStepsWhy": "“Unsafe” (não seguro) é o texto padrão do Google para um desenvolvedor que ele não revisou. Não é uma conclusão sobre este app. A revisão do Google exige uma avaliação de segurança paga, feita por terceiros, que decidimos não contratar.",
+    "googleStepsWhy": "“Unsafe” (não seguro) é o texto padrão do Google para um desenvolvedor que ele não revisou. Não é uma conclusão sobre este app.",
     "googleStepsDuration": "Você pode revogar o acesso na sua Conta do Google. Se o acesso expirar, reconecte a caixa de entrada.",
     "gmailOauthToggle": "Prefere entrar com o Google?",
     "gmailOauthBody": "Ao entrar com o Google, você verá as permissões solicitadas. Se usar uma senha de app, o MCPEmails a armazena de forma criptografada para acessar o Gmail.",

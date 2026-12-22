@@ -189,7 +189,7 @@ async function complete(request: NextRequest): Promise<NextResponse> {
   }
 
   // 7. Exchange the authorization code for tokens.
-  let tokens: { accessToken: string; refreshToken: string; expiresIn: number; email: string };
+  let tokens: Awaited<ReturnType<typeof exchangeGmailCode>>;
   try {
     tokens = await exchangeGmailCode(code, expectedRedirectUri);
   } catch (err) {
@@ -301,8 +301,7 @@ async function complete(request: NextRequest): Promise<NextResponse> {
       oauth_access_token: encryptedAccessToken,
       oauth_refresh_token: encryptedRefreshToken,
       oauth_token_expires_at: tokenExpiresAt,
-      oauth_scope:
-        'openid email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.settings.basic',
+      oauth_scope: tokens.scope,
       status: 'active',
       last_error: null,
       deleted_at: null,
