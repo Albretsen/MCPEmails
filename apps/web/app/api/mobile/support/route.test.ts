@@ -57,7 +57,7 @@ nodeMock.module('@/lib/mobile/auth', { namedExports: { MobileError, mobileContex
 } } });
 for (const [name, key] of [['activity', 'changeActivity'], ['approvals', 'changeApproval'], ['attachments', 'readAttachment'],
   ['settings', 'changeSetting'], ['events', 'notifyMobile']]) {
-  nodeMock.module('@/lib/mobile/' + name, { namedExports: { [key]: () => {}, activityTarget: () => {} } });
+  nodeMock.module('@/lib/mobile/' + name, { namedExports: { [key]: () => {}, activityTarget: () => {}, decideBatch: () => {} } });
 }
 nodeMock.module('@/lib/mobile/snapshot', { namedExports: { snapshot: () => {}, reviewSnapshot: () => {} } });
 nodeMock.module('resend', { namedExports: { Resend: class {

@@ -8,6 +8,7 @@ import notices from './notices.ts';
 import allow from './allow.ts';
 import health from './health.ts';
 import automations from './automations.ts';
+import batch from './batch.ts';
 
 export const languages = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'] as const;
 export type Locale = typeof languages[number];
@@ -40,7 +41,7 @@ export const locale = deviceLanguage();
 export const dateLocale = regionalTag(locale, Intl.DateTimeFormat().resolvedOptions().locale);
 
 export const catalogs: ReadonlyArray<Record<string, readonly string[]>> = [
-  common, settings, welcome, setup, review, help, notices, allow, health, automations,
+  common, settings, welcome, setup, review, help, notices, allow, health, automations, batch,
   ...(typeof __DEV__ !== "undefined" && __DEV__ ? [require("./development.ts").default] : []),
 ];
 const messages = new Map<string, readonly string[]>();

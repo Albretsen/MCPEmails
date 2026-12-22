@@ -110,24 +110,53 @@ export interface DecideArgs {
   rendered?: { mailboxId: string; createdAt: string };
   /** False when the caller asks the dispatcher to run itself, once, for many rows. */
   kick?: boolean;
+  /** One reading of the allowance shared by decisions made together. */
+  allowance?: ForwardAllowance;
 }
 
 /**
- * True when an approval is a rule's forward and the allowance has nothing left.
+ * What the allowance has left for rules' forwards.
  *
  * Reads the one definition of the allowance (`workspace_action_allowance`), so
  * this and the edge function's reservation agree. Exempt, in grace and failed
  * lookups are all "no": the allowance is a plan rule, and an outage in it must not
  * stop a person approving a send. The dispatcher's reservation is what enforces.
  */
-async function ruleForwardOverAllowance(db: any, approval: any, workspaceId: string): Promise<boolean> {
-  if (approval.operation !== 'email_forward' || typeof approval.triage_rule_name !== 'string') return false;
+async function forwardsLeft(db: any, workspaceId: string): Promise<number> {
   const { data, error } = await db
     .rpc('workspace_action_allowance', { p_workspace_id: workspaceId })
     .maybeSingle();
-  if (error || !data) return false;
-  return !data.exempt && !data.in_grace && data.cap !== null && data.remaining !== null && data.remaining <= 0;
+  if (error || !data || data.exempt || data.in_grace || data.cap === null || data.remaining === null) return Infinity;
+  return data.remaining;
 }
+
+export interface ForwardAllowance {
+  /** Claims room for one forward, or false when there is none. */
+  take(): Promise<boolean>;
+  /** Gives the room back when that forward was not approved after all. */
+  release(): void;
+}
+
+/**
+ * Reads the allowance once, on first use. A forward counts when it is sent, so
+ * decisions made together would each read the same number: they share one of these.
+ */
+export function forwardAllowance(db: any, workspaceId: string): ForwardAllowance {
+  let reading: Promise<number> | undefined;
+  let taken = 0;
+  return {
+    async take() {
+      const left = await (reading ??= forwardsLeft(db, workspaceId));
+      if (taken >= left) return false;
+      taken++;
+      return true;
+    },
+    release() { taken--; },
+  };
+}
+
+const isRuleForward = (approval: any) =>
+  approval.operation === 'email_forward' && typeof approval.triage_rule_name === 'string';
 
 /**
  * Applies a decision to a pending approval.
@@ -147,6 +176,7 @@ export async function decideApproval({
   dispatchAt,
   rendered,
   kick = true,
+  allowance = forwardAllowance(db, workspaceId),
 }: DecideArgs): Promise<DecisionOutcome> {
   const { data: approval, error } = await db
     .from('send_approvals')
@@ -216,7 +246,8 @@ export async function decideApproval({
     // is its business. Refused here it stays pending and can be approved once the
     // allowance is back, inside its expiry. The dispatcher checks again, for the
     // approvals that pass this together.
-    if (await ruleForwardOverAllowance(db, approval, workspaceId)) {
+    const counted = isRuleForward(approval);
+    if (counted && !(await allowance.take())) {
       return {
         ok: false,
         code: 'usage_limit',
@@ -238,6 +269,7 @@ export async function decideApproval({
           .maybeSingle(),
     );
     if (claimError || !claimed) {
+      if (counted && !claimError) allowance.release();
       // Lost to an edit (still pending, newer revision) or to another decision.
       const { data: current } = await db
         .from('send_approvals')
@@ -270,6 +302,7 @@ export async function decideApproval({
     });
 
     if (queued) {
+      if (counted) allowance.release();
       // Release the claim so the send can be retried rather than silently lost.
       await runTolerantly(
         { status: 'pending', decided_at: null, decided_by: null, decided_via: null },

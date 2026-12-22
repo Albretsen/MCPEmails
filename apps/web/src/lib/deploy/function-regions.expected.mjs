@@ -54,6 +54,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/inboxes/app-password/route.ts': 60,
   'app/api/inboxes/fastmail-app-password/route.ts': 60,
   'app/api/mobile/mailbox/route.ts': 90, // credential health checks
+  'app/api/mobile/settings/approvals/route.ts': 60, // up to 50 decisions, none started after 15 s
   'app/api/mobile/inbox/route.ts': 90, // shared IMAP and SMTP probes
   'app/api/inboxes/imap/route.ts': 90, // relay retry after direct detection (relay-fallback.ts)
   'app/api/internal/activation-help/dispatch/route.ts': 60,
@@ -275,6 +276,7 @@ export const ROUTES = [
   ['app/api/mobile/mailbox/route.ts', 'arn1', '~', 'Check a mailbox and manage preferences'],
   ['app/api/mobile/metrics/route.ts', 'arn1', '~', 'Optional aggregate onboarding counters'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],
+  ['app/api/mobile/settings/approvals/route.ts', 'arn1', '~ (up to 50 decisions, 5 at a time)', 'one dispatch for eligible immediate sends'],
   ['app/api/mobile/settings/attachment/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/notifications/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/policy/route.ts', 'arn1', '~', '-'],

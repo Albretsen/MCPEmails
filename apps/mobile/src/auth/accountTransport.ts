@@ -1,7 +1,8 @@
 import { production, productionProject } from './deployment.ts';
 import { consumeEvents } from './events.ts';
 import type { Options } from './fixtureClient.ts';
-export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval']);
+export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval',
+  'PATCH /settings/approvals']);
 
 const base = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
   ? 'https://mcpemails.com/api/mobile' : 'https://staging.mcpemails.com/api/mobile';
