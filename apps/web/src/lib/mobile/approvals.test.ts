@@ -6,6 +6,7 @@ import type { Database } from '@/types/database.types';
 import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
+import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
 import { changeApproval, notificationApproval, readApprovals } from './approvals';
 import { readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
@@ -45,6 +46,12 @@ function setup(fixture = true, patch: Record<string, unknown> = {}, remaining = 
       const path = url.pathname.split('/').pop();
       calls.push(init?.method + ' ' + path);
       if (path === 'workspace_action_allowance') return Response.json({ cap: 1, remaining });
+      if (path === 'queued_rule_forwards') return Response.json(0);
+      if (path === 'approve_and_queue_send') {
+        const args = JSON.parse(String(init?.body));
+        assert.deepEqual([args.p_inbox_id, args.p_created_at, args.p_workspace_id], [key.mailboxId, key.createdAt, workspaceId]);
+        return Response.json(!conflict && approveAndQueueFake([row], [], args));
+      }
       if (path === 'scheduled_sends' && init?.method === 'GET') return Response.json([]);
       if (path !== 'send_approvals') return new Response(null, { status: 201 });
       const headers = { 'content-type': 'application/json', 'content-range': '0-0/1' };
@@ -120,12 +127,12 @@ test('ordinary edits seal body, files and matching summary, preserve identity an
 test('ordinary decisions use shared queue path; a lost approval or rejection never reports success', async () => {
   const approved = setup(false);
   await changeApproval(approved.ctx, { ...key, action: 'approve' });
-  assert.equal(approved.calls.filter(c => c === 'POST scheduled_sends').length, 1);
+  assert.equal(approved.calls.filter(c => c === 'POST approve_and_queue_send').length, 1);
   for (const action of ['approve', 'reject']) {
     const other = setup(false);
     other.race();
     await assert.rejects(changeApproval(other.ctx, { ...key, action }), { status: 409 });
-    assert.ok(!other.calls.includes('POST scheduled_sends'));
+    assert.equal(other.row.status, 'pending');
   }
 });
 
@@ -141,7 +148,7 @@ test('a signed schedule stays editable only when its HTML signature reads like t
   assert.equal(item.draft?.editable, true);
   assert.ok(item.draft?.body.endsWith('Dana & Co\nOslo'));
   await changeApproval(ok.ctx, { ...key, action: 'approve' });
-  assert.equal(ok.calls.filter(c => c === 'POST scheduled_sends').length, 1);
+  assert.equal(ok.calls.filter(c => c === 'POST approve_and_queue_send').length, 1);
   const [other] = await readApprovals(setup(false, signed('<p>Something else</p>')).ctx);
   assert.equal(other.canDecide, true);
   assert.equal(other.draft?.editable, false);
@@ -199,10 +206,10 @@ test('a signed message can be decided but not edited, and approval leaves its HT
   await assert.rejects(changeApproval(ctx, { ...key, action: 'edit', draft }), { status: 403 });
   await changeApproval(ctx, { ...key, action: 'approve' });
   assert.deepEqual(row.payload, payload);
-  assert.equal(calls.filter(c => c === 'POST scheduled_sends').length, 1);
+  assert.equal(calls.filter(c => c === 'POST approve_and_queue_send').length, 1);
   const other = setup(false, { payload });
   await changeApproval(other.ctx, { ...key, action: 'reject' });
-  assert.ok(!other.calls.includes('POST scheduled_sends'));
+  assert.ok(!other.calls.includes('POST approve_and_queue_send'));
 });
 
 test('review text is what the HTML says, with the text part added when it differs', async () => {
@@ -305,12 +312,12 @@ test('ordinary mobile decisions only enqueue the first approval of the current r
     const { ctx, row, calls } = setup(false);
     await assert.rejects(changeApproval(ctx, { ...approve, revision: key.revision - 1 }), { status: 409 });
     await assert.rejects(changeApproval(ctx, { ...approve, createdAt: future }), { status: 409 });
-    assert.equal(calls.some(call => call.startsWith('PATCH') || call === 'POST scheduled_sends'), false);
+    assert.equal(calls.some(call => call.startsWith('PATCH') || call === 'POST approve_and_queue_send'), false);
     await changeApproval(ctx, { ...key, action });
     assert.equal(row.status, action === 'approve' ? 'approved' : 'rejected');
     await assert.rejects(changeApproval(ctx, approve));
-    assert.equal(calls.filter(call => call === 'PATCH send_approvals').length, 1);
-    assert.equal(calls.filter(call => call === 'POST scheduled_sends').length, action === 'approve' ? 1 : 0);
+    assert.equal(calls.filter(call => call === 'PATCH send_approvals').length, action === 'approve' ? 0 : 1);
+    assert.equal(calls.filter(call => call === 'POST approve_and_queue_send').length, action === 'approve' ? 1 : 0);
   }
 });
 
@@ -352,7 +359,7 @@ test('rule forwards keep original attachments by default, even without a note or
     assert.deepEqual(readPayload(row), forward);
     assert.equal(row.status, action === 'approve' ? 'approved' : 'rejected');
     assert.equal(calls.includes('POST workspace_action_allowance'), action === 'approve');
-    assert.equal(calls.filter(c => c === 'POST scheduled_sends').length, action === 'approve' ? 1 : 0);
+    assert.equal(calls.filter(c => c === 'POST approve_and_queue_send').length, action === 'approve' ? 1 : 0);
     await assert.rejects(changeApproval(ctx, { ...key, action }));
   }
 });
@@ -387,7 +394,7 @@ test('threaded replies and saved drafts use the same guarded decision without ed
     await assert.rejects(changeApproval(ctx, { ...key, action: 'edit', draft }));
     await changeApproval(ctx, { ...key, action: 'approve' });
     assert.deepEqual(row.payload, patch.payload);
-    assert.equal(calls.filter(c => c === 'POST scheduled_sends').length, 1);
+    assert.equal(calls.filter(c => c === 'POST approve_and_queue_send').length, 1);
   }
 });
 
@@ -402,7 +409,7 @@ test('ambiguous snapshots, viewer access, expired requests and changed mailboxes
     const { ctx, calls } = setup(false, patch);
     assert.ok(!(await readApprovals(ctx))[0]?.canDecide);
     await assert.rejects(changeApproval(ctx, { ...key, action: 'approve' }));
-    assert.ok(!calls.includes('POST scheduled_sends'));
+    assert.ok(!calls.includes('POST approve_and_queue_send'));
   }
   const { ctx } = setup(false, rule);
   assert.ok(!(await readApprovals({ ...ctx, role: 'viewer' }))[0].canDecide);
@@ -419,7 +426,7 @@ test('exhausted automation allowance keeps a request pending and still allows de
   assert.match(receipt.body!, /Automation · Receipts/);
   assert.deepEqual(receipt.recipients, forward.to);
   assert.doesNotMatch(JSON.stringify(receipt), /private-locator|original-id/);
-  assert.ok(!calls.includes('POST scheduled_sends'));
+  assert.ok(!calls.includes('POST approve_and_queue_send'));
 });
 
 test('one approval covering several forwards must disclose the additional messages', async () => {

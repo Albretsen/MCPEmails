@@ -13,10 +13,16 @@ const copy = {
   ko: ['자동화', '원본 메일과 첨부 파일을 전달합니다.', '원본 메일에서 첨부 파일을 제외하고 전달합니다.', '메모'],
 } as const;
 
-export function forwardPreview(language: string | undefined, rule: string, files: boolean, note: string) {
+function words(language: string | undefined) {
   const tag = language?.slice(0, 2).toLowerCase() ?? 'en';
-  const [automation, withFiles, withoutFiles, label] =
-    tag === 'no' ? copy.nb : Object.hasOwn(copy, tag) ? copy[tag as keyof typeof copy] : copy.en;
-  return [rule && automation + ' · ' + rule, files ? withFiles : withoutFiles,
+  return tag === 'no' ? copy.nb : Object.hasOwn(copy, tag) ? copy[tag as keyof typeof copy] : copy.en;
+}
+
+/** Whether the original's attachments go along, in the person's language. */
+export const forwardFiles = (language: string | undefined, files: boolean) => words(language)[files ? 1 : 2];
+
+export function forwardPreview(language: string | undefined, rule: string, files: boolean, note: string) {
+  const [automation, , , label] = words(language);
+  return [rule && automation + ' · ' + rule, forwardFiles(language, files),
     note.trim() && label + '\n' + note].filter(Boolean).join('\n\n');
 }

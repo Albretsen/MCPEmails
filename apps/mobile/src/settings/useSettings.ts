@@ -290,9 +290,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     const answered = await run({ ...change, sent: () => { sent = true; }, report: results => results.forEach((outcome, id) => reported.set(id, outcome)) }, false, focused);
     if (!sent) return undefined;
     const fresh = () => !session?.signal.aborted && session === resumed.current;
-    if (!fresh()) return settle(change, reported);
-    const known = answered || await run();
-    return settle(change, reported, known && fresh() ? current.current : undefined);
+    const known = fresh() && (answered || await run());
+    const settled = settle(change, reported, known && fresh() ? current.current : undefined);
+    // Whatever was not clearly decided is trouble. Otherwise it counts as one approval.
+    if ([...settled.outcomes.values()].some(outcome => outcome !== 'done')) rating.hold();
+    else if (change.action === 'reject') rating.pass();
+    else if (value.noDelivery === false || testing) rating.approved(settled.data?.attention.length === 0);
+    return settled;
   }
 
   function recover(command: RecoveryCommand, focused?: () => boolean) {

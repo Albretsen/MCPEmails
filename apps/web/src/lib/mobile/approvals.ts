@@ -1,7 +1,8 @@
 import { approvalAccess } from '@/lib/approvals/access';
 import { canDecide, decideApproval, forwardAllowance, isExpired, kickDispatch, type ForwardAllowance } from '@/lib/approvals/decide';
+import { sendingBrakes, type SendingBrakes } from '@/lib/approvals/brakes';
 import { hasSenderWarning } from '@/lib/approvals/no-approval';
-import { forwardPreview } from './forward-preview';
+import { forwardFiles, forwardPreview } from './forward-preview';
 import { reviewLabels, reviewNotes } from './review-notes';
 import { reviewText } from './review-text';
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
@@ -22,6 +23,8 @@ type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
   /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
   senderWarning?: string;
+  /** Finished lines about what is sent that have no field of their own. For the batch sheet, which shows no message text. */
+  notes?: string[];
   draft?: Fields & { editable: boolean; attachments: ReturnType<typeof metadata> };
 };
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -154,11 +157,15 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
     replyTo: replyAddresses(message.reply_to),
     files: row.operation === 'draft_send' ? draftFiles(message.attachments) : [],
   });
-  if (row.operation === 'email_forward') shown =
-    forwardPreview(ctx.language, safe(row.triage_rule_name) ? row.triage_rule_name : '', source.include_attachments !== false || source.as_attachment === true, shown);
+  const lines = notes ? notes.split('\n') : [];
+  if (row.operation === 'email_forward') {
+    const withFiles = source.include_attachments !== false || source.as_attachment === true;
+    shown = forwardPreview(ctx.language, safe(row.triage_rule_name) ? row.triage_rule_name : '', withFiles, shown);
+    lines.push(forwardFiles(ctx.language, withFiles));
+  }
   const draft = fields({ ...message, body: [notes, shown].filter(Boolean).join('\n\n'), cc: message.cc ?? [], bcc: message.bcc ?? [],
     sendAt: row.send_at ? new Date(row.send_at).toISOString() : null }, ctx.fixture);
-  return { draft, editable: editable && !rich && !notes };
+  return { draft, lines, editable: editable && !rich && !notes };
 }
 
 function pending(ctx: MobileContext) {
@@ -207,6 +214,7 @@ export function present(ctx: MobileContext, row: Row) {
     item.subject = draft.subject;
     item.recipients = draft.to;
     item.draft = { ...draft, editable, attachments: metadata(files) };
+    if (preview.lines.length) item.notes = preview.lines;
     if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
     return { item, files, source };
   } catch (error) {
@@ -349,18 +357,19 @@ const BATCH_PARALLEL = 5;
 const BATCH_START_MS = 15_000;
 
 /**
- * done         decided by this request
+ * done         decided by this person just now, and for an approval its send is queued
  * handled      decided, or gone, before it
  * changed      edited since it was shown
  * expired, not_allowed, mailbox (disconnected), late (send time passed), limit (plan), review (sender warning)
+ * paused, daily (sending is on hold, or at its daily limit)
  * failed       certainly still waiting
  * unknown      this request may or may not have decided it
  */
 export type BatchOutcome = 'done' | 'handled' | 'changed' | 'expired' | 'not_allowed' | 'mailbox' | 'late' |
-  'limit' | 'review' | 'failed' | 'unknown';
+  'limit' | 'review' | 'paused' | 'daily' | 'failed' | 'unknown';
 const refusals: Record<string, BatchOutcome> = {
   changed: 'changed', expired: 'expired', not_allowed: 'not_allowed', not_sendable: 'not_allowed',
-  mailbox: 'mailbox', late: 'late', usage_limit: 'limit', review: 'review',
+  mailbox: 'mailbox', late: 'late', usage_limit: 'limit', review: 'review', paused: 'paused', daily: 'daily',
 };
 
 /**
@@ -382,13 +391,17 @@ export async function decideBatch(ctx: MobileContext, body: unknown, now = Date.
   const shared = { kick: false, allowance: forwardAllowance(ctx.db, ctx.workspaceId) } as const;
   const outcomes = new Map<string, BatchOutcome>();
   let immediate = false;
+  const boxes = [...new Set(keys.map(key => key.mailboxId))].filter(id => ctx.inboxIds.includes(id));
+  const brakes = action === 'approve' && !ctx.fixture ? await sendingBrakes(ctx.db, ctx.workspaceId, boxes) : undefined;
   async function one(key: Key) {
     if (now() - started >= BATCH_START_MS) { outcomes.set(key.id, 'failed'); return; }
     try {
       const loaded = await loadRevision(ctx, key);
       // As on the web, a sender that failed its checks is looked at on its own.
       if (action === 'approve' && hasSenderWarning(loaded.row.no_approval_wait_reason)) throw new MobileError(409, 'review');
-      await decide(ctx, loaded, action, shared);
+      const giveBack = brakes && braked(brakes, loaded.row);
+      try { await decide(ctx, loaded, action, shared); }
+      catch (error) { giveBack?.(); throw error; }
       outcomes.set(key.id, 'done');
       if (action === 'approve' && !ctx.fixture && !loaded.row.send_at) immediate = true;
     } catch (error) {
@@ -404,7 +417,7 @@ export async function decideBatch(ctx: MobileContext, body: unknown, now = Date.
   const unclear = keys.filter(key => !outcomes.has(key.id));
   await Promise.all([
     immediate && kickDispatch(ctx.db),
-    unclear.length && settle(ctx, unclear, started).then(found => found.forEach((outcome, id) => outcomes.set(id, outcome))),
+    unclear.length && settle(ctx, unclear, started, action).then(found => found.forEach((outcome, id) => outcomes.set(id, outcome))),
   ]);
   return {
     results: keys.map(({ id }) => ({ id, outcome: outcomes.get(id) ?? 'unknown' })),
@@ -412,22 +425,42 @@ export async function decideBatch(ctx: MobileContext, body: unknown, now = Date.
   };
 }
 
+// As "Approve all" on the web: what could only sit there approved and unsent stays
+// waiting, where it can still be denied. A later schedule is not held by a pause or
+// by today's limit. Returns how to give the room back.
+function braked({ frozen, paused, leftToday }: SendingBrakes, row: Row) {
+  if (frozen) throw new MobileError(409, 'paused');
+  if (row.send_at) return;
+  if (paused.has(row.inbox_id)) throw new MobileError(409, 'paused');
+  const left = leftToday.get(row.inbox_id) ?? 0;
+  if (left <= 0) throw new MobileError(409, 'daily');
+  leftToday.set(row.inbox_id, left - 1);
+  return () => { leftToday.set(row.inbox_id, (leftToday.get(row.inbox_id) ?? 0) + 1); };
+}
+
 // Rows that were gone, or whose write had no clear answer. Read what they are now.
-async function settle(ctx: MobileContext, keys: Key[], started: number) {
+async function settle(ctx: MobileContext, keys: Key[], started: number, action: 'approve' | 'reject') {
   const found = new Map<string, BatchOutcome>();
   const { data, error } = await ctx.db.from('send_approvals')
     .select('id,inbox_id,status,revision,created_at,expires_at,decided_by,decided_at')
     .eq('workspace_id', ctx.workspaceId).in('inbox_id', ctx.inboxIds).in('id', keys.map(key => key.id));
   if (error) return found;
+  const own: typeof data = [];
   for (const key of keys) {
     const row = data.find(candidate => candidate.id === key.id);
     if (!row) found.set(key.id, 'handled');
     else if (row.status === 'expired' || (row.status === 'pending' && isExpired(row))) found.set(key.id, 'expired');
     else if (row.status === 'pending') found.set(key.id, row.revision !== key.revision || row.created_at !== key.createdAt ||
       row.inbox_id !== key.mailboxId ? 'changed' : 'failed');
-    // Possibly this request's own write, without its queued send. Never call that done.
-    else found.set(key.id, row.decided_by === ctx.userId && row.decided_at && Date.parse(row.decided_at) >= started - 1000
-      ? 'unknown' : 'handled');
+    else if (row.decided_by !== ctx.userId || !row.decided_at || Date.parse(row.decided_at) < started - 1000) found.set(key.id, 'handled');
+    else own.push(row);
   }
+  // This person's own decision, just now. An approval is only done with its send queued.
+  const sends = action === 'approve' && !ctx.fixture && own.length ? await ctx.db.from('scheduled_sends').select('payload')
+    .eq('workspace_id', ctx.workspaceId).eq('payload_encrypted', false).in('status', ['pending', 'sending', 'sent'])
+    .in('payload->>approval_id', own.map(row => row.id)) : undefined;
+  const queued = new Set(sends?.data?.map(({ payload }) => record(payload) ? payload.approval_id : undefined));
+  for (const row of own) found.set(row.id, row.status !== (action === 'approve' ? 'approved' : 'rejected') ? 'handled'
+    : sends && !queued.has(row.id) ? 'unknown' : 'done');
   return found;
 }

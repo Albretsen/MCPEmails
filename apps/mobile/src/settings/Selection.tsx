@@ -168,6 +168,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
                     [t('From'), data.mailboxes.length > 1 ? [mailbox(item)] : []]
                   ].map(([key, list]) => Array.isArray(list) && list.length > 0 &&
                     <Text key={String(key)} style={[s.detail, { color: air.body }]}>{key} · {list.join(', ')}</Text>)}
+                  {item.notes?.map(note => <Text key={note} style={[s.detail, { color: air.body }]}>{note}</Text>)}
                 </View>
                 <Touch accessibilityRole="button" accessibilityLabel={[t('Remove'), draft.subject, ...draft.to].join(', ')}
                   testID={'batch-remove-' + i} style={s.close} disabled={busy} onPress={() => {

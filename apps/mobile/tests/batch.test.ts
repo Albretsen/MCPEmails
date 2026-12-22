@@ -91,17 +91,28 @@ test('a group whose answer is lost is not repeated, and earlier answers survive'
   assert.equal([...outcomes.values()].filter(v => v === 'unknown').length, 70);
 });
 
-test('a lost answer becomes success only from this person’s own recorded decision', () => {
+test('a lost answer becomes success only from this person’s own decision, and an approval only with its send', () => {
   const change = batchChange(queue, 'approve');
   const entry = { id: 'one', mailboxId: 'main', kind: 'approval' as const, status: 'approved' as const, actor: 'You',
     createdAt: item.createdAt, updatedAt: item.createdAt, version: '2', subject: 'Workshop', recipients: [] };
   const read = (activity: AppData['activity'], attention: AttentionItem[] = []) =>
     settle(change, new Map(), { ...data, attention, activity }).outcomes.get('one');
-  assert.equal(read([entry]), 'done');
+  const send = { ...entry, id: 'send', kind: 'send' as const, status: 'scheduled' as const, approvalId: 'one' };
+  assert.equal(read([entry, send]), 'done');
+  assert.equal(read([entry, { ...send, status: 'sent' }]), 'done');
+  // Approved with nothing queued never goes out. Saying approved would hide that.
+  assert.equal(read([entry]), 'unknown');
+  for (const other of [{ approvalId: 'two' }, { approvalId: undefined }, { status: 'cancelled' as const }, { status: 'failed' as const }])
+    assert.equal(read([entry, { ...send, ...other }]), 'unknown');
+  const denied = (activity: AppData['activity']) =>
+    settle(batchChange(queue, 'reject'), new Map(), { ...data, attention: [], activity }).outcomes.get('one');
+  assert.equal(denied([{ ...entry, status: 'rejected' }]), 'done');
+  assert.equal(denied([entry]), 'unknown');
+  assert.equal(settle(change, new Map(), { ...data, attention: [], noDelivery: true, activity: [entry] }).outcomes.get('one'), 'done');
   assert.equal(read([]), 'unknown');
-  assert.equal(read([{ ...entry, actor: 'Kim' }]), 'unknown');
+  assert.equal(read([{ ...entry, actor: 'Kim' }, send]), 'unknown');
   assert.equal(read([{ ...entry, status: 'rejected' }]), 'unknown');
-  assert.equal(read([entry], queue), 'unknown');
+  assert.equal(read([entry, send], queue), 'unknown');
   assert.equal(settle(change, answers({ one: 'done' })).outcomes.get('two'), 'unknown');
   // An answer the latest snapshot contradicts is not a success either.
   assert.equal(settle(change, answers({ one: 'done' }), data).outcomes.get('one'), 'unknown');

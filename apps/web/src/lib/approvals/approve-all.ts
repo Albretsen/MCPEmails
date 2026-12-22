@@ -1,4 +1,5 @@
 import { decideApproval, isExpired, kickDispatch } from './decide';
+import { sendingBrakes } from './brakes';
 import { hasSenderWarning } from './no-approval';
 import { readSummary } from './payload';
 
@@ -34,8 +35,6 @@ import { readSummary } from './payload';
 export const APPROVE_ALL_MAX = 50;
 /** Seconds between sends. The dispatcher runs each minute, so about 4 per tick. */
 export const APPROVE_ALL_PACE_SECONDS = 15;
-/** Mirror of DAILY_SEND_LIMIT_PER_INBOX in mcp-server/outbound-brakes.ts. */
-const DAILY_SEND_LIMIT_PER_INBOX = 500;
 
 export type RowOutcome = 'approved' | 'expired' | 'changed' | 'not_pending' | 'left_waiting' | 'needs_review' | 'failed';
 
@@ -127,25 +126,10 @@ export async function approveAllFromRule(args: {
   }
 
   const inboxIds = [...new Set<string>(bulk.map((row: any) => row.inbox_id))];
-  const { data: workspace } = await db.from('workspaces').select('sends_frozen_at').eq('id', workspaceId).maybeSingle();
-  if (workspace?.sends_frozen_at) return refuse('sends_paused', 409, 'Sending is paused for this workspace, so nothing was approved.');
-
-  const leftToday = new Map<string, number>();
-  for (const inboxId of inboxIds) {
-    const { data: brake } = await db.from('inbox_send_brakes').select('refusal_pause_until').eq('inbox_id', inboxId).maybeSingle();
-    if (brake?.refusal_pause_until && Date.parse(brake.refusal_pause_until) > nowMs) {
-      return refuse('sends_paused', 409, 'Sending from this inbox is paused for now, so nothing was approved. Try again later.');
-    }
-    // At most one row per send, under the 500 ceiling, so 1000 rows are plenty.
-    const { data: sent } = await db
-      .from('outbound_send_events')
-      .select('messages')
-      .eq('inbox_id', inboxId)
-      .eq('kind', 'message')
-      .gt('created_at', new Date(nowMs - 24 * 60 * 60 * 1000).toISOString())
-      .limit(1000);
-    const used = (sent ?? []).reduce((sum: number, row: any) => sum + (Number(row.messages) || 0), 0);
-    leftToday.set(inboxId, Math.max(0, DAILY_SEND_LIMIT_PER_INBOX - used));
+  const { frozen, paused, leftToday } = await sendingBrakes(db, workspaceId, inboxIds, nowMs);
+  if (frozen) return refuse('sends_paused', 409, 'Sending is paused for this workspace, so nothing was approved.');
+  if (paused.size > 0) {
+    return refuse('sends_paused', 409, 'Sending from this inbox is paused for now, so nothing was approved. Try again later.');
   }
 
   const outcomes: Array<{ id: string; outcome: RowOutcome }> = [];
