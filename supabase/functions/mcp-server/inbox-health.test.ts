@@ -156,7 +156,8 @@ Deno.test("a list or search that may take inbox_id \"all\" says so in one clause
     'Retry this same tool with one of the inbox_id values below (or inbox_id "all" to search every inbox)',
   );
   assert(!buildInboxChoice(healthy, reconnectUrl).text.includes('"all"'));
-  // Only email_list and email_search pass it, and only for the ambiguous answer.
+  // Only email_list and email_search pass it: at their own call sites for the
+  // ambiguous answer, and in explainUnmatchedSelector (isCrossInboxCall) for not found.
   const index = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   for (const name of ["email_list", "email_search"]) {
     assertStringIncludes(
@@ -164,5 +165,5 @@ Deno.test("a list or search that may take inbox_id \"all\" says so in one clause
       `return inboxResolutionError(resolved, "${name}", resolved.reason === "ambiguous" && await allInboxesOffered(apiKey));`,
     );
   }
-  assertEquals(index.split("await allInboxesOffered(apiKey)").length, 3);
+  assertEquals(index.split("await allInboxesOffered(apiKey)").length, 4);
 });

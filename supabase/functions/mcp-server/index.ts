@@ -4,6 +4,7 @@ import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.t
 import { isServiceRoleBearer } from "./service-bearer.ts";
 import { directoryDescriptions } from "./directory-descriptions.ts";
 import { directoryInbox } from "./directory-inbox.ts";
+import { inboxNotFoundChoice, type InboxSelectorAuditDetails, inboxSelectorAuditDetails } from "./inbox-not-found.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -272,6 +273,8 @@ type ProviderErrorAuditDetails =
   | SubscriptionAuditDetails
   // Why an attach route refused (attachment-usage.ts, MCPE-36): a closed code.
   | AttachmentAuditDetails
+  // What kind of inbox_id / inbox named nothing (inbox-not-found.ts). A class and counts.
+  | InboxSelectorAuditDetails
   // email_extract's outcome, format and sizes, written on SUCCESS too
   // (extract/service.ts#ExtractAuditDetails): how outcomes are counted.
   | ExtractAuditDetails;
@@ -6191,7 +6194,7 @@ const INBOX_ID_PROPERTY = {
 /** Shared `inbox` property — the email-address alternative to `inbox_id`. */
 const INBOX_PROPERTY = {
   type: "string",
-  description: "Email instead of inbox_id.",
+  description: "Connected email. Omit if unsure.",
 } as const;
 
 /**
@@ -13832,7 +13835,8 @@ async function resolveInbox(
  * was wrong. See inbox-selector.ts.
  */
 type InboxResolution =
-  | { ok: true; inbox: InboxRow }
+  /** `errored`: auto-resolution only, the other inboxes the key can see that need reconnecting. */
+  | { ok: true; inbox: InboxRow; errored?: InboxRow[] }
   | {
       ok: false;
       reason: "not_found" | "ambiguous" | "none" | "selector_conflict" | "parked" | "needs_reconnect" | "teammates_private";
@@ -13844,6 +13848,12 @@ type InboxResolution =
       parked?: ParkedInboxMatch[];
       /** reason "parked": how the parked-inbox text words the plan (OpenAI keys get no upgrade pitch). */
       wording?: PlanLimitWording;
+      /** reason "not_found": the class of the selector, never its value. `inboxes` is then what the key can use. */
+      details?: InboxSelectorAuditDetails;
+      /** reason "not_found": this call could take `inbox_id: "all"`. */
+      allOffered?: boolean;
+      /** The inbox lookup itself failed, so nothing is known about what is connected. */
+      lookupFailed?: true;
     };
 
 /**
@@ -13878,6 +13888,7 @@ async function resolveInboxArg(
       email: typeof args["inbox"] === "string" ? args["inbox"] : null,
     });
     if (parked) return { ok: false, reason: "parked", parked: [parked], wording: await planLimitWording(apiKey) };
+    return await explainUnmatchedSelector(args, apiKey);
   }
   // Record the inbox this request actually resolved so the tools/call dispatcher
   // can log it (the raw arguments alone don't reveal an alias- or auto-resolved
@@ -13930,6 +13941,38 @@ async function resolveInboxArg(
     }
   }
   return resolved;
+}
+
+/**
+ * A selector that named nothing: say what the key CAN use, and record what kind
+ * of selector it was. Never resolves to an inbox, even when only one is
+ * connected, because the caller named a different one (inbox-not-found.ts).
+ *
+ * With nothing usable at all, the answer is the one an unnamed call gets
+ * (connect one, or parked), since no selector could have worked. client-api
+ * keeps the bare refusal: it drops the inbox on that code and shows no text.
+ */
+async function explainUnmatchedSelector(
+  args: Record<string, unknown>,
+  apiKey: ApiKeyRow,
+): Promise<Extract<InboxResolution, { ok: false }>> {
+  if (firstPartyContext.getStore()) return { ok: false, reason: "not_found" };
+  const [unnamed, login] = await Promise.all([
+    resolveUnnamedInbox(apiKey),
+    apiKey.created_by
+      ? supabase.from("users").select("email").eq("id", apiKey.created_by).maybeSingle()
+        .then(({ data }) => (data as { email?: unknown } | null)?.email ?? null, () => null)
+      : Promise.resolve(null),
+  ]);
+  if (!unnamed.ok && unnamed.lookupFailed) return { ok: false, reason: "not_found" };
+  // Not needs_reconnect: a named inbox that needs it was already answered as
+  // such, so these are other inboxes and their links would mislead.
+  if (!unnamed.ok && unnamed.reason !== "ambiguous" && unnamed.reason !== "needs_reconnect") return unnamed;
+  const inboxes = unnamed.ok ? [unnamed.inbox, ...(unnamed.errored ?? [])] : unnamed.inboxes ?? [];
+  const details = inboxSelectorAuditDetails(args, inboxes, login);
+  const tool = activityInboxStore.getStore()?.dispatchName ?? "";
+  const allOffered = details.usable > 1 && isCrossInboxCall(tool, { inbox_id: "all" }) && await allInboxesOffered(apiKey);
+  return { ok: false, reason: "not_found", inboxes, details, allOffered };
 }
 
 async function resolveInboxArgInner(
@@ -14053,6 +14096,11 @@ async function resolveInboxArgInner(
     return resolved.ok ? resolved : missing();
   }
 
+  return await resolveUnnamedInbox(apiKey);
+}
+
+/** The inbox for a call that names none, or why there is no single one. */
+async function resolveUnnamedInbox(apiKey: ApiKeyRow): Promise<InboxResolution> {
   // Neither provided — auto-resolve only when exactly one inbox is accessible.
   // Parked inboxes are not accessible: one active inbox beside parked ones
   // still auto-resolves to the active one. Rows in 'error' are fetched too, but
@@ -14072,12 +14120,12 @@ async function resolveInboxArgInner(
   }
 
   const { data, error } = await query;
-  if (error) return { ok: false, reason: "none" };
+  if (error) return { ok: false, reason: "none", lookupFailed: true };
 
   const fetched = ((data ?? []) as unknown as InboxRow[]).filter(row => !apiKey.directory_grant || directoryInbox(row));
   const rows = fetched.filter((row) => row.status === "active");
   const errored = fetched.filter((row) => row.status !== "active");
-  if (rows.length === 1) return { ok: true, inbox: rows[0] };
+  if (rows.length === 1) return { ok: true, inbox: rows[0], errored };
   if (rows.length === 0) {
     // Nothing active, but parked inboxes exist: "no mailbox is connected"
     // would be false, and would send the user to connect one they already have.
@@ -14110,6 +14158,8 @@ function inboxResolutionError(
     conflict?: InboxSelectorConflict;
     parked?: ParkedInboxMatch[];
     wording?: PlanLimitWording;
+    details?: InboxSelectorAuditDetails;
+    allOffered?: boolean;
   },
   _toolName: string,
   /** True when this call could take `inbox_id: "all"` instead (allInboxesOffered). */
@@ -14131,6 +14181,17 @@ function inboxResolutionError(
         "No inbox matches the given inbox_id/inbox. Call inbox_list to see " +
         "the available inboxes (each with its inbox_id and email address).";
       errorCode = "inbox_not_found";
+      // Named inline for the same reason as "ambiguous" below.
+      if (failure.details) {
+        const choice = inboxNotFoundChoice(
+          failure.inboxes ?? [],
+          failure.details,
+          `${APP_URL}/dashboard/inboxes`,
+          failure.allOffered,
+        );
+        text = choice.text;
+        structuredContent = choice.structuredContent;
+      }
       break;
     case "ambiguous": {
       // Name the accessible inboxes inline so the agent can immediately retry
@@ -14239,6 +14300,7 @@ function inboxResolutionError(
     result,
     logStatus: "error",
     logErrorCode: errorCode,
+    ...(failure.reason === "not_found" && failure.details ? { logErrorDetails: failure.details } : {}),
   };
 }
 
@@ -36518,10 +36580,7 @@ async function executeSearchContacts(
     if (!inbox) {
       const parked = await findParkedInbox(supabase, apiKey, { inboxId });
       if (parked) return inboxResolutionError({ reason: "parked", parked: [parked], wording: await planLimitWording(apiKey) }, "inbox_id");
-      return {
-        result: { content: [{ type: "text", text: `Inbox ${inboxId} not found or not accessible to this API key.` }], isError: true },
-        logStatus: "error", logErrorCode: "inbox_not_found",
-      };
+      return inboxResolutionError(await explainUnmatchedSelector({ inbox_id: inboxId }, apiKey), "inbox_id");
     }
     // One named inbox is the inbox this call acts on. Recording it keeps the
     // accurate send-only explanation for it (noteMissingTransport ignores a
@@ -37285,10 +37344,7 @@ async function executeListScheduled(
     if (!inbox) {
       const parked = await findParkedInbox(supabase, apiKey, { inboxId });
       if (parked) return inboxResolutionError({ reason: "parked", parked: [parked], wording: await planLimitWording(apiKey) }, "inbox_id");
-      return {
-        result: { content: [{ type: "text", text: `Inbox ${inboxId} not found or not accessible to this API key.` }], isError: true },
-        logStatus: "error", logErrorCode: "inbox_not_found",
-      };
+      return inboxResolutionError(await explainUnmatchedSelector({ inbox_id: inboxId }, apiKey), "inbox_id");
     }
   }
 
@@ -42270,6 +42326,7 @@ function automationInboxFailureMessage(
     parked?: ParkedInboxMatch[];
     wording?: PlanLimitWording;
     teammatePrivate?: number;
+    details?: InboxSelectorAuditDetails;
   },
 ): string {
   switch (failure.reason) {
@@ -42317,6 +42374,14 @@ function automationInboxFailureMessage(
       );
     case "not_found":
     default:
+      if (failure.details) {
+        const { text } = inboxNotFoundChoice(
+          failure.inboxes ?? [],
+          failure.details,
+          `${APP_URL}/dashboard/inboxes`,
+        );
+        return text.charAt(0).toLowerCase() + text.slice(1);
+      }
       return (
         "no inbox matches the given inbox_id/inbox. Call inbox_list and pass " +
         "one of the inbox_id values it returns."
