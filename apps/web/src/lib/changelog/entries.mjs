@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-22',
+    kind: 'fixed',
+    title: 'Searches on slow mail servers keep what they found',
+    body:
+      'When a search on an IMAP mailbox reaches its time limit, your assistant now gets any messages found so far and a note of which folders or messages were not covered, so it can continue from there. Previously, the search returned only an error, even when some folders had already been searched.',
+  },
+  {
     date: '2026-12-20',
     kind: 'fixed',
     title: 'Clearer sending errors for Aruba PEC',

@@ -947,6 +947,7 @@ import {
   missingPreviewsNote,
   partialFoldersNote,
   partialPageNote,
+  partialPagingNote,
   type SearchProgress,
   summaryBatchSize,
 } from "./imap-search-partial.ts";
@@ -15994,6 +15995,8 @@ async function searchImapMessages(
     let skippedFolders: string[] = [];
     const timings = currentImapTimings();
     timings?.setFacts({ folders_requested: searchFolders.length, folders_done: 0 });
+    /** The page was cut from the UID list before it was fetched (email_search, one folder). */
+    let pageCut = false;
     /** Batched pages only: how far into the page the fetched messages reach. */
     let batched: { covered: number; wanted: number } | null = null;
     /** The folder being searched, until the loop is done. */
@@ -16004,11 +16007,10 @@ async function searchImapMessages(
 
     type RankedPage = Array<{ folder: string; summary: ImapMessageSummary }>;
     // Sort by envelope date descending; messages with an unparseable/absent date
-    // sort last, tie-broken by UID descending (newest arrival first). A batched
-    // page was already cut to `offset`/`limit` before it was fetched.
+    // sort last, tie-broken by UID descending (newest arrival first).
     const rankPage = (): RankedPage => {
       candidates.sort((a, b) => a.time === b.time ? b.summary.uid - a.summary.uid : b.time - a.time);
-      return (scan || batched ? candidates : candidates.slice(offset, offset + limit))
+      return (scan || pageCut ? candidates : candidates.slice(offset, offset + limit))
         .map(({ folder, summary }) => ({ folder, summary }));
     };
     const withPreviews = (ranked: RankedPage): RankedPage =>
@@ -16050,7 +16052,12 @@ async function searchImapMessages(
       if (cutOff) shown.push(cutOff.note);
       else if (skippedFolders.length > 0) shown.push(imapSearchStoppedEarlyNote(searchedFolders, skippedFolders));
       if (batched && partialPage) shown.push(partialPageNote(batched.covered, batched.wanted));
-      if (cutOff || partialPage || skippedFolders.length > 0) timings?.setFacts({ partial_result: 1 });
+      const foldersMissing = cutOff !== undefined || skippedFolders.length > 0;
+      if (foldersMissing) {
+        const paging = partialPagingNote(searchedFolders, total, offset + page.length);
+        if (paging) shown.push(paging);
+      }
+      if (partialPage || foldersMissing) timings?.setFacts({ partial_result: 1 });
       // A batched page ends where its last batch did, so nothing falls between
       // it and the next one.
       const next = offset + (batched ? batched.covered : limit);
@@ -16060,9 +16067,9 @@ async function searchImapMessages(
         // IMAP UID SEARCH returns the full matching set for every folder scanned,
         // so total is exact (not just the CANDIDATE_CAP-bounded envelope pool),
         // unless a folder was not scanned: then there is no total to give.
-        total: incomplete || cutOff || skippedFolders.length > 0 ? null : total,
+        total: incomplete || foldersMissing ? null : total,
         total_is_estimate: false,
-        has_more: scan ? scan.next !== null : next < total,
+        has_more: scan ? scan.next !== null : !foldersMissing && next < total,
         next_offset: scan ? scan.next : next,
         query_normalized: criteria,
         searched_folders: searchedFolders,
@@ -16076,13 +16083,15 @@ async function searchImapMessages(
         if (singlePass) {
           if (currentMatches === null || currentMatches === 0) return null;
           if (!batched || batched.covered === 0) {
-            return { known: matchesNotSentText(currentMatches, searchFolders[0]) };
+            return { known: matchesNotSentText(currentMatches, searchFolders[0], { atLeast: incomplete }) };
           }
           return { result: respond(rankPage()) };
         }
         const finished = searchFolders.slice(0, folderTimesMs.length);
         if (finished.length === 0) {
-          return currentMatches ? { known: matchesNotSentText(currentMatches, current ?? searchFolders[0]) } : null;
+          return currentMatches
+            ? { known: matchesNotSentText(currentMatches, searchFolders[0], { notSearched: searchFolders.slice(1) }) }
+            : null;
         }
         const ranked = rankPage();
         // `current` is null once the loop is over: only previews were missing.
@@ -16093,7 +16102,8 @@ async function searchImapMessages(
           return { result: { ...result, notes: [...(result.notes ?? []), missingPreviewsNote(missing.length)] } };
         }
         const notStarted = searchFolders.slice(finished.length + 1);
-        if (ranked.length === 0) {
+        // Not a later page either: the offset was counted over more folders.
+        if (ranked.length === 0 || offset > 0) {
           return { known: foldersWithoutResultsText(finished, total, current, notStarted) };
         }
         return {
@@ -16156,13 +16166,16 @@ async function searchImapMessages(
           candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
         }
       };
-      // A large page, a slow host or little time left: newest first in batches,
-      // so that running out of time leaves the newest part of the page. The
-      // page is cut by UID here, not after the date sort, because a page that
-      // may be partial has to say exactly where the next one starts.
-      const pageUids = newestFirst.slice(offset, offset + limit);
-      const batchSize = progress && singlePass && deadlineAtMs !== undefined
-        ? summaryBatchSize(limit, pageUids.length, inbox.imap_host, deadlineAtMs - imapClockMs())
+      // For email_search over one folder the page is cut from the UID list
+      // here, and sorted by date afterwards. Cutting it after the date sort, as
+      // the callers below still do, moves the page boundaries whenever UID and
+      // date order differ, and messages fall between two pages.
+      pageCut = progress !== undefined && singlePass;
+      const pageUids = pageCut ? newestFirst.slice(offset, offset + limit) : newestFirst.slice(0, CANDIDATE_CAP);
+      // A large page, a slow host or little time left: in batches, so that
+      // running out of time leaves the first part of the page.
+      const batchSize = pageCut && deadlineAtMs !== undefined
+        ? summaryBatchSize(pageUids.length, inbox.imap_host, deadlineAtMs - imapClockMs())
         : null;
       if (batchSize !== null && deadlineAtMs !== undefined) {
         const reach = { covered: 0, wanted: pageUids.length };
@@ -16171,6 +16184,7 @@ async function searchImapMessages(
         await fetchNewestFirst({
           uids: pageUids,
           batchSize,
+          host: inbox.imap_host,
           deadlineAtMs,
           fetch: fetchCandidates,
           onBatch: (summaries, covered) => {
@@ -16179,7 +16193,7 @@ async function searchImapMessages(
           },
         });
       } else {
-        const summaries = await fetchCandidates(newestFirst.slice(0, CANDIDATE_CAP));
+        const summaries = await fetchCandidates(pageUids);
         total += allUids.length;
         keep(summaries);
       }

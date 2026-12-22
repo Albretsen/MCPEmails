@@ -171,7 +171,7 @@ Deno.test("a slow host's page arrives newest first, and the next page starts whe
   assertEquals(first.body.total, 35, "the search finished, so the count is exact");
   assertEquals([first.body.has_more, first.body.next_offset], [true, 20]);
   assertStringIncludes(first.body.notes[0], "PARTIAL PAGE");
-  assertStringIncludes(first.body.notes[0], "newest 20 of 35");
+  assertStringIncludes(first.body.notes[0], "the 20 that arrived last, of 35");
 
   const second = await search(setup, { subject: "walrus", limit: 35, offset: 20 });
   assertEquals(sortedUids(second.body), Array.from({ length: 15 }, (_, i) => 15 - i));
@@ -225,39 +225,71 @@ Deno.test("an ordinary search still costs one FETCH and carries no note", async 
   assertEquals(out.fields.partial_result, undefined);
 });
 
-Deno.test("a large page costs one extra FETCH, and pages neither skip nor repeat", async () => {
+Deno.test("a partial answer over several folders has no next page, and says how to read on", async () => {
+  // Following an offset counted over INBOX alone into INBOX + Archive skipped
+  // the 20 newest Archive messages (review, 2026-12-22).
+  const stalled = {
+    mailboxes: [box("INBOX", 30), box("Archive", 30)],
+    stall: (c: string, folder: string) => folder === "Archive" && /^UID SEARCH/.test(c),
+  };
+  const args = { subject: "walrus", include_folders: ["INBOX", "Archive"] };
+  const out = await search(stalled, args);
+  assertEquals(out.body.messages.length, 20);
+  assertEquals([out.body.has_more, out.body.next_offset], [false, null]);
+  const notes = out.body.notes.join(" ");
+  assertStringIncludes(notes, "hold 30 matches in all");
+  assertStringIncludes(notes, "include_folders set to exactly INBOX and offset 20");
+
+  // A later page of the full set cannot be built from part of the folders.
+  const later = await search(stalled, { ...args, offset: 20 });
+  assertEquals(later.code, "search_timeout");
+  assertStringIncludes(later.text, "Not finished: Archive.");
+});
+
+Deno.test("an error about the first folder names the folders never reached", async () => {
+  const out = await search({
+    mailboxes: [box("INBOX", 3), box("Archive", 9)],
+    stall: (c) => /^UID FETCH/.test(c),
+  }, { subject: "walrus", include_folders: ["INBOX", "Archive"] });
+  assertEquals(out.code, "search_timeout");
+  assertStringIncludes(out.text, "3 messages match in INBOX");
+  assertStringIncludes(out.text, "NOT searched: Archive.");
+  assert(!out.text.includes("finished"));
+});
+
+Deno.test("pages neither skip nor repeat when dates and UIDs disagree, at any limit", async () => {
   // Every third message carries an old date, so UID order and date order differ.
   const messages = Array.from({ length: 130 }, (_, i) =>
     fakeTextMessage(i + 1, {
       subject: SUBJECT,
       ...(i % 3 === 0 ? { date: "01 Jan 2020 00:00:00 +0000" } : {}),
     }));
-  const seen: number[] = [];
-  let offset: number | null = 0;
-  while (offset !== null) {
-    const out: Json = await search({ mailboxes: [{ name: "INBOX", messages }] }, {
-      subject: "walrus",
-      limit: 50,
-      offset,
-    });
-    assert(out.fetches.length <= 2, `${out.fetches.length} fetches`);
-    seen.push(...uidsOf(out.body));
-    offset = out.body.next_offset;
+  for (const limit of [20, 50]) {
+    const seen: number[] = [];
+    let offset: number | null = 0;
+    while (offset !== null) {
+      const out: Json = await search({ mailboxes: [{ name: "INBOX", messages }] }, {
+        subject: "walrus",
+        limit,
+        offset,
+      });
+      assert(out.fetches.length <= (limit > 40 ? 2 : 1), `${out.fetches.length} fetches`);
+      seen.push(...uidsOf(out.body));
+      offset = out.body.next_offset;
+    }
+    assertEquals(seen.length, 130, `limit ${limit}`);
+    assertEquals(new Set(seen).size, 130, `limit ${limit}`);
   }
-  assertEquals(seen.length, 130);
-  assertEquals(new Set(seen).size, 130);
 });
 
 // -- pure ---------------------------------------------------------------------
 
 Deno.test("batch size: only large pages, slow hosts and short time are batched", () => {
-  assertEquals(summaryBatchSize(20, 20, "imap.mail.yahoo.com", 25_000), null);
-  assertEquals(summaryBatchSize(40, 40, "imap.mail.yahoo.com", 25_000), null);
-  assertEquals(summaryBatchSize(100, 100, "imap.mail.yahoo.com", 25_000), 20);
-  // A large limit with a short page is one fetch, but still a batched page.
-  assertEquals(summaryBatchSize(100, 30, "imap.mail.yahoo.com", 25_000), 40);
-  assertEquals(summaryBatchSize(20, 20, "imap.mail.yahoo.com", 8_000), 10);
-  assertEquals(summaryBatchSize(20, 20, "imaphz.qiye.163.com", 25_000), 10);
+  assertEquals(summaryBatchSize(20, "imap.mail.yahoo.com", 25_000), null);
+  assertEquals(summaryBatchSize(40, "imap.mail.yahoo.com", 25_000), null);
+  assertEquals(summaryBatchSize(41, "imap.mail.yahoo.com", 25_000), 20);
+  assertEquals(summaryBatchSize(20, "imap.mail.yahoo.com", 8_000), 10);
+  assertEquals(summaryBatchSize(20, "imaphz.qiye.163.com", 25_000), 10);
   assert(isSlowSummaryHost("IMAP.163.com") && isSlowSummaryHost("imap.yeah.net"));
   assert(!isSlowSummaryHost("imap.not163.com") && !isSlowSummaryHost("163.com.example.org"));
   assert(!isSlowSummaryHost(null));
@@ -270,6 +302,7 @@ Deno.test("fetchNewestFirst: a slow first batch keeps batching, and covered coun
   await fetchNewestFirst<number>({
     uids: Array.from({ length: 100 }, (_, i) => 100 - i),
     batchSize: 20,
+    host: null,
     deadlineAtMs: 1_000_000,
     now: () => clock,
     fetch: (uids) => {
