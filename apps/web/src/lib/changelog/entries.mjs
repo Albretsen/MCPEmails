@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-22',
+    kind: 'added',
+    title: "MCPEmails app for iPhone and Android",
+    body:
+      "The free MCPEmails app is now on the App Store and Google Play. Use it to review, edit, approve or reject emails your AI assistant wants to send, turn on optional notifications, and connect inboxes and assistants from your phone.",
+  },
+  {
+    date: '2026-12-22',
     kind: 'improved',
     title: 'A clean start when you first use Google or GitHub',
     body: "The first time you sign in with Google or GitHub to an account you created with a password, MCPEmails now removes the old password, API keys and AI app connections, so only you have access. Your inboxes and settings stay, and we email you what changed.",
