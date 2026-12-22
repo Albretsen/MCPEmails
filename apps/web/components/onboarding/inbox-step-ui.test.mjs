@@ -505,3 +505,16 @@ test('provider-specific guides do not conflict with the generic mailbox password
     assert.doesNotMatch(text(view), omitted);
   }
 });
+
+test('an ended session sends app visitors back to the app and web visitors to sign in', async (t) => {
+  const { FailurePanel } = await import('./steps/inbox/ConnectOutcome.jsx');
+  const failure = { message: 'sessionExpired', links: [] };
+  for (const mobile of [true, false]) {
+    const view = await mount(createElement(OnboardingLocaleProvider, null, createElement(FailurePanel, {
+      failure, failures: 1, kind: 'imap', mobile, onReadOnly() {}, onDifferentInbox() {},
+    })));
+    t.after(() => view.unmount());
+    assert.equal(!!q(view, 'a[href^="/login"]'), !mobile);
+    assert.equal(text(view).includes('Go back to the MCPEmails app'), mobile);
+  }
+});
