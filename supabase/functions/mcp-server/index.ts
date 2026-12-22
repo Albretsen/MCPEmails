@@ -7354,7 +7354,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     name: "email_flag",
     title: "Flag or Mark Messages",
     description:
-      "Apply a read/unread/flag/unflag/answered/unanswered action to one or more messages in a single call. Use action 'read' or 'unread' to change read status, 'flag'/'unflag' to add or remove a star/follow-up flag, or 'answered'/'unanswered' to add or remove the replied mark (IMAP inboxes only; replies sent here set it themselves). Pass one message ID to update a single message, or up to 500 to update many at once. Message ids come from email_list or email_search.",
+      "Apply a read/unread/flag/unflag/answered/unanswered action to one or more messages in a single call. Use action 'read' or 'unread' to change read status, 'flag'/'unflag' to add or remove a star/follow-up flag, or 'answered'/'unanswered' to add or remove the replied mark. Pass one message ID to update a single message, or up to 500 to update many at once. Message ids come from email_list or email_search.",
     // BUGFIX (2026-07-28): was "send:email" — flagging/marking read-state does not
     // send mail. That mis-scoping caused a 80% live error rate (-32001 Insufficient
     // scope) for any key granted manage:folders without also granting send:email,
