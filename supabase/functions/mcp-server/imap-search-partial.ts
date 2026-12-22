@@ -55,22 +55,14 @@ export function isSlowSummaryHost(host: string | null): boolean {
   return !!host && /(^|\.)(163\.com|126\.com|yeah\.net)$/i.test(host);
 }
 
-/**
- * Batch size for this page, or null for the ordinary single fetch.
- *
- * Decided from the `limit` asked for, not from how many messages this page
- * has: the two ways cut a page differently (by UID, by date), so the short last
- * page of a walk must be cut the way the pages before it were.
- */
+/** Batch size for this page, or null for the ordinary single fetch. */
 export function summaryBatchSize(
-  limit: number,
-  onThisPage: number,
+  pageSize: number,
   host: string | null,
   remainingMs: number,
 ): number | null {
   if (isSlowSummaryHost(host) || remainingMs < LITTLE_TIME_MS) return SLOW_BATCH;
-  if (limit <= LARGE_PAGE) return null;
-  return onThisPage > LARGE_PAGE ? LARGE_PAGE_BATCH : LARGE_PAGE;
+  return pageSize > LARGE_PAGE ? LARGE_PAGE_BATCH : null;
 }
 
 /**
@@ -82,6 +74,8 @@ export function summaryBatchSize(
 export async function fetchNewestFirst<S>(opts: {
   uids: readonly number[];
   batchSize: number;
+  /** A known slow host stays in batches however fast its first one was. */
+  host: string | null;
   deadlineAtMs: number;
   fetch: (uids: number[]) => Promise<S[]>;
   onBatch: (summaries: S[], covered: number) => void;
@@ -92,7 +86,12 @@ export async function fetchNewestFirst<S>(opts: {
   let at = 0;
   while (at < opts.uids.length) {
     if (!hasTimeForNextFolder(opts.deadlineAtMs - now(), times)) return;
-    const rest = times.length === 1 && times[0] < FAST_BATCH_MS && opts.batchSize > SLOW_BATCH;
+    // A fast first batch: the rest in one go, if at that pace it still fits.
+    const rest = !isSlowSummaryHost(opts.host) && times.length === 1 && times[0] < FAST_BATCH_MS &&
+      hasTimeForNextFolder(
+        opts.deadlineAtMs - now(),
+        [times[0] * (opts.uids.length - at) / opts.batchSize],
+      );
     const batch = opts.uids.slice(at, rest ? undefined : at + opts.batchSize);
     const startedMs = now();
     const summaries = await opts.fetch(batch);
@@ -105,7 +104,7 @@ export async function fetchNewestFirst<S>(opts: {
 /** Note for a page the server only sent part of. */
 export function partialPageNote(covered: number, wanted: number): string {
   return `PARTIAL PAGE: the mail server was too slow to send every message on this page, so it ` +
-    `holds the newest ${covered} of ${wanted}. The other messages do match and are NOT shown here. ` +
+    `holds the ${covered} that arrived last, of ${wanted}. The other messages do match and are NOT shown here. ` +
     `next_offset continues right after the ones shown.`;
 }
 
@@ -129,10 +128,30 @@ export function missingPreviewsNote(missing: number): string {
     `have an empty \`preview\`. The messages themselves are complete matches.`;
 }
 
+/**
+ * How to read on after some folders were left out. An offset counts matches
+ * across every folder searched, so it means nothing once the set of folders
+ * changes: following one skipped 20 messages in the 2026-12-22 review. Such an
+ * answer therefore has no next page, and says how to get the rest instead.
+ */
+export function partialPagingNote(finished: readonly string[], matches: number, shownTo: number): string {
+  return matches > shownTo
+    ? `The searched folders hold ${matches} matches in all, more than are shown. There is no next ` +
+      `page for this answer: to read on, search with include_folders set to exactly ` +
+      `${finished.join(", ")} and offset ${shownTo}.`
+    : "";
+}
+
 /** Error text: the matches are known, none of them could be shown. */
-export function matchesNotSentText(matches: number, folder: string): string {
-  return `The search itself finished: ${matches} ${matches === 1 ? "message matches" : "messages match"} ` +
+export function matchesNotSentText(
+  matches: number,
+  folder: string,
+  opts: { atLeast?: boolean; notSearched?: readonly string[] } = {},
+): string {
+  const notSearched = opts.notSearched ?? [];
+  return `${opts.atLeast ? "At least " : ""}${matches} ${matches === 1 ? "message matches" : "messages match"} ` +
     `in ${folder}, but the mail server was too slow to send their details, so none are shown. ` +
+    (notSearched.length > 0 ? `NOT searched: ${notSearched.join(", ")}. ` : "") +
     `A smaller limit (for example 5) asks the server for less.`;
 }
 

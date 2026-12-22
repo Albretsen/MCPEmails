@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-22',
     kind: 'fixed',
+    title: 'Searches on slow mail servers keep what they found',
+    body:
+      'When a search on an IMAP mailbox reaches its time limit, your assistant now gets any messages found so far and a note of which folders or messages were not covered, so it can continue from there. Previously, the search returned only an error, even when some folders had already been searched.',
+  },
+  {
+    date: '2026-12-22',
+    kind: 'fixed',
     title: 'Your assistant sees which mailboxes it can use',
     body:
       'When your assistant asks for a mailbox that is not connected, MCPEmails now replies with the mailboxes it can use, or a link to connect one if there are none, and never switches to another mailbox on its own. Previously the reply only said no inbox matched, and assistants often guessed again or stopped.',
