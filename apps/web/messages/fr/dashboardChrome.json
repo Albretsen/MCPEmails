@@ -376,7 +376,7 @@
     "googleStep1": "Choisissez votre compte Google et vérifiez l’accès que vous accordez.",
     "googleStep2": "Sur l’écran « Google n’a pas validé cette application », choisissez Paramètres avancés.",
     "googleStep3": "Choisissez « Accéder à mcpemails.com (non sécurisé) », puis Continuer.",
-    "googleStepsWhy": "« Non sécurisé » est la formulation habituelle de Google pour un développeur qu’il n’a pas examiné. Ce n’est pas un constat sur cette application. La validation de Google exige une évaluation de sécurité externe payante que nous avons choisi de ne pas acheter.",
+    "googleStepsWhy": "« Non sécurisé » est la formulation habituelle de Google pour un développeur qu’il n’a pas examiné. Ce n’est pas un constat sur cette application.",
     "googleStepsDuration": "Vous pouvez révoquer l’accès dans votre compte Google. S’il expire, reconnectez votre boîte mail.",
     "gmailOauthToggle": "Vous préférez vous connecter avec Google ?",
     "gmailOauthBody": "Google vous présente les autorisations demandées à la connexion. Si vous utilisez un mot de passe d’application, MCPEmails le conserve sous forme chiffrée pour se connecter à Gmail.",

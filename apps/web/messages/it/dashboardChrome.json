@@ -376,7 +376,7 @@
     "googleStep1": "Scegli il tuo Account Google e controlla l'accesso che stai concedendo.",
     "googleStep2": "Nella schermata intitolata \"Google non ha verificato questa app\", scegli Avanzate.",
     "googleStep3": "Scegli \"Vai a mcpemails.com (non sicuro)\", poi Continua.",
-    "googleStepsWhy": "\"Non sicuro\" è la formula standard di Google per uno sviluppatore che non ha esaminato. Non è una valutazione di questa app. La verifica di Google richiede un audit di sicurezza a pagamento presso terzi che abbiamo scelto di non acquistare.",
+    "googleStepsWhy": "\"Non sicuro\" è la formula standard di Google per uno sviluppatore che non ha esaminato. Non è una valutazione di questa app.",
     "googleStepsDuration": "Puoi revocare l’accesso dal tuo Account Google. Se l’accesso scade, ricollega la casella.",
     "gmailOauthToggle": "Preferisci accedere con Google?",
     "gmailOauthBody": "Quando accedi con Google, si apre la schermata di consenso. Se usi una password per le app, MCPEmails la salva cifrata per collegarsi a Gmail.",

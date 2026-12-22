@@ -376,7 +376,7 @@
     "googleStep1": "Googleアカウントを選び、許可するアクセス内容を確認します。",
     "googleStep2": "「Google hasn’t verified this app」（このアプリはGoogleで確認されていません）という見出しの画面で、Advanced（詳細）を選びます。",
     "googleStep3": "「Go to mcpemails.com (unsafe)」（mcpemails.comに移動（安全ではない））を選び、Continue（続行）を選びます。",
-    "googleStepsWhy": "「unsafe」（安全ではない）は、Googleが審査していない開発者に対して使う定型の表現です。このアプリについての判定ではありません。Googleの審査には有料の第三者セキュリティ評価が必要で、当社はそれを購入しないことを選んでいます。",
+    "googleStepsWhy": "「unsafe」（安全ではない）は、Googleが審査していない開発者に対して使う定型の表現です。このアプリについての判定ではありません。",
     "googleStepsDuration": "Googleアカウントからアクセス権を取り消せます。期限が切れた場合は受信トレイを再接続してください。",
     "gmailOauthToggle": "Googleでログインしたい場合",
     "gmailOauthBody": "Googleでログインすると同意画面が開きます。アプリ パスワードを使う場合、MCPEmailsはGmailへの接続用にパスワードを暗号化して保存します。",
