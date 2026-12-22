@@ -152,7 +152,8 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
     const expired = a.status === 'expired' || (a.status === 'pending' && a.expires_at && Date.parse(a.expires_at) <= Date.now());
     if (!a.inbox_id || !ids.includes(a.inbox_id) || (!expired && !['approved','rejected','cancelled'].includes(a.status))) return [];
     return [{ id: a.id, mailboxId: a.inbox_id, kind: 'approval', status: expired ? 'expired' : a.status,
-      createdAt: a.created_at, updatedAt: (expired ? a.expires_at : a.decided_at) ?? a.created_at,
+      // Disconnecting an inbox closes its requests early, so the deadline can be in the future.
+      createdAt: a.created_at, updatedAt: a.decided_at ?? (expired ? a.expires_at : null) ?? a.created_at,
       version: String(a.revision), actor: !expired && a.decided_by ? actors.get(a.decided_by) : undefined,
       sendAt: a.send_at ?? undefined, ...details(ctx, a) }];
   });
