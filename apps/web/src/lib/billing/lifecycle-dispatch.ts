@@ -32,6 +32,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  AUTOMATION_OFF_TEMPLATE,
   composeBillingEmail,
   isPassTemplate,
   isUsageTemplate,
@@ -44,6 +45,7 @@ import {
 } from '@/lib/email/billing-lifecycle';
 import { resolveUserId } from '@/lib/billing/lifecycle-queue';
 import { ACCOUNT_DELETED_REASON, accountState } from '@/lib/billing/deleted-account';
+import { checkAutomationOffFreshness } from '@/lib/billing/automation-off-notice';
 import { checkPassNoticeFreshness } from '@/lib/billing/pass-notice-freshness';
 import { primaryWorkspaceId, recordPassEvent } from '@/lib/analytics/billing-funnel';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
@@ -290,7 +292,17 @@ async function dispatchOne(
   // The pass notices have nothing in Stripe to check either: their question
   // is whether the pass still ends as the row says (not refunded, no
   // subscription since, no second pass after it), asked of user_passes.
-  const fresh = isUsageTemplate(row.template)
+  //
+  // The switched-off automations notice asks the rules themselves, and takes
+  // its list from that answer rather than from the queued one.
+  let automationOff: Awaited<ReturnType<typeof checkAutomationOffFreshness>> | null = null;
+  if (row.template === AUTOMATION_OFF_TEMPLATE) {
+    automationOff = await checkAutomationOffFreshness(db, row);
+    if (automationOff.payload) row.payload = automationOff.payload;
+  }
+  const fresh = automationOff
+    ? automationOff.fresh
+    : isUsageTemplate(row.template)
     ? await checkAllowanceFreshness(db, row)
     : isPassTemplate(row.template)
       ? await checkPassNoticeFreshness(db, row)

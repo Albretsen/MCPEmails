@@ -305,6 +305,36 @@ export const it: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1
+        ? `La tua automazione «${rule}» si è disattivata`
+        : `${count} delle tue automazioni si sono disattivate`,
+    title: (count) =>
+      count === 1 ? "Un'automazione si è disattivata" : `${count} automazioni si sono disattivate`,
+    lead: (count, rule) =>
+      count === 1
+        ? `L'automazione «${rule}» si è fermata dopo cinque esecuzioni fallite di fila. Non sta elaborando la nuova posta.`
+        : `${count} automazioni si sono fermate, ciascuna dopo cinque esecuzioni fallite di fila. Non stanno elaborando la nuova posta.`,
+    more: (count) => (count === 1 ? "e un'altra" : `e altre ${count}`),
+    whyHeading: 'Perché',
+    causes: {
+      connection: "La connessione della tua app di IA è terminata. Ricollega MCPEmails nell'app di IA.",
+      key: "La chiave API utilizzata è stata revocata oppure non ha il permesso per l'azione o per la casella. Scegli una chiave che funzioni.",
+      inbox: 'La casella utilizzata non è più disponibile.',
+      search: 'Non è stato possibile cercare nella casella di posta. Controlla il collegamento della casella.',
+      folder: 'La cartella di destinazione non è stata trovata nella casella di posta.',
+      settings: 'Le impostazioni salvate non sono più valide. Modificale e salvale di nuovo.',
+      unknown: "Il registro delle esecuzioni nella pagina Automazioni mostra cos'è successo.",
+    },
+    restart: (count) =>
+      count === 1
+        ? 'Resta disattivata finché non correggi la causa e la riattivi dalla pagina Automazioni. Non è stato eliminato nulla: la regola e le sue impostazioni restano invariate.'
+        : 'Restano disattivate finché non correggi la causa e le riattivi dalla pagina Automazioni. Non è stato eliminato nulla: le regole e le loro impostazioni restano invariate.',
+    cta: 'Apri Automazioni',
+  },
+
   dunning1: {
     subject: 'Il tuo pagamento MCPEmails non è andato a buon fine',
     title: 'Il tuo pagamento non è andato a buon fine',

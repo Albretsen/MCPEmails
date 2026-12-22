@@ -309,6 +309,31 @@ export const ko: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1 ? `"${rule}" 자동화가 자동으로 꺼졌습니다` : `자동화 ${count}개가 자동으로 꺼졌습니다`,
+    title: (count) => (count === 1 ? '자동화가 자동으로 꺼졌습니다' : `자동화 ${count}개가 자동으로 꺼졌습니다`),
+    lead: (count, rule) =>
+      count === 1
+        ? `"${rule}" 자동화가 5회 연속 실행에 실패하여 중지되었습니다. 새 메일은 처리되지 않고 있습니다.`
+        : `자동화 ${count}개가 각각 5회 연속 실행에 실패하여 중지되었습니다. 새 메일은 처리되지 않고 있습니다.`,
+    more: (count) => `외 ${count}개`,
+    whyHeading: '원인',
+    causes: {
+      connection: 'AI 앱과의 연결이 종료되었습니다. AI 앱에서 MCPEmails를 다시 연결해 주세요.',
+      key: '사용 중인 API 키가 폐기되었거나, 해당 작업 또는 메일함에 대한 권한이 없습니다. 사용할 수 있는 키를 선택해 주세요.',
+      inbox: '대상 메일함을 더 이상 사용할 수 없습니다.',
+      search: '메일함을 검색하지 못했습니다. 메일함 연결을 확인해 주세요.',
+      folder: '메일함에서 대상 폴더를 찾지 못했습니다.',
+      settings: '저장된 설정이 더 이상 유효하지 않습니다. 편집한 후 다시 저장해 주세요.',
+      unknown: '무슨 일이 있었는지는 자동화 페이지의 실행 로그에서 확인하실 수 있습니다.',
+    },
+    restart: () =>
+      '원인을 해결하고 자동화 페이지에서 다시 켤 때까지 꺼진 상태로 유지됩니다. 삭제된 것은 없으며, 규칙과 설정은 그대로입니다.',
+    cta: '자동화 열기',
+  },
+
   dunning1: {
     subject: 'MCPEmails 결제가 완료되지 않았습니다',
     title: '결제가 완료되지 않았습니다',

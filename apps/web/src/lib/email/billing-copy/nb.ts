@@ -310,6 +310,36 @@ export const nb: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1
+        ? `Automatiseringen «${rule}» har slått seg av`
+        : `${count} av automatiseringene dine har slått seg av`,
+    title: (count) =>
+      count === 1 ? 'En automatisering har slått seg av' : `${count} automatiseringer har slått seg av`,
+    lead: (count, rule) =>
+      count === 1
+        ? `Automatiseringen «${rule}» stoppet etter fem mislykkede kjøringer på rad. Den behandler ikke ny e-post.`
+        : `${count} automatiseringer stoppet, hver etter fem mislykkede kjøringer på rad. De behandler ikke ny e-post.`,
+    more: (count) => `og ${count} til`,
+    whyHeading: 'Hvorfor',
+    causes: {
+      connection: 'Tilkoblingen fra AI-appen din er avsluttet. Koble til MCPEmails på nytt i AI-appen.',
+      key: 'API-nøkkelen som ble brukt, er trukket tilbake, eller den mangler tillatelse til handlingen eller innboksen. Velg en nøkkel som fungerer.',
+      inbox: 'Innboksen det gjelder, er ikke lenger tilgjengelig.',
+      search: 'Kunne ikke søke i postkassen. Sjekk tilkoblingen til innboksen.',
+      folder: 'Målmappen ble ikke funnet i postkassen.',
+      settings: 'De lagrede innstillingene er ikke lenger gyldige. Rediger og lagre på nytt.',
+      unknown: 'Kjøreloggen på siden Automatiseringer viser hva som skjedde.',
+    },
+    restart: (count) =>
+      count === 1
+        ? 'Den er av til du har rettet årsaken og slått den på igjen fra siden Automatiseringer. Ingenting er slettet: regelen og innstillingene er uendret.'
+        : 'De er av til du har rettet årsaken og slått dem på igjen fra siden Automatiseringer. Ingenting er slettet: reglene og innstillingene er uendret.',
+    cta: 'Åpne Automatiseringer',
+  },
+
   dunning1: {
     subject: 'MCPEmails-betalingen din gikk ikke gjennom',
     title: 'Betalingen din gikk ikke gjennom',

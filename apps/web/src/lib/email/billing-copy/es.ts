@@ -305,6 +305,36 @@ export const es: BillingCopy = {
     },
   },
 
+  /** Automations that switched themselves off after repeated failures. */
+  automationOff: {
+    subject: (count, rule) =>
+      count === 1
+        ? `Tu automatización «${rule}» se ha desactivado sola`
+        : `${count} de tus automatizaciones se han desactivado solas`,
+    title: (count) =>
+      count === 1 ? 'Una automatización se ha desactivado sola' : `${count} automatizaciones se han desactivado solas`,
+    lead: (count, rule) =>
+      count === 1
+        ? `La automatización «${rule}» se detuvo tras cinco ejecuciones fallidas seguidas. No está procesando el correo nuevo.`
+        : `${count} automatizaciones se detuvieron, cada una tras cinco ejecuciones fallidas seguidas. No están procesando el correo nuevo.`,
+    more: (count) => `y ${count} más`,
+    whyHeading: 'Por qué',
+    causes: {
+      connection: 'La conexión de tu app de IA ha terminado. Vuelve a conectar MCPEmails en la app de IA.',
+      key: 'La clave de API utilizada fue revocada o no tiene permiso para la acción o la bandeja. Elige una clave que funcione.',
+      inbox: 'La bandeja de entrada utilizada ya no está disponible.',
+      search: 'No se pudo buscar en el buzón. Revisa la conexión de la bandeja.',
+      folder: 'No se encontró la carpeta de destino en el buzón.',
+      settings: 'Los ajustes guardados ya no son válidos. Edítalos y guárdalos de nuevo.',
+      unknown: 'El registro de ejecuciones de la página Automatizaciones muestra qué pasó.',
+    },
+    restart: (count) =>
+      count === 1
+        ? 'Seguirá desactivada hasta que corrijas la causa y la vuelvas a activar en la página Automatizaciones. No se ha borrado nada: la regla y sus ajustes siguen igual.'
+        : 'Seguirán desactivadas hasta que corrijas la causa y las vuelvas a activar en la página Automatizaciones. No se ha borrado nada: las reglas y sus ajustes siguen igual.',
+    cta: 'Abrir Automatizaciones',
+  },
+
   dunning1: {
     subject: 'Tu pago de MCPEmails no se ha podido cobrar',
     title: 'Tu pago no se ha podido cobrar',
