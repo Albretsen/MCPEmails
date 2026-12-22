@@ -91,14 +91,16 @@
  *   - The MCP client mix, which reads "unknown, 100%" on every render.
  *   - Any figure stated twice.
  *
- * PRIVACY. Everything is an aggregate except the two tables in the last band,
- * which name accounts and sit behind the ADMIN_EMAILS session. No credential,
+ * PRIVACY. Everything is an aggregate except the two tables in the accounts
+ * band and the latest app users in the mobile band, which name accounts and
+ * sit behind the ADMIN_EMAILS session. No credential,
  * message content, subject, recipient or IP address appears here. The kiosk
  * board carries neither table and must not gain one.
  */
 
 import { InboxGrowth } from '../../../components/admin/growth/board/inbox';
 import { AirGrowth } from '../../../components/admin/growth/board/air';
+import { MobileGrowth } from '../../../components/admin/growth/board/mobile';
 import { InvoiceGrowth } from '../../../components/admin/growth/board/invoices';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/admin/require-admin';
@@ -165,6 +167,7 @@ function Band({ id, title, question }: { id: string; title: string; question: st
 /** The bands, in page order. The header renders these as jump links. */
 const BANDS = [
   { id: 'money', title: 'Money', question: 'what have we earned' },
+  { id: 'mobile', title: 'Mobile app', question: 'who has signed in on a phone' },
   { id: 'air', title: 'Air', question: 'how do visitors and workspaces respond' },
   { id: 'inbox-health', title: 'Inbox health', question: 'are saved routines affecting MCP quality' },
   { id: 'usage-cap', title: 'Usage cap', question: 'who is near the wall' },
@@ -261,6 +264,11 @@ export default async function GrowthBoardPage({
             }
           >
             <MoneySection days={days} />
+          </Suspense>
+
+          <Band id="mobile" title="Mobile app" question="who has signed in on a phone" />
+          <Suspense fallback={<Skeleton span={12} />}>
+            <MobileGrowth days={days} />
           </Suspense>
 
           <Band id="air" title="Air" question="how do visitors and workspaces respond" />

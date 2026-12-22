@@ -9261,6 +9261,15 @@ export type Database = {
           routes: string
         }[]
       }
+      growth_mobile_usage: {
+        Args: {
+          p_days: number
+          p_internal_domains?: string[]
+          p_internal_emails?: string[]
+          p_since: string
+        }
+        Returns: Json
+      }
       growth_oauth_abandonment: {
         Args: Record<PropertyKey, never>
         Returns: {

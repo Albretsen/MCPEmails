@@ -722,3 +722,32 @@ export type GrowthInboxSettingsBreakdownRow = {
   events: number;
   workspaces: number;
 };
+
+/** One person in growth_mobile_usage's newest-first list. */
+export type GrowthMobilePerson = {
+  user_id: string;
+  email: string;
+  first_at: string;
+  last_at: string;
+  ios: boolean;
+  android: boolean;
+  /** Newest iPhone build seen. Android does not report one. */
+  build: number | null;
+  alerts: boolean;
+  new_account: boolean;
+};
+
+/** growth_mobile_usage: customers with an app sign-in session since release. */
+export type GrowthMobileUsage = {
+  people: number;
+  ios: number;
+  android: number;
+  active_1d: number;
+  active_7d: number;
+  new_accounts: number;
+  alerts: number;
+  first_at: string | null;
+  /** People by the day of their first app sign-in; on both platforms counts as iPhone. */
+  daily: { day: string; ios: number; android: number }[];
+  recent: GrowthMobilePerson[];
+};

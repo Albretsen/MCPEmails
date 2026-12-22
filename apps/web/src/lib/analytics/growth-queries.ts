@@ -71,11 +71,13 @@ import type {
   GrowthOnboardingArmRow,
   GrowthOnboardingDayRow,
   GrowthInboxSettingsDayRow,
+  GrowthMobileUsage,
   GrowthInboxSettingsBreakdownRow,
   GrowthOnboardingStepRow,
 } from '@/lib/analytics/growth-types';
 import { PLANS, resolvePlanLimits } from '@/lib/stripe/plans';
 import { internalAccountMatchers } from '@/lib/analytics/internal-accounts';
+import { MOBILE_RELEASED_AT } from '@/lib/analytics/mobile-usage';
 import type { SignupTrendRow } from '@/lib/analytics/signup-trend';
 import type { OnboardingExperimentRow } from '@/lib/analytics/onboarding-test';
 
@@ -102,6 +104,7 @@ export const GROWTH_TAGS = {
   draftCard: 'growth:draft-card',
   onboarding: 'growth:onboarding',
   inboxSettings: 'growth:inbox-settings',
+  mobile: 'growth:mobile',
 } as const;
 
 /**
@@ -756,6 +759,17 @@ export async function fetchInboxSettingsBreakdown(days: number): Promise<GrowthR
   const internal = internalAccountMatchers();
   return rpcRows<GrowthInboxSettingsBreakdownRow>('growth_inbox_settings_breakdown', GROWTH_TAGS.inboxSettings, {
     p_days: clampDays(days),
+    p_internal_emails: internal.emails,
+    p_internal_domains: internal.domains,
+  });
+}
+
+/** Customers signed in to the iPhone or Android app since its public release. */
+export async function fetchMobileUsage(days: number): Promise<GrowthResult<GrowthMobileUsage>> {
+  const internal = internalAccountMatchers();
+  return rpcSingleRow<GrowthMobileUsage>('growth_mobile_usage', GROWTH_TAGS.mobile, {
+    p_days: clampDays(days),
+    p_since: MOBILE_RELEASED_AT,
     p_internal_emails: internal.emails,
     p_internal_domains: internal.domains,
   });
