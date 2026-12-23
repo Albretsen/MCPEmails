@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { canDecide } from '@/lib/approvals/decide';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 import { noApprovalWriteError, validateNoApprovalInput } from '@/lib/approvals/no-approval';
+import { saveNoApprovalRule } from '@/lib/approvals/no-approval-store';
 import { noApprovalContext } from './shared';
 
 /**
@@ -36,19 +37,7 @@ export async function POST(request: NextRequest) {
   }
   const input = validateNoApprovalInput(await request.json().catch(() => null));
   if (!input.ok) return NextResponse.json({ error: 'Check the rule and try again.', code: input.code }, { status: 400 });
-  const { data, error } = await c.auth.rpc('no_approval_rule_save', {
-    p_workspace_id: c.workspaceId,
-    p_rule_id: null as unknown as string,
-    p_name: input.value.name,
-    p_recipients: input.value.recipients,
-    p_scope: input.value.scope,
-    p_automation_ids: input.value.automation_ids,
-    p_inbox_ids: input.value.inbox_ids as unknown as string[],
-    p_daily_limit: input.value.daily_limit,
-    p_time_zone: input.value.time_zone,
-    p_verified_senders_only: input.value.verified_senders_only,
-    p_enabled: input.value.enabled,
-  });
+  const { data, error } = await saveNoApprovalRule(c.auth, c.workspaceId, null, input.value);
   if (error) {
     const refused = noApprovalWriteError(error);
     return NextResponse.json({ error: 'Could not save this rule.', code: refused.code }, { status: refused.status });

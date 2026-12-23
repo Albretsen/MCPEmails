@@ -2193,7 +2193,8 @@
         "automations_required": "Choisissez au moins une automatisation.",
         "invalid_inbox": "Choisissez au moins une boîte.",
         "invalid_limit": "Saisissez une limite quotidienne de 1 à {max}.",
-        "invalid_time_zone": "Ce fuseau horaire n’est pas reconnu."
+        "invalid_time_zone": "Ce fuseau horaire n’est pas reconnu.",
+        "automation_changed": "Cette automatisation a changé après l’ouverture de cette fenêtre. Vérifiez-la telle qu’elle est maintenant, puis réessayez."
       },
       "reason": {
         "address_not_covered": "Attend une approbation : toutes les adresses ne sont pas couvertes par une règle sans approbation.",
@@ -2212,7 +2213,15 @@
         "sends_paused_provider_refusals": "Attend une approbation : le fournisseur de messagerie a refusé des messages récents de cette boîte.",
         "sends_frozen": "Attend une approbation : l’envoi est suspendu pour cet espace de travail.",
         "coverage_off": "En attente d'approbation : la règle sans approbation de cette adresse est désactivée."
-      }
+      },
+      "shownNoConditions": "Tous les e-mails de la boîte",
+      "shownTo": "À",
+      "shownInbox": "Boîte",
+      "shownNote": "Note ajoutée",
+      "shownNoNote": "Aucune",
+      "shownUnavailable": "Impossible d’afficher cette automatisation. Rechargez la page et réessayez.",
+      "signatureNote": "Ces transferts partent sans la signature de la boîte.",
+      "confirmChosenHeading": "Ce que vous confirmez"
     }
   },
   "workflows": {
