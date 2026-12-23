@@ -84,7 +84,7 @@ url=$(curl -fsS 'http://127.0.0.1:8087/_expo/open?platform=android' | node -p 'J
 adb -s "$SERIAL" shell "am start -a android.intent.action.VIEW -d '$url' com.mcpemails.mobile.dev"
 ```
 
-The Android plugin masks live views on focus loss. API 33+ excludes saved task thumbnails and earlier versions use FLAG_SECURE. Check both direct Recents and Home followed by Recents on real devices.
+The Android plugin masks live views on focus loss, except when one of the app’s own dialogs or sheets takes it (API 29+). The notification shade and system prompts still mask, because Android reports them the same way as Recents. API 33+ excludes saved task thumbnails and earlier versions use FLAG_SECURE. Check both direct Recents and Home followed by Recents on real devices.
 
 ## Verification
 
