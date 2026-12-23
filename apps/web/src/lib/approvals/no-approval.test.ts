@@ -7,6 +7,8 @@ import {
   isExactAddress,
   noApprovalWriteError,
   parseExactAddresses,
+  plainText,
+  shownAutomation,
   validateNoApprovalInput,
 } from './no-approval.ts';
 
@@ -103,4 +105,18 @@ test('a chosen automation: covered as saved, voids on a change, and a duplicate 
   assert.equal(formCoverage({ ...base, ruleId: null, changed: true }), 'waits');
   const voided = { rules: [rule({ scope: 'chosen_automations', automations: [{ id: 'auto', voided: true }] })] };
   assert.equal(formCoverage({ ...base, overview: voided, ruleId: 'auto', changed: false }), 'waits');
+});
+
+test('what was shown is four fields, or nothing', () => {
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const shown = { filter: {}, action: { type: 'forward' }, inbox_id: id, api_key_id: id };
+  assert.deepEqual(shownAutomation({ ...shown, name: 'x' }), shown);
+  for (const bad of [null, [], 'x', {}, { ...shown, filter: null }, { ...shown, action: [] }, { ...shown, inbox_id: 'x' }, { ...shown, api_key_id: undefined }]) {
+    assert.equal(shownAutomation(bad), null);
+  }
+});
+
+test('characters that hide or reorder text are made visible', () => {
+  assert.equal(plainText('a\nb \u00e9 \u65e5'), 'a\nb \u00e9 \u65e5');
+  assert.equal(plainText('pay\u202E4321\u200B\u2028x'), 'pay\uFFFD4321\uFFFD\uFFFDx');
 });

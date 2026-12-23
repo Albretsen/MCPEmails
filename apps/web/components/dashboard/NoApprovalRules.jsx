@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, Btn } from '../Primitives';
 import { useEscapeKey } from './useEscapeKey';
@@ -11,6 +11,8 @@ import {
   NO_APPROVAL_MAX_NAME,
   NO_APPROVAL_MAX_RECIPIENTS,
   parseExactAddresses,
+  plainText,
+  shownAutomation,
 } from '@/lib/approvals/no-approval';
 
 /* NoApprovalRules.jsx: the addresses a person trusts to receive rule forwards with
@@ -18,7 +20,9 @@ import {
 
    Everything here goes through /api/no-approval-rules, which runs as the signed-in
    person. Saving a rule that is on always passes through a dialog naming the
-   addresses, so nobody turns this on without reading where the mail goes. */
+   addresses and what each chosen automation matches and adds. The dialog keeps the
+   automations it opened with, and a save sends those back: the database refuses if
+   one has changed since, so a rule never covers what nobody saw. */
 
 function localTimeZone() {
   try {
@@ -59,13 +63,29 @@ function ruleBody(rule, changes = {}) {
   };
 }
 
+/** The automations a dialog is about, held as they are now. */
+function pickShown(ids, automations, listed = []) {
+  return ids.map((id) => {
+    const known = listed.find((automation) => automation.id === id);
+    const row = automations.find((automation) => automation.id === id) ?? null;
+    return { id, name: row?.name ?? known?.name ?? '', voided: Boolean(known?.voided), row };
+  });
+}
+
+function shownBody(shown) {
+  return Object.fromEntries(shown.flatMap(({ id, row }) => {
+    const state = shownAutomation(row);
+    return state ? [[id, state]] : [];
+  }));
+}
+
 export function NoApprovalRules({ canManage, overview, automations = [], inboxes = [], onChanged }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
   const [form, setForm] = useState(null); // { rule | null }
-  const [confirm, setConfirm] = useState(null); // { id, body }
+  const [confirm, setConfirm] = useState(null); // { id, body, shown }
   const [remove, setRemove] = useState(null);
-  const [reconfirm, setReconfirm] = useState(null); // { rule, automation }
+  const [reconfirm, setReconfirm] = useState(null); // { rule, shown }
   const [working, setWorking] = useState(false);
 
   if (!overview) return null;
@@ -78,6 +98,12 @@ export function NoApprovalRules({ canManage, overview, automations = [], inboxes
       const { ok, payload } = await action();
       if (!ok) {
         toast({ message: errorText(t, payload.code), variant: 'error' });
+        if (payload.code === 'automation_changed') {
+          // What the dialog showed is out of date. It has to be opened again.
+          setConfirm(null);
+          setReconfirm(null);
+          await onChanged?.();
+        }
         return false;
       }
       await onChanged?.();
@@ -90,7 +116,8 @@ export function NoApprovalRules({ canManage, overview, automations = [], inboxes
     }
   };
 
-  const save = async ({ id, body }) => {
+  const save = async ({ id, body: input, shown }) => {
+    const body = { ...input, shown: shownBody(shown) };
     const done = await run(() => (id
       ? send(`/api/no-approval-rules/${id}`, 'PATCH', body)
       : send('/api/no-approval-rules', 'POST', body)));
@@ -102,10 +129,14 @@ export function NoApprovalRules({ canManage, overview, automations = [], inboxes
     return done;
   };
 
+  const submit = ({ id, body }, rule) => {
+    const payload = { id, body, shown: pickShown(body.automation_ids, automations, rule?.automations) };
+    if (body.enabled) setConfirm(payload);
+    else void save(payload);
+  };
+
   const toggle = (rule) => {
-    const body = ruleBody(rule, { enabled: !rule.enabled });
-    if (body.enabled) setConfirm({ id: rule.id, body });
-    else void save({ id: rule.id, body });
+    submit({ id: rule.id, body: ruleBody(rule, { enabled: !rule.enabled }) }, rule);
   };
 
   const pauseAll = async () => {
@@ -177,7 +208,7 @@ export function NoApprovalRules({ canManage, overview, automations = [], inboxes
                             {canManage ? (
                               <>
                                 {' '}
-                                <button type="button" className="link-btn" style={{ background: 'none', border: 0, padding: 0, color: 'var(--brand)', cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }} onClick={() => setReconfirm({ rule, automation })}>
+                                <button type="button" className="link-btn" style={{ background: 'none', border: 0, padding: 0, color: 'var(--brand)', cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }} onClick={() => setReconfirm({ rule, shown: pickShown([automation.id], automations, [automation])[0] })}>
                                   {t('automations.noApproval.reconfirm')}
                                 </button>
                               </>
@@ -216,10 +247,7 @@ export function NoApprovalRules({ canManage, overview, automations = [], inboxes
           inboxes={inboxes}
           working={working}
           onClose={() => setForm(null)}
-          onSubmit={(payload) => {
-            if (payload.body.enabled) setConfirm(payload);
-            else void save(payload);
-          }}
+          onSubmit={(payload) => submit(payload, form.rule)}
         />
       ) : null}
 
@@ -227,26 +255,40 @@ export function NoApprovalRules({ canManage, overview, automations = [], inboxes
         <ConfirmDialog
           title={t('automations.noApproval.confirmTitle')}
           body={t('automations.noApproval.confirmBody', { addresses: confirm.body.recipients.join(', ') })}
-          note={confirm.body.scope === 'all_automations' ? t('automations.noApproval.confirmAllNote') : t('automations.noApproval.confirmChosenNote')}
+          note={`${confirm.body.scope === 'all_automations' ? t('automations.noApproval.confirmAllNote') : t('automations.noApproval.confirmChosenNote')} ${t('automations.noApproval.signatureNote')}`}
           confirmLabel={t('automations.noApproval.confirmButton')}
           working={working}
           onCancel={() => setConfirm(null)}
           onConfirm={() => save(confirm)}
-        />
+        >
+          {confirm.shown.length > 0 ? (
+            <section aria-labelledby="no-approval-shown-title" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <h3 id="no-approval-shown-title" style={{ margin: 0, fontSize: 13, fontWeight: 500 }}>{t('automations.noApproval.confirmChosenHeading')}</h3>
+              {confirm.shown.map((automation) => <ShownAutomation key={automation.id} automation={automation} titled />)}
+            </section>
+          ) : null}
+        </ConfirmDialog>
       ) : null}
 
       {reconfirm ? (
         <ConfirmDialog
-          title={t('automations.noApproval.reconfirmTitle', { automation: reconfirm.automation.name })}
+          title={t('automations.noApproval.reconfirmTitle', { automation: plainText(reconfirm.shown.name) })}
           body={t('automations.noApproval.reconfirmBody', { addresses: reconfirm.rule.recipients.join(', ') })}
+          note={t('automations.noApproval.signatureNote')}
           confirmLabel={t('automations.noApproval.reconfirmButton')}
           working={working}
+          blocked={!shownAutomation(reconfirm.shown.row)}
           onCancel={() => setReconfirm(null)}
           onConfirm={async () => {
-            const done = await run(() => send(`/api/no-approval-rules/${reconfirm.rule.id}/confirm`, 'POST', { automation_id: reconfirm.automation.id }));
+            const done = await run(() => send(`/api/no-approval-rules/${reconfirm.rule.id}/confirm`, 'POST', {
+              automation_id: reconfirm.shown.id,
+              shown: shownAutomation(reconfirm.shown.row),
+            }));
             if (done) setReconfirm(null);
           }}
-        />
+        >
+          <ShownAutomation automation={reconfirm.shown} />
+        </ConfirmDialog>
       ) : null}
 
       {remove ? (
@@ -267,7 +309,58 @@ export function NoApprovalRules({ canManage, overview, automations = [], inboxes
   );
 }
 
-function ConfirmDialog({ title, body, note, confirmLabel, danger = false, working, onCancel, onConfirm }) {
+/** Every condition, address and word the automation adds, as the person will confirm it. */
+function ShownAutomation({ automation, titled = false }) {
+  const t = useTranslations('dashboard');
+  const { row } = automation;
+  const state = shownAutomation(row);
+  const line = { margin: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' };
+  const rows = !state ? [] : [
+    [t('automations.noApproval.shownInbox'), row.inboxes?.email_address ?? row.inboxes?.display_name ?? state.inbox_id],
+    [t('automations.modal.filterLegend'), shownConditions(state.filter, t)],
+    [t('automations.noApproval.shownTo'), Array.isArray(state.action.to) ? state.action.to.join(', ') : ''],
+    [t('automations.noApproval.shownNote'), state.action.note ? String(state.action.note) : t('automations.noApproval.shownNoNote')],
+  ];
+  return (
+    <div data-testid="no-approval-shown" style={{ border: '1px solid var(--border-1)', borderRadius: 8, padding: '10px 12px', fontSize: 13 }}>
+      {titled ? <div style={{ fontWeight: 500, overflowWrap: 'anywhere', marginBottom: 6 }}><bdi>{plainText(automation.name)}</bdi></div> : null}
+      {titled && automation.voided ? <div style={{ fontSize: 12, color: 'var(--amber-700)', marginBottom: 6 }}>{t('automations.noApproval.voided')}</div> : null}
+      {state ? (
+        <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'minmax(84px, max-content) minmax(0, 1fr)', columnGap: 12, rowGap: 6 }}>
+          {rows.map(([label, value]) => (
+            <Fragment key={label}>
+              <dt className="sub" style={{ fontSize: 12.5 }}>{label}</dt>
+              <dd style={line}>
+                {Array.isArray(value)
+                  ? value.map((text) => <div key={text}><bdi>{plainText(text)}</bdi></div>)
+                  : <bdi>{plainText(value)}</bdi>}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      ) : <p style={{ ...line, color: 'var(--amber-700)' }}>{t('automations.noApproval.shownUnavailable')}</p>}
+    </div>
+  );
+}
+
+const CONDITION_LABELS = {
+  from: 'filterFrom', to: 'filterTo', cc: 'filterCc', subject: 'filterSubject', body: 'filterBody', text: 'filterText',
+  since: 'filterSince', before: 'filterBefore', unread: 'filterUnread', has_attachment: 'filterHasAttachment', flagged: 'filterFlagged',
+};
+const CONDITION_NEGATED = { unread: 'unreadNo', has_attachment: 'hasAttachmentNo', flagged: 'flaggedNo' };
+
+/** One line per condition. A field this page does not know is still shown, as stored. */
+function shownConditions(filter, t) {
+  const lines = Object.entries(filter).map(([field, value]) => {
+    const label = CONDITION_LABELS[field] ? t(`automations.modal.${CONDITION_LABELS[field]}`) : field;
+    if (CONDITION_NEGATED[field] && value === true) return label;
+    if (CONDITION_NEGATED[field] && value === false) return t(`automations.sentence.cond.${CONDITION_NEGATED[field]}`);
+    return `${label}: ${typeof value === 'string' ? value : JSON.stringify(value)}`;
+  });
+  return lines.length > 0 ? lines : [t('automations.noApproval.shownNoConditions')];
+}
+
+function ConfirmDialog({ title, body, note, confirmLabel, danger = false, working, blocked = false, onCancel, onConfirm, children }) {
   const t = useTranslations('dashboard');
   useEscapeKey(() => { if (!working) onCancel(); });
   return (
@@ -278,11 +371,12 @@ function ConfirmDialog({ title, body, note, confirmLabel, danger = false, workin
         </div>
         <div className="modal-body">
           <p style={{ margin: 0, overflowWrap: 'anywhere', fontSize: 13.5 }}>{body}</p>
+          {children}
           {note ? <p className="sub" style={{ margin: 0, fontSize: 12.5 }}>{note}</p> : null}
         </div>
         <div className="modal-foot">
           <Btn variant="secondary" onClick={onCancel} disabled={working}>{t('automations.noApproval.cancel')}</Btn>
-          <Btn variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={working}>{confirmLabel}</Btn>
+          <Btn variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={working || blocked}>{confirmLabel}</Btn>
         </div>
       </div>
     </div>
