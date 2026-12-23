@@ -97,7 +97,7 @@ export const catchUp = (row: Automation) => row.catchUp === 'new' ? t('It will h
 export function beforeTurningOn(row: Automation, onList: boolean): string | null {
   const address = row.targets.join(', ');
   const forward = row.action !== 'forward' ? null
-    : row.withoutApproval ? t('Matching emails are forwarded to {address} right away. Nobody is asked to approve them first.', { address }) : row.withoutApproval === null ? t('Matching emails are forwarded to {address}. We couldn’t check whether each one waits for approval first.', { address }) : t('Matching emails are forwarded to {address} only after you approve each one.', { address });
+    : row.withoutApproval ? t('Most matching emails are forwarded to {address} right away, and nobody is asked to approve them first. Some can still wait for approval, for example when the sender can’t be verified.', { address }) : row.withoutApproval === null ? t('Matching emails are forwarded to {address}. We couldn’t check whether each one waits for approval first.', { address }) : t('Matching emails are forwarded to {address} only after you approve each one.', { address });
   if (onList) return forward ? forward + ' ' + catchUp(row) : row.catchUp === 'new' ? null : catchUp(row);
   return forward && row.withoutApproval !== false ? forward + ' ' + catchUp(row) : null;
 }

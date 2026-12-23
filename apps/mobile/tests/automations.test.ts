@@ -80,13 +80,13 @@ test('turning on a forward says where mail goes and whether anyone is asked', ()
   const ask = (change: Partial<Detail>, onList = true) => beforeTurningOn(row({ state: 'off', catchUp: 'new', ...change }), onList);
   const forward = { action: 'forward', targets: ['a@example.org', 'b@example.org'] } as const;
   const change = { ...forward, targets: [...forward.targets] };
-  assert.match(ask({ ...change, withoutApproval: true })!, /a@example\.org, b@example\.org right away\. Nobody is asked/);
+  assert.match(ask({ ...change, withoutApproval: true })!, /a@example\.org, b@example\.org right away, and nobody is asked.*Some can still wait for approval/);
   assert.match(ask(change)!, /a@example\.org, b@example\.org only after you approve/);
   assert.match(ask({ ...change, withoutApproval: null })!, /couldn’t check/);
   assert.match(ask({ ...change, catchUp: 'missed' })!, /approve each one\. Turning it on also handles/);
   // Its own page shows the address and the approval, but a forward nobody is asked about is always said.
   assert.equal(ask(change, false), null);
-  assert.match(ask({ ...change, withoutApproval: true }, false)!, /Nobody is asked/);
+  assert.match(ask({ ...change, withoutApproval: true }, false)!, /nobody is asked/);
   assert.match(ask({ ...change, withoutApproval: null }, false)!, /couldn’t check/);
   assert.equal(ask({}), null);
   assert.match(ask({ catchUp: 'missed' })!, /^Turning it on also handles/);
@@ -135,12 +135,12 @@ test('an unreadable reply is refused, while a new kind or cause is still listed'
 });
 
 type Call = { path: string; method: string; enabled?: boolean; body?: unknown; answer(value: object): void; fail(): void };
-function server(rows = [row()]) {
+function server(rows = [row()], again = 0) {
   const calls: Call[] = [];
   const store = createAutomations((path, options) => new Promise((resolve, reject) => {
     calls.push({ path, method: options?.method ?? 'GET', body: options?.body, enabled: (options?.body as { enabled: boolean } | undefined)?.enabled,
       answer: value => resolve({ workspaceId: 'w', canManage: true, ...value }), fail: () => reject(new Error('Request failed')) });
-  }), 'w');
+  }), 'w', undefined, again);
   const flush = () => new Promise(resolve => setImmediate(resolve));
   const next = async () => { await flush(); const call = calls.shift(); assert.ok(call, 'a request'); return call; };
   return { store, calls, flush, next, async ready() {
@@ -281,6 +281,46 @@ test('a reader without the role cannot send a change', async () => {
   await done;
   await s.store.turn('a', false);
   assert.deepEqual([s.calls.length, s.store.get().pending.a], [0, undefined]);
+});
+
+test('after a lost connection the list and the open page catch up by themselves', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const s = server([row()], 5000);
+  const runs = { runs: [], next: null };
+  await s.ready();
+  const page = s.store.open('a');
+  (await s.next()).answer({ automation: row(), ...runs });
+  await page;
+  const lost = [s.store.refresh(), s.store.open('a')];
+  (await s.next()).fail();
+  (await s.next()).fail();
+  await Promise.all(lost);
+  assert.equal(s.store.get().stale, true);
+  t.mock.timers.tick(4999);
+  await s.flush();
+  assert.equal(s.calls.length, 0);
+  t.mock.timers.tick(1);
+  // Still offline: the next try waits longer, and there is only one at a time.
+  (await s.next()).fail();
+  (await s.next()).fail();
+  await s.flush();
+  t.mock.timers.tick(5000);
+  await s.flush();
+  assert.equal(s.calls.length, 0);
+  t.mock.timers.tick(5000);
+  const detail = await s.next();
+  const list = await s.next();
+  assert.deepEqual([detail.path, list.path], ['/automations/a', '/automations']);
+  list.answer({ automations: [row()] });
+  await s.flush();
+  assert.equal(s.store.get().stale, true);
+  detail.answer({ automation: row(), ...runs });
+  await s.flush();
+  assert.equal(s.store.get().stale, false);
+  t.mock.timers.tick(60000);
+  await s.flush();
+  assert.equal(s.calls.length, 0);
+  s.store.stop();
 });
 
 test('offline keeps the last list and marks it, and a first failure is not an empty list', async () => {
