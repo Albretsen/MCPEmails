@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Switch } from '../ui/Switch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { ResultToast } from '../attention/DecisionToast';
