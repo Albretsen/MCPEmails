@@ -43,6 +43,27 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-23',
+    kind: 'improved',
+    title: 'See exactly what a no-approval rule covers before you confirm',
+    body:
+      "When you turn on or re-confirm a no-approval rule on the Automations page, the dialog now shows each chosen automation's inbox, conditions, addresses and note. The rule saves only if the automation still matches what you were shown, and if it changed in the meantime you are asked to check it again.",
+  },
+  {
+    date: '2026-12-23',
+    kind: 'changed',
+    title: 'Forwards sent by a no-approval rule carry only the email and your note',
+    body:
+      'A forward that a no-approval rule sends on its own now contains only the original email and the note you confirmed, without the inbox signature. Forwards you approve yourself keep the signature.',
+  },
+  {
+    date: '2026-12-23',
+    kind: 'improved',
+    title: 'Quiet hours also cover approval notifications on your phone',
+    body:
+      "Quiet hours you set for an inbox, in the web mail client's notification settings or in the mobile app, now also silence approval notifications on your phone. Previously, they applied only to the web mail client's notifications.",
+  },
+  {
     date: '2026-12-22',
     kind: 'fixed',
     title: 'Search values are matched as plain text on Gmail and Outlook',

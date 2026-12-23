@@ -29,18 +29,29 @@ const sessionClient = {
   },
 };
 
+/** What the GET reads: the overview, the coverage, the inboxes the caller sees, the automations. */
+let overviewData: any = { rules: [] };
+let coverageData: any[] = [];
+let visibleInboxes: string[] = [];
+let triageRules: Array<{ id: string; inbox_id: string | null }> = [];
+
 const serviceClient = {
-  from: () => {
+  from: (table: string) => {
     const chain: any = {
       select: () => chain,
       eq: () => chain,
       maybeSingle: async () => ({ data: { role } }),
+      then: (resolve: (value: unknown) => unknown) =>
+        Promise.resolve({ data: table === 'triage_rules' ? triageRules : [], error: null }).then(resolve),
     };
     return chain;
   },
   rpc: async (name: string, args: any) => {
     serviceCalls.push([name, args]);
-    return { data: name === 'no_approval_rules_overview' ? { rules: [] } : [], error: null };
+    if (name === 'no_approval_rules_overview') return { data: overviewData, error: null };
+    if (name === 'no_approval_workspace_coverage') return { data: coverageData, error: null };
+    if (name === 'visible_inbox_ids') return { data: visibleInboxes, error: null };
+    return { data: [], error: null };
   },
 };
 
@@ -55,6 +66,7 @@ const pause = await import('./pause/route.ts');
 
 const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const params = { params: Promise.resolve({ id: ID }) };
+const SHOWN = { filter: { subject: 'invoice' }, action: { type: 'forward', to: ['a@example.com'], note: 'FYI' }, inbox_id: ID, api_key_id: ID };
 const body = { name: 'Books', recipients: ['a@example.com'], scope: 'all_automations', enabled: true };
 
 function request(method: string, data: unknown = body, headers: Record<string, string> = {}) {
@@ -75,13 +87,17 @@ function reset() {
   sessionCalls = [];
   serviceCalls = [];
   sessionError = null;
+  overviewData = { rules: [] };
+  coverageData = [];
+  visibleInboxes = [];
+  triageRules = [];
 }
 
 const writes: Array<[string, () => Promise<Response>]> = [
   ['create', () => collection.POST(request('POST'))],
   ['save', () => single.PATCH(request('PATCH'), params)],
   ['delete', () => single.DELETE(request('DELETE', {}), params)],
-  ['confirm', () => confirm.POST(request('POST', { automation_id: ID }), params)],
+  ['confirm', () => confirm.POST(request('POST', { automation_id: ID, shown: SHOWN }), params)],
   ['pause', () => pause.POST(request('POST', { paused: false }))],
 ];
 
@@ -161,4 +177,74 @@ test('reading is for every member', async () => {
   reset();
   signedIn = null;
   assert.equal((await collection.GET()).status, 401);
+});
+
+// ── Business privacy model (migration 20261111190000) ───────────────────────
+
+test('privacy: automations on someone else\'s private inbox are left out of the overview and the coverage', async () => {
+  reset();
+  visibleInboxes = ['inbox-company'];
+  triageRules = [
+    { id: 'auto-visible', inbox_id: 'inbox-company' },
+    { id: 'auto-private', inbox_id: 'inbox-someone-else' },
+  ];
+  overviewData = {
+    paused_all: false,
+    rules: [{ id: 'r1', name: 'Books', automations: [{ id: 'auto-visible', name: 'Invoices' }, { id: 'auto-private', name: 'Payroll for Kari' }] }],
+  };
+  coverageData = [
+    { triage_rule_id: 'auto-visible', runs_without_approval: true },
+    { triage_rule_id: 'auto-private', runs_without_approval: true },
+  ];
+  const res = await collection.GET();
+  assert.equal(res.status, 200);
+  const payload = await res.json();
+  assert.deepEqual(payload.overview.rules[0].automations.map((a: any) => a.id), ['auto-visible']);
+  assert.deepEqual(payload.coverage.map((row: any) => row.triage_rule_id), ['auto-visible']);
+  assert.equal(JSON.stringify(payload).includes('Payroll for Kari'), false);
+  assert.equal(payload.overview.paused_all, false);
+});
+
+// ── Only what the person was shown ──────────────────────────────────────────
+
+const chosen = { ...body, scope: 'chosen_automations', automation_ids: [ID] };
+
+test('a save and a confirm hand the database what the dialog showed, and nothing else of it', async () => {
+  reset();
+  assert.equal((await collection.POST(request('POST', { ...chosen, shown: { [ID]: { ...SHOWN, name: 'Invoices' }, other: SHOWN } }))).status, 201);
+  assert.equal(sessionCalls[0][0], 'no_approval_rule_save_as_shown');
+  assert.deepEqual(sessionCalls[0][1].p_shown, { [ID]: SHOWN });
+  reset();
+  await single.PATCH(request('PATCH', { ...chosen, shown: { [ID]: SHOWN } }), params);
+  assert.equal(sessionCalls[0][0], 'no_approval_rule_save_as_shown');
+  assert.deepEqual(sessionCalls[0][1].p_shown, { [ID]: SHOWN });
+  reset();
+  await confirm.POST(request('POST', { automation_id: ID, shown: SHOWN }), params);
+  assert.equal(sessionCalls[0][0], 'no_approval_rule_confirm_as_shown');
+  assert.deepEqual(sessionCalls[0][1].p_expected, SHOWN);
+});
+
+test('an old tab that sends ids only can not confirm, and a save says so to the database', async () => {
+  reset();
+  const response = await confirm.POST(request('POST', { automation_id: ID }), params);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, 'automation_changed');
+  assert.equal(sessionCalls.length, 0);
+  reset();
+  await collection.POST(request('POST', chosen));
+  assert.deepEqual(sessionCalls[0][1].p_shown, {}, 'which refuses to add it');
+});
+
+test('an automation that changed is refused with a reason the page can say', async () => {
+  for (const call of [
+    () => collection.POST(request('POST', { ...chosen, shown: { [ID]: SHOWN } })),
+    () => single.PATCH(request('PATCH', { ...chosen, shown: { [ID]: SHOWN } }), params),
+    () => confirm.POST(request('POST', { automation_id: ID, shown: SHOWN }), params),
+  ]) {
+    reset();
+    sessionError = { code: '22023', message: 'no_approval_automation_changed' };
+    const response = await call();
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, 'automation_changed');
+  }
 });

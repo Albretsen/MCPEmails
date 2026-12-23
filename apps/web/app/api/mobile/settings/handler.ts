@@ -1,7 +1,7 @@
 import { activityTarget, changeActivity } from '@/lib/mobile/activity';
 import { MobileError, mobileContext } from '@/lib/mobile/auth';
 import { reviewSnapshot, snapshot } from '@/lib/mobile/snapshot';
-import { changeApproval } from '@/lib/mobile/approvals';
+import { changeApproval, decideBatch } from '@/lib/mobile/approvals';
 import { readAttachment } from '@/lib/mobile/attachments';
 import { changeSetting } from '@/lib/mobile/settings';
 import { notifyMobile } from '@/lib/mobile/events';
@@ -35,7 +35,7 @@ export async function readBody(request: Request, limit: number): Promise<unknown
   } catch { throw new MobileError(400); }
 }
 
-type Operation = 'status' | 'activity' | 'review' | 'snapshot' | 'policy' | 'notifications' | 'approval' | 'attachment';
+type Operation = 'status' | 'activity' | 'review' | 'snapshot' | 'policy' | 'notifications' | 'approval' | 'approvals' | 'attachment';
 
 export async function handle(request: Request, operation: Operation) {
   try {
@@ -46,6 +46,11 @@ export async function handle(request: Request, operation: Operation) {
       if (operation === 'status') return Response.json(await snapshot(ctx, activityTarget(body)), { headers });
       if (operation === 'review') return Response.json(await reviewSnapshot(ctx, body), { headers });
       if (operation === 'attachment') return Response.json(await readAttachment(ctx, body), { headers });
+      if (operation === 'approvals') {
+        const { results, mailboxes } = await decideBatch(ctx, body);
+        for (const id of mailboxes) notifyMobile(ctx.workspaceId, id);
+        return Response.json({ ...await snapshot(ctx), results }, { headers });
+      }
       if (operation === 'activity') await changeActivity(ctx, body);
       else if (operation === 'approval') await changeApproval(ctx, body);
       else await changeSetting(ctx, operation, body);

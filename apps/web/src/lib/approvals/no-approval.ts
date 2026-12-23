@@ -40,11 +40,21 @@ export function parseExactAddresses(text: string): { addresses: string[]; invali
 
 export type NoApprovalScope = 'all_automations' | 'chosen_automations';
 
+/** What the dialog showed of an automation, for the database to compare as it saves. */
+export interface ShownAutomation {
+  filter: Record<string, unknown>;
+  action: Record<string, unknown>;
+  inbox_id: string;
+  api_key_id: string;
+}
+
 export interface NoApprovalInput {
   name: string;
   recipients: string[];
   scope: NoApprovalScope;
   automation_ids: string[];
+  /** By automation id. The database refuses to add one that is missing here. */
+  shown: Record<string, ShownAutomation>;
   /** null: every inbox. */
   inbox_ids: string[] | null;
   daily_limit: number;
@@ -58,6 +68,28 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function uuidList(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
   return value.every((id) => typeof id === 'string' && UUID.test(id)) ? [...new Set(value as string[])] : null;
+}
+
+function plainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * The four fields the database compares and nothing else, or null. Whether they
+ * are true is not judged here: the database holds the automation and compares.
+ */
+export function shownAutomation(value: unknown): ShownAutomation | null {
+  if (!plainObject(value)) return null;
+  const { filter, action, inbox_id, api_key_id } = value;
+  if (!plainObject(filter) || !plainObject(action)) return null;
+  if (typeof inbox_id !== 'string' || !UUID.test(inbox_id)) return null;
+  if (typeof api_key_id !== 'string' || !UUID.test(api_key_id)) return null;
+  return { filter, action, inbox_id, api_key_id };
+}
+
+/** Text somebody else may have written, with characters that hide or reorder it made visible. */
+export function plainText(value: string): string {
+  return value.replace(/[^\P{C}\n]|[\p{Zl}\p{Zp}]/gu, '\uFFFD');
 }
 
 export function validateNoApprovalInput(body: unknown):
@@ -81,6 +113,12 @@ export function validateNoApprovalInput(body: unknown):
   if (automationIds === null) return { ok: false, code: 'invalid_automation' };
   if (scope === 'chosen_automations' && automationIds.length === 0) return { ok: false, code: 'automations_required' };
 
+  const shown: Record<string, ShownAutomation> = {};
+  for (const id of automationIds) {
+    const state = shownAutomation(plainObject(raw.shown) ? raw.shown[id] : null);
+    if (state) shown[id] = state;
+  }
+
   let inboxIds: string[] | null = null;
   if (raw.inbox_ids !== null && raw.inbox_ids !== undefined) {
     inboxIds = uuidList(raw.inbox_ids);
@@ -100,6 +138,7 @@ export function validateNoApprovalInput(body: unknown):
       recipients,
       scope,
       automation_ids: automationIds,
+      shown,
       inbox_ids: inboxIds,
       daily_limit: limit,
       time_zone: timeZone.slice(0, 64),
