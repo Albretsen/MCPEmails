@@ -177,7 +177,7 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
   const approvals = state.items.filter(row => row.kind === 'approval');
   const problems = state.items.filter(row => row.kind !== 'approval');
   return (
-    <SkyScrollView testID="home" contentInsetAdjustmentBehavior="never"
+    <SkyScrollView testID="home" clock contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
         paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
       refresh={{ refreshing: state.refreshing, onRefresh: refresh }}
@@ -260,7 +260,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);
   return (
-    <SkyScrollView testID="home"
+    <SkyScrollView testID="home" clock
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
         paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
       refreshControl={auth ? <RefreshControl refreshing={snapshot === 'loading'} onRefresh={retry} /> : undefined}>
