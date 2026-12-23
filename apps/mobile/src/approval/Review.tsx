@@ -196,7 +196,7 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
         </Touch>
         <Touch accessibilityRole="button" accessibilityState={{ busy, disabled }} disabled={disabled}
           onPress={actions?.primary} testID={actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
-          style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? air.error : air.blue }]}>
+          style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? '#b12138' : '#2346df' }]}>
           {!choice && !skeleton && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
           {spinning && <ActivityIndicator color="#fff" />}
           <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? t('Confirm rejection') : approval}</Text>
