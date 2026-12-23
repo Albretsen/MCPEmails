@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-23',
+    kind: 'fixed',
+    title: 'Sending works with AI clients that fill in every default option',
+    body:
+      'Sending a new email or a saved draft, creating a draft upload link, marking a reminder done or cancelled, and turning an automation on, off or deleting it now work with AI clients that fill in every default option. Before, MCPEmails refused these calls from such a client, and nothing was sent by a refused call.',
+  },
+  {
+    date: '2026-12-23',
     kind: 'improved',
     title: 'See exactly what a no-approval rule covers before you confirm',
     body:
