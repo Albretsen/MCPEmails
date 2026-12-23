@@ -20,16 +20,17 @@ const column = 600;
 // exposes only the matching edge, including behind the refresh animation.
 // The scroll view must be the first native child, inside a view that is not
 // flattened away. The tab bar looks for it there to scroll to the top.
-/** `page` is the first page of a tab: the sky, below the status bar and above the tab bar. */
-export function SkyScrollView({ refresh, page, ...props }: Props & { page?: boolean }) {
+/** `page` is the first page of a tab: the sky, below the status bar and above the tab bar.
+ * `clock` keeps scrolled text out of the status bar. */
+export function SkyScrollView({ refresh, page, clock = page, ...props }: Props & { page?: boolean; clock?: boolean }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const sky = <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]} colors={[air.sky, air.page]} />;
   const all: Omit<Props, 'refresh'> = page ? {
     contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false,
     scrollIndicatorInsets: { top: inset.top, bottom: inset.bottom },
-    backdrop: <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
-      colors={[air.sky, air.page]} />,
+    backdrop: sky,
     ...props,
     contentContainerStyle: [{
       gap: space[24], paddingTop: inset.top + 12, paddingBottom: inset.bottom + space[20],
@@ -40,6 +41,8 @@ export function SkyScrollView({ refresh, page, ...props }: Props & { page?: bool
     <View collapsable={false} style={{ flex: 1, backgroundColor: air.page,
       experimental_backgroundImage: `linear-gradient(${air.sky} 50%, ${air.page} 50%)` }}>
       {refresh ? <Pullable {...all} refresh={refresh} /> : <Plain {...all} />}
+      {/* The same sky, cut off below the clock. Text scrolls under it, and at rest it can't be seen. */}
+      {clock && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: inset.top, overflow: 'hidden' }}>{sky}</View>}
     </View>
   );
 }

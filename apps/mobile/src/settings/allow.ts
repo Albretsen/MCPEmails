@@ -83,7 +83,7 @@ export function allowSummary(offer: Offer, mailbox: string) {
   return [t('From now on, nobody approves these forwards before they go out:'),
     allowFacts(offer, mailbox).map(([label, value]) => label + ': ' + value).join('\n'),
     t('Emails already received still wait for approval.'),
-    t('You can undo this in Settings, under No-approval rules.')].join('\n\n');
+    t('These forwards go out without the inbox signature.'), t('You can undo this in Settings, under No-approval rules.')].join('\n\n');
 }
 
 export function ruleStatus(rule: Rule, pausedAll: boolean) {

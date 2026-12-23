@@ -90,8 +90,6 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   useEffect(() => {
     const check = () => { void detect().then(setBiometric, () => setBiometric(null)); };
     check();
-    // Button mode waits for interactive authentication, never an implicit restore.
-    if (mode !== 'buttons') void session.retry();
     const sub = AppState.addEventListener('change', next => {
       if (next === 'background') session.background(Date.now());
       if (next === 'active') {
@@ -99,6 +97,8 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
         void session.foreground(Date.now());
       }
     });
+    // Button mode waits for interactive authentication, never an implicit restore.
+    void session.mount(Date.now(), AppState.currentState === 'active', mode !== 'buttons');
     const timer = setInterval(() => void session.checkExpiry(Date.now()), 30_000);
     return () => {
       sub.remove();

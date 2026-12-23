@@ -23,7 +23,7 @@ const path = (id: string) => '/automations/' + encodeURIComponent(id);
 // One per signed-in account and workspace. The server's row is the only truth:
 // a tapped switch shows its new position while the change is on its way, then
 // whatever the server answered.
-export function createAutomations(request: Request, workspaceId: string, timeout = 20000) {
+export function createAutomations(request: Request, workspaceId: string, timeout = 20000, again = 5000) {
   let state: State = { canManage: false, refreshing: false, stale: false, opened: {}, pending: {} };
   let live = true;
   const listeners = new Set<() => void>();
@@ -77,6 +77,20 @@ export function createAutomations(request: Request, workspaceId: string, timeout
       opened: { ...state.opened, [id]: opened } });
   }
 
+  // A failed read is tried again by itself, less and less often, until all of
+  // it has succeeded. The phone tells nobody when its connection is back.
+  const behind = new Set<string>();
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let failures = 0;
+  function later() {
+    if (!live || retry || !again) return;
+    retry = setTimeout(() => {
+      retry = undefined;
+      behind.forEach(id => void open(id));
+      void refresh();
+    }, Math.min(30000, again * 2 ** failures++));
+  }
+
   let reading: Promise<void> | undefined;
   function refresh() {
     return reading ??= (async () => {
@@ -90,8 +104,9 @@ export function createAutomations(request: Request, workspaceId: string, timeout
           const row = automations.find(item => item.id === id);
           opened[id] = row ? { ...page, automation: { ...page.automation, ...row } } : 'gone';
         }
-        set({ automations, opened, canManage: reply.canManage, stale: false });
-      } catch { set({ stale: true }); }
+        set({ automations, opened, canManage: reply.canManage, stale: behind.size > 0 });
+        if (!behind.size) failures = 0;
+      } catch { set({ stale: true }); later(); }
       finally { reading = undefined; set({ refreshing: false }); }
     })();
   }
@@ -103,6 +118,7 @@ export function createAutomations(request: Request, workspaceId: string, timeout
     const work = (async () => {
       try {
         const reply = await read(path(id));
+        behind.delete(id);
         set({ canManage: reply.canManage, stale: false });
         if (reply.automation === null) apply(id, null);
         else apply(id, parseDetail(reply.automation), parsePage(reply));
@@ -110,6 +126,8 @@ export function createAutomations(request: Request, workspaceId: string, timeout
         // Keep what is on screen, marked as possibly out of date.
         if (typeof state.opened[id] === 'object') set({ stale: true });
         else set({ opened: { ...state.opened, [id]: 'failed' } });
+        behind.add(id);
+        later();
       } finally { opening.delete(id); }
     })();
     opening.set(id, work);
@@ -195,7 +213,7 @@ export function createAutomations(request: Request, workspaceId: string, timeout
     dismiss(problem: Problem) { if (state.problem === problem) set({ problem: undefined }); },
     /** React may mount the same store twice in development. */
     start() { live = true; },
-    stop() { live = false; settle(); controllers.forEach(controller => controller.abort()); },
+    stop() { live = false; clearTimeout(retry); retry = undefined; settle(); controllers.forEach(controller => controller.abort()); },
   };
 }
 

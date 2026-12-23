@@ -149,6 +149,64 @@ test('brief absence tolerates context switching, long absence locks without bypa
   assert.equal(c.snapshot().status, 'signedIn');
 });
 
+/** A session that is still valid by the real clock, as account requests check it. */
+function live(lock = false) {
+  const f = setup(lock);
+  f.api.refresh = async () => ({ ...account, expiresAt: Date.now() + hour });
+  return f;
+}
+
+// On Android, Back closes the screens while the app process and its session live
+// on. The app is in front again before the new screens listen, so no event comes.
+test('screens opened again after Back can use the account', async () => {
+  const f = live();
+  const c = f.controller;
+  const read = () => c.account(async id => id);
+  await c.mount(0, true, true);
+  assert.equal(await read(), account.id);
+  c.background(1_000);
+  await assert.rejects(read());
+  await c.mount(5_000, true, true);
+  assert.equal(c.snapshot().status, 'signedIn');
+  assert.equal(await read(), account.id);
+});
+
+test('screens opened again after Back stay locked until the device check passes', async () => {
+  for (const away of [5_000, 60_000]) {
+    const f = live(true);
+    const c = f.controller;
+    await c.mount(0, true, true);
+    await c.unlock();
+    assert.equal(c.snapshot().status, 'signedIn');
+    c.background(1_000);
+    await c.mount(1_000 + away, true, true);
+    assert.equal(c.snapshot().status, 'locked');
+    await assert.rejects(c.account(async id => id));
+    f.verified = false;
+    await c.unlock();
+    assert.equal(c.snapshot().status, 'locked');
+    f.verified = true;
+    await c.unlock();
+    assert.equal(c.snapshot().status, 'signedIn');
+    assert.equal(await c.account(async id => id), account.id);
+  }
+});
+
+test('screens created in the background wait for the app to come to the front', async () => {
+  const f = live(true);
+  const c = f.controller;
+  await c.mount(0, true, true);
+  await c.unlock();
+  c.background(1_000);
+  await c.mount(2_000, false, true);
+  await c.unlock();
+  assert.equal(c.snapshot().status, 'locked');
+  await c.foreground(70_000);
+  assert.equal(c.snapshot().status, 'locked');
+  await c.unlock();
+  assert.equal(c.snapshot().status, 'signedIn');
+});
+
 test('offline restoration preserves token for retry, revocation clears it at renewal', async () => {
   const f = setup();
   f.offline = true;

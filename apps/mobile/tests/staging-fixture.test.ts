@@ -242,6 +242,8 @@ test('ordinary requests only send a bearer after a pinned anonymous capability p
     assert.equal(init?.credentials, 'omit');
     const authorized = new Headers(init?.headers).has('authorization');
     if (authorized) sent++;
+    // Android sends no language by itself, and the server words some review text.
+    if (authorized) assert.equal(new Headers(init?.headers).get('accept-language'), 'en');
     const result = response(String(url), { user: { id } }, authorized ? 200 : 401);
     if (enabled) result.headers.set('x-mcpemails-mobile', 'settings-v1');
     return result;

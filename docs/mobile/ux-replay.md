@@ -54,11 +54,12 @@ Use the isolated test account for every case that sends. A normal account create
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| C1 Read a guide | Settings → Help. Open each article, then Back. Tap the shortcut row where there is one. | Three groups, nine articles, five steps at most. No clipped text or `{}`. Shortcuts open the matching page. Read-only members see no shortcut to connect an inbox. |
+| C1 Read a guide | Settings → Help. Open each article, then Back. Tap the shortcut row where there is one. | Three groups, nine articles, five steps at most. No clipped text or `{}`. Shortcuts open the matching page. Owners, admins and members see the shortcut to connect one. Viewers do not. |
 | C2 Names match | Compare the rule names and buttons in the articles with Settings. Repeat in German and Japanese. | Same labels in both places. |
 | C3 Full help center | Help → Open the full help center. Repeat in Norwegian. | The external browser opens `/help`, then `/nb/help`. |
 | C4 Required fields | Open the form from an article, then from the list. Send with no topic, then with no message. | The article's topic is preselected, an existing choice is kept. Clear message for each missing field, nothing sent. |
-| C5 Keyboard | On a small iPhone and an Android phone, type 15 lines, switch to the emoji keyboard, close it. | Send stays fully visible above the keyboard, the cursor stays in view, no gap is left. |
+| C5 Keyboard | On a small iPhone and an Android phone, type 15 lines, switch to the emoji keyboard, close it, then tap the last line again. | Send stays fully visible above the keyboard, the cursor stays in view, no gap is left. |
+| C9 Keyboard sideways | Turn the phone sideways and open the form. Tap the strip of the message field that shows, type 15 lines, turn upright and back. | The field moves above the keyboard at once and the cursor line is always visible. Send scrolls with the form. |
 | C6 Send once | Double-tap Send. Reopen the form after Done. | One Sending state, then Message sent with `MCPE-TEST`. The form is empty afterwards. |
 | C7 Keep the text | Send in airplane mode, reconnect, send again. Repeat with a stubbed 429. Go Back while sending on a slow network and reopen. | Offline and rate-limit errors keep the text. The retry succeeds. No second message goes out. |
 | C8 Other account | Type a message, go Back, reopen. Then sign in to another account. | The draft is kept for the same account and gone for the other. |
@@ -99,7 +100,7 @@ Use the isolated test account for every case that sends. A normal account create
 | --- | --- | --- |
 | F1 Offer | As owner open a held automation forward with no rule. Turn the switch on. | The switch starts off. Recipients, automation, inbox, matching emails, note and limits are shown. |
 | F2 Switch off | Approve with the switch off. | No rule. The next forward waits. |
-| F3 Switch on | Approve with it on, with Face ID enabled. Send one more matching email from a verified sender. | The confirmation lists everything, then Face ID, then Approved. Rule saved. The next email goes without approval and today's count goes up by one. |
+| F3 Switch on | Approve with it on, with Face ID enabled. Send one more matching email from a verified sender. | The confirmation lists everything, then Face ID, then Approved. Rule saved. The next email goes without approval and today's count goes up by one. It says that these forwards go out without the inbox signature, and the next one does. |
 | F4 Cancel | Cancel the confirmation, then Face ID. | Nothing approved and no rule. |
 | F5 Lost answer | Block `/api/mobile/allow` after the offer loads and approve. Send the app to the background and return. Unblock, Try again. | Rule not confirmed, still there on return. One rule afterwards. It never says that no rule was added after an unclear try. |
 | F6 Changed underneath | While the review is open, change the automation's filter, note or recipients on the web. Approve with the switch on. | The email is approved, no rule is saved, See rules opens the list. |
@@ -171,6 +172,10 @@ Use the isolated test account for every case that sends. A normal account create
 | J16 Quick batches | Free account with two automation forwards left. Approve two, then at once two more. | The second two stay with the plan limit reason. None ends as a failed send. |
 | J17 What goes along | Select a saved draft with a file, a send from an alias, one with another reply address, and a forward → Approve. | The sheet names the file, the sender address, where replies go, and whether the forward includes attachments. |
 | J18 Sending on hold | Staging: freeze the workspace, approve 2. Unfreeze and pause one inbox, approve one there and one elsewhere. Repeat with an inbox at 500 sends today. | Nothing on hold is approved. The reason is shown and the rest go. Deny works throughout. |
+| J19 Changed while asking | Select 4 → Approve. With the sheet open, edit one on the web. Confirm, and edit another while Face ID shows, then let Face ID succeed. | Each time the sheet stays, drops only the edited one and says 1, then 2 left out: changed since you looked. The old Face ID check approves nothing. A new confirmation approves only what is listed. |
+| J20 Nothing left | Open the sheet and edit every selected draft on the web. Repeat, but reject them all. | No drafts left in your selection, with the reason and only Close. Nothing is sent. |
+| J21 Large text | Two largest text sizes, iPhone SE and a large iPhone, upright and sideways: select 4 → Approve. | Title, summary, notes and list scroll. Approve or Deny is always fully visible and works. |
+| J22 Sideways | Turn the phone while each of these is open: the batch sheet, Edit draft, the confirmation, the setup statistics question. | Each follows the phone and nothing is cut off. |
 
 ### Store rating
 

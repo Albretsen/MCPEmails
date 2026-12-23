@@ -1,7 +1,8 @@
 import { t } from '../i18n/index.ts';
 import { rating } from '../rating/rating';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Switch } from 'react-native';
+import { AppState } from 'react-native';
+import { Switch } from '../ui/Switch';
 import { allowClient, allowFacts, allowTitle, settled, type ApprovalKey, type Offer } from '../settings/allow';
 import { Row, Section } from '../settings/Rows';
 import { DecisionPrompt } from './DecisionPrompt';

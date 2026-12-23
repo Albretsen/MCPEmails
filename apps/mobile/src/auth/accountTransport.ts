@@ -1,5 +1,6 @@
 import { production, productionProject } from './deployment.ts';
 import { consumeEvents } from './events.ts';
+import { locale } from '../i18n/index.ts';
 import type { Options } from './fixtureClient.ts';
 export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval',
   'PATCH /settings/approvals']);
@@ -81,7 +82,9 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   if (!await prepareAccount(transport) || !valid()) throw new Error('Account unavailable');
   const url = base + path;
   const response = await transport(url, {
-    ...secure, signal, method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    ...secure, signal, method,
+    // The server words some review text. Android sends no language by itself.
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept-Language': locale },
     body: method !== 'GET' ? JSON.stringify(options?.body) : undefined,
   });
   if (stream && options?.onEvent && valid() && response.ok && response.url === url &&

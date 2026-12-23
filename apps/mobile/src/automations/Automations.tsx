@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Switch } from '../ui/Switch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { ResultToast } from '../attention/DecisionToast';
@@ -170,7 +171,8 @@ function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
   return <View style={s.facts}>
     {facts.map(([label, value]) => !!value && <View key={label} accessible style={large ? s.stacked : s.fact}>
       <Text style={[s.line, !large && s.factLabel, { color: air.muted }]}>{label}</Text>
-      <Text style={[s.line, { color: air.ink }, !large && { flex: 1 }]}>{value}</Text>
+      {/* A long address breaks before the @, not in the middle of a word. */}
+      <Text style={[s.line, { color: air.ink }, !large && { flex: 1 }]}>{value.replaceAll('@', '\u200b@')}</Text>
     </View>)}
   </View>;
 }

@@ -182,7 +182,7 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
   const disabled = !actions || busy;
   const bottom = Platform.OS === 'android' ? inset.bottom + 12 : Math.max(inset.bottom, 12);
   return (
-    <View style={[s.controls, inline && { paddingHorizontal: 0 }, { paddingBottom: bottom, backgroundColor: air.page }]}>
+    <View style={[s.controls, inline ? { paddingHorizontal: 0 } : { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }, { paddingBottom: bottom, backgroundColor: air.page }]}>
       {children}
       <View accessibilityElementsHidden={!actions} importantForAccessibility={actions ? 'auto' : 'no-hide-descendants'}
         pointerEvents={actions ? 'auto' : 'none'}
@@ -196,7 +196,7 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
         </Touch>
         <Touch accessibilityRole="button" accessibilityState={{ busy, disabled }} disabled={disabled}
           onPress={actions?.primary} testID={actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
-          style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? air.error : air.blue }]}>
+          style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? '#b12138' : '#2346df' }]}>
           {!choice && !skeleton && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
           {spinning && <ActivityIndicator color="#fff" />}
           <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? t('Confirm rejection') : approval}</Text>

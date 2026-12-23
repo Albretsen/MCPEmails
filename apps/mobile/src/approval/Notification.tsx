@@ -1,7 +1,8 @@
 import { t } from '../i18n/index.ts';
 import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';

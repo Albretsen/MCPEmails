@@ -18,21 +18,31 @@ module.exports = function withPrivateRecents(config) {
 
   // Android can keep the app RESUMED with a live surface inside Recents.
   // The snapshot setting alone protects only the stored task thumbnail.
-  private var privacyCover: android.view.View? = null
+  private val privacyCover = android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(17, 29, 51))
+    .apply { setBounds(0, 0, 20000, 20000) }
+  private val watched = java.util.WeakHashMap<android.view.View, Boolean>()
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    val root = window.decorView as android.view.ViewGroup
-    if (hasFocus) {
-      privacyCover?.let { root.removeView(it) }
-      privacyCover = null
-    } else if (privacyCover == null) {
-      privacyCover = android.view.View(this).apply {
-        setBackgroundColor(android.graphics.Color.rgb(17, 29, 51))
-        root.addView(this, android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-          android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+    coverUnlessInFront(window.decorView, hasFocus)
+  }
+
+  // Our own dialogs and sheets are windows too. When one of them takes the
+  // focus the app has not left, and from then on that window is the one to
+  // watch. Before Android 10 the windows can't be listed, so any loss covers.
+  private fun coverUnlessInFront(changed: android.view.View, hasFocus: Boolean) {
+    val windows = if (android.os.Build.VERSION.SDK_INT < 29) listOf(window.decorView)
+      else android.view.inspector.WindowInspector.getGlobalWindowViews().filter {
+        val flags = (it.layoutParams as? android.view.WindowManager.LayoutParams)?.flags ?: 0
+        flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0
       }
-    }`);
+    windows.forEach { view ->
+      if (view !== window.decorView && watched.put(view, true) == null) {
+        view.viewTreeObserver.addOnWindowFocusChangeListener { coverUnlessInFront(view, it) }
+      }
+    }
+    val left = !hasFocus && changed === windows.lastOrNull()
+    windows.forEach { if (left) it.overlay.add(privacyCover) else it.overlay.remove(privacyCover) }`);
     return mod;
   });
 };

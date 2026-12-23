@@ -289,6 +289,12 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       await persist(active, enabled);
     }),
     signOut,
+    /** Screens start listening. The app can come to the front before they do, and
+     * the session outlives them, so a missed return is caught up here. */
+    mount(now: number, inFront: boolean, automatic: boolean) {
+      if (inFront) void this.foreground(now);
+      return automatic ? this.retry() : undefined;
+    },
     background(now: number) {
       if (backgroundAt !== null) return;
       backgroundAt = now;

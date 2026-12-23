@@ -6,9 +6,10 @@ import { Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { type ReactNode, useState } from 'react';
 import {
-  AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform,
+  AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, Platform,
   ScrollView, StyleSheet, Text, View,
 } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { senders, validateDraft, type Draft } from './fixture';
