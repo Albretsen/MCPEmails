@@ -6334,8 +6334,9 @@ const SEND_ANYWAY_PROPERTY = {
  * refusal hints and the validator would all know it for every workspace. So it
  * is added to the LISTED schema only when the features are visible
  * (withProArgumentsListed), and a call that passes it is taken off the
- * arguments before validation only when allowed (handleToolsCall). Not visible,
- * it is an unknown argument exactly as it was before it existed.
+ * arguments before validation once visible (handleToolsCall): used on Pro,
+ * dropped with a note on any other plan. Not visible, it is an unknown
+ * argument exactly as it was before it existed.
  */
 const FOLLOW_UP_DAYS_PROPERTY = {
   type: "integer",
@@ -6345,6 +6346,10 @@ const FOLLOW_UP_DAYS_PROPERTY = {
     "Optional: remind me if nobody replies within this many days. The server tracks the " +
     "sent message and reminder_list shows it as due; nothing is sent to anyone.",
 } as const;
+
+/** On the result of a call whose follow_up_days was dropped: the plan has no reminders. */
+const PRO_ARGUMENT_DROPPED_NOTE =
+  "No follow-up reminder was set: reminders are part of the Pro and Business plans. This does not affect the email.";
 
 /** Listed-only Pro arguments, by tool name (consolidated and per-operation). */
 const PRO_LISTED_ARGUMENTS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
@@ -39140,9 +39145,13 @@ async function handleToolsCall(
   // Read only when this call touches a Pro tool or argument. Not visible: a
   // Pro tool is answered as unknown, exactly as before it existed. Visible but
   // not on Pro or Business: the standard refusal, as an isError tool result.
+  // Except a listed-only argument (follow_up_days): the email is what the user
+  // asked for, so it goes out without the extra and the result says so. A
+  // refusal made the client send again, a second approval for the same email.
   const proFeature = tool ? proFeatureForCall(toolName, rawArgs) : null;
   // Listed-only Pro arguments taken off an allowed call, for dispatch.
   let proArgumentValues: Record<string, unknown> | null = null;
+  let droppedProArgumentNote: string | null = null;
   if (tool && proFeature) {
     const access = await proFeatureAccess(apiKey);
     if (!access.visible && isProFeatureTool(toolName)) {
@@ -39153,6 +39162,16 @@ async function handleToolsCall(
       // what it got before the argument existed. No Pro refusal.
     } else if (access.allowed && !isProFeatureTool(toolName)) {
       proArgumentValues = takeListedProArguments(toolName, rawArgs);
+    } else if (!access.allowed && !isProFeatureTool(toolName) && proArgumentsAreListedOnly(toolName, rawArgs)) {
+      const dropped = takeListedProArguments(toolName, rawArgs);
+      droppedProArgumentNote = PRO_ARGUMENT_DROPPED_NOTE;
+      console.info("[mcp-server] tools/call: pro_argument_dropped", {
+        key_id: apiKey.id,
+        tool_name: toolName,
+        feature: proFeature,
+        arguments: Object.keys(dropped ?? {}),
+        plan: access.plan,
+      });
     } else if (!access.allowed) {
       await writeActivityLog({
         workspaceId: apiKey.workspace_id,
@@ -39885,7 +39904,9 @@ async function handleToolsCall(
 
   // Captures the inbox resolved during dispatch (inside resolveInboxArg) so the
   // activity log records the real inbox even for alias- or auto-resolved calls.
-  const logCtx: ActivityContext = { inboxId: null, directory: !!apiKey.directory_grant, ...(proArgumentValues ? { proArguments: proArgumentValues } : {}) };
+  const logCtx: ActivityContext = { inboxId: null, directory: !!apiKey.directory_grant, ...(proArgumentValues ? { proArguments: proArgumentValues } : {}),
+    ...(droppedProArgumentNote ? { resultNotes: [droppedProArgumentNote] } : {}),
+  };
   if (
     DOWNLOAD_DISPATCH_NAMES.has(dispatchName) ||
     (BULK_ATTACHMENT_DISPATCH_NAMES.has(dispatchName) &&
