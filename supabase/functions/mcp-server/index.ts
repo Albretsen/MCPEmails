@@ -579,11 +579,13 @@ import {
   allowsLenientArguments,
   buildIgnoredArgumentsNote,
   type ExtraArgumentReview,
+  INERT_VALUES,
   neutralDefaultOf,
   normalizeMessageIdShape,
   normalizeSearchFolderScope,
   reviewExtraArguments,
   withOwningActions,
+  withoutPartialDefault,
 } from "./consolidated-arguments.ts";
 import {
   bulkFailureMessage,
@@ -11404,6 +11406,13 @@ function buildConsolidatedSchema(spec: ConsolidatedSpec): {
     const base = typeof merged.description === "string" ? `${merged.description} ` : "";
     properties[property] = { ...merged, description: `${base}${note}` };
   }
+  // A default only some actions honour is stated in prose, not published: see
+  // withoutPartialDefault. Before the index below reads the merged properties.
+  for (const [property, propertySchema] of Object.entries(properties)) {
+    if (property === "action") continue;
+    const takenByAll = [...actionProperties.values()].every((allowed) => allowed.has(property));
+    if (!takenByAll) properties[property] = withoutPartialDefault(propertySchema);
+  }
   // requiredScope must not also appear in altScopes.
   altScopeSet.delete(requiredScope);
   actionSelector.description = actionSelectorDescription(
@@ -11523,7 +11532,7 @@ function withoutPerOperationOnlyProperties(schema: Record<string, unknown>): Rec
 
 function buildConsolidatedTool(name: string, spec: ConsolidatedSpec): ToolDefinition {
   const full = buildConsolidatedSchema(spec);
-  CONSOLIDATED_ARGUMENT_INDEX[name] = full.argumentIndex;
+  CONSOLIDATED_ARGUMENT_INDEX[name] = { ...full.argumentIndex, inertValues: INERT_VALUES[name] };
 
   // The advertised subset, built only when it differs. A tool with nothing
   // withheld gets no `listedInputSchema` at all and serialises exactly as
