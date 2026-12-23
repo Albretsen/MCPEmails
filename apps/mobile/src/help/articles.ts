@@ -28,7 +28,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
           t('In {settings}, open {approvals}. The mailbox should say {rule}.', { settings, approvals: t('Approvals'), rule }),
           t('Check the account at the top of {settings}. Your assistant must use the same one.', { settings }),
           t('Go to {attention} and pull down to refresh.', { attention }),
-          t('Look in {activity}. The request may already be handled or expired.', { activity: t('Recent activity') }),
+          t('Look in {activity}. The request may already be handled or expired.', { activity: t('Activity') }),
         ],
         note: t('Requests from a private mailbox only reach the person who connected it.'),
       },
@@ -65,7 +65,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         title: t('A request expired'),
         summary: t('Requests wait 24 hours, unless your workspace chose a longer time. Expired requests are never sent.'),
         steps: [
-          t('Open {activity} from {attention} and find the request marked {expired}.', { activity: t('Recent activity'), attention, expired: t('Expired') }),
+          t('Open {activity} and find the request marked {expired}.', { activity: t('Activity'), expired: t('Expired') }),
           t('Ask your assistant to prepare the email again.'),
           t('Open the new request in {attention} and decide.', { attention }),
         ],

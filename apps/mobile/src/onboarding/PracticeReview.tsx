@@ -18,7 +18,7 @@ export function PracticeReview({ cancel, reject }: { cancel: () => void; reject:
       <Text style={{ color: air.ink, padding: 16, fontSize: 17, lineHeight: 24 }}>{t('Hi Sam, can we move Friday’s design review to 3 pm?')}</Text>
     </Section>
     <Text style={{ color: air.body, fontSize: 16, lineHeight: 22 }}>
-      {t('You’re busy at 3 pm. Reject this reply to stop it and see the result in Recent activity.')}
+      {t('You’re busy at 3 pm. Reject this reply to stop it and see the result in {activity}.', { activity: t('Activity') })}
     </Text>
     <View style={{ gap: 8 }}>
       <Action testID="practice-reject" label={t('Reject sample')} onPress={reject} />

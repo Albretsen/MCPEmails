@@ -204,7 +204,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           </View>}
           <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <Text style={[s.label, { color: air.ink }]}>{t('Sending rules')}</Text>
-            <Text style={[s.instruction, { color: air.body }]}>{t('Choose {rule} for your mailbox to review requests on your phone. Open Attention to decide, then check Recent activity for the outcome.', { rule: grouped ? t('Review before sending') : t('Dashboard approval') })}</Text>
+            <Text style={[s.instruction, { color: air.body }]}>{t('Choose {rule} for your mailbox to review requests on your phone. Open Attention to decide, then check {activity} for the outcome.', { activity: t('Activity'), rule: grouped ? t('Review before sending') : t('Dashboard approval') })}</Text>
             <Text style={[s.instruction, { color: air.body }]}>{t('Your existing rules stay in place until you change them. Phone alerts are optional on each device.')}</Text>
           </View>
         </>}
