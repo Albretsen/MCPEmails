@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useRef } from 'react';
-import { AppState, Modal, ScrollView, Text, View } from 'react-native';
+import { AppState, ScrollView, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { panel, useAttention } from '../attention/theme';
 import { Touch } from '../ui/Touch';
 

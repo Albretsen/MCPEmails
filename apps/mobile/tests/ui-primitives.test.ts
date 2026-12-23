@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const files = [...globSync('src/**/*.tsx'), 'App.tsx'];
 
-test('text fields and icons go through the shared components', () => {
+test('text fields, icons and modals go through the shared components', () => {
   assert.ok(files.length > 40);
   for (const file of files) {
     const source = readFileSync(file, 'utf8');
@@ -12,6 +12,8 @@ test('text fields and icons go through the shared components', () => {
     if (!file.endsWith('ui/Field.tsx')) assert.doesNotMatch(source, /<TextInput\b/, file);
     // A raw SymbolView reads its system name aloud before the real label.
     if (!file.endsWith('ui/Symbol.tsx')) assert.doesNotMatch(source, /from 'expo-symbols'/, file);
+    // A raw Modal turns the whole app upright on a phone held sideways.
+    if (!file.endsWith('ui/Modal.tsx')) assert.doesNotMatch(source, /import \{[^}]*\bModal\b[^}]*\} from 'react-native'/, file);
   }
 });
 

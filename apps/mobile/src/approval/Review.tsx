@@ -182,7 +182,7 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
   const disabled = !actions || busy;
   const bottom = Platform.OS === 'android' ? inset.bottom + 12 : Math.max(inset.bottom, 12);
   return (
-    <View style={[s.controls, inline && { paddingHorizontal: 0 }, { paddingBottom: bottom, backgroundColor: air.page }]}>
+    <View style={[s.controls, inline ? { paddingHorizontal: 0 } : { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }, { paddingBottom: bottom, backgroundColor: air.page }]}>
       {children}
       <View accessibilityElementsHidden={!actions} importantForAccessibility={actions ? 'auto' : 'no-hide-descendants'}
         pointerEvents={actions ? 'auto' : 'none'}

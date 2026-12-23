@@ -1,7 +1,8 @@
 import { t } from '../i18n/index.ts';
 import { SymbolView } from '../ui/Symbol';
 import { useState, useSyncExternalStore } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { rounded, useAir } from '../ui/Air';
 import { useReducedMotion } from '../ui/Motion';

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { hosted } from '../src/auth/accountTransport.ts';
 import { parseAutomation, parseDetail, type Detail, type Item, type Run } from '../src/automations/contract.ts';
 import { createAutomations, needsFix } from '../src/automations/store.ts';
-import { beforeTurningOn, catchUp, checks, explain, finds, groupRuns, itemState, remedy, rowLine, runTitle, stateDetail, then } from '../src/automations/words.ts';
+import { beforeTurningOn, catchUp, checks, explain, explainCause, finds, groupRuns, itemState, remedy, rowLine, runTitle, stateDetail, then } from '../src/automations/words.ts';
 
 const now = new Date(2026, 11, 22, 10, 30);
 const at = (hour: number, day = 22) => new Date(2026, 11, day, hour).toISOString();
@@ -101,6 +101,11 @@ test('the fix fits the cause', () => {
   assert.equal(need({ cause: 'key_revoked' }), 'web');
   assert.equal(need({ cause: 'mailbox', mailbox: { ...broken, state: 'unavailable' } }), 'web');
   for (const cause of ['search', 'interrupted', 'unknown', null] as const) assert.equal(need({ cause }), 'none');
+  // It never starts again by itself, so it never says it might. One that is still on can.
+  for (const cause of ['search', 'interrupted'] as const) {
+    assert.match(explain(row({ state: 'stopped', cause })), /Turn it on to try again\.$/);
+    assert.match(explainCause(cause, 'box@example.org'), /This can clear up by itself\.$/);
+  }
   assert.equal(explain(row({ state: 'stopped', failures: 5, cause: 'mailbox', mailbox: broken })), '5 runs in a row failed. box@example.org is disconnected.');
   const notes = (['missed', 'all', 'new'] as const).map(value => catchUp(row({ catchUp: value })));
   assert.equal(new Set(notes).size, 3);

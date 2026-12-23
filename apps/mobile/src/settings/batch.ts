@@ -6,7 +6,8 @@ export type BatchKey = Omit<ApprovalChange, 'action' | 'draft'>;
 export type BatchChange = { action: Decision; items: BatchKey[] };
 // The server's answers (apps/web/src/lib/mobile/approvals.ts). Any other word reads as unknown.
 const refusals = ['changed', 'expired', 'handled', 'not_allowed', 'mailbox', 'late', 'limit', 'review', 'paused', 'daily', 'failed'] as const;
-export type Outcome = 'done' | 'unknown' | typeof refusals[number];
+type Refusal = typeof refusals[number];
+export type Outcome = 'done' | 'unknown' | Refusal;
 export type Results = ReadonlyMap<string, Outcome>;
 export type Settled = { outcomes: Results; data?: AppData };
 export type DecideAll = (change: BatchChange, current: () => boolean) => Promise<Settled | undefined>;
@@ -68,27 +69,48 @@ export function remaining(items: AttentionItem[], { outcomes, data }: Settled) {
   return items.filter(item => outcomes.get(item.id) !== 'done').map(selectionKey).filter(key => waiting.has(key));
 }
 
-const reasons: Record<typeof refusals[number], () => string> = {
+/** Why each selected draft that no longer waits as the person saw it went away. */
+export function leftOut(keys: string[], data: AppData): Refusal[] {
+  const waiting = new Set(eligible(data).map(selectionKey));
+  return keys.filter(key => !waiting.has(key)).map(key => {
+    const [, id] = JSON.parse(key) as string[];
+    const now = data.attention.find(item => item.kind === 'approval' && item.id === id);
+    if (now) return selectionKey(now) === key ? 'not_allowed' : 'changed';
+    const status = data.activity?.find(entry => entry.kind === 'approval' && entry.id === id)?.status;
+    return status === 'expired' ? 'expired' : status === 'approved' || status === 'rejected' ? 'handled' : 'changed';
+  });
+}
+
+const reasons: Record<Refusal, () => string> = {
   changed: () => t('changed since you looked'), expired: () => t('expired'), handled: () => t('already handled'),
   not_allowed: () => t('not yours to decide'), mailbox: () => t('mailbox disconnected'), late: () => t('scheduled time passed'),
   limit: () => t('plan limit reached'), review: () => t('open to check the sender'),
   paused: () => t('sending is paused'), daily: () => t('daily sending limit reached'), failed: () => t('couldn’t be saved'),
 };
 
+function list(outcomes: Outcome[]) {
+  const found = refusals.filter(reason => outcomes.includes(reason));
+  return found.map(reason => reasons[reason]() +
+    (found.length > 1 ? ' (' + outcomes.filter(value => value === reason).length + ')' : '')).join(', ');
+}
+
+export function leftOutText(left: Refusal[], rest: number) {
+  return rest ? t('{count} left out: {reasons}', { count: left.length, reasons: list(left) })
+    : t('No drafts left in your selection: {reasons}', { reasons: list(left) });
+}
+
 export function summary(action: Decision, outcomes: Results) {
   const count = (outcome: Outcome) => [...outcomes.values()].filter(value => value === outcome).length;
   const deny = action === 'reject';
   const done = count('done');
   const unknown = count('unknown');
-  const refused = refusals.filter(reason => count(reason));
-  const total = refused.reduce((sum, reason) => sum + count(reason), 0);
+  const total = outcomes.size - done - unknown;
   const lines = [];
   if (done) lines.push(done === 1 ? (deny ? t('Draft rejected') : t('Draft approved'))
     : deny ? t('{count} drafts denied', { count: done }) : t('{count} drafts approved', { count: done }));
   if (total) {
-    const list = refused.map(reason => reasons[reason]() + (refused.length > 1 ? ' (' + count(reason) + ')' : '')).join(', ');
-    lines.push(deny ? t('{count} not denied: {reasons}', { count: total, reasons: list })
-      : t('{count} not approved: {reasons}', { count: total, reasons: list }));
+    const params = { count: total, reasons: list([...outcomes.values()]) };
+    lines.push(deny ? t('{count} not denied: {reasons}', params) : t('{count} not approved: {reasons}', params));
   }
   if (unknown) lines.push(t('{count} not confirmed. Check what’s still waiting before you try again.', { count: unknown }));
   return lines.join('\n');

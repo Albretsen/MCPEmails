@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  approvable, batchChange, batchSize, eligible, readResults, remaining, selectionKey, settle, summary, type Outcome,
+  approvable, batchChange, batchSize, eligible, leftOut, leftOutText, readResults, remaining, selectionKey, settle, summary, type Outcome,
 } from '../src/settings/batch.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 import { isAppData, type AppData, type AttentionItem } from '../src/settings/contract.ts';
@@ -137,4 +137,25 @@ test('the message counts successes and names every other reason', () => {
     '2 drafts approved\n3 not approved: changed since you looked (2), mailbox disconnected (1)');
   assert.equal(summary('reject', answers({ a: 'expired', b: 'unknown' })),
     '1 not denied: expired\n1 not confirmed. Check what’s still waiting before you try again.');
+});
+
+test('a draft that changes or is decided elsewhere leaves the selection alone, with the reason', () => {
+  const keys = queue.map(selectionKey);
+  const entry = (id: string, status: 'approved' | 'rejected' | 'expired') => ({ id, kind: 'approval', status }) as NonNullable<AppData['activity']>[number];
+  assert.deepEqual(leftOut(keys, data), []);
+  // Edited: it waits again with new content, so the old choice does not count for it.
+  const edited = { ...data, attention: [{ ...queue[0], revision: 3 }, queue[1], queue[2]] };
+  assert.deepEqual(leftOut(keys, edited), ['changed']);
+  assert.equal(leftOutText(leftOut(keys, edited), 2), '1 left out: changed since you looked');
+  const decided = { ...data, attention: [queue[2]], activity: [entry('one', 'approved'), entry('two', 'expired')] };
+  assert.equal(leftOutText(leftOut(keys, decided), 1), '2 left out: expired (1), already handled (1)');
+  assert.deepEqual(leftOut(keys.slice(0, 1), { ...data, attention: [] }), ['changed']);
+  assert.deepEqual(leftOut(keys, { ...data, canWrite: false }), ['not_allowed', 'not_allowed', 'not_allowed']);
+  assert.equal(leftOutText(['changed'], 0), 'No drafts left in your selection: changed since you looked');
+});
+
+test('a Face ID check is tied to the exact drafts in the sheet', () => {
+  const source = readFileSync('src/settings/Selection.tsx', 'utf8');
+  assert.match(source, /useVerification\(\{[^}]*id: JSON\.stringify\(\[data\.workspaceId, action, chosen\.map\(selectionKey\)\]\)/);
+  assert.match(readFileSync('src/approval/useVerification.ts', 'utf8'), /attempt\.dispose\(\);[\s\S]*\}, \[id, revision, simulation\]\);/);
 });

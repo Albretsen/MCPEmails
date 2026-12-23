@@ -171,7 +171,8 @@ function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
   return <View style={s.facts}>
     {facts.map(([label, value]) => !!value && <View key={label} accessible style={large ? s.stacked : s.fact}>
       <Text style={[s.line, !large && s.factLabel, { color: air.muted }]}>{label}</Text>
-      <Text style={[s.line, { color: air.ink }, !large && { flex: 1 }]}>{value}</Text>
+      {/* A long address breaks before the @, not in the middle of a word. */}
+      <Text style={[s.line, { color: air.ink }, !large && { flex: 1 }]}>{value.replaceAll('@', '\u200b@')}</Text>
     </View>)}
   </View>;
 }

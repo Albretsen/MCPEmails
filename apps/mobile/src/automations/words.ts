@@ -102,13 +102,15 @@ export function beforeTurningOn(row: Automation, onList: boolean): string | null
   return forward && row.withoutApproval !== false ? forward + ' ' + catchUp(row) : null;
 }
 
-/** Why it is not running, as a sentence. */
+/** Why it is not running, as a sentence. One that stopped never starts again by itself. */
 export function explain(row: Automation): string {
   const { email, state } = row.mailbox;
   const why = state === 'unavailable' ? t('There is no mailbox behind {email} anymore.', { email })
     : state === 'reconnect_required' ? t('{email} is disconnected.', { email })
       : row.cause === 'mailbox' ? t('{email} is connected again. The automation stays off until you turn it on.', { email })
-        : explainCause(whyStopped(row), email);
+        : row.state === 'stopped' && row.cause === 'search' ? t('It couldn’t search {email}. Turn it on to try again.', { email })
+          : row.state === 'stopped' && row.cause === 'interrupted' ? t('Its runs were cut short. Turn it on to try again.')
+            : explainCause(whyStopped(row), email);
   return row.state === 'stopped' && row.failures > 1 ? t('{count} runs in a row failed.', { count: row.failures }) + ' ' + why : why;
 }
 

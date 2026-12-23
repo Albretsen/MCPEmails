@@ -2,7 +2,7 @@ import { t } from '../i18n/index.ts';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { present } from '../onboarding/browser';
@@ -27,6 +27,7 @@ const errors: Record<FormError, string> = {
   failed: t('Couldn’t send your message. Try again in a moment. Your message is still here.'),
 };
 const formFor = supportForms(randomUUID);
+const inputHeight = 148;
 
 function WebHelp({ note }: { note?: string }) {
   const [failed, setFailed] = useState(false);
@@ -92,11 +93,9 @@ export function Help({ article: id, rule, open, contact, signedOut, shortcuts }:
 // The button is docked under the scrolling form. Measuring the space the
 // keyboard takes works the same with and without a native header, and on
 // Android whether or not the window resizes.
-function useKeyboardSpace(moved: () => void) {
+function useKeyboardSpace() {
   const frame = useRef<ComponentRef<typeof View>>(null);
   const [space, setSpace] = useState(0);
-  const latest = useRef(moved);
-  useEffect(() => { latest.current = moved; });
   useEffect(() => {
     const ios = Platform.OS === 'ios';
     const show = Keyboard.addListener(ios ? 'keyboardWillChangeFrame' : 'keyboardDidShow', event => {
@@ -105,7 +104,6 @@ function useKeyboardSpace(moved: () => void) {
       if (!event.endCoordinates.height) return setSpace(0);
       frame.current?.measureInWindow((_x, y, _width, height) => {
         setSpace(Math.max(0, y + height - event.endCoordinates.screenY));
-        requestAnimationFrame(() => latest.current());
       });
     });
     const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setSpace(0));
@@ -123,10 +121,22 @@ export function ContactForm({ owner, email, request, topic, done }: {
   const state = useSyncExternalStore(form.subscribe, form.snapshot);
   const [focused, setFocused] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const messageTop = useRef(0);
-  const { frame, space: keyboard } = useKeyboardSpace(() => {
-    if (focused) scroll.current?.scrollTo({ y: Math.max(0, messageTop.current - space[8]) });
-  });
+  const { frame, space: keyboard } = useKeyboardSpace();
+  const { fontScale, height } = useWindowDimensions();
+  // Sideways, or with very large text, a docked button would leave no room to write.
+  const docked = height >= 480 * fontScale;
+  const [room, setRoom] = useState(0);
+  const [messageTop, setMessageTop] = useState(0);
+  const [fieldTop, setFieldTop] = useState(0);
+  // With the keyboard open the field is never taller than what is left of the
+  // screen, so its own scrolling keeps the caret in view. The label gives way first.
+  const label = room >= fieldTop + inputHeight + 2 * space[8] ? fieldTop : 0;
+  const fit = keyboard ? Math.max(24 * fontScale + 28, room - label - 2 * space[8]) : Infinity;
+  const top = messageTop + fieldTop - label - space[8];
+  // Focus, the keyboard and the new layout arrive in any order. The last one settles it.
+  useEffect(() => {
+    if (focused && keyboard) scroll.current?.scrollTo({ y: Math.max(0, top) });
+  }, [focused, keyboard, room, top, state.message]);
   const [device] = useState(() => deviceDetails(Platform.OS, installedVersion(Constants.expoConfig, Platform.OS),
     Platform.Version, Platform.OS === 'android' ? Platform.constants.Release : undefined));
   useEffect(() => {
@@ -149,8 +159,17 @@ export function ContactForm({ owner, email, request, topic, done }: {
   </Page>;
 
   const side = Math.max(space[20], inset.left, inset.right);
+  const footer = <View style={[s.footer, { paddingHorizontal: docked ? side : 0, paddingBottom: keyboard || !docked ? space[12] : inset.bottom + space[12] }]}>
+    <ErrorText message={state.error && errors[state.error]} />
+    <Action testID="help-send" label={sending ? t('Sending…') : t('Send message')} busy={sending}
+      onPress={() => { Keyboard.dismiss(); void form.send(request, device).then(() => {
+        if (form.snapshot().status === 'sent') rating.support();
+        else rating.hold();
+      }); }} />
+  </View>;
   return <View ref={frame} collapsable={false} style={[s.fill, { backgroundColor: air.page, paddingBottom: keyboard }]}>
     <ScrollView ref={scroll} testID="help-form" style={s.fill} contentContainerStyle={[s.form, { paddingHorizontal: side }]}
+      onLayout={event => setRoom(event.nativeEvent.layout.height)}
       contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
       <Group label={t('Topic')}>
@@ -165,15 +184,15 @@ export function ContactForm({ owner, email, request, topic, done }: {
           })}
         </View>
       </Group>
-      <View onLayout={event => { messageTop.current = event.nativeEvent.layout.y; }}>
+      <View onLayout={event => setMessageTop(event.nativeEvent.layout.y)}>
         <Group label={t('Message')}>
-          <View style={[panel, { backgroundColor: air.paper, borderWidth: 1, borderColor: focused ? air.blue : air.paper }]}>
+          <View onLayout={event => setFieldTop(event.nativeEvent.layout.y)} style={[panel, { backgroundColor: air.paper, borderWidth: 1, borderColor: focused ? air.blue : air.paper }]}>
             <Field testID="help-message" accessibilityLabel={t('Message')} multiline value={state.message}
               maxLength={messageLimit} editable={!sending} selectionColor={air.blue} textAlignVertical="top"
               placeholder={t('What happened, and what did you expect?')} placeholderTextColor={air.muted}
               autoCapitalize="sentences" onChangeText={message => form.edit({ message })}
               onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-              style={[s.input, { color: air.ink }]} />
+              style={[s.input, { color: air.ink, minHeight: Math.min(inputHeight, fit), maxHeight: Math.min(240, fit) }]} />
           </View>
         </Group>
       </View>
@@ -182,15 +201,9 @@ export function ContactForm({ owner, email, request, topic, done }: {
       })}>
         <Row id="help-email" title={t('We reply to')} detail={email} />
       </Section>
+      {!docked && footer}
     </ScrollView>
-    <View style={[s.footer, { paddingHorizontal: side, paddingBottom: keyboard ? space[12] : inset.bottom + space[12] }]}>
-      <ErrorText message={state.error && errors[state.error]} />
-      <Action testID="help-send" label={sending ? t('Sending…') : t('Send message')} busy={sending}
-        onPress={() => { Keyboard.dismiss(); void form.send(request, device).then(() => {
-          if (form.snapshot().status === 'sent') rating.support();
-          else rating.hold();
-        }); }} />
-    </View>
+    {docked && footer}
   </View>;
 }
 
@@ -216,6 +229,6 @@ const s = StyleSheet.create({
   topic: { minHeight: 44, borderRadius: 22, paddingHorizontal: space[16], paddingVertical: 10, justifyContent: 'center' },
   topicText: { fontSize: 16, fontWeight: '500' },
   // Long messages scroll inside the field, so the caret stays in view.
-  input: { fontSize: 17, lineHeight: 24, minHeight: 148, maxHeight: 240, paddingHorizontal: space[16], paddingTop: 14, paddingBottom: 14 },
+  input: { fontSize: 17, lineHeight: 24, paddingHorizontal: space[16], paddingTop: 14, paddingBottom: 14 },
   footer: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: 10, gap: 10 },
 });
