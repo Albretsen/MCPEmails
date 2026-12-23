@@ -25,11 +25,11 @@ export function SkyScrollView({ refresh, page, ...props }: Props & { page?: bool
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const sky = <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]} colors={[air.sky, air.page]} />;
   const all: Omit<Props, 'refresh'> = page ? {
     contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false,
     scrollIndicatorInsets: { top: inset.top, bottom: inset.bottom },
-    backdrop: <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
-      colors={[air.sky, air.page]} />,
+    backdrop: sky,
     ...props,
     contentContainerStyle: [{
       gap: space[24], paddingTop: inset.top + 12, paddingBottom: inset.bottom + space[20],
@@ -40,6 +40,8 @@ export function SkyScrollView({ refresh, page, ...props }: Props & { page?: bool
     <View collapsable={false} style={{ flex: 1, backgroundColor: air.page,
       experimental_backgroundImage: `linear-gradient(${air.sky} 50%, ${air.page} 50%)` }}>
       {refresh ? <Pullable {...all} refresh={refresh} /> : <Plain {...all} />}
+      {/* The same sky, cut off below the clock. Text scrolls under it, and at rest it can't be seen. */}
+      {page && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: inset.top, overflow: 'hidden' }}>{sky}</View>}
     </View>
   );
 }

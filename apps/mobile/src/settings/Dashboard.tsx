@@ -29,6 +29,7 @@ import { StackActions, useNavigationContainerRef, type NavigatorScreenParams, Da
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SymbolView } from '../ui/Symbol';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import { AssistantCache } from '../onboarding/useAssistantStatus';
@@ -86,6 +87,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
 
   const { request, signOut } = useAccount();
   const air = useAttention();
+  const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const navigationRef = useNavigationContainerRef<Routes>();
   const [arrivals] = useState(foregroundArrivals);
@@ -228,12 +230,13 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     preview={foreground && auth.status === 'signedIn' ? preview : undefined}
     dismiss={data || stale ? opening?.clear : undefined} />;
   if (!data && openingState !== 'failed' && (!stale || covered)) return cover || null;
-  if (!data) return <Page>
+  // No title bar above this one, so it clears the clock itself. iOS insets the page.
+  if (!data) return <View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
     <Section label={openingState === 'failed' ? t('Couldn’t open this approval') : t('Can’t load this account')}>
       <Row title={t('Try again')} onPress={() => { if (stale) opening?.clear(); refresh(); }} />
     </Section>
     <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
-  </Page>;
+  </Page></View>;
 
   const target = scoped && resolveReview(notice, scoped);
   const row = target && data.attention.find(item => item.id === target.id);
@@ -340,7 +343,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           </Tab.Screen>
         </SystemTabs>}
       </Stack.Screen>
-      <Stack.Screen name="Practice" options={{ title: t('Recent activity') }}>
+      <Stack.Screen name="Practice" options={{ title: t('Activity') }}>
         {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}
           practice={live ? navigation.goBack : undefined}
           open={({ id, mailboxId, createdAt, kind }) => navigation.navigate('History', { id, mailboxId, createdAt, kind })} />}
