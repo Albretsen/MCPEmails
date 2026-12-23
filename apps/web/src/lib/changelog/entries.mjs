@@ -51,13 +51,6 @@ export const ENTRIES = [
   },
   {
     date: '2026-12-23',
-    kind: 'changed',
-    title: 'Forwards sent by a no-approval rule carry only the email and your note',
-    body:
-      'A forward that a no-approval rule sends on its own now contains only the original email and the note you confirmed, without the inbox signature. Forwards you approve yourself keep the signature.',
-  },
-  {
-    date: '2026-12-23',
     kind: 'improved',
     title: 'Quiet hours also cover approval notifications on your phone',
     body:
