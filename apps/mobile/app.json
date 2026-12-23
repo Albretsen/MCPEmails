@@ -19,6 +19,7 @@
     "plugins": [
       "./plugins/withPrivateRecents",
       "./plugins/withAndroidLocales",
+      "./plugins/withConnectionCheck",
       [
         "expo-dev-client",
         {
