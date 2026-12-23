@@ -1,5 +1,6 @@
 import { type ComponentRef, type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
+import { typing } from './typing.ts';
 
 type Input = ComponentRef<typeof TextInput>;
 type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
@@ -18,15 +19,14 @@ type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
 // nothing. clear() is a direct command, and other text starts a new field.
 export function Field({ value, onChangeText, ref, ...props }: Props) {
   const input = useRef<Input>(null);
-  const shown = useRef(value);
+  const [typed] = useState(() => typing(value));
   const [start, setStart] = useState({ text: value, id: 0 });
   useImperativeHandle(ref, () => input.current!, [start.id]);
   useEffect(() => {
-    if (value === shown.current) return;
-    shown.current = value;
+    if (!typed.changedByApp(value)) return;
     if (value) setStart(last => ({ text: value, id: last.id + 1 }));
     else input.current?.clear();
-  }, [value]);
+  }, [value, typed]);
   return <TextInput {...props} key={start.id} ref={input} defaultValue={start.text}
-    onChangeText={text => { shown.current = text; onChangeText(text); }} />;
+    onChangeText={text => { typed.add(text); onChangeText(text); }} />;
 }
