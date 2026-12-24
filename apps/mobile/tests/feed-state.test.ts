@@ -23,7 +23,7 @@ test('relay identifiers stay in account details and never become names or worksp
   assert.deepEqual(accountLabels({ user: { ...user, displayName: 'Jean' }, workspaceName: 'Editorial' }), {
     profile: 'Jean', detail: email, workspace: 'Editorial',
   });
-  assert.equal(accountLabels({ user: { id: 'owner', email: 'user@example.com' } }).workspace, 'user@example.com');
+  assert.equal(accountLabels({ user: { id: 'owner', email: 'user@example.com' } }).workspace, 'Unnamed workspace');
 });
 
 test('only a connected inbox earns the clear checkmark', () => {

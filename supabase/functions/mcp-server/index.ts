@@ -497,6 +497,7 @@ import {
   sanitizeSignatureHtml,
   disableSignatureImages,
   sanitizeSignatureHtmlSafe,
+  EMAIL_HTML_MAX_LENGTH,
 } from "./signature-sanitizer.ts";
 import {
   applyReplyForwardSignature,
@@ -517,7 +518,8 @@ import {
   textCarriesOwnSignature,
 } from "./signature-compose.ts";
 import { parseThreadHeaderArgs, scheduledThreadParams } from "./thread-headers.ts";
-import { attributionSender, bodyKeepingQuote, quotedTextLine } from "./quoted-reply.ts";
+import { attributionSender, bodyKeepingQuote, quotedHtmlStart, quotedTextLine } from "./quoted-reply.ts";
+import { replyQuoteHtml } from "./own-words.ts";
 import {
   createSignatureImageFetcher,
   embedSignatureImages,
@@ -21103,6 +21105,7 @@ async function replyOutlookMessage(
     // Sign the new reply text before it is placed above the quote.
     applyReplyForwardSignature(params, inbox, {
       include_signature: params.include_signature,
+      html: true,
     });
     const accessToken = await withFreshOutlookToken(inbox);
 
@@ -22732,7 +22735,7 @@ async function executeReplyToEmail(
     const approval = await queueSendApproval(
       heldInbox,
       apiKey,
-      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, attachments),
+      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, attachments, { html: inbox.provider === "outlook" }),
       undefined,
       "email_reply",
     );
@@ -34957,7 +34960,12 @@ async function executeCreateReplyDraft(
     const signed = applySignatureOnce({ textBody, htmlBody }, inbox, { include_signature: includeSignature });
     // Extra Cc/Bcc (2026-09-23) are added to the derived recipients, exactly as
     // on email_compose reply.
-    const params: DraftParams = { to, cc: replyExtraAddresses(args["cc"]), bcc: replyExtraAddresses(args["bcc"]), subject, body: buildReplyTextBody(signed.textBody, originalFrom, originalDate, originalBody), htmlBody: signed.htmlBody, threadId, inReplyTo: inReplyTo || undefined, references: references || undefined, ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}) };
+    // The HTML part has the quote too, or whoever reads that part would not see
+    // it. Not when the caller's HTML brought one, or when it would grow past what
+    // an edit can write back.
+    const quoteHtml = signed.htmlBody && quotedHtmlStart(signed.htmlBody) < 0 ? replyQuoteHtml(originalFrom, originalDate, originalBody) : "";
+    const replyHtml = signed.htmlBody && signed.htmlBody.length + quoteHtml.length <= EMAIL_HTML_MAX_LENGTH ? signed.htmlBody + quoteHtml : signed.htmlBody;
+    const params: DraftParams = { to, cc: replyExtraAddresses(args["cc"]), bcc: replyExtraAddresses(args["bcc"]), subject, body: buildReplyTextBody(signed.textBody, originalFrom, originalDate, originalBody), htmlBody: replyHtml, threadId, inReplyTo: inReplyTo || undefined, references: references || undefined, ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}) };
     // Roundcube reads this off a draft it opens, and marks the original replied
     // when the person sends from there. Left out where our draft_send is the only
     // reader it could have: Gmail and Microsoft hosts, whose own apps ignore it

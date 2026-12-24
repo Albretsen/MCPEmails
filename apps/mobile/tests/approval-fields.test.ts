@@ -150,3 +150,10 @@ test('the recipient fields write the draft only from that state', () => {
   // The field that was left lets go of the focus.
   assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(line\.text\) update\(leaveLine\(line\)\)/);
 });
+
+test('a typed address takes its own line once it no longer fits beside a chip', () => {
+  // The same text, in the same style, decides the size. The field only fills it, so it is never remounted.
+  const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
+  assert.match(source, /<View key="input" style=\{s\.typing\}>\s+<Text [^>]*style=\{\[s\.input, s\.measure\]\}>\{input\}<\/Text>\s+<Field /);
+  assert.match(source, /style=\{\[s\.input, StyleSheet\.absoluteFill,/);
+});

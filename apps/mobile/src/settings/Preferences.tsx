@@ -198,7 +198,7 @@ export function Preferences(props: Props) {
     </Page>;
   }
   if (page.name === 'Workspace') return <Page>
-    <Section note={t('Requests, activity, automations and settings belong to one workspace.')}>
+    <Section note={t('Requests, drafts, activity, automations and settings belong to one workspace.')}>
       {workspaceOptions(data).map(({ id, name }, index) => <Row key={id} id={'workspace-' + index}
         title={accountLabels({ user: data.user, workspaceName: name }).workspace}
         // Wait for a change in this workspace to finish before leaving it.

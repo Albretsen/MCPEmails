@@ -31,10 +31,10 @@ import { headerText } from "../mcp-server/mime-build.ts";
 import { graphFetch } from "../mcp-server/outlook-graph.ts";
 import { collisionMetaOf } from "../mcp-server/reply-collision.ts";
 import { decryptStoredToken } from "../mcp-server/storage-crypto.ts";
-import { normalizePreview } from "../mcp-server/text-extract.ts";
+import { normalizePreview, stripHtmlToText } from "../mcp-server/text-extract.ts";
 import type { WorkspaceRole } from "./auth.ts";
 import { ApiError, invalidRequest } from "./errors.ts";
-import { keepsTheRest, splitDraft } from "./draft-split.ts";
+import { splitDraft } from "./draft-split.ts";
 import { assertReachable, firstPartyFor, type MailEnv, type OpTimings, runExecutor } from "./mail/run.ts";
 import type { HealthRow } from "./mail/health.ts";
 import type { ApiKeyRow, InboxRow, McpSeam } from "./seam.ts";
@@ -408,13 +408,16 @@ async function imapMailbox(mcp: DraftSeam, inbox: InboxRow, rows: Candidate[]): 
           const client = await reading.select(folder);
           for (const row of await client.fetchSummaries(uids, { includePreview: true })) {
             const id = `${folder}:${row.uid}`;
-            const { subject, to, cc, messageId, date } = row.envelope;
+            const { messageId, date } = row.envelope;
             if (row.flags.some((flag) => /^\\deleted$/i.test(flag)) || !isOurs(messageId, date, written.get(id) ?? "")) continue;
-            out.set(id, {
-              subject: subject === "(no subject)" ? "" : subject,
-              to: (to.length ? to : cc ?? []).map((a) => a.email).filter(Boolean),
-              preview: row.preview,
-            });
+            out.set(id, summaryOf(() => {
+              const { subject, to, cc } = row.envelope;
+              return {
+                subject: subject === "(no subject)" ? "" : subject,
+                to: (to.length ? to : cc ?? []).map((a) => a.email).filter(Boolean),
+                preview: row.preview,
+              };
+            }));
           }
         }
       } finally {
@@ -423,6 +426,15 @@ async function imapMailbox(mcp: DraftSeam, inbox: InboxRow, rows: Candidate[]): 
       return out;
     },
   };
+}
+
+/** One draft whose headers cannot be read is listed without them, and hides no other. */
+function summaryOf(read: () => Summary): Summary {
+  try {
+    return read();
+  } catch {
+    return { subject: "", to: [], preview: "" };
+  }
 }
 
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -465,8 +477,11 @@ async function gmailMailbox(mcp: DraftSeam, inbox: InboxRow, rows: Candidate[]):
         if (!body) return;
         const header = (name: string) =>
           body.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? "";
-        const to = parseAddressHeader(header("to") || header("cc")).map((a) => a.email).filter(Boolean);
-        out.set(row.draft_id, { subject: headerText(header("subject")), to, preview: normalizePreview(body.snippet ?? "") });
+        out.set(row.draft_id, summaryOf(() => ({
+          subject: headerText(header("subject")),
+          to: parseAddressHeader(header("to") || header("cc")).map((a) => a.email).filter(Boolean),
+          preview: normalizePreview(body.snippet ?? ""),
+        })));
       });
       return out;
     },
@@ -492,12 +507,12 @@ async function outlookMailbox(mcp: DraftSeam, inbox: InboxRow, rows: Candidate[]
     };
     for (const m of body.value ?? []) {
       if (!wanted.has(m.id)) continue;
-      const to = m.toRecipients?.length ? m.toRecipients : m.ccRecipients ?? [];
-      found.set(m.id, {
+      found.set(m.id, summaryOf(() => ({
         subject: m.subject ?? "",
-        to: to.map((r) => r.emailAddress?.address ?? r.emailAddress?.name ?? "").filter(Boolean),
+        to: (m.toRecipients?.length ? m.toRecipients : m.ccRecipients ?? [])
+          .map((r) => r.emailAddress?.address ?? r.emailAddress?.name ?? "").filter(Boolean),
         preview: normalizePreview(m.bodyPreview ?? ""),
-      });
+      })));
     }
     const next = body["@odata.nextLink"];
     const at = next?.indexOf("/me/") ?? -1;
@@ -784,7 +799,7 @@ async function shown(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, 
   const html = draft.bodyHtml ?? "";
   const oversized = text.length > MAX_SHOWN || html.length > MAX_SHOWN;
   const fits = rebuildable(inbox, draft);
-  const split = !oversized && fits && text.length <= MAX_BODY ? splitDraft(draft.bodyText, draft.bodyHtml, inbox) : null;
+  const split = !oversized && fits && text.length <= MAX_BODY ? splitDraft(draft.bodyText, draft.bodyHtml) : null;
   return {
     id: line.draftId,
     inbox_id: inbox.id,
@@ -840,8 +855,6 @@ export async function readDraft(caller: DraftCaller, args: Record<string, unknow
 
 // ── change ──────────────────────────────────────────────────────────────────
 
-class WouldLose extends Error {}
-
 export async function saveDraft(caller: DraftCaller, args: Record<string, unknown>) {
   const mcp = seamOf(caller.env);
   const list = (value: unknown): value is string[] =>
@@ -867,6 +880,7 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
   let stop: "changed" | "unsupported" | "recipients" | null = null;
   const provider = inbox as unknown as DraftEditorProviderInbox;
   const patch: { to?: string[]; cc?: string[]; bcc?: string[]; subject?: string; bodyText?: string } = { subject };
+  let html: string | undefined;
   const save = async () => {
     // Looked at first, so the words are put together from the version on screen.
     const before = await mcp.readDraftForApproval(inbox, line.draftId);
@@ -885,10 +899,15 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
       return { status: "recipients" as const };
     }
     if (body !== undefined) {
-      const split = splitDraft(before.bodyText, before.bodyHtml, inbox);
+      const split = splitDraft(before.bodyText, before.bodyHtml);
       const words = (body as string).replace(/\r\n?/g, "\n").trimEnd();
       if (!split) return { status: "unsupported" as const };
-      if (words !== split.body) patch.bodyText = words + split.tail;
+      if (words !== split.body) {
+        const next = split.compose(words);
+        patch.bodyText = next.text;
+        // Emptied: an HTML version that shows nothing would hide what is typed later.
+        html = next.html && (stripHtmlToText(next.html) || /<img\b/i.test(next.html)) ? next.html : undefined;
+      }
     }
     const result = await applyDraftPatch(
       {
@@ -898,11 +917,11 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
           return now;
         },
         updateDraft: (target, id, params) => {
-          // An emptied message has no kept part left to lose.
-          if (before.bodyHtml && patch.bodyText?.trim() && !keepsTheRest(before.bodyHtml, params.htmlBody)) {
-            throw new WouldLose();
-          }
-          return mcp.updateDraftForEditor(target, id, params);
+          if (patch.bodyText === undefined) return mcp.updateDraftForEditor(target, id, params);
+          // The signature and the quote as they were stored, not made again from the text.
+          const { inlineImages: _regenerated, ...rest } = params;
+          const inlineImages = inbox.provider === "outlook" ? [] : before.carried?.inlineImagesFor?.(html) ?? [];
+          return mcp.updateDraftForEditor(target, id, { ...rest, htmlBody: html, ...(inlineImages.length ? { inlineImages } : {}) });
         },
       },
       provider,
@@ -920,7 +939,6 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
     if (!result.ok) {
       if (result.kind === "vetoed") return { status: "changed" as const };
       if (result.kind === "not_found") return { status: "gone" as const };
-      if (result.kind === "write_failed" && result.error instanceof WouldLose) return { status: "unsupported" as const };
       if (result.kind === "read_failed" || result.kind === "write_failed") throw result.error;
       return { status: "unsupported" as const };
     }

@@ -40,7 +40,7 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 
 ## Editing
 
-To, Cc, Bcc, subject and text. All of them can be empty in a saved draft: only a send needs a recipient, and a send without a subject or text says so first. Requests in Attention keep the strict rules. Thread, files, quoted original and signature stay (`draft-split.ts`). Not offered:
+To, Cc, Bcc, subject and text. All of them can be empty in a saved draft: only a send needs a recipient, and a send without a subject or text says so first. Requests in Attention keep the strict rules. Thread, files, quoted original and signature stay (`draft-split.ts`; `own-words.ts` finds where they start in the HTML, also in the document Exchange stores, and requests in Attention use the same). Not offered:
 
 - **Text with formatting** (bold, links, tables). The recipients and subject can still change.
 - **Anything**, when the email can't be rebuilt without loss, a file is too large to carry over, or it is from another address than the inbox.
