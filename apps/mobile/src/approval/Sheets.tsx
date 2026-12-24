@@ -14,7 +14,7 @@ import { Modal } from '../ui/Modal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { senders, validateDraft, type Draft } from './fixture';
-import { addresses, normalizeRecipients } from './addressUtils';
+import { addresses, finished, normalizeRecipients } from './addressUtils';
 import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
 import { FileContents, Files } from './Files';
@@ -118,7 +118,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     if (live?.saving || live?.stale || local.busy || encoding) return;
     Keyboard.dismiss();
     const normalized = {
-      ...next,
+      ...finished(next),
       // The subject field wraps, but a subject is one line.
       title: next.title.replace(/\s*[\r\n]+\s*/g, ' '),
       recipient: normalizeRecipients(next.recipient),
