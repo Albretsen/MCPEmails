@@ -1,3 +1,4 @@
+import { mailRegion, refuseRegion, regionUnavailable } from "../mcp-server/mail-region.ts";
 // ---------------------------------------------------------------------------
 // client-api: the first-party web mail client's edge function.
 //
@@ -185,7 +186,7 @@ async function start(): Promise<Started> {
   };
 }
 
-const { handler, authenticate } = await start();
+const started = mailRegion.allowed ? await start() : null;
 
 // ISOLATE LIFETIME, measured on the hosted runtime (2026-10-04, edge runtime
 // 1.76). Once a response is sent and nothing is pending, the platform shuts
@@ -217,6 +218,10 @@ addEventListener("beforeunload", (event) => {
 });
 
 Deno.serve((req) => {
+  const refused = refuseRegion(req);
+  if (refused) return refused;
+  if (!started) return regionUnavailable();
+  const { handler, authenticate } = started;
   if (req.method === "GET" && /\/client-api\/ws\/?$/.test(new URL(req.url).pathname)) {
     return serveSocket(req, {
       handle: handler,

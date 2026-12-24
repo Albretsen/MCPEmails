@@ -1,3 +1,4 @@
+import { mailEdgeFetch } from '../../../../src/lib/deploy/mail-edge.ts';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
 
   let upstream: Response;
   try {
-    upstream = await fetch(PREVIEW_ENDPOINT, {
+    upstream = await mailEdgeFetch(PREVIEW_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

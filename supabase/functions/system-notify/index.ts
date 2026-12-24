@@ -1,3 +1,4 @@
+import { refuseRegion } from "../mcp-server/mail-region.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { BRAKE_ALERT_REPEAT_ERROR, type BrakeAlertDb, isRepeatBrakeAlert, digestOnly, renderDigest } from "./brake-alert.ts";
@@ -603,6 +604,8 @@ async function sendSystemEmail(
 }
 
 Deno.serve(async (request) => {
+  const refused = refuseRegion(request);
+  if (refused) return refused;
   const expectedToken = Deno.env.get("SYSTEM_NOTIFY_TOKEN");
   if (!expectedToken || request.headers.get("x-system-notify-token") !== expectedToken) return json(401, { error: "unauthorized" });
 

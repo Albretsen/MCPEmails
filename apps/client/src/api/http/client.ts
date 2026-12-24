@@ -1,3 +1,4 @@
+import { apiUrl } from "../../config";
 /* ApiClient: the one place that talks to `client-api`, over a WebSocket when
  * one is open and authenticated (see ./socket.ts) and over HTTP otherwise.
  * Callers cannot tell which: the same typed errors, timeout, de-duplication,
@@ -274,7 +275,7 @@ export class ApiClient {
         : new ApiSocket({
             timeoutMs: this.o.timeoutMs,
             ...options.socket,
-            url: socketUrl(options.baseUrl),
+            url: apiUrl(socketUrl(options.baseUrl)),
             getToken: options.getToken,
             // The same shared refresh as the HTTP 401 path.
             refreshToken: () => this.refreshOnce(),
@@ -574,7 +575,7 @@ export class ApiClient {
         const ws = this.o.getWorkspaceId?.();
         if (ws) headers["X-Workspace-Id"] = ws;
         const doFetch = this.o.fetch ?? fetch;
-        const res = await doFetch(`${this.o.baseUrl}${path}`, {
+        const res = await doFetch(apiUrl(`${this.o.baseUrl}${path}`), {
           method,
           headers,
           body: init.body === undefined ? undefined : JSON.stringify(init.body),
