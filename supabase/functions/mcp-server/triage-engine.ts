@@ -130,8 +130,15 @@ export const TRIAGE_TIME_BUDGET_MS = 40_000;
  * matched mail, and the ledger only protects the messages it got to. Re-running
  * would be safe for those and wrong for anything the crash interrupted between
  * the provider call and the ledger write.
+ *
+ * THREE MINUTES, NOT TEN (2026-12-24). A worker that runs out of CPU takes every
+ * run in it down at once, about 60 times a day, and until its lease is reclaimed
+ * each one keeps its mailbox shut. At ten minutes, a mailbox with ninety
+ * 15-minute rules needed an hour to catch up again. An invocation stops starting
+ * work at 40 seconds; of 2.6 million scheduled runs in the five weeks before
+ * this, two outlived three minutes, and the ledger covers those.
  */
-export const TRIAGE_STALE_LEASE_MS = 10 * 60 * 1000;
+export const TRIAGE_STALE_LEASE_MS = 3 * 60 * 1000;
 
 /** The cadence ladder. A free integer invites a 1-minute rule that rate-limits a provider. */
 export const TRIAGE_INTERVALS = [15, 30, 60, 180, 360, 720, 1440] as const;
@@ -844,8 +851,9 @@ export interface TriageStore {
    * Claim the next due rule and return it, or null when nothing may run now.
    *
    * One atomic call (public.claim_due_triage_rule): enabled, undeleted,
-   * unpaused, unleased and due; no other rule on its mailbox running; fewer
-   * than TRIAGE_MAX_RUNS_PER_HOST running against its mail host. Oldest first,
+   * unpaused, unleased and due; no other rule on its mailbox running; its
+   * mailbox not refused in the last five minutes; fewer than
+   * TRIAGE_MAX_RUNS_PER_HOST running against its mail host. Oldest first,
    * except that `preferInboxId`, the mailbox this caller just finished, goes
    * first while it has due rules.
    */
@@ -1682,8 +1690,17 @@ export async function runTriageRule(
   // connections on an account that may only have five, to save one handshake.
   // Everything past this point — the destination resolve and every message —
   // runs on this one connection. See TriageDeps.openSession.
+  //
+  // ONLY WHEN THERE IS SOMETHING TO ACT ON. On 2026-12-23, 146,031 of 146,700
+  // scheduled runs had nothing to do, and every one still logged in a second
+  // time to look up a folder it would not use. That was about half of a Yahoo
+  // run's 5 seconds, and what left its busiest mailboxes no room to catch up.
+  //
+  // A rule that has failed before still looks: an empty run may only clear the
+  // failure counter once it has seen the destination (see the settle step).
+  const needsMailbox = scan.unhandled.length > 0 || (rule.consecutive_failures ?? 0) > 0;
   let session: TriageProviderSession = null;
-  if (deps.openSession) {
+  if (deps.openSession && needsMailbox) {
     try {
       session = await deps.openSession(inbox);
     } catch (error) {
@@ -1709,7 +1726,7 @@ export async function runTriageRule(
     // reportedActionErrorCode.
     let destinationId: string | null = null;
     let destinationVerified = false;
-    if (action.type === "move") {
+    if (action.type === "move" && needsMailbox) {
       let target: TriageFolderTarget;
       try {
         target = await deps.resolveFolder(inbox, action.folder, session);

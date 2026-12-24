@@ -778,8 +778,8 @@ Deno.test("a stale lease is reclaimed and its run failed forward, never re-run",
   );
 });
 
-Deno.test("the stale-lease window is the documented ten minutes", () => {
-  assertEquals(TRIAGE_STALE_LEASE_MS, 10 * 60 * 1000, "matches the migration's stated contract");
+Deno.test("the stale-lease window is the documented three minutes", () => {
+  assertEquals(TRIAGE_STALE_LEASE_MS, 3 * 60 * 1000, "in step with v_stale in dispatch_triage_rules()");
 });
 
 Deno.test("a failed run increments the counter and auto-disables at five", async () => {
@@ -2734,6 +2734,45 @@ Deno.test("the connection is opened AFTER the search, which owns one of its own"
   await runTriageRule(deps, fakeRule());
 
   assertEquals(recorder.log, ["search", "open", "close"], "search first, then the connection");
+});
+
+Deno.test("a run with nothing to act on opens no second connection", async () => {
+  // 99.5% of scheduled runs. The search has already answered; logging in again
+  // only to look up a folder nothing will be moved to doubled a Yahoo run.
+  for (const handled of [false, true]) {
+    const state = freshState();
+    const recorder = sessionRecorder();
+    let resolves = 0;
+    if (handled) state.seen.add("rule-1:digest-a");
+    const deps = fakeDeps(state, handled ? [fakeMatch("a")] : [], { calls: [] }, undefined, {
+      ...recorder.deps,
+      store: ledgerStore(state),
+      resolveFolder: (_inbox, name) => (resolves++, Promise.resolve({ id: name, verified: true })),
+    });
+
+    const summary = await runTriageRule(deps, fakeRule({ id: "rule-1" }));
+
+    assertEquals(summary.status, "skipped", "an ordinary empty run");
+    assertEquals(recorder.log, [], "no connection past the search");
+    assertEquals(resolves, 0, "and no folder lookup");
+    assertEquals(state.released[0].consecutive_failures, 0, "the counter stays clear");
+  }
+});
+
+Deno.test("after a failure an empty run still checks the destination before clearing the counter", async () => {
+  for (const verified of [true, false]) {
+    const state = freshState();
+    const recorder = sessionRecorder();
+    const deps = fakeDeps(state, [], { calls: [] }, undefined, {
+      ...recorder.deps,
+      resolveFolder: (_inbox, name) => Promise.resolve({ id: name, verified }),
+    });
+
+    await runTriageRule(deps, fakeRule({ consecutive_failures: 3 }));
+
+    assertEquals(recorder.log, ["open", "close"], "it looks");
+    assertEquals(state.released[0].consecutive_failures, verified ? 0 : 3, "and only a folder it saw clears it");
+  }
 });
 
 Deno.test("the connection is closed when the run stops at its budget", async () => {
