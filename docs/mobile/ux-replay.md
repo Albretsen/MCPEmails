@@ -94,6 +94,15 @@ Use the isolated test account for every case that sends. A normal account create
 | E7 Reconnect push | Free workspace: leave a mailbox broken for over 2 h. Repeat, but reconnect before 2 h. | One push that opens that mailbox, none later for the same break. No push in the second case. |
 | E8 No clash with email | Queue a notice, then: add an open alert email for that inbox; or upgrade to a paid plan while the experiment runs; or use quiet hours that end over 10 h later; or break a mailbox with an hourly automation. | No push in any of them. Emails are unchanged. |
 
+### The original of a forward
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| O1 Who sent it | Open a held forward, also one with a sender warning. | Original message shows the sender's name and address, date, attachments and the start of the text, above the forward itself. |
+| O2 Slow or broken mailbox | Open one offline, and one whose mailbox cannot be read. | It says that the message cannot be shown. Reject still works at once. |
+| O3 Gone or moved | Delete the original, then open the request. Repeat after moving it to another folder. | Deleted: it cannot be forwarded. Moved: it says so and still shows the message. |
+| O4 Not a forward | Open an ordinary held email. | No Original message section. |
+
 ### Always allow this recipient
 
 | ID and goal | Steps | Expected result |

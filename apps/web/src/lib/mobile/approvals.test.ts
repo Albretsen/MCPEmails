@@ -350,6 +350,7 @@ test('rule forwards keep original attachments by default, even without a note or
     assert.equal(item.subject, 'Fwd: Receipt');
     assert.equal(item.canDecide, true);
     assert.deepEqual(item.recipients, forward.to);
+    assert.equal(item.forward, true);
     assert.match(item.draft!.body, /Automation · Receipts\n\nForwards the original message and its attachments/);
     assert.doesNotMatch(JSON.stringify(item), /private-locator|original-id/);
     assert.equal(item.draft!.editable, false);

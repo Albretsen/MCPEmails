@@ -29,6 +29,8 @@ export type AttentionItem = {
   draft?: ApprovalDraft; canDecide?: boolean;
   // sender_failed or sender_unverified. Any other word still means check the sender.
   senderWarning?: string;
+  // A forward: the original email can be read from the mailbox.
+  forward?: boolean;
   // Finished lines about what is sent that the draft has no field for.
   notes?: string[];
   id: string; mailboxId: string; kind: 'approval' | 'failed' | 'disconnected';
@@ -129,6 +131,7 @@ function validItem(item: unknown): item is AttentionItem {
     (item.canDecide === undefined || typeof item.canDecide === 'boolean') &&
     (item.notes === undefined || (Array.isArray(item.notes) && item.notes.every(note => typeof note === 'string'))) &&
     (item.senderWarning === undefined || line(item.senderWarning)) &&
+    (item.forward === undefined || typeof item.forward === 'boolean') &&
     (item.draft === undefined || (item.kind === 'approval' && isApprovalDraft(item.draft) &&
       item.draft.subject === item.subject && JSON.stringify(item.draft.to) === JSON.stringify(item.recipients))) &&
     typeof item.revision === 'number' && Number.isSafeInteger(item.revision) && item.revision >= 0;

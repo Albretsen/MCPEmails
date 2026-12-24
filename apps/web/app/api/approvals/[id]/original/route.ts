@@ -1,17 +1,12 @@
-import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
-import { cleanOriginal } from '@/lib/approvals/original';
+import { fetchOriginal } from '@/lib/approvals/fetch-original';
 import { approvalAccess, embeddedInbox, holdReasonOf } from '@/lib/approvals/access';
 import { canAccessInbox } from '@/lib/inboxes/visibility';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? '';
 const NO_STORE = { 'Cache-Control': 'no-store' };
-
-/** A person is waiting, and rejecting must not wait for the mailbox. */
-const UPSTREAM_TIMEOUT_MS = 20_000;
 
 /**
  * What a held forward would actually send: the original's sender, date, a text
@@ -64,23 +59,5 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'This mailbox is private to its owner.', code: 'private' }, { status: 403 });
   }
 
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!SUPABASE_URL || !serviceKey) {
-    return NextResponse.json({ status: 'unavailable', reason: 'mailbox' }, { headers: NO_STORE });
-  }
-  try {
-    const upstream = await mailEdgeFetch(`${SUPABASE_URL}/functions/v1/mcp-server/approval-original`, {
-      method: 'POST',
-      headers: mailEdgeHeaders(serviceKey),
-      redirect: 'error',
-      body: JSON.stringify({ approval_id: approval.id, workspace_id: approval.workspace_id }),
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
-    const payload = await upstream.json().catch(() => null);
-    return NextResponse.json(cleanOriginal(upstream.ok ? payload : null), { headers: NO_STORE });
-  } catch {
-    // No detail in the log: the request carries a service key, and the mail is not ours to log.
-    console.error('[api/approvals/original] upstream request failed');
-    return NextResponse.json({ status: 'unavailable', reason: 'mailbox' }, { headers: NO_STORE });
-  }
+  return NextResponse.json(await fetchOriginal(approval.id, approval.workspace_id), { headers: NO_STORE });
 }

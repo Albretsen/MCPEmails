@@ -480,7 +480,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
 });
 
 test('all web calls to the mail function pin Frankfurt on staging', () => {
-  const callers = [...sources, 'src/lib/invoices/engine.ts'].filter((file) => readSource(file).includes('/functions/v1/mcp-server/'));
+  const callers = [...sources, 'src/lib/invoices/engine.ts', 'src/lib/approvals/fetch-original.ts'].filter((file) => readSource(file).includes('/functions/v1/mcp-server/'));
   const headers = mailEdgeHeaders('test', 'staging');
   assert.equal(headers['x-region'], 'eu-central-1');
   assert.equal(headers.Authorization, 'Bearer test');

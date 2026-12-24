@@ -34,6 +34,7 @@ const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['saved draft', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64), draft_snapshot: snapshot }, 'draft_send'), true],
   ['sender failed', item(base, 'email_send', 'sender_failed'), true],
   ['sender unverified', item(base, 'email_send', 'sender_unverified'), true],
+  ['forward', item({ inbox_id: mailboxId, message_id: 'INBOX:7', to: base.to }, 'email_forward'), true],
   ['longest text', item({ ...base, html_body: '<p>' + 'a'.repeat(20000) + '</p>' }), false],
   ['too long', item({ ...base, html_body: '<p>' + 'a'.repeat(30000) + '</p>' }), false],
   ['picture only', item({ ...base, body: '', html_body: '<img src=x>' }), false],

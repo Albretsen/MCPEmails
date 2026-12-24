@@ -39,6 +39,7 @@ import { decisionForeground } from '../approval/foreground';
 import { Review } from '../approval/Review';
 import { AllowFailure, useAllow } from '../approval/Allow';
 import { allowClient } from './allow';
+import { loadOriginal } from './original';
 import { DecisionToast } from '../attention/DecisionToast';
 import type { Activity, AttentionAction } from '../attention/model';
 import { approvalEdit, reviewDraft } from './approval';
@@ -454,6 +455,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                 // The app can't edit a forward, so an editable draft never has one.
                 allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
                   ? signal => allowance.offer({ id, mailboxId, createdAt, revision }, signal) : undefined,
+                original: live && item.forward && auth.userId && workspaceId && !data.noDelivery
+                  ? signal => loadOriginal(request, { userId: auth.userId!, workspaceId }, { id, mailboxId, createdAt, revision }, signal) : undefined,
                 noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
                 save: async (draft, files) => {
                   if (!navigation.isFocused() || !await state.act(approvalEdit(item, draft, files))) return false;

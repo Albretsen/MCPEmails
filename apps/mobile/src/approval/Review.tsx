@@ -3,6 +3,7 @@ import { AddressValue } from './AddressValue';
 import { stackAddresses } from './addressUtils';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
+import { OriginalMessage, type LoadOriginal } from './Original';
 import { SenderWarning } from './SenderWarning';
 import { DecisionPrompt } from './DecisionPrompt';
 import { decisionProtection } from './decisionProtection';
@@ -45,6 +46,7 @@ type Live = {
   remote?: RemoteFiles;
   recipientDomain?: string;
   allow?: LoadOffer;
+  original?: LoadOriginal;
   save: (next: Draft, files?: EditAttachment[]) => Promise<boolean>;
 };
 type Props = {
@@ -276,6 +278,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : item.time} title={draft.title}
           busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
         <SenderWarning reason={live?.senderWarning} />
+        {live?.original && <OriginalMessage load={live.original} />}
         <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
         {offer && !live?.readOnly && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />}
         {!live && 'kind' in item && <Conversation item={item} />}

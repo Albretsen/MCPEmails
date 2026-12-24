@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileSize, loadOriginal, readOriginal, unread, whyUnread, type Original } from '../src/settings/original.ts';
+
+const scope = { userId: 'u', workspaceId: 'w' };
+const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
+const original: Original = { status: 'ok', moved: false, from_name: null, from_email: 'ann@example.org', date: null, preview: '',
+  attachments: [{ filename: 'plan.pdf', size_bytes: null }] };
+
+test('the app asks for the request it shows and nothing else', async () => {
+  const sent: unknown[] = [];
+  const request = async (path: string, { body }: { body: unknown }) => {
+    sent.push([path, body]);
+    return { user: { id: 'u' }, workspaceId: 'w', original };
+  };
+  assert.deepEqual(await loadOriginal(request as never, scope, { ...key, extra: 1 } as never, new AbortController().signal), original);
+  assert.deepEqual(sent, [['/original', { ...key, workspaceId: 'w' }]]);
+});
+
+test('an answer for another account is refused', async () => {
+  const request = async () => ({ user: { id: 'other' }, workspaceId: 'w', original });
+  await assert.rejects(loadOriginal(request as never, scope, key, new AbortController().signal));
+});
+
+test('an answer the app cannot read says so instead of showing half an email', () => {
+  for (const patch of [{ status: 'later' }, { from_email: 7 }, { moved: undefined }, { preview: null }, { attachments: [{}] }])
+    assert.deepEqual(readOriginal({ ...original, ...patch }), unread);
+  assert.deepEqual(readOriginal(undefined), unread);
+  // A reason from a newer server still explains and never blocks rejecting.
+  assert.equal(whyUnread('something_new'), whyUnread('mailbox'));
+  assert.notEqual(whyUnread('not_found'), whyUnread('mailbox'));
+});
+
+test('file sizes read like the website', () => {
+  assert.deepEqual([null, 0, 20, 2048, 5_500_000].map(fileSize), ['', '', '20 B', '2 KB', '5.2 MB']);
+});
