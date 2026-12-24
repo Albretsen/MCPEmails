@@ -272,6 +272,8 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
   );
+  const always = offer && !live?.readOnly
+    && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />;
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
@@ -280,9 +282,11 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}
         <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
-        {offer && !live?.readOnly && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />}
+        {!inline && always}
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
+        {/* It arrives late. Below the buttons it can't push them away from a finger. */}
+        {inline && always}
       </ScrollView>
       {!inline && controls}
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}

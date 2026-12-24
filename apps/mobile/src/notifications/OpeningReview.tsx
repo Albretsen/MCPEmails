@@ -5,25 +5,31 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { PreviewControls, useInlineControls, DraftCard, DraftHeading, reviewPage } from '../approval/Review';
+import { OriginalView } from '../approval/Original';
 import { SenderWarning } from '../approval/SenderWarning';
-import { panel, useAttention } from '../attention/theme';
+import { useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
 import type { OpeningState } from './opening';
 import type { ReviewPreview } from './scopedReview';
 
-// Use the same header and safe area on both sides of the notification handoff.
-// A native stack title has a different height across iOS versions.
+// The one top bar of an approval, from a notification or from the list. It is
+// drawn here because the notification view shows before navigation is ready.
+// Its size follows the system's bar on other screens: iOS 26 made it taller.
+const glass = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
 export function ReviewHeader({ back, checking }: { back?: () => void; checking?: string }) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
-  return <View style={{ paddingTop: safe.top, paddingLeft: safe.left + 12, paddingRight: safe.right + 12, backgroundColor: air.page }}>
-    <View style={{ minHeight: Platform.OS === 'ios' ? 48 : 56, flexDirection: 'row', alignItems: 'center' }}>
+  const ios = Platform.OS === 'ios';
+  return <View style={{ paddingTop: safe.top, paddingLeft: safe.left + (glass ? 16 : ios ? 8 : 4), paddingRight: safe.right + (glass ? 16 : 8), backgroundColor: air.page }}>
+    <View style={{ minHeight: glass ? 54 : ios ? 44 : 56, paddingBottom: glass ? 10 : 0, flexDirection: 'row', alignItems: 'center' }}>
       <Touch testID={checking ? 'cancel-opening-review' : 'BackButton'} accessibilityRole="button"
         accessibilityLabel={t('Back')} disabled={!back} onPress={back}
-        style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center', opacity: back ? 1 : 0 }}>
-        <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={22} tintColor={air.ink} />
+        style={[{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center' }, glass && { borderRadius: 22,
+          backgroundColor: air.paper, borderWidth: StyleSheet.hairlineWidth, borderColor: air.line }]}>
+        <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={22} tintColor={glass ? air.ink : air.blue} />
       </Touch>
-      <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: air.ink }}>{t('Details')}</Text>
+      <Text accessibilityRole="header" numberOfLines={1} style={[{ flex: 1, fontSize: 17, fontWeight: '600', color: air.ink },
+        ios ? { textAlign: 'center' } : { fontSize: 20, fontWeight: '500', marginLeft: 12 }]}>{t('Details')}</Text>
       <View style={{ width: 44 }}>{checking && <ActivityIndicator accessibilityLabel={checking} color={air.blue} />}</View>
     </View>
   </View>;
@@ -56,26 +62,20 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
         scrollEventThrottle={16} onScroll={preview ? event => onScroll(Math.max(0, event.nativeEvent.contentOffset.y)) : undefined}>
         {!waiting && <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
           style={{ fontSize: 17, fontWeight: '600', color: air.ink }}>{message}</Text>}
-        {waiting && <DraftHeading assistant={t('Review')} title={preview?.draft.title} reserveEdit={!preview || preview.editable} busy={!!preview}
-          time={preview && new Date(preview.createdAt).toLocaleString(dateLocale)} />}
-        {waiting && <SenderWarning reason={preview?.senderWarning} />}
-        {waiting && (preview ? <DraftCard draft={preview.draft} /> : <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={[panel, { backgroundColor: air.paper }]}>
-          <View style={{ padding: 16, gap: 12 }}>
-            {([76, 88, 42, 42] as const).map((length, i) => <View key={i} style={{ height: 19, justifyContent: 'center' }}>
-              <View style={{ width: `${length}%`, height: 14, borderRadius: 7, backgroundColor: air.line }} />
-            </View>)}
-          </View>
-          <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line, padding: 16, gap: 12 }}>
-            {([100, 90, 60] as const).map(length => <View key={length}
-              style={{ width: `${length}%`, height: 15, borderRadius: 8, backgroundColor: air.line }} />)}
-          </View>
-        </View>)}
+        {/* Nothing until the draft is known: a guess at its shape would jump when the real one arrives. */}
+        {waiting && preview && <>
+          <DraftHeading assistant={t('Review')} title={preview.draft.title} reserveEdit={preview.editable} busy
+            time={new Date(preview.createdAt).toLocaleString(dateLocale)} />
+          <SenderWarning reason={preview.senderWarning} />
+          {preview.forward && !preview.noDelivery && <OriginalView />}
+          <DraftCard draft={preview.draft} />
+        </>}
         {waiting && slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
           {preview ? t('You can read the draft while we check whether it still needs a decision.') : t('This is taking longer than usual. Still checking for the latest draft…')}
         </Text>}
         {dismiss && (!waiting || slow) && <Action secondary label={t('Close')} testID="close-opening-review" onPress={dismiss} />}
-        {inline && controls}
+        {/* Inside the page the buttons follow the draft, so they wait for it. */}
+        {inline && preview && controls}
       </ScrollView>
       {!inline && controls}
     </View>

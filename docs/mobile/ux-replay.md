@@ -102,6 +102,7 @@ Use the isolated test account for every case that sends. A normal account create
 | O2 Slow or broken mailbox | Open one offline, and one whose mailbox cannot be read. | It says that the message cannot be shown. Reject still works at once. |
 | O3 Gone or moved | Delete the original, then open the request. Repeat after moving it to another folder. | Deleted: it cannot be forwarded. Moved: it says so and still shows the message. |
 | O4 Not a forward | Open an ordinary held email. | No Original message section. |
+| O5 Holds still | Film a held forward opening from its notification with the app in the background, again with it closed, and from Attention. Repeat with a long email, an unreadable one, dark mode and the largest text. | The top bar looks the same all three ways. Once the draft shows, nothing on it moves: the original fills in empty lines, and the arrow beside Original message opens the rest. |
 
 ### Always allow this recipient
 

@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
@@ -51,17 +51,20 @@ export function Section({ children, label, note, action }: { action?: ReactNode;
 }
 
 type RowProps = {
-  title: string; detail?: string; id?: string; icon?: ReactNode; end?: ReactNode;
+  // lines keeps room for that many lines of detail. clip shows only the first.
+  title: string; detail?: string; lines?: number; clip?: boolean; id?: string; icon?: ReactNode; end?: ReactNode;
   onLongPress?: () => void; onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
 };
 
-export function Row({ title, detail, icon, onPress, onLongPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
+export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
   const air = useAttention();
+  const { fontScale } = useWindowDimensions();
   const content = <>
     {icon}
     <View style={s.text}>
       <Text style={[s.title, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
-      {detail && <Text style={[s.detail, { color: air.muted }]}>{detail}</Text>}
+      {detail && <Text numberOfLines={clip ? 1 : undefined}
+        style={[s.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * s.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
     </View>
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
       : onPress && selected === undefined ? <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />

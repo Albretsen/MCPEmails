@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fileSize, loadOriginal, readOriginal, unread, whyUnread, type Original } from '../src/settings/original.ts';
+import { fileSize, loadOriginal, longOriginal, readOriginal, unread, whyUnread, type Original } from '../src/settings/original.ts';
 
 const scope = { userId: 'u', workspaceId: 'w' };
 const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
@@ -33,4 +33,13 @@ test('an answer the app cannot read says so instead of showing half an email', (
 
 test('file sizes read like the website', () => {
   assert.deepEqual([null, 0, 20, 2048, 5_500_000].map(fileSize), ['', '', '20 B', '2 KB', '5.2 MB']);
+});
+
+test('the arrow shows only when the short view leaves something out', () => {
+  const short = { ...original, preview: 'Invoice 7 is due Friday.' } as Extract<Original, { status: 'ok' }>;
+  assert.equal(longOriginal(short), false);
+  assert.equal(longOriginal({ ...short, preview: 'a\nb\nc\nd' }), true);
+  assert.equal(longOriginal({ ...short, preview: 'word '.repeat(30) }), true);
+  assert.equal(longOriginal({ ...short, attachments: [...short.attachments, { filename: 'a-much-longer-name.pdf', size_bytes: 9 }] }), true);
+  assert.equal(longOriginal(short, 2.5), true);
 });
