@@ -2865,11 +2865,13 @@ async function claimOutboundIdempotency(
   }
 }
 
+type DraftSendState = { status: string; created_at: string };
+
 /**
  * What the ledger says about sending one draft, for client-api's phone drafts.
- * Reads only. `own` is the state under the phone's key. `elsewhere` is true when
- * another key of the workspace has a send of this draft that is running or whose
- * outcome is unknown, made after `since` (the draft's last write).
+ * Reads only. `own` has the state under each of the phone's keys, in their order.
+ * `elsewhere` has the sends of this draft by other keys of the workspace that are
+ * running or whose outcome is unknown, made after `since` (the draft's last write).
  *
  * The ledger holds digests, not draft ids, so another caller's row is found by
  * the digest of the requests a draft send is normally made with. One with other
@@ -2879,9 +2881,9 @@ async function claimOutboundIdempotency(
 async function draftSendLedger(
   apiKey: ApiKeyRow,
   inbox: InboxRow,
-  key: string,
+  keys: string[],
   draft: { ids: string[]; revision: number; since: string | null },
-): Promise<{ own: string | null; elsewhere: boolean }> {
+): Promise<{ own: (DraftSendState | null)[]; elsewhere: DraftSendState[] }> {
   const requests: Record<string, unknown>[] = [];
   for (const draft_id of new Set(draft.ids)) {
     // An IMAP id is only a folder and a number, so there the inbox must be named.
@@ -2897,24 +2899,25 @@ async function draftSendLedger(
     }
   }
   const now = new Date().toISOString();
-  const [keyDigest, keys, ...digests] = await Promise.all([
-    idempotencyDigest(key),
+  const [keyDigests, callers, ...digests] = await Promise.all([
+    Promise.all(keys.map((key) => idempotencyDigest(key))),
     supabase.from("api_keys").select("id").eq("workspace_id", apiKey.workspace_id).is("deleted_at", null)
       .neq("id", apiKey.id).order("last_used_at", { ascending: false, nullsFirst: false }).limit(100),
     ...requests.map((request) => idempotencyDigest(`draft_send:${stableJson(request)}`)),
   ]);
-  if (keys.error) throw new Error("api_keys_read_failed");
-  const others = ((keys.data ?? []) as { id: string }[]).map((row) => row.id);
+  if (callers.error) throw new Error("api_keys_read_failed");
+  const others = ((callers.data ?? []) as { id: string }[]).map((row) => row.id);
   const rows = () => supabase.from("outbound_idempotency");
   const [own, elsewhere] = await Promise.all([
-    rows().select("status").eq("api_key_id", apiKey.id).eq("operation", "draft_send").eq("key_digest", keyDigest)
-      .gt("expires_at", now).maybeSingle(),
-    others.length === 0 ? { data: [], error: null } : rows().select("id").in("api_key_id", others)
+    rows().select("key_digest, status, created_at").eq("api_key_id", apiKey.id).eq("operation", "draft_send")
+      .in("key_digest", keyDigests).gt("expires_at", now),
+    others.length === 0 ? { data: [], error: null } : rows().select("status, created_at").in("api_key_id", others)
       .eq("operation", "draft_send").in("request_digest", digests).in("status", ["processing", "unknown"])
-      .gt("expires_at", now).gt("created_at", draft.since ?? "1970-01-01T00:00:00Z").limit(1),
+      .gt("expires_at", now).gt("created_at", draft.since ?? "1970-01-01T00:00:00Z").limit(50),
   ]);
   if (own.error || elsewhere.error) throw new Error("outbound_idempotency_read_failed");
-  return { own: (own.data as { status: string } | null)?.status ?? null, elsewhere: (elsewhere.data ?? []).length > 0 };
+  const mine = new Map(((own.data ?? []) as (DraftSendState & { key_digest: string })[]).map((row) => [row.key_digest, row]));
+  return { own: keyDigests.map((digest) => mine.get(digest) ?? null), elsewhere: (elsewhere.data ?? []) as DraftSendState[] };
 }
 
 /** Free the phone's key after a send that certainly did not happen. Any other state keeps it. */

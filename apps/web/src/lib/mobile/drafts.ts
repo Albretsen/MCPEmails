@@ -20,7 +20,7 @@ const operations = {
   list: { needs: [], may: ['cursor', 'q'], ms: 55_000, perMinute: 60 },
   read: { needs: ['mailboxId', 'id'], may: [], ms: 35_000, perMinute: 120 },
   save: { needs: ['mailboxId', 'id', 'version', 'to', 'cc', 'bcc', 'subject'], may: ['body'], ms: 80_000, perMinute: 30 },
-  send: { needs: ['mailboxId', 'id', 'version'], may: ['sendAnyway'], ms: 75_000, perMinute: 30 },
+  send: { needs: ['mailboxId', 'id', 'version'], may: ['sendAnyway', 'again'], ms: 75_000, perMinute: 30 },
   discard: { needs: ['items'], may: [], ms: 90_000, perMinute: 30 },
 } as const;
 const names: Record<string, string> = { mailboxId: 'inbox_id', id: 'draft_id', sendAnyway: 'send_anyway' };
@@ -86,7 +86,7 @@ function draftView(ctx: MobileContext, row: Row) {
     subject: row.subject, text: shown, attachments: row.attachments, edit: shown === null ? null : row.edit,
     canEdit: row.can_edit === true, canDiscard: row.can_discard === true,
     canSend: row.can_send === true && shown !== null, held: row.held === true,
-    unconfirmed: row.unconfirmed === true,
+    unconfirmed: row.unconfirmed === true, again: typeof row.again === 'string' ? row.again : null,
   };
 }
 

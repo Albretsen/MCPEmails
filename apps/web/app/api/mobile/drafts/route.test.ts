@@ -36,7 +36,7 @@ const call = async (body: Row) => {
 const ref = { mailboxId: 'box', id: 'd1' };
 const stored = { id: 'd1', inbox_id: 'box', mailbox: 'me@example.org', version: 'v1', written_at: '2026-12-20T12:00:00Z', from: 'me@example.org',
   reply_to: [], to: ['nora@example.org'], cc: [], bcc: ['eva@example.org'], subject: 'Plan', text: 'Hi', html: null, attachments: [{ name: 'a.pdf', size: 9 }],
-  edit: { body: 'Hi', signature: null, quote: null }, can_edit: true, can_discard: true, can_send: true, held: false, unconfirmed: true };
+  edit: { body: 'Hi', signature: null, quote: null }, can_edit: true, can_discard: true, can_send: true, held: false, unconfirmed: true, again: 'a'.repeat(32) };
 
 beforeEach(() => {
   ctx = { userId: 'u', workspaceId: 'w', fixture: false, language: 'en' };
@@ -51,7 +51,7 @@ test('the person and the workspace come from the verified context, never from th
   assert.deepEqual([body.user, body.workspaceId, body.status], [{ id: 'u' }, 'w', 'ok']);
   assert.deepEqual(asked, [{ url: 'https://db.example/functions/v1/client-api/mobile-drafts', auth: 'Bearer service',
     op: 'read', user_id: 'u', workspace_id: 'w', args: { inbox_id: 'box', draft_id: 'd1' } }]);
-  assert.deepEqual([body.draft.mailboxId, body.draft.bcc, body.draft.text, body.draft.canSend, body.draft.unconfirmed], ['box', ['eva@example.org'], 'Hi', true, true]);
+  assert.deepEqual([body.draft.mailboxId, body.draft.bcc, body.draft.text, body.draft.canSend, body.draft.unconfirmed, body.draft.again], ['box', ['eva@example.org'], 'Hi', true, true, 'a'.repeat(32)]);
 });
 
 test('nothing is asked for another workspace, the fixture, too many requests or an unknown field', async () => {

@@ -543,6 +543,72 @@ Deno.test("drafts: Send anyway is the same send, before and after a certain fail
   }
 });
 
+Deno.test("drafts: after a lost answer a person can confirm one more send, and its repeats send nothing", async () => {
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    assertEquals([draft.unconfirmed, draft.again], [false, null]);
+    const raw = gmail.source("d1");
+    const send = (more: Row = {}) => call("send", { ...REF, version: draft.version, ...more });
+    gmail.sending = "lost";
+    assertEquals((await send()).status, "uncertain");
+    await settled();
+    gmail.raw("d1", raw);
+    const { again } = (await read(call, "d1")).draft;
+    assert(/^[0-9a-f]{32}$/.test(again));
+    // Not without the name of what was unconfirmed, and not with another one.
+    assertEquals((await send({ send_anyway: true })).status, "uncertain");
+    assertEquals((await send({ again: "0".repeat(32) })).status, "uncertain");
+    assertEquals((await call("send", { ...REF, version: draft.version, again: "yes" })).http, 400);
+    assertEquals(gmail.sent.length, 1);
+
+    // The confirmed one is lost too. A retry of it, or a second tap, still sends nothing.
+    const [a, b] = await Promise.all([send({ again }), send({ again })]);
+    assertEquals([a.status, b.status], ["uncertain", "uncertain"]);
+    await settled();
+    gmail.raw("d1", raw);
+    gmail.sending = "ok";
+    assertEquals((await send({ again })).status, "uncertain");
+    assertEquals(gmail.sent.length, 2);
+    assertEquals(tables.rows.outbound_idempotency.length, 2, "each attempt keeps its record");
+
+    // Confirmed again, now for the second attempt.
+    const next = (await read(call, "d1")).draft.again;
+    assert(next && next !== again);
+    assertEquals((await send({ again: next })).status, "sent");
+    await settled();
+    gmail.raw("d1", raw);
+    assertEquals([(await send({ again: next })).status, (await send()).status], ["sent", "sent"]);
+    assertEquals(gmail.sent.length, 3);
+  });
+});
+
+Deno.test("drafts: a send that may still be running cannot be sent again, one that never reported back can", async () => {
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    const raw = gmail.source("d1");
+    gmail.sending = "lost";
+    await call("send", { ...REF, version: draft.version });
+    await settled();
+    gmail.raw("d1", raw);
+    gmail.sending = "ok";
+    const [row] = tables.rows.outbound_idempotency;
+    const old = (await read(call, "d1")).draft.again;
+    row.status = "processing";
+    assertEquals((await read(call, "d1")).draft.again, null);
+    assertEquals((await call("send", { ...REF, version: draft.version, again: old })).status, "uncertain");
+    assertEquals(gmail.sent.length, 1);
+    row.created_at = new Date(Date.now() - 11 * 60_000).toISOString();
+    const { again } = (await read(call, "d1")).draft;
+    // A confirmed send that certainly failed can be repeated with the same confirmation.
+    gmail.sending = 401;
+    assertEquals((await call("send", { ...REF, version: draft.version, again })).reason, "reconnect");
+    await settled();
+    gmail.sending = "ok";
+    assertEquals((await call("send", { ...REF, version: draft.version, again })).status, "sent");
+    assertEquals(gmail.sent.length, 2);
+  });
+});
+
 const COMPANY = { visibility: "company", owner_user_id: null, send_approval_required: true };
 
 Deno.test("drafts: a send that is approved and still queued is held everywhere", async () => {
@@ -730,6 +796,61 @@ Deno.test("drafts: formatting that a text edit would lose is not offered for edi
     assertEquals([saved.status, saved.draft.to, saved.draft.subject], ["saved", ["eva@example.com"], "New subject"]);
     assert(decoded(gmail.source("d1")).includes("<b>Nora</b>"));
   });
+});
+
+const EMPTY = { to: [], cc: [], bcc: [], subject: "", body: "" };
+
+Deno.test("drafts: an unfinished draft can be saved on Gmail, with and without an HTML version", async () => {
+  for (const html of [false, true]) {
+    await sending(async (call, gmail) => {
+      if (html) {
+        gmail.raw("d1", ["From: owner@gmail-harness.example", "To: nora@example.com", "Subject: Plan", "MIME-Version: 1.0",
+          'Content-Type: multipart/alternative; boundary="a"', "", "--a", "Content-Type: text/plain; charset=utf-8", "", "Hello there.",
+          "--a", "Content-Type: text/html; charset=utf-8", "", "Hello there.", "--a--", ""].join("\r\n"));
+      }
+      const { draft } = await read(call, "d1");
+      const saved = await call("save", { ...REF, version: draft.version, ...EMPTY });
+      assertEquals(saved.status, "saved");
+      assertEquals([saved.draft.to, saved.draft.cc, saved.draft.bcc, saved.draft.subject, saved.draft.edit?.body], [[], [], [], "", ""]);
+      assert(!gmail.source("d1").includes("Hello"), gmail.source("d1"));
+      assertEquals((await call("send", { ...REF, version: saved.draft.version })).reason, "recipients");
+      const filled = await call("save", { ...REF, version: saved.draft.version, ...EMPTY, bcc: ["eva@example.com"], body: "Back" });
+      assertEquals([filled.status, filled.draft.bcc, filled.draft.edit.body], ["saved", ["eva@example.com"], "Back"]);
+      assertEquals(gmail.sent.length, 0);
+    });
+  }
+});
+
+Deno.test("drafts: an unfinished draft can be saved on Outlook", async () => {
+  const people = (list: string[]) => list.map((address) => ({ emailAddress: { address } }));
+  let mail: Row = { id: "AAMk1", isDraft: true, subject: "Plan", body: { contentType: "text", content: "Hi" }, replyTo: [],
+    toRecipients: people(["nora@example.com"]), ccRecipients: people(["eva@example.com"]), bccRecipients: [], from: { emailAddress: { address: "owner@outlook-harness.example" } } };
+  const tables = new Tables();
+  tables.line(INBOX_ID, "AAMk1", at(1));
+  await run({ tables }, [await harness.inboxRow("outlook", { visibility: "private", owner_user_id: USER_ID })], (c) => {
+    if (c.method === "PATCH") mail = { ...mail, ...JSON.parse(c.body!) };
+    return harness.json(mail);
+  }, async (call) => {
+    const { draft } = await read(call, "AAMk1");
+    const saved = await call("save", { inbox_id: INBOX_ID, draft_id: "AAMk1", version: draft.version, ...EMPTY });
+    assertEquals([saved.status, saved.draft?.to, saved.draft?.cc, saved.draft?.subject, saved.draft?.edit?.body], ["saved", [], [], "", ""]);
+  });
+});
+
+Deno.test("drafts: an unfinished draft can be saved on IMAP", async () => {
+  const pool = new FakeDialPool(imapServer([
+    { name: "INBOX", messages: [] },
+    { name: "Drafts", attrs: ["\\Drafts"], messages: [imapDraft(4, "Ours", "one@mcpemails.com")] },
+  ] as Any));
+  const tables = new Tables();
+  tables.line(INBOX_ID, "Drafts:4", at(2));
+  await run({ tables, pool }, [await imapInbox({ visibility: "private", owner_user_id: USER_ID })], () => harness.json({}, 404), async (call) => {
+    const { draft } = await read(call, "Drafts:4");
+    const saved = await call("save", { inbox_id: INBOX_ID, draft_id: "Drafts:4", version: draft.version, ...EMPTY });
+    // The fake server keeps no appended message, so nothing is read back. Gmail shares the message it builds.
+    assertEquals(saved.status, "saved");
+  });
+  await pool.closeAll();
 });
 
 Deno.test("drafts: a save against another version writes nothing, and so does a bad address", async () => {
