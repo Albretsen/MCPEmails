@@ -1,7 +1,8 @@
 import { t, dateLocale } from '../i18n/index.ts';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
+import { useKept } from '../navigation/place';
 import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyScrollView } from '../attention/SkyScrollView';
@@ -62,7 +63,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
-  const [filter, setFilter] = useState<Filter>('All');
+  const [filter, setFilter] = useKept<Filter>('activity-filter', 'All');
   const pull = usePullRefresh(refresh, refreshing);
   const groups = useMemo(() => timeline(data.activity ?? [], filter), [data.activity, filter]);
   const [title, detail] = !data.activity || stale

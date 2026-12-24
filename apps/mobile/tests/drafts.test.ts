@@ -450,7 +450,7 @@ test('selecting during a search keeps the search, and takes only its matches', a
   // Without a refresh control the scroll view is another one: everything in it starts over.
   assert.match(source, /refreshControl=\{<RefreshControl /);
   assert.doesNotMatch(source, /refreshControl=\{active/);
-  assert.match(source, /useState\(state\.query\)/);
+  assert.match(source, /useKept\('drafts-search', state\.query\)/);
   const { store, asked } = setup(body => page(body.q ? [row(2)] : [row(1), row(2)]));
   await store.refresh();
   store.search('S2');

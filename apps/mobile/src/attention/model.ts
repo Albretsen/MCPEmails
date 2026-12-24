@@ -188,12 +188,12 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
   }
 }
 
-export function previewScenario(url: string | null, development: boolean): Scenario | HeldSample | 'workspaces' | null {
+export function previewScenario(url: string | null, development: boolean): Scenario | HeldSample | 'workspaces' | 'locked' | null {
   if (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' || !development || !url) return null;
   for (const scheme of ['com.mcpemails.staging', 'com.mcpemails.mobile.dev', 'mcpemails-dev']) {
     const root = scheme + '://preview/attention';
     if (url === root) return 'populated';
-    for (const scenario of [...scenarios, ...heldSamples, 'workspaces'] as const) if (url === root + '/' + scenario) return scenario;
+    for (const scenario of [...scenarios, ...heldSamples, 'workspaces', 'locked'] as const) if (url === root + '/' + scenario) return scenario;
   }
   return null;
 }

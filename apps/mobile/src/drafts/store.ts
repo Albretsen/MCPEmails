@@ -64,8 +64,10 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   pauses = [1500, 5000, 12000],
   /** Resolves once the app is in front. Before that nothing can be asked. */
   ready = async () => {},
+  /** The search to start with. */
+  query = '',
 } = {}) {
-  let state: State = { ...empty, sends: new Map(kept.sends), notices: kept.notices };
+  let state: State = { ...empty, query: query.trim(), sends: new Map(kept.sends), notices: kept.notices };
   let live = true;
   const listeners = new Set<() => void>();
   const controllers = new Set<AbortController>();

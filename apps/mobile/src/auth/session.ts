@@ -15,6 +15,10 @@ type State = {
   verifyDecisions: boolean;
   freshSignIn: boolean;
   newAccount: boolean;
+  /** Locked because the app is not in front. Whether that needs an unlock is known on return. */
+  away: boolean;
+  /** Back so soon that no unlock was asked. */
+  resumed: boolean;
 };
 export type SessionStatus = State['status'];
 export type Device = {
@@ -24,7 +28,7 @@ export type Device = {
   verify(): Promise<boolean>;
 };
 
-const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false };
+const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false, away: false, resumed: false };
 const unavailable = 'Can’t reach the server. Check your connection and try again.';
 function storageError(error: unknown) {
   // Expo wraps errSecMissingEntitlement in ERR_KEY_CHAIN. Unlocking cannot
@@ -63,6 +67,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   let logout: { done: Promise<void>; resolve: () => void; access?: string; cleanup?: Promise<void> } | null = null;
   let graceAllowed = false;
   let backgroundAt: number | null = null;
+  let steadyAt: number | undefined;
   const listeners = new Set<() => void>();
   function update(status: State['status'], error: string | null = null, lock = state.lockEnabled,
     submittingMethod: Method | null = null) {
@@ -73,6 +78,8 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     const freshSignIn = state.status === 'submitting' && status === 'signedIn' && backgroundAt === null;
     const account = status === 'signedIn' ? active : null;
     state = { status, verifyDecisions: requireVerification, submittingMethod, error, freshSignIn, lockEnabled: lock,
+      away: status === 'locked' && backgroundAt !== null,
+      resumed: status === 'signedIn' && (state.status === 'locked' || state.status === 'signedIn' && state.resumed),
       newAccount: state.status === 'submitting' && account?.newAccount === true,
       email: account?.email ?? null, userId: account?.id ?? null };
     listeners.forEach(listener => listener());
@@ -291,27 +298,35 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     signOut,
     /** Screens start listening. The app can come to the front before they do, and
      * the session outlives them, so a missed return is caught up here. */
-    mount(now: number, inFront: boolean, automatic: boolean) {
-      if (inFront) void this.foreground(now);
+    mount(now: number, inFront: boolean, automatic: boolean, steady?: number) {
+      if (inFront) void this.foreground(now, steady);
       return automatic ? this.retry() : undefined;
     },
-    background(now: number) {
+    /** `steady` is a clock nobody can set. It may stand still while the phone sleeps,
+     * so a return is late when either clock says so. */
+    background(now: number, steady?: number) {
       if (backgroundAt !== null) return;
       backgroundAt = now;
+      steadyAt = steady;
       graceAllowed = state.status === 'signedIn' && !busy;
       if (state.status === 'signedIn' && state.lockEnabled) update('locked');
       else if (state.freshSignIn) update('signedIn');
     },
-    foreground(now: number) {
+    foreground(now: number, steady?: number) {
       if (backgroundAt === null) return;
-      const away = now - backgroundAt;
+      const passed = now - backgroundAt;
+      const away = passed < 0 || steady === undefined || steadyAt === undefined ? passed : Math.max(passed, steady - steadyAt);
       backgroundAt = null;
       if (busy) {
         // Even a writer paused inside secure storage must honor a long absence.
         if (away < 0 || away >= 60_000) relock = true;
+        if (state.away) update(state.status, state.error);
         return;
       }
-      if (!active || !['signedIn', 'locked'].includes(state.status)) return;
+      if (!active || !['signedIn', 'locked'].includes(state.status)) {
+        if (state.away) update(state.status, state.error);
+        return;
+      }
       if (!graceAllowed || away < 0 || away >= 60_000 || now >= active.expiresAt - 60_000) {
         if (state.lockEnabled) {
           active = null;

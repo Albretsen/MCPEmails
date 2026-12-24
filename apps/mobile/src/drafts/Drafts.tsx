@@ -15,6 +15,7 @@ import { Field } from '../ui/Field';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import type { Listed, Ref } from './contract.ts';
+import { useKept } from '../navigation/place';
 import { useDrafts } from './Provider';
 import { keyOf, type Sent } from './store.ts';
 import { byDay, clock, discardResult, discardWarning, rowStatus, subjectOf } from './words.ts';
@@ -55,7 +56,7 @@ function Message({ title, detail, children, search }: { search?: boolean;  title
 function Search() {
   const { store, state } = useDrafts();
   const air = useAttention();
-  const [text, setText] = useState(state.query);
+  const [text, setText] = useKept('drafts-search', state.query);
   useEffect(() => {
     // Each search asks the mailboxes, so it waits for a pause in the typing.
     const timer = setTimeout(() => store.search(text), text.trim() ? 500 : 0);

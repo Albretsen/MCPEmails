@@ -95,14 +95,14 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     const check = () => { void detect().then(setBiometric, () => setBiometric(null)); };
     check();
     const sub = AppState.addEventListener('change', next => {
-      if (next === 'background') session.background(Date.now());
+      if (next === 'background') session.background(Date.now(), performance.now());
       if (next === 'active') {
         check();
-        void session.foreground(Date.now());
+        void session.foreground(Date.now(), performance.now());
       }
     });
     // Button mode waits for interactive authentication, never an implicit restore.
-    void session.mount(Date.now(), AppState.currentState === 'active', mode !== 'buttons');
+    void session.mount(Date.now(), AppState.currentState === 'active', mode !== 'buttons', performance.now());
     const timer = setInterval(() => void session.checkExpiry(Date.now()), 30_000);
     return () => {
       sub.remove();
@@ -152,6 +152,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     consumeFreshSignIn: session.consumeFreshSignIn,
     attention: session.attention,
     lockForPreview: session.lockForPreview,
+    returned: () => void session.foreground(Date.now(), performance.now()),
     signInWithGoogle: () => providerLogin('google'),
     signInWithGitHub: () => providerLogin('github'),
     signInWithApple: () => providerLogin('apple'),

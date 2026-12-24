@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
 import { SymbolView } from './src/ui/Symbol';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { showAlert } from './src/ui/alert';
 import { useCovered } from './src/ui/Modal';
@@ -27,6 +27,8 @@ import { t } from './src/i18n';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
 import { typed } from './src/approval/unsaved';
+import { glance, places } from './src/navigation/place';
+import { createSession } from './src/auth/session';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
@@ -98,6 +100,7 @@ function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) 
     const { DraftsPreview } = require('./src/drafts/Preview') as typeof import('./src/drafts/Preview');
     return <DraftsPreview scenario={preview.scenario.slice(7) as DraftScenario} exit={exit} />;
   }
+  if (preview.scenario === 'locked') return <LockedPreview exit={exit} />;
   if (preview.scenario === 'workspaces') return <WorkspacesPreview exit={exit} />;
   if (preview.scenario.startsWith('held')) {
     const { HeldPreview } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
@@ -121,6 +124,40 @@ function WorkspacesPreview({ exit }: { exit: () => void }) {
   if (!__DEV__ || !server) return null;
   const { sampleAuth } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
   return <SignedIn auth={sampleAuth(server.request, exit)} ready={ready} onReady={onReady} />;
+}
+
+// The real app lock and the real screens behind it, over sample data. The phone
+// is not asked who you are: Unlock always opens.
+function LockedPreview({ exit }: { exit: () => void }) {
+  const [sample] = useState(() => {
+    if (!__DEV__) return null;
+    const server = (require('./src/attention/heldSample') as typeof import('./src/attention/heldSample')).workspacesRequest();
+    const { sampleAuth } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
+    const { userId } = sampleAuth(server.request, exit);
+    const person = () => ({ id: userId!, email: 'casey@example.com', refresh: 'sample', access: 'sample', expiresAt: Date.now() + 3_600_000 });
+    let saved: import('./src/auth/session').Saved | null = { id: userId!, refresh: 'sample', lock: true };
+    const session = createSession({ authenticate: async () => person(), refresh: async () => person(), revoke: async () => {} }, {
+      load: async () => saved, save: async value => { saved = value; }, remove: async () => { saved = null; }, verify: async () => true,
+    });
+    const request = ((path, options) => session.account(() => server.request(path, options))) as typeof server.request;
+    return { server, session, base: sampleAuth(request, exit) };
+  });
+  const session = sample?.session;
+  const state = useSyncExternalStore(session?.subscribe ?? (() => () => {}), () => session?.snapshot());
+  useEffect(() => {
+    if (!session) return;
+    const listener = AppState.addEventListener('change', next => {
+      if (next === 'background') session.background(Date.now(), performance.now());
+      if (next === 'active') void session.foreground(Date.now(), performance.now());
+    });
+    void session.retry();
+    return () => { listener.remove(); sample?.server.stop(); };
+  }, [session, sample]);
+  const reducedMotion = useReducedMotion();
+  if (!sample || !session || !state) return null;
+  const auth = { ...sample.base, ...state, unlock: session.unlock, retry: session.retry, clearError: session.clearError,
+    returned: () => void session.foreground(Date.now(), performance.now()) } as Auth;
+  return <Gate auth={auth} preview={false} mode="regular" play={() => () => {}} reducedMotion={reducedMotion} />;
 }
 
 // A cold preview has no authentication effects. A warm preview preserves
@@ -297,8 +334,13 @@ function SignedIn(props: Home) {
   const [newAccount] = useState(auth.newAccount);
   const [taps] = useState(() => heldTaps());
   // A new number is a new visit, also to the same workspace.
-  const [place, setPlace] = useState<{ id?: string; visit: number }>({ visit: 0 });
+  const owner = auth.environment + ':' + auth.userId;
+  const [before] = useState(() => glance.take(owner, auth.resumed));
+  const [place, setPlace] = useState<{ id?: string; visit: number }>({ id: before?.id, visit: 0 });
   const go = useCallback((id?: string) => {
+    // Another workspace starts at Attention, also when a notification chose it.
+    places.clear();
+    glance.drop();
     void workspaces.save(auth.environment, auth.userId, id);
     setPlace(({ visit }) => ({ id, visit: visit + 1 }));
   }, [auth.environment, auth.userId]);
@@ -306,8 +348,10 @@ function SignedIn(props: Home) {
     go();
     showAlert(t('Workspace unavailable'), t('You can no longer open the workspace you selected. You’re back in your default workspace.'));
   }, [go]);
-  const [guide, setGuide] = useState<Guide>();
+  const [guide, setGuide] = useState(before?.guide);
+  useEffect(() => { if (guide) glance.keep({ owner, id: place.id, guide }); }, [owner, place, guide]);
   useEffect(() => {
+    if (before) return;
     let current = true;
     const timeout = setTimeout(() => {
       current = false;
@@ -370,7 +414,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); }
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); }
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
@@ -409,6 +453,19 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status, auth.error, preview]);
 
+  if (screen === 'preview' && preview) return <PreviewHome key={preview.sequence} preview={preview} exit={exit} />;
+  return <Gate {...{ auth, mode, changeMode, consent, switchAccount, play, reducedMotion }} preview={!!preview} />;
+}
+
+type GateProps = {
+  auth: Auth; preview: boolean; mode: typeof defaultMode; changeMode?: () => void; consent?: ConsentLink;
+  switchAccount?: () => void; play: () => () => void; reducedMotion: boolean;
+};
+
+// What an account may see now: its screens, sign-in, or the lock.
+function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, reducedMotion }: GateProps) {
+  const air = useAttention();
+  const screen = destination(auth.status, false, __DEV__);
   const signIn = screen === 'signIn';
   const providerOpen = auth.submittingMethod != null && auth.submittingMethod !== 'password' &&
     auth.submittingMethod !== 'development';
@@ -424,8 +481,9 @@ function AppContent({ preview, exit, mode, changeMode }: {
   if (leaving && !signIn && auth.status !== 'signingOut') setLeaving(false);
   const covered = auth.status === 'restoring' || auth.status === 'signingOut' ||
     (!!target && target !== ready);
-  const wind = useBreeze(!preview && (covered || !home) && !providerOpen, reducedMotion);
-  if (screen === 'preview' && preview) return <PreviewHome key={preview.sequence} preview={preview} exit={exit} />;
+  // The unlock was needed after all: what was on screen is read again after it.
+  useEffect(() => { if (!home && !auth.away) glance.drop(); }, [home, auth.away]);
+  const wind = useBreeze(!preview && !auth.away && (covered || !home) && !providerOpen, reducedMotion);
   return (
     <Breeze.Provider value={wind}>
       <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
@@ -434,9 +492,11 @@ function AppContent({ preview, exit, mode, changeMode }: {
           : signIn ? <FirstRun onReady={onReady} auth={auth}
             realEntry={leaving || auth.automatic || changeMode ? 'existing' : undefined}
             backToTest={mode === 'regular' ? switchAccount : undefined} />
-          : !covered ? <Session auth={auth} /> : null}
+          // Out of the app, nobody knows yet whether an unlock is needed. This page says nothing.
+          : auth.away ? <View testID="away" style={{ flex: 1, backgroundColor: air.page }} onTouchStart={auth.returned} />
+            : !covered ? <Session auth={auth} /> : null}
       </View>
-      {covered && <Launch leaving={leaving} flight={home && auth.freshSignIn} />}
+      {covered && home && auth.resumed ? <View style={[StyleSheet.absoluteFill, { zIndex: 2, backgroundColor: air.page }]} /> : covered && <Launch leaving={leaving} flight={home && auth.freshSignIn} />}
       {home && !covered && <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />}
     </Breeze.Provider>
   );

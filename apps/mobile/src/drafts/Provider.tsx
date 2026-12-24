@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useUnsaved } from '../approval/unsaved';
+import { usePlace } from '../navigation/place';
 import { useAccount } from '../auth/Account';
 import { createDrafts, type DraftStore, type Kept, type Request } from './store.ts';
 
@@ -28,6 +29,7 @@ export function DraftsProvider({ userId, workspaceId, verifyDecisions, sample, c
   const latest = useRef<Request>(request);
   latest.current = request;
   const unsaved = useUnsaved();
+  const place = usePlace();
   const kept = useMemo(() => {
     const value = unsaved?.get<Kept>('sends') ?? { sends: new Map(), doubts: new Map(), notices: [] };
     unsaved?.set('sends', value);
@@ -36,7 +38,7 @@ export function DraftsProvider({ userId, workspaceId, verifyDecisions, sample, c
   // A renewed token gives a new request function, not a new account.
   const store = useMemo(() => createDrafts(
     __DEV__ && sample ? (require('./sample') as typeof import('./sample')).sampleRequest(workspaceId)
-      : (path, options) => latest.current(path, options), workspaceId, undefined, { kept, ready }),
+      : (path, options) => latest.current(path, options), workspaceId, undefined, { kept, ready, query: place?.get<string>('drafts-search') }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [userId, workspaceId, sample, kept]);
   return <DraftsStore store={store} verifyDecisions={verifyDecisions}>{children}</DraftsStore>;
