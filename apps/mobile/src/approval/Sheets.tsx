@@ -18,6 +18,7 @@ import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
 import { FileContents, Files } from './Files';
 import type { LocalFiles } from './localFiles';
+import type { HeldEdit } from '../settings/contract';
 
 type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string };
 
@@ -67,7 +68,7 @@ type EditorProps = {
   draft: Draft;
   local: LocalFiles;
   simulation: boolean;
-  live?: { saving: boolean; stale: boolean; recipientDomain?: string; save: (draft: Draft, files?: EditAttachment[]) => Promise<boolean> };
+  live?: { held?: HeldEdit; saving: boolean; stale: boolean; recipientDomain?: string; save: (draft: Draft, files?: EditAttachment[]) => Promise<boolean> };
   cancel: () => void;
   save: (draft: Draft) => void;
 };
@@ -75,8 +76,10 @@ type EditorProps = {
 export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
   const air = useAttention();
   const [focused, setFocused] = useState<'title' | 'summary'>();
-  const [next, setNext] = useState(draft);
-  const [initial] = useState(draft);
+  const held = live?.held;
+  const fixed = (name: string) => !!held?.fixed?.includes(name);
+  const [initial] = useState(held ? { ...draft, summary: held.body } : draft);
+  const [next, setNext] = useState(initial);
   const [file, setFile] = useState<string>();
 
   const [encoding, setEncoding] = useState(false);
@@ -132,29 +135,49 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => setNext({ ...next, mailbox })} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <Recipients domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation} />
+      <Recipients fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation} />
       <View style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const label = key === 'title' ? t('Subject') : t('Message');
           return (
             <View key={key} style={[s.field, { borderTopColor: air.line, borderTopWidth: key === 'title' ? 0 : StyleSheet.hairlineWidth }]}>
               <Text style={[s.label, { color: focused === key ? air.blue : air.muted }]}>{label}</Text>
+              {key === 'title' && fixed('subject') ? <Text style={[s.input, { color: air.ink }]}>{next.title}</Text> :
               <Field selectionColor={air.blue} onFocus={() => setFocused(key)}
                 onBlur={() => setFocused(active => active === key ? undefined : active)}
                 accessibilityLabel={label} testID={'draft-' + key}
                 value={next[key]} onChangeText={text => setNext(current => ({ ...current, [key]: text }))}
                 style={[s.input, { color: air.ink, minHeight: key === 'summary' ? 112 : 44 }]}
                 textAlignVertical={key === 'summary' ? 'top' : 'center'}
-                autoCapitalize="sentences" autoComplete="off" multiline={key !== 'title'} scrollEnabled={false} />
+                autoCapitalize="sentences" autoComplete="off" multiline={key !== 'title'} scrollEnabled={false} />}
             </View>
           );
         })}
+        {held?.signature && <Kept label={t('Signature')} text={held.signature} />}
+        {held?.quote && <Kept label={t('Quoted message')} text={held.quote} />}
       </View>
-      {(!live || local.remote) && <Files local={local} names={next.attachments} show={setFile}
+      {(held?.signature || held?.quote) && <Text style={[s.label, { color: air.muted, marginHorizontal: space[4] }]}>
+        {held.signature && held.quote ? t('The signature and the quoted message are sent unchanged.')
+          : held.quote ? t('The quoted message is sent unchanged.') : t('The signature is sent unchanged.')}
+      </Text>}
+      {fixed('attachments') ? !!held?.files?.length && <View style={[panel, { backgroundColor: air.paper }]}>
+        <Kept label={t('Attachments')} text={held.files.join('\n')} />
+      </View> : (!live || local.remote) && <Files local={local} names={next.attachments} show={setFile}
         setNames={attachments => setNext(current => ({ ...current, attachments }))} />}
       <Schedule value={next.scheduled} onChange={scheduled => setNext(current => ({ ...current, scheduled }))} />
       {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </Sheet>
+  );
+}
+
+// Part of the message, but not part of the edit.
+function Kept({ label, text }: { label: string; text: string }) {
+  const air = useAttention();
+  return (
+    <View style={[s.field, { borderTopColor: air.line, borderTopWidth: StyleSheet.hairlineWidth, backgroundColor: air.wash }]}>
+      <Text style={[s.label, { color: air.muted }]}>{label}</Text>
+      <Text selectable style={[s.input, { color: air.body }]}>{text}</Text>
+    </View>
   );
 }
 

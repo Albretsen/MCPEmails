@@ -36,6 +36,9 @@ const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['sender failed', item(base, 'email_send', 'sender_failed'), true],
   ['sender unverified', item(base, 'email_send', 'sender_unverified'), true],
   ['forward', item({ inbox_id: mailboxId, message_id: 'INBOX:7', to: base.to }, 'email_forward'), true],
+  ['editable reply', item({ inbox_id: mailboxId, message_id: 'INBOX:7', body: 'Hello' }, 'email_reply'), true],
+  ['editable saved draft', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
+    draft_snapshot: { ...snapshot, body_html: null } }, 'draft_send'), true],
   ['longest text', item({ ...base, html_body: '<p>' + 'a'.repeat(20000) + '</p>' }), false],
   ['too long', item({ ...base, html_body: '<p>' + 'a'.repeat(30000) + '</p>' }), false],
   ['picture only', item({ ...base, body: '', html_body: '<img src=x>' }), false],
@@ -54,3 +57,11 @@ for (const [build, accepts] of Object.entries(builds)) {
     }));
   });
 }
+
+test('what only newer builds may edit is never marked editable for an older one', () => {
+  for (const name of ['signed', 'reply-to and alias', 'editable reply', 'editable saved draft']) {
+    const attention = cases.find(([label]) => label === name)![1]!;
+    assert.ok(attention.edit, name);
+    assert.equal(attention.draft!.editable, false, name);
+  }
+});

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import type { Database } from '@/types/database.types';
 // eslint-disable-next-line no-restricted-imports -- typed in-memory fake transport, never use a live service client in this test
 import { createClient } from '@supabase/supabase-js';
@@ -437,4 +437,150 @@ test('one approval covering several forwards must disclose the additional messag
     const { ctx } = setup(false, { ...rule, payload, summary });
     assert.equal((await readApprovals(ctx))[0].canDecide, visible);
   }
+});
+
+const signature = '\n<div class="mcpemails-signature"><p>Ann &amp; Co<br><a href="https://example.org/x"><img src="cid:logo@x" alt="Logo"></a></p></div>';
+const keep = { ...key, action: 'edit', keep: true };
+const words = (item: Awaited<ReturnType<typeof readApprovals>>[0], patch: Record<string, unknown>) => {
+  const { subject, to, cc, bcc, sendAt } = item.draft!;
+  return { subject, to, cc, bcc, sendAt, ...patch };
+};
+
+test('an email with an HTML signature is edited above it, and the signature keeps every byte', async () => {
+  for (const operation of ['email_send', 'schedule_create', 'email_reply']) {
+    const stored = { ...source, body: 'Hi <you>\n\n-- \nAnn & Co', html_body: 'Hi &lt;you&gt;' + signature, reply_to: 'desk@example.org' };
+    const { to: _to, subject: _subject, ...own } = stored;
+    const { ctx, row } = setup(false, { operation, send_at: operation === 'schedule_create' ? future : null,
+      ...(operation === 'email_reply' ? { payload: seal({ ...own, message_id: 'source' }), summary: reply.summary } : { payload: seal(stored) }) });
+    const [item] = await readApprovals(ctx);
+    assert.equal(item.draft!.editable, false);
+    assert.equal(item.edit!.body, 'Hi <you>');
+    assert.match(item.edit!.signature!, /Ann & Co[\s\S]*example\.org\/x/);
+    await assert.rejects(changeApproval(ctx, { ...key, action: 'edit', draft: words(item, { body: 'Old build' }) }), { status: 403 });
+    await changeApproval(ctx, { ...keep, draft: words(item, { body: 'Bye & <all>\nline\n' }) });
+    const payload = readPayload(row)!;
+    assert.equal(payload.body, 'Bye & <all>\nline\n\n-- \nAnn & Co');
+    assert.equal(payload.html_body, 'Bye &amp; &lt;all&gt;<br>\nline' + signature);
+    assert.equal(payload.reply_to, 'desk@example.org');
+    assert.equal(payload.include_signature, false);
+    const [again] = await readApprovals(ctx);
+    assert.equal(again.edit!.body, 'Bye & <all>\nline');
+    assert.equal(again.edit!.signature, item.edit!.signature);
+  }
+});
+
+test('an older build that leaves the signature of a schedule alone no longer flattens it', async () => {
+  const html = '\n<div class="mcpemails-signature"><p><b>Dana</b></p></div>';
+  const { ctx, row } = setup(false, { operation: 'schedule_create', send_at: future,
+    payload: seal({ ...source, body: 'Hi\n\n-- \nDana', html_body: 'Hi' + html }) });
+  const [item] = await readApprovals(ctx);
+  assert.equal(item.draft!.editable, true);
+  await changeApproval(ctx, { ...key, action: 'edit', draft: words(item, { body: 'Hello\n\n-- \nDana' }) });
+  assert.equal(readPayload(row)!.html_body, 'Hello' + html);
+});
+
+test('an edited reply keeps its thread and its derived recipients, and can add copies and files', async () => {
+  const { ctx, row } = setup(false, reply);
+  const before = readPayload(row)!;
+  const [item] = await readApprovals(ctx);
+  assert.deepEqual(item.edit, { body: 'Thanks', fixed: ['subject', 'to'] });
+  for (const patch of [{ subject: 'Other' }, { to: ['other@example.org'] }, { body: ' ' }])
+    await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'Thank you', ...patch }) }), { status: 400 });
+  assert.deepEqual(readPayload(row), before);
+  await changeApproval(ctx, { ...keep, draft: words(item, { body: 'Thank you', cc: ['c@example.org'], attachments: [file] }) });
+  const payload = readPayload(row)!;
+  assert.ok(!('to' in payload) && !('subject' in payload) && !('html_body' in payload));
+  assert.deepEqual([payload.message_id, payload.body, payload.cc, payload.bcc], ['source', 'Thank you', ['c@example.org'], ['hidden@example.org']]);
+  assert.deepEqual(readSummary(row.summary), { subject: 'Re: Meeting', to: ['Sam <sam@example.org>'],
+    cc: ['c@example.org'], bcc_count: 1, attachment_count: 1 });
+  assert.deepEqual((await readApprovals(ctx))[0].recipients, ['sam@example.org']);
+});
+
+test('formatting a text field would flatten is never offered for editing', async () => {
+  for (const html_body of ['<p>Hello</p>', 'Hello <b>you</b>' + signature, '<ul><li>Hello</li></ul>' + signature,
+    'Something else' + signature, 'Hello &copy;' + signature]) {
+    for (const [operation, payload] of [['email_send', { ...source, body: 'Hello', html_body }],
+      ['email_reply', { inbox_id: key.mailboxId, message_id: 'source', body: 'Hello', html_body }],
+      ['draft_send', { ...saved, draft_snapshot: { ...snapshot, body_text: 'Hello', body_html: html_body } }]] as const) {
+      const { ctx, row } = setup(false, { operation, payload: seal(payload), summary: reply.summary });
+      const [item] = await readApprovals(ctx);
+      assert.equal(item.edit, undefined, operation + html_body);
+      assert.equal(item.draft!.editable, false);
+      await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'New' }) }), { status: 403 });
+      assert.deepEqual(readPayload(row), payload);
+    }
+  }
+  const { ctx } = setup(false, rule);
+  const [item] = await readApprovals(ctx);
+  assert.equal(item.edit, undefined);
+  await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'New' }) }), { status: 403 });
+});
+
+test('a stale, foreign or raced edit changes nothing', async () => {
+  const { ctx, row, race } = setup(false, reply);
+  const before = structuredClone(row.payload);
+  const [item] = await readApprovals(ctx);
+  const next = { ...keep, draft: words(item, { body: 'Thank you' }) };
+  await assert.rejects(changeApproval(ctx, { ...next, revision: 2 }), { status: 409 });
+  await assert.rejects(changeApproval(ctx, { ...next, createdAt: future }), { status: 409 });
+  await assert.rejects(changeApproval(ctx, { ...next, keep: false }), { status: 400 });
+  await assert.rejects(changeApproval({ ...ctx, role: 'viewer' }, next), { status: 403 });
+  race();
+  await assert.rejects(changeApproval(ctx, next), { status: 409 });
+  assert.deepEqual(row.payload, before);
+  for (const patch of [{ requested_by: workspaceId }, { inboxes: { visibility: 'private', owner_user_id: userId, status: 'error' } }]) {
+    const other = setup(false, { ...reply, ...patch });
+    assert.equal((await readApprovals(other.ctx))[0].edit, undefined);
+    await assert.rejects(changeApproval(other.ctx, next), { status: 403 });
+  }
+});
+
+test('a saved draft is rewritten in the mailbox by the mail server, never on the approval here', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const quote = '\n\nOn Mon, 21 Dec 2026 at 10:00, Sam wrote:\n> When?\n> Sam';
+  const quoteHtml = '<br><div class="gmail_quote"><blockquote>When?<br>Sam</blockquote></div>';
+  const held = { ...saved, draft_snapshot: { ...snapshot, body_text: 'Noon\n\n-- \nAnn & Co' + quote, body_html: 'Noon' + signature + quoteHtml,
+    attachments: [{ filename: 'plan.pdf' }] } };
+  const { ctx, row, calls } = setup(false, { operation: 'draft_send', payload: seal(held) });
+  const [item] = await readApprovals(ctx);
+  assert.equal(item.draft!.editable, false);
+  assert.equal(item.edit!.body, 'Noon');
+  assert.match(item.edit!.signature!, /Ann & Co/);
+  assert.match(item.edit!.quote!, /When\?\nSam/);
+  assert.deepEqual([item.edit!.files, item.edit!.fixed], [['plan.pdf'], ['attachments']]);
+  let answer: unknown = { status: 'ok' };
+  const sent: { url: string; body: Record<string, unknown> }[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (url: string | URL | Request, init?: RequestInit) => {
+    sent.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+    return Response.json(answer);
+  });
+  t.after(() => fake.mock.restore());
+  const change = { ...keep, draft: words(item, { body: 'One o\'clock', subject: 'Later', attachments: [] }) };
+  await changeApproval(ctx, change);
+  assert.match(sent[0].url, /\/mcp-server\/approval-draft-edit(?:\?|$)/);
+  assert.deepEqual(sent[0].body, { approval_id: key.id, workspace_id: workspaceId, created_at: key.createdAt, revision: 3,
+    to: ['sam@example.org'], cc: [], bcc: ['hidden@example.org'], subject: 'Later', send_at: null,
+    text: 'One o\'clock\n\n-- \nAnn & Co' + quote, html: 'One o&#39;clock' + signature + quoteHtml });
+  for (const [status, code] of [['changed', 409], ['unsupported', 409], ['unavailable', 503]] as const) {
+    answer = { status };
+    await assert.rejects(changeApproval(ctx, change), { status: code });
+  }
+  const { length } = sent;
+  await assert.rejects(changeApproval(ctx, { ...change, revision: 2 }), { status: 409 });
+  await assert.rejects(changeApproval(ctx, { ...change, draft: { ...change.draft, attachments: [file] } }), { status: 400 });
+  assert.equal(sent.length, length);
+  assert.ok(!calls.some(call => call.startsWith('PATCH')));
+  assert.deepEqual(readPayload(row), held);
+});
+
+test('a stored Outlook draft keeps its document and signature; plain text keeps its own', async () => {
+  const wrap = (body: string) => '<html><head>\r\n<meta charset="utf-8"></head><body>' + body + '</body></html>';
+  const read = async (body_text: string, body_html: string | null) => (await readApprovals(setup(false, { operation: 'draft_send',
+    payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_text, body_html } }) }).ctx))[0].edit;
+  assert.deepEqual(await read('Hi\n\nthere\nAnn', wrap('Hi<br>\r\n<br>\r\nthere<div class="mcpemails-signature"><p>Ann</p></div>')),
+    { body: 'Hi\n\nthere', signature: 'Ann', fixed: ['attachments'] });
+  assert.deepEqual(await read('Hi', wrap('Hi<br>\r\n')), { body: 'Hi', fixed: ['attachments'] });
+  assert.equal(await read('Hi', wrap('<div>Hi</div>')), undefined);
+  assert.deepEqual(await read('Hi\r\nyou\r\n\r\n-- \r\nAnn\r\n', null), { body: 'Hi\nyou', signature: 'Ann', fixed: ['attachments'] });
 });

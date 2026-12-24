@@ -62,6 +62,7 @@ Deno.test("outside Frankfurt, direct, rewritten and scheduled paths refuse befor
   for (const path of [
     "", "/web", "/dispatch", "/triage-dispatch", "/download-link/id", "/subscription-followup",
     "/reminders-dispatch", "/morning-brief-dispatch", "/invoice-collection", "/triage-preview", "/approval-original",
+    "/approval-draft-edit",
   ]) {
     const req = new Request("https://example.invalid/mcp-server" + path + "?forceFunctionRegion=eu-central-1", {
       method: "POST",
