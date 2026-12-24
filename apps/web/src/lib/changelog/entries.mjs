@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-24',
     kind: 'fixed',
+    title: 'Automations stay on when a mail provider briefly refuses connections',
+    body:
+      'When a mail provider temporarily refuses connections, because of a fault or a connection limit on its side, automations on that inbox now stay on and continue by themselves once the provider accepts connections again. Before, five such refusals in a row switched the automation off and you had to turn it on again.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
     title: 'Automations on Yahoo and AOL inboxes start closer to their due time',
     body:
       'Automations on Yahoo and AOL inboxes now start close to the time they are due, including when many are due at once. Before, at busy times they could start late, in the worst case by most of an hour.',
