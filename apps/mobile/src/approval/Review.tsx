@@ -375,7 +375,8 @@ const s = StyleSheet.create({
   grow: { flex: 1 },
   page: { paddingHorizontal: space[20], paddingTop: space[8], paddingBottom: space[24], width: '100%', maxWidth: 600, alignSelf: 'center', gap: space[16] },
   heading: { paddingHorizontal: space[4], gap: space[2] },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  // As high as with Edit, so the title stays where it is without it.
+  line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 15 },

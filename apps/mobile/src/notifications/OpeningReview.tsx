@@ -1,4 +1,5 @@
-import { dateLocale, t } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
+import { moment } from '../drafts/words';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -65,7 +66,7 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
         {/* Nothing until the draft is known: a guess at its shape would jump when the real one arrives. */}
         {waiting && preview && <>
           <DraftHeading assistant={t('Review')} title={preview.draft.title} reserveEdit={preview.editable} busy
-            time={new Date(preview.createdAt).toLocaleString(dateLocale)} />
+            time={moment(preview.createdAt)} />
           <SenderWarning reason={preview.senderWarning} />
           {preview.forward && !preview.noDelivery && <OriginalView />}
           <DraftCard draft={preview.draft} />

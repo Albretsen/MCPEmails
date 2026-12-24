@@ -98,6 +98,7 @@ function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) 
     const { DraftsPreview } = require('./src/drafts/Preview') as typeof import('./src/drafts/Preview');
     return <DraftsPreview scenario={preview.scenario.slice(7) as DraftScenario} exit={exit} />;
   }
+  if (preview.scenario === 'workspaces') return <WorkspacesPreview exit={exit} />;
   if (preview.scenario.startsWith('held')) {
     const { HeldPreview } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
     return <HeldPreview sample={preview.scenario as HeldSample} exit={exit} />;
@@ -108,6 +109,18 @@ function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) 
     <FirstRun auth={null} onExit={exit} onSample={() => setSample(true)}
       onTestSignIn={defaultMode === 'regular' ? undefined : exit} />
   </Breeze.Provider>;
+}
+
+// The real switching between workspaces, over sample data. The choice is
+// remembered as for an account, so opening the link again returns to it.
+function WorkspacesPreview({ exit }: { exit: () => void }) {
+  const [server] = useState(() => __DEV__ ? (require('./src/attention/heldSample') as typeof import('./src/attention/heldSample')).workspacesRequest() : null);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  useEffect(() => server?.stop, [server]);
+  if (!__DEV__ || !server) return null;
+  const { sampleAuth } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
+  return <SignedIn auth={sampleAuth(server.request, exit)} ready={ready} onReady={onReady} />;
 }
 
 // A cold preview has no authentication effects. A warm preview preserves

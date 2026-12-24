@@ -27,6 +27,7 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
 | `held-expiring` | A request that expires 40 seconds after the link is opened |
 | `held-changing` | A request that changes 40 seconds after the link is opened |
+| `workspaces` | The signed-in screens in three workspaces (one with a very long name, one without a name), each with its own requests, drafts and activity. A fourth can no longer be opened |
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
 

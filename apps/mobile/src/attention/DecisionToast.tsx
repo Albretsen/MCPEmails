@@ -1,9 +1,10 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useLayoutEffect, useRef, type Dispatch } from 'react';
-import { AccessibilityInfo, Platform, Pressable, Text } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Activity, AttentionAction } from './model';
+import { SymbolView } from '../ui/Symbol';
 import { useReducedMotion } from '../ui/Motion';
 import { panel, useAttention } from './theme';
 
@@ -55,11 +56,15 @@ export function ResultToast({ title, message, dismiss, persistent = false }: {
       <Pressable accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={t('Dismisses this message')}
         accessibilityLiveRegion="polite" onAccessibilityEscape={dismiss} onPress={dismiss}
         style={({ pressed }) => [panel, { backgroundColor: air.ink, paddingHorizontal: 20, paddingVertical: 12,
-          minHeight: 48, justifyContent: 'center', opacity: pressed ? .85 : 1 }]}>
-        {!!title && <Text testID="decision-title" numberOfLines={1} style={{ color: air.paper, fontSize: 14, textAlign: 'center', opacity: .8 }}>{title}</Text>}
-        <Text testID="decision-result" style={{ color: air.paper, fontSize: 16, textAlign: 'center', fontWeight: '600' }}>
-          {message}
-        </Text>
+          minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? .85 : 1 }]}>
+        <View style={{ flexShrink: 1 }}>
+          {!!title && <Text testID="decision-title" numberOfLines={1} style={{ color: air.paper, fontSize: 14, textAlign: 'center', opacity: .8 }}>{title}</Text>}
+          <Text testID="decision-result" style={{ color: air.paper, fontSize: 16, textAlign: 'center', fontWeight: '600' }}>
+            {message}
+          </Text>
+        </View>
+        {/* The whole message closes it. Without a sign nobody knows, and this one never leaves by itself. */}
+        {persistent && <SymbolView testID="decision-close" name={{ ios: 'xmark', android: 'close' }} size={18} tintColor={air.paper} />}
       </Pressable>
     </Animated.View>
   );

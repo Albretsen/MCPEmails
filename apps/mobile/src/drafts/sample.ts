@@ -43,6 +43,7 @@ const cases: Case[] = [
   { subject: 'An earlier send is unconfirmed', preview: 'The app was closed in between.', unconfirmed: true, send: 'uncertain' },
   { subject: 'Unconfirmed, then refused', preview: 'Sending was stopped after the first try.', unconfirmed: true, send: 'refused', reason: 'frozen' },
   { subject: 'An earlier version is unconfirmed', preview: 'Changed on another phone after the first try.', earlier: true },
+  { subject: 'Earlier sends can’t be checked', preview: 'Discard it from the list.' },
   { subject: '', preview: '', to: [] },
   { subject: 'A long subject that goes on for more than one line on every phone we make the app for', preview: 'Long text. '.repeat(120).trim(),
     to: ['maya@example.com', 'sam@example.com', 'theo@example.com', 'lina@example.com'] },
@@ -51,11 +52,11 @@ const cases: Case[] = [
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
 const pageSize = 30;
 
-export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'drafts', delay = 700): Request {
+export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'drafts', delay = 700, part?: [from: number, to: number]): Request {
   const start = Date.now();
   type Row = Pick<Case, 'send' | 'reason' | 'opens' | 'save' | 'discard' | 'running'> & { draft: Opened };
   let attempts = 0;
-  const rows = new Map(cases.map((item, i) => {
+  const rows = new Map(cases.slice(...part ?? [0]).map((item, i) => {
     const id = 'sample-' + (i + 1);
     const { preview, edit, send, reason, opens, save, discard, running, ...more } = item;
     const draft: Opened = {
@@ -68,7 +69,8 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
     return [id, { draft, send, reason, opens, save, discard, running }] as [string, Row];
   }));
   const listed = ({ draft }: { draft: Opened }): Listed => ({ id: draft.id, mailboxId: draft.mailboxId, mailbox: draft.mailbox, writtenAt: draft.writtenAt!,
-    subject: draft.subject, to: draft.to, preview: (draft.text ?? '').replace(/\s+/g, ' ').slice(0, 200) });
+    subject: draft.subject, to: draft.to, preview: (draft.text ?? '').replace(/\s+/g, ' ').slice(0, 200),
+    unconfirmed: draft.subject === 'Earlier sends can’t be checked' ? null : draft.unconfirmed || draft.earlier });
 
   return async (_path, options) => {
     const body = options?.body as { op: string; id: string; q?: string; cursor?: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[]; sendAnyway?: boolean; version?: string; again?: string;

@@ -52,6 +52,10 @@ export interface DraftSeam extends McpSeam {
     keys: string[],
     draft: { ids: string[]; revision: number; since: string | null },
   ): Promise<{ own: (SendState | null)[]; elsewhere: SendState[] }>;
+  /** The request digests of all sends of drafts in the workspace that are running or have an unknown outcome. Throws when unsure. */
+  unsettledDraftSends(apiKey: ApiKeyRow): Promise<Set<string>>;
+  /** Every way a send of these versions could have been asked for, as such digests. */
+  draftSendDigests(inbox: InboxRow, versions: { id: string; revisions: number[] }[]): Promise<string[]>;
   /** Whether a send of any of these ids and revisions, by anyone in the workspace, is running or has an unknown outcome. */
   draftSendUnsettled(apiKey: ApiKeyRow, inbox: InboxRow, versions: { id: string; revisions: number[] }[]): Promise<boolean>;
   /** Outlook keeps an id through the send. True closes the line as sent. */
@@ -93,6 +97,8 @@ const SCAN = 120;
 const SEARCH_STEP = 40;
 const MAILBOXES_AT_ONCE = 4;
 const MAILBOX_MS = 12_000;
+/** The list does not wait longer than this to hear which drafts may already be sent. */
+const OPEN_SENDS_MS = 4_000;
 const READ_MS = 25_000;
 const WRITE_MS = 45_000;
 const SEND_MS = 60_000;
@@ -187,6 +193,7 @@ async function mailboxOf(caller: DraftCaller, inboxId: unknown): Promise<InboxRo
 interface Candidate {
   id: string;
   inbox_id: string;
+  line_id: string;
   draft_id: string;
   written_at: string;
 }
@@ -209,7 +216,7 @@ function parseCursor(value: unknown): Cursor | null {
 async function candidatesAfter(caller: DraftCaller, inboxIds: string[], cursor: Cursor | null): Promise<Candidate[]> {
   let query = caller.env.mcp.serviceRoleClient
     .from("draft_lineage")
-    .select("id, inbox_id, draft_id, written_at")
+    .select("id, inbox_id, line_id, draft_id, written_at")
     .eq("workspace_id", caller.env.apiKey.workspace_id)
     .in("inbox_id", inboxIds)
     .is("closed_at", null);
@@ -305,16 +312,22 @@ async function heldDrafts(caller: DraftCaller, inboxIds: string[]): Promise<Set<
  * `since`: approved after that.
  */
 async function approvedUnconfirmed(caller: DraftCaller, inbox: InboxRow, ids: string[], since?: string | null): Promise<boolean> {
+  const drafts = await approvedWithoutOutcome(caller, [inbox.id], since);
+  return ids.some((id) => drafts.has(keyOf(inbox.id, id)));
+}
+
+/** The drafts of every such send in these mailboxes. */
+async function approvedWithoutOutcome(caller: DraftCaller, inboxIds: string[], since?: string | null): Promise<Set<string>> {
   const day = new Date((caller.now ?? Date.now)() - 24 * 3_600_000).toISOString();
-  let ended = queueRows(caller, [inbox.id], ["error"]).gt("updated_at", day);
+  let ended = queueRows(caller, inboxIds, ["error"]).gt("updated_at", day);
   if (since) ended = ended.gt("created_at", since);
   const { data, error } = await ended;
-  if (error || !Array.isArray(data)) throw new Error("scheduled_sends_read_failed");
+  // The database cuts a longer answer off without saying so.
+  if (error || !Array.isArray(data) || data.length >= 1000) throw new Error("scheduled_sends_read_failed");
   const unknown = (data as Marker[]).filter((row) =>
     /delivery_uncertain|dispatch interrupted|provider_error|-32603/.test(row.error_detail ?? "")
   );
-  const drafts = new Set((await draftsOf(await approvedBehind(caller, unknown))).values());
-  return ids.some((id) => drafts.has(keyOf(inbox.id, id)));
+  return new Set((await draftsOf(await approvedBehind(caller, unknown))).values());
 }
 
 // ── one mailbox: what still exists, and what it says ────────────────────────
@@ -507,6 +520,8 @@ export interface ListedDraft extends Summary {
   inbox_id: string;
   mailbox: string;
   written_at: string;
+  /** A send of this draft, in any version, may have gone out. Null: not known. */
+  unconfirmed: boolean | null;
 }
 
 export async function listDrafts(caller: DraftCaller, args: Record<string, unknown>) {
@@ -515,7 +530,8 @@ export async function listDrafts(caller: DraftCaller, args: Record<string, unkno
   let cursor = parseCursor(args.cursor);
   const boxes = new Map((await mailboxesOf(caller)).map((row) => [row.id, row]));
   const failed = new Map<string, Problem>();
-  const drafts: ListedDraft[] = [];
+  const drafts: Omit<ListedDraft, "unconfirmed">[] = [];
+  const listed: Candidate[] = [];
   let more = false;
   if (boxes.size === 0) return { drafts, failed: [], cursor: null };
 
@@ -565,6 +581,7 @@ export async function listDrafts(caller: DraftCaller, args: Record<string, unkno
         scanned++;
         const summary = described.get(row.inbox_id)?.get(row.draft_id);
         if (!summary || failed.has(row.inbox_id) || !matches(summary)) continue;
+        listed.push(row);
         drafts.push({
           id: row.draft_id,
           inbox_id: row.inbox_id,
@@ -585,8 +602,9 @@ export async function listDrafts(caller: DraftCaller, args: Record<string, unkno
     more = rows.length === BATCH;
     if (!more) break;
   }
+  const open = await openSends(caller, boxes, listed);
   return {
-    drafts,
+    drafts: drafts.map((row, at): ListedDraft => ({ ...row, unconfirmed: open[at] })),
     failed: [...failed].map(([id, reason]) => ({ inbox_id: id, mailbox: boxes.get(id)!.email_address, reason })),
     cursor: more && cursor ? `${cursor.at}|${cursor.id}` : null,
   };
@@ -670,6 +688,62 @@ async function earlierSends(caller: DraftCaller, inbox: InboxRow, line: Resolved
   return { state: "uncertain", key: next ?? keys[0], again: running || !next ? null : (await digestOf("again", next)).slice(0, 32) };
 }
 
+type Written = { draft_id: string; revision: number };
+
+/**
+ * The versions of one draft, from its rows with the newest first. IMAP has a row
+ * per write. Gmail and Outlook keep one, with the latest revision.
+ */
+const versionsOf = (rows: Written[]) =>
+  rows.map(({ draft_id: id, revision }, at) => {
+    const first = Math.max(rows[at + 1]?.revision ?? 0, revision - VERSIONS) + 1;
+    return { id, revisions: Array.from({ length: revision - first + 1 }, (_, n) => first + n) };
+  });
+
+/**
+ * Whether a send of each listed draft, in any of its versions, is running or has
+ * an unknown outcome. Asks the database only, about all of them together, and no
+ * further when nothing in the workspace is open. Null: it could not be found out,
+ * which must never be shown as "not sent".
+ */
+async function openSends(caller: DraftCaller, boxes: Map<string, InboxRow>, rows: Candidate[]): Promise<(boolean | null)[]> {
+  if (!rows.length) return [];
+  const { mcp, apiKey } = caller.env;
+  const look = async () => {
+    const inboxIds = [...new Set(rows.map((row) => row.inbox_id))];
+    const [ledger, approved] = await Promise.all([
+      seamOf(caller.env).unsettledDraftSends(apiKey),
+      approvedWithoutOutcome(caller, inboxIds),
+    ]);
+    if (!ledger.size && !approved.size) return rows.map(() => false);
+    const { data, error } = await mcp.serviceRoleClient
+      .from("draft_lineage")
+      .select("line_id, draft_id, revision")
+      .eq("workspace_id", apiKey.workspace_id)
+      .in("inbox_id", inboxIds)
+      .in("line_id", [...new Set(rows.map((row) => row.line_id))])
+      .order("revision", { ascending: false })
+      .limit(1000);
+    if (error || !Array.isArray(data) || data.length === 1000) throw new Error("draft_lineage_read_failed");
+    const lines = new Map<string, Written[]>();
+    for (const row of data as (Written & { line_id: string })[]) lines.set(row.line_id, [...lines.get(row.line_id) ?? [], row]);
+    return await Promise.all(rows.map(async (row) => {
+      const inbox = boxes.get(row.inbox_id)!;
+      const written = lines.get(row.line_id) ?? [];
+      if (written.some((version) => approved.has(keyOf(inbox.id, version.draft_id)))) return true;
+      const digests = await seamOf(caller.env).draftSendDigests(inbox, versionsOf(written));
+      if (digests.some((digest) => ledger.has(digest))) return true;
+      // Gone from the table, or rewritten so often on Gmail or Outlook that its first versions were not compared.
+      return !written.length || written.at(-1)!.revision > VERSIONS ? null : false;
+    }));
+  };
+  try {
+    return await within(look(), OPEN_SENDS_MS);
+  } catch {
+    return rows.map(() => null);
+  }
+}
+
 /**
  * Whether a send of this draft as it was before a change may have gone out. The
  * person is told before they send. It never stops a send.
@@ -684,12 +758,7 @@ async function earlierVersionOpen(caller: DraftCaller, inbox: InboxRow, line: Re
     .order("revision", { ascending: false })
     .limit(VERSIONS);
   if (error || !Array.isArray(data)) throw new Error("draft_lineage_read_failed");
-  const rows = data as { draft_id: string; revision: number }[];
-  // IMAP has a row per write. Gmail and Outlook keep one, with the latest revision.
-  const versions = rows.map(({ draft_id: id, revision }, at) => {
-    const first = Math.max(rows[at + 1]?.revision ?? 0, revision - VERSIONS) + 1;
-    return { id, revisions: Array.from({ length: revision - first + 1 }, (_, n) => first + n) };
-  });
+  const versions = versionsOf(data as Written[]);
   const found = await Promise.all([
     seamOf(caller.env).draftSendUnsettled(caller.env.apiKey, inbox, versions),
     approvedUnconfirmed(caller, inbox, versions.map((version) => version.id)),

@@ -54,6 +54,10 @@ class Tables {
           if (!m) return true;
           return String(row.written_at) < m[1] || (row.written_at === m[2] && String(row.id) < m[3]);
         }
+        // The workspace of the key behind a row. A key without a row here is the phone's own.
+        if (column === "api_keys.workspace_id") {
+          return same(this.rows.api_keys?.find((key) => key.id === row.api_key_id)?.workspace_id ?? WORKSPACE, value.slice(3));
+        }
         const [op, ...rest] = value.split(".");
         const given = rest.join(".");
         if (op === "eq") return same(row[column], given);
@@ -718,6 +722,58 @@ Deno.test("drafts: on IMAP the warning follows the draft to its new id", async (
     await mcp.claimOutboundIdempotency("draft_send", { draft_id: "Drafts:4", inbox_id: INBOX_ID, idempotency_key: "k" }, { id: OTHER_KEY, workspace_id: WORKSPACE } as Any);
     const { draft } = await read(call, "Drafts:5");
     assertEquals([draft.unconfirmed, draft.earlier], [false, true]);
+  });
+  await pool.closeAll();
+});
+
+Deno.test("drafts: the list marks a draft whose send is open, in any version, without reading it", async () => {
+  const OTHER_KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const marks = async (call: Call) => Object.fromEntries((await call("list")).drafts.map((d: Row) => [d.id, d.unconfirmed]));
+  await sending(async (call, gmail, tables) => {
+    gmail.add("d9", { To: "nora@example.com", Subject: "Another" });
+    tables.line(INBOX_ID, "d9", at(9));
+    assertEquals(await marks(call), { d1: false, d9: false });
+    const { draft } = await read(call, "d1");
+    gmail.sending = 503;
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
+    await settled();
+    assertEquals(await marks(call), { d1: true, d9: false });
+    // Changed after it: the first version may still have gone out.
+    assertEquals((await call("save", { ...REF, version: draft.version, to: draft.to, cc: [], bcc: [], subject: "Plan 2" })).status, "saved");
+    assertEquals(await marks(call), { d1: true, d9: false });
+    const [row] = tables.rows.outbound_idempotency;
+    row.status = "failed";
+    assertEquals(await marks(call), { d1: false, d9: false });
+    // Never "no" when it is not known.
+    tables.broken.add("outbound_idempotency");
+    assertEquals(await marks(call), { d1: null, d9: null });
+    tables.broken.clear();
+    // More versions than are compared.
+    row.status = "unknown";
+    tables.rows.draft_lineage.find((r) => r.draft_id === "d9")!.revision = 11;
+    assertEquals(await marks(call), { d1: true, d9: null });
+    // Another workspace's sends are not looked at, and too many to see them all is not a "no".
+    tables.rows.api_keys = [{ id: OTHER_KEY, workspace_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }];
+    row.api_key_id = OTHER_KEY;
+    assertEquals(await marks(call), { d1: false, d9: false });
+    tables.rows.api_keys = [{ id: OTHER_KEY, workspace_id: WORKSPACE, deleted_at: at(1) }];
+    assertEquals(await marks(call), { d1: true, d9: null });
+    for (let i = 0; i < 500; i++) tables.rows.outbound_idempotency.push({ ...row, key_digest: `k${i}`, request_digest: `r${i}` });
+    assertEquals(await marks(call), { d1: null, d9: null });
+  });
+  // IMAP: the send was of the draft's earlier id. The other draft got that number later, in another line.
+  const pool = new FakeDialPool(imapServer([
+    { name: "INBOX", messages: [] },
+    { name: "Drafts", attrs: ["\\Drafts"], messages: [imapDraft(5, "Ours", "two@mcpemails.com"), imapDraft(6, "Other", "three@mcpemails.com")] },
+  ] as Any));
+  const tables = new Tables();
+  tables.line(INBOX_ID, "Drafts:4", at(1), { line_id: "line-a" });
+  tables.line(INBOX_ID, "Drafts:5", at(2), { line_id: "line-a", revision: 2 });
+  tables.line(INBOX_ID, "Drafts:6", at(3), { line_id: "line-b" });
+  tables.rows.api_keys = [{ id: OTHER_KEY, workspace_id: WORKSPACE, deleted_at: null }];
+  await run({ tables, pool }, [await imapInbox({ visibility: "private", owner_user_id: USER_ID })], () => harness.json({}, 404), async (call) => {
+    await mcp.claimOutboundIdempotency("draft_send", { draft_id: "Drafts:4", inbox_id: INBOX_ID, idempotency_key: "k" }, { id: OTHER_KEY, workspace_id: WORKSPACE } as Any);
+    assertEquals(await marks(call), { "Drafts:5": true, "Drafts:6": false });
   });
   await pool.closeAll();
 });

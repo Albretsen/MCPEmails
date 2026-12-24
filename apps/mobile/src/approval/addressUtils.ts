@@ -58,11 +58,26 @@ export function addressInput(chips: string[], text: string, after: string[] = []
   return { raw, query, completed: [...chips, ...addresses(before)] };
 }
 
-/** The addresses before and after the input, from a field that addressInput wrote. `tail` is `after`, joined. */
-export function aroundInput(raw: string, text: string, tail: string) {
-  const head = tail ? raw.slice(0, -tail.length).replace(/, $/, '') : raw;
-  return { before: addresses(text ? head.slice(0, -text.length) : head), after: addresses(tail) };
+/**
+ * One field of recipients: the addresses, and what is being typed among them. An
+ * address that is edited leaves the list and becomes the text, in the same place,
+ * so it is never there twice. What is saved is made from this and nothing else.
+ */
+export type Line = { before: string[]; text: string; after: string[] };
+export const lineOf = (raw: string): Line => ({ before: addresses(raw), text: '', after: [] });
+export const rawOf = ({ before, text, after }: Line) => addressInput(before, text, after).raw;
+/** Stops typing: the text becomes one or more addresses where it is. */
+export const leaveLine = (line: Line): Line => line.text
+  ? { before: [...line.before, ...addresses(line.text), ...line.after], text: '', after: [] } : line;
+/** Edits an address, counted without the text. What was being typed becomes an address first. */
+export function editLine(line: Line, index: number): Line {
+  const { before: all } = leaveLine({ ...line, text: line.text || ' ' });
+  const at = index < line.before.length ? index : index + addresses(line.text).length;
+  return { before: all.slice(0, at), text: all[at], after: all.slice(at + 1) };
 }
+export const removeFrom = ({ before, text, after }: Line, index: number): Line => ({
+  before: before.filter((_, i) => i !== index), text, after: after.filter((_, i) => i !== index - before.length),
+});
 
 /** `unfinished`: a saved draft may still lack recipients. Those it has must be right. */
 export function recipientError(draft: Recipients, unfinished = false) {

@@ -165,6 +165,12 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     if (value) kept.sends.set(keyOf(draft), value); else kept.sends.delete(keyOf(draft));
     set({ sends: new Map(kept.sends) });
   }
+  /** The row says what was learned about its sends after the list was read. */
+  function known(ref: Ref, unconfirmed: boolean) {
+    const key = keyOf(ref);
+    if (state.drafts?.some(row => keyOf(row) === key && row.unconfirmed !== unconfirmed))
+      set({ drafts: state.drafts.map(row => keyOf(row) === key ? { ...row, unconfirmed } : row) });
+  }
   let count = 0;
   function notify(notice: Omit<Notice, 'id'>) {
     // Only the latest success is shown, and before what stays anyway.
@@ -184,6 +190,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const { draft } = reply;
     const key = keyOf(draft);
     if (sending.has(key)) return reply;
+    known(draft, draft.unconfirmed || draft.earlier);
     // The server knows every send of this version, also from before the app was closed.
     if (draft.unconfirmed) doubts.set(key, draft.version);
     else if (doubts.get(key) === draft.version) doubts.delete(key);
@@ -259,6 +266,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       } else {
         // The row still shows the version before it.
         if (result.status === 'changed') { changes++; if (state.drafts) void refresh(false); }
+        known(draft, doubts.has(key) || draft.earlier);
         mark(draft, result.status === 'gone' ? undefined : { draft, result });
         if (!watched.has(key)) notify({ subject, message: sendProblem(result)!, keep: true });
       }
@@ -316,8 +324,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       const version = doubts.get(keyOf(draft));
       return draft.unconfirmed || version === draft.version ? 'open' : version || draft.earlier ? 'earlier' : undefined;
     },
-    /** A send of this draft, or of an earlier version, is known here to be unconfirmed. */
-    doubtful: (ref: Ref) => doubts.has(keyOf(ref)),
+    /** Whether a send of this draft, or of an earlier version, may have gone out. Null: nobody could tell. */
+    doubtful: (row: Ref & { unconfirmed: boolean | null }): boolean | null => doubts.has(keyOf(row)) || row.unconfirmed,
     /**
      * What a confirmed second send gives back. Used up while a send with it has no clear
      * outcome, until the draft is read again. A send that certainly didn't go out uses nothing up.

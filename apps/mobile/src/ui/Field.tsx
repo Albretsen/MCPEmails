@@ -16,19 +16,26 @@ type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
 //
 // setNativeProps({ text }) is not used for that: React Native compares it with
 // the text the field started with, so clearing a field that started empty did
-// nothing. clear() is a direct command, and other text starts a new field.
+// nothing. Other text starts a new field, and so does clearing one that nobody
+// types in. A field in use keeps its focus: clear() empties it, and the text it
+// started with goes too. Android would otherwise write that text back with the
+// next layout when nothing was typed since (its count of typed text is still 0).
 export function Field({ value, onChangeText, ref, ...props }: Props) {
   const input = useRef<Input>(null);
   const [typed] = useState(() => typing(value));
   const [id, startOver] = useState(0);
+  const [cleared, clear] = useState(0);
   const { fontScale } = useWindowDimensions();
   useImperativeHandle(ref, () => input.current!, [id]);
   useEffect(() => {
     if (!typed.changedByApp(value)) return;
-    if (value) startOver(last => last + 1);
-    else input.current?.clear();
+    if (value || !input.current?.isFocused()) return startOver(last => last + 1);
+    input.current.clear();
+    clear(last => last + 1);
   }, [value, typed]);
   return <TextInput {...props} key={id} ref={input}
-    defaultValue={typed.startWith(lookOf(StyleSheet.flatten(props.style), props.allowFontScaling, fontScale, id))}
+    defaultValue={typed.startWith(lookOf(StyleSheet.flatten(props.style), props.allowFontScaling, fontScale, id, cleared))}
+    // An emptied field must not take the focus back from the one it went to.
+    autoFocus={props.autoFocus && !(id && !value)}
     onChangeText={text => { typed.add(text); onChangeText(text); }} />;
 }

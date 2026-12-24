@@ -106,7 +106,7 @@ test('the list names a mailbox that failed, and a discard reports each draft', a
     failed: [{ inbox_id: 'b2', mailbox: 'x@example.org', reason: 'reconnect' }], cursor: 't|1' });
   const { body } = await call({ op: 'list', q: 'plan', cursor: null });
   assert.deepEqual(asked[0].args, { q: 'plan' });
-  assert.deepEqual([body.drafts[0].mailboxId, body.failed[0].mailboxId, body.cursor], ['box', 'b2', 't|1']);
+  assert.deepEqual([body.drafts[0].unconfirmed, body.drafts[0].mailboxId, body.failed[0].mailboxId, body.cursor], [null, 'box', 'b2', 't|1']);
   answer = () => Response.json({ results: [{ inbox_id: 'box', draft_id: 'd1', status: 'failed', reason: 'reconnect' }] });
   assert.deepEqual((await call({ op: 'discard', items: [{ ...ref, version: 'v1' }, { ...ref, writtenAt: 't' }] })).body.results, [{ ...ref, status: 'failed', reason: 'reconnect' }]);
   assert.deepEqual(asked[1].args, { items: [{ inbox_id: 'box', draft_id: 'd1', version: 'v1' }, { inbox_id: 'box', draft_id: 'd1', written_at: 't' }] });

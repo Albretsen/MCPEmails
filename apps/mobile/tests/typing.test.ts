@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { lookOf, typing } from '../src/ui/typing.ts';
 
@@ -50,4 +51,19 @@ test('text set by the app is what a new field starts with', () => {
   assert.equal(field.startWith('0'), 'a');
   assert(field.changedByApp('b'));
   assert.equal(field.startWith('1'), 'b');
+});
+
+test('a field that the app empties keeps nothing of the text it started with', () => {
+  const field = typing('');
+  assert.equal(field.startWith('empty'), '');
+  assert(field.changedByApp('maya@example.com'));
+  assert.equal(field.startWith('new field'), 'maya@example.com');
+  // Left or cleared without a key pressed. Android writes the starting text again with the next layout.
+  assert(field.changedByApp(''));
+  assert.equal(field.startWith('cleared'), '');
+  const source = readFileSync('src/ui/Field.tsx', 'utf8');
+  assert.match(source, /if \(value \|\| !input\.current\?\.isFocused\(\)\) return startOver/);
+  assert.match(source, /input\.current\.clear\(\);\s+clear\(last => last \+ 1\);/);
+  assert.match(source, /typed\.startWith\(lookOf\([^;]*, id, cleared\)\)/);
+  assert.match(source, /autoFocus=\{props\.autoFocus && !\(id && !value\)\}/);
 });

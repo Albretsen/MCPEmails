@@ -1,7 +1,9 @@
 import { isRecord } from '../settings/contract.ts';
 
 export type Ref = { mailboxId: string; id: string };
-export type Listed = Ref & { mailbox: string; writtenAt: string; subject: string; to: string[]; preview: string };
+export type Listed = Ref & { mailbox: string; writtenAt: string; subject: string; to: string[]; preview: string;
+  /** A send of this draft, in any version, may have gone out. Null: the server couldn’t tell, which is never the same as no. */
+  unconfirmed: boolean | null };
 export type Failed = { mailboxId: string; mailbox: string; reason: 'reconnect' | 'unavailable' };
 export type Listing = { drafts: Listed[]; failed: Failed[]; cursor: string | null };
 /** One draft as the mailbox holds it. `version` names exactly what is on screen: a send or a save of anything else is refused. */
@@ -53,7 +55,8 @@ export function parseListing(value: Record<string, unknown>): Listing {
     drafts: value.drafts.map(row => {
       need(isRecord(row));
       return { id: word(row.id), mailboxId: word(row.mailboxId), mailbox: word(row.mailbox), writtenAt: date(row.writtenAt),
-        subject: text(row.subject), to: texts(row.to), preview: text(row.preview) };
+        subject: text(row.subject), to: texts(row.to), preview: text(row.preview),
+        unconfirmed: typeof row.unconfirmed === 'boolean' ? row.unconfirmed : null };
     }),
     failed: value.failed.map(row => {
       need(isRecord(row));

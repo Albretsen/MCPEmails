@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CommonActions, StackActions, StackRouter, TabRouter } from '@react-navigation/routers';
 import { languages, translate } from '../src/i18n/index.ts';
-import { attentionHome, badge, tabBadges, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
+import { attentionHome, badge, labelSize, tabBadges, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
 import { badgeCount } from '../src/notifications/badge.ts';
 import type { AppData } from '../src/settings/contract.ts';
 
@@ -80,4 +80,10 @@ test('every tab has a translated name and an icon on both platforms', () => {
     assert.ok(existsSync(file), file);
     assert.match(readFileSync(file, 'utf8'), /android:pathData="M/);
   }
+});
+
+test('tab labels stop growing before they are cut off', () => {
+  assert.equal(labelSize(1), 12);
+  assert.equal(labelSize(1.3) * 1.3, 12 * 1.3);
+  for (const scale of [1.5, 2]) assert.ok(Math.abs(labelSize(scale) * scale - 12 * 1.3) < 1e-9);
 });

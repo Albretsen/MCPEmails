@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { heldRequest, holds, sampleUser } from '../src/attention/heldSample.ts';
+import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
 import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 import { canRecover, recovered } from '../src/settings/recovery.ts';
+import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
+import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
+import { previewTarget } from '../src/onboarding/entry.ts';
 import { needsTime } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ApprovalChange, AppData, AttentionItem } from '../src/settings/contract.ts';
 import type { Request } from '../src/settings/scoped.ts';
@@ -186,4 +189,27 @@ test('an approval says what the account shows about the send', async () => {
   assert.equal(approvedMessage({ ...after, activity: [] }, item), 'Draft approved');
   assert.equal(approvedMessage({ ...after, noDelivery: true }, item), 'Draft approved');
   assert.equal(approvedMessage(after, { ...item, draft: { ...item.draft!, sendAt: '2027-01-04T09:00:00Z' } }), 'Schedule approved');
+});
+
+test('each sample workspace has its own content, and one can no longer be opened', async () => {
+  const { request, stop } = workspacesRequest(0);
+  const first = await request<AppData>('/settings');
+  const options = workspaceOptions(first);
+  assert.equal(options.length, 4);
+  assert.ok(options[1].name!.length > 60);
+  assert.equal(options[2].name, undefined);
+  const seen = new Set<string>();
+  for (const { id } of options.slice(0, 3)) {
+    const data = await request<AppData>('/settings', { workspaceId: id });
+    assert.equal(data.workspaceId, id);
+    const { drafts } = await request<{ drafts: { subject: string }[] }>('/drafts', { method: 'POST', workspaceId: id, body: { op: 'list', workspaceId: id } });
+    for (const { subject } of [...data.attention, ...data.activity!, ...drafts]) { assert.ok(!seen.has(subject), subject); seen.add(subject); }
+  }
+  let lost = 0;
+  const visit = workspaceVisit(request, options[3].id, () => lost++);
+  await assert.rejects(visit.request('/settings'), WorkspaceUnavailable);
+  assert.equal(lost, 1);
+  assert.equal(previewTarget('mcpemails-dev://preview/attention/workspaces', true), 'workspaces');
+  assert.equal(previewTarget('mcpemails-dev://preview/attention/workspaces', false), null);
+  stop();
 });

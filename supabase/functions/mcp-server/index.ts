@@ -2917,6 +2917,19 @@ async function draftSendUnsettled(apiKey: ApiKeyRow, inbox: InboxRow, versions: 
   return (data ?? []).length > 0;
 }
 
+/**
+ * The request digests of every draft send in the workspace that is running or has
+ * an unknown outcome, for a whole list at once (compare with `draftSendDigests`).
+ * Also by a key that was revoked since. Throws when it cannot say for certain that it saw them all.
+ */
+async function unsettledDraftSends(apiKey: ApiKeyRow): Promise<Set<string>> {
+  const { data, error } = await supabase.from("outbound_idempotency").select("request_digest, api_keys!inner(workspace_id)")
+    .eq("api_keys.workspace_id", apiKey.workspace_id).eq("operation", "draft_send")
+    .in("status", ["processing", "unknown"]).gt("expires_at", new Date().toISOString()).limit(500);
+  if (error || !Array.isArray(data) || data.length === 500) throw new Error("outbound_idempotency_read_failed");
+  return new Set((data as { request_digest: string }[]).map((row) => row.request_digest));
+}
+
 async function otherKeysOf(apiKey: ApiKeyRow): Promise<string[]> {
   const { data, error } = await supabase.from("api_keys").select("id").eq("workspace_id", apiKey.workspace_id)
     .is("deleted_at", null).neq("id", apiKey.id).order("last_used_at", { ascending: false, nullsFirst: false }).limit(100);
@@ -47253,6 +47266,7 @@ export {
   INBOX_SELECT_COLUMNS,
   // One saved draft as its reviewer reads it, changes it, discards it, and
   // whether its send would be held (client-api/mobile-drafts.ts).
+  draftSendDigests,
   draftSendLedger,
   draftSendUnsettled,
   draftWasSent,
@@ -47263,6 +47277,7 @@ export {
   resolveDraftLine,
   sendWillBeHeld,
   trashDraft,
+  unsettledDraftSends,
   updateDraftForEditor,
 };
 // The row and key shapes those functions take, so client-api does not restate them.

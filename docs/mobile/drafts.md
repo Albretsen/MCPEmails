@@ -53,7 +53,7 @@ A save that fails never closes the editor or drops what was typed. The app reads
 
 **A request that changes in Attention.** An edit is about the version it started from. When the phone or the server knows a newer one, the first save says so and changes nothing, and the next save goes to the version that was announced (`saveEdit`). A request that is only being read shows the new version and says that it changed. Approve and Reject then ask for confirmation, and a tap on the old version decides nothing.
 
-Discard moves the draft to Trash and asks first. It warns when this phone knows that a send of the draft is unconfirmed. The list has no such mark for drafts that were not opened here, because it does not read versions. It names the version on screen, or from the list the time the draft was last written. A draft that changed since stays, and the app says so.
+Discard moves the draft to Trash and asks first. It warns when a send of the draft, in any version, is running or unconfirmed. The list says so for each draft (`unconfirmed`), and the row shows “Not confirmed as sent”, also when a second send was refused. The server finds this out from its own send log and approval queue, for the whole page at once and without reading a draft: two small indexed queries, and up to three more only when something in the workspace is open. If that fails, takes over 4 seconds or cannot cover everything, the answer is `null`, and the question before a discard says that earlier sends could not be checked. It names the version on screen, or from the list the time the draft was last written. A draft that changed since stays, and the app says so.
 
 ## Trying every state
 

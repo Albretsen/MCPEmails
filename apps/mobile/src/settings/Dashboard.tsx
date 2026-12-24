@@ -1,4 +1,4 @@
-import { dateLocale, t } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
 import { groupedRules } from './presentation';
 import { liveSetup } from '../onboarding/entry';
@@ -57,6 +57,7 @@ import { AutomationDetail, AutomationRun, Automations, AutomationsProvider } fro
 import { DraftNotice } from '../drafts/DraftNotice';
 import { DraftReview, type Typing as DraftTyping } from '../drafts/DraftReview';
 import { Drafts } from '../drafts/Drafts';
+import { moment } from '../drafts/words';
 import { DraftsProvider } from '../drafts/Provider';
 import type { Ref as DraftRef } from '../drafts/contract';
 import { TabHeader } from '../navigation/TabHeader';
@@ -528,7 +529,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           const box = data.mailboxes.find(row => row.id === item?.mailboxId) ?? kept?.box;
           if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
             const { id, revision, createdAt, mailboxId } = item;
-            const time = new Date(createdAt).toLocaleString(dateLocale);
+            const time = moment(createdAt);
             const now = () => state.latest()?.attention.find(row => sameRequest(row, item));
             const follow = () => {
               const typing = drafting?.get<RequestTyping>(requestKey(item));
@@ -634,7 +635,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           return <Page>
             {!stale && item && box ? <>
               <Section label={item.kind === 'approval' ? t('Awaiting approval') : t('Needs a fix')}>
-                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} />} detail={new Date(item.createdAt).toLocaleString(dateLocale)} />
+                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} />} detail={moment(item.createdAt)} />
                 <Row title={t('Mailbox')} detail={box.email} />
                 {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
               </Section>

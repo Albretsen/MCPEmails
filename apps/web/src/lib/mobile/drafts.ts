@@ -104,7 +104,8 @@ export async function drafts(ctx: MobileContext, body: unknown, limited: (key: s
     if (!Array.isArray(answer.drafts) || !Array.isArray(answer.failed)) throw new MobileError(503);
     return {
       drafts: answer.drafts.map((row: Row) => ({ id: row.id, mailboxId: row.inbox_id, mailbox: row.mailbox, writtenAt: row.written_at,
-        subject: row.subject, to: row.to, preview: row.preview })),
+        subject: row.subject, to: row.to, preview: row.preview,
+        unconfirmed: typeof row.unconfirmed === 'boolean' ? row.unconfirmed : null })),
       failed: answer.failed.map((row: Row) => ({ mailboxId: row.inbox_id, mailbox: row.mailbox, reason: row.reason })),
       cursor: answer.cursor ?? null,
     };

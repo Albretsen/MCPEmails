@@ -7,11 +7,10 @@ import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import { feedback, panel, useAttention } from '../attention/theme';
 import { space } from '../ui/Touch';
 import type { Draft } from './fixture';
-import { addresses, addressInput, aroundInput, examples, fields, labelColumn, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
+import { addresses, addressInput, editLine, examples, fields, labelColumn, leaveLine, lineOf, rawOf, removeFrom, type Line, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
-type Props = { fixedTo?: boolean; domain?: string; draft: Draft; onChange: (draft: Draft) => void; simulation: boolean };
+type Props = { fixedTo?: boolean; domain?: string; draft: Draft; onChange: (change: (draft: Draft) => Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
-const idle = { text: '', tail: '' };
 const keys = Object.keys(fields) as Field[];
 
 // The index lives only for the active edit. Even a previous OS grant doesn't start a read.
@@ -77,8 +76,10 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
   const labelWidth = labelColumn(Object.values(fields), 16, fontScale) + space[8];
   const { entries, status, load } = useAddressBook(simulation);
   const [focused, setFocused] = useState<Field>();
-  /** What is being typed, and the addresses behind it: one that is edited stays in its place. */
-  const [pending, setPending] = useState({ recipient: idle, cc: idle, bcc: idle });
+  // Only this writes these fields of the draft.
+  const [lines, setLines] = useState(() => ({ recipient: lineOf(draft.recipient), cc: lineOf(draft.cc), bcc: lineOf(draft.bcc) }));
+  // Leaving can come before the render for the last key, so nothing here is read from a render.
+  const latest = useRef(lines);
   /** The field an address was put back into. Its input starts over with that text, which must not count as leaving it. */
   const [reopened, reopen] = useState<Field>();
   const moving = useRef<Field>(undefined);
@@ -99,31 +100,28 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
             <Text style={[s.fixed, !stacked && { flex: 1 }, { color: air.ink }]}>{draft[key]}</Text>
           </View>
         );
-        const { text: input, tail } = pending[key];
-        const { before, after } = aroundInput(draft[key], input, tail);
+        const line = lines[key];
+        const { before, text: input, after } = line;
         const chips = [...before, ...after];
         const { query, completed } = addressInput(before, input, after);
         const matches = focused === key && query.trim()
           ? suggestions(entries, query, [...completed, ...after, ...keys.filter(k => k !== key).flatMap(k => addresses(draft[k]))]) : [];
 
-        function update(before: string[], text: string, after: string[]) {
-          setPending(previous => ({ ...previous, [key]: { text, tail: after.join(', ') } }));
-          onChange({ ...draft, [key]: addressInput(before, text, after).raw });
+        function update(next: Line) {
+          latest.current = { ...latest.current, [key]: next };
+          setLines(latest.current);
+          const raw = rawOf(next);
+          onChange(current => current[key] === raw ? current : { ...current, [key]: raw });
         }
         function edit(index: number) {
           moving.current = key;
           reopen(key);
-          // What was being typed becomes an address where it is.
-          const typed = addresses(input);
-          const all = [...before, ...typed, ...after];
-          const at = index < before.length ? index : index + typed.length;
-          update(all.slice(0, at), all[at], all.slice(at + 1));
-        }
-        function remove(index: number) {
-          update(before.filter((_, i) => i !== index), input, after.filter((_, i) => i !== index - before.length));
+          update(editLine(latest.current[key], index));
         }
         function commit() {
-          setPending(previous => ({ ...previous, [key]: idle }));
+          reopen(current => current === key ? undefined : current);
+          const line = latest.current[key];
+          if (line.text) update(leaveLine(line));
         }
         const items = chips.map((address, index) => {
           const lower = address.toLowerCase();
@@ -140,7 +138,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
               </Pressable>
               <Pressable testID={'remove-' + key + '-' + index} accessibilityRole="button" style={s.remove}
                 accessibilityLabel={t('Remove {address} from {field}', { address, field: label })}
-                onPress={() => { feedback(); remove(index); }}>
+                onPress={() => { feedback(); update(removeFrom(latest.current[key], index)); }}>
                 <Text style={{ fontSize: 20, color: issue ? air.error : air.blue }}>×</Text>
               </Pressable>
             </View>
@@ -157,13 +155,13 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
                     multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
                     onFocus={() => { moving.current = undefined; setFocused(key); }}
                     onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); }}
-                    onSubmitEditing={commit} onChangeText={text => update(before, text, after)} />,
+                    onSubmitEditing={commit} onChangeText={text => update({ ...latest.current[key], text })} />,
                   ...items.slice(before.length)]}
               </View>
             </View>
             {matches.map(({ name, address }) => (
               <Pressable key={address} accessibilityRole="button" style={[s.match, { marginLeft: stacked ? 0 : labelWidth }]}
-                onPress={() => { feedback(); update([...completed, address], '', after); }}>
+                onPress={() => { feedback(); update({ before: [...completed, address], text: '', after }); }}>
                 {name && <Text style={{ color: air.ink, fontWeight: '600' }}>{name}</Text>}
                 <Text style={{ color: air.blue }}>{address}</Text>
               </Pressable>

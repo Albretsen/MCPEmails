@@ -8,6 +8,11 @@ import { heldTaps } from '../settings/workspace';
 import { heldRequest, sampleUser } from './heldSample.ts';
 import type { HeldSample } from './model.ts';
 
+type Auth = ReturnType<typeof useAuth>;
+/** Only what the signed-in screens read. There is no session to unlock, renew or end. */
+export const sampleAuth = (request: ReturnType<typeof heldRequest>['request'], signOut: () => void) => ({ environment, automatic: false, userId: sampleUser,
+  status: 'signedIn', verifyDecisions: false, lockEnabled: false, newAccount: false, methods: undefined, error: null, request, signOut }) as unknown as Auth;
+
 /** The signed-in app with sample requests, for a development build without an
  * account. Opening the link again rebuilds every screen, as a lock does. */
 export function HeldPreview({ sample, exit }: { sample: HeldSample; exit: () => void }) {
@@ -15,9 +20,7 @@ export function HeldPreview({ sample, exit }: { sample: HeldSample; exit: () => 
   const [taps] = useState(() => heldTaps());
   const [guide] = useState(transientGuide);
   useEffect(() => server.stop, [server]);
-  // Only what the dashboard reads. There is no session to unlock, renew or end.
-  const auth = { environment, automatic: false, userId: sampleUser, status: 'signedIn', verifyDecisions: false, lockEnabled: false,
-    methods: undefined, error: null, request: server.request, signOut: exit } as unknown as ReturnType<typeof useAuth>;
+  const auth = sampleAuth(server.request, exit);
   return <Account.Provider value={{ request: server.request, signOut: exit }}>
     <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} />
   </Account.Provider>;

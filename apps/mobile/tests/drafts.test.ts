@@ -5,12 +5,12 @@ import { hosted, NotAsked } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
 import { createDrafts, fresh, keyOf, type Request } from '../src/drafts/store.ts';
-import { byDay, discardResult, limits, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
+import { byDay, discardResult, discardWarning, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
 
 type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; again?: string; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
 const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, mailboxId: 'box', mailbox: 'sam@example.com',
-  writtenAt: new Date(Date.UTC(2026, 11, 24, 12) - n * 60000).toISOString(), subject: 'S' + n, to: ['maya@example.com'], preview: 'Hi', ...more });
+  writtenAt: new Date(Date.UTC(2026, 11, 24, 12) - n * 60000).toISOString(), subject: 'S' + n, to: ['maya@example.com'], preview: 'Hi', unconfirmed: false, ...more });
 const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: 'box', mailbox: 'sam@example.com', version: 'v1', writtenAt: null, from: 'sam@example.com',
   replyTo: [], to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', text: 'Hi', attachments: [], edit: { body: 'Hi', signature: null, quote: null },
   canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, earlier: false, ...more });
@@ -480,4 +480,39 @@ test('a draft with an unconfirmed send is known before it is discarded', async (
   await store.read(row(1));
   assert.equal(store.doubtful(row(1)), true);
   assert.equal(store.doubtful(row(2)), false);
+});
+
+test('the list says which drafts may already be sent, and a missing answer is never a no', async () => {
+  const listing = (rows: object[]) => parseListing({ drafts: rows, failed: [], cursor: null }).drafts.map(d => d.unconfirmed);
+  assert.deepEqual(listing([row(1, { unconfirmed: true }), row(2), row(3, { unconfirmed: null }), { ...row(4), unconfirmed: undefined }]), [true, false, null, null]);
+  assert.equal(discardWarning([false, false]), null);
+  assert.match(discardWarning([true])!, /^This email may/);
+  assert.match(discardWarning([false, true, null])!, /^Some of these/);
+  assert.match(discardWarning([false, null])!, /^We couldn’t check/);
+  assert.equal(rowStatus(undefined, null), null);
+  assert.equal(rowStatus(undefined, true), 'Not confirmed as sent');
+  assert.equal(rowStatus({}, true), 'Sending…');
+  assert.equal(rowStatus({ result: { status: 'refused', reason: 'frozen' } }, false), 'Not sent');
+
+  const { store } = setup(body => body.op === 'list' ? page([row(1, { unconfirmed: true })]) : { status: 'ok', draft: opened() });
+  await store.refresh();
+  assert.equal(store.doubtful(store.get().drafts![0]), true);
+  // Opened later: the server knows better by now.
+  await store.read(row(1));
+  assert.equal(store.doubtful(store.get().drafts![0]), false);
+});
+
+test('a second send that was refused leaves the first one unconfirmed in the list', async () => {
+  const { store } = setup(body => body.op === 'list' ? page([row(1)]) : body.op === 'read' ? { status: 'ok', draft: opened({ unconfirmed: true, again: 'a' }) }
+    : { status: 'refused', reason: 'frozen' });
+  await store.refresh();
+  const found = await store.read(row(1));
+  assert(found.status === 'ok');
+  assert.equal((await store.send(found.draft, { again: 'a' })).status, 'refused');
+  const [listed] = store.get().drafts!;
+  assert.equal(rowStatus(store.get().sends.get(keyOf(listed)), store.doubtful(listed)), 'Not confirmed as sent');
+});
+
+test('the keyboard of a search does not cover the bar of a selection', () => {
+  assert.match(readFileSync('src/drafts/Drafts.tsx', 'utf8'), /selecting\(true\);[^}]*Keyboard\.dismiss\(\);/);
 });

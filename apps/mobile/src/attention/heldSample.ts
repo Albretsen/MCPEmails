@@ -1,3 +1,4 @@
+import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
 import type { Options } from '../auth/fixtureClient.ts';
@@ -7,7 +8,7 @@ import type { HeldSample } from './model.ts';
 // only, loaded by HeldPreview: nothing here reaches a server or a mailbox.
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const sampleUser = uuid(1);
-const workspaceId = uuid(2);
+const sampleWorkspace = uuid(2);
 const mailboxId = uuid(3);
 const email = 'alex@example.com';
 // The same after the link is opened again, so that typed text finds its request.
@@ -54,19 +55,47 @@ function rewrite(item: AttentionItem, body: string): AttentionItem {
     draft: { ...item.draft!, body: [body, item.edit?.signature, item.edit?.quote].filter(Boolean).join('\n\n') } };
 }
 
+type Place = { n: number; name?: string; attention: AttentionItem[]; activity: ActivityEntry[]; drafts: [from: number, to: number] };
+const places: Place[] = [
+  { n: 0, name: 'Sample Studio', attention: [request(1, 'Studio: Delivery date', 'Hi Maya,\n\nThe prints arrive on Thursday.'), request(2, 'Studio: New paper', 'Hi Maya,\n\nThe thicker paper is here.')],
+    activity: [expired(1, 'Studio: Expired request')], drafts: [0, 6] },
+  { n: 1, name: 'The Northern Workshop for Printing, Framing and Restoring Photographs and Old Maps',
+    attention: [request(3, 'Workshop: Map repair', 'Hi Maya,\n\nThe map is ready on Monday.')], activity: [expired(2, 'Workshop: Expired request')], drafts: [6, 12] },
+  { n: 2, attention: [], activity: [expired(5, 'No name: Expired request')], drafts: [27, 30] },
+];
+const placeId = (n: number) => `00000000-0000-4000-9000-${String(n + 1).padStart(12, '0')}`;
+const lostId = placeId(places.length);
+
+/** Three workspaces to switch between, and one this person was just removed from. */
+export function workspacesRequest(delay = 500) {
+  const listed = [...places.map(({ n, name }) => ({ id: placeId(n), name })), { id: lostId, name: 'You were removed from this one' }];
+  const servers = new Map(places.map(place => [placeId(place.n), heldRequest('held', delay, { ...place, workspaces: listed })]));
+  async function request<T>(path: string, options?: Options): Promise<T> {
+    const server = servers.get(options?.workspaceId ?? placeId(0));
+    if (!server) {
+      await wait(delay);
+      throw new WorkspaceUnavailable(options!.workspaceId!);
+    }
+    return server.request<T>(path, options);
+  }
+  return { request, stop: () => servers.forEach(server => server.stop()) };
+}
+
 /** Answers like the mobile API for the paths these screens use. `stop` ends its timers. */
-export function heldRequest(sample: HeldSample, delay = 500) {
+export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { workspaces: unknown }) {
+  const workspaceId = place ? placeId(place.n) : sampleWorkspace;
   const preferences: NotificationPreferences = { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null };
   const data: AppData = {
     user: { id: sampleUser, email }, workspaceId, workspaceName: 'Sample', chatEnabled: true, canWrite: true, noDelivery: false,
     mailboxes: [{ id: mailboxId, email, provider: 'gmail', status: 'active', canEdit: true, policy: 'dashboard', notifications: preferences }],
-    attention: items()[sample],
-    activity: [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
+    attention: place ? place.attention : items()[sample],
+    ...(place ? { workspaceName: place.name, workspaces: place.workspaces } : {}),
+    activity: place ? place.activity : [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
       expired(3, 'Expired: renewing fails'), expired(4, 'Expired: send time passed, renewing fails', ago(120))],
   };
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach(tell => tell());
-  const drafts = sampleRequest(workspaceId);
+  const drafts = sampleRequest(workspaceId, 'drafts', 700, place?.drafts);
   const timer = sample === 'held' ? undefined : setTimeout(() => {
     if (sample === 'held-expiring') data.attention = [];
     else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));

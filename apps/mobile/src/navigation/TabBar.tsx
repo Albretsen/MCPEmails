@@ -1,13 +1,13 @@
 import { createNativeBottomTabNavigator, type NativeBottomTabNavigationOptions } from '@react-navigation/bottom-tabs/unstable';
 import { useIsFocused } from '@react-navigation/native';
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { useAttention } from '../attention/theme';
 import { useStoppedAutomations } from '../automations/Automations';
 import type { AppData } from '../settings/contract';
-import { tabBadges, tabIcons, tabLabel, type TabRoutes } from './tabs';
+import { tabBadges, tabIcons, labelSize, tabLabel, type TabRoutes } from './tabs';
 
 // The system's own bar: UITabBarController on iOS, Liquid Glass from iOS 26,
 // and Material's bottom navigation on Android. Nothing here is drawn by us.
@@ -18,12 +18,13 @@ export function SystemTabs({ data, reduced, hidden, children }: {
   data: AppData; reduced: boolean; hidden: boolean; children: ReactNode;
 }) {
   const air = useAttention();
+  const { fontScale } = useWindowDimensions();
   const badges = tabBadges(data, useStoppedAutomations());
-  return <Tab.Navigator screenOptions={({ route }) => options(route.name, { air, badges, reduced, hidden })}>{children}</Tab.Navigator>;
+  return <Tab.Navigator screenOptions={({ route }) => options(route.name, { air, badges, reduced, hidden, fontScale })}>{children}</Tab.Navigator>;
 }
 
-function options(name: keyof TabRoutes, { air, badges, reduced, hidden }: {
-  air: ReturnType<typeof useAttention>; badges: ReturnType<typeof tabBadges>; reduced: boolean; hidden: boolean;
+function options(name: keyof TabRoutes, { air, badges, reduced, hidden, fontScale }: {
+  air: ReturnType<typeof useAttention>; badges: ReturnType<typeof tabBadges>; reduced: boolean; hidden: boolean; fontScale: number;
 }): NativeBottomTabNavigationOptions {
   const icon = tabIcons[name];
   return {
@@ -32,6 +33,8 @@ function options(name: keyof TabRoutes, { air, badges, reduced, hidden }: {
     tabBarLabelVisibilityMode: 'labeled',
     tabBarIcon: ({ focused }) => Platform.OS === 'ios'
       ? { type: 'sfSymbol', name: icon.ios[focused ? 1 : 0] } : { type: 'image', source: { uri: icon.android } },
+    // Material’s own bar doesn’t grow its labels, and iOS stops early too. Without a limit they are cut off.
+    tabBarLabelStyle: Platform.OS === 'android' ? { fontSize: labelSize(fontScale) } : undefined,
     tabBarBadge: badges[name],
     // One color for every tab: iOS paints all badges like the open tab's.
     tabBarBadgeStyle: { backgroundColor: '#2346df', color: '#fff' },

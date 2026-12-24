@@ -51,7 +51,7 @@ export default {
   "New approval request": ["Ny godkjenningsforespørsel","Nueva solicitud de aprobación","Nouvelle demande d’approbation","新审批请求","Neue Freigabeanfrage","Novo pedido de aprovação","新しい承認依頼","Nuova richiesta di approvazione","새 승인 요청"],
   "Dismiss notification": ["Lukk varsel","Descartar notificación","Ignorer la notification","关闭通知","Benachrichtigung schließen","Dispensar notificação","通知を閉じる","Chiudi notifica","알림 닫기"],
   "Friday’s design review": ["Designmøte på fredag","Revisión de diseño del viernes","Revue graphique de vendredi","周五设计评审","Designbesprechung am Freitag","Revisão de design de sexta","金曜のデザイン確認","Revisione di venerdì","금요일 디자인 검토"],
-  "Reject sample": ["Avvis eksempel","Rechazar ejemplo","Refuser l’exemple","拒绝示例","Beispiel ablehnen","Recusar exemplo","サンプルを却下","Rifiuta esempio","예시 거절"],
+  "Reject sample": ["Avvis eksempel","Rechazar ejemplo","Rejeter l’exemple","拒绝示例","Beispiel ablehnen","Rejeitar exemplo","サンプルを却下","Rifiuta esempio","예시 거부"],
   "No email was sent.": ["Ingen e-post ble sendt.","No se envió ningún correo.","Aucun e-mail envoyé.","未发送邮件。","Keine E-Mail gesendet.","Nenhum e-mail foi enviado.","メールは送信されていません。","Nessuna email inviata.","전송된 이메일이 없습니다."],
   "Create account": ["Opprett konto","Crear cuenta","Créer un compte","创建账户","Konto erstellen","Criar conta","アカウントを作成","Crea account","계정 만들기"],
   "Review draft": ["Se gjennom utkast","Revisar borrador","Vérifier le brouillon","审核草稿","Entwurf prüfen","Revisar rascunho","下書きを確認","Verifica bozza","초안 검토"],

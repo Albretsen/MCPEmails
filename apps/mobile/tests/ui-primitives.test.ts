@@ -21,7 +21,7 @@ test('a text field the app empties is cleared with the direct command', () => {
   // setNativeProps({ text: '' }) does nothing on a field that started empty, so an
   // address stayed typed in the recipient field after it became a chip.
   const code = readFileSync('src/ui/Field.tsx', 'utf8').replace(/\/\/.*$/gm, '');
-  assert.match(code, /input\.current\?\.clear\(\)/);
+  assert.match(code, /input\.current\.clear\(\)/);
   assert.doesNotMatch(code, /setNativeProps/);
 });
 

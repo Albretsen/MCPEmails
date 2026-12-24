@@ -47,3 +47,6 @@ export function tabBadges(data: AppData, stopped: number) {
 // Leaves whatever covers the tabs and shows the Attention list itself, also
 // when another tab or a page inside Attention was open before.
 export const attentionHome = { screen: 'Attention', params: { screen: 'Feed', pop: true } } as const;
+
+/** Material’s 12, in a size that the phone multiplies with its text size. Never more than 1.3 times as large. */
+export const labelSize = (fontScale: number) => 12 * Math.min(1, 1.3 / fontScale);

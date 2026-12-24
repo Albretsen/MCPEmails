@@ -5,9 +5,9 @@ set -e
 cd "${0:A:h}/.."
 scenario=${1:-populated}
 case "$scenario" in
-  welcome|populated|clear|walkthrough|offline|error|loading|ask|ask-one|ask-mixed|ask-locked|ask-paused|ask-fail|held|held-expiring|held-changing) ;;
+  welcome|populated|clear|walkthrough|offline|error|loading|ask|ask-one|ask-mixed|ask-locked|ask-paused|ask-fail|held|held-expiring|held-changing|workspaces) ;;
   drafts|drafts/clear|drafts/loading|drafts/error) ;;
-  *) print -u2 -- "Choose welcome, populated, clear, walkthrough, offline, error, loading, ask, ask-one, ask-mixed, ask-locked, ask-paused, ask-fail, held, held-expiring, held-changing, drafts, drafts/clear, drafts/loading or drafts/error."; exit 2 ;;
+  *) print -u2 -- "Choose welcome, populated, clear, walkthrough, offline, error, loading, ask, ask-one, ask-mixed, ask-locked, ask-paused, ask-fail, held, held-expiring, held-changing, workspaces, drafts, drafts/clear, drafts/loading or drafts/error."; exit 2 ;;
 esac
 if ! grep -qx 'EXPO_PUBLIC_AUTH_ENV=staging' .env.local 2>/dev/null; then
   print -u2 -- "Configure the staging development build as documented in docs/mobile/native.md."

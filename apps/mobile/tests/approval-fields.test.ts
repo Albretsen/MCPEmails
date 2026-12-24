@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
-import { addresses, addressInput, aroundInput, examples, labelColumn, normalizeRecipients, recipientError, suggestions, validEmail } from '../src/approval/addressUtils.ts';
+import { addresses, addressInput, editLine, examples, labelColumn, leaveLine, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
@@ -106,16 +107,46 @@ test('the address labels fit on one line in every language', () => {
   }
 });
 
-test('an address that is edited keeps its place while it is typed', () => {
-  const [a, b, c] = ['a@example.com', 'b@example.com', 'c@example.com'];
-  let { raw } = addressInput([a], b, [c]);
-  for (const text of ['b@example.co', 'b2@example.com', 'b2@example.com, ', '', 'x', 'x y@example.com']) {
-    raw = addressInput([a], text, [c]).raw;
-    assert.deepEqual(aroundInput(raw, text, c), { before: [a], after: [c] });
-    assert.deepEqual(addresses(raw), [a, ...addresses(text), c]);
+const [a, b, c] = ['a@example.com', 'b@example.com', 'c@example.com'];
+const three = [a, b, c].join(', ');
+
+test('an address that is edited replaces its chip and is never beside it', () => {
+  for (const [index, address] of [a, b, c].entries()) {
+    const editing = editLine(lineOf(three), index);
+    assert.equal(editing.text, address);
+    assert.ok(![...editing.before, ...editing.after].includes(address));
+    // Saving, or a lock, while it is edited. Then leaving or Enter without typing.
+    assert.equal(rawOf(editing), three);
+    assert.deepEqual(leaveLine(editing), lineOf(three));
+    assert.deepEqual(leaveLine(leaveLine(editing)), lineOf(three));
+    const typed = { ...editing, text: address + 'x' };
+    const expected = [a, b, c].map(old => old === address ? old + 'x' : old);
+    assert.deepEqual(addresses(rawOf(typed)), expected);
+    assert.deepEqual(leaveLine(typed), lineOf(expected.join(', ')));
+    // The editor that opens again after a lock starts from what was saved in memory.
+    assert.deepEqual(lineOf(rawOf(typed)).before, expected);
   }
-  for (const [before, after] of [[[], [b, c]], [[a, b], []], [[], []]]) {
-    raw = addressInput(before, 'x@example.com', after).raw;
-    assert.deepEqual(aroundInput(raw, 'x@example.com', after.join(', ')), { before, after });
+});
+
+test('from one address to another, or with one half typed, nothing is lost or repeated', () => {
+  let line = lineOf(three);
+  for (const index of [0, 1, 0, 1, 1]) {
+    line = editLine(line, index);
+    assert.equal(rawOf(line), three);
+    assert.equal(line.before.length + line.after.length, 2);
   }
+  assert.deepEqual(editLine({ before: [a], text: 'new@example.com, ', after: [c] }, 1), { before: [a, 'new@example.com'], text: c, after: [] });
+  assert.deepEqual(editLine({ before: [a], text: 'new@example.com', after: [c] }, 0), { before: [], text: a, after: ['new@example.com', c] });
+  assert.deepEqual(removeFrom({ before: [a], text: 'x', after: [b, c] }, 1), { before: [a], text: 'x', after: [c] });
+  assert.deepEqual(leaveLine({ before: [a], text: '', after: [c] }), { before: [a], text: '', after: [c] });
+  assert.equal(rawOf({ before: [a], text: '', after: [c] }), [a, c].join(', '));
+  assert.deepEqual(leaveLine({ before: [], text: ' ', after: [] }), lineOf(''));
+});
+
+test('the recipient fields write the draft only from that state', () => {
+  const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
+  assert.equal(source.match(/onChange\(/g)!.length, 1);
+  assert.match(source, /const raw = rawOf\(next\);\s+onChange\(/);
+  // The field that was left lets go of the focus.
+  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(line\.text\) update\(leaveLine\(line\)\)/);
 });

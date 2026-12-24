@@ -64,6 +64,17 @@ export const unsure = () => t('We couldn’t confirm whether this email was sent
 export const unsureDiscard = (count = 1) => count === 1
   ? t('This email may already have been sent. Check Sent in your mail app first.')
   : t('Some of these emails may already have been sent. Check Sent in your mail app first.');
+/** Before a discard from the list. Null: every one is known not to have been sent. */
+export function discardWarning(doubts: (boolean | null)[]) {
+  if (doubts.includes(true)) return unsureDiscard(doubts.length);
+  return doubts.includes(null) ? t('We couldn’t check for earlier sends. If you tried to send an email, check Sent in your mail app first.') : null;
+}
+/** What the row says about sends. A first send that may have gone out outweighs a second that certainly didn’t. */
+export function rowStatus(sent: { result?: Sending } | undefined, doubt: boolean | null) {
+  if (sent && !sent.result) return t('Sending…');
+  if (doubt || sent?.result?.status === 'uncertain') return t('Not confirmed as sent');
+  return sent ? t('Not sent') : null;
+}
 /** After looking again: it is still among the drafts, which proves nothing either way. */
 export const stillUnsure = (again: boolean) => again
   ? t('It’s still in Drafts, so we can’t confirm it was sent. Check Sent in your mail app.')

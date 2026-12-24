@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Platform, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Keyboard, Platform, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import { useVerification } from '../approval/useVerification';
@@ -17,7 +17,7 @@ import { Touch, space } from '../ui/Touch';
 import type { Listed, Ref } from './contract.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type Sent } from './store.ts';
-import { byDay, clock, discardResult, subjectOf, unsureDiscard } from './words.ts';
+import { byDay, clock, discardResult, discardWarning, rowStatus, subjectOf } from './words.ts';
 
 export const discardWords = () => ({
   incomplete: t('Verification incomplete. Nothing was changed.'), interrupted: t('Verification interrupted. Nothing was changed.'),
@@ -70,15 +70,16 @@ function Search() {
   </View>;
 }
 
-function DraftRow({ row, first, last, checked, press, hold, mailbox, sent }: {
+function DraftRow({ row, first, last, checked, press, hold, mailbox, sent, doubt }: {
   /** Named when there is more than one. */
-  mailbox: boolean; sent?: Sent; row: Listed; first: boolean; last: boolean; checked?: boolean; press: () => void; hold?: () => void;
+  mailbox: boolean; sent?: Sent; doubt: boolean | null; row: Listed; first: boolean; last: boolean; checked?: boolean; press: () => void; hold?: () => void;
 }) {
   const air = useAttention();
   // At the largest text sizes nothing is cut off, and the time gets its own line.
   const large = useWindowDimensions().fontScale > 1.55;
   const lines = large ? undefined : 1;
   const running = !!sent && !sent.result;
+  const status = rowStatus(sent, doubt);
   const time = <Text style={[s.time, { color: air.muted }]}>{clock(row.writtenAt)}</Text>;
   return <View style={[panel, { backgroundColor: air.paper }, !first && s.joinTop, !last && s.joinBottom]}>
     {!first && <View style={[s.divider, { backgroundColor: air.line }]} />}
@@ -93,8 +94,8 @@ function DraftRow({ row, first, last, checked, press, hold, mailbox, sent }: {
         </View>
         <Text numberOfLines={lines} style={[s.detail, { color: air.body }]}>
           {row.to.length ? t('To') + ' ' + row.to.join(', ') : t('No recipients yet')}</Text>
-        {sent && <Text testID={'draft-status-' + row.id} style={[s.detail, { color: running ? air.blue : air.error, fontWeight: '600' }]}>
-          {running ? t('Sending…') : sent.result!.status === 'uncertain' ? t('Not confirmed as sent') : t('Not sent')}</Text>}
+        {status && <Text testID={'draft-status-' + row.id} style={[s.detail, { color: running ? air.blue : air.error, fontWeight: '600' }]}>
+          {status}</Text>}
         {!!row.preview && <Text numberOfLines={large ? 3 : 1} style={[s.detail, { color: air.muted }]}>{row.preview}</Text>}
         {mailbox && <Text numberOfLines={lines} style={[s.time, { color: air.muted }]}>{row.mailbox}</Text>}
         {large && time}
@@ -133,6 +134,7 @@ function DiscardBar({ selected, all, cancel, left }: {
   const inset = useSafeAreaInsets();
   const [asking, ask] = useState(false);
   const count = selected.length;
+  const warning = discardWarning(selected.map(store.doubtful));
   const { verify, busy, error } = useVerification({ id: 'drafts', revision: 0, simulation: false }, discardWords());
   const [problem, setProblem] = useState<string>();
   const alive = useRef(true);
@@ -177,7 +179,7 @@ function DiscardBar({ selected, all, cancel, left }: {
     </View>
     {asking && !!count && <DecisionPrompt destructive title={title} action={label} cancel={close} confirm={discard}
       details={[...selected.slice(0, 5).map(subjectOf), ...(count > 5 ? [t('and {count} more', { count: count - 5 })] : [])].join('\n') +
-        '\n\n' + (selected.some(row => store.doubtful(row)) ? unsureDiscard(count) + '\n\n' : '') + t('Discarded drafts move to Trash in your mailbox.')} />}
+        '\n\n' + (warning ? warning + '\n\n' : '') + t('Discarded drafts move to Trash in your mailbox.')} />}
   </View>;
 }
 
@@ -206,6 +208,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   useLayoutEffect(() => {
     if (!active) return;
     selecting(true);
+    // The bar is at the bottom, where the keyboard of a search is.
+    Keyboard.dismiss();
     return () => selecting(false);
   }, [active, selecting]);
   const everything = selected.length === selection.count;
@@ -262,7 +266,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
         <Text accessibilityRole="header" style={[s.header, { color: air.body }]}>{section.title}</Text>
         {section.key === sections[0]?.key && control}
       </View>}
-      renderItem={({ item, index, section }) => <DraftRow row={item} mailbox={mailboxes > 1} sent={sends.get(keyOf(item))} first={!index} last={index === section.data.length - 1}
+      renderItem={({ item, index, section }) => <DraftRow row={item} mailbox={mailboxes > 1} sent={sends.get(keyOf(item))} doubt={store.doubtful(item)} first={!index} last={index === section.data.length - 1}
         checked={active ? selected.includes(item) : undefined} hold={canWrite && !active && (!sends.has(keyOf(item)) || sends.get(keyOf(item))!.result) ? () => selection.toggle(item) : undefined}
         press={active ? () => selection.toggle(item) : () => open({ id: item.id, mailboxId: item.mailboxId })} />} />
     {active && <DiscardBar selected={selected} all={all} cancel={selection.reset} left={selection.only} />}
