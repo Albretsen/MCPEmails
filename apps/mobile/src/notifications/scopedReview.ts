@@ -10,6 +10,8 @@ export type ReviewPreview = {
   editable?: boolean;
   noDelivery?: boolean;
   senderWarning?: string;
+  // A forward: the review reads the original email once it opens.
+  forward?: boolean;
 };
 
 // No local button choice, draft text or credentials go in this body. The
@@ -32,5 +34,5 @@ export async function scopedReview(request: Access['request'], userId: string | 
   // dashboard snapshot, a permission check, or a source of write commands.
   return { draft: reviewDraft(draft, result.mailboxes[0].email), mailboxId, createdAt,
     editable: draft.editable ?? result.noDelivery, noDelivery: result.noDelivery,
-    senderWarning: result.attention[0].senderWarning };
+    senderWarning: result.attention[0].senderWarning, forward: result.attention[0].forward };
 }

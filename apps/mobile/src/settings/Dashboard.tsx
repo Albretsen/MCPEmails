@@ -414,10 +414,10 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       <Stack.Screen name="Request" layout={({ route, navigation, children }) =>
         <View style={{ flex: 1 }} onLayout={route.params.notificationTicket
           ? () => opening?.shown(route.params.notificationTicket) : undefined}>
-          {!!route.params.notificationTicket && !route.params.sheet && <ReviewHeader back={navigation.goBack} />}
+          {!route.params.sheet && <ReviewHeader back={navigation.goBack} />}
           {children}{route.params.sheet && <RequestBanner />}
         </View>} options={({ route, navigation }) => ({
-        ...(route.params.notificationTicket && !route.params.sheet ? { headerShown: false } : {}),
+        headerShown: !!route.params.sheet,
         ...(route.params.fromNotification ? { animation: 'none' as const } : {}),
         ...(route.params.sheet ? {
         title: t('Approval request'), presentation: 'modal', headerBackVisible: false,

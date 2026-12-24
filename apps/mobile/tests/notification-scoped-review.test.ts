@@ -27,7 +27,7 @@ test('POST uses only the five opaque identifiers and projects no account state o
     assert.deepEqual(options, { method: 'POST', signal: session.signal, body: ref });
     return data as T;
   }, ref.userId, undefined, { ...ref, localChoice: 'REJECT' }, session.signal);
-  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'mailboxId', 'noDelivery', 'senderWarning']);
+  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'forward', 'mailboxId', 'noDelivery', 'senderWarning']);
   assert.equal(preview?.senderWarning, undefined);
   assert.equal(preview?.editable, true);
   assert.equal(preview?.noDelivery, true);
@@ -48,6 +48,11 @@ test('preview labels follow the verified draft even with editing disabled or a s
 test('a review opened from a notification carries the sender warning', async () => {
   const preview = await read({ ...data, attention: [{ ...data.attention[0], senderWarning: 'sender_failed' }] });
   assert.equal(preview?.senderWarning, 'sender_failed');
+});
+
+test('a forward keeps room for its original email before the review opens', async () => {
+  assert.equal((await read({ ...data, attention: [{ ...data.attention[0], forward: true }] }))?.forward, true);
+  assert.equal((await read(data))?.forward, undefined);
 });
 
 test('invalid or foreign alerts never initiate the scoped request', async () => {

@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { useAttention } from '../attention/theme';
+import { ActivityIndicator, type LayoutChangeEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { feedback, useAttention } from '../attention/theme';
 import { dateLocale, t } from '../i18n/index';
-import { fileSize, unread, whyUnread, type Original } from '../settings/original';
+import { fileSize, longOriginal, unread, whyUnread, type Original } from '../settings/original';
 import { Row, Section } from '../settings/Rows';
-import { space } from '../ui/Touch';
+import { SymbolView } from '../ui/Symbol';
+import { Touch, space } from '../ui/Touch';
 
 export type LoadOriginal = (signal: AbortSignal) => Promise<Original>;
 
+const LINES = 3;
+const LINE = 23;
+// Holds the place of a line that is still being read.
+const BLANK = '\u00a0';
+
 /** Who wrote the email a forward would send, and what it says. Never in the way of a decision. */
 export function OriginalMessage({ load }: { load: LoadOriginal }) {
-  const air = useAttention();
   const latest = useRef(load);
   const [view, setView] = useState<Original>();
   useEffect(() => {
@@ -20,28 +25,65 @@ export function OriginalMessage({ load }: { load: LoadOriginal }) {
     });
     return () => controller.abort();
   }, []);
+  return <OriginalView view={view} />;
+}
+
+/**
+ * The same rows at the same height before, during and after the mailbox is read,
+ * so the draft and the buttons below never move. Only the person's own tap on the
+ * arrow makes it taller. Without a view it is the placeholder.
+ */
+export function OriginalView({ view }: { view?: Original }) {
+  const air = useAttention();
+  const { fontScale } = useWindowDimensions();
+  // Addresses and dates wrap once text is large, so keep room for that.
+  const large = fontScale > 1.3;
+  const blank = (lines: number) => Array(lines).fill(BLANK).join('\n');
+  const [expanded, setExpanded] = useState(false);
+  // The rows, and all of it with the note below them.
+  const [height, setHeight] = useState({ rows: 0, all: 0 });
+  const read = view?.status === 'ok' ? view : undefined;
   const label = t('Original message');
-  if (!view) return <Section label={label}>
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space[12], padding: space[16] }}>
-      <ActivityIndicator color={air.muted} />
-      <Text style={{ flex: 1, fontSize: 16, color: air.muted }}>{t('Reading the message from your mailbox…')}</Text>
-    </View>
-  </Section>;
-  if (view.status !== 'ok') return <Section label={label}>
-    <Text testID="original-unavailable" accessibilityRole="alert"
-      style={{ padding: space[16], fontSize: 16, lineHeight: 22, color: air.ink }}>{whyUnread(view.reason)}</Text>
-  </Section>;
-  const date = view.date ? new Date(view.date) : undefined;
   const note = t('Written by the sender. Read live from your mailbox and not stored.');
-  return <Section label={label} note={view.moved
-    ? t('This message has moved since the request was made. It will be forwarded from where it is now.') + '\n' + note : note}>
-    {/* The address always shows: anyone can put any name in front of it. */}
-    <Row id="original-from" title={t('From')} detail={[view.from_name, view.from_email].filter(Boolean).join('\n') || t('None')} />
-    {date && Number.isFinite(date.getTime()) && <Row title={t('Date')}
-      detail={date.toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' })} />}
-    {!!view.attachments.length && <Row title={t('Attachments')}
-      detail={view.attachments.map(f => [f.filename, fileSize(f.size_bytes)].filter(Boolean).join(' · ')).join('\n')} />}
-    {!!view.preview.trim() && <Text testID="original-preview" selectable
-      style={{ padding: space[16], fontSize: 16, lineHeight: 23, color: air.ink }}>{view.preview.trim()}</Text>}
-  </Section>;
+  const date = read?.date ? new Date(read.date) : undefined;
+  const line = <View style={{ height: StyleSheet.hairlineWidth, marginLeft: space[16], backgroundColor: air.line }} />;
+  const files = read?.attachments.map(f => [f.filename, fileSize(f.size_bytes)].filter(Boolean).join(' · ')) ?? [];
+  const long = !!read && longOriginal(read, fontScale);
+  if (view && !read) return <View style={{ minHeight: height.all }}><Section label={label}>
+    <View style={{ minHeight: height.rows, justifyContent: 'center' }}>
+      <Text testID="original-unavailable" accessibilityRole="alert"
+        style={{ padding: space[16], fontSize: 16, lineHeight: 22, color: air.ink }}>
+        {whyUnread(view.status === 'unavailable' ? view.reason : '')}
+      </Text>
+    </View>
+  </Section></View>;
+  const measure = (part: 'rows' | 'all') => expanded ? undefined : (event: LayoutChangeEvent) => {
+    const { height: value } = event.nativeEvent.layout;
+    setHeight(old => ({ ...old, [part]: value }));
+  };
+  return <View onLayout={measure('all')}><Section label={label} note={read?.moved
+    ? t('This message has moved since the request was made. It will be forwarded from where it is now.') + '\n' + note : note}
+    action={long && <Touch testID="original-expand" accessibilityRole="button" accessibilityLabel={label}
+      accessibilityState={{ expanded }} hitSlop={14} onPress={() => { feedback(); setExpanded(!expanded); }}
+      style={{ position: 'absolute', right: space[4] }}>
+      <SymbolView name={expanded ? { ios: 'chevron.up', android: 'expand_less' } : { ios: 'chevron.down', android: 'expand_more' }}
+        size={18} tintColor={air.blue} />
+    </Touch>}>
+    <View accessibilityLiveRegion="polite" accessibilityLabel={read ? undefined : t('Reading the message from your mailbox…')}
+      onLayout={measure('rows')}>
+      {/* The address always shows in full: anyone can put any name in front of it. */}
+      <Row id="original-from" title={t('From')} end={read ? undefined : <ActivityIndicator color={air.muted} />}
+        detail={!read ? blank(large ? 4 : 2) : [read.from_name, read.from_email].filter(Boolean).join('\n') || t('None')} lines={large ? 4 : 2} />
+      {line}
+      <Row title={t('Date')} lines={large ? 2 : 1} detail={!read ? blank(large ? 2 : 1) : date && Number.isFinite(date.getTime())
+        ? date.toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' }) : t('None')} />
+      {line}
+      <Row title={t('Attachments')} detail={!read ? BLANK : files.join(expanded ? '\n' : ', ') || t('None')} clip={!expanded} />
+      {line}
+      <Text testID={read && 'original-preview'} selectable={!!read} numberOfLines={expanded ? undefined : LINES}
+        style={{ marginHorizontal: space[16], marginVertical: space[16], fontSize: 16, lineHeight: LINE,
+          // Real lines come out a fraction taller than their line height.
+          minHeight: Math.ceil(LINES * LINE * fontScale) + 1, color: air.ink }}>{read?.preview.trim() || BLANK}</Text>
+    </View>
+  </Section></View>;
 }

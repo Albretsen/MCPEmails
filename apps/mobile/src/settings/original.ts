@@ -29,6 +29,13 @@ export async function loadOriginal(request: Request, scope: Scope, { id, mailbox
   return readOriginal(reply.original);
 }
 
+/** Whether the short view leaves something out. A guess on the safe side: an extra arrow does no harm. */
+export function longOriginal({ preview, attachments }: Extract<Original, { status: 'ok' }>, fontScale = 1) {
+  const text = preview.trim();
+  const names = attachments.reduce((sum, file) => sum + file.filename.length + 12, 0);
+  return text.split('\n').length > 3 || text.length * fontScale * fontScale > 90 || names * fontScale > 34;
+}
+
 export function whyUnread(reason: string) {
   switch (reason) {
     case 'not_found': return t('This message is no longer in the mailbox, so it cannot be forwarded. You can still reject this request.');
