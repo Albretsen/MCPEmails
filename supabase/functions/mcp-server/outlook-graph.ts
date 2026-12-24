@@ -2145,6 +2145,8 @@ export async function graphPrepareResponseDraft(
     patch: Record<string, unknown>;
     html?: string | null;
     text?: string | null;
+    /** `html` has the quoted original already: it replaces Graph's body, quote and all. */
+    ownQuote?: boolean;
     attachments?: readonly GraphAttachmentInput[];
     /** Forward with include_attachments: false — drop the original's files. */
     removeFileAttachments?: boolean;
@@ -2172,8 +2174,23 @@ export async function graphPrepareResponseDraft(
     await graphPatchMessage(accessToken, draft.id, {
       ...opts.patch,
       ...graphDraftFrom(accessToken),
-      body: mergeResponseBody(draft.body, { html: opts.html, text: opts.text }),
+      body: opts.ownQuote && opts.html
+        ? { contentType: "HTML", content: opts.html }
+        : mergeResponseBody(draft.body, { html: opts.html, text: opts.text }),
     }, `Outlook ${opts.kind} draft`);
+    if (opts.ownQuote && opts.html && !/\bcid:/i.test(opts.html)) {
+      // Graph's quote brought the original's pictures. Nothing shows them now.
+      for (const att of await graphListAttachmentMeta(accessToken, draft.id)) {
+        if (!att.isInline) continue;
+        const del = await graphFetch(
+          accessToken,
+          `/me/messages/${encodeURIComponent(draft.id)}/attachments/${encodeURIComponent(att.id)}`,
+          { method: "DELETE" },
+        );
+        if (!del.ok) throw await graphErrorFromResponse(del, "Outlook attachment removal");
+        await del.body?.cancel().catch(() => {});
+      }
+    }
     if (opts.removeFileAttachments) {
       if (opts.listFileAttachments) fileAttachments = [];
       for (const att of await graphListAttachmentMeta(accessToken, draft.id)) {

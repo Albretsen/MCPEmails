@@ -35,7 +35,7 @@ export interface OwnWords {
   preWrap: boolean;
 }
 
-function quoteBlockStart(html: string): number {
+export function quoteBlockStart(html: string): number {
   let at = quotedHtmlStart(html);
   // Outlook draws a rule above its header block.
   if (at >= 0) at -= /<hr\b[^<>]*>\s*$/i.exec(html.slice(Math.max(0, at - 300), at))?.[0].length ?? 0;
@@ -143,7 +143,12 @@ export function wordsAndTail(words: string, tail: string): string {
  * Thunderbird's: mail apps fold them, and quotedHtmlStart knows them.
  */
 export function replyQuoteHtml(from: string, date: string, original: string): string {
-  return `\n<br>\n<div class="moz-cite-prefix">${wordsToHtml(`On ${date}, ${from} wrote:`)}</div>\n` +
+  return quoteHtml(`On ${date}, ${from} wrote:`, original);
+}
+
+/** The same for a quote whose attribution line, if any, is already written. */
+export function quoteHtml(attribution: string, original: string): string {
+  return `\n<br>\n${attribution ? `<div class="moz-cite-prefix">${wordsToHtml(attribution)}</div>\n` : ""}` +
     '<blockquote type="cite" style="margin:0 0 0 0.8ex;border-left:1px solid #ccc;padding-left:1ex">' +
     `${wordsToHtml(original.replace(/\r\n?/g, "\n"))}</blockquote>`;
 }

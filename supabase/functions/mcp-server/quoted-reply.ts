@@ -47,6 +47,16 @@ const ATTRIBUTION = new RegExp(
 /** The opening of an attribution, for one Gmail wrapped over two lines. */
 const ATTRIBUTION_OPENING = new RegExp(`^\\s*${ATTRIBUTION_LEAD}\\s`, "i");
 
+/** How many of the first lines are an attribution: 0, 1, or 2 when it is wrapped. */
+export function attributionLines(lines: readonly string[]): number {
+  if (lines.length === 0) return 0;
+  if (ATTRIBUTION.test(lines[0])) return 1;
+  return lines.length > 1 && ATTRIBUTION_OPENING.test(lines[0]) &&
+      ATTRIBUTION.test(`${lines[0]} ${lines[1].trim()}`)
+    ? 2
+    : 0;
+}
+
 /** "-----Original Message-----", Outlook's plain-text separator, in a few languages. */
 const ORIGINAL_MESSAGE =
   /^\s*-{2,}\s*(?:Original Message|Opprinnelig melding|Opprinneleg melding|Ursprüngliche Nachricht|Message d'origine|Mensaje original|Messaggio originale|Originalmeddelande|Oorspronkelijk bericht)\s*-{2,}\s*$/i;
