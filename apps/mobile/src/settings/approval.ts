@@ -39,7 +39,7 @@ export function canAct(data: AppData, change: ApprovalChange) {
 
 // Validate the authoritative response before closing the editor or displaying success.
 // A saved draft goes through two versions: one to claim it, one with the new text.
-export function confirmed(data: AppData, change: ApprovalChange) {
+export function confirmed(data: Pick<AppData, 'attention'>, change: ApprovalChange) {
   const item = data.attention.find(row => row.id === change.id);
   if (change.action !== 'edit') return !item;
   const a = item?.draft;
@@ -80,6 +80,70 @@ export function unsaved(error: { status: number; reason?: string } | undefined, 
   if (error?.status === 400) return 'invalid';
   if (error?.status === 403) return 'locked';
   return 'unknown';
+}
+
+/** The words of two versions are the same, for example when only the claim of a saved draft moved the revision. */
+const sameWords = (a: AttentionItem, b: AttentionItem) => a.revision === b.revision ||
+  JSON.stringify([a.draft, a.edit]) === JSON.stringify([b.draft, b.edit]);
+
+/** An open editor: the version it opened with, and the last one the person was told about. */
+export type Editing = { opened: AttentionItem; base: AttentionItem };
+type EditServer = {
+  /** The request as last read. */
+  now: () => AttentionItem | undefined;
+  act: (change: ApprovalChange) => Promise<boolean>;
+  refusal: () => { status: number; reason?: string } | undefined;
+  reload: () => Promise<unknown>;
+};
+
+/**
+ * Saves text typed for `base`. The phone usually has a newer version before the
+ * server is asked, so the server alone never sees the conflict: a version the
+ * person wasn’t told about is not replaced. Told once, the next save goes to it.
+ */
+export async function saveEdit({ opened, base }: Editing, draft: Draft, files: EditAttachment[] | undefined,
+  { now, act, refusal, reload }: EditServer): Promise<{ saved: AttentionItem } | { why: Unsaved; base: AttentionItem }> {
+  const item = now();
+  if (!item) return { why: 'gone', base };
+  if (!sameEdit(opened, item)) return { why: 'replaced', base };
+  const change = approvalEdit(item, draft, files);
+  if (!sameWords(base, item)) {
+    // An earlier save that landed without its answer. Nothing of anyone else is replaced.
+    if (confirmed({ attention: [item] }, { ...change, revision: base.revision }) &&
+        (!item.edit || item.edit.body === change.draft!.body)) return { saved: item };
+    return { why: 'changed', base: item };
+  }
+  if (await act(change)) return { saved: now() ?? item };
+  const refused = refusal();
+  if (refused) await reload();
+  const latest = now();
+  const why = unsaved(refused, item, latest);
+  return { why, base: why === 'changed' ? latest! : base };
+}
+
+/**
+ * The request a screen shows. `moved`: a later version than the one it was opened
+ * with. That says so, and is decided with new taps. `kept` is what an editor or
+ * a check holds on to, also when the request is gone.
+ */
+export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: AttentionItem): { item?: AttentionItem; moved: boolean } {
+  const latest = rows.find(row => sameRequest(row, key) && row.draft);
+  if (kept) return { item: latest ?? kept, moved: false };
+  const item = rows.find(row => row.id === key.id && row.mailboxId === key.mailboxId &&
+    // Each failed sign-in moves this time. It is still the same problem.
+    (row.kind === 'disconnected' || (row.revision === key.revision && row.createdAt === key.createdAt)));
+  const moved = !item && !!latest && latest.revision > key.revision;
+  return { item: moved ? latest : item, moved };
+}
+
+/** What an approval came to, as far as the answer shows: a send is queued first, and may be out already. */
+export function approvedMessage(data: AppData | undefined, item: AttentionItem, now = Date.now()) {
+  if (item.draft?.sendAt) return t('Schedule approved');
+  const send = data?.noDelivery ? undefined : data?.activity?.find(row => row.kind === 'send' && row.approvalId === item.id);
+  if (send?.status === 'sent') return t('Email sent');
+  // Queued for later, for example by a sending limit.
+  const later = send?.status === 'scheduled' && !!send.sendAt && Date.parse(send.sendAt) > now + 60_000;
+  return send?.status === 'sending' || (send?.status === 'scheduled' && !later) ? t('Approved. Sending…') : t('Draft approved');
 }
 
 export type Problem = [title: string, message: string];

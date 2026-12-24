@@ -53,6 +53,8 @@ type Live = {
   recipientDomain?: string;
   allow?: LoadOffer;
   original?: LoadOriginal;
+  /** What is shown was just saved here. */
+  justSaved?: boolean;
   /** The draft is a newer version than the one this screen opened with. */
   changed?: boolean;
   /** Compares a saved draft with the mailbox. */
@@ -334,8 +336,8 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
-        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : item.time} title={draft.title}
-          busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
+        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Draft saved.') : item.time} title={draft.title}
+          busy={busy} edit={!unsendable && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[s.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This draft changed. You’re looking at the latest version.')}
         </Text>}
@@ -352,7 +354,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
         title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}
         action={prompt === 'approved' ? allowing ? t('Approve & always allow') : approval : t('Reject')}
-        details={prompt === 'rejected' ? draft.title : sendSummary(draft) + (allowing && offer ? '\n\n' + allowSummary(offer, draft.mailbox) : '')}
+        details={prompt === 'rejected' ? draft.title : t('From') + ' ' + draft.mailbox + '\n\n' + sendSummary(draft) + (allowing && offer ? '\n\n' + allowSummary(offer, draft.mailbox) : '')}
         cancel={() => setPrompt(undefined)}
         confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
       {editing && <EditDraft draft={reopened?.draft ?? draft} local={local} simulation={simulation}

@@ -49,12 +49,19 @@ export function normalizeRecipients(raw: string) {
 
 // Native events contain the *whole* editing buffer. Never convert its prefix
 // into chips mid-keystroke: a later queued event can still include that prefix.
-export function addressInput(chips: string[], text: string) {
-  const raw = [...chips, text].filter(Boolean).join(', ');
+/** `after`: the addresses behind the one that is being edited. */
+export function addressInput(chips: string[], text: string, after: string[] = []) {
+  const raw = [...chips, text, ...after].filter(Boolean).join(', ');
   const last = text.split(/[,;\n\r\t]/).pop()!;
   const query = last.includes('@') ? last.split(/\s/).pop()! : last.trimStart();
   const before = text.slice(0, text.length - query.length);
   return { raw, query, completed: [...chips, ...addresses(before)] };
+}
+
+/** The addresses before and after the input, from a field that addressInput wrote. `tail` is `after`, joined. */
+export function aroundInput(raw: string, text: string, tail: string) {
+  const head = tail ? raw.slice(0, -tail.length).replace(/, $/, '') : raw;
+  return { before: addresses(text ? head.slice(0, -text.length) : head), after: addresses(tail) };
 }
 
 /** `unfinished`: a saved draft may still lack recipients. Those it has must be right. */

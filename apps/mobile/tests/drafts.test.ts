@@ -444,3 +444,40 @@ test('the samples are left out of a release', () => {
     assert.doesNotMatch(source, /^import (?!type)[^;]*(?:drafts\/(?:sample|Preview)|heldSample|HeldPreview)/m);
   }
 });
+
+test('selecting during a search keeps the search, and takes only its matches', async () => {
+  const source = readFileSync('src/drafts/Drafts.tsx', 'utf8');
+  // Without a refresh control the scroll view is another one: everything in it starts over.
+  assert.match(source, /refreshControl=\{<RefreshControl /);
+  assert.doesNotMatch(source, /refreshControl=\{active/);
+  assert.match(source, /useState\(state\.query\)/);
+  const { store, asked } = setup(body => page(body.q ? [row(2)] : [row(1), row(2)]));
+  await store.refresh();
+  store.search('S2');
+  await new Promise(done => setTimeout(done, 5));
+  // What a search field that starts over asks for: the same again.
+  store.search(store.get().query);
+  assert.equal(asked.length, 2);
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d2']);
+});
+
+test('a send refused because the draft changed reads the list again', async () => {
+  let subject = 'S1';
+  const { store } = setup(body => {
+    if (body.op === 'list') return page([row(1, { subject })]);
+    subject = 'New';
+    return { status: 'changed' };
+  });
+  await store.refresh();
+  await store.send(opened());
+  await new Promise(done => setTimeout(done, 5));
+  assert.equal(store.get().drafts![0].subject, 'New');
+});
+
+test('a draft with an unconfirmed send is known before it is discarded', async () => {
+  const { store } = setup(() => ({ status: 'ok', draft: opened({ unconfirmed: true }) }));
+  assert.equal(store.doubtful(row(1)), false);
+  await store.read(row(1));
+  assert.equal(store.doubtful(row(1)), true);
+  assert.equal(store.doubtful(row(2)), false);
+});

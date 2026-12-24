@@ -17,7 +17,7 @@ import { Touch, space } from '../ui/Touch';
 import type { Listed, Ref } from './contract.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type Sent } from './store.ts';
-import { byDay, clock, discardResult, subjectOf } from './words.ts';
+import { byDay, clock, discardResult, subjectOf, unsureDiscard } from './words.ts';
 
 export const discardWords = () => ({
   incomplete: t('Verification incomplete. Nothing was changed.'), interrupted: t('Verification interrupted. Nothing was changed.'),
@@ -50,9 +50,9 @@ function Message({ title, detail, children, search }: { search?: boolean;  title
 }
 
 function Search() {
-  const { store } = useDrafts();
+  const { store, state } = useDrafts();
   const air = useAttention();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(state.query);
   useEffect(() => {
     // Each search asks the mailboxes, so it waits for a pause in the typing.
     const timer = setTimeout(() => store.search(text), text.trim() ? 500 : 0);
@@ -177,7 +177,7 @@ function DiscardBar({ selected, all, cancel, left }: {
     </View>
     {asking && !!count && <DecisionPrompt destructive title={title} action={label} cancel={close} confirm={discard}
       details={[...selected.slice(0, 5).map(subjectOf), ...(count > 5 ? [t('and {count} more', { count: count - 5 })] : [])].join('\n') +
-        '\n\n' + t('Discarded drafts move to Trash in your mailbox.')} />}
+        '\n\n' + (selected.some(row => store.doubtful(row)) ? unsureDiscard(count) + '\n\n' : '') + t('Discarded drafts move to Trash in your mailbox.')} />}
   </View>;
 }
 
@@ -251,7 +251,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
       </View> : undefined;
   return <View style={{ flex: 1, backgroundColor: air.page }}>
     <SectionList testID="drafts" sections={sections} stickySectionHeadersEnabled={false} style={{ flex: 1 }}
-      refreshControl={active ? undefined : <RefreshControl {...pull} tintColor={air.blue} progressViewOffset={inset.top} />}
+      // Always there: without it the scroll view starts over, and so do the search and its results.
+      refreshControl={<RefreshControl {...pull} enabled={!active} tintColor={air.blue} progressViewOffset={inset.top} />}
       renderScrollComponent={props => <SkyScrollView {...props} page />} contentContainerStyle={{ gap: 0 }}
       keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       keyExtractor={keyOf} extraData={[active, selected, sends]} ListHeaderComponent={top} ListEmptyComponent={nothing} ListFooterComponent={footer}

@@ -7,10 +7,11 @@ import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import { feedback, panel, useAttention } from '../attention/theme';
 import { space } from '../ui/Touch';
 import type { Draft } from './fixture';
-import { addresses, addressInput, examples, fields, labelColumn, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
+import { addresses, addressInput, aroundInput, examples, fields, labelColumn, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
 type Props = { fixedTo?: boolean; domain?: string; draft: Draft; onChange: (draft: Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
+const idle = { text: '', tail: '' };
 const keys = Object.keys(fields) as Field[];
 
 // The index lives only for the active edit. Even a previous OS grant doesn't start a read.
@@ -76,7 +77,8 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
   const labelWidth = labelColumn(Object.values(fields), 16, fontScale) + space[8];
   const { entries, status, load } = useAddressBook(simulation);
   const [focused, setFocused] = useState<Field>();
-  const [pending, setPending] = useState({ recipient: '', cc: '', bcc: '' });
+  /** What is being typed, and the addresses behind it: one that is edited stays in its place. */
+  const [pending, setPending] = useState({ recipient: idle, cc: idle, bcc: idle });
   /** The field an address was put back into. Its input starts over with that text, which must not count as leaving it. */
   const [reopened, reopen] = useState<Field>();
   const moving = useRef<Field>(undefined);
@@ -97,61 +99,71 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
             <Text style={[s.fixed, !stacked && { flex: 1 }, { color: air.ink }]}>{draft[key]}</Text>
           </View>
         );
-        const input = pending[key];
-        const chips = addresses(input ? draft[key].slice(0, -input.length) : draft[key]);
-        const { query, completed } = addressInput(chips, input);
+        const { text: input, tail } = pending[key];
+        const { before, after } = aroundInput(draft[key], input, tail);
+        const chips = [...before, ...after];
+        const { query, completed } = addressInput(before, input, after);
         const matches = focused === key && query.trim()
-          ? suggestions(entries, query, [...completed, ...keys.filter(k => k !== key).flatMap(k => addresses(draft[k]))]) : [];
+          ? suggestions(entries, query, [...completed, ...after, ...keys.filter(k => k !== key).flatMap(k => addresses(draft[k]))]) : [];
 
-        function update(list: string[], input = '') {
-          setPending(previous => ({ ...previous, [key]: input }));
-          onChange({ ...draft, [key]: addressInput(list, input).raw });
+        function update(before: string[], text: string, after: string[]) {
+          setPending(previous => ({ ...previous, [key]: { text, tail: after.join(', ') } }));
+          onChange({ ...draft, [key]: addressInput(before, text, after).raw });
         }
         function edit(index: number) {
           moving.current = key;
           reopen(key);
-          update([...chips.filter((_, i) => i !== index), ...addresses(input)], chips[index]);
+          // What was being typed becomes an address where it is.
+          const typed = addresses(input);
+          const all = [...before, ...typed, ...after];
+          const at = index < before.length ? index : index + typed.length;
+          update(all.slice(0, at), all[at], all.slice(at + 1));
+        }
+        function remove(index: number) {
+          update(before.filter((_, i) => i !== index), input, after.filter((_, i) => i !== index - before.length));
         }
         function commit() {
-          setPending(previous => ({ ...previous, [key]: '' }));
+          setPending(previous => ({ ...previous, [key]: idle }));
         }
+        const items = chips.map((address, index) => {
+          const lower = address.toLowerCase();
+          const issue = !validEmail(address) ? t('Invalid email') :
+            (counts.get(lower) ?? 0) > 1 ? t('Duplicate') : '';
+          return (
+            <View key={index} style={[s.chip, { backgroundColor: issue ? air.errorWash : air.wash }]}>
+              <Pressable testID={'edit-' + key + '-' + index} accessibilityRole="button" style={s.address}
+                accessibilityLabel={t('Edit {address} in {field}', { address, field: label }) + (issue ? ', ' + issue : '')}
+                onPress={() => { feedback(); edit(index); }}>
+                {stacked ? <AddressValue value={address} style={{ color: issue ? air.error : air.blue, fontSize: 15 }} />
+                  : <Text style={{ color: issue ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
+                {!!issue && <Text style={{ color: air.error, fontSize: 13, fontWeight: '600' }}>{issue}</Text>}
+              </Pressable>
+              <Pressable testID={'remove-' + key + '-' + index} accessibilityRole="button" style={s.remove}
+                accessibilityLabel={t('Remove {address} from {field}', { address, field: label })}
+                onPress={() => { feedback(); remove(index); }}>
+                <Text style={{ fontSize: 20, color: issue ? air.error : air.blue }}>×</Text>
+              </Pressable>
+            </View>
+          );
+        });
         return (
           <View key={key} style={key !== 'recipient' && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }}>
             <View style={[s.row, stacked && { flexDirection: 'column' }]}>
               <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}>{label}</Text>
               <View style={[s.chips, !stacked && { flex: 1 }]}>
-                {chips.map((address, index) => {
-                  const lower = address.toLowerCase();
-                  const issue = !validEmail(address) ? t('Invalid email') :
-                    (counts.get(lower) ?? 0) > 1 ? t('Duplicate') : '';
-                  return (
-                    <View key={index} style={[s.chip, { backgroundColor: issue ? air.errorWash : air.wash }]}>
-                      <Pressable testID={'edit-' + key + '-' + index} accessibilityRole="button" style={s.address}
-                        accessibilityLabel={t('Edit {address} in {field}', { address, field: label }) + (issue ? ', ' + issue : '')}
-                        onPress={() => { feedback(); edit(index); }}>
-                        {stacked ? <AddressValue value={address} style={{ color: issue ? air.error : air.blue, fontSize: 15 }} />
-                          : <Text style={{ color: issue ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
-                        {!!issue && <Text style={{ color: air.error, fontSize: 13, fontWeight: '600' }}>{issue}</Text>}
-                      </Pressable>
-                      <Pressable testID={'remove-' + key + '-' + index} accessibilityRole="button" style={s.remove}
-                        accessibilityLabel={t('Remove {address} from {field}', { address, field: label })}
-                        onPress={() => { feedback(); update(chips.filter((_, i) => i !== index), input); }}>
-                        <Text style={{ fontSize: 20, color: issue ? air.error : air.blue }}>×</Text>
-                      </Pressable>
-                    </View>
-                  );
-                })}
-                <Field autoFocus={reopened === key} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
-                  style={[s.input, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
-                  multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
-                  onFocus={() => { moving.current = undefined; setFocused(key); }}
-                  onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); }}
-                  onSubmitEditing={commit} onChangeText={text => update(chips, text)} />
+                {[...items.slice(0, before.length),
+                  <Field key="input" autoFocus={reopened === key} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
+                    style={[s.input, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
+                    multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
+                    onFocus={() => { moving.current = undefined; setFocused(key); }}
+                    onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); }}
+                    onSubmitEditing={commit} onChangeText={text => update(before, text, after)} />,
+                  ...items.slice(before.length)]}
               </View>
             </View>
             {matches.map(({ name, address }) => (
               <Pressable key={address} accessibilityRole="button" style={[s.match, { marginLeft: stacked ? 0 : labelWidth }]}
-                onPress={() => { feedback(); update([...completed, address]); }}>
+                onPress={() => { feedback(); update([...completed, address], '', after); }}>
                 {name && <Text style={{ color: air.ink, fontWeight: '600' }}>{name}</Text>}
                 <Text style={{ color: air.blue }}>{address}</Text>
               </Pressable>

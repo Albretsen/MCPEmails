@@ -21,7 +21,7 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 - **Outlook** keeps a draft's id through the send, and the id then names the email in Sent Items. `isDraft: false` is answered as already sent, and the line is closed as sent.
 - When the database can't be read, the answer is a temporary error, never “no longer in your mailbox”.
 - Each inbox has its own time limit. One that fails is named above the list and the others still show.
-- 30 a page, four inboxes at a time. The phone reads on opening the tab at most once a minute, on pull, and never on a timer. A search reads a limited number of the newest drafts and then offers older ones.
+- 30 a page, four inboxes at a time. The phone reads on opening the tab at most once a minute, on pull, and never on a timer. A search reads a limited number of the newest drafts and then offers older ones. Select keeps the search, and Select all takes the loaded matches only.
 
 ## Sending
 
@@ -51,7 +51,9 @@ A save that fails never closes the editor or drops what was typed. The app reads
 
 **Unsaved text** survives an app lock, and Android rebuilding the screens for another text size or language. It is in memory only (`src/approval/memory.ts`), per account and workspace, and is never written to the phone. A lock still takes every screen away. The editor opens again after unlocking. Sign-out, another account or closing the app forgets it. Requests in Attention work the same way, except that files picked on the phone must be added again.
 
-Discard moves the draft to Trash and asks first. It names the version on screen, or from the list the time the draft was last written. A draft that changed since stays, and the app says so.
+**A request that changes in Attention.** An edit is about the version it started from. When the phone or the server knows a newer one, the first save says so and changes nothing, and the next save goes to the version that was announced (`saveEdit`). A request that is only being read shows the new version and says that it changed. Approve and Reject then ask for confirmation, and a tap on the old version decides nothing.
+
+Discard moves the draft to Trash and asks first. It warns when this phone knows that a send of the draft is unconfirmed. The list has no such mark for drafts that were not opened here, because it does not read versions. It names the version on screen, or from the list the time the draft was last written. A draft that changed since stays, and the app says so.
 
 ## Trying every state
 

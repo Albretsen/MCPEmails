@@ -132,9 +132,14 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           return false;
         }
         if (write && 'action' in write && write.action === 'edit' && hasStatus(error)) refusal.current = error;
-        setStale(true);
         rating.hold();
-        failures.current += 1;
+        // The server turned a renewal down, so the connection works. Read the account
+        // again at once. The screen says itself what failed.
+        if (write && 'action' in write && write.action === 'renew' && hasStatus(error)) dirty.current = true;
+        else {
+          setStale(true);
+          failures.current += 1;
+        }
       }
       return false;
     } finally {

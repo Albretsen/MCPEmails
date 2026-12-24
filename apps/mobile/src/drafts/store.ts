@@ -257,6 +257,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
         mark(draft);
         notify({ subject, message: result.status === 'sent' ? t('Email sent') : t('Approval requested. Not sent yet.'), keep: false });
       } else {
+        // The row still shows the version before it.
+        if (result.status === 'changed') { changes++; if (state.drafts) void refresh(false); }
         mark(draft, result.status === 'gone' ? undefined : { draft, result });
         if (!watched.has(key)) notify({ subject, message: sendProblem(result)!, keep: true });
       }
@@ -314,6 +316,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       const version = doubts.get(keyOf(draft));
       return draft.unconfirmed || version === draft.version ? 'open' : version || draft.earlier ? 'earlier' : undefined;
     },
+    /** A send of this draft, or of an earlier version, is known here to be unconfirmed. */
+    doubtful: (ref: Ref) => doubts.has(keyOf(ref)),
     /**
      * What a confirmed second send gives back. Used up while a send with it has no clear
      * outcome, until the draft is read again. A send that certainly didn't go out uses nothing up.

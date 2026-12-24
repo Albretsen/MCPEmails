@@ -7,7 +7,8 @@ export function reviewRef(data: AppData, row: AttentionItem) {
 
 // A revision changes on edit. A fresh request can reuse the same id when
 // an operator repeats a scenario. Only the latter should ring again.
-export function foregroundArrivals() {
+/** `renewed`: expired requests that this phone put back up. What replaced them doesn’t ring here. */
+export function foregroundArrivals(renewed: ReadonlySet<string> = new Set()) {
   let scope = '';
   const seen = new Set<string>();
   return (snapshot: AppData, baseline = false, now = Date.now()) => {
@@ -28,6 +29,7 @@ export function foregroundArrivals() {
       // Backfilled history (including resetting sample data) goes in the
       // queue silently. Coalesce bursts to the newest actionable draft.
       const time = Date.parse(row.createdAt);
+      if (snapshot.activity?.some(entry => entry.renewedAs === row.id && renewed.has(entry.id))) continue;
       if (baseline || !Number.isFinite(time) || time > now + 60_000 || now - time > 5 * 60_000 || !row.draft || !snapshot.canWrite ||
           !(row.canDecide ?? snapshot.noDelivery)) continue;
       if (!newest || time > Date.parse(newest.createdAt)) newest = row;

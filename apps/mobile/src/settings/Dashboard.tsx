@@ -44,7 +44,7 @@ import { allowClient } from './allow';
 import { loadOriginal } from './original';
 import { DecisionToast } from '../attention/DecisionToast';
 import type { Activity, AttentionAction } from '../attention/model';
-import { approvalEdit, checkDraft, reviewDraft, sameEdit, sameRequest, unsaved } from './approval';
+import { approvedMessage, checkDraft, requestShown, reviewDraft, sameRequest, saveEdit } from './approval';
 import { Action } from '../ui/Air';
 import { useReducedMotion } from '../ui/Motion';
 import { Touch } from '../ui/Touch';
@@ -80,8 +80,8 @@ const AutomationStack = createNativeStackNavigator<AutomationRoutes>();
 const ActivityStack = createNativeStackNavigator<ActivityRoutes>();
 
 type Request = { item: AppData['attention'][0]; box: AppData['mailboxes'][0] };
-/** Text typed for a request that waits for approval. `item` is the version the editor opened with. */
-type RequestTyping = Request & Pick<Typed, 'next'>;
+/** Text typed for a request that waits for approval. `item` is the version the editor opened with, `base` the one the next save is about. */
+type RequestTyping = Request & { base: Request['item'] } & Pick<Typed, 'next'>;
 const onServer = (item: Request['item']) => (name: string) => !!item.draft?.attachments?.some(file => file.name === name);
 const requestKey = ({ id, createdAt, mailboxId }: { id: string; createdAt: string; mailboxId: string }) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
 
@@ -113,7 +113,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const reduced = useReducedMotion();
   const window = useWindowDimensions();
   const navigationRef = useNavigationContainerRef<Routes>();
-  const [arrivals] = useState(foregroundArrivals);
+  // Requests this phone put back up for approval. Nobody needs a banner for their own.
+  const [ownRenewals] = useState(() => new Set<string>());
+  const [arrivals] = useState(() => foregroundArrivals(ownRenewals));
   const layers = useBannerLayers();
   const lease = useRef<{ key: string; started: number } | null>(null);
   const [queued, queue] = useState<ReviewIntent>();
@@ -167,9 +169,10 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const [selecting, setSelecting] = useState(false);
   // A request whose editor is open, or whose draft is being checked. Its screen
   // moves on to a newer version, and stays when the request is gone, so typed
-  // text is not lost. Any other screen keeps to the version it was opened with.
+  // text is not lost. Any other screen shows a newer version and says so.
   const [held, hold] = useState<Request>();
   const shown = useRef(0);
+  const base = useRef<Request['item']>(undefined);
   const [receipt, setReceipt] = useState<Activity>();
   const dismiss = useCallback((event: AttentionAction) => {
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
@@ -341,7 +344,11 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     } : undefined}
     stale={stale} saving={state.saving} back={navigation.goBack}
     reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }}
-    act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />;
+    act={command => {
+      if (!navigation.isFocused()) return Promise.resolve(false);
+      if (command.action === 'renew') ownRenewals.add(command.id);
+      return state.recover(command, navigation.isFocused);
+    }} />;
   };
   return <UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
@@ -514,18 +521,20 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
         {({ navigation, route }) => {
           const typing = drafting?.get<RequestTyping>(requestKey(route.params));
           const kept = held && sameRequest(held.item, route.params) ? held : typing;
-          const item = kept ? data.attention.find(row => sameRequest(row, route.params) && row.draft) ?? kept.item
-            : data.attention.find(row => row.id === route.params.id && row.mailboxId === route.params.mailboxId &&
-              // Each failed sign-in moves this time. It is still the same problem.
-              (row.kind === 'disconnected' || (row.revision === route.params.revision && row.createdAt === route.params.createdAt)));
+          const { item, moved } = requestShown(data.attention, route.params, kept?.item);
+          const changed = moved || !!route.params.changed;
+          // A choice made on a notification was about the version it showed.
+          const choice = item?.revision === route.params.revision ? route.params.choice : undefined;
           const box = data.mailboxes.find(row => row.id === item?.mailboxId) ?? kept?.box;
           if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
             const { id, revision, createdAt, mailboxId } = item;
             const time = new Date(createdAt).toLocaleString(dateLocale);
             const now = () => state.latest()?.attention.find(row => sameRequest(row, item));
             const follow = () => {
+              const typing = drafting?.get<RequestTyping>(requestKey(item));
               const mine = { item: typing?.item ?? item, box };
               shown.current = mine.item.revision;
+              base.current = typing?.base ?? mine.item;
               hold(mine);
               return () => {
                 const next = now();
@@ -534,21 +543,22 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                 hold(old => old === mine ? undefined : old);
               };
             };
-            return <Review item={{ id, revision, time, assistant: t('Review') }} simulation={false} choice={route.params.choice}
+            return <Review item={{ id, revision, time, assistant: t('Review') }} simulation={false} choice={choice}
               live={{
                 initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
                 verifyDecisions: auth.verifyDecisions,
                 fromNotification: !!route.params.fromNotification,
                 // Words nobody has read on this screen yet are confirmed like an edit.
-                edited: !!route.params.edited || !!route.params.changed,
-                changed: route.params.changed,
+                edited: !!route.params.edited || changed,
+                changed,
+                justSaved: !!route.params.edited && !changed,
                 hold: follow,
                 typed: typing && {
                   draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit,
                   next: { ...typing.next, attachments: typing.next.attachments.filter(onServer(typing.item)) },
                   lost: !typing.next.attachments.every(onServer(typing.item)),
                 },
-                keep: next => drafting?.set(requestKey(item), next && { ...(kept ?? { item, box }), next } satisfies RequestTyping | undefined),
+                keep: next => drafting?.set(requestKey(item), next && { ...(kept ?? { item, box }), base: base.current ?? item, next } satisfies RequestTyping | undefined),
                 check: live && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? async signal => {
                   const release = follow();
                   try {
@@ -576,14 +586,18 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                   ? signal => loadOriginal(request, { userId: auth.userId!, workspaceId }, { id, mailboxId, createdAt, revision }, signal) : undefined,
                 noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
                 save: async (draft, files) => {
-                  // Its text belongs to a version with other kept parts.
-                  if (kept && !sameEdit(kept.item, item)) return now() ? 'replaced' : 'gone';
-                  if (!navigation.isFocused() || !await state.act(approvalEdit(item, draft, files))) {
-                    const refused = state.refusal();
-                    if (refused) await state.reload();
-                    return unsaved(refused, item, now());
+                  const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, files, {
+                    now, refusal: state.refusal, reload: state.reload,
+                    act: change => navigation.isFocused() ? state.act(change) : Promise.resolve(false),
+                  });
+                  if ('why' in result) {
+                    base.current = result.base;
+                    // Also for an editor that a lock takes away after this answer.
+                    const typing = drafting?.get<RequestTyping>(requestKey(item));
+                    if (typing) drafting?.set(requestKey(item), { ...typing, base: result.base } satisfies RequestTyping);
+                    return result.why;
                   }
-                  shown.current = now()?.revision ?? revision;
+                  shown.current = result.saved.revision;
                   if (navigation.isFocused()) navigation.setParams({ revision: shown.current, edited: true, changed: undefined, choice: undefined });
                 },
               }}
@@ -597,11 +611,11 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                     setReceipt({ ...receipt, keep: true, outcome: t('Couldn’t confirm this decision. Check Attention for the latest status.') });
                   return false;
                 }
-                if (route.params.choice) rating.pass();
+                if (choice) rating.pass();
                 // After the approval, and only then. The server checks it again.
                 if (always && action === 'approve') void allow.create({ key: { id, mailboxId, createdAt, revision }, offer: always });
                 if (live) recordStep('review');
-                const outcome = action === 'reject' ? t('Draft rejected') : item.draft?.sendAt ? t('Schedule approved') : t('Draft approved');
+                const outcome = action === 'reject' ? t('Draft rejected') : approvedMessage(state.latest(), item);
                 setReceipt({ ...receipt, outcome });
                 if (navigation.isFocused()) navigation.goBack();
                 return true;

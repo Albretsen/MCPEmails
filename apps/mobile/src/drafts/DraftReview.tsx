@@ -19,7 +19,7 @@ import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { discardWords, Waiting } from './Drafts';
 import { useDrafts } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
-import { discardResult, gone, limits, moment, saveProblem, sendMessage, sendProblem, size, subjectOf, unsure } from './words.ts';
+import { discardResult, gone, limits, moment, saveProblem, sendMessage, sendProblem, size, subjectOf, unsure, unsureDiscard } from './words.ts';
 
 type Props = {
   target: Ref;
@@ -248,7 +248,7 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
     {!inline && controls}
     {focused && !busy && asking && (asking === 'discard'
       ? <DecisionPrompt destructive title={t('Discard this draft?')} action={t('Discard draft')} cancel={close}
-        details={view.title + '\n\n' + t('Discarded drafts move to Trash in your mailbox.')} confirm={() => { ask(undefined); discard(); }} />
+        details={view.title + '\n\n' + (doubt === 'open' ? unsureDiscard() + '\n\n' : doubt ? t('An earlier version of this email may already have been sent. Check Sent in your mail app first.') + '\n\n' : '') + t('Discarded drafts move to Trash in your mailbox.')} confirm={() => { ask(undefined); discard(); }} />
       : <DecisionPrompt destructive={false} title={asking === 'again' ? t('Send this email again?') : draft.held ? t('Ask for approval?') : t('Send this email?')}
         action={asking === 'anyway' ? t('Send anyway') : asking === 'again' ? t('Send again') : verb} cancel={close}
         details={[asking === 'anyway' && result ? sendProblem(result) : '',

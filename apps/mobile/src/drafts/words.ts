@@ -60,6 +60,10 @@ export function sendMessage(result: Sending | undefined, { open, checked, again 
 }
 export const gone = () => t('This draft is no longer in your mailbox. It may have been sent or deleted in another app.');
 export const unsure = () => t('We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.');
+/** Before a discard. The draft may be all that is left to compare with. */
+export const unsureDiscard = (count = 1) => count === 1
+  ? t('This email may already have been sent. Check Sent in your mail app first.')
+  : t('Some of these emails may already have been sent. Check Sent in your mail app first.');
 /** After looking again: it is still among the drafts, which proves nothing either way. */
 export const stillUnsure = (again: boolean) => again
   ? t('It’s still in Drafts, so we can’t confirm it was sent. Check Sent in your mail app.')

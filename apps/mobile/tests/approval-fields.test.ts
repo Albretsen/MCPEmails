@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
-import { addresses, addressInput, examples, labelColumn, normalizeRecipients, recipientError, suggestions, validEmail } from '../src/approval/addressUtils.ts';
+import { addresses, addressInput, aroundInput, examples, labelColumn, normalizeRecipients, recipientError, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
@@ -103,5 +103,19 @@ test('the address labels fit on one line in every language', () => {
     // And leave most of a small phone to the addresses.
     assert.ok(column < 150, language + ' ' + column);
     assert.ok(labelColumn(labels, 16, 2) >= column * 2 - 2);
+  }
+});
+
+test('an address that is edited keeps its place while it is typed', () => {
+  const [a, b, c] = ['a@example.com', 'b@example.com', 'c@example.com'];
+  let { raw } = addressInput([a], b, [c]);
+  for (const text of ['b@example.co', 'b2@example.com', 'b2@example.com, ', '', 'x', 'x y@example.com']) {
+    raw = addressInput([a], text, [c]).raw;
+    assert.deepEqual(aroundInput(raw, text, c), { before: [a], after: [c] });
+    assert.deepEqual(addresses(raw), [a, ...addresses(text), c]);
+  }
+  for (const [before, after] of [[[], [b, c]], [[a, b], []], [[], []]]) {
+    raw = addressInput(before, 'x@example.com', after).raw;
+    assert.deepEqual(aroundInput(raw, 'x@example.com', after.join(', ')), { before, after });
   }
 });

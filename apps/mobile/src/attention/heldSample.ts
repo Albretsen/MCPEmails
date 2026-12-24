@@ -73,10 +73,28 @@ export function heldRequest(sample: HeldSample, delay = 500) {
     changed();
   }, holds);
 
+  // Queued first and sent a little later, as by the server.
+  const sending = new Set<ReturnType<typeof setTimeout>>();
+  function deliver({ id, subject, recipients, draft }: AttentionItem) {
+    const at = new Date().toISOString();
+    const entry: ActivityEntry = { id: id.replace(/^0{8}/, '00000001'), approvalId: id, mailboxId, kind: 'send', status: 'sending',
+      createdAt: at, updatedAt: at, version: 'v1', subject, recipients };
+    if (draft?.sendAt) Object.assign(entry, { status: 'scheduled', sendAt: draft.sendAt });
+    else sending.add(setTimeout(() => {
+      data.activity = data.activity!.map(row => row.id === entry.id ? { ...row, status: 'sent', version: 'v2' } : row);
+      changed();
+    }, 5000));
+    data.activity = [entry, ...data.activity!];
+  }
+
   function decide({ id, action, draft, revision }: ApprovalChange) {
     const item = data.attention.find(row => row.id === id);
     if (!item || item.revision !== revision) throw Object.assign(new Error('Sample'), { status: 409 });
-    if (action !== 'edit' || !draft) { data.attention = data.attention.filter(row => row !== item); return; }
+    if (action !== 'edit' || !draft) {
+      data.attention = data.attention.filter(row => row !== item);
+      if (action === 'approve') deliver(item);
+      return;
+    }
     const { attachments: _, body, ...fields } = draft;
     const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields } }, body);
     data.attention = data.attention.map(row => row === item ? next : row);
@@ -114,5 +132,5 @@ export function heldRequest(sample: HeldSample, delay = 500) {
     } else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
     return structuredClone(data);
   }
-  return { request: request_ as <T>(path: string, options?: Options) => Promise<T>, stop: () => { clearTimeout(timer); listeners.clear(); } };
+  return { request: request_ as <T>(path: string, options?: Options) => Promise<T>, stop: () => { clearTimeout(timer); sending.forEach(clearTimeout); listeners.clear(); } };
 }
