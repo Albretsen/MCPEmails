@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { isHosted } from './deployment.ts';
-import { bindApprovalSession, disconnectPush } from '../notifications/useApprovalPush';
+import { bindApprovalSession, disconnectPush, pushSessionEnded } from '../notifications/useApprovalPush';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
 import * as Apple from 'expo-apple-authentication';
@@ -27,7 +27,11 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
   save: saved => SecureStore.setItemAsync(key, JSON.stringify(saved), {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   }),
-  remove: () => SecureStore.deleteItemAsync(key),
+  // Every end of a session comes through here, whoever ended it.
+  remove() {
+    pushSessionEnded();
+    return SecureStore.deleteItemAsync(key);
+  },
   verify,
 }, attentionReader);
 

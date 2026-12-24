@@ -181,9 +181,19 @@ test('a phone registers once per named workspace, and exactly as before without 
 
 test('an alert is checked in its own workspace, and stops with the membership', async t => {
   backend(t);
-  const ctx = await recipient({ userId, workspaceId: second });
+  const ctx = await recipient({ userId, workspaceId: second, followed: true });
   assert.deepEqual([ctx?.workspaceId, ctx?.role, ctx?.inboxIds], [second, 'viewer', [boxB]]);
   // The worker drops a job on any error below 500 (push.ts, notices.ts).
-  await assert.rejects(recipient({ userId, workspaceId: foreign }), refused);
+  await assert.rejects(recipient({ userId, workspaceId: foreign, followed: true }), refused);
   await assert.rejects(reviewerContext({ id: userId, email, email_confirmed_at: '2026-01-01', app_metadata: {} } as never, foreign), refused);
+});
+
+test('a phone on an older build gets alerts for the default workspace only', async t => {
+  backend(t);
+  // A claim from before the migration has no `followed` at all.
+  for (const followed of [false, undefined]) {
+    assert.equal((await recipient({ userId, workspaceId: oldest, followed }))?.workspaceId, oldest);
+    assert.equal(await recipient({ userId, workspaceId: second, followed }), undefined);
+    assert.equal(await recipient({ userId, workspaceId: foreign, followed }), undefined);
+  }
 });

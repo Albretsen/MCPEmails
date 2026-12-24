@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { managedMobileReady, mobileOrigin, mobileScheme } from '@/lib/mobile/deployment';
 import { browserCookie, pairCookie, type Target } from '@/lib/mobile/browser';
+import { taskCookie } from '@/lib/mobile/task-tab.mjs';
 import { markerCookie } from '@/lib/mobile/assistant-attempt';
 
 const messages = {
@@ -154,7 +155,7 @@ export async function clearBrowser(request: Request) {
     if (!code.test(state) || !/^[a-f0-9]{64}$/.test(secret) || !/^[a-f0-9]{64}$/.test(proof) ||
         !timingSafeEqual(Buffer.from(proof), Buffer.from(binding(submitted, state, secret)))) return deny();
     const reply = page(request.headers, 'attention', state, 'cleared');
-    for (const name of new Set([...sessions(submitted).map(c => c.name), pairCookie, nonce, markerCookie,
+    for (const name of new Set([...sessions(submitted).map(c => c.name), pairCookie, nonce, markerCookie, taskCookie,
       '__Host-mcpe-inbox', '__Host-mcpe-consent', 'mcpe_active_ws'])) {
       reply.cookies.set(name, '', { ...local, maxAge: 0 });
     }

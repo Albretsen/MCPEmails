@@ -9,7 +9,7 @@ const project = 'wwsstwvvkjfqmuuasecu';
 const cookieName = 'sb-' + project + '-auth-token';
 const token = 'header.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url') + '.signature';
 const user = { id: 'test-owner', email: 'owner@example.invalid', email_confirmed_at: '2026-01-01', app_metadata: {} };
-const workspace = 'test-workspace';
+let workspace = 'test-workspace';
 const session = 'test-session';
 const mailboxId = '10000000-0000-4000-b000-000000000000';
 let owner;
@@ -78,6 +78,7 @@ mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: () =>
 const { GET, POST } = await import('./route.ts');
 const challengeRoute = await import('./challenge/[challenge]/route.ts');
 const { applyBrowserGrant, browserCookie, pairCookie } = await import('@/lib/mobile/browser');
+const { taskCookie, watchTask } = await import('@/lib/mobile/task-tab.mjs');
 
 test.beforeEach(() => {
   browser = null;
@@ -136,6 +137,78 @@ test('the automations page opens with its own API routes and nothing else', asyn
     ['/api/no-approval-rules/some-id', false, 'PATCH'],
     ['/dashboard/keys', false], ['/api/api-keys', false], ['/api/inboxes', false], ['/api/automations-other', false],
   ]) assert.equal(await authenticates(grant, path, method), accepted, path);
+});
+
+test('a switch in the app replaces the paired sign-in of the same person, never of another', async () => {
+  const cookies = {};
+  const redeem = async () => {
+    const { url } = await pair();
+    const start = await GET(new NextRequest(endpoint + '?pair=' + 'N'.repeat(43)));
+    const secret = start.cookies.get(pairCookie).value;
+    const proof = new URL(start.headers.get('location')).searchParams.get('proof');
+    assert.ok(url);
+    const { context } = await (await issue({ target: 'mailbox', workspaceId: workspace, proof })).json();
+    const reply = await GET(new NextRequest(endpoint + '?context=' + context, { headers: {
+      Cookie: Object.entries({ ...cookies, [pairCookie]: secret }).map(pair => pair.join('=')).join('; ') } }));
+    return reply;
+  };
+  const keep = reply => {
+    assert.equal(reply.headers.get('location'), origin + '/dashboard/inboxes?view=task');
+    for (const name of [browserCookie, taskCookie]) cookies[name] = reply.cookies.get(name).value;
+    return { ...cookies };
+  };
+  const landing = async values => {
+    const request = new NextRequest(origin + '/dashboard/inboxes?view=task', { headers: { Cookie: browserCookie + '=' + values[browserCookie] } });
+    await applyBrowserGrant(request);
+    return request.cookies.get('mcpe_active_ws')?.value;
+  };
+  const home = workspace;
+  try {
+    const first = keep(await redeem());
+    const again = keep(await redeem());
+    assert.equal(again[taskCookie], first[taskCookie], 'the same workspace keeps its open tabs');
+    workspace = active = 'second-workspace';
+    const moved = keep(await redeem());
+    assert.equal(await landing(moved), 'second-workspace');
+    assert.notEqual(moved[taskCookie], first[taskCookie], 'an open tab can tell');
+    assert.ok(![user.id, home, workspace].some(value => moved[taskCookie].includes(value)));
+    // A paired sign-in of someone else is still never replaced.
+    const { seal } = await import('@/lib/mobile/browser');
+    cookies[browserCookie] = seal({ target: 'mailbox', user: 'someone-else', workspace, session, token, expires: Date.now() + 200000 }, 'browser');
+    const refused = await redeem();
+    assert.equal(refused.status, 403);
+    assert.equal(refused.cookies.has(browserCookie), false);
+    // Nor is a membership that ended before the browser came back.
+    cookies[browserCookie] = first[browserCookie];
+    const { redeem: late } = await pair();
+    revoked = true;
+    assert.equal((await late()).cookies.has(browserCookie), false);
+  } finally { workspace = home; }
+});
+
+test('a tab from before a switch reloads instead of saving into the other workspace', async () => {
+  let reloads = 0, sent = 0;
+  const win = Object.assign(new EventTarget(), { document: { cookie: 'a=1; ' + taskCookie + '=one' },
+    location: { reload() { reloads++; } }, fetch: async () => { sent++; } });
+  const stop = watchTask(win);
+  let handled = 0;
+  win.addEventListener('submit', () => { handled++; });
+  const submit = () => {
+    const event = new Event('submit', { cancelable: true });
+    win.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(submit(), false);
+  await win.fetch('/api/inboxes/imap');
+  win.document.cookie = 'a=1';
+  assert.equal(submit(), false, 'an ended sign-in is the server’s to refuse');
+  assert.deepEqual([handled, sent, reloads], [2, 1, 0]);
+  win.document.cookie = taskCookie + '=two; a=1';
+  assert.equal(submit(), true);
+  await assert.rejects(win.fetch('/api/inboxes/imap'));
+  assert.deepEqual([handled, sent, reloads], [2, 1, 2]);
+  stop();
+  assert.equal(submit(), false);
 });
 
 test('existing browser sessions must match both account and workspace', async () => {

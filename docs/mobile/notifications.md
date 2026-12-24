@@ -83,8 +83,8 @@ Apply `20261223090000` before `20261223110000`. In the other order nothing break
 
 Migration `20261224160000_mobile_push_workspaces.sql`, deployed before the web app. Without it a 0.3.0 phone can't turn notifications on. Older builds are unaffected.
 
-- A phone has one registration per workspace where notifications were turned on, each with its own installation id. The queue still works per row, so claims, reminders, quiet hours and membership checks are unchanged. `mobile_push_follow` also stores a hash of the push token (`phone`), so another account or a new sign-in on the phone ends all earlier rows.
-- The worker checks each alert in the alert's own workspace (`recipient` in `notices.ts`).
+- A phone has one registration per workspace where notifications were turned on, each with its own installation id. The queue still works per row, so claims, reminders, quiet hours and membership checks are unchanged. `mobile_push_follow` also stores a hash of the push token (`phone`), so another account or a new sign-in on the phone ends all earlier rows, also from an older build. The app registers every followed workspace again after each sign-in and app start.
+- The worker checks each alert in the alert's own workspace (`recipient` in `notices.ts`). A claim says whether its row was `followed`. Rows of builds 11 and 14 are not, and get alerts for the default workspace only.
 - Only the open workspace states the `badge` capability. The icon counts that one.
 - A tapped alert for another listed workspace switches to it first, then opens the request with the same Approve or Reject choice. One for a workspace the person left opens nothing.
 - The iOS content extension sends the alert's own workspace and accepts only an answer for it. The Keychain grant proves the account, not the workspace.

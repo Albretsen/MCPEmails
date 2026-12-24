@@ -15,6 +15,7 @@ import '../../styles/air/mailboxes.css';
 import '../../styles/air/keys.css';
 import '../../styles/settings-lists.css';
 import AppLocaleProvider from '../../components/i18n/AppLocaleProvider';
+import TaskTab from '@/components/TaskTab';
 
 /**
  * Wraps the authenticated dashboard in the client-side locale provider so the
@@ -22,5 +23,5 @@ import AppLocaleProvider from '../../components/i18n/AppLocaleProvider';
  * any /nb URL prefix. Auth and session handling are unchanged.
  */
 export default function DashboardLayout({ children }) {
-  return <AppLocaleProvider>{children}</AppLocaleProvider>;
+  return <AppLocaleProvider><TaskTab />{children}</AppLocaleProvider>;
 }

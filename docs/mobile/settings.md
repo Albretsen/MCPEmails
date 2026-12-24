@@ -28,7 +28,7 @@ The dedicated account has no mail credentials. It accepts only synthetic recipie
 - The server reads role, mailboxes and permissions from the named workspace and checks membership each time. It never falls back. A malformed id, a deleted workspace or a lost membership answers 412, which no other mobile route uses. The app then forgets the choice, opens the default workspace and says so. 401 and 403 still sign out.
 - Without the header the oldest workspace answers. Builds 11 and 14 always work that way.
 - `workspaceVisit` in `apps/mobile/src/settings/workspace.ts` binds every request to the workspace it was made in. Switching mounts a new `Dashboard`, so lists, selections, counts and late answers of the old one are dropped. New screens must use the `auth` or `request` they are given, never `useAuth` directly.
-- Browser handoffs carry their workspace in the sealed grant. A browser already signed in with another active workspace is still refused with the recovery page.
+- Browser handoffs carry their workspace in the sealed grant. A task for another workspace replaces an earlier paired sign-in of the same person. Tabs share that sign-in, so a tab still open for the old workspace reloads before it can save anything (`apps/web/src/lib/mobile/task-tab.mjs`). A browser with an ordinary web login in another active workspace is still refused with the recovery page.
 
 ### No-approval rules
 

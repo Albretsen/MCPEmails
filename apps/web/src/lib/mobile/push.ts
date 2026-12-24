@@ -84,7 +84,7 @@ export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContex
   return { user: { id: ctx.userId }, workspaceId: ctx.workspaceId, ready };
 }
 
-type Job = Omit<Review, 'revision'> & { revision: number; job: string; lease: string; platform: Platform; mailbox: string; badge?: boolean };
+type Job = Omit<Review, 'revision'> & { revision: number; job: string; lease: string; platform: Platform; mailbox: string; badge?: boolean; followed?: boolean };
 
 async function send(job: Job) {
   if (!configured(job.platform)) return 'skip';

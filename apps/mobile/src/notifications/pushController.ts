@@ -3,8 +3,8 @@ import type { Access } from '../auth/Account';
 
 type Device = { platform: 'ios' | 'android'; token: string };
 // One per workspace, each with an installation id of its own. `badge` says
-// whether its alerts count on the icon, `posted` when the server last took it.
-type Registration = Device & { disabled?: boolean; installationId: string; userId: string; workspaceId: string; badge?: boolean; posted?: number };
+// whether its alerts count on the icon.
+type Registration = Device & { disabled?: boolean; installationId: string; userId: string; workspaceId: string; badge?: boolean };
 type Owner = Pick<Registration, 'userId' | 'workspaceId'> & { request: Access['request']; others: readonly string[] };
 type State = 'off' | 'on' | 'busy' | 'denied' | 'unavailable' | 'waiting' | 'error' | 'retryOff';
 type Dependencies = {
@@ -44,6 +44,9 @@ export function createPushController({ native, read, save, consent, uuid, now = 
   let busy = false;
   // Another workspace of this account sends alerts to this phone.
   let elsewhere = false;
+  // When the server last took each registration, by installation id. Only in
+  // memory and only for this sign-in: a new session ends the rows of the old one.
+  let posted = new Map<string, number>();
   let optingOut: Pick<Owner, 'userId' | 'workspaceId'> | undefined;
   const listeners = new Set<() => void>();
   const show = (value: State) => { state = value; listeners.forEach(fn => fn()); };
@@ -99,6 +102,7 @@ export function createPushController({ native, read, save, consent, uuid, now = 
     const control = new AbortController();
     active?.abort();
     active = control;
+    const taken = posted;
     const current = () => owner === account && !control.signal.aborted;
     const update = (value: State) => { if (current()) show(value); };
     const send = async (method: 'POST' | 'DELETE', registration: Registration) => {
@@ -159,12 +163,12 @@ export function createPushController({ native, read, save, consent, uuid, now = 
             device ??= await native.registerAsync();
             if (!current() || !device.token) return;
             if (saved?.token === device.token && saved.platform === device.platform && saved.badge === false &&
-                now() - (saved.posted ?? 0) < renewal) continue;
+                now() - (taken.get(saved.installationId) ?? -Infinity) < renewal) continue;
             const next = { platform: device.platform, token: device.token, installationId: saved?.installationId ?? uuid(),
               userId: account.userId, workspaceId, badge: false };
             await put(next);
             if (back && current()) await consent.clear(account.userId, workspaceId);
-            if (current() && await send('POST', next) && current()) await put({ ...next, posted: now() });
+            if (current() && await send('POST', next)) taken.set(next.installationId, now());
           } catch (error) {
             if (error instanceof WorkspaceUnavailable && error.workspaceId === workspaceId && current()) await drop(workspaceId).catch(() => {});
           }
@@ -245,5 +249,8 @@ export function createPushController({ native, read, save, consent, uuid, now = 
     enable: () => run('on'),
     disable: () => run('off'),
     signOut,
+    // The session ended, also when the server ended it and nothing was sent.
+    // A late answer for the old one only reaches the map it started with.
+    sessionEnded() { posted = new Map(); },
   };
 }

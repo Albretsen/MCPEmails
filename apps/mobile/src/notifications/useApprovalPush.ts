@@ -97,6 +97,8 @@ export function usePushPreference() {
   return { state, enable, disable: controller.disable };
 }
 
+export const pushSessionEnded = controller.sessionEnded;
+
 export function disconnectPush(...args: Parameters<typeof controller.signOut>) {
   grants.revoke();
   badge.clear();
