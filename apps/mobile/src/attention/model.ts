@@ -36,6 +36,8 @@ export type Decision = PreviewDecision;
 export type Activity = {
   id: string; title: string; mailbox: string; time: string; outcome: string;
   draft?: DraftEdit;
+  /** The receipt stays until it is dismissed. */
+  keep?: boolean;
 };
 export type AttentionState = {
   scenario: Exclude<Scenario, 'walkthrough' | AskSample>;

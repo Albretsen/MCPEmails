@@ -7,7 +7,8 @@ import { AccountAccessLost, hasStatus } from '../auth/accountTransport';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { subscribe } from '../auth/events';
 import type { Access } from '../auth/Account';
-import { Alert, AppState } from 'react-native';
+import { AppState } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
 import { groups, settle, type BatchChange, type Outcome, type Results, type Settled } from './batch';
@@ -156,7 +157,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayNotifications,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        Alert.alert(t('Check web notifications'), t('We couldn’t confirm your changes. Check the latest settings and try again.'));
+        showAlert(t('Check web notifications'), t('We couldn’t confirm your changes. Check the latest settings and try again.'));
         void run();
       }
     },
@@ -168,7 +169,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayRule,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        Alert.alert(t('Check the sending rule'), t('We couldn’t verify your change. Check the latest rule before sending.'));
+        showAlert(t('Check the sending rule'), t('We couldn’t verify your change. Check the latest rule before sending.'));
         void run();
       }
     },
@@ -213,7 +214,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       void run().then(refreshed => {
         if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
         interruptedNotifications = false;
-        Alert.alert(t('Check web notifications'), refreshed
+        showAlert(t('Check web notifications'), refreshed
           ? t('Saving was interrupted. We refreshed your settings. Check that your changes are there.')
           : t('Saving was interrupted. Refresh your settings to check your changes.'));
       });

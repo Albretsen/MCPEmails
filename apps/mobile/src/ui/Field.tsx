@@ -1,6 +1,6 @@
 import { type ComponentRef, type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { TextInput, type TextInputProps } from 'react-native';
-import { typing } from './typing.ts';
+import { StyleSheet, TextInput, useWindowDimensions, type TextInputProps } from 'react-native';
+import { lookOf, typing } from './typing.ts';
 
 type Input = ComponentRef<typeof TextInput>;
 type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
@@ -20,13 +20,15 @@ type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
 export function Field({ value, onChangeText, ref, ...props }: Props) {
   const input = useRef<Input>(null);
   const [typed] = useState(() => typing(value));
-  const [start, setStart] = useState({ text: value, id: 0 });
-  useImperativeHandle(ref, () => input.current!, [start.id]);
+  const [id, startOver] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  useImperativeHandle(ref, () => input.current!, [id]);
   useEffect(() => {
     if (!typed.changedByApp(value)) return;
-    if (value) setStart(last => ({ text: value, id: last.id + 1 }));
+    if (value) startOver(last => last + 1);
     else input.current?.clear();
   }, [value, typed]);
-  return <TextInput {...props} key={start.id} ref={input} defaultValue={start.text}
+  return <TextInput {...props} key={id} ref={input}
+    defaultValue={typed.startWith(lookOf(StyleSheet.flatten(props.style), props.allowFontScaling, fontScale, id))}
     onChangeText={text => { typed.add(text); onChangeText(text); }} />;
 }

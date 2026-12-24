@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { typing } from '../src/ui/typing.ts';
+import { lookOf, typing } from '../src/ui/typing.ts';
 
 test('a render that lags behind fast typing is not a change by the app', () => {
   const field = typing('');
@@ -30,4 +30,24 @@ test('once rendering has caught up, going back to earlier text is a change by th
   field.add('ab');
   assert.equal(field.changedByApp('ab'), false);
   assert.equal(field.changedByApp('a'), true);
+});
+
+test('a switch between light and dark, or another text size, starts the field with what is typed by now', () => {
+  const field = typing('Saved');
+  const day = { color: '#000', fontSize: 17, minHeight: 44 };
+  assert.equal(field.startWith(lookOf(day, 1)), 'Saved');
+  field.add('Saved and more');
+  // The focus ring, a new height or any other render writes nothing.
+  assert.equal(field.startWith(lookOf({ ...day, minHeight: 90, borderColor: 'blue' }, 1)), 'Saved');
+  assert.equal(field.startWith(lookOf({ ...day, color: '#fff' }, 1)), 'Saved and more');
+  field.add('Saved');
+  assert.equal(field.startWith(lookOf({ ...day, color: '#fff' }, 1)), 'Saved and more');
+  assert.equal(field.startWith(lookOf({ ...day, color: '#fff' }, 1.3)), 'Saved');
+});
+
+test('text set by the app is what a new field starts with', () => {
+  const field = typing('a');
+  assert.equal(field.startWith('0'), 'a');
+  assert(field.changedByApp('b'));
+  assert.equal(field.startWith('1'), 'b');
 });

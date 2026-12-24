@@ -3,7 +3,8 @@ import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import { SymbolView } from '../ui/Symbol';
 import { useEffect, useRef } from 'react';
-import { Alert, Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
+import { Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { writePreviewCopy } from '../approval/previewCopy';
 import { previewFile } from '../approval/localFiles';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -69,7 +70,7 @@ function Invoice() {
     };
   }, []);
   function unavailable() {
-    if (mounted.current) Alert.alert(t("Couldn’t open the sample invoice"), t("Try opening the PDF again."), [
+    if (mounted.current) showAlert(t("Couldn’t open the sample invoice"), t("Try opening the PDF again."), [
       { text: t("Back"), style: 'cancel' }, { text: t("Try again"), onPress: open },
     ]);
   }

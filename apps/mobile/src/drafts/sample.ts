@@ -8,14 +8,17 @@ import type { Request } from './store.ts';
 type Case = Partial<Omit<Opened, 'edit'>> & {
   subject: string; preview: string; edit?: Opened['edit']; send?: Sending['status']; reason?: Refusal;
   opens?: 'gone' | 'sent' | 'held' | 'failed' | 'reconnect'; save?: 'changed' | 'unsupported' | 'failed' | 'sent'; discard?: 'failed' | 'refused' | 'changed';
+  /** The unconfirmed send may still be running, so another isn't offered. */
+  running?: boolean;
 };
 const cases: Case[] = [
   { subject: 'Invoice question', preview: 'Hi Maya, thanks for the invoice. I think line three is counted twice.\n\nCould you send a new one?' },
   { subject: 'Signature, quote and files', preview: 'Tuesday at ten works for me.', cc: ['sam@example.com'], bcc: ['lina@example.com'], replyTo: ['studio@example.org'],
     edit: { body: 'Tuesday at ten works for me.', signature: 'Alex Taylor\nStudio', quote: 'On Monday, Maya Chen wrote:\n> Can we meet on Tuesday?' },
     attachments: [{ name: 'Agenda.pdf', size: 184320 }, { name: 'Photos from the last visit to the site.zip', size: 7654321 }] },
-  { subject: 'Changes before it’s sent', preview: 'I can take the early shift.', send: 'changed' },
+  { subject: 'Changes before it’s sent', preview: 'I can take the early shift.', mailboxId: 'team', mailbox: 'team@example.net', from: 'team@example.net', send: 'changed' },
   { subject: 'Send can’t be confirmed', preview: 'The keys are at the front desk.', send: 'uncertain' },
+  { subject: 'Still on its way', preview: 'The first send hasn’t ended yet.', unconfirmed: true, send: 'uncertain', running: true },
   { subject: 'Needs someone’s approval', preview: 'We accept the offer.', held: true, send: 'held' },
   { subject: 'Someone else answered', preview: 'I’ll look at it today.', send: 'collision' },
   { subject: 'Formatted text', preview: 'Prices for next year are in the table below.', edit: { body: null, signature: null, quote: null } },
@@ -48,24 +51,25 @@ const pageSize = 30;
 
 export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'drafts', delay = 700): Request {
   const start = Date.now();
-  type Row = Pick<Case, 'send' | 'reason' | 'opens' | 'save' | 'discard'> & { draft: Opened };
+  type Row = Pick<Case, 'send' | 'reason' | 'opens' | 'save' | 'discard' | 'running'> & { draft: Opened };
+  let attempts = 0;
   const rows = new Map(cases.map((item, i) => {
     const id = 'sample-' + (i + 1);
-    const { preview, edit, send, reason, opens, save, discard, ...more } = item;
+    const { preview, edit, send, reason, opens, save, discard, running, ...more } = item;
     const draft: Opened = {
       id, mailboxId: 'personal', mailbox: 'alex@example.com', version: id + '-v1', from: 'alex@example.com',
       // A few each day, newest first.
       writtenAt: new Date(start - (i < 4 ? i * 40 * 60000 + 60000 : i * 5.5 * 3600000)).toISOString(), replyTo: [], to: ['maya@example.com'], cc: [], bcc: [],
       text: [preview, edit?.signature, edit?.quote].filter(Boolean).join('\n\n'), attachments: [],
-      edit: edit === undefined ? { body: preview, signature: null, quote: null } : edit, canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, ...more,
+      edit: edit === undefined ? { body: preview, signature: null, quote: null } : edit, canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: item.unconfirmed && !running ? 'again-0' : null, ...more,
     };
-    return [id, { draft, send, reason, opens, save, discard }] as [string, Row];
+    return [id, { draft, send, reason, opens, save, discard, running }] as [string, Row];
   }));
   const listed = ({ draft }: { draft: Opened }): Listed => ({ id: draft.id, mailboxId: draft.mailboxId, mailbox: draft.mailbox, writtenAt: draft.writtenAt!,
     subject: draft.subject, to: draft.to, preview: (draft.text ?? '').replace(/\s+/g, ' ').slice(0, 200) });
 
   return async (_path, options) => {
-    const body = options?.body as { op: string; id: string; q?: string; cursor?: string; items?: { id: string; mailboxId: string }[]; sendAnyway?: boolean;
+    const body = options?.body as { op: string; id: string; q?: string; cursor?: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[]; sendAnyway?: boolean; version?: string; again?: string;
       to: string[]; cc: string[]; bcc: string[]; subject: string; body?: string };
     if (scenario === 'loading' && body.op === 'list') return new Promise(() => {});
     await wait(delay);
@@ -79,8 +83,10 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
         failed: scenario === 'clear' ? [] : [{ mailboxId: 'studio', mailbox: 'studio@example.org', reason: 'reconnect' },
           { mailboxId: 'archive', mailbox: 'archive@example.org', reason: 'unavailable' }] });
     }
-    if (body.op === 'discard') return reply({ results: body.items!.map(({ id, mailboxId }) => {
-      const status = rows.get(id)?.discard ?? (rows.delete(id) ? 'discarded' : 'gone');
+    if (body.op === 'discard') return reply({ results: body.items!.map(({ id, mailboxId, version, writtenAt }) => {
+      const now = rows.get(id)?.draft;
+      const other = now && (version ? version !== now.version : writtenAt !== now.writtenAt);
+      const status = other ? 'changed' : rows.get(id)?.discard ?? (rows.delete(id) ? 'discarded' : 'gone');
       return { id, mailboxId, status };
     }) });
     const row = rows.get(body.id);
@@ -91,7 +97,8 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       if (row.opens) rows.delete(body.id);
       return reply(row.opens ? { status: row.opens } : { status: 'ok', draft });
     }
-    const next = { ...draft, version: draft.version + '+' };
+    const next = { ...draft, version: draft.version + '+', writtenAt: new Date().toISOString(), unconfirmed: false, again: null };
+    if (body.version !== draft.version) return reply({ status: 'changed' });
     if (body.op === 'save') {
       if (row.save === 'changed') { row.save = undefined; row.draft = { ...next, subject: draft.subject + ' (changed)' }; return reply({ status: 'changed' }); }
       if (row.save === 'sent') rows.delete(body.id);
@@ -103,7 +110,12 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
     }
     if (row.send === 'changed') { row.send = undefined; row.draft = { ...next, subject: draft.subject + ' (changed)' }; return reply({ status: 'changed' }); }
     if (row.send === 'collision' && !body.sendAnyway) return reply({ status: 'collision', by: 'Sam Lee', at: draft.writtenAt });
-    if (row.send === 'refused' || row.send === 'uncertain') return reply({ status: row.send, reason: row.reason });
+    if (row.send === 'uncertain' && (!body.again || body.again !== draft.again)) {
+      row.draft = { ...draft, unconfirmed: true, again: row.running ? null : draft.again ?? 'again-' + ++attempts };
+      return reply({ status: 'uncertain' });
+    }
+    if (row.send === 'refused') return reply({ status: 'refused', reason: row.reason });
+    if (!draft.to.length && !draft.cc.length && !draft.bcc.length) return reply({ status: 'refused', reason: 'recipients' });
     rows.delete(body.id);
     return reply({ status: row.send === 'held' ? 'held' : 'sent' });
   };

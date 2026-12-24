@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
-import { stackAddresses } from './addressUtils';
+import { labelColumn, stackAddresses } from './addressUtils';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
 import { OriginalMessage, type LoadOriginal } from './Original';
@@ -14,8 +14,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  ActivityIndicator, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
+import { showAlert } from '../ui/alert';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
@@ -32,6 +33,8 @@ import { Attachment, EditDraft } from './Sheets';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
+/** `draft` and `held` are what the editor opened with. `lost`: files picked on this phone are gone. */
+export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; lost: boolean };
 type Live = {
   initialOffset?: number;
   draft: Draft;
@@ -56,6 +59,10 @@ type Live = {
   check?: (signal: AbortSignal) => Promise<DraftCheck>;
   /** Keeps this screen on the request while its version changes, until the returned call. */
   hold: () => () => void;
+  /** Typed before the app was locked, or Android rebuilt the screens. */
+  typed?: Typed;
+  /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
+  keep?: (next: Draft | undefined) => void;
   /** Says why, when the text was not saved. */
   save: (next: Draft, files?: EditAttachment[]) => Promise<Unsaved | undefined>;
 };
@@ -124,18 +131,23 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }
 
 // Shared by the authenticated read-only preview and the full review.
 // Attachment actions are deliberately supplied only by the latter.
-export function DraftCard({ draft, open }: { draft: Draft; open?: (name: string) => void }) {
+// Arabic or Hebrew text starts from the right, whatever language the app is in.
+const fromRight = (text: string) => /^[^A-Za-z\u00c0-\u058f\u1100-\ufb1c]*[\u0590-\u08ff\ufb1d-\ufefc]/.test(text);
+
+/** `notice`: said by the app in place of the text, so it doesn’t look like the email. */
+export function DraftCard({ draft, open, notice }: { notice?: string; draft: Draft; open?: (name: string) => void }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
   const addresses = [[t('From'), draft.mailbox], [t('To'), draft.recipient], [t('Cc'), draft.cc], [t('Bcc'), draft.bcc]];
   if (draft.scheduled) addresses.push([t('Send'), formatSchedule(draft.scheduled)]);
+  const column = labelColumn(addresses.map(([label]) => label), 15, fontScale);
 
   return <View style={[panel, { backgroundColor: air.paper }]}>
     <View style={s.addresses}>
       {addresses.map(([label, address]) => (
         <View key={label} accessible accessibilityLabel={label + ' ' + (address || t('None'))} style={stacked ? { gap: 4 } : s.address}>
-          <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : 48 * fontScale }]}>{label}</Text>
+          <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : column }]}>{label}</Text>
           {stacked && address
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
             : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
@@ -143,7 +155,8 @@ export function DraftCard({ draft, open }: { draft: Draft; open?: (name: string)
       ))}
     </View>
     <View style={[s.body, { borderTopColor: air.line }]}>
-      <Text selectable style={[s.prose, { color: air.ink }]}>{draft.summary}</Text>
+      {notice ? <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{notice}</Text>
+        : <Text selectable style={[s.prose, { color: air.ink }, fromRight(draft.summary) && { textAlign: 'right', writingDirection: 'rtl' }]}>{draft.summary}</Text>}
     </View>
     {draft.attachments.map((name, index) => (
       <Touch key={name} disabled={!open} testID={open ? 'attachment-' + index : undefined} accessibilityRole="button"
@@ -230,7 +243,8 @@ function Versions(props: Props) {
   const { id, revision } = props.item;
   const live = useRef(props.live);
   useLayoutEffect(() => { live.current = props.live; });
-  const [editing, setEditing] = useState<number>();
+  const [editing, setEditing] = useState(props.live?.typed ? revision : undefined);
+  const [typed] = useState(props.live?.typed);
   const open = editing !== undefined;
   useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
   // Once, when the review opens. Until then nobody can approve words that the
@@ -243,11 +257,12 @@ function Versions(props: Props) {
     });
     return () => controller.abort();
   }, []);
-  return <DraftReview key={id + '-' + (editing ?? revision)} {...props} check={check}
+  return <DraftReview key={id + '-' + (editing ?? revision)} {...props} typed={typed} check={check}
     editing={open} setEditing={on => setEditing(on ? revision : undefined)} />;
 }
 
-function DraftReview({ item, simulation, onDecision, live, choice, check, editing, setEditing }: Props & {
+function DraftReview({ item, simulation, onDecision, live, choice, check, editing, setEditing, typed }: Props & {
+  typed?: Typed;
   check?: 'busy' | 'gone'; editing: boolean; setEditing: (on: boolean) => void;
 }) {
   const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
@@ -259,6 +274,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   const [preview, setDraft] = useState(() => 'kind' in item ? draftFor(item) : undefined);
   const draft = live?.draft ?? preview!;
   const [edited, setEdited] = useState(false);
+  const [reopened, reopen] = useState(typed);
   const [file, setFile] = useState<string>();
   const { verify, busy: verifying, error } = useVerification({ id: item.id, revision: item.revision, simulation });
   const focused = useIsFocused();
@@ -275,7 +291,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
     const approving = decision === 'approved';
     if (approving && check === 'gone') return;
     const problem = approving && validateDraft(draft);
-    if (problem) return Alert.alert(t('Check your draft'), problem);
+    if (problem) return showAlert(t('Check your draft'), problem);
     if (live && protection) {
       const always = approving && allowing ? offer : undefined;
       if ((protection.confirm || always) && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
@@ -292,7 +308,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
 
   function reject() {
     if (protection) return decide('rejected');
-    Alert.alert(t('Reject this draft?'), draft.title, [
+    showAlert(t('Reject this draft?'), draft.title, [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Reject'), style: 'destructive', onPress: () => decide('rejected') },
     ]);
@@ -337,13 +353,14 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
         details={prompt === 'rejected' ? draft.title : sendSummary(draft) + (allowing && offer ? '\n\n' + allowSummary(offer, draft.mailbox) : '')}
         cancel={() => setPrompt(undefined)}
         confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
-      {editing && <EditDraft draft={draft} local={local} simulation={simulation}
-        live={live && { ...live, save: async (next, files) => {
+      {editing && <EditDraft draft={reopened?.draft ?? draft} local={local} simulation={simulation}
+        live={live && { ...live, held: reopened ? reopened.held : live.held, typed: reopened?.next, lost: reopened?.lost, save: async (next, files) => {
           const why = await live.save(next, files);
           if (why) return unsavedMessage(why);
+          live.keep?.(undefined);
           setEditing(false);
         } }}
-        cancel={() => { local.keep(draft.attachments); setEditing(false); }}
+        cancel={() => { live?.keep?.(undefined); reopen(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
       {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </View>

@@ -51,6 +51,10 @@ export function sendProblem(result: Sending): string | null {
 }
 export const gone = () => t('This draft is no longer in your mailbox. It may have been sent or deleted in another app.');
 export const unsure = () => t('We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.');
+/** After looking again: it is still among the drafts, which proves nothing either way. */
+export const stillUnsure = (again: boolean) => again
+  ? t('It’s still in Drafts, so we can’t confirm it was sent. Look in Sent in your mail app.')
+  : t('We can’t confirm this email yet. It may still be on its way. Check again in a few minutes.');
 export const collision = (by: string | null) => by ? t('Not sent. {name} already answered this email.', { name: by })
   : t('Not sent. Someone already answered this email.');
 
@@ -66,7 +70,7 @@ export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status'])
     case 'unsupported': return [t('This draft can’t be edited here'), t('This change would lose part of the email, so nothing was saved.')];
     case 'recipients': return [t('Check recipients'), t('Check the email addresses.')];
     case 'reconnect': return [t('Inbox disconnected'), t('Reconnect this inbox, then try again.')];
-    case 'unavailable': return unsavedMessage('unknown');
+    case 'unavailable': return [t('Not saved'), unsavedMessage('unknown')[1]];
   }
 }
 

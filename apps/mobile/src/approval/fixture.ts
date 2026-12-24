@@ -34,9 +34,10 @@ export function contextFor(item: AttentionItem) {
   ];
 }
 
-export function validateDraft(draft: Draft) {
-  const error = recipientError(draft) ?? scheduleError(draft.scheduled);
-  if (error) return error;
+/** `unfinished`: for a draft that is only saved. Sending it checks the rest. */
+export function validateDraft(draft: Draft, unfinished = false) {
+  const error = recipientError(draft, unfinished) ?? scheduleError(draft.scheduled);
+  if (error || unfinished) return error;
   if (!draft.title.trim()) return t('Add a subject.');
   if (!draft.summary.trim()) return t('Add a message.');
   return null;

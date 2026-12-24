@@ -1,7 +1,9 @@
 import { addresses } from '../approval/addressUtils.ts';
 import { hasStatus, NotAsked } from '../auth/accountTransport.ts';
+import { t } from '../i18n/index.ts';
 import { parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
   type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
+import { sendProblem } from './words.ts';
 
 export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal }) => Promise<unknown>;
 export type State = {
@@ -15,17 +17,28 @@ export type State = {
   stale: boolean;
   loadingMore: boolean;
   moreFailed: boolean;
+  sends: ReadonlyMap<string, Sent>;
+  notices: Notice[];
 };
 /** `latest`: what the mailbox holds now, when it was asked after the save. */
 export type Edited = { status: 'saved'; draft: Opened | null }
   | { status: Exclude<Saving['status'], 'saved' | 'failed'> | 'replaced' | Failed['reason']; latest?: Reading };
 export type Change = { to: string[]; cc: string[]; bcc: string[]; subject: string; body?: string };
+/** Where a send of one draft is, or how it ended without the email on its way. */
+export type Sent = { draft: Opened; result?: Exclude<Sending, { status: 'sent' | 'held' }> };
+export type SendOptions = { anyway?: boolean;
+  /** The person looked in Sent, did not find the email and confirmed. Names the send that was unconfirmed. */
+  again?: string };
+/** `keep`: it stays until somebody dismisses it. */
+export type Notice = { id: number; subject?: string; message: string; keep: boolean };
+/** Outlives the store, so the outcome of a send isn't lost when the app locks. */
+export type Kept = { sends: Map<string, Sent>; doubts: Map<string, string>; notices: Notice[] };
 export type DraftStore = ReturnType<typeof createDrafts>;
 
 export const keyOf = ({ mailboxId, id }: Ref) => mailboxId + '\n' + id;
 // Longer than the server waits for the mailbox, so its answer always comes first.
 const patience = { list: 65000, read: 45000, save: 95000, send: 90000, discard: 105000 };
-const empty: State = { drafts: undefined, failed: [], cursor: null, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
+const empty: Omit<State, 'sends' | 'notices'> = { drafts: undefined, failed: [], cursor: null, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
 /** Coming back to the list within this time doesn't ask every mailbox again. */
 export const fresh = 60000;
 const batch = 25;
@@ -45,8 +58,14 @@ const holds = ({ to, cc, bcc, subject, edit }: Opened, change: Change) =>
 
 // One per signed-in account and workspace. The list is only as true as the last
 // read. A draft that is opened, saved or sent is read from the mailbox again.
-export function createDrafts(request: Request, workspaceId: string, now = Date.now) {
-  let state = empty;
+export function createDrafts(request: Request, workspaceId: string, now = Date.now, {
+  kept = { sends: new Map(), doubts: new Map(), notices: [] } as Kept,
+  /** When to ask what came of a send whose answer was lost. */
+  pauses = [1500, 5000, 12000],
+  /** Resolves once the app is in front. Before that nothing can be asked. */
+  ready = async () => {},
+} = {}) {
+  let state: State = { ...empty, sends: new Map(kept.sends), notices: kept.notices };
   let live = true;
   const listeners = new Set<() => void>();
   const controllers = new Set<AbortController>();
@@ -135,22 +154,49 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     set({ drafts: state.drafts?.filter(row => !keys.has(keyOf(row))) });
   }
 
-  // An uncertain send is remembered for as long as the app runs, so opening the
-  // draft again doesn't make it look unsent.
-  const unsure = new Set<string>();
+  // The version whose send is uncertain. It is remembered for as long as the app
+  // runs, so opening the draft again doesn't make it look unsent.
+  const { doubts } = kept;
   const sending = new Map<string, Promise<Sending>>();
+  /** Drafts that are open on a page, which shows what happens itself. */
+  const watched = new Map<string, number>();
+
+  function mark(draft: Opened, value?: Sent) {
+    if (value) kept.sends.set(keyOf(draft), value); else kept.sends.delete(keyOf(draft));
+    set({ sends: new Map(kept.sends) });
+  }
+  let count = 0;
+  function notify(notice: Omit<Notice, 'id'>) {
+    // Only the latest success is shown, and before what stays anyway.
+    kept.notices = [{ ...notice, id: now() + ++count }, ...kept.notices.filter(old => old.keep || notice.keep)].sort((a, b) => Number(a.keep) - Number(b.keep));
+    set({ notices: kept.notices });
+  }
+  function dismiss(id: number) {
+    if (!kept.notices.some(notice => notice.id === id)) return;
+    kept.notices = kept.notices.filter(notice => notice.id !== id);
+    set({ notices: kept.notices });
+  }
 
   async function read(ref: Ref): Promise<Reading> {
     const reply = parseReading(await call('read', { mailboxId: ref.mailboxId, id: ref.id }));
     if (reply.status !== 'ok' && reply.status !== 'failed') leave([ref]);
-    // The server remembers it too, also after the app was closed.
-    if (reply.status === 'ok' && reply.draft.unconfirmed) unsure.add(keyOf(reply.draft));
+    if (reply.status !== 'ok') return reply;
+    const { draft } = reply;
+    const key = keyOf(draft);
+    if (sending.has(key)) return reply;
+    // The server knows every send of this version, also from before the app was closed.
+    if (draft.unconfirmed) doubts.set(key, draft.version);
+    else if (doubts.get(key) === draft.version) doubts.delete(key);
+    const last = kept.sends.get(key);
+    if (last && (last.draft.version !== draft.version || (last.result?.status === 'uncertain' && !draft.unconfirmed))) mark(draft);
     return reply;
   }
 
   function written(draft: Opened, next: Opened | null) {
     changes++;
-    if (next && unsure.has(keyOf(draft))) unsure.add(keyOf(next));
+    const doubt = doubts.get(keyOf(draft));
+    if (next && doubt) doubts.set(keyOf(next), doubt);
+    if (kept.sends.has(keyOf(draft))) mark(draft);
     // Some mailboxes give a saved draft a new id.
     set({ drafts: state.drafts?.map(row => keyOf(row) !== keyOf(draft) || !next ? row : { ...row, id: next.id, writtenAt: next.writtenAt ?? row.writtenAt, subject: next.subject,
       to: next.to, preview: (next.edit?.body ?? next.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) }) });
@@ -182,37 +228,71 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     return { status: sameParts(draft, now) ? 'changed' : 'replaced', latest };
   }
 
-  /** Sends the version on screen. Asked once: a lost answer is never asked again by itself. */
-  function send(draft: Opened, sendAnyway = false): Promise<Sending> {
+  /** What came of a send whose answer was lost. Only reads, so it can't send anything. */
+  async function trace(draft: Opened): Promise<Sending> {
+    for (const pause of pauses) {
+      await new Promise(done => setTimeout(done, pause));
+      await ready();
+      if (!live) break;
+      const { status, ...found } = await read(draft).catch((): Reading => ({ status: 'failed', reason: 'unavailable' }));
+      if (status === 'sent' || status === 'held' || status === 'gone') return { status };
+      // It ended without an answer from the mailbox. Asking again tells nothing new.
+      if ('draft' in found && found.draft.again) break;
+    }
+    return { status: 'uncertain' };
+  }
+
+  function track(draft: Opened, work: Promise<Sending>) {
     const key = keyOf(draft);
-    const current = sending.get(key);
+    const { subject } = draft;
+    mark(draft, { draft });
+    const ended = work.then(result => {
+      sending.delete(key);
+      // The mark stays. The next store asks what came of it.
+      if (!live) return result;
+      if (result.status === 'uncertain') doubts.set(key, draft.version);
+      if (result.status === 'sent' || result.status === 'held' || result.status === 'gone') leave([draft]);
+      if (result.status === 'sent' || result.status === 'held') {
+        doubts.delete(key);
+        mark(draft);
+        notify({ subject, message: result.status === 'sent' ? t('Email sent') : t('Sent for approval'), keep: false });
+      } else {
+        mark(draft, result.status === 'gone' ? undefined : { draft, result });
+        if (!watched.has(key)) notify({ subject, message: sendProblem(result)!, keep: true });
+      }
+      return result;
+    });
+    sending.set(key, ended);
+    return ended;
+  }
+
+  /** Sends the version on screen. Asked once: a lost answer is never asked again by itself. */
+  function send(draft: Opened, { anyway, again }: SendOptions = {}): Promise<Sending> {
+    const current = sending.get(keyOf(draft));
     if (current) return current;
     const { mailboxId, id, version } = draft;
-    const work = (async (): Promise<Sending> => {
-      let result: Sending;
+    return track(draft, (async (): Promise<Sending> => {
       try {
-        result = parseSending(await call('send', { mailboxId, id, version, ...(sendAnyway ? { sendAnyway } : {}) }));
+        return parseSending(await call('send', { mailboxId, id, version, ...(anyway ? { sendAnyway: true } : {}), ...(again ? { again } : {}) }));
       } catch (error) {
         // Turned away before the mailbox was asked. Everything else may have been sent.
         const refused = error instanceof NotAsked || (hasStatus(error) && error.status >= 400 && error.status < 500 && error.status !== 408);
-        result = refused ? { status: 'refused', reason: 'unavailable' } : { status: 'uncertain' };
-      } finally { sending.delete(key); }
-      if (result.status === 'uncertain') unsure.add(key);
-      if (result.status === 'sent' || result.status === 'held' || result.status === 'gone') leave([draft]);
-      return result;
-    })();
-    sending.set(key, work);
-    return work;
+        return refused ? { status: 'refused', reason: 'unavailable' } : live ? trace(draft) : { status: 'uncertain' };
+      }
+    })());
   }
 
   /** A few at a time. What changed since it was shown stays. What isn't confirmed counts as not discarded, and the list is read again. */
   async function discard(refs: (Opened | Listed)[]): Promise<Discarded[]> {
-    const items = refs.map(row => ({ mailboxId: row.mailboxId, id: row.id, ...('version' in row ? { version: row.version } : { writtenAt: row.writtenAt }) }));
+    const free = refs.filter(row => !sending.has(keyOf(row)));
+    const items = free.map(row => ({ mailboxId: row.mailboxId, id: row.id, ...('version' in row ? { version: row.version } : { writtenAt: row.writtenAt }) }));
     const results = new Map<string, Discarded>(refs.map(({ mailboxId, id }) => [keyOf({ mailboxId, id }), { mailboxId, id, status: 'failed' }]));
     try {
       for (let at = 0; at < items.length; at += batch) {
         const part = parseDiscarded(await call('discard', { items: items.slice(at, at + batch) }));
         for (const row of part) if (results.has(keyOf(row))) results.set(keyOf(row), row);
+        for (const row of part) if (row.status === 'discarded' || row.status === 'gone') { kept.sends.delete(keyOf(row)); doubts.delete(keyOf(row)); }
+        set({ sends: new Map(kept.sends) });
         leave(part.filter(row => row.status !== 'failed' && row.status !== 'refused' && row.status !== 'changed'));
         if (part.some(row => row.status === 'changed')) void refresh(false);
       }
@@ -229,9 +309,29 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     refresh, more, search, read, save, edit, send, discard,
     /** When the list comes into view. */
     visit() { if (!state.drafts || state.stale || now() - readAt > fresh) void refresh(false); },
-    unsure: (ref: Ref) => unsure.has(keyOf(ref)),
+    /** `open`: this version may have gone out. `earlier`: the one before it was changed may have. */
+    doubt(draft: Opened): 'open' | 'earlier' | undefined {
+      const version = doubts.get(keyOf(draft));
+      return draft.unconfirmed || version === draft.version ? 'open' : version ? 'earlier' : undefined;
+    },
+    /** The send of this draft that is running, whichever page started it. */
+    running: (ref: Ref) => sending.get(keyOf(ref)),
+    notify, dismiss,
+    /** While a page shows this draft, it says itself how a send ended. */
+    watch(ref: Ref) {
+      const key = keyOf(ref);
+      watched.set(key, (watched.get(key) ?? 0) + 1);
+      return () => {
+        const left = watched.get(key)! - 1;
+        if (left) watched.set(key, left); else watched.delete(key);
+      };
+    },
     /** React may mount the same store twice in development. */
-    start() { live = true; },
+    start() {
+      live = true;
+      // A send the last store never got the answer to.
+      for (const [key, { draft, result }] of [...kept.sends]) if (!result && !sending.has(key)) void track(draft, trace(draft));
+    },
     stop() { live = false; reading = undefined; controllers.forEach(controller => controller.abort()); },
   };
 }

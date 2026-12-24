@@ -6,7 +6,9 @@ import * as Capture from 'expo-screen-capture';
 import { SymbolView } from './src/ui/Symbol';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { showAlert } from './src/ui/alert';
+import { useCovered } from './src/ui/Modal';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
@@ -24,6 +26,7 @@ import { heldTaps, workspaceChoice, workspaceVisit } from './src/settings/worksp
 import { t } from './src/i18n';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
+import { typed } from './src/approval/unsaved';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
@@ -284,7 +287,7 @@ function SignedIn(props: Home) {
   }, [auth.environment, auth.userId]);
   const lost = useCallback(() => {
     go();
-    Alert.alert(t('Workspace unavailable'), t('You can no longer open the workspace you selected. You’re back in your default workspace.'));
+    showAlert(t('Workspace unavailable'), t('You can no longer open the workspace you selected. You’re back in your default workspace.'));
   }, [go]);
   const [guide, setGuide] = useState<Guide>();
   useEffect(() => {
@@ -350,7 +353,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') void hints.clear();
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); }
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
@@ -423,6 +426,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
 }
 
 export default function App() {
+  const behind = useCovered();
   const departure = useRef<SkyLayout | null>(null);
   const reducedMotion = useSystemMotionPreference();
   // Even a cold guest preview can display a file selected on this device.
@@ -435,7 +439,7 @@ export default function App() {
       <StatusBar style="auto" />
       <ReducedMotion.Provider value={reducedMotion}>
         <DepartingSky.Provider value={departure}>
-          <EntryPoint />
+          <View style={{ flex: 1 }} importantForAccessibility={behind ? 'no-hide-descendants' : 'auto'}><EntryPoint /></View>
         </DepartingSky.Provider>
       </ReducedMotion.Provider>
     </SafeAreaProvider>

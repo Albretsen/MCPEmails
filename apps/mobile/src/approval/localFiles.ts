@@ -6,7 +6,8 @@ import { getDocumentAsync, type DocumentPickerAsset } from 'expo-document-picker
 import { Directory, File, Paths } from 'expo-file-system';
 import { requireOptionalNativeModule } from 'expo';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, Platform } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { writePreviewCopy } from './previewCopy';
 import { files } from './fixture';
 
@@ -79,10 +80,10 @@ export function useLocalFiles(remote?: RemoteFiles) {
         }
       }
       if (added.length < result.assets.length) {
-        Alert.alert(t('Some files were skipped'), t('Choose files with unique names or rename them in Files.'));
+        showAlert(t('Some files were skipped'), t('Choose files with unique names or rename them in Files.'));
       }
     } catch {
-      if (mounted.current) Alert.alert(t('Couldn’t add files'), t('Check that the files are available on this device and try again.'));
+      if (mounted.current) showAlert(t('Couldn’t add files'), t('Check that the files are available on this device and try again.'));
     } finally {
       selecting.current = false;
       if (mounted.current) setBusy(false);
@@ -110,7 +111,7 @@ export function useLocalFiles(remote?: RemoteFiles) {
       assets.current.set(name, asset);
       return asset;
     } catch {
-      if (mounted.current) Alert.alert(t('Preview unavailable'), t('Check your connection or reopen the latest draft.'));
+      if (mounted.current) showAlert(t('Preview unavailable'), t('Check your connection or reopen the latest draft.'));
     } finally {
       clearTimeout(timeout);
       fetching.current = null;
@@ -161,15 +162,15 @@ export async function previewFile(asset: LocalFile, onUnavailable?: () => void) 
       // Do not show OS errors containing local paths.
     }
     if (onUnavailable) return onUnavailable();
-    Alert.alert(t('Preview unavailable'), t('This device can’t display that file. You can still keep or remove it.'));
+    showAlert(t('Preview unavailable'), t('This device can’t display that file. You can still keep or remove it.'));
   }
   if (Platform.OS === 'android') {
     if (/\.(apk|apks|aab|xapk|exe|msi|bat|cmd|sh|jar)$/i.test(asset.name) ||
         asset.mimeType === 'application/vnd.android.package-archive') {
-      return Alert.alert(t('Preview unavailable'), t('Installers and executable files can’t be opened here.'));
+      return showAlert(t('Preview unavailable'), t('Installers and executable files can’t be opened here.'));
     }
     if (mime === 'application/pdf') return open();
-    return Alert.alert(t('Open with another app?'), t('The app you choose will be able to read this attachment.'), [
+    return showAlert(t('Open with another app?'), t('The app you choose will be able to read this attachment.'), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Choose app'), onPress: open },
     ]);

@@ -4,6 +4,7 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Switch } from '../ui/Switch';
+import { useUnsaved } from '../approval/unsaved';
 import { useAttention } from '../attention/theme';
 import type { useAuth } from '../auth/useAuth';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
@@ -32,6 +33,8 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
   const running = useRef(false);
   const request = auth.request;
   const id = box.id;
+  const unsaved = useUnsaved();
+  const kept = 'sender/' + id;
   const userId = auth.userId;
 
   useEffect(() => {
@@ -45,12 +48,12 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
           data.mailboxId !== id || typeof data.name !== 'string') throw Error();
       setFailed(false);
       setDetails(data);
-      setName(data.name);
+      setName(unsaved?.get<string>(kept) ?? data.name);
     }).catch(() => {
       if (!controller.signal.aborted) { setFailed(true); setDetails(undefined); }
     }).finally(() => clearTimeout(timeout));
     return () => { clearTimeout(timeout); controller.abort(); };
-  }, [focused, workspaceId, id, userId, request, retry]);
+  }, [focused, workspaceId, id, userId, request, retry, unsaved, kept]);
 
   async function run(action: 'repair' | 'sender' | 'draft' | 'check') {
     const signal = lifetime();
@@ -82,7 +85,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
       } else {
         if (typeof response.name !== 'string') throw Error();
         setDetails(response);
-        if (action === 'sender') setName(response.name);
+        if (action === 'sender') { setName(response.name); unsaved?.set(kept, undefined); }
         setFeedback(t('Saved'));
       }
       refresh?.();
@@ -114,7 +117,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
       <View style={{ padding: 16, gap: 10 }}>
         <Text style={{ color: air.ink, fontWeight: '600', fontSize: 17 }}>{t('Sender name')}</Text>
         <Field testID="mailbox-sender" accessibilityLabel={t('Sender name')} value={name} maxLength={100}
-          editable={!busy} onChangeText={text => { setFeedback(''); setName(text); }}
+          editable={!busy} onChangeText={text => { setFeedback(''); setName(text); unsaved?.set(kept, text === details.name ? undefined : text); }}
           placeholder={box.email} placeholderTextColor={air.muted} returnKeyType="done"
           style={{ minHeight: 44, paddingHorizontal: 12, fontSize: 17, color: air.ink,
             backgroundColor: air.page, borderRadius: 12, borderCurve: 'continuous' }} />

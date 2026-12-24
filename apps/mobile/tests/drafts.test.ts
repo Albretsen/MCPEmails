@@ -8,13 +8,13 @@ import { createDrafts, fresh, keyOf, type Request } from '../src/drafts/store.ts
 import { byDay, discardResult, limits, saveProblem, sendProblem } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
 
-type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
+type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; again?: string; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
 const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, mailboxId: 'box', mailbox: 'sam@example.com',
   writtenAt: new Date(Date.UTC(2026, 11, 24, 12) - n * 60000).toISOString(), subject: 'S' + n, to: ['maya@example.com'], preview: 'Hi', ...more });
 const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: 'box', mailbox: 'sam@example.com', version: 'v1', writtenAt: null, from: 'sam@example.com',
   replyTo: [], to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', text: 'Hi', attachments: [], edit: { body: 'Hi', signature: null, quote: null },
-  canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, ...more });
-function setup(answer: (body: Body, call: number) => unknown, now?: () => number) {
+  canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, ...more });
+function setup(answer: (body: Body, call: number) => unknown, now?: () => number, more: Parameters<typeof createDrafts>[3] = {}) {
   const asked: Body[] = [];
   const request: Request = async (path, options) => {
     assert.equal(path, '/drafts');
@@ -23,7 +23,7 @@ function setup(answer: (body: Body, call: number) => unknown, now?: () => number
     const value = await answer(body, asked.length);
     return value instanceof Object ? { workspaceId: 'w', ...value } : value;
   };
-  return { asked, store: createDrafts(request, 'w', now) };
+  return { asked, store: createDrafts(request, 'w', now, { pauses: [], ...more }) };
 }
 const page = (drafts: Listed[], cursor: string | null = null, failed: object[] = []) => ({ drafts, cursor, failed });
 const failure = (status: number) => Object.assign(new Error('x'), { status });
@@ -91,12 +91,12 @@ test('a lost answer is uncertain, is not asked again and is remembered', async (
     const { store, asked } = setup(() => { throw error; });
     assert.deepEqual(await store.send(opened()), { status: 'uncertain' });
     assert.equal(asked.length, 1);
-    assert(store.unsure({ mailboxId: 'box', id: 'd1' }));
+    assert.equal(store.doubt(opened()), 'open');
   }
   for (const error of [new NotAsked('x'), failure(409), failure(429)]) {
     const { store } = setup(() => { throw error; });
     assert.deepEqual(await store.send(opened()), { status: 'refused', reason: 'unavailable' });
-    assert(!store.unsure({ mailboxId: 'box', id: 'd1' }));
+    assert.equal(store.doubt(opened()), undefined);
   }
   // An answer nobody understands must not read as "not sent".
   assert.deepEqual(parseSending({ status: 'later' }), { status: 'uncertain' });
@@ -122,9 +122,95 @@ test('discarding goes in small groups and never claims what was not confirmed', 
 
 test('the server says that an earlier send is unconfirmed, also to an app that was restarted', async () => {
   const { store } = setup(() => ({ status: 'ok', draft: opened({ unconfirmed: true }) }));
-  assert(!store.unsure({ mailboxId: 'box', id: 'd1' }));
+  assert.equal(store.doubt(opened()), undefined);
   await store.read({ mailboxId: 'box', id: 'd1' });
-  assert(store.unsure({ mailboxId: 'box', id: 'd1' }));
+  assert.equal(store.doubt(opened()), 'open');
+});
+
+test('a lost answer is settled by reading the draft, never by sending again', async () => {
+  for (const [reading, expected] of [[{ status: 'sent' }, 'sent'], [{ status: 'held' }, 'held'], [{ status: 'gone' }, 'gone'],
+    [{ status: 'ok', draft: opened({ unconfirmed: true, again: 'a' }) }, 'uncertain'], [new Error('Offline'), 'uncertain']] as const) {
+    const { store, asked } = setup(body => {
+      if (body.op === 'send' || reading instanceof Error) throw new Error('Network');
+      return reading;
+    }, undefined, { pauses: [0, 0] });
+    assert.equal((await store.send(opened())).status, expected);
+    assert.equal(asked.filter(body => body.op === 'send').length, 1);
+  }
+});
+
+test('a failed or uncertain send stays until dismissed, names the draft and marks its row; a sent one shows once', async () => {
+  let answer: object = { status: 'refused', reason: 'frozen' };
+  const { store } = setup(body => body.op === 'list' ? page([row(1), row(2)]) : body.op === 'read' ? { status: 'ok', draft: opened({ version: 'v2' }) } : answer);
+  await store.refresh();
+  await store.send(opened());
+  assert.deepEqual(store.get().notices.map(n => [n.subject, n.keep]), [['S1', true]]);
+  assert.equal(store.get().sends.get('box\nd1')?.result?.status, 'refused');
+  answer = { status: 'sent' };
+  await store.send(opened({ id: 'd2', subject: 'S2' }));
+  assert.deepEqual(store.get().notices.map(n => [n.subject, n.message, n.keep]), [['S2', 'Email sent', false],
+    ['S1', 'Not sent. Sending is stopped for this workspace.', true]]);
+  await store.send(opened({ id: 'd3', subject: 'S3' }));
+  assert.deepEqual(store.get().notices.map(n => n.subject), ['S3', 'S1']);
+  store.get().notices.forEach(n => store.dismiss(n.id));
+  assert.deepEqual(store.get().notices, []);
+  // The row is an ordinary one again once the draft is another version.
+  await store.read({ mailboxId: 'box', id: 'd1' });
+  assert.equal(store.get().sends.size, 0);
+});
+
+test('a page that shows the draft says itself how the send ended', async () => {
+  const { store } = setup(() => ({ status: 'refused', reason: 'limit' }));
+  const leave = store.watch(opened());
+  await store.send(opened());
+  assert.deepEqual(store.get().notices, []);
+  leave();
+  await store.send(opened());
+  assert.equal(store.get().notices.length, 1);
+});
+
+test('while a send runs the draft can’t be discarded, and another page can wait for it', async () => {
+  let finish = () => {};
+  const { store, asked } = setup(body => body.op === 'send' ? new Promise(done => { finish = () => done({ status: 'uncertain' }); }) : { results: [] });
+  const send = store.send(opened());
+  await Promise.resolve();
+  assert(store.running(opened()));
+  assert.deepEqual((await store.discard([opened()])).map(r => r.status), ['failed']);
+  assert.equal(asked.filter(body => body.op === 'discard').length, 0);
+  finish();
+  await send;
+  assert.equal(store.running(opened()), undefined);
+});
+
+test('a confirmed second send names the unconfirmed one, and an edited draft keeps the doubt about the old text', async () => {
+  let held = opened({ unconfirmed: true, again: 'a1' });
+  const { store, asked } = setup(body => {
+    if (body.op === 'read') return { status: 'ok', draft: held };
+    if (body.op === 'save') return { status: 'saved', draft: held = opened({ version: 'v2' }) };
+    return { status: 'uncertain' };
+  });
+  await store.read(held);
+  await store.send(held, { again: 'a1', anyway: true });
+  assert.deepEqual([asked.at(-1)!.again, asked.at(-1)!.sendAnyway], ['a1', true]);
+  const saved = await store.save(held, typed);
+  assert(saved.status === 'saved');
+  await store.read(held);
+  assert.equal(store.doubt(held), 'earlier');
+});
+
+test('a send without an answer when the app locks is settled by the next store', async () => {
+  const kept = { sends: new Map(), doubts: new Map(), notices: [] };
+  const first = setup(() => new Promise(() => {}), undefined, { kept });
+  void first.store.send(opened());
+  await Promise.resolve();
+  first.store.stop();
+  await new Promise(done => setTimeout(done, 5));
+  const next = setup(() => ({ status: 'sent' }), undefined, { kept, pauses: [0] });
+  next.store.start();
+  await next.store.running(opened());
+  assert.deepEqual(next.asked.map(body => body.op), ['read']);
+  assert.deepEqual(next.store.get().notices.map(n => [n.subject, n.message]), [['S1', 'Email sent']]);
+  assert.equal(kept.sends.size, 0);
 });
 
 test('a discard names what was on screen, and a draft that changed stays', async () => {
@@ -282,7 +368,7 @@ test('preview links reach every sample state in development only', () => {
 });
 
 test('the samples answer like the server, through the real store', async () => {
-  const store = createDrafts(sampleRequest('sample', 'drafts', 0), 'sample');
+  const store = createDrafts(sampleRequest('sample', 'drafts', 0), 'sample', undefined, { pauses: [] });
   await store.refresh();
   assert.equal(store.get().drafts!.length, 30);
   await store.more();
@@ -294,6 +380,22 @@ test('the samples answer like the server, through the real store', async () => {
     assert(found.status === 'ok');
     assert.equal((await store.send(found.draft)).status, status);
   }
+  const find = async (subject: string) => {
+    const found = await store.read(store.get().drafts!.find(d => d.subject === subject)!);
+    assert(found.status === 'ok');
+    return found.draft;
+  };
+  const doubted = await find('Send can’t be confirmed');
+  assert(doubted.unconfirmed && doubted.again);
+  assert.equal((await store.send(doubted)).status, 'uncertain');
+  assert.equal((await store.send(doubted, { again: doubted.again })).status, 'sent');
+  assert.equal((await find('Still on its way')).again, null);
+  // A save on top of another version is refused, as on the server.
+  const old = await find('Follow-up 1');
+  assert.equal((await store.save(old, typed)).status, 'saved');
+  assert.equal((await store.save(old, typed)).status, 'changed');
+  assert.equal((await store.send(old)).status, 'changed');
+  assert.equal((await store.discard([old]))[0].status, 'changed');
   store.stop();
 });
 

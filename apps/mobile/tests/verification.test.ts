@@ -68,15 +68,17 @@ test('a background or unmount invalidates even a late successful result after re
   }
 });
 
-test('background during submission never automatically resubmits or overwrites uncertain status', async () => {
+test('background during submission stays busy until the answer, and never submits twice', async () => {
   const { gate, results, device, write } = scenario();
   await gate.verify(async () => true, async () => {
     write();
     gate.interrupt();
+    assert.deepEqual(results, ['busy']);
+    await gate.verify(async () => true, write);
     return true;
   });
   assert.equal(device.writes, 1);
-  assert.deepEqual(results, ['busy', 'uncertain']);
+  assert.deepEqual(results, ['busy', 'done']);
 });
 
 test('only ordinary in-app decisions with verification off can proceed without a prompt', async () => {

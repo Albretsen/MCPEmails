@@ -17,6 +17,8 @@ export type Opened = Ref & {
   held: boolean;
   /** A send of this version may already have gone out. */
   unconfirmed: boolean;
+  /** Given back with a send that a person confirmed after an unconfirmed one. Null while that one may still be running. */
+  again: string | null;
 };
 export type Missing = 'gone' | 'sent' | 'held';
 export type Reading = { status: 'ok'; draft: Opened } | { status: Missing } | { status: 'failed'; reason: Failed['reason'] };
@@ -70,7 +72,7 @@ export function parseOpened(value: unknown): Opened {
     attachments: value.attachments.map(row => { need(isRecord(row)); return { name: text(row.name), size: Number(row.size) || 0 }; }),
     edit: isRecord(edit) ? { body: typeof edit.body === 'string' ? edit.body : null, signature: maybe(edit.signature), quote: maybe(edit.quote) } : null,
     canEdit: value.canEdit === true, canDiscard: value.canDiscard === true, canSend: value.canSend === true && typeof value.text === 'string',
-    held: value.held === true, unconfirmed: value.unconfirmed === true,
+    held: value.held === true, unconfirmed: value.unconfirmed === true, again: maybe(value.again),
   };
 }
 

@@ -2,13 +2,14 @@ import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import type { EditAttachment } from './attachmentProtocol';
+import { ErrorText } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Alert, Keyboard, KeyboardAvoidingView, Platform,
-  ScrollView, StyleSheet, Text, View,
+  AccessibilityInfo, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { Modal } from '../ui/Modal';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -23,6 +24,9 @@ import type { HeldEdit } from '../settings/contract';
 
 type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string };
 
+// At the largest text sizes a word gets smaller rather than broken in two.
+const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
+
 function Sheet({ title, children, close, save, status }: SheetProps) {
   const air = useAttention();
   return (
@@ -34,13 +38,13 @@ function Sheet({ title, children, close, save, status }: SheetProps) {
               {!save && <View style={s.action} />}
               {save && (
                 <Touch accessibilityRole="button" testID="cancel-draft" onPress={close} style={s.action}>
-                  <Text style={[s.control, { color: air.blue }]}>{t('Cancel')}</Text>
+                  <Text {...fit} style={[s.control, { color: air.blue }]}>{t('Cancel')}</Text>
                 </Touch>
               )}
               <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{status ?? title}</Text>
               <Touch accessibilityRole="button" testID={save ? 'save-draft' : 'close-attachment'}
                 disabled={!!status} onPress={save ?? close} style={s.action}>
-                <Text style={[s.control, { color: air.blue, fontWeight: '600' }]}>{save ? t('Save') : t('Done')}</Text>
+                <Text {...fit} style={[s.control, { color: air.blue, fontWeight: '600' }, !!status && { opacity: .45 }]}>{save ? t('Save') : t('Done')}</Text>
               </Touch>
             </View>
             <ScrollView pointerEvents={status === t('Saving…') ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
@@ -70,6 +74,14 @@ type EditorProps = {
   local: LocalFiles;
   simulation: boolean;
   live?: { held?: HeldEdit; saving: boolean; stale: boolean; recipientDomain?: string;
+    /** A saved draft can be left without recipients, subject or text. Only sending needs them. */
+    unfinished?: boolean;
+    /** What was typed here before the app was locked or restarted. */
+    typed?: Draft;
+    /** Files picked on this phone before that are gone. */
+    lost?: boolean;
+    /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
+    keep?: (next: Draft | undefined) => void;
     /** Read aloud after a save. */
     saved?: string;
     /** Resolves to why nothing is known to be saved. The editor then stays open, with everything typed in it. */
@@ -85,7 +97,11 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   const [held] = useState(live?.held);
   const fixed = (name: string) => !!held?.fixed?.includes(name);
   const [initial] = useState(held ? { ...draft, summary: held.body } : draft);
-  const [next, setNext] = useState(initial);
+  const [next, setNext] = useState(live?.typed ?? initial);
+  const [failed, setFailed] = useState(false);
+  const keep = useRef(live?.keep);
+  useLayoutEffect(() => { keep.current = live?.keep; });
+  useEffect(() => { keep.current?.(next === initial ? undefined : next); }, [next, initial]);
   const [file, setFile] = useState<string>();
 
   const [encoding, setEncoding] = useState(false);
@@ -93,7 +109,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   function dismiss() {
     if (live?.saving || encoding) return;
     if (next === initial) return cancel();
-    Alert.alert(t('Discard changes?'), t('Your previous draft will be kept.'), [
+    showAlert(t('Discard changes?'), failed ? t('They aren’t saved. What you typed here will be lost.') : t('Your previous draft will be kept.'), [
       { text: t('Keep editing'), style: 'cancel' },
       { text: t('Discard'), style: 'destructive', onPress: cancel },
     ]);
@@ -103,32 +119,35 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     Keyboard.dismiss();
     const normalized = {
       ...next,
+      // The subject field wraps, but a subject is one line.
+      title: next.title.replace(/\s*[\r\n]+\s*/g, ' '),
       recipient: normalizeRecipients(next.recipient),
       cc: normalizeRecipients(next.cc),
       bcc: normalizeRecipients(next.bcc),
     };
-    const message = validateDraft(normalized);
-    if (message) return Alert.alert(t('Check your draft'), message);
+    const message = validateDraft(normalized, live?.unfinished);
+    if (message) return showAlert(t('Check your draft'), message);
     if (live) {
       if (normalized.title.length > 1000 || normalized.summary.length > 20000) {
-        return Alert.alert(t('Shorten your draft'), t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
+        return showAlert(t('Shorten your draft'), t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
       }
       const recipients = [normalized.recipient, normalized.cc, normalized.bcc].flatMap(addresses);
-      if (recipients.length > 50) return Alert.alert(t('Check recipients'), t('Use up to 50 addresses in total.'));
+      if (recipients.length > 50) return showAlert(t('Check recipients'), t('Use up to 50 addresses in total.'));
       const domain = live.recipientDomain;
-      if (domain && recipients.some(address => !address.endsWith('@' + domain))) {
-        return Alert.alert(t('Check recipients'), t('Use only @{domain} addresses in this workspace.', { domain }));
+      const outside = domain && recipients.find(address => !address.endsWith('@' + domain));
+      if (outside) {
+        return showAlert(t('Check recipients'), outside + '\n\n' + t('Use only @{domain} addresses in this workspace.', { domain }));
       }
       let attachments;
       if (local.remote) {
         setEncoding(true);
         try { attachments = await local.prepare(next.attachments); }
         catch {
-          return Alert.alert(t('Check attachments'), t('Use up to 10 non-empty files with unique names, 5 MB total.'));
+          return showAlert(t('Check attachments'), t('Use up to 10 non-empty files with unique names, 5 MB total.'));
         } finally { setEncoding(false); }
       }
       const problem = await live.save(normalized, attachments);
-      if (problem) return Alert.alert(...problem);
+      if (problem) { setFailed(true); return showAlert(...problem); }
     } else save(normalized);
     feedback();
     AccessibilityInfo.announceForAccessibility(live?.saved ?? t('Draft updated. Review your changes before approving.'));
@@ -153,7 +172,9 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
                 value={next[key]} onChangeText={text => setNext(current => ({ ...current, [key]: text }))}
                 style={[s.input, { color: air.ink, minHeight: key === 'summary' ? 112 : 44 }]}
                 textAlignVertical={key === 'summary' ? 'top' : 'center'}
-                autoCapitalize="sentences" autoComplete="off" multiline={key !== 'title'} scrollEnabled={false} />}
+                autoCapitalize="sentences" autoComplete="off"
+                // One line would open scrolled to the end of a long subject.
+                multiline scrollEnabled={false} {...key === 'title' && { submitBehavior: 'blurAndSubmit', returnKeyType: 'done' }} />}
             </View>
           );
         })}
@@ -164,6 +185,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         {held.signature && held.quote ? t('The signature and the quoted message are sent unchanged.')
           : held.quote ? t('The quoted message is sent unchanged.') : t('The signature is sent unchanged.')}
       </Text>}
+      {live?.lost && <ErrorText message={t('Files you added are no longer here. Add them again.')} />}
       {fixed('attachments') ? !!held?.files?.length && <View style={[panel, { backgroundColor: air.paper }]}>
         <Kept label={t('Attachments')} text={held.files.join('\n')} />
       </View> : (!live || local.remote) && <Files local={local} names={next.attachments} show={setFile}

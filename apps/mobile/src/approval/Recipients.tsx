@@ -5,8 +5,9 @@ import { AddressValue } from './AddressValue';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
+import { space } from '../ui/Touch';
 import type { Draft } from './fixture';
-import { addresses, addressInput, examples, fields, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
+import { addresses, addressInput, examples, fields, labelColumn, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
 type Props = { fixedTo?: boolean; domain?: string; draft: Draft; onChange: (draft: Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
@@ -72,10 +73,13 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
-  const labelWidth = Math.min(90, 42 * Math.max(1, fontScale));
+  const labelWidth = labelColumn(Object.values(fields), 16, fontScale) + space[8];
   const { entries, status, load } = useAddressBook(simulation);
   const [focused, setFocused] = useState<Field>();
   const [pending, setPending] = useState({ recipient: '', cc: '', bcc: '' });
+  /** The field an address was put back into. Its input starts over with that text, which must not count as leaving it. */
+  const [reopened, reopen] = useState<Field>();
+  const moving = useRef<Field>(undefined);
   const counts = new Map<string, number>();
   for (const key of keys) {
     for (const address of addresses(draft[key])) {
@@ -103,6 +107,11 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
           setPending(previous => ({ ...previous, [key]: input }));
           onChange({ ...draft, [key]: addressInput(list, input).raw });
         }
+        function edit(index: number) {
+          moving.current = key;
+          reopen(key);
+          update([...chips.filter((_, i) => i !== index), ...addresses(input)], chips[index]);
+        }
         function commit() {
           setPending(previous => ({ ...previous, [key]: '' }));
         }
@@ -116,19 +125,27 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
                   const issue = !validEmail(address) ? t('Invalid email') :
                     (counts.get(lower) ?? 0) > 1 ? t('Duplicate') : '';
                   return (
-                    <Pressable key={index} accessibilityRole="button" accessibilityLabel={t('Remove {address} from {field}', { address, field: label }) + (issue ? ', ' + issue : '')}
-                      onPress={() => { feedback(); update(chips.filter((_, i) => i !== index), input); }}
-                      style={[s.chip, { backgroundColor: issue ? air.errorWash : air.wash }]}>
-                      {stacked ? <AddressValue value={address} style={{ color: issue ? air.error : air.blue, fontSize: 15 }} />
-                        : <Text style={{ flexShrink: 1, color: issue ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
-                      <Text style={{ fontSize: 18, color: issue ? air.error : air.blue }}>×</Text>
-                    </Pressable>
+                    <View key={index} style={[s.chip, { backgroundColor: issue ? air.errorWash : air.wash }]}>
+                      <Pressable testID={'edit-' + key + '-' + index} accessibilityRole="button" style={s.address}
+                        accessibilityLabel={t('Edit {address} in {field}', { address, field: label }) + (issue ? ', ' + issue : '')}
+                        onPress={() => { feedback(); edit(index); }}>
+                        {stacked ? <AddressValue value={address} style={{ color: issue ? air.error : air.blue, fontSize: 15 }} />
+                          : <Text style={{ color: issue ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
+                        {!!issue && <Text style={{ color: air.error, fontSize: 13, fontWeight: '600' }}>{issue}</Text>}
+                      </Pressable>
+                      <Pressable testID={'remove-' + key + '-' + index} accessibilityRole="button" style={s.remove}
+                        accessibilityLabel={t('Remove {address} from {field}', { address, field: label })}
+                        onPress={() => { feedback(); update(chips.filter((_, i) => i !== index), input); }}>
+                        <Text style={{ fontSize: 20, color: issue ? air.error : air.blue }}>×</Text>
+                      </Pressable>
+                    </View>
                   );
                 })}
-                <Field selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
+                <Field autoFocus={reopened === key} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
                   style={[s.input, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
                   multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
-                  onFocus={() => setFocused(key)} onBlur={() => { commit(); setFocused(current => current === key ? undefined : current); }}
+                  onFocus={() => { moving.current = undefined; setFocused(key); }}
+                  onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); }}
                   onSubmitEditing={commit} onChangeText={text => update(chips, text)} />
               </View>
             </View>
@@ -154,7 +171,9 @@ const s = StyleSheet.create({
   label: { paddingTop: 10, fontSize: 16 },
   fixed: { fontSize: 16, paddingVertical: 10 },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderCurve: 'continuous' },
+  chip: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', minHeight: 44, paddingLeft: 12, borderRadius: 14, borderCurve: 'continuous' },
+  address: { flexShrink: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 4 },
+  remove: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   input: { flexGrow: 1, minWidth: 36, minHeight: 44, textAlignVertical: 'center', paddingVertical: 9, paddingHorizontal: 0, fontSize: 16, maxWidth: '100%' },
   match: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, gap: 4 },
   contacts: { minHeight: 44, justifyContent: 'center' },

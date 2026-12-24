@@ -5,6 +5,13 @@ export function stackAddresses(width: number, fontScale: number) {
   return fontScale > 1.25 || width / fontScale < 320;
 }
 
+/** Width for a column of short labels, so none of them breaks in any language. */
+export function labelColumn(labels: string[], size: number, fontScale: number) {
+  // Generous averages: a CJK or Hangul character is as wide as the text is high.
+  const width = (label: string) => [...label].reduce((sum, char) => sum + (/[\u1100-\uffef]/.test(char) ? 1.05 : .64), 0);
+  return Math.ceil(Math.max(...labels.map(width)) * size * Math.max(1, fontScale));
+}
+
 export function addressParts(value: string) {
   return value.match(/@?[^@,;]*[,;]?\s*/g)?.filter(Boolean) ?? [];
 }
@@ -50,9 +57,10 @@ export function addressInput(chips: string[], text: string) {
   return { raw, query, completed: [...chips, ...addresses(before)] };
 }
 
-export function recipientError(draft: Recipients) {
+/** `unfinished`: a saved draft may still lack recipients. Those it has must be right. */
+export function recipientError(draft: Recipients, unfinished = false) {
   const seen = new Set<string>();
-  if (!addresses(draft.recipient).length) return t('Add a recipient in To.');
+  if (!unfinished && !addresses(draft.recipient).length) return t('Add a recipient in To.');
   for (const key of Object.keys(fields) as (keyof Recipients)[]) {
     for (const address of addresses(draft[key])) {
       if (!validEmail(address)) return t('Check the email addresses in {field}.', { field: fields[key] });

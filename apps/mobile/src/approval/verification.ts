@@ -26,7 +26,7 @@ export function checkForeground(current: () => boolean, cached: () => string, re
   return waitForForeground(valid, readIOS);
 }
 
-type Result = 'busy' | 'incomplete' | 'interrupted' | 'uncertain' | 'failed' | 'done';
+type Result = 'busy' | 'incomplete' | 'interrupted' | 'failed' | 'done';
 
 export function createVerification(
   foreground: (current: () => boolean) => Promise<boolean>,
@@ -36,10 +36,11 @@ export function createVerification(
   let disposed = false;
   return {
     interrupt() {
-      if (!pending) return;
-      const { submitted } = pending;
+      // What is already on its way can't be called back. It stays busy until
+      // the action answers. Every action ends: each has its own time limit.
+      if (!pending || pending.submitted) return;
       pending = undefined;
-      update(submitted ? 'uncertain' : 'interrupted');
+      update('interrupted');
     },
     dispose() {
       disposed = true;

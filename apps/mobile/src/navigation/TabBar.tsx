@@ -28,6 +28,8 @@ function options(name: keyof TabRoutes, { air, badges, reduced, hidden }: {
   const icon = tabIcons[name];
   return {
     title: tabLabel(name), headerShown: false,
+    // Android names only the open tab when there are four or more.
+    tabBarLabelVisibilityMode: 'labeled',
     tabBarIcon: ({ focused }) => Platform.OS === 'ios'
       ? { type: 'sfSymbol', name: icon.ios[focused ? 1 : 0] } : { type: 'image', source: { uri: icon.android } },
     tabBarBadge: badges[name],

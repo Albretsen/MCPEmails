@@ -3,7 +3,8 @@ import type { NativeStackNavigationOptions } from '@react-navigation/native-stac
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { showAlert } from '../ui/alert';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -97,7 +98,7 @@ function useAskSwitches(store: AskStore) {
       if (on) return apply();
       // The same question as in Settings.
       const [title, detail] = ruleText(next, groupedRules(store, Platform.OS), store.data.chatEnabled);
-      Alert.alert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail + '\n\n' +
+      showAlert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail + '\n\n' +
         (store.preview ? t('Only this preview changes.') : t('This affects future sends from this mailbox.')), [
         { text: t('Cancel'), style: 'cancel' },
         { text: t('Change rule'), style: 'destructive', onPress: apply },

@@ -2,8 +2,6 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { useAttention } from '../attention/theme';
-import { DecisionToast } from '../attention/DecisionToast';
-import type { Activity } from '../attention/model';
 import { t } from '../i18n/index.ts';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
 import { TabHeader } from '../navigation/TabHeader';
@@ -13,6 +11,7 @@ import { sampleSettings } from '../settings/presentation';
 import { Page } from '../settings/Rows';
 import { useReducedMotion } from '../ui/Motion';
 import type { Ref } from './contract.ts';
+import { DraftNotice } from './DraftNotice';
 import { DraftReview } from './DraftReview';
 import { Drafts } from './Drafts';
 import { DraftsStore } from './Provider';
@@ -28,11 +27,9 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
   const reduced = useReducedMotion();
   const [store] = useState(() => createDrafts(sampleRequest('sample', scenario), 'sample'));
   const [selecting, setSelecting] = useState(false);
-  const [receipt, setReceipt] = useState<Activity>();
   const data = sampleSettings();
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)} settings={exit} />;
-  const report = (outcome: string) => setReceipt({ id: 'draft', title: '', mailbox: '', time: '', outcome });
-  const toast = receipt && <DecisionToast message={receipt.outcome} activity={receipt} dispatch={() => setReceipt(undefined)} />;
+  const toast = !selecting && <DraftNotice />;
   const theme = air.dark ? DarkTheme : DefaultTheme;
   const empty = (name: keyof TabRoutes) => <TabPane><Page>{header(name)}</Page></TabPane>;
   return <DraftsStore store={store} verifyDecisions={false}>
@@ -44,7 +41,7 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
           {({ navigation }) => <SystemTabs data={data} reduced={reduced} hidden={selecting}>
             <Tab.Screen name="Attention">{() => empty('Attention')}</Tab.Screen>
             <Tab.Screen name="Drafts">
-              {() => <TabPane toast={toast}><Drafts header={header('Drafts')} canWrite={data.canWrite} selecting={setSelecting}
+              {() => <TabPane toast={toast}><Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={2} selecting={setSelecting}
                 reconnect={() => false} open={ref => navigation.navigate('Draft', ref)} /></TabPane>}
             </Tab.Screen>
             <Tab.Screen name="Automations">{() => empty('Automations')}</Tab.Screen>
@@ -52,7 +49,7 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
           </SystemTabs>}
         </Stack.Screen>
         <Stack.Screen name="Draft" layout={({ navigation, children }) => <><ReviewHeader back={navigation.goBack} title={t('Draft')} />{children}</>}>
-          {({ navigation, route }) => <DraftReview target={route.params} back={navigation.goBack} report={report}
+          {({ navigation, route }) => <DraftReview target={route.params} back={navigation.goBack} waiting={() => {}}
             openAttention={navigation.goBack} reconnect={() => false} />}
         </Stack.Screen>
       </Stack.Navigator>

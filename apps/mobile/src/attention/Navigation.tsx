@@ -3,7 +3,8 @@ import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@rea
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { notificationAsync, NotificationFeedbackType } from 'expo-haptics';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type Dispatch } from 'react';
-import { Alert, AppState, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { Notification } from '../approval/Notification';
 import { Review } from '../approval/Review';
 import { draftFor, senders, validateDraft, type Draft } from '../approval/fixture';
@@ -178,7 +179,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
     if (draft) {
       const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : t('Choose an available sender.');
       if (issue) {
-        Alert.alert(t('Check the sample draft'), issue);
+        showAlert(t('Check the sample draft'), issue);
         return false;
       }
     }
@@ -194,7 +195,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       return true;
     } catch {
       if (latest.current && currentItem(latest.current, item)) {
-        Alert.alert(t('Decision not confirmed'), t('Check the connection to the sample computer and try again.'));
+        showAlert(t('Decision not confirmed'), t('Check the connection to the sample computer and try again.'));
       }
       return false;
     } finally {
