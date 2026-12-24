@@ -5,9 +5,10 @@ import { encryptToken } from '@/lib/crypto';
 import { present } from '../approvals';
 import type { MobileContext } from '../auth';
 import * as build11 from './build-11/contract';
+import * as build14 from './build-14/contract';
 
 process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex');
-const builds = { 'build 11': build11.isAppData };
+const builds = { 'build 11': build11.isAppData, 'build 14': build14.isAppData };
 const id = (n: number) => n + '1111111-aaaa-4111-8111-aaaaaaaaaaaa';
 const [userId, workspaceId, mailboxId] = [id(1), id(2), id(3)];
 const seal = (v: unknown) => ({ v: 1, data: encryptToken(JSON.stringify(v)) });
