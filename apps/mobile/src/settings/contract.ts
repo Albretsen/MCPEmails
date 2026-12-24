@@ -47,10 +47,14 @@ export type ActivityEntry = {
   id: string; mailboxId: string; kind: 'approval' | 'send'; approvalId?: string;
   status: 'approved' | 'sent' | 'scheduled' | 'rejected' | 'expired' | 'failed' | 'cancelled' | 'sending';
   createdAt: string; updatedAt: string; version: string; subject: string; recipients: string[];
-  actor?: string; body?: string; cc?: string[]; bcc?: string[]; sendAt?: string;
+  actor?: string;
+  /** The person who sent it straight from Drafts. */
+  sentBy?: string; body?: string; cc?: string[]; bcc?: string[]; sendAt?: string;
   reason?: string; canManage?: boolean; canRetry?: boolean; attachmentNames?: string[];
   // An expired request that can be put back up for approval, and the request that then replaced it.
   canRenew?: boolean; renewedAs?: string;
+  /** With `failed`: it may have been sent. Read with `unconfirmed`. */
+  outcomeUnknown?: unknown;
 };
 export type ActivityCommand = {
   action: 'reschedule' | 'cancel' | 'retry' | 'renew'; id: string; mailboxId: string;
@@ -159,7 +163,7 @@ function validEntry(row: unknown): row is ActivityEntry {
       (row.kind !== 'send' && row.kind !== 'approval') || (row.approvalId !== undefined && !isId(row.approvalId))) return false;
   const lines = (v: unknown) => Array.isArray(v) && v.every(line);
   return lines(row.recipients) && [row.cc, row.bcc, row.attachmentNames].every(v => v === undefined || lines(v)) &&
-    [row.actor, row.reason].every(v => v === undefined || line(v)) &&
+    [row.actor, row.sentBy, row.reason].every(v => v === undefined || line(v)) &&
     [row.canManage, row.canRetry, row.canRenew].every(v => v === undefined || typeof v === 'boolean') &&
     (row.renewedAs === undefined || isId(row.renewedAs)) &&
     (row.sendAt === undefined || timestamp(row.sendAt)) &&

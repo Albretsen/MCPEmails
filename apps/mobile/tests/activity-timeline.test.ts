@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { dayName, needsTime, permitted, scheduleIssue, stillCurrent, timeline } from '../src/activity/timeline.ts';
+import { readFileSync } from 'node:fs';
+import { dayName, needsTime, permitted, reasonOf, scheduleIssue, stillCurrent, timeline, unconfirmed } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ActivityEntry } from '../src/settings/contract.ts';
 
 const iso = (day: number) => new Date(2030, 0, day, 10).toISOString();
@@ -21,8 +22,8 @@ test('recent activity is newest first and scheduled mail is soonest first withou
   assert.deepEqual(ids(timeline(rows, 'All')), ['c', 'a', 'b']);
   assert.deepEqual(ids(timeline(rows, 'Scheduled')), ['b', 'a']);
   assert.deepEqual(ids(timeline(rows, 'Decisions')), ['c']);
-  assert.deepEqual(ids(timeline(rows, 'Failed')), []);
-  assert.deepEqual(ids(timeline([failed], 'Failed')), ['a']);
+  assert.deepEqual(ids(timeline(rows, 'Problems')), []);
+  assert.deepEqual(ids(timeline([failed], 'Problems')), ['a']);
   assert.deepEqual(rows, [scheduled, soon, approval]);
 });
 
@@ -76,4 +77,29 @@ test('only an expired request the server offers can be renewed, with a new time 
   const later = { ...expired, sendAt: at(3600000) };
   assert.equal(needsTime(later), false);
   assert.ok(stillCurrent(later, renew));
+});
+
+test('a send that may have gone out is not a failure, and is never offered again', () => {
+  const doubt: ActivityEntry = { ...failed, outcomeUnknown: true, reason: 'Delivery could not be confirmed. Check Sent before trying again.' };
+  assert.ok(unconfirmed(doubt));
+  assert.equal(permitted(doubt, 'retry'), false);
+  assert.equal(timeline([doubt], 'Problems').length, 1);
+  for (const entry of [failed, { ...doubt, status: 'sent' as const }, { ...doubt, outcomeUnknown: undefined }]) assert.equal(unconfirmed(entry), false);
+  const page = readFileSync('src/activity/Activity.tsx', 'utf8');
+  assert.match(page, /unconfirmed\(entry\) \? doubtful : status\[entry\.status\]/);
+  // The list and the detail page only read the label through it.
+  assert.equal(page.match(/status\[entry\.status\]/g)?.length, 1);
+});
+
+test('the lines the server is known to send are in the language of the app, and others stay', () => {
+  const unsure = 'We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.';
+  assert.equal(reasonOf({ ...failed, outcomeUnknown: true, reason: 'Anything' }), unsure);
+  assert.equal(reasonOf({ ...failed, reason: 'The message could not be sent.' }), 'No email was sent.');
+  assert.equal(reasonOf({ ...failed, reason: 'A line from a newer server.' }), 'A line from a newer server.');
+  assert.equal(reasonOf(failed), undefined);
+  // The server's side of the same lines.
+  const server = readFileSync('../web/src/lib/mobile/activity.ts', 'utf8');
+  const app = readFileSync('src/activity/timeline.ts', 'utf8');
+  for (const line of ['Delivery could not be confirmed. Check Sent before trying again.', 'The message could not be sent.', 'Check the mailbox connection.'])
+    assert.ok(server.includes("'" + line + "'") && app.includes("case '" + line + "'"), line);
 });

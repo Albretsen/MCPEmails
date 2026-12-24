@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
-import { addresses, addressInput, editLine, examples, labelColumn, leaveLine, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
+import { keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
@@ -148,7 +148,7 @@ test('the recipient fields write the draft only from that state', () => {
   assert.equal(source.match(/onChange\(/g)!.length, 1);
   assert.match(source, /const raw = rawOf\(next\);\s+onChange\(/);
   // The field that was left lets go of the focus.
-  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(line\.text\) update\(leaveLine\(line\)\)/);
+  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(!line\.text \|\| leaving\.current\) return;\s+ended\.current = \{ key, line, at: Date\.now\(\) \};\s+update\(leaveLine\(line\)\)/);
 });
 
 test('a typed address takes its own line once it no longer fits beside a chip', () => {
@@ -156,4 +156,15 @@ test('a typed address takes its own line once it no longer fits beside a chip', 
   const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
   assert.match(source, /<View key="input" style=\{s\.typing\}>\s+<Text [^>]*style=\{\[s\.input, s\.measure\]\}>\{input\}<\/Text>\s+<Field /);
   assert.match(source, /style=\{\[s\.input, StyleSheet\.absoluteFill,/);
+});
+
+test('an address that was half typed when the app was left is text again', () => {
+  const draft = { recipient: 'a@example.com', cc: 'b@example.com, zed', bcc: 'wrong' };
+  const lines = { recipient: lineOf(draft.recipient), cc: { before: ['b@example.com'], text: 'zed', after: [] }, bcc: lineOf(draft.bcc) };
+  keepLines(draft, lines);
+  assert.deepEqual(linesOf(draft), lines);
+  // One that was finished stays marked as wrong, and other words are read from the draft itself.
+  assert.deepEqual(linesOf({ ...draft }).cc.before, ['b@example.com', 'zed']);
+  draft.cc = 'c@example.com';
+  assert.deepEqual(linesOf(draft).cc, lineOf('c@example.com'));
 });

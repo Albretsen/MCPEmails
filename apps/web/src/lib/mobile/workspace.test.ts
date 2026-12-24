@@ -68,6 +68,8 @@ function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void
         .some(member => member.workspace_id === row.id && 'eq.' + member.user_id === filter));
       else if (/^[a-z_]+$/.test(column) && filter.startsWith('eq.')) rows = rows.filter(row => String(row[column]) === filter.slice(3));
       else if (/^[a-z_]+$/.test(column) && filter.startsWith('in.')) rows = rows.filter(row => filter.slice(4, -1).split(',').includes(String(row[column])));
+      else if (column === 'or' && filter === '(error_detail.is.null,error_detail.not.like.phone_draft*)')
+        rows = rows.filter(row => !String(row.error_detail ?? '').startsWith('phone_draft'));
       else if (/^[a-z_]+$/.test(column) && filter === 'is.null') rows = rows.filter(row => row[column] == null);
     }
     if (u.searchParams.has('order')) rows = [...rows].sort((a, b) => String(a.created_at ?? a.joined_at).localeCompare(String(b.created_at ?? b.joined_at)));
@@ -109,6 +111,15 @@ test('the list to switch between holds only live workspaces of this person', asy
   });
   assert.deepEqual((await (await settings(request())).json()).workspaces,
     [{ id: oldest, name: 'Oldest' }, { id: second, name: 'Second' }]);
+});
+
+test('failed sends from the phone are not in Attention, and one without a detail still is', async t => {
+  const send = (n: number, error_detail: string | null) => ({ id: id(n), workspace_id: oldest, inbox_id: boxA, status: 'error', sent_at: null,
+    created_at: '2026-12-16T00:00:00Z', updated_at: '2026-12-16T00:00:00Z', send_at: '2026-12-16T00:00:00Z', payload: {}, payload_encrypted: true, error_detail });
+  backend(t, tables => { tables.scheduled_sends = [send(8, null), send(9, 'phone_draft_not_sent'), send(7, 'phone_draft delivery_uncertain')]; });
+  const { attention, activity } = await (await settings(request())).json();
+  assert.deepEqual(attention.filter((item: Row) => item.kind === 'failed').map((item: Row) => item.id), [id(8)]);
+  assert.equal(activity.length, 3);
 });
 
 test('a forged, malformed, deleted or former workspace is refused, never replaced', async t => {

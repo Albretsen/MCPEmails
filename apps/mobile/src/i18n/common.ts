@@ -24,6 +24,7 @@ export default {
   "Needs a fix": ["Må rettes","Por corregir","À corriger","待修复","Zu beheben","Para corrigir","要修正","Da correggere","수정 필요"],
   "To": ["Til","Para","À","收件人","An","Para","宛先","A","받는사람"],
   "Back to Attention": ["Tilbake til Oppfølging","Volver a Pendientes","Retour à À traiter","返回待办","Zurück zu Offen","Voltar a Pendências","要対応に戻る","Torna a Da gestire","확인 필요로 돌아가기"],
+  "OK": ["OK","Aceptar","OK","好","OK","OK","OK","OK","확인"],
   "Cancel": ["Avbryt","Cancelar","Annuler","取消","Abbrechen","Cancelar","キャンセル","Annulla","취소"],
   "Saving…": ["Lagrer…","Guardando…","Enregistrement…","正在保存…","Wird gespeichert…","Salvando…","保存中…","Salvataggio…","저장 중…"],
   "From": ["Fra","De","De","发件人","Von","De","差出人","Da","보낸 사람"],

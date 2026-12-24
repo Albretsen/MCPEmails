@@ -42,6 +42,7 @@ import {
 } from "./folder-overrides.ts";
 import {
   expectedDraftDigest,
+  expectedDraftRead,
   firstPartyContext,
   threadDiscovery,
   flaggedField,
@@ -36157,6 +36158,7 @@ async function executeSendDraft(
         logErrorCode: verdict === "changed" ? "approved_draft_changed" : "approved_draft_unverified",
       };
     }
+    expectedDraftRead(current);
   }
 
   // The confirmation covers the draft as the provider holds it now, plus any
@@ -37822,7 +37824,9 @@ async function executeListScheduled(
     .from("scheduled_sends")
     .select("id, inbox_id, payload, payload_encrypted, send_at, status, created_at")
     .eq("workspace_id", apiKey.workspace_id)
-    .in("status", ["pending", "sending"]);
+    .in("status", ["pending", "sending"])
+    // What a person sent from the phone was never scheduled (client-api/mobile-drafts.ts).
+    .or("error_detail.is.null,error_detail.not.like.phone_draft*");
 
   if (inboxId) {
     dbQuery = dbQuery.eq("inbox_id", inboxId);

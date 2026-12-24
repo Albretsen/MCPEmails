@@ -79,6 +79,18 @@ export const removeFrom = ({ before, text, after }: Line, index: number): Line =
   before: before.filter((_, i) => i !== index), text, after: after.filter((_, i) => i !== index - before.length),
 });
 
+export type Lines = Record<keyof typeof fields, Line>;
+// Which part of a draft was still being typed, for when its editor opens again
+// after a lock. Only next to the draft itself, so it is gone when that is.
+const typedIn = new WeakMap<Recipients, Lines>();
+export const keepLines = (draft: Recipients, lines: Lines) => { typedIn.set(draft, lines); };
+/** The fields of an editor that opens. An address that was half typed is text again, not a wrong address. */
+export function linesOf(draft: Recipients): Lines {
+  const last = typedIn.get(draft);
+  const open = (key: keyof Lines) => last && normalizeRecipients(rawOf(last[key])) === normalizeRecipients(draft[key]) ? last[key] : lineOf(draft[key]);
+  return { recipient: open('recipient'), cc: open('cc'), bcc: open('bcc') };
+}
+
 /** `unfinished`: a saved draft may still lack recipients. Those it has must be right. */
 export function recipientError(draft: Recipients, unfinished = false) {
   const seen = new Set<string>();

@@ -254,6 +254,13 @@ Deno.test("preview (imap): base64 cut mid-quantum and mid-character", async () =
   }
 });
 
+Deno.test("preview (imap): a short base64 text keeps its last letters, with and without padding", async () => {
+  for (const text of ["See you Monday. Ann", "See you Monday. Anna", "See you Monday. Annie"]) {
+    assertEquals(await previewOf(["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64"], base64(text)), text);
+    assertEquals(cleanPreviewFromBodyPart(btoa(text).replaceAll("=", ""), { type: "text", subtype: "plain", charset: "utf-8", encoding: "base64" }), text);
+  }
+});
+
 Deno.test("preview (imap): 8bit UTF-8 cut mid-sequence, at every offset", async () => {
   // Short enough that the cut is INSIDE the preview: 2048 octets of 3-byte
   // characters is under 200 of them only when padded, so cut by hand too.

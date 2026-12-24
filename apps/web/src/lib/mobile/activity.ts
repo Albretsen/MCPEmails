@@ -19,6 +19,11 @@ type Decision = Pick<Tables['send_approvals']['Row'], 'id' | 'inbox_id' | 'creat
   'decided_by' | 'expires_at' | 'send_at' | 'revision' | 'summary' | 'payload' | 'payload_encrypted' | 'operation' | 'triage_rule_name' |
   'triage_rule_id' | 'api_key_id' | 'hold_reason'>;
 const simulated = 'mobile-fixture:scheduled';
+// A draft that a person sent from the phone's Drafts tab, recorded by
+// supabase/functions/client-api/mobile-drafts.ts. Only the addresses, the subject
+// and the file names are kept, so it can never be sent again from here.
+const phoneSend = (row: { error_detail: string | null }) => !!row.error_detail?.startsWith('phone_draft');
+const phoneNotSent = 'phone_draft_not_sent';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const line = (v: unknown) => typeof v === 'string' ? neutralizeText(v).replace(/[\r\n\t]/g, ' ').trim().slice(0, 500) : '';
@@ -67,7 +72,8 @@ function details(ctx: MobileContext, approval?: Decision, send?: Send, offered =
     ? readPayload({ payload: draft.mobile_files, payload_encrypted: true })?.attachments : draft.attachments;
   return {
     canRenew: offered && (ctx.fixture || !!renewablePayload(approval!, payload)) || undefined,
-    subject: line(draft.subject) || line(summary.subject) || 'Scheduled email',
+    // Never empty: every build refuses the whole answer then. What a send was about is deleted after a week.
+    subject: line(draft.subject) || line(summary.subject) || (send && phoneSend(send) ? payload ? 'No subject' : 'Email' : 'Scheduled email'),
     recipients: list(draft.to ?? summary.to), cc: list(draft.cc ?? summary.cc), bcc: ctx.role === 'viewer' ? [] : list(draft.bcc),
     body: ctx.role !== 'viewer' && typeof body === 'string' && body.length <= 20000 && !body.includes('\0') ? body : undefined,
     attachmentNames: Array.isArray(files) ? files.slice(0, 50).map(f => line(f?.filename ?? f?.name)).filter(Boolean) : [],
@@ -88,7 +94,8 @@ export function sendState(ctx: MobileContext, box: Box, row: Send) {
   const queued = fixture ? row.status === 'cancelled' && row.error_detail === simulated : row.status === 'pending';
   const status = row.sent_at || row.status === 'sent' ? 'sent' : queued ? 'scheduled' :
     row.status === 'error' ? 'failed' : row.status === 'sending' ? 'sending' : 'cancelled';
-  const allowed = ctx.inboxIds.includes(row.inbox_id) && box.id === row.inbox_id &&
+  const own = !fixture && phoneSend(row);
+  const allowed = !own && ctx.inboxIds.includes(row.inbox_id) && box.id === row.inbox_id &&
     row.workspace_id === ctx.workspaceId && canManageMailbox(ctx.role, box, ctx.userId) &&
     (!fixture || inert) && !row.sent_at;
   const safeFailure = status === 'failed' && (fixture || provablyNotSent(row));
@@ -96,10 +103,11 @@ export function sendState(ctx: MobileContext, box: Box, row: Send) {
   const canManage = allowed && (safeFailure || (queued && (fixture || Date.parse(row.send_at) > Date.now())));
   const canRetry = canManage && safeFailure && box.status === 'active';
   const reason = status !== 'failed' ? undefined : fixture ? 'Simulated failure. No email was sent.' :
+    own && row.error_detail === phoneNotSent ? 'The message could not be sent.' :
     !safeFailure ? 'Delivery could not be confirmed. Check Sent before trying again.' :
       deliveryReasonFromDetail(row.error_detail) === 'mailbox' ? 'Check the mailbox connection.' :
         'The message could not be sent.';
-  return { status, canManage, canRetry, reason, outcomeUnknown: status === 'failed' && !safeFailure || undefined };
+  return { status, canManage, canRetry, reason, outcomeUnknown: status === 'failed' && !safeFailure && !(own && row.error_detail === phoneNotSent) || undefined };
 }
 
 export type ActivityTarget = { id: string; mailboxId: string; createdAt: string; kind: 'send' | 'approval' };
@@ -202,8 +210,9 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
     const approval = a?.inbox_id === row.inbox_id && a.status === 'approved' ? a : undefined;
     return [{ id: row.id, mailboxId: row.inbox_id, kind: 'send', createdAt: row.created_at,
       approvalId: approval?.id, approvalCreatedAt: approval?.created_at,
-      updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: row.send_at,
-      actor: actors.get(approval?.decided_by ?? row.created_by ?? ''), ...sendState(ctx, box, row),
+      updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: phoneSend(row) ? undefined : row.send_at,
+      // Every build reads `actor` as who scheduled it.
+      [phoneSend(row) ? 'sentBy' : 'actor']: actors.get(approval?.decided_by ?? row.created_by ?? ''), ...sendState(ctx, box, row),
       ...details(ctx, approval, row) }];
   });
   return [...decisionsList, ...deliveries].sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));

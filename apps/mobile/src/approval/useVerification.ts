@@ -3,7 +3,8 @@ import { decisionForeground } from './foreground';
 import { createVerification } from './verification';
 import * as Local from 'expo-local-authentication';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, AppState, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { showAlert } from '../ui/alert';
 
 type Request = { id: string; revision: number; simulation: boolean };
 
@@ -13,12 +14,12 @@ type Method = 'device' | 'simulate' | 'cancel';
 function chooseMethod(prompt: string) {
   return new Promise<Method>(resolve => {
     const ios = Platform.OS === 'ios';
-    Alert.alert(ios ? t('Verify sample decision') : t('Simulate device verification?'),
+    showAlert(ios ? t('Verify sample decision') : t('Simulate device verification?'),
       prompt + '\n\n' + (ios ? '' : t('Device verification isn’t set up.') + ' ') + t('Only sample data will change.'), [
         ...(ios ? [{ text: t('Use device authentication'), onPress: () => resolve('device') }] : []),
         { text: t('Cancel'), style: 'cancel', onPress: () => resolve('cancel') },
         { text: t('Simulate verification'), onPress: () => resolve('simulate') },
-      ], { cancelable: true, onDismiss: () => resolve('cancel') });
+      ]);
   });
 }
 

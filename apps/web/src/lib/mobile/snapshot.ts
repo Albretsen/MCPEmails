@@ -55,7 +55,9 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
       .select('inbox_id,enabled,payload_mode,quiet_start,quiet_end,quiet_timezone', { count: 'exact' })
       .eq('user_id', userId).in('inbox_id', inboxIds) : null,
     inboxIds.length ? db.from('scheduled_sends').select('id,inbox_id,created_at', { count: 'exact' })
-      .eq('workspace_id', workspaceId).in('inbox_id', inboxIds).eq('status', 'error').is('sent_at', null) : null,
+      .eq('workspace_id', workspaceId).in('inbox_id', inboxIds).eq('status', 'error').is('sent_at', null)
+      // A draft sent from the phone is still in Drafts, with what happened to it (phoneSend in activity.ts).
+      .or('error_detail.is.null,error_detail.not.like.phone_draft*') : null,
   ]);
   if (profile.error || workspace.error || memberships.error || [rows, preferences, failures].some(r => r && (r.error || r.count !== r.data?.length)))
     throw new MobileError(503);

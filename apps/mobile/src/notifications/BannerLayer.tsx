@@ -1,3 +1,4 @@
+import { AlertHost } from '../ui/AlertHost';
 import { useIsFocused } from '@react-navigation/native';
 import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import { topBannerLayer, type Layer } from './bannerTransition';
@@ -26,5 +27,5 @@ export function SheetBanner({ modal = true }: { modal?: boolean }) {
 }
 
 export function RequestBanner() {
-  return useIsFocused() ? <SheetBanner modal={false} /> : null;
+  return useIsFocused() ? <><SheetBanner modal={false} /><AlertHost sheet /></> : null;
 }
