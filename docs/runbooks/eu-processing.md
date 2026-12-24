@@ -48,6 +48,7 @@ A changed Vercel variable needs a new build, and the ignore step skips a build w
    - `curl -s -o /dev/null -D - -X POST https://mcpemails.com/api/mcp -H 'content-type: application/json' -d '{}'` shows `x-sb-edge-region: eu-central-1`.
    - The same call with an `x-region: us-east-1` header is refused, not served from Virginia.
    - `outage-watch` now reports a `mail` probe, and it is healthy.
+   - Websupport mailboxes: customers were told to open its country filter for the United States and Germany. Tool calls come from Germany and keep working, but reconnecting a mailbox now signs in from Sweden. Watch reconnects on Websupport hosts, and tell anyone refused to add Sweden.
 6. **Vault.** `select vault.create_secret('eu-central-1', 'mailbox_execution_region');` Then check that scheduled sends, automations, reminders, briefs, the Outlook token refresh and the inbox watch keep completing.
 7. **Drain.** Search the function logs for `eu_region_stray`. Each line names a route still arriving outside Frankfurt: an old client tab, a download link made before step 4 (they live one hour), or a caller using the supabase.co address directly. Wait until a full day passes with none, or with only callers we accept breaking.
 8. **Supabase `enforce`.** Force one call per function to `us-east-1` and expect 503. Watch 5xx, queue ages and the `mail` probe for a full day.
@@ -67,7 +68,9 @@ Leave both migrations in place; without the Vault row they change nothing. Once 
 
 ## Public text
 
-The DPA, privacy policy, security page, trust page, comparison table, law firm page and the Arabic guide all say live processing happens in US East. They become wrong at step 5. Prepare the new text beforehand as its own PR, approved by the owner, and publish it after step 8 is verified. Check whether the change needs notice under section 5 of the DPA before choosing the date.
+The DPA, privacy policy, security page, trust page, comparison table, law firm page and the Arabic guide all say live processing happens in US East. They become wrong at step 5. Prepare the new text beforehand as its own PR, approved by the owner, and publish it after step 8 is verified. The text is ready in branch `docs/eu-processing-text`. On merge day set the real date in `DPA_VERSION`, `DPA_EFFECTIVE`, `DPA_EFFECTIVE_DE` and `PRIVACY_LAST_UPDATED`, and rebuild the PDF.
+
+Notice: section 5 of the DPA only covers adding or replacing a subprocessor, which this is not. The DPA's own "Changes" clause is separate. It promises account owners an email at least 30 days before any change to the DPA takes effect. The owner decides how to handle that before the DPA text is merged.
 
 Do not claim that all data stays in the EU. Outside this change:
 
