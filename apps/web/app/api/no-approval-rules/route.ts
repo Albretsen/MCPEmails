@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { canDecide } from '@/lib/approvals/decide';
 import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 import { noApprovalWriteError, validateNoApprovalInput } from '@/lib/approvals/no-approval';
-import { saveNoApprovalRule } from '@/lib/approvals/no-approval-store';
+import { readNoApprovalOverview, saveNoApprovalRule } from '@/lib/approvals/no-approval-store';
 import { noApprovalContext } from './shared';
 
 /**
@@ -16,14 +16,18 @@ import { noApprovalContext } from './shared';
 export async function GET() {
   const c = await noApprovalContext();
   if (!c) return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
-  const [{ data: overview, error: overviewError }, { data: coverage, error: coverageError }] = await Promise.all([
-    c.db.rpc('no_approval_rules_overview', { p_workspace_id: c.workspaceId }),
+  const [read, { data: coverage, error: coverageError }] = await Promise.all([
+    readNoApprovalOverview(c.db, c.workspaceId, c.user.id),
     c.db.rpc('no_approval_workspace_coverage', { p_workspace_id: c.workspaceId }),
   ]);
-  if (overviewError || coverageError) {
+  if (!read || coverageError) {
     return NextResponse.json({ error: 'Failed to load no-approval rules.' }, { status: 500 });
   }
-  return NextResponse.json({ overview, coverage: coverage ?? [] });
+  return NextResponse.json({
+    overview: read.overview,
+    coverage: ((coverage ?? []) as Array<{ triage_rule_id?: string | null }>)
+      .filter((row) => typeof row.triage_rule_id === 'string' && read.automationIds.has(row.triage_rule_id)),
+  });
 }
 
 export async function POST(request: NextRequest) {

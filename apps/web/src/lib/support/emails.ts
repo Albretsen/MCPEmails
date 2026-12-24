@@ -53,6 +53,17 @@ function mailboxHealthLabel(m: TicketContext['mailboxes'][number]): string {
 
 function contextLines(input: TicketEmailInput): string[] {
   const c = input.context;
+  // The app attaches no account details, so "none" would be a wrong answer.
+  if (c.app) {
+    return [
+      `Ref: ${input.ref}`,
+      `Email: ${input.email}`,
+      `Category: ${SUPPORT_CATEGORY_LABELS[input.category]} (${input.category})`,
+      `Source: ${input.source}`,
+      `App: ${c.app.version ?? '-'} | ${c.app.platform ?? '-'} ${c.app.os ?? ''}`.trimEnd(),
+      'Workspace, plan and mailboxes: not attached by the app',
+    ];
+  }
   const mailboxes = c.mailboxes.length
     ? c.mailboxes.map((m) =>
         // Address first: five inboxes on one host are otherwise identical.

@@ -78,6 +78,19 @@ export async function GET(request: Request) {
       if (id === "https://claude.ai/oauth/claude-code-client-metadata") return "claude_code";
       return identifyStepUpLimitedClient({ clientId: id, redirectUri: null }) ?? chipClientFromUrl(id);
     }
+    // A client this person authorized, none of whose access is usable now.
+    // Clients we cannot name, and manual keys, prove nothing.
+    const using = new Set(keys.data.filter(key => active.includes(key.id) && key.oauth_refresh_tokens?.[0])
+      .map(key => vendor(key.oauth_refresh_tokens[0].client_id)));
+    const lost = new Set<string>();
+    for (const key of redeemed) {
+      const client = vendor(key.oauth_refresh_tokens[0].client_id);
+      if (client && !using.has(client)) lost.add(client);
+    }
+    const ended = (live: (string | undefined)[] = []) => {
+      const disconnected = [...lost].filter(client => !live.includes(client));
+      return disconnected.length ? { disconnected } : {};
+    };
     const connection = latest ? {
       id: connectionId(userId, workspaceId, latest.id),
       connectedAt: new Date(latest.created_at).toISOString(),
@@ -86,7 +99,7 @@ export async function GET(request: Request) {
     } : undefined;
     // Include revoked history only when needed to establish a milestone.
     const owned = milestone.completed ? active : keys.data.map(key => key.id);
-    if (!owned.length) return Response.json(resultBase, { headers });
+    if (!owned.length) return Response.json({ ...resultBase, ...ended() }, { headers });
     let calls = db.from('activity_log').select('api_key_id,created_at').eq('workspace_id', workspaceId)
       .eq('user_id', userId).eq('status', 'success').not('tool_name', 'like', 'triage_%')
       .in('api_key_id', owned).lte('created_at', now);
@@ -124,7 +137,7 @@ export async function GET(request: Request) {
         verifiedAt: verified ? new Date(event).toISOString() : undefined,
       });
     }
-    const status = { ...resultBase, connection, profiles: profiles.size ? [...profiles.values()] : undefined, initialized: initialized.length ? initialized : undefined };
+    const status = { ...resultBase, ...ended([connection?.client, ...initialized, ...profiles.keys()]), connection, profiles: profiles.size ? [...profiles.values()] : undefined, initialized: initialized.length ? initialized : undefined };
     const event = call.data;
     if (!event?.api_key_id || !active.includes(event.api_key_id)) return Response.json(status, { headers });
     // Preserve the v23 meaning of assistant. Never attribute a tool call to

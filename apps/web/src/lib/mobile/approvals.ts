@@ -1,6 +1,8 @@
 import { approvalAccess } from '@/lib/approvals/access';
-import { canDecide, decideApproval, isExpired } from '@/lib/approvals/decide';
-import { forwardPreview } from './forward-preview';
+import { canDecide, decideApproval, forwardAllowance, isExpired, kickDispatch, type ForwardAllowance } from '@/lib/approvals/decide';
+import { sendingBrakes, type SendingBrakes } from '@/lib/approvals/brakes';
+import { hasSenderWarning } from '@/lib/approvals/no-approval';
+import { forwardFiles, forwardPreview } from './forward-preview';
 import { reviewLabels, reviewNotes } from './review-notes';
 import { reviewText } from './review-text';
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
@@ -19,6 +21,12 @@ type Fields = {
 };
 type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
+  /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
+  senderWarning?: string;
+  /** The app can ask for the original email (/api/mobile/original). */
+  forward?: true;
+  /** Finished lines about what is sent that have no field of their own. For the batch sheet, which shows no message text. */
+  notes?: string[];
   draft?: Fields & { editable: boolean; attachments: ReturnType<typeof metadata> };
 };
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -151,11 +159,15 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
     replyTo: replyAddresses(message.reply_to),
     files: row.operation === 'draft_send' ? draftFiles(message.attachments) : [],
   });
-  if (row.operation === 'email_forward') shown =
-    forwardPreview(ctx.language, safe(row.triage_rule_name) ? row.triage_rule_name : '', source.include_attachments !== false || source.as_attachment === true, shown);
+  const lines = notes ? notes.split('\n') : [];
+  if (row.operation === 'email_forward') {
+    const withFiles = source.include_attachments !== false || source.as_attachment === true;
+    shown = forwardPreview(ctx.language, safe(row.triage_rule_name) ? row.triage_rule_name : '', withFiles, shown);
+    lines.push(forwardFiles(ctx.language, withFiles));
+  }
   const draft = fields({ ...message, body: [notes, shown].filter(Boolean).join('\n\n'), cc: message.cc ?? [], bcc: message.bcc ?? [],
     sendAt: row.send_at ? new Date(row.send_at).toISOString() : null }, ctx.fixture);
-  return { draft, editable: editable && !rich && !notes };
+  return { draft, lines, editable: editable && !rich && !notes };
 }
 
 function pending(ctx: MobileContext) {
@@ -204,6 +216,9 @@ export function present(ctx: MobileContext, row: Row) {
     item.subject = draft.subject;
     item.recipients = draft.to;
     item.draft = { ...draft, editable, attachments: metadata(files) };
+    if (row.operation === 'email_forward') item.forward = true;
+    if (preview.lines.length) item.notes = preview.lines;
+    if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
     return { item, files, source };
   } catch (error) {
     if (error instanceof MobileError) return readonly;
@@ -249,18 +264,24 @@ export async function notificationApproval(ctx: MobileContext, input: unknown) {
   return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled };
 }
 
-export async function loadRevision(ctx: MobileContext, body: Record<string, unknown>) {
-  const { id, mailboxId, createdAt, revision } = body;
+// The exact version on the person's screen.
+function locator({ id, mailboxId, createdAt, revision }: Record<string, unknown>): Key {
   if (typeof id !== 'string' || !uuid.test(id) || typeof mailboxId !== 'string' || !uuid.test(mailboxId) ||
       typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
-      !Number.isSafeInteger(revision) || Number(revision) < 1) throw new MobileError(400);
-  if (!ctx.inboxIds.includes(mailboxId)) throw new MobileError(403);
+      typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) throw new MobileError(400);
+  return { id, mailboxId, createdAt, revision };
+}
+
+export async function loadRevision(ctx: MobileContext, body: Record<string, unknown>) {
+  const { id, mailboxId, createdAt, revision } = locator(body);
+  if (!ctx.inboxIds.includes(mailboxId)) throw new MobileError(403, 'not_allowed');
   const { data, error } = await pending(ctx).eq('id', id).maybeSingle();
   if (error) throw new MobileError(503);
-  if (!data || data.created_at !== createdAt || data.inbox_id !== mailboxId || data.revision !== revision)
-    throw new MobileError(409);
+  if (!data) throw new MobileError(409);
+  if (data.created_at !== createdAt || data.inbox_id !== mailboxId || data.revision !== revision)
+    throw new MobileError(409, 'changed');
   const result = present(ctx, data);
-  if (!result?.source || !result.item.draft) throw new MobileError(403);
+  if (!result?.source || !result.item.draft) throw new MobileError(403, 'not_allowed');
   return { ...result, source: result.source, row: data };
 }
 
@@ -282,28 +303,8 @@ function edit(ctx: MobileContext, input: unknown, prior: StoredFile[], source: R
   };
 }
 
-export async function changeApproval(ctx: MobileContext, body: unknown) {
-  if (!record(body) || !['approve', 'reject', 'edit'].some(action => action === body.action) ||
-      Object.keys(body).length !== (body.action === 'edit' ? 6 : 5)) throw new MobileError(400);
-  const { row, item, files, source } = await loadRevision(ctx, body);
-  if (!item.canDecide || (body.action === 'edit' && !item.draft?.editable)) throw new MobileError(403);
-  if (body.action === 'approve' && (row.inboxes.status !== 'active' ||
-      (row.send_at && Date.parse(row.send_at) <= Date.now()))) throw new MobileError(409);
-
-  if (!ctx.fixture && body.action !== 'edit') {
-    const outcome = await decideApproval({
-      db: ctx.db, userId: ctx.userId, workspaceId: ctx.workspaceId, via: 'review_page',
-      decision: body.action === 'approve' ? 'approve' : 'reject', approvalId: row.id,
-      revision: item.revision, rendered: { mailboxId: item.mailboxId, createdAt: item.createdAt },
-    });
-    if (!outcome.ok) throw new MobileError(outcome.status);
-    return;
-  }
-
-  const patch = body.action === 'edit' ? edit(ctx, body.draft, files, source) : {
-    status: body.action === 'approve' ? 'approved' : 'rejected', decided_by: ctx.userId,
-    decided_at: new Date().toISOString(), decision_note: 'Staging simulation. No delivery.',
-  };
+// Conditional on the version that was loaded, whoever else is writing.
+async function save(ctx: MobileContext, row: Row, patch: Database['public']['Tables']['send_approvals']['Update']) {
   let query = ctx.db.from('send_approvals').update(patch)
     .eq('workspace_id', ctx.workspaceId).eq('inbox_id', row.inbox_id).eq('id', row.id)
     .eq('created_at', row.created_at).eq('revision', row.revision).eq('status', 'pending')
@@ -317,4 +318,152 @@ export async function changeApproval(ctx: MobileContext, body: unknown) {
   const { data, error } = await query.select('id').maybeSingle();
   if (error) throw new MobileError(503);
   if (!data) throw new MobileError(409);
+}
+
+type Loaded = Awaited<ReturnType<typeof loadRevision>>;
+
+// The one way the phone decides, alone or in a batch.
+async function decide(ctx: MobileContext, { row, item }: Loaded, action: 'approve' | 'reject',
+  shared?: { kick: false; allowance: ForwardAllowance }) {
+  if (!item.canDecide) throw new MobileError(403, 'not_allowed');
+  if (action === 'approve') {
+    if (row.inboxes?.status !== 'active') throw new MobileError(409, 'mailbox');
+    if (row.send_at && Date.parse(row.send_at) <= Date.now()) throw new MobileError(409, 'late');
+  }
+  if (ctx.fixture) return save(ctx, row, {
+    status: action === 'approve' ? 'approved' : 'rejected', decided_by: ctx.userId,
+    decided_at: new Date().toISOString(), decision_note: 'Staging simulation. No delivery.',
+  });
+  const outcome = await decideApproval({
+    db: ctx.db, userId: ctx.userId, workspaceId: ctx.workspaceId, via: 'review_page',
+    decision: action, approvalId: row.id,
+    revision: item.revision, rendered: { mailboxId: item.mailboxId, createdAt: item.createdAt }, ...shared,
+  });
+  if (!outcome.ok) throw new MobileError(outcome.status, outcome.code);
+}
+
+export async function changeApproval(ctx: MobileContext, body: unknown) {
+  if (!record(body) || !['approve', 'reject', 'edit'].some(action => action === body.action) ||
+      Object.keys(body).length !== (body.action === 'edit' ? 6 : 5)) throw new MobileError(400);
+  const loaded = await loadRevision(ctx, body);
+  if (body.action !== 'edit') return decide(ctx, loaded, body.action === 'approve' ? 'approve' : 'reject');
+  const { row, item, files, source } = loaded;
+  if (!item.canDecide || !item.draft?.editable) throw new MobileError(403);
+  await save(ctx, row, edit(ctx, body.draft, files, source));
+}
+
+/** Per request. The app sends larger selections as several requests (batch.ts). */
+export const BATCH_MAX = 50;
+// Each decision is a few short indexed statements, so 50 take about ten rounds.
+const BATCH_PARALLEL = 5;
+// No decision starts after this. The app waits 35 seconds for the answer.
+const BATCH_START_MS = 15_000;
+
+/**
+ * done         decided by this person just now, and for an approval its send is queued
+ * handled      decided, or gone, before it
+ * changed      edited since it was shown
+ * expired, not_allowed, mailbox (disconnected), late (send time passed), limit (plan), review (sender warning)
+ * paused, daily (sending is on hold, or at its daily limit)
+ * failed       certainly still waiting
+ * unknown      this request may or may not have decided it
+ */
+export type BatchOutcome = 'done' | 'handled' | 'changed' | 'expired' | 'not_allowed' | 'mailbox' | 'late' |
+  'limit' | 'review' | 'paused' | 'daily' | 'failed' | 'unknown';
+const refusals: Record<string, BatchOutcome> = {
+  changed: 'changed', expired: 'expired', not_allowed: 'not_allowed', not_sendable: 'not_allowed',
+  mailbox: 'mailbox', late: 'late', usage_limit: 'limit', review: 'review', paused: 'paused', daily: 'daily',
+};
+
+/**
+ * Many decisions, one request. Every item goes through the same load, checks and
+ * claim as a single decision, so one refusal never touches another item. The
+ * claim (pending, this revision) is what makes repeating the request safe.
+ */
+export async function decideBatch(ctx: MobileContext, body: unknown, now = Date.now) {
+  if (!record(body) || Object.keys(body).length !== 2 || (body.action !== 'approve' && body.action !== 'reject') ||
+      !Array.isArray(body.items) || !body.items.length || body.items.length > BATCH_MAX) throw new MobileError(400);
+  const action = body.action;
+  const keys = body.items.map(item => {
+    if (!record(item) || Object.keys(item).length !== 4) throw new MobileError(400);
+    return locator(item);
+  });
+  if (new Set(keys.map(key => key.id.toLowerCase())).size !== keys.length) throw new MobileError(400);
+
+  const started = now();
+  const shared = { kick: false, allowance: forwardAllowance(ctx.db, ctx.workspaceId) } as const;
+  const outcomes = new Map<string, BatchOutcome>();
+  let immediate = false;
+  const boxes = [...new Set(keys.map(key => key.mailboxId))].filter(id => ctx.inboxIds.includes(id));
+  const brakes = action === 'approve' && !ctx.fixture ? await sendingBrakes(ctx.db, ctx.workspaceId, boxes) : undefined;
+  async function one(key: Key) {
+    if (now() - started >= BATCH_START_MS) { outcomes.set(key.id, 'failed'); return; }
+    try {
+      const loaded = await loadRevision(ctx, key);
+      // As on the web, a sender that failed its checks is looked at on its own.
+      if (action === 'approve' && hasSenderWarning(loaded.row.no_approval_wait_reason)) throw new MobileError(409, 'review');
+      const giveBack = brakes && braked(brakes, loaded.row);
+      try { await decide(ctx, loaded, action, shared); }
+      catch (error) { giveBack?.(); throw error; }
+      outcomes.set(key.id, 'done');
+      if (action === 'approve' && !ctx.fixture && !loaded.row.send_at) immediate = true;
+    } catch (error) {
+      const outcome = error instanceof MobileError && error.reason ? refusals[error.reason] : undefined;
+      if (outcome) outcomes.set(key.id, outcome);
+    }
+  }
+  const queue = [...keys];
+  await Promise.all(Array.from({ length: BATCH_PARALLEL }, async () => {
+    for (let key = queue.shift(); key; key = queue.shift()) await one(key);
+  }));
+
+  const unclear = keys.filter(key => !outcomes.has(key.id));
+  await Promise.all([
+    immediate && kickDispatch(ctx.db),
+    unclear.length && settle(ctx, unclear, started, action).then(found => found.forEach((outcome, id) => outcomes.set(id, outcome))),
+  ]);
+  return {
+    results: keys.map(({ id }) => ({ id, outcome: outcomes.get(id) ?? 'unknown' })),
+    mailboxes: [...new Set(keys.filter(key => ['done', 'unknown'].includes(outcomes.get(key.id) ?? 'unknown')).map(key => key.mailboxId))],
+  };
+}
+
+// As "Approve all" on the web: what could only sit there approved and unsent stays
+// waiting, where it can still be denied. A later schedule is not held by a pause or
+// by today's limit. Returns how to give the room back.
+function braked({ frozen, paused, leftToday }: SendingBrakes, row: Row) {
+  if (frozen) throw new MobileError(409, 'paused');
+  if (row.send_at) return;
+  if (paused.has(row.inbox_id)) throw new MobileError(409, 'paused');
+  const left = leftToday.get(row.inbox_id) ?? 0;
+  if (left <= 0) throw new MobileError(409, 'daily');
+  leftToday.set(row.inbox_id, left - 1);
+  return () => { leftToday.set(row.inbox_id, (leftToday.get(row.inbox_id) ?? 0) + 1); };
+}
+
+// Rows that were gone, or whose write had no clear answer. Read what they are now.
+async function settle(ctx: MobileContext, keys: Key[], started: number, action: 'approve' | 'reject') {
+  const found = new Map<string, BatchOutcome>();
+  const { data, error } = await ctx.db.from('send_approvals')
+    .select('id,inbox_id,status,revision,created_at,expires_at,decided_by,decided_at')
+    .eq('workspace_id', ctx.workspaceId).in('inbox_id', ctx.inboxIds).in('id', keys.map(key => key.id));
+  if (error) return found;
+  const own: typeof data = [];
+  for (const key of keys) {
+    const row = data.find(candidate => candidate.id === key.id);
+    if (!row) found.set(key.id, 'handled');
+    else if (row.status === 'expired' || (row.status === 'pending' && isExpired(row))) found.set(key.id, 'expired');
+    else if (row.status === 'pending') found.set(key.id, row.revision !== key.revision || row.created_at !== key.createdAt ||
+      row.inbox_id !== key.mailboxId ? 'changed' : 'failed');
+    else if (row.decided_by !== ctx.userId || !row.decided_at || Date.parse(row.decided_at) < started - 1000) found.set(key.id, 'handled');
+    else own.push(row);
+  }
+  // This person's own decision, just now. An approval is only done with its send queued.
+  const sends = action === 'approve' && !ctx.fixture && own.length ? await ctx.db.from('scheduled_sends').select('payload')
+    .eq('workspace_id', ctx.workspaceId).eq('payload_encrypted', false).in('status', ['pending', 'sending', 'sent'])
+    .in('payload->>approval_id', own.map(row => row.id)) : undefined;
+  const queued = new Set(sends?.data?.map(({ payload }) => record(payload) ? payload.approval_id : undefined));
+  for (const row of own) found.set(row.id, row.status !== (action === 'approve' ? 'approved' : 'rejected') ? 'handled'
+    : sends && !queued.has(row.id) ? 'unknown' : 'done');
+  return found;
 }

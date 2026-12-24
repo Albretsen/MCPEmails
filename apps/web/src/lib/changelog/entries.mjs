@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-24',
+    kind: 'improved',
+    title: 'Quiet hours also cover approval notifications on your phone',
+    body:
+      "Quiet hours you set for an inbox, in the web mail client's notification settings or in the mobile app, now also silence approval notifications on your phone. Previously, they applied only to the web mail client's notifications.",
+  },
+  {
+    date: '2026-12-24',
     kind: 'fixed',
     title: 'Complete previews of short messages on IMAP inboxes',
     body:
