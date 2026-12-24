@@ -519,3 +519,191 @@ Deno.test("delegated draft approval and dispatch stay in the target mailbox, inc
   assert(paths.every(path => path.startsWith("/v1.0/users/team%40example.com/")));
   assert(paths.at(-1)?.endsWith("/send"));
 });
+
+// ---------------------------------------------------------------------------
+// The person reviewing the send rewrites the draft on their phone
+// (/approval-draft-edit, held-draft-edit.ts). The mailbox's draft changes and
+// the approval records it, so the approved send delivers what they saw.
+// ---------------------------------------------------------------------------
+
+const SIGNATURE_HTML = '\n<div class="mcpemails-signature"><p><b>Ann</b> <a href="https://example.com/x">Site</a></p></div>';
+
+function signedReplyMime(from = "Harness Owner <owner@gmail-harness.example>", extraPart: string[] = []): string {
+  return [
+    `From: ${from}`,
+    "To: partner@example.com",
+    "Bcc: audit@example.com",
+    "Subject: Re: Q3 notes",
+    "In-Reply-To: <original@example.com>",
+    "References: <root@example.com> <original@example.com>",
+    "MIME-Version: 1.0",
+    "Content-Type: multipart/mixed; boundary=outer",
+    "",
+    "--outer",
+    "Content-Type: multipart/alternative; boundary=inner",
+    "",
+    "--inner",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "See you Thursday.",
+    "",
+    "-- ",
+    "Ann",
+    "--inner",
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    "See you Thursday." + SIGNATURE_HTML,
+    "--inner--",
+    "--outer",
+    'Content-Type: text/plain; name="plan.txt"',
+    'Content-Disposition: attachment; filename="plan.txt"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    "SGVsbG8=",
+    ...extraPart,
+    "--outer--",
+    "",
+  ].join("\r\n");
+}
+
+/** A Gmail whose one draft can really be rewritten. */
+function rewritableGmail(state: { raw: string }) {
+  const puts: string[] = [];
+  const sends: string[] = [];
+  const handler: harness.ProviderHandler = (call) => {
+    const { pathname } = new URL(call.url);
+    if (pathname.endsWith(`/drafts/${DRAFT_ID}`) && call.method === "GET") {
+      return harness.json({
+        id: DRAFT_ID,
+        message: { id: "m-4242", threadId: "t-4242", internalDate: "1792058400000",
+          payload: { headers: [{ name: "To", value: "partner@example.com" }] }, raw: harness.b64url(state.raw) },
+      });
+    }
+    if (pathname.endsWith(`/drafts/${DRAFT_ID}`) && call.method === "PUT") {
+      const { message } = JSON.parse(String(call.body));
+      assertEquals(message.threadId, "t-4242");
+      state.raw = atob(message.raw.replace(/-/g, "+").replace(/_/g, "/"));
+      puts.push(state.raw);
+      return harness.json({ id: DRAFT_ID });
+    }
+    if (pathname.endsWith("/drafts/send") && call.method === "POST") {
+      sends.push(String(call.body));
+      return harness.json({ id: "sent-4242", threadId: "t-4242" });
+    }
+    return harness.json({ error: { code: 404 } }, 404);
+  };
+  return { handler, puts, sends };
+}
+
+const HELD_AT = "2026-12-20T10:00:00.123456+00:00";
+const EDIT = {
+  approval_id: APPROVAL_ID, workspace_id: harness.WORKSPACE, created_at: HELD_AT, revision: 1,
+  to: ["partner@example.com"], cc: ["copy@example.com"], bcc: ["audit@example.com"], subject: "Re: Q3 notes",
+  text: "See you Friday.\n\n-- \nAnn", html: "See you Friday." + SIGNATURE_HTML, send_at: null as string | null,
+};
+
+async function holdSignedReply(state: { raw: string }) {
+  const { world } = await harness.runTool(await approvalInbox(), rewritableGmail(state).handler, () =>
+    server.dispatchExecutor("draft_send", { inbox_id: harness.INBOX_ID, draft_id: DRAFT_ID }, harness.API_KEY));
+  return world.db.find((c) => c.method === "POST" && c.target === "send_approvals")!.body as Row;
+}
+
+async function editHeld(state: { raw: string }, held: Row, edit: Row = {}, row: Row = {}, bearer = "service-role-placeholder") {
+  const gmail = rewritableGmail(state);
+  const { value, world } = await harness.runToolWithInboxes([await approvalInbox()], gmail.handler, async () => {
+    const response = await server.handleRequest(new Request("https://harness.invalid/mcp-server/approval-draft-edit", {
+      method: "POST",
+      headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...EDIT, ...edit }),
+    }));
+    return { code: response.status, ...await response.json() } as Row;
+  }, {
+    send_approvals: [{ id: APPROVAL_ID, workspace_id: harness.WORKSPACE, inbox_id: harness.INBOX_ID, operation: "draft_send",
+      status: "pending", revision: 1, created_at: HELD_AT, expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      payload: held.payload, payload_encrypted: true, summary: held.summary, ...row }],
+    "update:send_approvals": [{ id: APPROVAL_ID }],
+  });
+  const update = world.db.find((c) => c.method === "PATCH" && c.target === "send_approvals");
+  return { answer: value, ...gmail, update };
+}
+
+Deno.test("edited held draft: rewritten in place, signature byte for byte, thread and file kept, and that is what is sent", async () => {
+  const state = { raw: signedReplyMime() };
+  const held = await holdSignedReply(state);
+  const { answer, puts, sends, update } = await editHeld(state, held);
+  assertEquals(answer, { code: 200, status: "ok" });
+  assertEquals(puts.length, 1, "the same draft, once: no second copy");
+  assertEquals(sends.length, 0);
+  assert(/In-Reply-To: <original@example\.com>/i.test(state.raw));
+  assert(/References:\s+<root@example\.com>\s+<original@example\.com>/i.test(state.raw));
+  assert(state.raw.includes("SGVsbG8="), "the file is still there");
+
+  assert(update, "the approval was updated");
+  for (const filter of ["revision=eq.1", "status=eq.pending", `id=eq.${APPROVAL_ID}`]) assert(update.query.includes(filter));
+  const body = update.body as Row;
+  const payload = await decryptStored(String((body.payload as Row).data));
+  const snapshot = payload.draft_snapshot as Row;
+  assertEquals(snapshot.body_html, EDIT.html);
+  assertEquals(String(snapshot.body_text).trim(), EDIT.text);
+  assertEquals([snapshot.to, snapshot.cc, snapshot.bcc], [EDIT.to, EDIT.cc, EDIT.bcc]);
+  assertEquals((snapshot.attachments as Row[]).map((a) => a.filename), ["plan.txt"]);
+  const summary = await decryptStored(String((body.summary as Row).data));
+  assertEquals([summary.cc, summary.bcc_count], [EDIT.cc, 1]);
+  assert(!JSON.stringify(summary).includes("audit@example.com"));
+
+  const sent = rewritableGmail(state);
+  const { scheduled } = await dispatchWith(await approvalInbox(), sent.handler, body.payload as Row);
+  assertEquals([scheduled.status, sent.sends.length], ["sent", 1]);
+  // The version from before the edit can no longer go out.
+  const stale = rewritableGmail(state);
+  const old = await dispatchWith(await approvalInbox(), stale.handler, held.payload as Row);
+  assertEquals([old.scheduled.status, stale.sends.length], ["error", 0]);
+  assertEquals(old.scheduled.error_detail, APPROVED_DRAFT_CHANGED_DETAIL);
+});
+
+Deno.test("edited held draft: only the send time changed, so the mailbox is not written", async () => {
+  const state = { raw: signedReplyMime() };
+  const held = await holdSignedReply(state);
+  const sendAt = "2099-01-01T10:00:00.000Z";
+  const { answer, puts, update } = await editHeld(state, held, {
+    cc: [], text: "See you Thursday.\n\n-- \nAnn", html: "See you Thursday." + SIGNATURE_HTML, send_at: sendAt,
+  });
+  assertEquals([answer.status, puts.length, (update?.body as Row).send_at], ["ok", 0, sendAt]);
+});
+
+Deno.test("edited held draft: stale, decided, expired, foreign or changed requests write nothing", async () => {
+  const past = new Date(Date.now() - 1000).toISOString();
+  for (
+    const [edit, row] of [
+      [{ revision: 2 }, {}], [{ created_at: "2026-12-20T10:00:01Z" }, {}], [{}, { status: "approved" }],
+      [{}, { expires_at: past }], [{}, { operation: "email_send" }],
+    ] as [Row, Row][]
+  ) {
+    const state = { raw: signedReplyMime() };
+    const { answer, puts, update } = await editHeld(state, await holdSignedReply(state), edit, row);
+    assertEquals([answer.status, puts.length, update], ["changed", 0, undefined]);
+  }
+  const state = { raw: signedReplyMime() };
+  const held = await holdSignedReply(state);
+  for (const edit of [{ to: [] }, { to: ["not an address"] }, { subject: "a\r\nBcc: x@example.com" }, { text: "" }] as Row[]) {
+    const { answer, puts } = await editHeld(state, held, edit);
+    assertEquals([answer.code, puts.length], [400, 0]);
+  }
+  assertEquals((await editHeld(state, held, {}, {}, "someone")).answer.code, 401);
+  state.raw = state.raw.replace("See you Thursday.", "See you never.");
+  const { answer, puts, update } = await editHeld(state, held);
+  assertEquals([answer.status, puts.length, update], ["changed", 0, undefined]);
+});
+
+Deno.test("edited held draft: one a rewrite would change is refused and left alone", async () => {
+  for (
+    const raw of [
+      signedReplyMime("Sales <sales@example.com>"),
+      signedReplyMime(undefined, ["--outer", "Content-Type: text/calendar; charset=utf-8", "", "BEGIN:VCALENDAR", "END:VCALENDAR"]),
+    ]
+  ) {
+    const state = { raw };
+    const { answer, puts, update } = await editHeld(state, await holdSignedReply(state));
+    assertEquals([answer.status, puts.length, update], ["unsupported", 0, undefined]);
+  }
+});

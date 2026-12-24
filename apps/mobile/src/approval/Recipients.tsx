@@ -8,7 +8,7 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import type { Draft } from './fixture';
 import { addresses, addressInput, examples, fields, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
-type Props = { domain?: string; draft: Draft; onChange: (draft: Draft) => void; simulation: boolean };
+type Props = { fixedTo?: boolean; domain?: string; draft: Draft; onChange: (draft: Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
 const keys = Object.keys(fields) as Field[];
 
@@ -68,7 +68,7 @@ function useAddressBook(simulation: boolean) {
   return { entries: simulation ? examples : entries, status, load };
 }
 
-export function Recipients({ draft, onChange, simulation, domain }: Props) {
+export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Props) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
@@ -87,6 +87,12 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
     <View style={[panel, { backgroundColor: air.paper, paddingHorizontal: 16 }]}>
       {keys.map(key => {
         const label = fields[key];
+        if (key === 'recipient' && fixedTo) return (
+          <View key={key} accessible accessibilityLabel={label + ' ' + draft[key]} style={[s.row, stacked && { flexDirection: 'column' }]}>
+            <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: air.body }]}>{label}</Text>
+            <Text style={[s.fixed, !stacked && { flex: 1 }, { color: air.ink }]}>{draft[key]}</Text>
+          </View>
+        );
         const input = pending[key];
         const chips = addresses(input ? draft[key].slice(0, -input.length) : draft[key]);
         const { query, completed } = addressInput(chips, input);
@@ -146,6 +152,7 @@ export function Recipients({ draft, onChange, simulation, domain }: Props) {
 const s = StyleSheet.create({
   row: { flexDirection: 'row', paddingVertical: 7, minHeight: 54 },
   label: { paddingTop: 10, fontSize: 16 },
+  fixed: { fontSize: 16, paddingVertical: 10 },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%', minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderCurve: 'continuous' },
   input: { flexGrow: 1, minWidth: 36, minHeight: 44, textAlignVertical: 'center', paddingVertical: 9, paddingHorizontal: 0, fontSize: 16, maxWidth: '100%' },

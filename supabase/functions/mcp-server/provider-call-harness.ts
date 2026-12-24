@@ -184,6 +184,8 @@ function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Respon
           ...fields as Record<string, unknown>,
         })));
       }
+      // The same for UPDATE ... RETURNING.
+      if (method === "PATCH" && w.dbRows["update:" + target]) return json(w.dbRows["update:" + target]);
       return answerDb(w, method, target, wantsObject, url.search);
     });
   }

@@ -21,6 +21,12 @@ The staging backend uses a bearer token, an active Auth session and the user's d
 
 The dedicated account has no mail credentials. It accepts only synthetic recipients under `fixture.invalid`. Edits persist on staging. A decision records the outcome without entering the dispatcher. Ordinary authorized accounts use the existing approval decision flow, which can deliver mail. Never run these destructive test scenarios on an ordinary account.
 
+### Editing a held message
+
+`draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias or a Reply-To. `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). HTML that a text field would flatten has no `edit` and stays read-only, as do forwards.
+
+A saved draft lives in the mailbox, so `/mcp-server/approval-draft-edit` rewrites it there and then records the server's own new read of it on the approval. Deploy `mcp-server` before the web app: until then saving such an edit fails and changes nothing.
+
 ### No-approval rules
 
 `POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.
