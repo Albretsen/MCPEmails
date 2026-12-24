@@ -150,12 +150,17 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
               <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}>{label}</Text>
               <View style={[s.chips, !stacked && { flex: 1 }]}>
                 {[...items.slice(0, before.length),
-                  <Field key="input" autoFocus={reopened === key} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
-                    style={[s.input, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
-                    multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
-                    onFocus={() => { moving.current = undefined; setFocused(key); }}
-                    onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); }}
-                    onSubmitEditing={commit} onChangeText={text => update({ ...latest.current[key], text })} />,
+                  // A field doesn't tell the layout how wide its text is, so it stayed in the space beside
+                  // a chip. The same text behind it does: once it no longer fits, both take a new line.
+                  <View key="input" style={s.typing}>
+                    <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.input, s.measure]}>{input}</Text>
+                    <Field autoFocus={reopened === key} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
+                      style={[s.input, StyleSheet.absoluteFill, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
+                      multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
+                      onFocus={() => { moving.current = undefined; setFocused(key); }}
+                      onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); }}
+                      onSubmitEditing={commit} onChangeText={text => update({ ...latest.current[key], text })} />
+                  </View>,
                   ...items.slice(before.length)]}
               </View>
             </View>
@@ -184,7 +189,10 @@ const s = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', minHeight: 44, paddingLeft: 12, borderRadius: 14, borderCurve: 'continuous' },
   address: { flexShrink: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 4 },
   remove: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  input: { flexGrow: 1, minWidth: 36, minHeight: 44, textAlignVertical: 'center', paddingVertical: 9, paddingHorizontal: 0, fontSize: 16, maxWidth: '100%' },
+  typing: { flexGrow: 1, minWidth: 36, minHeight: 44, maxWidth: '100%' },
+  input: { textAlignVertical: 'center', paddingVertical: 9, paddingHorizontal: 0, fontSize: 16 },
+  // Room for the next letters, so the field has moved before its own text would wrap.
+  measure: { opacity: 0, paddingRight: 24 },
   match: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, gap: 4 },
   contacts: { minHeight: 44, justifyContent: 'center' },
 });

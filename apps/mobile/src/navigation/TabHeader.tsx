@@ -8,9 +8,10 @@ import { Touch, space } from '../ui/Touch';
 
 export function TabHeader({ data, title, settings }: { data: AppData; title: string; settings: () => void }) {
   const air = useAttention();
+  const workspace = accountLabels(data).workspace + (data.noDelivery ? ' · Staging' : '');
   return <View style={s.head}>
     <View style={{ flex: 1, gap: 4 }}>
-      <Text style={[s.caption, { color: air.body }]}>{accountLabels(data).workspace}{data.noDelivery ? ' · Staging' : ''}</Text>
+      <Text numberOfLines={2} accessibilityLabel={workspace} style={[s.caption, { color: air.body }]}>{workspace}</Text>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[s.title, { color: air.ink }]}>{title}</Text>
     </View>
     <Touch testID="open-settings" accessibilityLabel={t('Settings')} accessibilityRole="button"

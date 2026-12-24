@@ -28,10 +28,13 @@ export const discardWords = () => ({
 export function Waiting() {
   const air = useAttention();
   const [slow, setSlow] = useState(false);
+  // The tab is there before it is opened, and nothing is read until then.
+  const visible = useIsFocused();
   useEffect(() => {
+    if (!visible) return;
     const timer = setTimeout(() => setSlow(true), 6000);
-    return () => clearTimeout(timer);
-  }, []);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [visible]);
   return <>
     <ActivityIndicator accessibilityLabel={t('Loading')} color={air.blue} />
     {slow && <Text accessibilityLiveRegion="polite" style={[s.detail, { color: air.body, textAlign: 'center', marginTop: 12 }]}>{t('Taking longer than usual…')}</Text>}
