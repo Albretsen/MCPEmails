@@ -70,7 +70,7 @@ Leave both migrations in place; without the Vault row they change nothing. Once 
 
 The DPA, privacy policy, security page, trust page, comparison table, law firm page and the Arabic guide all say live processing happens in US East. They become wrong at step 5. Prepare the new text beforehand as its own PR, approved by the owner, and publish it after step 8 is verified. The text is ready in branch `docs/eu-processing-text`. On merge day set the real date in `DPA_VERSION`, `DPA_EFFECTIVE`, `DPA_EFFECTIVE_DE` and `PRIVACY_LAST_UPDATED`, and rebuild the PDF.
 
-Notice: section 5 of the DPA only covers adding or replacing a subprocessor, which this is not. The DPA's own "Changes" clause is separate. It promises account owners an email at least 30 days before any change to the DPA takes effect. The owner decides how to handle that before the DPA text is merged.
+The owner decided on 2026-12-24 to publish without a customer email. Publish on the day `enforce` is verified, with that day as the date.
 
 Do not claim that all data stays in the EU. Outside this change:
 
