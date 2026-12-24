@@ -228,7 +228,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     {!!failed.length && <Section>
       {failed.map(row => <Row key={row.mailboxId} id={'drafts-failed-' + row.mailboxId} title={row.mailbox} end={false}
         icon={<Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" />}
-        detail={row.reason === 'reconnect' ? t('Disconnected. Reconnect this inbox to see its drafts.') : t('Couldn’t check this inbox for drafts. Tap to try again.')}
+        detail={row.reason === 'reconnect' ? t('Disconnected. Reconnect this mailbox to see its drafts.') : t('Couldn’t check this mailbox for drafts. Tap to try again.')}
         onPress={() => { if (row.reason !== 'reconnect' || !reconnect(row.mailboxId)) refresh(); }} />)}
     </Section>}
   </View>;

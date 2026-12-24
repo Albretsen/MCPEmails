@@ -94,9 +94,9 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
       <Row icon={<Mark name={status === 'sent' ? { ios: 'checkmark.circle', android: 'check_circle' } : { ios: 'exclamationmark.triangle', android: 'warning' }}
         tone={status === 'sent' ? 'green' : 'amber'} />}
         title={status === 'sent' ? t('Already sent') : status === 'held' ? t('Waiting for approval') : status === 'gone' ? t('No longer a draft')
-          : cut ? t('Inbox disconnected') : t('Couldn’t open this draft')}
+          : cut ? t('Mailbox disconnected') : t('Couldn’t open this draft')}
         detail={status === 'sent' ? t('This draft was already sent.') : status === 'held' ? t('This draft is waiting for approval in Attention.')
-          : status === 'gone' ? gone() : cut ? t('Reconnect this inbox, then try again.') : t('Check your connection and try again.')} />
+          : status === 'gone' ? gone() : cut ? t('Reconnect this mailbox, then try again.') : t('Check your connection and try again.')} />
     </Section>
     {status === 'held' && <Action testID="draft-attention" label={t('Review in Attention')} onPress={openAttention} />}
     {status === 'failed' && <Action testID="draft-retry" label={cut ? t('Reconnect') : t('Try again')}
@@ -230,9 +230,9 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
       <Action secondary testID="draft-reconnect" label={t('Reconnect')} onPress={() => { if (!reconnect(draft.mailboxId)) void reload(); }} />}
     {uncertain && again && draft.canSend && !busy &&
       <Action secondary testID="draft-send-again" label={t('Not in Sent? Send again')} onPress={() => { feedback(); ask('again'); }} />}
-    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Text>}
+    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this mailbox decides before it’s sent.')}</Text>}
     {!draft.canSend && draft.canEdit && draft.text !== null &&
-      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Text>}
+      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this mailbox.')}</Text>}
   </ReviewControls>;
 
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }}>

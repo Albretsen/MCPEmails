@@ -165,9 +165,9 @@ export function AskCard({ store, card, hide, keep, open }: {
   const asking = !!single && switches.on(single);
   const text = asking ? t('Emails waiting for your OK show up here.')
     : single ? undefined
-      : boxes.length === 1 ? t('This is on for {mailbox}.', { mailbox: boxes[0].email })
-        : sending.length === boxes.length ? t('This is on for all your mailboxes.')
-          : t('This is on for {count} of your {total} mailboxes.', { count: sending.length, total: boxes.length });
+      : boxes.length === 1 ? t('This applies to {mailbox}.', { mailbox: boxes[0].email })
+        : sending.length === boxes.length ? t('This applies to all your mailboxes.')
+          : t('This applies to {count} of your {total} mailboxes.', { count: sending.length, total: boxes.length });
   return <Animated.View testID="ask-card" entering={reduced ? undefined : FadeIn.duration(240)} style={{ gap: space[12] }}>
     <View style={[panel, s.card, { backgroundColor: air.paper }]}>
       <View style={s.top}>

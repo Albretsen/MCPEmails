@@ -26,12 +26,12 @@ export function size(bytes: number) {
 
 const refusals = (): Record<Refusal, string> => ({
   role: t('You have read-only access.'),
-  mailbox: t('You don’t have permission to send from this inbox.'),
-  receive_only: t('This inbox can’t send email yet. Add its outgoing mail settings on the web.'),
-  reconnect: t('Not sent. Reconnect this inbox, then try again.'),
+  mailbox: t('You don’t have permission to send from this mailbox.'),
+  receive_only: t('This mailbox can’t send email yet. Add its outgoing mail settings on the web.'),
+  reconnect: t('Not sent. Reconnect this mailbox, then try again.'),
   recipients: t('Not sent. Check the recipients and try again.'),
   frozen: t('Not sent. Sending is stopped for this workspace.'),
-  paused: t('Not sent. Sending from this inbox is paused for now because your email provider refused recent emails.'),
+  paused: t('Not sent. Sending from this mailbox is paused because your email provider refused recent emails.'),
   limit: t('Not sent. The sending limit is reached. Try again later.'),
   domain: t('Not sent. This workspace doesn’t allow one of the recipients.'),
   provider: t('Not sent. Your email provider refused this email.'),
@@ -53,8 +53,8 @@ export const gone = () => t('This draft is no longer in your mailbox. It may hav
 export const unsure = () => t('We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.');
 /** After looking again: it is still among the drafts, which proves nothing either way. */
 export const stillUnsure = (again: boolean) => again
-  ? t('It’s still in Drafts, so we can’t confirm it was sent. Look in Sent in your mail app.')
-  : t('We can’t confirm this email yet. It may still be on its way. Check again in a few minutes.');
+  ? t('It’s still in Drafts, so we can’t confirm it was sent. Check Sent in your mail app.')
+  : t('This email may still be on its way. Check again in a few minutes.');
 export const collision = (by: string | null) => by ? t('Not sent. {name} already answered this email.', { name: by })
   : t('Not sent. Someone already answered this email.');
 
@@ -69,7 +69,7 @@ export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status'])
     case 'refused': return [t('Read-only access'), kept];
     case 'unsupported': return [t('This draft can’t be edited here'), t('This change would lose part of the email, so nothing was saved.')];
     case 'recipients': return [t('Check recipients'), t('Check the email addresses.')];
-    case 'reconnect': return [t('Inbox disconnected'), t('Reconnect this inbox, then try again.')];
+    case 'reconnect': return [t('Mailbox disconnected'), t('Reconnect this mailbox, then try again.')];
     case 'unavailable': return [t('Not saved'), unsavedMessage('unknown')[1]];
   }
 }

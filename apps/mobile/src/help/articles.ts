@@ -69,7 +69,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
           t('Tap {renew}. If its send time has passed, choose a new one.', { renew: t('Request approval again') }),
           t('Open the new request in {attention} and decide.', { attention }),
         ],
-        note: t('No {renew} button? The email can no longer be renewed. You have 7 days after it expires. Ask your assistant to prepare it again.', { renew: t('Request approval again') }),
+        note: t('No {renew} button? It’s there for 7 days after a request expires. After that, ask your assistant to prepare the email again.', { renew: t('Request approval again') }),
       },
     ] },
     { label: t('Mailboxes and assistants'), articles: [

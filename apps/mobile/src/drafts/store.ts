@@ -255,7 +255,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       if (result.status === 'sent' || result.status === 'held') {
         doubts.delete(key);
         mark(draft);
-        notify({ subject, message: result.status === 'sent' ? t('Email sent') : t('Sent for approval'), keep: false });
+        notify({ subject, message: result.status === 'sent' ? t('Email sent') : t('Approval requested. Not sent yet.'), keep: false });
       } else {
         mark(draft, result.status === 'gone' ? undefined : { draft, result });
         if (!watched.has(key)) notify({ subject, message: sendProblem(result)!, keep: true });

@@ -90,7 +90,7 @@ export function unsavedMessage(why: Unsaved): Problem {
     case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
     case 'gone': return [t('This request is no longer pending'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
     case 'draft_gone': return [t('The draft is no longer in the mailbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
-    case 'locked': return [t('This draft can’t be edited here'), t('Change it in your email app instead, then open this request again. Your text is still here if you want to copy it.')];
+    case 'locked': return [t('This draft can’t be edited here'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
     case 'invalid': return [t('Check your draft'), t('Your changes weren’t accepted. Check the recipients, the message and the send time, then save again.')];
     default: return [t('Couldn’t verify your changes'), t('Your text is still here. Check your connection, then save again.')];
   }

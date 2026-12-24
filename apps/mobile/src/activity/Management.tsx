@@ -89,7 +89,7 @@ export function Management(props: Current) {
     if (!current.current) return;
     if (ok) setEditing(undefined);
     setMessage(ok ? { text: t('Waiting for approval again.') } :
-      { text: t('Couldn’t renew this request. Nothing was sent. Try again, or ask your assistant to prepare the email again.'), failed: true });
+      { text: t('Approval wasn’t requested, and nothing was sent. Try again, or ask your assistant to prepare the email again.'), failed: true });
   }
 
   function ask(action: Operation) {
