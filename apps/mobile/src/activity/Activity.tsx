@@ -55,7 +55,7 @@ const empty = {
   All: [t('No activity yet'), t('Decisions and delivery updates will appear here.')],
   Scheduled: [t('Nothing scheduled'), t('Upcoming sends will appear here in order of delivery.')],
   Decisions: [t('No decisions yet'), t('You’ll see approved, rejected and expired requests here.')],
-  Problems: [t('No failed sends'), t('Recent delivery problems will appear here.')],
+  Problems: [t('No problems'), t('Emails that failed or couldn’t be confirmed as sent will appear here.')],
 };
 
 export function ActivityList({ data, refreshing, refresh, open, stale, practice, header }: {
