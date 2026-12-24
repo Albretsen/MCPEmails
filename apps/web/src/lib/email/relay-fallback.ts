@@ -131,7 +131,7 @@ export function shouldTryRelayAfter(failure: DirectFailure, authReason?: string 
 export function isOriginRefusalText(text: string | null | undefined): boolean {
   const value = String(text ?? '');
   if (!value) return false;
-  if (/\[ALERT\]/i.test(value) && !/app(lication)?[- ]specific password|enable imap|imap is disabled/i.test(value)) {
+  if (/\[ALERT\]/i.test(value) && !/app(lication)?[- ]specific password|enable imap|imap is disabled|server details/i.test(value)) {
     return true;
   }
   return ORIGIN_REFUSAL_PATTERN.test(value);

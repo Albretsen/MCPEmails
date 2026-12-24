@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
+import { approveAndQueueFake } from './queue.fake.ts';
 
 process.env.ENCRYPTION_KEY ??= 'a'.repeat(64);
 
@@ -73,7 +74,9 @@ class FakeDb {
       ? { data: this.readable.has(args.p_inbox_id), error: null }
       : name === 'visible_inbox_ids'
         ? { data: [...this.readable], error: null }
-        : { data: null, error: null };
+        : name === 'approve_and_queue_send'
+          ? { data: approveAndQueueFake(this.tables.send_approvals, this.tables.scheduled_sends, args), error: null }
+          : { data: null, error: null };
     return { maybeSingle: async () => answer, then: (resolve: (v: any) => unknown) => Promise.resolve(answer).then(resolve) };
   }
 }

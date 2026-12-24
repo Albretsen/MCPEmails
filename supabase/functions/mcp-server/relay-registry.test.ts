@@ -108,6 +108,7 @@ Deno.test("origin refusal text: the measured cases match, the ordinary refusals 
       "NO [AUTHENTICATIONFAILED] Authentication failed.",
       "535 5.7.8 Error: authentication failed:",
       "NO [ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)",
+      "NO [ALERT] The server details you are using seems incorrect.",
       "SMTP RCPT TO <x@sis.uz> rejected: 550 The account or domain may not exist, they may be blacklisted, or missing the proper dns entries.",
       "SMTP: expected 250, got 554 5.7.1 Message rejected due to content restrictions",
       "554 5.7.1 Message refused as spam AUP#In-1000",

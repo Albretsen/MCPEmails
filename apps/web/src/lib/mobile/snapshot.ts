@@ -5,6 +5,7 @@ import { MobileError, type MobileContext } from './auth.ts';
 import { notificationApproval, readApprovals } from './approvals.ts';
 import { canManageInboxes } from '@/lib/workspace/roles';
 import { canEditPolicy } from './settings.ts';
+import { connectionStatus, readConnections } from './connection.ts';
 
 type Box = Pick<Database['public']['Tables']['inboxes']['Row'],
   'id' | 'email_address' | 'provider' | 'status' | 'send_review_mode' | 'send_approval_required' |
@@ -43,7 +44,7 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
     db.from('workspaces').select('display_name,chat_send_confirm_enabled')
       .eq('id', workspaceId).is('deleted_at', null).single(),
     inboxIds.length ? db.from('inboxes')
-      .select('id,email_address,display_name,provider,status,visibility,owner_user_id,send_review_mode,send_approval_required,updated_at', { count: 'exact' })
+      .select('id,email_address,display_name,provider,status,last_error,visibility,owner_user_id,send_review_mode,send_approval_required,updated_at', { count: 'exact' })
       .eq('workspace_id', workspaceId).in('id', inboxIds).is('deleted_at', null).is('parked_at', null)
       .order('email_address') : null,
     inboxIds.length ? db.from('push_preferences')
@@ -55,17 +56,22 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
   if (profile.error || workspace.error || [rows, preferences, failures].some(r => r && (r.error || r.count !== r.data?.length)))
     throw new MobileError(503);
   const prefs = new Map(preferences?.data?.map(p => [p.inbox_id, p]));
-  const mailboxes = (rows?.data ?? []).map(box => {
-    const p = prefs.get(box.id);
-    return mailbox(ctx, box, p);
+  const boxes = (rows?.data ?? []).map(box => ({ ...box, status: connectionStatus(box) }));
+  const visible = new Set(boxes.map(box => box.id));
+  const [approvals, activity, connections] = await Promise.all([
+    readApprovals({ ...ctx, inboxIds: [...visible] }), readActivity(ctx, boxes, target), readConnections(ctx, rows?.data ?? [])]);
+  const mailboxes = boxes.map(box => {
+    const connection = connections.get(box.id);
+    return { ...mailbox(ctx, box, prefs.get(box.id)), ...(connection && { connection: {
+      ...connection, held: approvals.filter(item => item.mailboxId === box.id && item.canDecide !== false).length,
+    } }) };
   });
-  const visible = new Set(mailboxes.map(box => box.id));
-  const [approvals, activity] = await Promise.all([readApprovals({ ...ctx, inboxIds: [...visible] }), readActivity(ctx, rows?.data ?? [], target)]);
   const attention = [
     ...approvals,
-    ...(rows?.data ?? []).filter(box => box.status !== 'active').map(box => ({
+    ...boxes.filter(box => connections.has(box.id)).map(box => ({
       kind: 'disconnected', id: box.id, mailboxId: box.id, createdAt: box.updated_at,
-      revision: 0, recipients: [], subject: 'Mailbox disconnected',
+      revision: 0, recipients: [],
+      subject: connections.get(box.id)?.state === 'unavailable' ? 'Mailbox unavailable' : 'Mailbox disconnected',
     })),
     ...(failures?.data ?? []).map(row => ({
       kind: 'failed', id: row.id, mailboxId: row.inbox_id, createdAt: row.created_at,

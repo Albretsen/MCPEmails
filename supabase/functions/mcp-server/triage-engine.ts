@@ -71,7 +71,7 @@ import { labelTargetFor } from "./label-target.ts";
 // into one of a finite set of reasons. Imported for the same reason
 // labelTargetFor is, so the runner and the interactive tools cannot drift into
 // two different accounts of what went wrong.
-import { classifyProviderError, providerErrorLogCode } from "./provider-error.ts";
+import { classifyProviderError, isTemporaryServerRefusal, providerErrorLogCode } from "./provider-error.ts";
 import { RULE_FORWARD_APPROVAL_TTL_MS } from "./mcp-app-approvals.ts";
 
 // ---------------------------------------------------------------------------
@@ -1502,14 +1502,23 @@ export async function runTriageRule(
    * caller knows exactly what the owner has to do. The "Last error: <code>."
    * part is parsed by the dashboard (LAST_ERROR_RE in
    * apps/web/src/lib/automations/rules.ts) and must keep its shape.
+   *
+   * `serverRefused`: the mail server turned us away for a reason of its own
+   * (isTemporaryServerRefusal). The run failed, but the owner has nothing to
+   * fix, so it adds nothing to the counter and never switches the rule off. On
+   * 2026-12-24 a Yahoo fault of a few hours would have switched off every rule
+   * on the mailboxes it hit. The counter is at least 1, because the claim rests
+   * a mailbox only while a rule on it has one (claim_due_triage_rule).
    */
   const failRun = async (
     errorCode: string,
     errorDetail: string,
     remedy = "Fix the cause and re-enable.",
+    serverRefused = false,
   ): Promise<TriageRunSummary> => {
-    const consecutive = (rule.consecutive_failures ?? 0) + 1;
-    const disable = consecutive >= TRIAGE_MAX_CONSECUTIVE_FAILURES;
+    const previous = rule.consecutive_failures ?? 0;
+    const consecutive = serverRefused ? Math.max(previous, 1) : previous + 1;
+    const disable = !serverRefused && consecutive >= TRIAGE_MAX_CONSECUTIVE_FAILURES;
     await store.finishRun(runId, {
       status: "failed",
       duration_ms: nowMs(deps) - startedMs,
@@ -1675,7 +1684,12 @@ export async function runTriageRule(
       deadlineMs: opts.deadlineMs,
     });
   } catch (error) {
-    return await failRun("search_failed", redactErrorDetail(error));
+    return await failRun(
+      "search_failed",
+      redactErrorDetail(error),
+      undefined,
+      isTemporaryServerRefusal(error),
+    );
   }
   matched = scan.matched;
   // Handled mail is counted, and logged nowhere: a healthy rule would otherwise
@@ -1731,7 +1745,12 @@ export async function runTriageRule(
       try {
         target = await deps.resolveFolder(inbox, action.folder, session);
       } catch (error) {
-        return await failRun("folder_unresolved", redactErrorDetail(error));
+        return await failRun(
+          "folder_unresolved",
+          redactErrorDetail(error),
+          undefined,
+          isTemporaryServerRefusal(error),
+        );
       }
       // The name passed validation; the folder it RESOLVED to is checked too,
       // by its provider-native id ("TRASH", "deleteditems", "[Gmail]/Bin") and

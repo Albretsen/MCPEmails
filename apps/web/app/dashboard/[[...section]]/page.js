@@ -874,7 +874,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // This flag only narrows what is rendered. Authorization remains the
   // existing session, workspace membership and per-action API checks.
   const taskView = chatQuery.view === 'task' &&
-    ['overview', 'inboxes', 'keys', 'members', 'security', 'approvals'].includes(initialRoute);
+    ['overview', 'inboxes', 'keys', 'members', 'security', 'approvals', 'automations'].includes(initialRoute);
   const chatReturn = workspace ? verifyChatConnectLink(chatQuery, workspace.id) : null;
   // `?setup=1` (where /onboarding redirects): the setup flow opens as a modal
   // over this dashboard (components/onboarding/SetupModal.jsx), so neither

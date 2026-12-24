@@ -45,6 +45,13 @@ export interface TicketMailbox {
   last_error_text: string | null;
 }
 
+/** What the mobile app attaches instead of the workspace and mailboxes. */
+export interface TicketApp {
+  version: string | null;
+  platform: 'ios' | 'android' | null;
+  os: string | null;
+}
+
 export interface TicketContext {
   workspace_id: string | null;
   plan: string | null;
@@ -52,6 +59,8 @@ export interface TicketContext {
   from: string | null;
   provider: string | null;
   code: string | null;
+  /** Only on tickets sent from the mobile app. */
+  app?: TicketApp;
 }
 
 export const EMPTY_TICKET_CONTEXT: TicketContext = {
