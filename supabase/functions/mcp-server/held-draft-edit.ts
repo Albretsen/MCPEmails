@@ -3,17 +3,27 @@
 //
 // The approved send delivers the draft the MAILBOX holds, and only while it
 // still digests to what the approval recorded (draft-send-snapshot.ts). So an
-// edit is two writes, in this order: the draft, through the same read-merge-
-// write as the draft editor card (mcp-app-drafts.ts#applyDraftPatch: threading,
-// Reply-To and files kept, no second copy left behind), and then the approval,
-// with the server's own new read of that draft. Stopping between the two leaves
-// an approval whose digest matches nothing, which is refused, never sent.
+// edit is three writes, in this order:
+//
+//   1. claim: the approval's revision goes up, its content untouched. Whoever
+//      still shows the old version can no longer approve it.
+//   2. the draft, through the same read-merge-write as the draft editor card
+//      (mcp-app-drafts.ts#applyDraftPatch: threading, Reply-To and files kept,
+//      no second copy left behind).
+//   3. the approval, with the server's own new read of that draft.
+//
+// Stopping after 1 leaves the request as it was. Stopping after 2 leaves one
+// whose digest matches nothing: refused, never sent. refreshHeldDraft repairs
+// that by recording what the mailbox really holds as a new version, which a
+// person has to read before it can be approved. It runs when an edit fails and
+// when the app opens the review.
 //
 // index.ts owns the provider calls, the database and the route.
 // ---------------------------------------------------------------------------
 
 import { heldSendArgs } from "./draft-send-plan.ts";
-import type { ResolvedDraft } from "./draft-lineage.ts";
+import { DRAFT_REBUILD_MAX_BYTES } from "./draft-attachments.ts";
+import { needsExistenceCheck, preferExistingId, type ResolvedDraft } from "./draft-lineage.ts";
 import {
   checkApprovedDraft,
   DRAFT_DIGEST_KEY,
@@ -29,11 +39,15 @@ import {
   type ProviderDraftParams,
 } from "./mcp-app-drafts.ts";
 
-export interface HeldDraftEdit {
+/** One version of one request. */
+export interface HeldDraftVersion {
   approvalId: string;
   workspaceId: string;
   createdAt: string;
   revision: number;
+}
+
+export interface HeldDraftEdit extends HeldDraftVersion {
   to: string[];
   cc: string[];
   bcc: string[];
@@ -46,28 +60,35 @@ export interface HeldDraftEdit {
 
 const MAX_BODY = 64 * 1024;
 
+const filled = (s: unknown, max: number): s is string => typeof s === "string" && !!s.trim() && s.length <= max;
+const time = (s: unknown): s is string => typeof s === "string" && Number.isFinite(Date.parse(s));
+
+export function parseHeldDraftVersion(value: unknown): HeldDraftVersion | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (
+    !filled(v.approval_id, 64) || !filled(v.workspace_id, 64) || !time(v.created_at) ||
+    typeof v.revision !== "number" || !Number.isSafeInteger(v.revision) || v.revision < 1
+  ) return null;
+  return { approvalId: v.approval_id, workspaceId: v.workspace_id, createdAt: v.created_at, revision: v.revision };
+}
+
 export function parseHeldDraftEdit(
   value: unknown,
   isValidEmailAddress: (address: string) => boolean,
 ): HeldDraftEdit | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const version = parseHeldDraftVersion(value);
+  if (!version) return null;
   const v = value as Record<string, unknown>;
-  const filled = (s: unknown, max: number): s is string => typeof s === "string" && !!s.trim() && s.length <= max;
   const list = (s: unknown): s is string[] =>
     Array.isArray(s) && s.length <= 50 && s.every((a) => typeof a === "string" && isValidEmailAddress(a));
-  const time = (s: unknown): s is string => typeof s === "string" && Number.isFinite(Date.parse(s));
   if (
-    !filled(v.approval_id, 64) || !filled(v.workspace_id, 64) || !time(v.created_at) ||
-    typeof v.revision !== "number" || !Number.isSafeInteger(v.revision) || v.revision < 1 ||
     !list(v.to) || !v.to.length || !list(v.cc) || !list(v.bcc) ||
     !filled(v.subject, 1000) || /[\r\n]/.test(v.subject) || !filled(v.text, MAX_BODY) ||
     !(v.html === null || filled(v.html, MAX_BODY)) || !(v.send_at === null || time(v.send_at))
   ) return null;
   return {
-    approvalId: v.approval_id,
-    workspaceId: v.workspace_id,
-    createdAt: v.created_at,
-    revision: v.revision,
+    ...version,
     to: v.to,
     cc: v.cc,
     bcc: v.bcc,
@@ -81,7 +102,7 @@ export function parseHeldDraftEdit(
 /** Still the request, and the version of it, that the person was looking at. */
 export function heldDraftIsCurrent(
   row: { operation: string; status: string; revision: number; created_at: string; expires_at: string | null },
-  edit: HeldDraftEdit,
+  edit: Pick<HeldDraftVersion, "revision" | "createdAt">,
   now = Date.now(),
 ): boolean {
   return row.operation === "draft_send" && row.status === "pending" && row.revision === edit.revision &&
@@ -95,14 +116,22 @@ export interface HeldDraftDeps {
   /** The read queueing and the approved send use (index.ts#readDraftForApproval). */
   read(draftId: string): Promise<StoredDraft | null>;
   write(draftId: string, params: ProviderDraftParams): Promise<{ draft_id: string; updated_at?: string }>;
-  /** Asked again right before the mailbox is touched. */
-  stillPending(): Promise<boolean>;
+  /**
+   * Raise the approval's revision, only while it is still the pending version the
+   * person was shown. Asked right before the mailbox is touched. False stops there.
+   */
+  claim(): Promise<boolean>;
   resolve(draftId: string): Promise<ResolvedDraft>;
   record(previous: ResolvedDraft, draftId: string): Promise<number | null>;
 }
 
+export interface HeldDraftRecord {
+  payload: Record<string, unknown>;
+  summary: Record<string, unknown>;
+}
+
 export type HeldDraftResult =
-  | { status: "ok"; payload: Record<string, unknown>; summary: Record<string, unknown> }
+  | ({ status: "ok" } & HeldDraftRecord)
   /** The draft or the request is no longer what the person was shown. Nothing was written. */
   | { status: "changed" }
   /** A rewrite would lose a part of this draft. Nothing was written. */
@@ -111,11 +140,78 @@ export type HeldDraftResult =
 const address = (entry: string) => (/<([^<>\s]+)>\s*$/.exec(entry)?.[1] ?? entry).trim().toLowerCase();
 const ids = (value: string | undefined) => (value ?? "").split(/\s+/).filter(Boolean).join(" ");
 
+/**
+ * A rewrite could not keep all of this draft. IMAP and Gmail rebuild the message
+ * with the inbox's own From, from the parts applyDraftPatch knows. Outlook changes
+ * named fields and rebuilds nothing.
+ */
+export function heldDraftIsLocked(inbox: DraftEditorProviderInbox, draft: StoredDraft): boolean {
+  if (inbox.provider === "outlook") return false;
+  return (draft.headerFrom ?? []).some((from) => address(from) !== inbox.email_address?.toLowerCase()) ||
+    (draft.rebuildBlockers ?? []).length > 0 ||
+    (!!draft.attachments?.length && !draft.carried) || (draft.carried?.bytes ?? 0) > DRAFT_REBUILD_MAX_BYTES;
+}
+
+/**
+ * What the review shows. `locked` tells it to offer no edit. Inside the snapshot,
+ * which never reaches the send as an argument, and absent when there is nothing to say.
+ */
+export function heldDraftSnapshot(inbox: DraftEditorProviderInbox, draft: StoredDraft) {
+  return { ...draftSnapshotOf(draft), ...(heldDraftIsLocked(inbox, draft) ? { locked: true } : {}) };
+}
+
+async function recordOf(
+  inbox: DraftEditorProviderInbox,
+  payload: Record<string, unknown>,
+  line: ResolvedDraft,
+  draft: StoredDraft,
+): Promise<HeldDraftRecord> {
+  const snapshot = heldDraftSnapshot(inbox, draft);
+  return {
+    payload: {
+      ...heldSendArgs(payload, line.draftId, line, false),
+      [DRAFT_SNAPSHOT_KEY]: snapshot,
+      [DRAFT_DIGEST_KEY]: await draftDigest(draft),
+    },
+    summary: { to: snapshot.to, cc: snapshot.cc, subject: snapshot.subject, bcc_count: snapshot.bcc.length },
+  };
+}
+
+/**
+ * What the approval should record when the mailbox no longer holds what it says:
+ * the draft reads differently, or has another id. "same" when nothing differs,
+ * "gone" when no draft is left to follow. Throws when the mailbox cannot be read.
+ * `movedTo` is an id a rewrite just reported, in case its line was not recorded.
+ */
+export async function refreshHeldDraft(
+  deps: Pick<HeldDraftDeps, "read" | "resolve">,
+  inbox: DraftEditorProviderInbox,
+  payload: Record<string, unknown>,
+  movedTo?: string | null,
+): Promise<HeldDraftRecord | "same" | "gone"> {
+  const stored = typeof payload["draft_id"] === "string" ? payload["draft_id"] : "";
+  if (!stored) return "gone";
+  const id = movedTo || stored;
+  let line = await deps.resolve(id);
+  // As the send settles it: an id that still names a message is that message.
+  if (needsExistenceCheck(line)) line = preferExistingId(line, await deps.read(id).then(Boolean, () => false));
+  if (line.closed !== null) return "gone";
+  const draft = await deps.read(line.draftId);
+  if (!draft) return "gone";
+  const next = await recordOf(inbox, payload, line, draft);
+  const locked = (p: Record<string, unknown>) => (p[DRAFT_SNAPSHOT_KEY] as { locked?: unknown } | undefined)?.locked === true;
+  const same = ["draft_id", "base_revision", DRAFT_DIGEST_KEY].every((key) => next.payload[key] === payload[key]) &&
+    locked(next.payload) === locked(payload);
+  return same ? "same" : next;
+}
+
 export async function rewriteHeldDraft(
   deps: HeldDraftDeps,
   inbox: DraftEditorProviderInbox,
   payload: Record<string, unknown>,
   edit: HeldDraftEdit,
+  /** The id the draft has after the write, before anything else can fail. */
+  moved: (draftId: string) => void = () => {},
 ): Promise<HeldDraftResult> {
   const draftId = typeof payload["draft_id"] === "string" ? payload["draft_id"] : "";
   if (!draftId) return { status: "changed" };
@@ -131,11 +227,7 @@ export async function rewriteHeldDraft(
         before = await deps.read(id);
         if (!before) return null;
         if (checkApprovedDraft(payload[DRAFT_DIGEST_KEY], await draftDigest(before)) !== "match") stop = "changed";
-        // IMAP and Gmail rebuild the message with the inbox's own From.
-        else if (
-          inbox.provider !== "outlook" &&
-          (before.headerFrom ?? []).some((from) => address(from) !== inbox.email_address?.toLowerCase())
-        ) stop = "unsupported";
+        else if (heldDraftIsLocked(inbox, before)) stop = "unsupported";
         return before;
       },
       // The words, signature and quote exactly as composed for the reviewer, not
@@ -157,7 +249,7 @@ export async function rewriteHeldDraft(
     {
       vetoAfterRead: () => stop !== null,
       vetoBeforeWrite: async () => {
-        if (!(await deps.stillPending())) stop = "changed";
+        if (!(await deps.claim())) stop = "changed";
         return stop !== null;
       },
     },
@@ -170,6 +262,7 @@ export async function rewriteHeldDraft(
   const nextId = result.saved.draft_id;
   let after: StoredDraft | null = before;
   if (result.written) {
+    moved(nextId);
     await deps.record(line, nextId);
     after = await deps.read(nextId).catch(() => null) ?? await deps.read(nextId);
   }
@@ -182,14 +275,5 @@ export async function rewriteHeldDraft(
     (after.attachments ?? []).length !== (stored.attachments ?? []).length
   ) throw new Error("draft_rewrite_incomplete");
 
-  const snapshot = draftSnapshotOf(after);
-  return {
-    status: "ok",
-    payload: {
-      ...heldSendArgs(payload, nextId, await deps.resolve(nextId), false),
-      [DRAFT_SNAPSHOT_KEY]: snapshot,
-      [DRAFT_DIGEST_KEY]: await draftDigest(after),
-    },
-    summary: { to: snapshot.to, cc: snapshot.cc, subject: snapshot.subject, bcc_count: snapshot.bcc.length },
-  };
+  return { status: "ok", ...await recordOf(inbox, payload, await deps.resolve(nextId), after) };
 }

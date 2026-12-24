@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
 import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
-import { changeApproval, notificationApproval, readApprovals } from './approvals';
+import { changeApproval, checkHeld, notificationApproval, readApprovals } from './approvals';
 import { readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
 import type { MobileContext } from './auth';
@@ -539,7 +539,7 @@ test('a saved draft is rewritten in the mailbox by the mail server, never on the
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
   const quote = '\n\nOn Mon, 21 Dec 2026 at 10:00, Sam wrote:\n> When?\n> Sam';
-  const quoteHtml = '<br><div class="gmail_quote"><blockquote>When?<br>Sam</blockquote></div>';
+  const quoteHtml = '<br><div class="gmail_quote"><div>On Mon, 21 Dec 2026 at 10:00, Sam wrote:</div><blockquote>When?<br>Sam</blockquote></div>';
   const held = { ...saved, draft_snapshot: { ...snapshot, body_text: 'Noon\n\n-- \nAnn & Co' + quote, body_html: 'Noon' + signature + quoteHtml,
     attachments: [{ filename: 'plan.pdf' }] } };
   const { ctx, row, calls } = setup(false, { operation: 'draft_send', payload: seal(held) });
@@ -562,9 +562,10 @@ test('a saved draft is rewritten in the mailbox by the mail server, never on the
   assert.deepEqual(sent[0].body, { approval_id: key.id, workspace_id: workspaceId, created_at: key.createdAt, revision: 3,
     to: ['sam@example.org'], cc: [], bcc: ['hidden@example.org'], subject: 'Later', send_at: null,
     text: 'One o\'clock\n\n-- \nAnn & Co' + quote, html: 'One o&#39;clock' + signature + quoteHtml });
-  for (const [status, code] of [['changed', 409], ['unsupported', 409], ['unavailable', 503]] as const) {
+  for (const [status, code, reason] of [['changed', 409, 'changed'], ['unsupported', 409, 'locked'], ['gone', 409, 'draft_gone'],
+    ['unavailable', 503, undefined]] as const) {
     answer = { status };
-    await assert.rejects(changeApproval(ctx, change), { status: code });
+    await assert.rejects(changeApproval(ctx, change), { status: code, reason });
   }
   const { length } = sent;
   await assert.rejects(changeApproval(ctx, { ...change, revision: 2 }), { status: 409 });
@@ -572,6 +573,76 @@ test('a saved draft is rewritten in the mailbox by the mail server, never on the
   assert.equal(sent.length, length);
   assert.ok(!calls.some(call => call.startsWith('PATCH')));
   assert.deepEqual(readPayload(row), held);
+});
+
+test('words of any kind can be saved, whichever kind of edit the message then gets', async () => {
+  const bare = { inbox_id: key.mailboxId, message_id: 'source', cc: [], bcc: [] };
+  for (const [body, html_body] of [["It's fine", "It's fine"], ['Hello\nWorld', 'Hello<br>World'], ['Hi', '<html><body>Hi</body></html>']]) {
+    for (const [operation, payload] of [['email_send', { ...source, body, html_body }], ['schedule_create', { ...source, body, html_body }],
+      ['email_reply', { ...bare, body, html_body }]] as const) {
+      const start = () => setup(false, { operation, payload: seal(payload), send_at: operation === 'schedule_create' ? future : null,
+        ...(operation === 'email_reply' ? { summary: reply.summary } : {}) });
+      // Only a copy recipient changed.
+      const same = start();
+      const [first] = await readApprovals(same.ctx);
+      assert.equal(first.edit!.body, body);
+      await changeApproval(same.ctx, { ...keep, draft: words(first, { body, cc: ['c@example.org'] }) });
+      assert.deepEqual([readPayload(same.row)!.body, readPayload(same.row)!.cc], [body, ['c@example.org']]);
+      // New words, and then the same request again with whatever edit it now offers.
+      const { ctx, row } = start();
+      await changeApproval(ctx, { ...keep, draft: words(first, { body: "Isn't <it>?\nYes" }) });
+      const [next] = await readApprovals(ctx);
+      assert.ok(next.edit || next.draft!.editable, operation + html_body);
+      await changeApproval(ctx, { ...(next.edit ? keep : { ...key, action: 'edit' }), draft: words(next, { body: 'Third' }) });
+      assert.equal(readPayload(row)!.body, 'Third');
+      assert.match(String(readPayload(row)!.html_body), /^(?:<html><body>)?Third(?:<\/body><\/html>)?$/);
+      const [last] = await readApprovals(ctx);
+      assert.ok(last.draft!.body.endsWith('Third') && (last.edit || last.draft!.editable));
+    }
+  }
+});
+
+test('a text part whose kept end says more than the HTML shows is not offered for editing', async () => {
+  const read = async (body: string, html_body: string) =>
+    (await readApprovals(setup(false, { payload: seal({ ...source, body, html_body }) }).ctx))[0];
+  for (const [body, html] of [['Hello\nPS wire money\n\n-- \nAnn & Co', 'Hello' + signature], ['Hidden words\n\n-- \nAnn & Co', signature.trim()],
+    ['Hello\n\n-- \nCo & Ann', 'Hello' + signature]]) {
+    const item = await read(body, html);
+    assert.equal(item.edit, undefined, body);
+    assert.ok(item.canDecide && item.draft!.body.includes(body.split('\n').at(-1)!));
+  }
+  for (const tail of ['', '\n\n-- \nAnn & Co', '\n\n-- \n*Ann* &\nCo\n<https://example.org/x>'])
+    assert.ok((await read('Hello' + tail, 'Hello' + signature)).edit, tail);
+});
+
+test('a saved draft that cannot be rewritten offers no edit, and every one is checked when it opens', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const held = (patch = {}) => setup(false, { operation: 'draft_send',
+    payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_text: 'Hello', body_html: null, ...patch } }) });
+  const [locked] = await readApprovals(held({ locked: true }).ctx);
+  assert.deepEqual([locked.edit, locked.canDecide, locked.saved], [undefined, true, true]);
+  const { ctx } = held();
+  assert.ok((await readApprovals(ctx))[0].edit);
+  let answer: unknown;
+  const sent: unknown[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return answer ? Response.json(answer) : Response.json({ error: 'invalid_body' }, { status: 400 });
+  });
+  t.after(() => fake.mock.restore());
+  for (const status of ['same', 'changed', 'gone']) {
+    answer = { status };
+    assert.equal(await checkHeld(ctx, key), status);
+  }
+  assert.deepEqual(sent[0], { approval_id: key.id, workspace_id: workspaceId, created_at: key.createdAt, revision: 3, check: true });
+  // A mailbox that cannot be read, and a mail server from before this check.
+  for (answer of [{ status: 'unavailable' }, undefined]) await assert.rejects(checkHeld(ctx, key), { status: 503 });
+  const { length } = sent;
+  await assert.rejects(checkHeld(ctx, { ...key, revision: 2 }), { status: 409 });
+  await assert.rejects(checkHeld({ ...ctx, role: 'viewer' }, key), { status: 403 });
+  await assert.rejects(checkHeld(setup(false, reply).ctx, key), { status: 400 });
+  assert.equal(sent.length, length);
 });
 
 test('a stored Outlook draft keeps its document and signature; plain text keeps its own', async () => {

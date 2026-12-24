@@ -148,6 +148,62 @@ test('a saved draft shows its new text, and follows a new id', async () => {
   assert.deepEqual(store.get().drafts!.map(d => [keyOf(d), d.subject, d.preview]), [['box\nd9', 'New', 'Bye now']]);
 });
 
+const typed = { to: ['maya@example.com'], cc: [], bcc: [], subject: 'Mine', body: 'My words' };
+const after = (reply: object | Error, reading: object | Error) => setup(body => {
+  const answer = body.op === 'list' ? page([row(1), row(2)]) : body.op === 'save' ? reply : reading;
+  if (answer instanceof Error) throw answer;
+  return answer;
+});
+
+test('text typed for a draft that changed can be saved to the new version, once it was asked for again', async () => {
+  let held = opened({ version: 'v2', subject: 'Theirs', to: ['Maya <Maya@example.com>'] });
+  const { store, asked } = setup(body => {
+    if (body.op === 'read') return { status: 'ok', draft: held };
+    if (body.version !== held.version) return { status: 'changed' };
+    held = { ...held, version: 'v3', subject: 'Mine' };
+    return { status: 'saved', draft: held };
+  });
+  const first = await store.edit(opened(), typed);
+  assert(first.status === 'changed' && first.latest?.status === 'ok');
+  assert.equal(asked.filter(body => body.op === 'save').length, 1);
+  assert.deepEqual(await store.edit(first.latest.draft, typed), { status: 'saved', draft: held });
+});
+
+test('text is not saved to a version with other kept parts', async () => {
+  const edit = { body: 'Hi', signature: null, quote: null };
+  for (const now of [{ edit: { ...edit, quote: '> Before' } }, { edit: { ...edit, signature: 'Sam' } }, { edit: { ...edit, body: null } }, { edit: null },
+    { attachments: [{ name: 'a.pdf', size: 1 }] }, { from: 'other@example.com' }, { canEdit: false }]) {
+    const { store } = after({ status: 'changed' }, { status: 'ok', draft: opened({ version: 'v2', ...now }) });
+    const result = await store.edit(opened(), typed);
+    assert(result.status === 'replaced' && result.latest?.status === 'ok');
+  }
+});
+
+test('a draft that was sent, queued or deleted behind the editor is named, and leaves the list', async () => {
+  for (const status of ['sent', 'held', 'gone']) {
+    for (const [reply, reading] of [[{ status }, new Error('not asked')], [{ status: 'changed' }, { status }], [failure(502), { status }]]) {
+      const { store } = after(reply, reading);
+      await store.refresh();
+      assert.deepEqual(await store.edit(opened(), typed), { status, latest: { status } });
+      assert.deepEqual(store.get().drafts!.map(d => d.id), ['d2']);
+    }
+  }
+});
+
+test('a save whose answer was lost is settled by what the mailbox holds', async () => {
+  const mine = opened({ id: 'd9', version: 'v2', to: ['Maya <Maya@example.com>'], subject: 'Mine', edit: { body: 'My words', signature: null, quote: null } });
+  const landed = after(new Error('Network'), { status: 'ok', draft: mine });
+  await landed.store.refresh();
+  assert.deepEqual(await landed.store.edit(opened(), typed), { status: 'saved', draft: mine });
+  assert.equal(landed.store.get().drafts![0].id, 'd9');
+  // Nothing was written, or nobody can tell: the same version can be tried again.
+  for (const reading of [{ status: 'ok', draft: opened() }, new Error('Network')])
+    assert.deepEqual(await after(new Error('Network'), reading).store.edit(opened(), typed), { status: 'unavailable' });
+  assert.deepEqual(await after({ status: 'failed', reason: 'reconnect' }, { status: 'failed', reason: 'reconnect' }).store.edit(opened(), typed), { status: 'reconnect' });
+  for (const status of ['unsupported', 'recipients', 'refused'])
+    assert.deepEqual(await after({ status }, new Error('not asked')).store.edit(opened(), typed), { status });
+});
+
 test('a search starts a new list and drops the answer to the previous one', async () => {
   const { store } = setup(async body => {
     if (body.q === 'slow') await new Promise(done => setTimeout(done, 20));
@@ -179,7 +235,10 @@ test('a draft that cannot be shown as text cannot be sent, whatever the server s
 
 test('every outcome has words, and days are newest first', () => {
   for (const status of ['uncertain', 'changed', 'gone'] as const) assert(sendProblem({ status }));
-  for (const status of ['changed', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused'] as const) assert(saveProblem({ status }));
+  const problems = (['changed', 'replaced', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused', 'reconnect', 'unavailable'] as const).map(saveProblem);
+  assert(problems.every(([title, message]) => title && message));
+  assert.equal(new Set(problems.map(String)).size, problems.length);
+  for (const why of ['sent', 'held', 'gone'] as const) assert.match(saveProblem(why)[1], /still here/);
   assert.equal(sendProblem({ status: 'collision', by: 'Sam', at: null }), 'Not sent. Sam already answered this email.');
   const days = byDay([row(1), row(60 * 48), row(2)]);
   assert.deepEqual(days.map(day => day.data.length), [2, 1]);

@@ -42,6 +42,8 @@ To, Cc, Bcc, subject and text. Thread, files, quoted original and signature stay
 - **Files** can't be added, removed or opened. Their names and sizes are shown.
 - An email that can't be shown as text can't be sent from the phone.
 
+A save that fails never closes the editor or drops what was typed. The app reads the draft again: when only its text, subject or recipients changed, the next save goes to the new version, and when another part changed, or the draft was sent, queued or deleted, the text stays to be copied. A save whose answer was lost counts as saved when the mailbox holds it.
+
 Discard moves the draft to Trash and asks first. It names the version on screen, or from the list the time the draft was last written. A draft that changed since stays, and the app says so.
 
 ## Trying every state

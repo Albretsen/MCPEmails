@@ -67,6 +67,17 @@ function endOf(words: string, text: string) {
   return at;
 }
 
+// The words of a text, without the marks a text version puts around them.
+const wordsOf = (text: string) => text.replace(/\[(?:image|cid):/gi, ' ').split(/\s+/)
+  .map(word => word.replace(/^[>()[\]{}<"'“”‘’*_~|•·,;:]+|[()[\]{}<>"'“”‘’*_~|•·,;:.]+$/g, '')).filter(word => /[\p{L}\p{N}]/u.test(word));
+
+/** Whether `shown` has all words of `text`, in that order. */
+function covers(shown: string, text: string) {
+  const all = wordsOf(shown);
+  let at = 0;
+  return wordsOf(text).every(word => (at = all.indexOf(word, at) + 1) > 0);
+}
+
 export function splitHeld(text: string, html: unknown, labels: { image: string; textVersion: string }): HeldSplit | null {
   if (html === undefined || html === null || html === '') {
     const body = text.slice(0, textCut(text)).trimEnd();
@@ -99,6 +110,8 @@ export function splitHeld(text: string, html: unknown, labels: { image: string; 
   const quoted = quoteAt >= at ? quoteAt : html.length;
   const signature = show(html.slice(at, quoted));
   const quote = show(html.slice(quoted));
+  // An edit carries the text part's end along. Its reader must not get more than is shown as kept.
+  if (!covers(signature + '\n' + quote, tail)) return null;
   return {
     body: words, tail, html: { before, after, block: true },
     ...(signature ? { signature } : {}), ...(quote ? { quote } : {}),

@@ -7,7 +7,7 @@ import type { Request } from './store.ts';
 
 type Case = Partial<Omit<Opened, 'edit'>> & {
   subject: string; preview: string; edit?: Opened['edit']; send?: Sending['status']; reason?: Refusal;
-  opens?: 'gone' | 'sent' | 'held' | 'failed' | 'reconnect'; save?: 'changed' | 'unsupported' | 'failed'; discard?: 'failed' | 'refused' | 'changed';
+  opens?: 'gone' | 'sent' | 'held' | 'failed' | 'reconnect'; save?: 'changed' | 'unsupported' | 'failed' | 'sent'; discard?: 'failed' | 'refused' | 'changed';
 };
 const cases: Case[] = [
   { subject: 'Invoice question', preview: 'Hi Maya, thanks for the invoice. I think line three is counted twice.\n\nCould you send a new one?' },
@@ -33,6 +33,7 @@ const cases: Case[] = [
   { subject: 'Won’t open', preview: 'The mailbox doesn’t answer.', opens: 'failed' },
   { subject: 'Reconnect to open', preview: 'The mailbox was disconnected.', opens: 'reconnect' },
   { subject: 'Changes while you edit', preview: 'Edit and save this one.', save: 'changed' },
+  { subject: 'Sent while you edit', preview: 'Edit and save this one.', save: 'sent' },
   { subject: 'Save can’t be confirmed', preview: 'Edit and save this one.', save: 'failed' },
   { subject: 'Discard fails', preview: 'Stays in the list.', discard: 'failed' },
   { subject: 'Changed before it’s discarded', preview: 'Stays in the list.', discard: 'changed' },
@@ -93,6 +94,7 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
     const next = { ...draft, version: draft.version + '+' };
     if (body.op === 'save') {
       if (row.save === 'changed') { row.save = undefined; row.draft = { ...next, subject: draft.subject + ' (changed)' }; return reply({ status: 'changed' }); }
+      if (row.save === 'sent') rows.delete(body.id);
       if (row.save) return reply({ status: row.save, reason: 'unavailable' });
       const text = body.body ?? draft.edit?.body;
       row.draft = { ...next, to: body.to, cc: body.cc, bcc: body.bcc, subject: body.subject, edit: { ...draft.edit!, body: text ?? null },

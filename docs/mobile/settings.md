@@ -32,9 +32,17 @@ The dedicated account has no mail credentials. It accepts only synthetic recipie
 
 ### Editing a held message
 
-`draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias or a Reply-To. `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). HTML that a text field would flatten has no `edit` and stays read-only, as do forwards.
+`draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias or a Reply-To. `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). HTML that a text field would flatten has no `edit` and stays read-only, as do forwards. The same goes for a message whose text part has more in its kept end than the kept HTML shows.
 
-A saved draft lives in the mailbox, so `/mcp-server/approval-draft-edit` rewrites it there and then records the server's own new read of it on the approval. Deploy `mcp-server` before the web app: until then saving such an edit fails and changes nothing.
+A saved draft lives in the mailbox, so `/mcp-server/approval-draft-edit` changes it there, in three steps: raise the approval's revision with its content untouched, so other screens can no longer approve the old version, rewrite the draft, then record the server's own new read of it. An edit can therefore raise the revision by two. Whatever fails after the first step leaves the request as it was, or records what the mailbox now holds as a new version, and the answer is `changed`. Only the draft is recovered that way, not a new send time.
+
+`saved` beside the draft marks a held saved draft. When its review opens, the app posts the version it shows to `POST /api/mobile/held`, which does the same comparison (`check: true`) without touching the mailbox. `same` changes nothing, `changed` means a new version to load and read, and `gone` means there is no draft left to send. The app keeps the buttons off until the answer or 15 seconds, because the approved send compares the draft again anyway. The website and older app builds do not check on opening. They get what a failed edit recovered, and otherwise the refusal at send time.
+
+A draft that a rewrite would change (another From address, `format=flowed`, a calendar part and the like) is recorded with `draft_snapshot.locked` when it is held, or at its first check, and offers no `edit`.
+
+The app's editor stays open with the typed text after every refused or unanswered save, also when the request changes or disappears behind it. `/settings/approval` adds one word, `reason`, to a refusal so the app can say why. Text is only saved to a newer version when that version keeps the same signature, quote and files.
+
+Deploy `mcp-server` before the web app: until then saving such an edit fails and changes nothing.
 
 ### No-approval rules
 

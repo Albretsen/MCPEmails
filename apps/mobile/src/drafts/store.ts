@@ -1,3 +1,4 @@
+import { addresses } from '../approval/addressUtils.ts';
 import { hasStatus, NotAsked } from '../auth/accountTransport.ts';
 import { parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
   type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
@@ -15,6 +16,9 @@ export type State = {
   loadingMore: boolean;
   moreFailed: boolean;
 };
+/** `latest`: what the mailbox holds now, when it was asked after the save. */
+export type Edited = { status: 'saved'; draft: Opened | null }
+  | { status: Exclude<Saving['status'], 'saved' | 'failed'> | 'replaced' | Failed['reason']; latest?: Reading };
 export type Change = { to: string[]; cc: string[]; bcc: string[]; subject: string; body?: string };
 export type DraftStore = ReturnType<typeof createDrafts>;
 
@@ -25,6 +29,19 @@ const empty: State = { drafts: undefined, failed: [], cursor: null, query: '', r
 /** Coming back to the list within this time doesn't ask every mailbox again. */
 export const fresh = 60000;
 const batch = 25;
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** Text typed for `before` can be saved to `now`. Not when another part is kept: words could be sent twice or left out. */
+function sameParts(before: Opened, now: Opened) {
+  const kept = ({ from, attachments, edit, text }: Opened) =>
+    [from, attachments, edit && [edit.signature, edit.quote, edit.body === null ? text : '']];
+  return !!now.edit && now.canEdit && same(kept(before), kept(now));
+}
+const bare = (list: string[]) => list.flatMap(addresses).map(address => address.toLowerCase());
+/** The mailbox already holds this change: an earlier save landed and only its answer was lost. */
+const holds = ({ to, cc, bcc, subject, edit }: Opened, change: Change) =>
+  same([to, cc, bcc].map(bare), [change.to, change.cc, change.bcc].map(bare)) &&
+  subject === change.subject && (change.body === undefined || edit?.body?.trimEnd() === change.body.trimEnd());
 
 // One per signed-in account and workspace. The list is only as true as the last
 // read. A draft that is opened, saved or sent is read from the mailbox again.
@@ -131,19 +148,38 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     return reply;
   }
 
+  function written(draft: Opened, next: Opened | null) {
+    changes++;
+    if (next && unsure.has(keyOf(draft))) unsure.add(keyOf(next));
+    // Some mailboxes give a saved draft a new id.
+    set({ drafts: state.drafts?.map(row => keyOf(row) !== keyOf(draft) || !next ? row : { ...row, id: next.id, writtenAt: next.writtenAt ?? row.writtenAt, subject: next.subject,
+      to: next.to, preview: (next.edit?.body ?? next.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) }) });
+  }
+
   async function save(draft: Opened, change: Change): Promise<Saving> {
     const { mailboxId, id, version } = draft;
     const reply = parseSaving(await call('save', { mailboxId, id, version, ...change }));
     if (reply.status === 'gone' || reply.status === 'sent' || reply.status === 'held') leave([draft]);
-    if (reply.status === 'saved') {
-      changes++;
-      const next = reply.draft;
-      if (next && unsure.has(keyOf(draft))) unsure.add(keyOf(next));
-      // Some mailboxes give a saved draft a new id.
-      set({ drafts: state.drafts?.map(row => keyOf(row) !== keyOf(draft) || !next ? row : { ...row, id: next.id, writtenAt: next.writtenAt ?? row.writtenAt, subject: next.subject,
-        to: next.to, preview: (next.edit?.body ?? next.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) }) });
-    }
+    if (reply.status === 'saved') written(draft, reply.draft);
     return reply;
+  }
+
+  /** Saves what was typed for `draft`. When it wasn't saved, reads what the mailbox holds now, so the text can be saved to that instead. */
+  async function edit(draft: Opened, change: Change): Promise<Edited> {
+    const reply = await save(draft, change).catch((): Saving => ({ status: 'failed', reason: 'unavailable' }));
+    if (reply.status === 'saved') return reply;
+    if (reply.status !== 'failed' && reply.status !== 'changed')
+      return { status: reply.status, ...(reply.status === 'gone' || reply.status === 'sent' || reply.status === 'held' ? { latest: { status: reply.status } } : {}) };
+    const latest = await read(draft).catch((): Reading => ({ status: 'failed', reason: 'unavailable' }));
+    if (latest.status === 'failed') return { status: reply.status === 'failed' ? reply.reason : latest.reason };
+    if (latest.status !== 'ok') return { status: latest.status, latest };
+    const now = latest.draft;
+    if (holds(now, change)) {
+      written(draft, now);
+      return { status: 'saved', draft: now };
+    }
+    if (reply.status === 'failed' && now.version === draft.version) return { status: reply.reason };
+    return { status: sameParts(draft, now) ? 'changed' : 'replaced', latest };
   }
 
   /** Sends the version on screen. Asked once: a lost answer is never asked again by itself. */
@@ -190,7 +226,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   return {
     get: () => state,
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
-    refresh, more, search, read, save, send, discard,
+    refresh, more, search, read, save, edit, send, discard,
     /** When the list comes into view. */
     visit() { if (!state.drafts || state.stale || now() - readAt > fresh) void refresh(false); },
     unsure: (ref: Ref) => unsure.has(keyOf(ref)),

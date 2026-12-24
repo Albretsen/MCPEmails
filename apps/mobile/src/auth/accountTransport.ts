@@ -65,9 +65,14 @@ export class WorkspaceUnavailable extends Error {
 // Only for requests whose screen explains the outcome, such as a rate limit.
 class RequestFailed extends Error {
   readonly status: number;
-  constructor(status: number) { super('Request failed'); this.status = status; }
+  readonly reason?: string;
+  constructor(status: number, reason?: unknown) {
+    super('Request failed');
+    this.status = status;
+    if (typeof reason === 'string') this.reason = reason;
+  }
 }
-export const hasStatus = (error: unknown): error is { status: number } =>
+export const hasStatus = (error: unknown): error is { status: number; reason?: string } =>
   error instanceof Error && 'status' in error && typeof error.status === 'number';
 
 // Nothing left the phone, so the operation certainly did not happen.
@@ -79,7 +84,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const signal = options?.signal;
   const workspaceId = options?.workspaceId;
   const valid = () => current() && !signal?.aborted;
-  const setup = (path === '/mailbox' || path === '/handoff' || path === '/consent' || path === '/allow' || path === '/original') && method === 'POST';
+  const setup = (path === '/mailbox' || path === '/handoff' || path === '/consent' || path === '/allow' || path === '/original' || path === '/held') && method === 'POST';
   const assistant = path === '/assistant' && method === 'GET';
   const devices = path === '/devices' && (method === 'POST' || method === 'DELETE');
   const recovery = method === 'PATCH' && path === '/settings';
@@ -116,6 +121,12 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   }
   if ((support || drafts) && valid() && response.status !== 200 && verified(response, url, response.status))
     throw new RequestFailed(response.status);
+  // The editor keeps the person's text and says why it was not saved.
+  if (path === '/settings/approval' && response.status !== 200 && verified(response, url, response.status)) {
+    const answer: unknown = await response.json().catch(() => undefined);
+    if (!valid()) throw new Error('Account changed');
+    throw new RequestFailed(response.status, (answer as { reason?: unknown } | undefined)?.reason);
+  }
   if (!valid() || !verified(response, url, 200)) throw new Error('Request failed');
   const data = await response.json();
   if (!valid()) throw new Error('Account changed');

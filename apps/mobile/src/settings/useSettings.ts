@@ -3,7 +3,7 @@ import { rating, testing } from '../rating/rating';
 import type { approvalOpening } from '../notifications/opening';
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
-import { AccountAccessLost } from '../auth/accountTransport';
+import { AccountAccessLost, hasStatus } from '../auth/accountTransport';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { subscribe } from '../auth/events';
 import type { Access } from '../auth/Account';
@@ -40,6 +40,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const pending = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const failures = useRef(0);
+  // The server's answer to the last approval change, when it refused it.
+  const refusal = useRef<{ status: number; reason?: string } | undefined>(undefined);
   const connected = useRef(false);
   const dirty = useRef(false);
   const writing = useRef(false);
@@ -128,6 +130,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           setRevalidating(true);
           return false;
         }
+        if (write && 'action' in write && write.action === 'edit' && hasStatus(error)) refusal.current = error;
         setStale(true);
         rating.hold();
         failures.current += 1;
@@ -266,6 +269,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   }
 
   function act(change: ApprovalChange, focused?: () => boolean) {
+    refusal.current = undefined;
     const value = current.current;
     if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
         value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
@@ -305,7 +309,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(command, false, focused);
   }
 
-  return { act, decideAll, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
+  return { act, latest: () => current.current, refusal: () => refusal.current, reload: () => run(), decideAll, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

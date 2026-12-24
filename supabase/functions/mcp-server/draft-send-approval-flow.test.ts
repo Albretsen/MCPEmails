@@ -366,6 +366,8 @@ interface GraphState {
   /** Attachment-list requests that answer 500 (not retried by graphFetch itself) before one succeeds. */
   failAttachmentLists: number;
   reverseOrderOnRead?: number;
+  /** The id now names the copy in Sent Items. */
+  sent?: boolean;
 }
 
 function graph(state: GraphState) {
@@ -377,6 +379,7 @@ function graph(state: GraphState) {
     if (url.pathname === base && call.method === "GET") {
       return harness.json({
         id: OUTLOOK_ID,
+        isDraft: !state.sent,
         subject: "Q3 notes",
         body: { contentType: "text", content: "See you Thursday." },
         hasAttachments: state.attachments.length > 0,
@@ -398,6 +401,8 @@ function graph(state: GraphState) {
       const list = attachmentReads === state.reverseOrderOnRead ? [...state.attachments].reverse() : state.attachments;
       return harness.json({ value: list });
     }
+    // Graph changes these fields on a draft only.
+    if (url.pathname === base && call.method === "PATCH") return harness.json({ error: { code: "ErrorInvalidPropertySet" } }, 400);
     if (url.pathname === `${base}/send` && call.method === "POST") {
       sends.push(call.url);
       return new Response(null, { status: 202 });
@@ -567,12 +572,14 @@ function signedReplyMime(from = "Harness Owner <owner@gmail-harness.example>", e
 }
 
 /** A Gmail whose one draft can really be rewritten. */
-function rewritableGmail(state: { raw: string }) {
+function rewritableGmail(state: { raw: string; get?: () => Response | void; put?: () => Response | void }) {
   const puts: string[] = [];
   const sends: string[] = [];
   const handler: harness.ProviderHandler = (call) => {
     const { pathname } = new URL(call.url);
     if (pathname.endsWith(`/drafts/${DRAFT_ID}`) && call.method === "GET") {
+      const failed = state.get?.();
+      if (failed) return failed;
       return harness.json({
         id: DRAFT_ID,
         message: { id: "m-4242", threadId: "t-4242", internalDate: "1792058400000",
@@ -582,6 +589,8 @@ function rewritableGmail(state: { raw: string }) {
     if (pathname.endsWith(`/drafts/${DRAFT_ID}`) && call.method === "PUT") {
       const { message } = JSON.parse(String(call.body));
       assertEquals(message.threadId, "t-4242");
+      const failed = state.put?.();
+      if (failed) return failed;
       state.raw = atob(message.raw.replace(/-/g, "+").replace(/_/g, "/"));
       puts.push(state.raw);
       return harness.json({ id: DRAFT_ID });
@@ -608,29 +617,91 @@ async function holdSignedReply(state: { raw: string }) {
   return world.db.find((c) => c.method === "POST" && c.target === "send_approvals")!.body as Row;
 }
 
-async function editHeld(state: { raw: string }, held: Row, edit: Row = {}, row: Row = {}, bearer = "service-role-placeholder") {
+type Mailbox = Parameters<typeof rewritableGmail>[0];
+
+/** The approval row, with the trigger that raises its revision. `before` runs ahead of write number n. */
+function approvalTable(held: Row, row: Row = {}, before: (n: number, stored: Row) => Response | void = () => {}) {
+  const stored: Row = { id: APPROVAL_ID, workspace_id: harness.WORKSPACE, inbox_id: harness.INBOX_ID, operation: "draft_send",
+    status: "pending", revision: 1, created_at: HELD_AT, expires_at: new Date(Date.now() + 3_600_000).toISOString(), send_at: null,
+    payload: held.payload, payload_encrypted: true, summary: held.summary, ...row };
+  const writes: Row[] = [];
+  const update = (body: Row, query: URLSearchParams) => {
+    const failed = before(writes.length + 1, stored);
+    writes.push(body);
+    if (failed) return failed;
+    for (const name of ["id", "workspace_id", "created_at", "revision", "operation", "status"])
+      if (query.get(name) !== `eq.${stored[name]}`) return harness.json([]);
+    assert(query.get("or")?.includes("expires_at.gt.now"));
+    Object.assign(stored, body, { revision: Number(stored.revision) + 1 });
+    return harness.json([{ revision: stored.revision }]);
+  };
+  return { stored, writes, tables: { send_approvals: [stored], "update:send_approvals": update as unknown as unknown[] } };
+}
+
+async function postHeld(state: Mailbox, table: ReturnType<typeof approvalTable>, body: Row, bearer = "service-role-placeholder") {
   const gmail = rewritableGmail(state);
-  const { value, world } = await harness.runToolWithInboxes([await approvalInbox()], gmail.handler, async () => {
+  const { value } = await harness.runToolWithInboxes([await approvalInbox()], gmail.handler, async () => {
     const response = await server.handleRequest(new Request("https://harness.invalid/mcp-server/approval-draft-edit", {
       method: "POST",
       headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
-      body: JSON.stringify({ ...EDIT, ...edit }),
+      body: JSON.stringify(body),
     }));
     return { code: response.status, ...await response.json() } as Row;
-  }, {
-    send_approvals: [{ id: APPROVAL_ID, workspace_id: harness.WORKSPACE, inbox_id: harness.INBOX_ID, operation: "draft_send",
-      status: "pending", revision: 1, created_at: HELD_AT, expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-      payload: held.payload, payload_encrypted: true, summary: held.summary, ...row }],
-    "update:send_approvals": [{ id: APPROVAL_ID }],
-  });
-  const update = world.db.find((c) => c.method === "PATCH" && c.target === "send_approvals");
-  return { answer: value, ...gmail, update };
+  }, table.tables);
+  return { answer: value, ...gmail };
 }
+
+Deno.test("Outlook: a held draft that was already sent is gone, for a check and for an edit, never 'changed'", async () => {
+  const { insert } = await holdOutlook({ attachments: [], failAttachmentLists: 0 });
+  const inbox = await harness.inboxRow("outlook", { send_approval_required: true });
+  const post = async (state: GraphState, table: ReturnType<typeof approvalTable>, body: Row) => {
+    const { value, world } = await harness.runToolWithInboxes([inbox], graph(state).handler, async () => {
+      const response = await server.handleRequest(new Request("https://harness.invalid/mcp-server/approval-draft-edit", {
+        method: "POST", headers: { authorization: "Bearer service-role-placeholder" }, body: JSON.stringify(body),
+      }));
+      return (await response.json()).status;
+    }, table.tables);
+    return [value, world.calls.filter((c) => c.method === "PATCH").length];
+  };
+  const check = { ...EDIT, check: true };
+  const state: GraphState = { attachments: [], failAttachmentLists: 0 };
+  assertEquals(await post(state, approvalTable(insert!), check), ["same", 0]);
+
+  const sent = { ...state, sent: true };
+  for (const body of [check, EDIT]) {
+    const table = approvalTable(insert!);
+    assertEquals(await post(sent, table, body), ["gone", 0]);
+    assertEquals(table.writes.length, 0, "the request keeps what was reviewed");
+  }
+  // Sent from Outlook between the claim and the write.
+  const racing = { ...state };
+  const table = approvalTable(insert!, {}, () => { racing.sent = true; });
+  assertEquals(await post(racing, table, EDIT), ["gone", 1]);
+  assertEquals(await storedPayload(table.stored), await storedPayload(insert!));
+  assertEquals((await dispatchOutlook(racing, table.stored.payload as Row)).sends.length, 0, "and it is not sent twice");
+});
+
+async function editHeld(state: Mailbox, held: Row, edit: Row = {}, row: Row = {}, bearer?: string) {
+  const table = approvalTable(held, row);
+  return { ...await postHeld(state, table, { ...EDIT, ...edit }, bearer), ...table };
+}
+
+const checkHeld = (state: Mailbox, table: ReturnType<typeof approvalTable>) =>
+  postHeld(state, table, { approval_id: APPROVAL_ID, workspace_id: harness.WORKSPACE, created_at: HELD_AT,
+    revision: table.stored.revision, check: true });
+
+/** What approving the stored version would send. */
+async function sendStored(state: { raw: string }, payload: unknown) {
+  const sent = rewritableGmail({ raw: state.raw });
+  const { scheduled } = await dispatchWith(await approvalInbox(), sent.handler, payload as Row);
+  return [scheduled.status, sent.sends.length];
+}
+const storedPayload = async (row: Row) => await decryptStored(String((row.payload as Row).data));
 
 Deno.test("edited held draft: rewritten in place, signature byte for byte, thread and file kept, and that is what is sent", async () => {
   const state = { raw: signedReplyMime() };
   const held = await holdSignedReply(state);
-  const { answer, puts, sends, update } = await editHeld(state, held);
+  const { answer, puts, sends, stored, writes } = await editHeld(state, held);
   assertEquals(answer, { code: 200, status: "ok" });
   assertEquals(puts.length, 1, "the same draft, once: no second copy");
   assertEquals(sends.length, 0);
@@ -638,22 +709,21 @@ Deno.test("edited held draft: rewritten in place, signature byte for byte, threa
   assert(/References:\s+<root@example\.com>\s+<original@example\.com>/i.test(state.raw));
   assert(state.raw.includes("SGVsbG8="), "the file is still there");
 
-  assert(update, "the approval was updated");
-  for (const filter of ["revision=eq.1", "status=eq.pending", `id=eq.${APPROVAL_ID}`]) assert(update.query.includes(filter));
-  const body = update.body as Row;
-  const payload = await decryptStored(String((body.payload as Row).data));
+  // First the revision, with the content as it was, then the draft, then the new content.
+  assertEquals([writes.length, stored.revision], [2, 3]);
+  assertEquals(await storedPayload(writes[0]), await storedPayload(held));
+  assert(!("summary" in writes[0]) && !("send_at" in writes[0]));
+  const payload = await storedPayload(stored);
   const snapshot = payload.draft_snapshot as Row;
   assertEquals(snapshot.body_html, EDIT.html);
   assertEquals(String(snapshot.body_text).trim(), EDIT.text);
   assertEquals([snapshot.to, snapshot.cc, snapshot.bcc], [EDIT.to, EDIT.cc, EDIT.bcc]);
   assertEquals((snapshot.attachments as Row[]).map((a) => a.filename), ["plan.txt"]);
-  const summary = await decryptStored(String((body.summary as Row).data));
+  const summary = await decryptStored(String((stored.summary as Row).data));
   assertEquals([summary.cc, summary.bcc_count], [EDIT.cc, 1]);
   assert(!JSON.stringify(summary).includes("audit@example.com"));
 
-  const sent = rewritableGmail(state);
-  const { scheduled } = await dispatchWith(await approvalInbox(), sent.handler, body.payload as Row);
-  assertEquals([scheduled.status, sent.sends.length], ["sent", 1]);
+  assertEquals(await sendStored(state, stored.payload), ["sent", 1]);
   // The version from before the edit can no longer go out.
   const stale = rewritableGmail(state);
   const old = await dispatchWith(await approvalInbox(), stale.handler, held.payload as Row);
@@ -665,10 +735,10 @@ Deno.test("edited held draft: only the send time changed, so the mailbox is not 
   const state = { raw: signedReplyMime() };
   const held = await holdSignedReply(state);
   const sendAt = "2099-01-01T10:00:00.000Z";
-  const { answer, puts, update } = await editHeld(state, held, {
+  const { answer, puts, writes } = await editHeld(state, held, {
     cc: [], text: "See you Thursday.\n\n-- \nAnn", html: "See you Thursday." + SIGNATURE_HTML, send_at: sendAt,
   });
-  assertEquals([answer.status, puts.length, (update?.body as Row).send_at], ["ok", 0, sendAt]);
+  assertEquals([answer.status, puts.length, writes.length, writes[0].send_at], ["ok", 0, 1, sendAt]);
 });
 
 Deno.test("edited held draft: stale, decided, expired, foreign or changed requests write nothing", async () => {
@@ -680,8 +750,8 @@ Deno.test("edited held draft: stale, decided, expired, foreign or changed reques
     ] as [Row, Row][]
   ) {
     const state = { raw: signedReplyMime() };
-    const { answer, puts, update } = await editHeld(state, await holdSignedReply(state), edit, row);
-    assertEquals([answer.status, puts.length, update], ["changed", 0, undefined]);
+    const { answer, puts, writes } = await editHeld(state, await holdSignedReply(state), edit, row);
+    assertEquals([answer.status, puts.length, writes.length], ["changed", 0, 0]);
   }
   const state = { raw: signedReplyMime() };
   const held = await holdSignedReply(state);
@@ -690,9 +760,6 @@ Deno.test("edited held draft: stale, decided, expired, foreign or changed reques
     assertEquals([answer.code, puts.length], [400, 0]);
   }
   assertEquals((await editHeld(state, held, {}, {}, "someone")).answer.code, 401);
-  state.raw = state.raw.replace("See you Thursday.", "See you never.");
-  const { answer, puts, update } = await editHeld(state, held);
-  assertEquals([answer.status, puts.length, update], ["changed", 0, undefined]);
 });
 
 Deno.test("edited held draft: one a rewrite would change is refused and left alone", async () => {
@@ -703,7 +770,155 @@ Deno.test("edited held draft: one a rewrite would change is refused and left alo
     ]
   ) {
     const state = { raw };
-    const { answer, puts, update } = await editHeld(state, await holdSignedReply(state));
-    assertEquals([answer.status, puts.length, update], ["unsupported", 0, undefined]);
+    const held = await holdSignedReply(state);
+    const payload = await storedPayload(held);
+    const snapshot = payload.draft_snapshot as Row;
+    assertEquals(snapshot.locked, true, "known before an edit is offered");
+    const first = await editHeld(state, held);
+    assertEquals([first.answer.status, first.puts.length, first.writes.length], ["unsupported", 0, 0]);
+    // A request held before that was recorded learns it when its review opens.
+    delete snapshot.locked;
+    const table = approvalTable({ ...held, payload: { v: 1, data: await harness.encryptToken(JSON.stringify(payload)) } });
+    assertEquals((await checkHeld(state, table)).answer.status, "changed");
+    assertEquals(((await storedPayload(table.stored)).draft_snapshot as Row).locked, true);
+    assertEquals((await checkHeld(state, table)).answer.status, "same");
+    assertEquals(await sendStored(state, table.stored.payload), ["sent", 1], "it can still be approved as it is");
   }
+});
+
+Deno.test("edited held draft: a request approved or changed first wins, and the mailbox is not touched", async () => {
+  for (const patch of [{ status: "approved" }, { status: "rejected" }, { revision: 2 }]) {
+    const state = { raw: signedReplyMime() };
+    const held = await holdSignedReply(state);
+    const table = approvalTable(held, {}, (n, stored) => { if (n === 1) Object.assign(stored, patch); });
+    const { answer, puts } = await postHeld(state, table, EDIT);
+    assertEquals([answer.status, puts.length], ["changed", 0]);
+    assertEquals(table.stored.payload, held.payload);
+    assertEquals(await sendStored(state, held.payload), ["sent", 1], "what was approved is what goes out");
+  }
+});
+
+Deno.test("edited held draft: from the first write on, the version on other screens cannot be approved", async () => {
+  const state: Mailbox = { raw: signedReplyMime() };
+  const table = approvalTable(await holdSignedReply(state));
+  let during: unknown;
+  state.put = () => { during = [table.stored.revision, table.stored.status]; };
+  assertEquals((await postHeld(state, table, EDIT)).answer.status, "ok");
+  assertEquals(during, [2, "pending"]);
+});
+
+Deno.test("edited held draft: approved in its new revision during the write, it never sends unseen words", async () => {
+  const state = { raw: signedReplyMime() };
+  const held = await holdSignedReply(state);
+  const table = approvalTable(held, {}, (n, stored) => { if (n === 2) stored.status = "approved"; });
+  assertEquals((await postHeld(state, table, EDIT)).answer.status, "changed");
+  assertEquals(await storedPayload(table.stored), await storedPayload(held));
+  assertEquals(await sendStored(state, table.stored.payload), ["error", 0]);
+});
+
+Deno.test("edited held draft: a refused mailbox write leaves the request usable as it was", async () => {
+  const state: Mailbox = { raw: signedReplyMime(), put: () => harness.json({ error: { code: 500 } }, 500) };
+  const held = await holdSignedReply(state);
+  const { answer, stored } = await editHeld(state, held);
+  assertEquals([answer.status, stored.revision, stored.status], ["changed", 2, "pending"]);
+  assertEquals(await storedPayload(stored), await storedPayload(held));
+  assertEquals(await sendStored(state, stored.payload), ["sent", 1]);
+  // And the same change goes through afterwards, on the version now shown.
+  delete state.put;
+  const table = approvalTable(stored, { revision: 2 });
+  assertEquals((await postHeld(state, table, { ...EDIT, revision: 2 })).answer.status, "ok");
+  assertEquals(await sendStored(state, table.stored.payload), ["sent", 1]);
+});
+
+Deno.test("edited held draft: whatever fails after the write, the approval ends up saying what the mailbox holds", async () => {
+  const down = () => harness.json({ message: "down" }, 500);
+  const written = async (table: ReturnType<typeof approvalTable>, state: Mailbox) => {
+    assertEquals(((await storedPayload(table.stored)).draft_snapshot as Row).body_html, EDIT.html);
+    assertEquals([table.stored.status, table.stored.send_at], ["pending", null], "only the draft itself is recovered");
+    assertEquals(await sendStored(state, table.stored.payload), ["sent", 1]);
+  };
+  // The write landed but its answer was lost.
+  const lost: Mailbox = { raw: signedReplyMime() };
+  let table = approvalTable(await holdSignedReply(lost));
+  const real = rewritableGmail(lost);
+  const { value } = await harness.runToolWithInboxes([await approvalInbox()], (call) => {
+    const answer = real.handler(call);
+    return call.method === "PUT" ? harness.json({ error: { code: 500 } }, 500) : answer;
+  }, async () => {
+    const response = await server.handleRequest(new Request("https://harness.invalid/mcp-server/approval-draft-edit", {
+      method: "POST", headers: { authorization: "Bearer service-role-placeholder" }, body: JSON.stringify(EDIT),
+    }));
+    return await response.json();
+  }, table.tables);
+  assertEquals(value, { status: "changed" });
+  await written(table, lost);
+
+  // The approval could not be saved the first time.
+  const unsaved: Mailbox = { raw: signedReplyMime() };
+  table = approvalTable(await holdSignedReply(unsaved), {}, (n) => n === 2 ? down() : undefined);
+  assertEquals((await postHeld(unsaved, table, EDIT)).answer.status, "changed");
+  await written(table, unsaved);
+
+  // The mailbox stored something else than was written.
+  const partial: Mailbox = { raw: signedReplyMime() };
+  table = approvalTable(await holdSignedReply(partial));
+  partial.put = () => { partial.get = () => { partial.raw = partial.raw.replace(/^In-Reply-To:.*\r\n/im, ""); }; };
+  assertEquals((await postHeld(partial, table, EDIT)).answer.status, "changed");
+  await written(table, partial);
+
+  // The mailbox could not be read again, not even by the repair. The review does it when it opens.
+  const unread: Mailbox = { raw: signedReplyMime() };
+  const held = await holdSignedReply(unread);
+  table = approvalTable(held);
+  unread.put = () => { unread.get = () => harness.json({ error: { code: 500 } }, 500); };
+  assertEquals((await postHeld(unread, table, EDIT)).answer.status, "changed");
+  assertEquals(await storedPayload(table.stored), await storedPayload(held));
+  assertEquals(await sendStored(unread, table.stored.payload), ["error", 0], "never sent while it says something else");
+  assertEquals((await checkHeld(unread, table)).answer.status, "unavailable");
+  delete unread.get;
+  assertEquals((await checkHeld(unread, table)).answer.status, "changed");
+  await written(table, unread);
+  assertEquals((await checkHeld(unread, table)).answer.status, "same");
+});
+
+Deno.test("a held draft changed or deleted in the mailbox: the check records it, once, only on the version shown", async () => {
+  const state: Mailbox = { raw: signedReplyMime() };
+  const held = await holdSignedReply(state);
+  const table = approvalTable(held);
+  assertEquals((await checkHeld(state, table)).answer.status, "same");
+  assertEquals(table.writes.length, 0);
+  state.raw = state.raw.replaceAll("See you Thursday.", "See you never.");
+  // An edit of the old words writes nothing either, and says so.
+  const other = await editHeld(state, held);
+  assertEquals([other.answer.status, other.puts.length, other.stored.revision], ["changed", 0, 2]);
+  const decided = approvalTable(held, {}, (_n, stored) => { stored.status = "approved"; });
+  await checkHeld(state, decided);
+  assertEquals(decided.stored.payload, held.payload, "an approved request keeps what was approved");
+  const { answer, puts } = await checkHeld(state, table);
+  assertEquals([answer.status, puts.length, table.stored.revision], ["changed", 0, 2]);
+  assert(String(((await storedPayload(table.stored)).draft_snapshot as Row).body_text).includes("See you never."));
+  assertEquals((await postHeld(state, table, { approval_id: APPROVAL_ID, check: true })).answer.code, 400);
+  state.get = () => harness.json({ error: { code: 404 } }, 404);
+  assertEquals([(await checkHeld(state, table)).answer.status, (await editHeld(state, held)).answer.status], ["gone", "gone"]);
+});
+
+Deno.test("a held draft that got another id is followed to the current one", async () => {
+  const { refreshHeldDraft } = await import("./held-draft-edit.ts");
+  const { draftDigest, draftSnapshotOf } = await import("./draft-send-snapshot.ts");
+  const draft = { subject: "Hi", to: ["a@example.com"], cc: [], bcc: [], bodyText: "One", bodyHtml: null };
+  const line = (requestedId: string, patch: Row = {}) => ({ requestedId, draftId: requestedId, redirected: false, known: false,
+    lineId: null, revision: 0, writtenBy: null, writtenAt: null, closed: null, ...patch }) as never;
+  const inbox = { id: "i", provider: "imap", email_address: "a@example.com" } as never;
+  const payload = { inbox_id: "i", draft_id: "Drafts:1", base_revision: 1, draft_snapshot: draftSnapshotOf(draft),
+    draft_digest: await draftDigest(draft) };
+  const read = (id: string) => Promise.resolve(id === "Drafts:2" ? draft as never : null);
+  const follow = (resolve: (id: string) => never, movedTo?: string) =>
+    refreshHeldDraft({ read, resolve: (id) => Promise.resolve(resolve(id)) }, inbox, payload, movedTo);
+  const head = { draftId: "Drafts:2", redirected: true, known: true, lineId: "l", revision: 2 };
+  const next = await follow((id) => line(id, head)) as { payload: Row };
+  assertEquals([next.payload.draft_id, next.payload.base_revision], ["Drafts:2", 2]);
+  // The line was not recorded, but the write reported the id.
+  assertEquals((await follow((id) => line(id), "Drafts:2") as { payload: Row }).payload.draft_id, "Drafts:2");
+  assertEquals(await follow((id) => line(id)), "gone");
+  assertEquals(await follow((id) => line(id, { known: true, closed: "sent" })), "gone");
 });

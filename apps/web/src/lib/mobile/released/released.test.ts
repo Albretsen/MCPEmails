@@ -39,6 +39,8 @@ const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['editable reply', item({ inbox_id: mailboxId, message_id: 'INBOX:7', body: 'Hello' }, 'email_reply'), true],
   ['editable saved draft', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
     draft_snapshot: { ...snapshot, body_html: null } }, 'draft_send'), true],
+  ['saved draft that cannot be rewritten', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
+    draft_snapshot: { ...snapshot, body_html: null, locked: true } }, 'draft_send'), true],
   ['longest text', item({ ...base, html_body: '<p>' + 'a'.repeat(20000) + '</p>' }), false],
   ['too long', item({ ...base, html_body: '<p>' + 'a'.repeat(30000) + '</p>' }), false],
   ['picture only', item({ ...base, body: '', html_body: '<img src=x>' }), false],

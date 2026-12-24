@@ -44,6 +44,8 @@ export function DraftReview(props: Props) {
   const [again, setAgain] = useState(0);
   /** What happened to the version that was shown before this one. */
   const [note, setNote] = useState<string>();
+  /** The draft an open editor started from. Whatever is read behind it, the editor stays with everything typed in it. */
+  const [editing, setEditing] = useState<Opened>();
   const latest = useRef(0);
   // A save can give the draft a new id.
   const current = useRef(target);
@@ -57,13 +59,16 @@ export function DraftReview(props: Props) {
   useEffect(() => {
     current.current = target;
     setReading(undefined);
+    setEditing(undefined);
     void load();
     return () => { latest.current++; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, again]);
-  if (!reading) return <Centered><ActivityIndicator accessibilityLabel={t('Loading')} /></Centered>;
-  if (reading.status === 'ok') return <Loaded {...props} key={reading.draft.version + again} draft={reading.draft} note={note} explain={setNote}
-    show={draft => { latest.current++; current.current = draft; setNote(undefined); setReading({ status: 'ok', draft }); }} reload={load} />;
+  const draft = editing ?? (reading?.status === 'ok' ? reading.draft : undefined);
+  if (draft) return <Loaded {...props} key={draft.version + again} draft={draft} note={note} explain={setNote}
+    editing={!!editing} edit={on => setEditing(on ? draft : undefined)}
+    found={next => { latest.current++; if (next.status === 'ok') current.current = next.draft; setReading(next); }} reload={load} />;
+  if (!reading || reading.status === 'ok') return <Centered><ActivityIndicator accessibilityLabel={t('Loading')} /></Centered>;
   return <Closed {...props} reading={reading} retry={() => setAgain(n => n + 1)} />;
 }
 
@@ -91,8 +96,10 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
   </Page>;
 }
 
-function Loaded({ draft, show, reload, note, explain, back, report, reconnect, recipientDomain }: Props & {
-  draft: Opened; show: (draft: Opened) => void; reload: () => Promise<void>; note?: string; explain: (note?: string) => void;
+function Loaded({ draft, editing, edit, found, reload, note, explain, back, report, reconnect, recipientDomain }: Props & {
+  draft: Opened; editing: boolean; edit: (on: boolean) => void;
+  /** What the mailbox holds now, read by a save. */
+  found: (reading: Reading) => void; reload: () => Promise<void>; note?: string; explain: (note?: string) => void;
 }) {
   const { store, verifyDecisions } = useDrafts();
   const air = useAttention();
@@ -101,13 +108,14 @@ function Loaded({ draft, show, reload, note, explain, back, report, reconnect, r
   const focused = useIsFocused();
   const local = useLocalFiles();
   const [asking, ask] = useState<Asking>();
-  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState(false);
   const [result, setResult] = useState<Sending>();
   const [problem, setProblem] = useState<string>();
-  const unconfirmed = useRef(false);
+  /** The version the next save is about, and what is behind the editor after a save that failed. */
+  const base = useRef(draft);
+  const behind = useRef<'unknown' | 'changed'>(undefined);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const doing = useRef<'send' | 'discard'>('send');
@@ -193,7 +201,7 @@ function Loaded({ draft, show, reload, note, explain, back, report, reconnect, r
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }}>
     <ScrollView testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
       <DraftHeading assistant={t('Draft')} time={draft.writtenAt ? moment(draft.writtenAt) : t('Saved')} title={view.title} busy={busy}
-        edit={draft.canEdit && draft.edit ? () => { feedback(); setEditing(true); } : undefined} />
+        edit={draft.canEdit && draft.edit ? () => { feedback(); edit(true); } : undefined} />
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
       <DraftCard draft={draft.text === null ? { ...view, summary: t('Can’t be shown here') } : view} />
       {!!draft.replyTo.length && <Section><Row title={t('Replies go to')} detail={draft.replyTo.join(', ')} /></Section>}
@@ -225,22 +233,31 @@ function Loaded({ draft, show, reload, note, explain, back, report, reconnect, r
         save: async next => {
           setSaving(true);
           try {
-            const saved = await store.save(draft, { to: addresses(next.recipient), cc: addresses(next.cc), bcc: addresses(next.bcc),
+            const saved = await store.edit(base.current, { to: addresses(next.recipient), cc: addresses(next.cc), bcc: addresses(next.bcc),
               subject: next.title, ...(draft.edit?.body === null ? {} : { body: next.summary }) });
-            unconfirmed.current = saved.status !== 'saved';
-            if (saved.status !== 'saved') return saveProblem(saved);
-            if (!alive.current) return true;
-            setEditing(false);
-            if (saved.draft) show(saved.draft);
+            if (saved.status !== 'saved') {
+              const { latest, status } = saved;
+              if (alive.current && latest) found(latest);
+              if (status === 'changed' && latest?.status === 'ok') base.current = latest.draft;
+              behind.current = !latest ? 'unknown' : latest.status === 'ok' ? 'changed' : undefined;
+              return saveProblem(status);
+            }
+            if (!alive.current) return;
+            edit(false);
+            explain(undefined);
+            if (saved.draft) found({ status: 'ok', draft: saved.draft });
             // Saved, but not read back. Opening it from the list reads it again.
             else back();
-            return true;
-          } catch { unconfirmed.current = true; return saveProblem({ status: 'failed', reason: 'unavailable' }); }
-          finally { if (alive.current) setSaving(false); }
+          } finally { if (alive.current) setSaving(false); }
         },
       }}
-      // After a save that wasn't confirmed, the mailbox says what it holds.
-      cancel={() => { setEditing(false); if (unconfirmed.current) { unconfirmed.current = false; void reload(); } }} save={() => {}} />}
+      cancel={() => {
+        edit(false);
+        if (behind.current === 'changed') explain(t('This draft changed. You’re looking at the latest version.'));
+        // The save wasn't confirmed. The mailbox says what it holds.
+        if (behind.current === 'unknown') void reload();
+        behind.current = undefined;
+      }} save={() => {}} />}
   </View>;
 }
 

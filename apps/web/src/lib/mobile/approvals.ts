@@ -6,7 +6,7 @@ import { forwardFiles, forwardPreview } from './forward-preview';
 import { reviewLabels, reviewNotes } from './review-notes';
 import { reviewText } from './review-text';
 import { composeHeld, plainHtml, splitHeld, type HeldSplit } from './held-edit';
-import { editHeldDraft } from './held-draft';
+import { checkHeldDraft, editHeldDraft } from './held-draft';
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { encryptToken } from '@/lib/crypto';
 import { neutralizeText } from '@/lib/textSafety';
@@ -27,6 +27,8 @@ type AttentionItem = Key & {
   senderWarning?: string;
   /** The app can ask for the original email (/api/mobile/original). */
   forward?: true;
+  /** A saved draft, read from the mailbox when it was held. The app has it checked when the review opens (/api/mobile/held). */
+  saved?: true;
   /** Finished lines about what is sent that have no field of their own. For the batch sheet, which shows no message text. */
   notes?: string[];
   draft?: Fields & { editable: boolean; attachments: ReturnType<typeof metadata> };
@@ -176,7 +178,9 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
     sendAt: row.send_at ? new Date(row.send_at).toISOString() : null }, ctx.fixture);
   // Only what the app may change is offered. A reply's subject and recipients come
   // from the original when it is sent, and a saved draft's files stay in the mailbox.
-  const split = composed && !ctx.fixture ? splitHeld(text, html, labels) : null;
+  // `locked`: the mail server cannot rewrite that draft without losing a part of it.
+  const locked = row.operation === 'draft_send' && draftSnapshotFrom(source)?.locked === true;
+  const split = composed && !ctx.fixture && !locked ? splitHeld(text, html, labels) : null;
   const whole = editable && !rich && !notes;
   const fixed: Fixed[] = row.operation === 'email_reply' ? ['subject', 'to'] : row.operation === 'draft_send' ? ['attachments'] : [];
   const held = split && (!whole || split.html?.block) ? {
@@ -237,6 +241,7 @@ export function present(ctx: MobileContext, row: Row) {
     item.draft = { ...draft, editable, attachments: metadata(files) };
     if (mayEdit && preview.held) item.edit = preview.held.edit;
     if (row.operation === 'email_forward') item.forward = true;
+    if (row.operation === 'draft_send' && allowed) item.saved = true;
     if (preview.lines.length) item.notes = preview.lines;
     if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
     return { item, files, source, split: item.edit && preview.held?.split };
@@ -366,9 +371,11 @@ async function keepEdit(ctx: MobileContext, { row, item, files: prior, source, s
   await save(ctx, row, { send_at: sendAt, payload_encrypted: true, payload: sealed(next), summary: sealed(nextSummary) });
 }
 
-// Never save what this person could not then read, approve or edit again.
+// Never save what this person could not then read, approve or edit again. New
+// words can turn a message with a kept part into an ordinary one, or back.
 function reviewable(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>) {
-  if (!projection(ctx, row, source, summary)?.held) throw new MobileError(400);
+  const next = projection(ctx, row, source, summary);
+  if (!next?.held && !next?.editable) throw new MobileError(400);
 }
 
 // Conditional on the version that was loaded, whoever else is writing.
@@ -420,6 +427,14 @@ export async function changeApproval(ctx: MobileContext, body: unknown) {
   if (body.keep) return keepEdit(ctx, loaded, body.draft);
   if (!item.canDecide || !item.draft?.editable) throw new MobileError(403);
   await save(ctx, row, edit(ctx, body.draft, files, source, split));
+}
+
+/** Whether the saved draft on the person's screen is still the one in the mailbox. */
+export async function checkHeld(ctx: MobileContext, body: Record<string, unknown>) {
+  const { row, item } = await loadRevision(ctx, body);
+  if (!item.saved) throw new MobileError(400);
+  if (row.inboxes?.status !== 'active') throw new MobileError(409, 'mailbox');
+  return checkHeldDraft({ approval_id: row.id, workspace_id: ctx.workspaceId, created_at: row.created_at, revision: row.revision });
 }
 
 /** Per request. The app sends larger selections as several requests (batch.ts). */

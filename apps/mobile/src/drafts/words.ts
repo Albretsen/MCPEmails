@@ -1,6 +1,8 @@
 import { dayName } from '../activity/timeline.ts';
 import { dateLocale, t } from '../i18n/index.ts';
-import type { Discarded, Listed, Opened, Refusal, Saving, Sending } from './contract.ts';
+import { unsavedMessage, type Problem } from '../settings/approval.ts';
+import type { Discarded, Listed, Opened, Refusal, Sending } from './contract.ts';
+import type { Edited } from './store.ts';
 
 export const clock = (at: string) => new Date(at).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
 const midnight = (at: string) => new Date(at).setHours(0, 0, 0, 0);
@@ -52,17 +54,19 @@ export const unsure = () => t('We couldn’t confirm whether this email was sent
 export const collision = (by: string | null) => by ? t('Not sent. {name} already answered this email.', { name: by })
   : t('Not sent. Someone already answered this email.');
 
-export function saveProblem(result: Exclude<Saving, { status: 'saved' }>): string {
-  switch (result.status) {
-    case 'changed': return t('This draft changed in your mailbox. Close the editor to read the new version.');
-    case 'unsupported': return t('This change would lose part of the email, so nothing was saved.');
-    case 'recipients': return t('Check the email addresses.');
-    case 'refused': return t('You have read-only access.');
-    case 'sent': return t('This draft was already sent.');
-    case 'held': return t('This draft is waiting for approval in Attention.');
-    case 'gone': return gone();
-    case 'failed': return result.reason === 'reconnect' ? t('Reconnect this inbox, then try again.')
-      : t('We couldn’t confirm the change. Close the editor to see what was saved.');
+/** Why a change was not saved. The editor stays open, with everything the person typed. */
+export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status']): Problem {
+  const kept = t('Your changes weren’t saved. Your text is still here if you want to copy it.');
+  switch (why) {
+    case 'changed': case 'replaced': return unsavedMessage(why);
+    case 'gone': return unsavedMessage('draft_gone');
+    case 'sent': return [t('Already sent'), kept];
+    case 'held': return [t('Waiting for approval'), kept];
+    case 'refused': return [t('Read-only access'), kept];
+    case 'unsupported': return [t('This draft can’t be edited here'), t('This change would lose part of the email, so nothing was saved.')];
+    case 'recipients': return [t('Check recipients'), t('Check the email addresses.')];
+    case 'reconnect': return [t('Inbox disconnected'), t('Reconnect this inbox, then try again.')];
+    case 'unavailable': return unsavedMessage('unknown');
   }
 }
 
