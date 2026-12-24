@@ -149,7 +149,8 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
       {entry.actor && <Row title={entry.kind === 'approval' ? t('Decision by') : t('Scheduled by')} detail={entry.actor} />}
       <Row title={entry.status === 'scheduled' ? t('Last updated') : status[entry.status].label} detail={fullTime(entry.updatedAt)} />
     </Section>
-    {entry.status === 'failed' && box && box.status !== 'active' && <Section note={t('Reconnect this mailbox before retrying.')}>
+    {(entry.status === 'failed' || (data.canWrite && entry.canRenew)) && box && box.status !== 'active' && <Section
+      note={entry.canRenew ? t('Reconnect this mailbox before requesting approval again.') : t('Reconnect this mailbox before retrying.')}>
       <Row title={t('Reconnect mailbox')} detail={box.email} onPress={props.reconnect} id="activity-reconnect"
         disabled={stale || props.saving} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
     </Section>}

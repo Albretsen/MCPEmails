@@ -42,9 +42,11 @@ export type ActivityEntry = {
   createdAt: string; updatedAt: string; version: string; subject: string; recipients: string[];
   actor?: string; body?: string; cc?: string[]; bcc?: string[]; sendAt?: string;
   reason?: string; canManage?: boolean; canRetry?: boolean; attachmentNames?: string[];
+  // An expired request that can be put back up for approval, and the request that then replaced it.
+  canRenew?: boolean; renewedAs?: string;
 };
 export type ActivityCommand = {
-  action: 'reschedule' | 'cancel' | 'retry'; id: string; mailboxId: string;
+  action: 'reschedule' | 'cancel' | 'retry' | 'renew'; id: string; mailboxId: string;
   createdAt: string; version: string; sendAt?: string;
 };
 export type RecoveryCommand = ActivityCommand | { action: 'reconnect'; mailboxId: string; version: string };
@@ -145,7 +147,8 @@ function validEntry(row: unknown): row is ActivityEntry {
   const lines = (v: unknown) => Array.isArray(v) && v.every(line);
   return lines(row.recipients) && [row.cc, row.bcc, row.attachmentNames].every(v => v === undefined || lines(v)) &&
     [row.actor, row.reason].every(v => v === undefined || line(v)) &&
-    [row.canManage, row.canRetry].every(v => v === undefined || typeof v === 'boolean') &&
+    [row.canManage, row.canRetry, row.canRenew].every(v => v === undefined || typeof v === 'boolean') &&
+    (row.renewedAs === undefined || isId(row.renewedAs)) &&
     (row.sendAt === undefined || timestamp(row.sendAt)) &&
     (row.body === undefined || (typeof row.body === 'string' && row.body.length <= 20000 && !row.body.includes('\0')));
 }

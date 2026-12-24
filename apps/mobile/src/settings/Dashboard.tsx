@@ -289,10 +289,18 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const history = ({ route, navigation }: {
     route: { params: ActivityKey };
     navigation: { goBack: () => void; isFocused: () => boolean };
-  }) => <ActivityDetail data={data} entry={activityEntry(data, route.params)}
+  }) => {
+    const entry = activityEntry(data, route.params);
+    const renewed = entry?.renewedAs && data.attention.find(item => item.kind === 'approval' && item.id === entry.renewedAs);
+    return <ActivityDetail data={data} entry={entry}
+    review={renewed ? () => {
+      const { id, revision, createdAt, mailboxId } = renewed;
+      if (navigation.isFocused() && navigationRef.isReady()) navigationRef.navigate('Request', { id, revision, createdAt, mailboxId });
+    } : undefined}
     stale={stale} saving={state.saving} back={navigation.goBack}
     reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }}
     act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />;
+  };
   return <AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}

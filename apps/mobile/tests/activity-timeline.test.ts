@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { dayName, permitted, scheduleIssue, stillCurrent, timeline } from '../src/activity/timeline.ts';
+import { dayName, needsTime, permitted, scheduleIssue, stillCurrent, timeline } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ActivityEntry } from '../src/settings/contract.ts';
 
 const iso = (day: number) => new Date(2030, 0, day, 10).toISOString();
@@ -56,4 +56,24 @@ test('stale or unauthorized confirmations are rejected even if the same id reapp
   assert.equal(permitted(failed, 'reschedule'), false);
   assert.equal(permitted({ ...failed, canRetry: false }, 'retry'), false);
   assert.equal(permitted({ ...scheduled, canRetry: true }, 'retry'), false);
+});
+
+test('only an expired request the server offers can be renewed, with a new time when its own has passed', () => {
+  const at = (delta: number) => new Date(Date.now() + delta).toISOString();
+  const expired: ActivityEntry = { ...scheduled, kind: 'approval', status: 'expired', sendAt: undefined, canManage: undefined, canRenew: true };
+  const renew: ActivityCommand = { ...command, action: 'renew' };
+  assert.ok(stillCurrent(expired, renew));
+  assert.equal(stillCurrent(expired, { ...renew, sendAt: at(3600000) }), false);
+  for (const patch of [{ canRenew: undefined }, { status: 'rejected' as const }, { kind: 'send' as const }, { version: 'second' }]) {
+    assert.equal(stillCurrent({ ...expired, ...patch }, renew), false);
+  }
+  for (const action of ['cancel', 'retry', 'reschedule'] as const) assert.equal(permitted(expired, action), false);
+  const passed = { ...expired, sendAt: at(-1000) };
+  assert.ok(needsTime(passed));
+  assert.equal(stillCurrent(passed, renew), false);
+  assert.equal(stillCurrent(passed, { ...renew, sendAt: at(-1000) }), false);
+  assert.ok(stillCurrent(passed, { ...renew, sendAt: at(3600000) }));
+  const later = { ...expired, sendAt: at(3600000) };
+  assert.equal(needsTime(later), false);
+  assert.ok(stillCurrent(later, renew));
 });
