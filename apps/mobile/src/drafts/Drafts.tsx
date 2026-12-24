@@ -84,6 +84,8 @@ function DraftRow({ row, first, last, checked, press, hold, mailbox, sent, doubt
   const lines = large ? undefined : 1;
   const running = !!sent && !sent.result;
   const status = rowStatus(sent, doubt);
+  // Amber as in Activity: it may have gone out. Red is for an email that certainly didn’t.
+  const unsure = !!doubt || sent?.result?.status === 'uncertain';
   const time = <Text style={[s.time, { color: air.muted }]}>{clock(row.writtenAt)}</Text>;
   return <View style={[panel, { backgroundColor: air.paper }, !first && s.joinTop, !last && s.joinBottom]}>
     {!first && <View style={[s.divider, { backgroundColor: air.line }]} />}
@@ -98,7 +100,7 @@ function DraftRow({ row, first, last, checked, press, hold, mailbox, sent, doubt
         </View>
         <Text numberOfLines={lines} style={[s.detail, { color: air.body }]}>
           {row.to.length ? t('To') + ' ' + row.to.join(', ') : t('No recipients yet')}</Text>
-        {status && <Text testID={'draft-status-' + row.id} style={[s.detail, { color: running ? air.blue : air.error, fontWeight: '600' }]}>
+        {status && <Text testID={'draft-status-' + row.id} style={[s.detail, { color: running ? air.blue : unsure ? air.amber : air.error, fontWeight: '600' }]}>
           {status}</Text>}
         {!!row.preview && <Text numberOfLines={large ? 3 : 1} style={[s.detail, { color: air.muted }]}>{row.preview}</Text>}
         {mailbox && <Text numberOfLines={lines} style={[s.time, { color: air.muted }]}>{row.mailbox}</Text>}
