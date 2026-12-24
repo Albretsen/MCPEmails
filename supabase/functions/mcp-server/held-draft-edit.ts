@@ -18,6 +18,10 @@
 // person has to read before it can be approved. It runs when an edit fails and
 // when the app opens the review.
 //
+// It never records another sender or another conversation. Not every place where
+// a request can be approved shows those, so such a draft keeps the old digest
+// and the request can only be rejected.
+//
 // index.ts owns the provider calls, the database and the route.
 // ---------------------------------------------------------------------------
 
@@ -25,12 +29,14 @@ import { heldSendArgs } from "./draft-send-plan.ts";
 import { DRAFT_REBUILD_MAX_BYTES } from "./draft-attachments.ts";
 import { needsExistenceCheck, preferExistingId, type ResolvedDraft } from "./draft-lineage.ts";
 import {
+  approvedDraftSnapshotFrom,
   checkApprovedDraft,
   DRAFT_DIGEST_KEY,
   DRAFT_SNAPSHOT_KEY,
   draftDigest,
   type DraftReadForSnapshot,
   draftSnapshotOf,
+  idList,
 } from "./draft-send-snapshot.ts";
 import {
   applyDraftPatch,
@@ -138,7 +144,10 @@ export type HeldDraftResult =
   | { status: "unsupported" };
 
 const address = (entry: string) => (/<([^<>\s]+)>\s*$/.exec(entry)?.[1] ?? entry).trim().toLowerCase();
-const ids = (value: string | undefined) => (value ?? "").split(/\s+/).filter(Boolean).join(" ");
+/** The senders of this draft that are not the mailbox itself. */
+const otherSenders = (inbox: DraftEditorProviderInbox, draft: StoredDraft) =>
+  (draft.headerFrom ?? []).filter((from) => address(from) !== inbox.email_address?.toLowerCase());
+const threadOf = (draft: StoredDraft) => [draft.inReplyTo, draft.references].map(idList).join("|");
 
 /**
  * A rewrite could not keep all of this draft. IMAP and Gmail rebuild the message
@@ -147,7 +156,7 @@ const ids = (value: string | undefined) => (value ?? "").split(/\s+/).filter(Boo
  */
 export function heldDraftIsLocked(inbox: DraftEditorProviderInbox, draft: StoredDraft): boolean {
   if (inbox.provider === "outlook") return false;
-  return (draft.headerFrom ?? []).some((from) => address(from) !== inbox.email_address?.toLowerCase()) ||
+  return otherSenders(inbox, draft).length > 0 ||
     (draft.rebuildBlockers ?? []).length > 0 ||
     (!!draft.attachments?.length && !draft.carried) || (draft.carried?.bytes ?? 0) > DRAFT_REBUILD_MAX_BYTES;
 }
@@ -157,7 +166,31 @@ export function heldDraftIsLocked(inbox: DraftEditorProviderInbox, draft: Stored
  * which never reaches the send as an argument, and absent when there is nothing to say.
  */
 export function heldDraftSnapshot(inbox: DraftEditorProviderInbox, draft: StoredDraft) {
-  return { ...draftSnapshotOf(draft), ...(heldDraftIsLocked(inbox, draft) ? { locked: true } : {}) };
+  return {
+    ...draftSnapshotOf(draft),
+    from: otherSenders(inbox, draft),
+    thread: threadOf(draft),
+    ...(heldDraftIsLocked(inbox, draft) ? { locked: true } : {}),
+  };
+}
+
+/**
+ * Whether the draft still has the sender and the conversation it was held with.
+ * A request from before those were recorded has only its digest. That still
+ * proves it when the draft with everything else put back digests to the same.
+ */
+async function sameOrigin(payload: Record<string, unknown>, next: HeldDraftRecord["payload"], draft: StoredDraft) {
+  if (payload[DRAFT_DIGEST_KEY] === next[DRAFT_DIGEST_KEY]) return true;
+  const was = approvedDraftSnapshotFrom(payload);
+  const now = approvedDraftSnapshotFrom(next);
+  if (!was || !now) return false;
+  if (was.from && was.thread !== undefined) return was.thread === now.thread && was.from.join() === now.from?.join();
+  const before = { ...draft, to: was.to, cc: was.cc, bcc: was.bcc, headerReplyTo: was.reply_to, subject: was.subject,
+    bodyText: was.body_text, bodyHtml: was.body_html, attachments: was.attachments };
+  for (const subjectAbsent of [false, true]) {
+    if (await draftDigest({ ...before, subjectAbsent }) === payload[DRAFT_DIGEST_KEY]) return true;
+  }
+  return false;
 }
 
 async function recordOf(
@@ -180,7 +213,8 @@ async function recordOf(
 /**
  * What the approval should record when the mailbox no longer holds what it says:
  * the draft reads differently, or has another id. "same" when nothing differs,
- * "gone" when no draft is left to follow. Throws when the mailbox cannot be read.
+ * "gone" when no draft is left to follow, "blocked" when it has another sender or
+ * conversation than it was held with. Throws when the mailbox cannot be read.
  * `movedTo` is an id a rewrite just reported, in case its line was not recorded.
  */
 export async function refreshHeldDraft(
@@ -188,7 +222,7 @@ export async function refreshHeldDraft(
   inbox: DraftEditorProviderInbox,
   payload: Record<string, unknown>,
   movedTo?: string | null,
-): Promise<HeldDraftRecord | "same" | "gone"> {
+): Promise<HeldDraftRecord | "same" | "gone" | "blocked"> {
   const stored = typeof payload["draft_id"] === "string" ? payload["draft_id"] : "";
   if (!stored) return "gone";
   const id = movedTo || stored;
@@ -199,9 +233,11 @@ export async function refreshHeldDraft(
   const draft = await deps.read(line.draftId);
   if (!draft) return "gone";
   const next = await recordOf(inbox, payload, line, draft);
+  if (!await sameOrigin(payload, next.payload, draft)) return "blocked";
   const locked = (p: Record<string, unknown>) => (p[DRAFT_SNAPSHOT_KEY] as { locked?: unknown } | undefined)?.locked === true;
+  const senders = (p: Record<string, unknown>) => approvedDraftSnapshotFrom(p)?.from?.join() ?? "";
   const same = ["draft_id", "base_revision", DRAFT_DIGEST_KEY].every((key) => next.payload[key] === payload[key]) &&
-    locked(next.payload) === locked(payload);
+    locked(next.payload) === locked(payload) && senders(next.payload) === senders(payload);
   return same ? "same" : next;
 }
 
@@ -268,10 +304,11 @@ export async function rewriteHeldDraft(
   }
   const stored = before as StoredDraft | null;
   if (!after || !stored) throw new Error("draft_not_found");
-  // The reply would leave its conversation, or a file would be missing. The
-  // approval keeps its old digest, so nothing can be sent.
+  // Another sender, a reply that left its conversation, or a missing file. The
+  // caller then runs refreshHeldDraft: a missing file is a new version to read,
+  // the other two keep the old digest, so the approved send is refused.
   if (
-    ids(after.inReplyTo) !== ids(stored.inReplyTo) || ids(after.references) !== ids(stored.references) ||
+    threadOf(after) !== threadOf(stored) || otherSenders(inbox, after).join() !== otherSenders(inbox, stored).join() ||
     (after.attachments ?? []).length !== (stored.attachments ?? []).length
   ) throw new Error("draft_rewrite_incomplete");
 

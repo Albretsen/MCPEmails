@@ -47,9 +47,10 @@ export async function editHeldDraft(edit: DraftEdit) {
 /**
  * Bring the approval up to date with the draft in the mailbox. After `changed`
  * the request has a new revision, which has to be shown before it can be approved.
+ * `blocked`: the draft has another sender or conversation than it was held with.
  */
 export async function checkHeldDraft(version: Version) {
   const status = await ask({ ...version, check: true }, CHECK_TIMEOUT_MS);
-  if (status === 'same' || status === 'changed' || status === 'gone') return status;
+  if (status === 'same' || status === 'changed' || status === 'gone' || status === 'blocked') return status;
   throw new MobileError(503);
 }

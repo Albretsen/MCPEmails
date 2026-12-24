@@ -2884,29 +2884,12 @@ async function draftSendLedger(
   keys: string[],
   draft: { ids: string[]; revision: number; since: string | null },
 ): Promise<{ own: (DraftSendState | null)[]; elsewhere: DraftSendState[] }> {
-  const requests: Record<string, unknown>[] = [];
-  for (const draft_id of new Set(draft.ids)) {
-    // An IMAP id is only a folder and a number, so there the inbox must be named.
-    const named = [
-      { draft_id, inbox_id: inbox.id },
-      { draft_id, inbox: inbox.email_address },
-      ...(inbox.provider === "gmail" || inbox.provider === "outlook" ? [{ draft_id }] : []),
-    ];
-    for (const args of named) {
-      for (const seen of [args, { ...args, base_revision: draft.revision }]) {
-        requests.push(seen, { ...seen, action: "send" });
-      }
-    }
-  }
   const now = new Date().toISOString();
-  const [keyDigests, callers, ...digests] = await Promise.all([
+  const [keyDigests, others, digests] = await Promise.all([
     Promise.all(keys.map((key) => idempotencyDigest(key))),
-    supabase.from("api_keys").select("id").eq("workspace_id", apiKey.workspace_id).is("deleted_at", null)
-      .neq("id", apiKey.id).order("last_used_at", { ascending: false, nullsFirst: false }).limit(100),
-    ...requests.map((request) => idempotencyDigest(`draft_send:${stableJson(request)}`)),
+    otherKeysOf(apiKey),
+    draftSendDigests(inbox, draft.ids.map((id) => ({ id, revisions: [draft.revision] }))),
   ]);
-  if (callers.error) throw new Error("api_keys_read_failed");
-  const others = ((callers.data ?? []) as { id: string }[]).map((row) => row.id);
   const rows = () => supabase.from("outbound_idempotency");
   const [own, elsewhere] = await Promise.all([
     rows().select("key_digest, status, created_at").eq("api_key_id", apiKey.id).eq("operation", "draft_send")
@@ -2918,6 +2901,47 @@ async function draftSendLedger(
   if (own.error || elsewhere.error) throw new Error("outbound_idempotency_read_failed");
   const mine = new Map(((own.data ?? []) as (DraftSendState & { key_digest: string })[]).map((row) => [row.key_digest, row]));
   return { own: keyDigests.map((digest) => mine.get(digest) ?? null), elsewhere: (elsewhere.data ?? []) as DraftSendState[] };
+}
+
+/**
+ * Whether any send of these ids and revisions, by anyone in the workspace, is
+ * running or has an unknown outcome. For a warning about earlier versions of a
+ * draft: the phone's own keys name versions that cannot be worked out again.
+ */
+async function draftSendUnsettled(apiKey: ApiKeyRow, inbox: InboxRow, versions: DraftVersions[]): Promise<boolean> {
+  const [others, digests] = await Promise.all([otherKeysOf(apiKey), draftSendDigests(inbox, versions)]);
+  const { data, error } = await supabase.from("outbound_idempotency").select("id").in("api_key_id", [apiKey.id, ...others])
+    .eq("operation", "draft_send").in("request_digest", digests).in("status", ["processing", "unknown"])
+    .gt("expires_at", new Date().toISOString()).limit(1);
+  if (error) throw new Error("outbound_idempotency_read_failed");
+  return (data ?? []).length > 0;
+}
+
+async function otherKeysOf(apiKey: ApiKeyRow): Promise<string[]> {
+  const { data, error } = await supabase.from("api_keys").select("id").eq("workspace_id", apiKey.workspace_id)
+    .is("deleted_at", null).neq("id", apiKey.id).order("last_used_at", { ascending: false, nullsFirst: false }).limit(100);
+  if (error) throw new Error("api_keys_read_failed");
+  return ((data ?? []) as { id: string }[]).map((row) => row.id);
+}
+
+type DraftVersions = { id: string; revisions: number[] };
+
+async function draftSendDigests(inbox: InboxRow, versions: DraftVersions[]): Promise<string[]> {
+  const requests: Record<string, unknown>[] = [];
+  for (const { id: draft_id, revisions } of versions) {
+    // An IMAP id is only a folder and a number, so there the inbox must be named.
+    const named = [
+      { draft_id, inbox_id: inbox.id },
+      { draft_id, inbox: inbox.email_address },
+      ...(inbox.provider === "gmail" || inbox.provider === "outlook" ? [{ draft_id }] : []),
+    ];
+    for (const args of named) {
+      for (const seen of [args, ...revisions.map((base_revision) => ({ ...args, base_revision }))]) {
+        requests.push(seen, { ...seen, action: "send" });
+      }
+    }
+  }
+  return [...new Set(await Promise.all(requests.map((request) => idempotencyDigest(`draft_send:${stableJson(request)}`))))];
 }
 
 /** Free the phone's key after a send that certainly did not happen. Any other state keeps it. */
@@ -44603,7 +44627,9 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
  * approval up to date with the draft, for a review that is being opened.
  *
  * Answers: ok, same (check only), changed (read the request again), gone (no
- * draft left to send), unsupported, unavailable. Rules: held-draft-edit.ts.
+ * draft left to send), blocked (check only: another sender or conversation than
+ * was held, which can only be rejected), unsupported, unavailable. Rules:
+ * held-draft-edit.ts.
  */
 async function handleApprovalDraftEdit(req: Request): Promise<Response> {
   const json = (body: Record<string, unknown>, status = 200) =>
@@ -44721,7 +44747,7 @@ async function handleApprovalDraftEdit(req: Request): Promise<Response> {
       // The draft is not the one on the approval, or cannot be rewritten. Record
       // which, so the next look at the request says so.
       const now = await refresh().catch(() => "unavailable");
-      return json({ status: now === "gone" ? now : result.status });
+      return json({ status: now === "gone" ? now : now === "blocked" ? "unsupported" : result.status });
     } catch (error) {
       console.warn("[approval-draft-edit] failed", { inbox_id: inboxId, error: providerErrorCode(error) });
       const now = await refresh().catch(() => "unavailable");
@@ -47228,6 +47254,7 @@ export {
   // One saved draft as its reviewer reads it, changes it, discards it, and
   // whether its send would be held (client-api/mobile-drafts.ts).
   draftSendLedger,
+  draftSendUnsettled,
   draftWasSent,
   isValidEmailAddress,
   readDraftForApproval,

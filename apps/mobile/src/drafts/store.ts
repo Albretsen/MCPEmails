@@ -312,7 +312,16 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     /** `open`: this version may have gone out. `earlier`: the one before it was changed may have. */
     doubt(draft: Opened): 'open' | 'earlier' | undefined {
       const version = doubts.get(keyOf(draft));
-      return draft.unconfirmed || version === draft.version ? 'open' : version ? 'earlier' : undefined;
+      return draft.unconfirmed || version === draft.version ? 'open' : version || draft.earlier ? 'earlier' : undefined;
+    },
+    /**
+     * What a confirmed second send gives back. Used up while a send with it has no clear
+     * outcome, until the draft is read again. A send that certainly didn't go out uses nothing up.
+     */
+    again(draft: Opened): string | undefined {
+      const last = state.sends.get(keyOf(draft));
+      const used = last?.draft === draft && (!last.result || last.result.status === 'uncertain');
+      return this.doubt(draft) === 'open' && !used && draft.again || undefined;
     },
     /** The send of this draft that is running, whichever page started it. */
     running: (ref: Ref) => sending.get(keyOf(ref)),

@@ -622,6 +622,11 @@ test('a saved draft that cannot be rewritten offers no edit, and every one is ch
     payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_text: 'Hello', body_html: null, ...patch } }) });
   const [locked] = await readApprovals(held({ locked: true }).ctx);
   assert.deepEqual([locked.edit, locked.canDecide, locked.saved], [undefined, true, true]);
+  // The sender leads the text, so builds without a row for it show it too. Its own address isn't recorded.
+  const [other] = await readApprovals(held({ locked: true, from: ['Sales <sales@example.org>'] }).ctx);
+  assert.equal(other.draft!.body, 'Sent from: sales@example.org\n\nHello');
+  assert.deepEqual(other.notes, ['Sent from: sales@example.org']);
+  assert.equal((await readApprovals(held({ from: [], thread: '|' }).ctx))[0].draft!.body, 'Hello');
   const { ctx } = held();
   assert.ok((await readApprovals(ctx))[0].edit);
   let answer: unknown;
@@ -631,7 +636,7 @@ test('a saved draft that cannot be rewritten offers no edit, and every one is ch
     return answer ? Response.json(answer) : Response.json({ error: 'invalid_body' }, { status: 400 });
   });
   t.after(() => fake.mock.restore());
-  for (const status of ['same', 'changed', 'gone']) {
+  for (const status of ['same', 'changed', 'gone', 'blocked']) {
     answer = { status };
     assert.equal(await checkHeld(ctx, key), status);
   }

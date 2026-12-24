@@ -5,7 +5,7 @@ import { hosted, NotAsked } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
 import { createDrafts, fresh, keyOf, type Request } from '../src/drafts/store.ts';
-import { byDay, discardResult, limits, saveProblem, sendProblem } from '../src/drafts/words.ts';
+import { byDay, discardResult, limits, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
 
 type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; again?: string; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
@@ -13,7 +13,7 @@ const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, m
   writtenAt: new Date(Date.UTC(2026, 11, 24, 12) - n * 60000).toISOString(), subject: 'S' + n, to: ['maya@example.com'], preview: 'Hi', ...more });
 const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: 'box', mailbox: 'sam@example.com', version: 'v1', writtenAt: null, from: 'sam@example.com',
   replyTo: [], to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', text: 'Hi', attachments: [], edit: { body: 'Hi', signature: null, quote: null },
-  canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, ...more });
+  canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, earlier: false, ...more });
 function setup(answer: (body: Body, call: number) => unknown, now?: () => number, more: Parameters<typeof createDrafts>[3] = {}) {
   const asked: Body[] = [];
   const request: Request = async (path, options) => {
@@ -196,6 +196,45 @@ test('a confirmed second send names the unconfirmed one, and an edited draft kee
   assert(saved.status === 'saved');
   await store.read(held);
   assert.equal(store.doubt(held), 'earlier');
+});
+
+test('the server says that an earlier version may have been sent, also to another phone', async () => {
+  const { store } = setup(() => ({ status: 'ok', draft: opened({ earlier: true }) }));
+  const found = await store.read(row(1));
+  assert(found.status === 'ok');
+  assert.equal(store.doubt(found.draft), 'earlier');
+  assert.equal(store.again(found.draft), undefined);
+  // This version's own doubt is the stronger warning.
+  assert.equal(store.doubt(opened({ earlier: true, unconfirmed: true })), 'open');
+  // A server from before this field.
+  const { earlier: _, ...old } = opened();
+  assert.equal(parseOpened(old).earlier, false);
+});
+
+test('a confirmation is used up by an unclear answer only, and what certainly happened is said first', async () => {
+  let answer: object = { status: 'refused', reason: 'frozen' };
+  const { store, asked } = setup(body => body.op === 'read' ? { status: 'ok', draft: opened({ unconfirmed: true, again: 'a1' }) } : answer);
+  const read = async () => {
+    const found = await store.read(row(1));
+    assert(found.status === 'ok');
+    return found.draft;
+  };
+  const draft = await read();
+  for (answer of [{ status: 'refused', reason: 'frozen' }, { status: 'collision', by: null, at: null }]) {
+    const result = await store.send(draft, { again: store.again(draft) });
+    assert.equal(asked.at(-1)!.again, 'a1');
+    assert.equal(store.again(draft), 'a1');
+    assert.equal(sendMessage(result, { open: true, checked: false, again: true }), sendProblem(result));
+    // Asked to look again: then it is about the first send.
+    assert.equal(sendMessage(result, { open: true, checked: true, again: true }), stillUnsure(true));
+  }
+  answer = { status: 'uncertain' };
+  const unclear = await store.send(draft, { again: store.again(draft), anyway: true });
+  assert.equal(store.again(draft), undefined);
+  assert.equal(sendMessage(unclear, { open: true, checked: false, again: false }), unsure());
+  // Only the server knows whether that one arrived. What it gives now can be used.
+  assert.equal(store.again(await read()), 'a1');
+  assert.equal(sendMessage(undefined, { open: false, checked: false, again: false }), null);
 });
 
 test('a send without an answer when the app locks is settled by the next store', async () => {

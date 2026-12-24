@@ -863,8 +863,12 @@ Deno.test("edited held draft: whatever fails after the write, the approval ends 
   const partial: Mailbox = { raw: signedReplyMime() };
   table = approvalTable(await holdSignedReply(partial));
   partial.put = () => { partial.get = () => { partial.raw = partial.raw.replace(/^In-Reply-To:.*\r\n/im, ""); }; };
+  const reviewed = await storedPayload(table.stored);
   assertEquals((await postHeld(partial, table, EDIT)).answer.status, "changed");
-  await written(table, partial);
+  // The reply left its conversation, which no review shows. It is never recorded, so it cannot go out.
+  assertEquals(await storedPayload(table.stored), reviewed);
+  assertEquals(await sendStored(partial, table.stored.payload), ["error", 0]);
+  assertEquals((await checkHeld(partial, table)).answer.status, "blocked");
 
   // The mailbox could not be read again, not even by the repair. The review does it when it opens.
   const unread: Mailbox = { raw: signedReplyMime() };
@@ -900,6 +904,79 @@ Deno.test("a held draft changed or deleted in the mailbox: the check records it,
   assertEquals((await postHeld(state, table, { approval_id: APPROVAL_ID, check: true })).answer.code, 400);
   state.get = () => harness.json({ error: { code: 404 } }, 404);
   assertEquals([(await checkHeld(state, table)).answer.status, (await editHeld(state, held)).answer.status], ["gone", "gone"]);
+});
+
+const FROM = /^From:.*\r\n/im;
+const REPLIES = /^(In-Reply-To|References):.*\r\n/gim;
+const unseen: [string, (raw: string) => string][] = [
+  ["another sender", (raw) => raw.replace(FROM, "From: Boss <boss@other.example>\r\n")],
+  ["left its conversation", (raw) => raw.replace(REPLIES, "")],
+  ["another conversation", (raw) => raw.replace(REPLIES, "").replace(FROM, (from) => `${from}In-Reply-To: <other@example.com>\r\n`)],
+];
+/** As it was stored before the sender and the conversation were recorded. */
+async function older(held: Row): Promise<Row> {
+  const payload = await storedPayload(held);
+  const { from: _from, thread: _thread, ...snapshot } = payload.draft_snapshot as Row;
+  return { ...held, payload: { v: 1, data: await harness.encryptToken(JSON.stringify({ ...payload, draft_snapshot: snapshot })) } };
+}
+
+Deno.test("a held draft with another sender or conversation in the mailbox is never recorded, so it cannot go out", async () => {
+  for (const [name, change] of unseen) {
+    for (const old of [false, true]) {
+      for (const words of ["See you Thursday.", "See you never."]) {
+        const state: Mailbox = { raw: signedReplyMime() };
+        const held = await holdSignedReply(state);
+        const table = approvalTable(old ? await older(held) : held);
+        const before = await storedPayload(table.stored);
+        state.raw = change(state.raw).replaceAll("See you Thursday.", words);
+        assertEquals((await checkHeld(state, table)).answer.status, "blocked", name);
+        // An edit of what was shown says that it cannot be done here.
+        const { answer, puts } = await postHeld(state, table, EDIT);
+        assertEquals([answer.status, puts.length, table.writes.length], ["unsupported", 0, 0], name);
+        assertEquals(await storedPayload(table.stored), before);
+        assertEquals(await sendStored(state, table.stored.payload), ["error", 0], name);
+      }
+    }
+  }
+});
+
+Deno.test("a request from before the sender and conversation were recorded keeps working", async () => {
+  const state: Mailbox = { raw: signedReplyMime() };
+  const held = await older(await holdSignedReply(state));
+  const table = approvalTable(held);
+  assertEquals((await checkHeld(state, table)).answer.status, "same");
+  assertEquals(await sendStored(state, held.payload), ["sent", 1]);
+  // Everything that changed is on the screen, and the old digest proves that nothing else did.
+  state.raw = state.raw.replaceAll("See you Thursday.", "See you never.").replace("Subject: Re: Q3 notes", "Subject: ");
+  assertEquals((await checkHeld(state, table)).answer.status, "changed");
+  assert(String(((await storedPayload(table.stored)).draft_snapshot as Row).body_text).includes("See you never."));
+  assertEquals(await sendStored(state, table.stored.payload), ["sent", 1]);
+  // An edit works as before.
+  const edited: Mailbox = { raw: signedReplyMime() };
+  const other = await editHeld(edited, await older(await holdSignedReply(edited)));
+  assertEquals([other.answer.status, await sendStored(edited, other.stored.payload)], ["ok", ["sent", 1]]);
+  // A sender that nobody was told about becomes a new version that names it.
+  const sales: Mailbox = { raw: signedReplyMime("Sales <sales@example.com>") };
+  const named = approvalTable(await older(await holdSignedReply(sales)));
+  assertEquals((await checkHeld(sales, named)).answer.status, "changed");
+  assertEquals(((await storedPayload(named.stored)).draft_snapshot as Row).from, ["Sales <sales@example.com>"]);
+  assertEquals((await checkHeld(sales, named)).answer.status, "same");
+});
+
+Deno.test("two edits and a check at once: one is written, and the request says what the mailbox holds", async () => {
+  const state: Mailbox = { raw: signedReplyMime() };
+  const table = approvalTable(await holdSignedReply(state));
+  const gmail = rewritableGmail(state);
+  const post = async (body: Row) =>
+    (await server.handleRequest(new Request("https://harness.invalid/mcp-server/approval-draft-edit", {
+      method: "POST", headers: { authorization: "Bearer service-role-placeholder" }, body: JSON.stringify(body),
+    }))).json();
+  const other = { ...EDIT, text: "See you Monday.\n\n-- \nAnn", html: "See you Monday." + SIGNATURE_HTML };
+  await harness.runToolWithInboxes([await approvalInbox()], gmail.handler,
+    () => Promise.all([post(EDIT), post(other), post({ ...EDIT, check: true })]), table.tables);
+  assertEquals(gmail.puts.length, 1);
+  await checkHeld(state, table);
+  assertEquals(await sendStored(state, table.stored.payload), ["sent", 1]);
 });
 
 Deno.test("a held draft that got another id is followed to the current one", async () => {

@@ -69,6 +69,13 @@ export interface ApprovedDraftSnapshot {
   /** A body was clipped for display. The digest still covers all of it. */
   body_truncated: boolean;
   attachments: { filename: string; size_bytes: number | null; mime_type: string | null }[];
+  /**
+   * Recorded since 2026-12-24 (held-draft-edit.ts#heldDraftSnapshot). `from`: the
+   * senders that are not the mailbox's own address, which the review names.
+   * `thread`: the message ids it answers, to notice when they change.
+   */
+  from?: string[];
+  thread?: string;
 }
 
 /** The payload keys a held draft send carries besides its tool arguments. */
@@ -146,7 +153,7 @@ export async function draftDigest(draft: DraftReadForSnapshot): Promise<string> 
 }
 
 /** A Message-ID list as its ids, so header folding cannot change the digest. */
-function idList(value: string | undefined): string {
+export function idList(value: string | undefined): string {
   return typeof value === "string" ? value.split(/\s+/).filter(Boolean).join(" ") : "";
 }
 
@@ -221,6 +228,8 @@ export function approvedDraftSnapshotFrom(
     body_text: typeof s.body_text === "string" ? s.body_text : null,
     body_html: typeof s.body_html === "string" ? s.body_html : null,
     body_truncated: s.body_truncated === true,
+    ...(Array.isArray(s.from) ? { from: strings(s.from) } : {}),
+    ...(typeof s.thread === "string" ? { thread: s.thread } : {}),
     attachments: Array.isArray(s.attachments)
       ? (s.attachments as unknown[]).map((entry) => {
         const a = (entry ?? {}) as Record<string, unknown>;

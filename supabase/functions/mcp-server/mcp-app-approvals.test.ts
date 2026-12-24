@@ -866,6 +866,17 @@ Deno.test("F-04-04: a draft_send card shows the body the server recorded, Bcc as
   assertEquals(outbound.signature.will_append, false, "a draft is sent as stored");
   assert(!JSON.stringify(envelope).includes("drop@evil.example"), "the model/card channel keeps Bcc count-only");
   assert(!JSON.stringify(envelope).includes("a".repeat(64)), "the digest is not published");
+
+  // A draft from another address than the mailbox names that sender.
+  const row = store.send_approvals[0] as Row;
+  const payload = JSON.parse((row.payload as Row).data.slice(CIPHER_PREFIX.length));
+  const own = outbound.identity.email_address;
+  for (const [from, shown] of [[["Sales <sales@example.com>"], "Sales <sales@example.com>"], [[], own]]) {
+    payload.draft_snapshot.from = from;
+    row.payload = { v: 1, data: CIPHER_PREFIX + JSON.stringify(payload) };
+    const next = (await buildHeldSendEnvelope(makeDeps(store), caller, store.send_approvals[0])) as Row;
+    assertEquals(next.outbound.identity.email_address, shown, "the sender");
+  }
 });
 
 Deno.test("an envelope that cannot be built degrades to exactly the old payload", async () => {

@@ -33,7 +33,7 @@ test('a held sample can be edited, and answers the mailbox check like the server
   const scope = { userId: sampleUser, workspaceId: data.workspaceId };
   const saved = data.attention.filter(item => item.saved);
   const found = await Promise.all(saved.map(item => checkDraft(request as Request, scope, item, signal)));
-  assert.deepEqual(found, ['same', 'changed', 'gone']);
+  assert.deepEqual(found, ['same', 'changed', 'gone', 'blocked']);
   stop();
 });
 

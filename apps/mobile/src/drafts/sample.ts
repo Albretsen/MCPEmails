@@ -41,6 +41,8 @@ const cases: Case[] = [
   { subject: 'Discard fails', preview: 'Stays in the list.', discard: 'failed' },
   { subject: 'Changed before it’s discarded', preview: 'Stays in the list.', discard: 'changed' },
   { subject: 'An earlier send is unconfirmed', preview: 'The app was closed in between.', unconfirmed: true, send: 'uncertain' },
+  { subject: 'Unconfirmed, then refused', preview: 'Sending was stopped after the first try.', unconfirmed: true, send: 'refused', reason: 'frozen' },
+  { subject: 'An earlier version is unconfirmed', preview: 'Changed on another phone after the first try.', earlier: true },
   { subject: '', preview: '', to: [] },
   { subject: 'A long subject that goes on for more than one line on every phone we make the app for', preview: 'Long text. '.repeat(120).trim(),
     to: ['maya@example.com', 'sam@example.com', 'theo@example.com', 'lina@example.com'] },
@@ -61,7 +63,7 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       // A few each day, newest first.
       writtenAt: new Date(start - (i < 4 ? i * 40 * 60000 + 60000 : i * 5.5 * 3600000)).toISOString(), replyTo: [], to: ['maya@example.com'], cc: [], bcc: [],
       text: [preview, edit?.signature, edit?.quote].filter(Boolean).join('\n\n'), attachments: [],
-      edit: edit === undefined ? { body: preview, signature: null, quote: null } : edit, canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: item.unconfirmed && !running ? 'again-0' : null, ...more,
+      edit: edit === undefined ? { body: preview, signature: null, quote: null } : edit, canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: item.unconfirmed && !running ? 'again-0' : null, earlier: false, ...more,
     };
     return [id, { draft, send, reason, opens, save, discard, running }] as [string, Row];
   }));
@@ -97,7 +99,7 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       if (row.opens) rows.delete(body.id);
       return reply(row.opens ? { status: row.opens } : { status: 'ok', draft });
     }
-    const next = { ...draft, version: draft.version + '+', writtenAt: new Date().toISOString(), unconfirmed: false, again: null };
+    const next = { ...draft, version: draft.version + '+', writtenAt: new Date().toISOString(), unconfirmed: false, again: null, earlier: draft.unconfirmed || draft.earlier };
     if (body.version !== draft.version) return reply({ status: 'changed' });
     if (body.op === 'save') {
       if (row.save === 'changed') { row.save = undefined; row.draft = { ...next, subject: draft.subject + ' (changed)' }; return reply({ status: 'changed' }); }

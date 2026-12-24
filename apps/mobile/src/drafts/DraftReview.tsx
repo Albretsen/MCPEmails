@@ -19,7 +19,7 @@ import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { discardWords, Waiting } from './Drafts';
 import { useDrafts } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
-import { discardResult, gone, limits, moment, saveProblem, sendProblem, size, stillUnsure, subjectOf, unsure } from './words.ts';
+import { discardResult, gone, limits, moment, saveProblem, sendMessage, sendProblem, size, subjectOf, unsure } from './words.ts';
 
 type Props = {
   target: Ref;
@@ -123,8 +123,6 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
   const [saving, setSaving] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState(false);
-  /** The confirmation that was used up by the last send. */
-  const [spent, spend] = useState<string>();
   const [problem, setProblem] = useState<string>();
   /** The version the next save is about, and what is behind the editor after a save that failed. */
   const base = useRef(typing?.opened === draft ? typing.base : draft);
@@ -145,7 +143,7 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
   const collision = result?.status === 'collision';
   const doubt = store.doubt(draft);
   const uncertain = doubt === 'open' && !collision;
-  const again = doubt === 'open' && draft.again !== spent && draft.again || undefined;
+  const again = store.again(draft);
   const busy = verifying || saving || checking || sending;
   const view = asDraft(draft);
   const limit = limits(draft);
@@ -179,7 +177,6 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
   function send(options: SendOptions) {
     begin('send');
     void verify(verb, async () => {
-      if (options.again) spend(options.again);
       const work = store.send(draft, options);
       void work.then(sent => { if (sent.status === 'held') waiting(); });
       await settled.current(work);
@@ -213,7 +210,7 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
     else explain(t('This email wasn’t sent. You can send it now.'));
   }
 
-  const message = problem ?? (sending ? null : uncertain ? checked ? stillUnsure(!!again) : unsure() : result ? sendProblem(result) : error ?? note);
+  const message = problem ?? (sending ? null : sendMessage(result, { open: uncertain, checked, again: !!again }) ?? error ?? note);
   const primary = uncertain ? () => { feedback(); void check(); } : () => {
     feedback();
     if (draft.to.length + draft.cc.length + draft.bcc.length) ask(collision ? 'anyway' : 'send');

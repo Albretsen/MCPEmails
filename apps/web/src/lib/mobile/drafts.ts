@@ -87,6 +87,7 @@ function draftView(ctx: MobileContext, row: Row) {
     canEdit: row.can_edit === true, canDiscard: row.can_discard === true,
     canSend: row.can_send === true && shown !== null, held: row.held === true,
     unconfirmed: row.unconfirmed === true, again: typeof row.again === 'string' ? row.again : null,
+    earlier: row.earlier === true,
   };
 }
 
