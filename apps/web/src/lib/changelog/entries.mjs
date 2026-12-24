@@ -59,6 +59,13 @@ export const ENTRIES = [
   {
     date: '2026-12-24',
     kind: 'fixed',
+    title: 'Replies keep the original message, your signature and your line breaks in order',
+    body:
+      'Replies and reply drafts now include the original message once, below your signature, and keep the links in your signature and the line breaks in your text. Before, depending on the mailbox and on how your AI wrote the reply, the original could be missing or appear twice, the signature could end up below it or lose its links, and line breaks could disappear on Outlook.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
     title: 'Clearer answers when a mail server refuses a sign-in',
     body:
       'When a mail server turns down a sign-in with a reason of its own, such as wrong server details or a required app password, your assistant is now told sooner that the sign-in was refused. Before, it could be told the mailbox had too many connections.',
