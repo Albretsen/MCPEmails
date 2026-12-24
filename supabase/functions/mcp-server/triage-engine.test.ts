@@ -2736,6 +2736,54 @@ Deno.test("the connection is opened AFTER the search, which owns one of its own"
   assertEquals(recorder.log, ["search", "open", "close"], "search first, then the connection");
 });
 
+// Texts as imap-client.ts throws them; the first is Yahoo's of 2026-12-24.
+const named = (name: string, message: string) => Object.assign(new Error(message), { name });
+const REFUSED = named(
+  "ImapConnectionLimitError",
+  "IMAP connection limit reached for imap.mail.yahoo.com: the server refused the connection. " +
+    "IMAP connection refused at auth: [SERVERBUG] AUTHENTICATE Server error - Please try again later",
+);
+
+Deno.test("a mail server that refuses us never switches a rule off", async () => {
+  const refusals = [
+    REFUSED,
+    named("ImapSelectRefusedError", "SELECT failed: NO [SERVERBUG]"),
+    new Error("LIST failed: [SERVERBUG] LIST Server error - Please try again later"),
+  ];
+  for (const error of refusals) {
+    for (const [previous, expected] of [[0, 1], [1, 1], [4, 4]]) {
+      const state = freshState();
+      const deps = fakeDeps(state, [], { calls: [] }, undefined, { search: () => Promise.reject(error) });
+      const summary = await runTriageRule(deps, fakeRule({ consecutive_failures: previous }));
+      assertEquals(summary.status, "failed", "the run still says it failed");
+      assertEquals(state.released[0].consecutive_failures, expected, "kept, and at least 1 so the mailbox rests");
+      assertEquals(state.released[0].enabled, undefined, "the rule stays on");
+    }
+  }
+  // The same refusal while looking up the destination.
+  const state = freshState();
+  const deps = fakeDeps(state, [fakeMatch("a")], { calls: [] }, undefined, {
+    resolveFolder: () => Promise.reject(REFUSED),
+  });
+  await runTriageRule(deps, fakeRule({ consecutive_failures: 4 }));
+  assertEquals(state.released[0].enabled, undefined, "nor does it there");
+});
+
+Deno.test("a failure the owner can fix, or that may never pass, still switches the rule off", async () => {
+  const failures = [
+    named("ImapAuthError", "[AUTHENTICATIONFAILED] Invalid credentials"),
+    named("ImapConnectionLimitError", "IMAP connection refused at auth: [ALERT] Please sign in on the web"),
+    new Error("IMAP connect to imap.example.com:993 timed out after 10000ms"),
+    new Error("UID SEARCH failed: [SERVERBUG] internal error"),
+  ];
+  for (const error of failures) {
+    const state = freshState();
+    const deps = fakeDeps(state, [], { calls: [] }, undefined, { search: () => Promise.reject(error) });
+    await runTriageRule(deps, fakeRule({ consecutive_failures: 4 }));
+    assertEquals(state.released[0].enabled, false, error.message);
+  }
+});
+
 Deno.test("a run with nothing to act on opens no second connection", async () => {
   // 99.5% of scheduled runs. The search has already answered; logging in again
   // only to look up a folder nothing will be moved to doubled a Yahoo run.

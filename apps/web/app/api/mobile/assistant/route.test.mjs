@@ -130,7 +130,7 @@ test('successful redemption alone completes setup once, revocation preserves tha
   keys = [{ ...row, expires_at: '2050-01-01' }];
   assert.deepEqual(await (await read()).json(), first);
   keys = [{ ...row, deleted_at: connectedAt }];
-  assert.deepEqual(await (await read()).json(), data);
+  assert.deepEqual(await (await read()).json(), { ...data, disconnected: ['claude'] });
   keys = [{ ...row, created_at: '2026-01-01' }];
   assert.deepEqual(await (await read()).json(), empty);
   keys = [{ ...row, oauth_refresh_tokens: [] }];
@@ -176,4 +176,28 @@ test('desktop authorizations do not replace verified Claude web activity', async
   assert.equal(result.connection.client, 'claude_code');
   assert.deepEqual(result.profiles.map(profile => [profile.client, !!profile.verifiedAt]),
     [['claude_code', false], ['codex', false], ['claude', true]]);
+});
+
+test('an assistant is disconnected only when every access it was granted has ended', async () => {
+  name = call = null;
+  const grant = (id, host, change) => ({ id, created_at: connectedAt, ...change,
+    oauth_refresh_tokens: [{ created_at: connectedAt, client_id: 'https://' + host + '/oauth/client.json' }],
+    activity_log: [{ created_at: connectedAt }] });
+  const gone = { deleted_at: connectedAt };
+  const ended = async () => (await (await read()).json()).disconnected;
+  keys = [grant('a', 'claude.ai', gone), grant('b', 'chatgpt.com')];
+  assert.deepEqual(await ended(), ['claude']);
+  keys = [grant('a', 'claude.ai', gone), grant('b', 'claude.ai')];
+  assert.equal(await ended(), undefined, 'reconnected');
+  keys = [grant('a', 'claude.ai', { expires_at: '2020-01-01' })];
+  assert.deepEqual(await ended(), ['claude'], 'expired for good');
+  grants = [{ api_key_id: 'a' }];
+  assert.equal(await ended(), undefined, 'an idle token that can still refresh');
+  keys = [grant('a', 'unknown.example', gone)];
+  assert.equal(await ended(), undefined, 'a client we cannot name');
+  keys = [{ id: 'manual', created_at: connectedAt, ...gone }];
+  assert.equal(await ended(), undefined, 'a manual key');
+  keys = [grant('a', 'claude.ai', gone), { id: 'private-key' }];
+  name = 'Claude';
+  assert.equal(await ended(), undefined, 'the same assistant still works through another key');
 });

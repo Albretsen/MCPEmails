@@ -103,6 +103,7 @@ test('origin refusal text: the measured cases match, the ordinary refusals do no
     '535 5.7.8 Error: authentication failed:',
     'NO [ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)',
     'NO [ALERT] You are yet to enable IMAP for your account. Please contact your administrator (Failure)',
+    'NO [ALERT] The server details you are using seems incorrect.',
     '554 5.7.1 Message rejected due to content restrictions',
     '535 5.7.8 Authentication credentials invalid',
     '550 The mail server could not deliver mail to x@sis.uz. The account or domain may not exist, they may be blacklisted, or missing the proper dns entries.',
