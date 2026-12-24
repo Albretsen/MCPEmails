@@ -324,7 +324,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       {error && <ErrorText message={error} />}
       {check === 'gone' && <ErrorText message={t('This draft is no longer in the mailbox, so it can’t be sent. You can still reject this request.')} />}
-      {check === 'blocked' && <ErrorText message={t('The sender or the conversation of this draft changed in the mailbox, so it can’t be sent from here. You can still reject this request.')} />}
+      {check === 'blocked' && <ErrorText message={t('This draft’s sender or conversation changed in the mailbox, so it can’t be sent from here. Reject this request and ask your assistant to prepare the email again.')} />}
       {live?.stale && <ErrorText message={t('Connection interrupted. Checking the latest draft…')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
