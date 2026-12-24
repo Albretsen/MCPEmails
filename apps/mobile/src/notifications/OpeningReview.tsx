@@ -16,7 +16,7 @@ import type { ReviewPreview } from './scopedReview';
 // drawn here because the notification view shows before navigation is ready.
 // Its size follows the system's bar on other screens: iOS 26 made it taller.
 const glass = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
-export function ReviewHeader({ back, checking }: { back?: () => void; checking?: string }) {
+export function ReviewHeader({ back, checking, title = t('Details') }: { back?: () => void; checking?: string; title?: string }) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
   const ios = Platform.OS === 'ios';
@@ -29,7 +29,7 @@ export function ReviewHeader({ back, checking }: { back?: () => void; checking?:
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={22} tintColor={glass ? air.ink : air.blue} />
       </Touch>
       <Text accessibilityRole="header" numberOfLines={1} style={[{ flex: 1, fontSize: 17, fontWeight: '600', color: air.ink },
-        ios ? { textAlign: 'center' } : { fontSize: 20, fontWeight: '500', marginLeft: 12 }]}>{t('Details')}</Text>
+        ios ? { textAlign: 'center' } : { fontSize: 20, fontWeight: '500', marginLeft: 12 }]}>{title}</Text>
       <View style={{ width: 44 }}>{checking && <ActivityIndicator accessibilityLabel={checking} color={air.blue} />}</View>
     </View>
   </View>;

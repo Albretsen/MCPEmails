@@ -6,9 +6,8 @@ import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-nat
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { useAttention } from '../attention/theme';
 import { useStoppedAutomations } from '../automations/Automations';
-import { t } from '../i18n/index.ts';
 import type { AppData } from '../settings/contract';
-import { tabBadges, tabIcons, type TabRoutes } from './tabs';
+import { tabBadges, tabIcons, tabLabel, type TabRoutes } from './tabs';
 
 // The system's own bar: UITabBarController on iOS, Liquid Glass from iOS 26,
 // and Material's bottom navigation on Android. Nothing here is drawn by us.
@@ -28,7 +27,7 @@ function options(name: keyof TabRoutes, { air, badges, reduced, hidden }: {
 }): NativeBottomTabNavigationOptions {
   const icon = tabIcons[name];
   return {
-    title: t(name), headerShown: false,
+    title: tabLabel(name), headerShown: false,
     tabBarIcon: ({ focused }) => Platform.OS === 'ios'
       ? { type: 'sfSymbol', name: icon.ios[focused ? 1 : 0] } : { type: 'image', source: { uri: icon.android } },
     tabBarBadge: badges[name],

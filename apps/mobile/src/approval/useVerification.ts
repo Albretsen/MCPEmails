@@ -22,7 +22,8 @@ function chooseMethod(prompt: string) {
   });
 }
 
-export function useVerification({ id, revision, simulation }: Request) {
+export function useVerification({ id, revision, simulation }: Request,
+  words?: { incomplete: string; interrupted: string; uncertain: string; failed: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const gate = useRef<ReturnType<typeof createVerification> | null>(null);
@@ -38,6 +39,7 @@ export function useVerification({ id, revision, simulation }: Request) {
         interrupted: t('Verification interrupted. No decision was made.'),
         uncertain: t('Check Attention for the latest decision before retrying.'),
         failed: t('Couldn’t confirm this decision. Check Attention for the latest status.'),
+        ...words,
       }[result]);
     });
     gate.current = attempt;

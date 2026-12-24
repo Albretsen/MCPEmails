@@ -34,6 +34,7 @@ import { supabaseWebhookStore } from "./webhooks/store.ts";
 import { createPinnedTransport } from "./webhooks/transport.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { loadMcpSeam } from "./seam.ts";
+import { isServiceRoleBearer } from "../mcp-server/service-bearer.ts";
 import { recycleSockets, serveSocket } from "./ws.ts";
 import { supabaseStore } from "./store.ts";
 
@@ -150,6 +151,8 @@ async function start(): Promise<Started> {
       mcp,
       store,
       verifier,
+      isServer: (bearer) =>
+        isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" }),
       gate: new WorkspaceGate(store),
       limiter: new RateLimiter(),
       // Idle TTL 70 s, not the pool's default 25 s. A pooled connection only

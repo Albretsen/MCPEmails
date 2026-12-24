@@ -3,7 +3,11 @@ import { previewScenario, type Scenario } from '../attention/model.ts';
 import { initialSetup } from './model.ts';
 import type { Guide } from './progress.ts';
 
-export type PreviewTarget = Scenario | 'welcome';
+export const draftScenarios = ['drafts', 'clear', 'loading', 'error'] as const;
+export type DraftScenario = typeof draftScenarios[number];
+/** `drafts` alone is the filled list. The others are `drafts/clear` and so on. */
+export type DraftPreview = `drafts/${DraftScenario}`;
+export type PreviewTarget = Scenario | 'welcome' | DraftPreview;
 export type Intent = 'existing' | 'new';
 export type Entry = 'Welcome' | 'SignIn';
 
@@ -32,6 +36,11 @@ export function signInTransition(history: readonly string[]) {
 export function previewTarget(url: string | null, development: boolean): PreviewTarget | null {
   if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && url && /^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
     return 'welcome';
+  }
+  const drafts = /^(?:com\.mcpemails\.(?:staging|mobile\.dev)|mcpemails-dev):\/\/preview\/drafts(?:\/([a-z]+))?$/.exec(url ?? '');
+  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && drafts) {
+    const scenario = draftScenarios.find(value => value === (drafts[1] ?? 'drafts'));
+    return scenario ? `drafts/${scenario}` : null;
   }
   return previewScenario(url, development);
 }

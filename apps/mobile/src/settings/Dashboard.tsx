@@ -52,15 +52,19 @@ import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
+import { DraftReview } from '../drafts/DraftReview';
+import { Drafts } from '../drafts/Drafts';
+import { DraftsProvider } from '../drafts/Provider';
+import type { Ref as DraftRef } from '../drafts/contract';
 import { TabHeader } from '../navigation/TabHeader';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
 import { attentionHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
-  type TabRoutes } from '../navigation/tabs';
+  type DraftRoutes, type TabRoutes } from '../navigation/tabs';
 import { useSettings } from './useSettings';
 import { rating } from '../rating/rating';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
-type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -68,6 +72,7 @@ const alerts = requireOptionalNativeModule<{
 }>('ReviewResponse');
 const Stack = createNativeStackNavigator<Routes>();
 const AttentionStack = createNativeStackNavigator<AttentionRoutes>();
+const DraftStack = createNativeStackNavigator<DraftRoutes>();
 const AutomationStack = createNativeStackNavigator<AutomationRoutes>();
 const ActivityStack = createNativeStackNavigator<ActivityRoutes>();
 
@@ -302,6 +307,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     act={command => navigation.isFocused() ? state.recover(command, navigation.isFocused) : Promise.resolve(false)} />;
   };
   return <AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
+    <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
       accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
@@ -342,6 +348,14 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
               <AttentionStack.Screen name="History" options={{ title: t('Details') }}>{history}</AttentionStack.Screen>
             </AttentionStack.Navigator></TabPane>}
           </Tab.Screen>
+          <Tab.Screen name="Drafts">
+            {() => <TabPane toast={toast}><DraftStack.Navigator screenOptions={stackOptions}>
+              <DraftStack.Screen name="DraftList" options={{ headerShown: false }}>
+                {() => <Drafts header={header('Drafts')} canWrite={data.canWrite} selecting={setSelecting} reconnect={reconnect}
+                  open={ref => navigation.navigate('Draft', ref)} />}
+              </DraftStack.Screen>
+            </DraftStack.Navigator></TabPane>}
+          </Tab.Screen>
           <Tab.Screen name="Automations">
             {() => <TabPane toast={toast}><AutomationStack.Navigator screenOptions={stackOptions}>
               <AutomationStack.Screen name="AutomationList" options={{ headerShown: false }}>
@@ -370,6 +384,16 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       </Stack.Screen>
       <Stack.Screen name="Ask" options={askSheetOptions(window)}>
         {({ navigation }) => <AskSheet key={data.user.id + data.workspaceId} store={{ ...state, data }} close={navigation.goBack} />}
+      </Stack.Screen>
+      <Stack.Screen name="Draft" options={{ headerShown: false }} layout={({ navigation, children }) =>
+        <View style={{ flex: 1 }}><ReviewHeader back={navigation.goBack} title={t('Draft')} />{children}</View>}>
+        {({ navigation, route }) => <DraftReview target={route.params} recipientDomain={data.recipientDomain} openAttention={openAttention}
+          back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect}
+          report={(outcome, waiting) => {
+            setReceipt({ id: 'draft', title: '', mailbox: '', time: '', outcome });
+            // The new request is in Attention.
+            if (waiting) refresh();
+          }} />}
       </Stack.Screen>
       <Stack.Screen name="Practice" options={{ title: t('Activity') }}>
         {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}
@@ -547,6 +571,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     </View>
     {cover}
   </BannerLayer.Provider>
+  </DraftsProvider>
   </AutomationsProvider>;
 }
 

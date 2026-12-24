@@ -1,0 +1,46 @@
+# Drafts on the phone
+
+`apps/mobile/src/drafts` is the Drafts tab: emails the assistant saved as drafts that nobody has sent. A person can read, edit, send or discard each one, and discard several. Drafts have no badge, never count on the app icon and send no notification.
+
+## Server
+
+The phone asks `POST /api/mobile/drafts` (`apps/web/src/lib/mobile/drafts.ts`). That route signs the person in, takes the workspace from the shared mobile context and calls `POST /mobile-drafts` on the `client-api` edge function with the service key (`supabase/functions/client-api/mobile-drafts.ts`).
+
+- **Why client-api:** it already bundles the `mcp-server` code that reads, edits and sends a draft in Gmail, Outlook and IMAP, with connection leases, the relay, threading, the send log and the approval hold. A second mail stack in Next.js would have to repeat all of it. Deploy `client-api` for a change here, then the web app.
+- **`web_client_enabled` is untouched.** The route accepts only the service key, so the web client stays closed for workspaces without it.
+- **Access is checked on every request:** membership, role and which inboxes the person sees and may send from. An inbox they may not see answers like one that does not exist.
+- **No 403.** The web route turns one into 409. A 403 on a read signs the phone out.
+
+## Which drafts are listed
+
+A draft is listed when both are true: `draft_lineage` has an open row for it, so MCPEmails wrote it, and the mailbox still holds it in Drafts. The row alone proves nothing, because people send and delete drafts in their mail app.
+
+- A draft written in our own web client has the same kind of row and is listed too.
+- **IMAP:** the number of a deleted message can be reused, so the Message-ID or time must match. A draft that another mail app saved again gets a new number and leaves the list.
+- A draft already waiting for approval is left out. It is in Attention.
+- Each inbox has its own time limit. One that fails is named above the list and the others still show.
+- 30 a page, four inboxes at a time. The phone reads on opening the tab at most once a minute, on pull, and never on a timer. A search reads a limited number of the newest drafts and then offers older ones.
+
+## Sending
+
+- **What was shown is what is sent.** Opening a draft gives a `version`, a digest of the stored email. Sending or saving gives it back, and the mailbox is read again first. Another version answers `changed` and the phone shows the new one.
+- **Once.** The send key is made from the inbox, the draft and the version. A double tap, a retry or a second phone gets the first result. The key moves on only after a send that certainly failed.
+- **Uncertain** means the answer was lost. The app says so and never tries again by itself. The first button becomes Check again. The server refuses the same version for 24 hours.
+- **An inbox that holds sends:** someone who may approve for that inbox is the approver, so their Send sends. For anyone else the button is Ask for approval and creates a normal request.
+- Frozen sending, allowed domains, limits and paused inboxes apply as for the assistant, each with its own sentence. A viewer only reads. Someone who may read but not send from an inbox can edit and discard.
+- Every send asks first, with From and all of To, Cc and Bcc, then uses the device check when "Verify each decision" is on.
+
+## Editing
+
+To, Cc, Bcc, subject and text. Thread, files, quoted original and signature stay (`draft-split.ts`). Not offered:
+
+- **Text with formatting** (bold, links, tables). The recipients and subject can still change.
+- **Anything**, when the email can't be rebuilt without loss, a file is too large to carry over, or it is from another address than the inbox.
+- **Files** can't be added, removed or opened. Their names and sizes are shown.
+- An email that can't be shown as text can't be sent from the phone.
+
+Discard moves the draft to Trash and asks first.
+
+## Trying every state
+
+Development builds only, without an account or a mailbox: `com.mcpemails.staging://preview/drafts` on iOS, `mcpemails-dev://preview/drafts` on Android. `/clear`, `/loading` and `/error` are the other lists. `apps/mobile/scripts/preview-attention-ios.sh drafts/clear` opens one. The subject of each sample says what happens to it. The staging test account shows the same samples in a development build (`src/drafts/sample.ts`).

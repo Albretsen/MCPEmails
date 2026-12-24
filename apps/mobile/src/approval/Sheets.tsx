@@ -68,7 +68,9 @@ type EditorProps = {
   draft: Draft;
   local: LocalFiles;
   simulation: boolean;
-  live?: { held?: HeldEdit; saving: boolean; stale: boolean; recipientDomain?: string; save: (draft: Draft, files?: EditAttachment[]) => Promise<boolean> };
+  live?: { held?: HeldEdit; saving: boolean; stale: boolean; recipientDomain?: string; saved?: string;
+    /** False or a reason: nothing is known to be saved, and the editor stays open. */
+    save: (draft: Draft, files?: EditAttachment[]) => Promise<boolean | string> };
   cancel: () => void;
   save: (draft: Draft) => void;
 };
@@ -121,13 +123,14 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
           return Alert.alert(t('Check attachments'), t('Use up to 10 non-empty files with unique names, 5 MB total.'));
         } finally { setEncoding(false); }
       }
-      if (!await live.save(normalized, attachments)) {
-        Alert.alert(t('Couldn’t verify your changes'), t('Review the latest draft before trying again.'));
+      const saved = await live.save(normalized, attachments);
+      if (saved !== true) {
+        Alert.alert(t('Couldn’t verify your changes'), saved || t('Review the latest draft before trying again.'));
         return;
       }
     } else save(normalized);
     feedback();
-    AccessibilityInfo.announceForAccessibility(t('Draft updated. Review your changes before approving.'));
+    AccessibilityInfo.announceForAccessibility(live?.saved ?? t('Draft updated. Review your changes before approving.'));
   }
   return (
     <Sheet status={live?.saving || encoding ? t('Saving…') : live?.stale ? t('Reconnecting…') : undefined} title={t('Edit draft')} close={dismiss} save={commit}>
@@ -142,7 +145,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
           return (
             <View key={key} style={[s.field, { borderTopColor: air.line, borderTopWidth: key === 'title' ? 0 : StyleSheet.hairlineWidth }]}>
               <Text style={[s.label, { color: focused === key ? air.blue : air.muted }]}>{label}</Text>
-              {key === 'title' && fixed('subject') ? <Text style={[s.input, { color: air.ink }]}>{next.title}</Text> :
+              {fixed(key === 'title' ? 'subject' : 'body') ? <Text style={[s.input, { color: key === 'title' ? air.ink : air.body }]}>{next[key]}</Text> :
               <Field selectionColor={air.blue} onFocus={() => setFocused(key)}
                 onBlur={() => setFocused(active => active === key ? undefined : active)}
                 accessibilityLabel={label} testID={'draft-' + key}
@@ -164,7 +167,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         <Kept label={t('Attachments')} text={held.files.join('\n')} />
       </View> : (!live || local.remote) && <Files local={local} names={next.attachments} show={setFile}
         setNames={attachments => setNext(current => ({ ...current, attachments }))} />}
-      <Schedule value={next.scheduled} onChange={scheduled => setNext(current => ({ ...current, scheduled }))} />
+      {!fixed('schedule') && <Schedule value={next.scheduled} onChange={scheduled => setNext(current => ({ ...current, scheduled }))} />}
       {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </Sheet>
   );

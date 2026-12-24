@@ -10,8 +10,8 @@ import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Linking, Platfor
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
-import { destination } from './src/attention/model';
-import { afterAuthentication, localAttention, previewTarget, type PreviewTarget } from './src/onboarding/entry';
+import { destination, type Scenario } from './src/attention/model';
+import { afterAuthentication, localAttention, previewTarget, type DraftScenario, type PreviewTarget } from './src/onboarding/entry';
 import { entryStore, FirstRun } from './src/onboarding/FirstRun';
 import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
@@ -91,7 +91,11 @@ function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) 
   const wind = useBreeze(welcome && !sample, useReducedMotion());
   if (!__DEV__) return null;
   const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
-  if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario} auth={null} exitPreview={exit} />;
+  if (preview.scenario.startsWith('drafts/')) {
+    const { DraftsPreview } = require('./src/drafts/Preview') as typeof import('./src/drafts/Preview');
+    return <DraftsPreview scenario={preview.scenario.slice(7) as DraftScenario} exit={exit} />;
+  }
+  if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario as Scenario} auth={null} exitPreview={exit} />;
   if (sample) return <AttentionNavigation startMailbox auth={null} exitPreview={exit} />;
   return <Breeze.Provider value={wind}>
     <FirstRun auth={null} onExit={exit} onSample={() => setSample(true)}
