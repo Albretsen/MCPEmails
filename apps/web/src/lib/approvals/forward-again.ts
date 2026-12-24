@@ -169,10 +169,15 @@ export async function queueAgain(
   );
   // The unique index on reforward_of: another click or another admin got there.
   if (error?.code === '23505') return fail('already', 409, 'This was already forwarded again.');
+  // The database had the last word on the deadline (close_replaced_approval).
+  if (error?.message === 'request_not_expired') {
+    return fail('not_expired', 409, 'This request is no longer an expired one.');
+  }
   if (error || !created) return fail('write_failed', 500, 'Could not create the new request.');
 
   // Past its deadline but not retired yet: close it, so it reads as expired
-  // everywhere. Its own deadline is the honest time.
+  // everywhere. Its own deadline is the honest time. 20261224140000 has already
+  // done this in the insert; without it, this does.
   if (old.status === 'pending') {
     await db
       .from('send_approvals')

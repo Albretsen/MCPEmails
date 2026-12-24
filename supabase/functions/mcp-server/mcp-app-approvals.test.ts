@@ -506,6 +506,18 @@ Deno.test("every tool refuses an expired approval", async () => {
   }
 });
 
+Deno.test("an old card says when its expired request was put back up for approval", async () => {
+  const review = async (renewed: boolean) => {
+    const store = freshStore({ status: "expired" });
+    if (renewed) store.send_approvals.push({ ...store.send_approvals[0], id: "new", status: "pending", reforward_of: APPROVAL_ID });
+    return envelopeOf(await runApprovalReview(makeDeps(store), caller, { approval_id: APPROVAL_ID })).receipt;
+  };
+  assert(!(await review(false)).detail.includes("put back up"), "a plain expiry says nothing of it");
+  const receipt = await review(true);
+  assertEquals(receipt.outcome, "expired", "outcome");
+  assert(receipt.detail.includes("put back up for approval as a new request"), receipt.detail);
+});
+
 Deno.test("expiry helpers key the dispatcher gate on the decision, not the delivery", () => {
   assert(!isApprovalExpired({ expires_at: null }, NOW), "no deadline means no expiry");
   assert(!isApprovalExpired({ expires_at: "2026-08-06T10:00:00.000Z" }, NOW), "future deadline");

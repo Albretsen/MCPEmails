@@ -84,6 +84,9 @@ interface World {
   allowance: Row;
   inboxes: Row[];
   priorSave?: Row;
+  approvals?: Row[];
+  /** activity_log rows of sends, for send_status. */
+  sends?: Row[];
   /** activity_log rows per key in the trailing minute / hour / day. */
   keyCounts: { minute: number; hour: number; day: number };
   /** activity_log rows for the workspace in the trailing minute. */
@@ -259,6 +262,7 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     // The row carries the hash it was looked up by, as the real table does.
     return one(w.key ? { ...w.key, key_hash: eqValue(query, "key_hash") } : null);
   }
+  if (target === "activity_log" && query.has("send_id") && w.sends) return json(w.sends);
   if (target === "activity_log" && (method === "HEAD" || method === "GET")) {
     if (query.has("order")) return json([{ created_at: new Date(Date.now() - 30_000).toISOString() }]);
     let count = w.workspaceCount;
@@ -352,6 +356,15 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
   }
   if (target === "outbound_idempotency" && method === "GET" && w.priorSave) {
     return wantsObject ? one(w.priorSave) : json([w.priorSave]);
+  }
+  if (target === "outbound_idempotency" && method === "PATCH" && w.approvals && query.has("approval_id")) {
+    return one(w.priorSave ?? null);
+  }
+  if (target === "send_approvals" && method === "GET" && w.approvals) {
+    const by = query.has("reforward_of") ? "reforward_of" : "id";
+    const found = w.approvals.filter((row) => row[by] === eqValue(query, by));
+    if (query.has("workspace_id")) assertEquals(eqValue(query, "workspace_id"), WORKSPACE);
+    return wantsObject ? one(found[0] ?? null) : json(found);
   }
   if (target === "inboxes" && method === "GET") {
     const id = eqValue(query, "id");
@@ -2068,6 +2081,65 @@ Deno.test("ping still skips the discovery bucket", async () => {
   const { status, labels } = await run(world({ bucketsOver: ["min", "hr"] }), rpcRequest("ping"));
   assertEquals(status, 200);
   assertEquals(count(labels, RATE_LIMIT_CHECK), 0);
+});
+
+// Where the ledger points after a renewal is the migration's work (pgTAP:
+// renew_expired_approvals). These are the answers a retry gets from there.
+Deno.test("a retry of a renewed send never makes a second copy, unless the renewed one was refused", async () => {
+  await withLedgerKey(async () => {
+    const request = () => rpcRequest("tools/call", SEND_WITH_KEY);
+    const first = await run(world({ inboxes: [] }), request());
+    const claim = first.calls.find((call) => call.label === LEDGER_CLAIM)!.body!;
+    const retry = (status: string, approval?: string) =>
+      run(world({
+        inboxes: [],
+        priorSave: { ...claim, id: "row", status, approval_id: "new" },
+        approvals: approval ? [{ id: "old", status: "expired" }, { id: "new", status: approval, reforward_of: "old" }] : [],
+      }), request());
+
+    const waiting = await retry("pending_approval", "pending");
+    assertEquals(waiting.body.result.structuredContent.status, "pending_approval");
+    assertEquals(waiting.body.result.structuredContent.approval_id, "new");
+    const approved = await retry("pending_approval", "approved");
+    assertEquals(approved.body.result.structuredContent.status, "approval_approved");
+    const sent = await retry("succeeded");
+    assertEquals(sent.body.result.structuredContent.status, "succeeded");
+    for (const { labels } of [waiting, approved, sent]) {
+      assert(!labels.includes(HANDLER_READ), "the send ran again");
+      assert(!labels.includes(LEDGER_CLAIM));
+    }
+
+    const rejected = await retry("pending_approval", "rejected");
+    const reclaim = rejected.calls.find((call) => call.label === LEDGER_SETTLE)!;
+    assertEquals(reclaim.body, { status: "processing", approval_id: null, completed_at: null });
+    assertEquals(reclaim.query.get("approval_id"), "eq.new");
+    assert(rejected.labels.includes(HANDLER_READ), "a refused request may be made again");
+  });
+});
+
+Deno.test("send_status follows a held send to the request that replaced it", async () => {
+  const sendId = "3f2a9c1e-1b2c-4d5e-8f90-123456789abc";
+  const send = { send_id: sendId, tool_name: "email_send", status: "success", error_code: null, message_id: null,
+    approval_id: "a1", scheduled_send_id: null, created_at: "2026-12-20T10:00:00Z", inboxes: null };
+  const ask = async (approvals: Row[]) => {
+    const { body } = await run(world({ sends: [send], approvals }), rpcRequest("tools/call",
+      { name: "email_read", arguments: { action: "send_status", send_id: sendId } }));
+    assert(!body.result?.isError, JSON.stringify(body));
+    return body.result.structuredContent;
+  };
+  const expired = { id: "a1", status: "expired" };
+  const plain = await ask([expired]);
+  assertEquals([plain.status, plain.safe_to_send_again, plain.approval_id], ["rejected", true, "a1"]);
+  assert(!("renewed_from_approval_id" in plain));
+
+  const again = { id: "a2", status: "expired", reforward_of: "a1" };
+  const waiting = await ask([expired, again, { id: "a3", status: "pending", reforward_of: "a2" }]);
+  assertEquals([waiting.status, waiting.sent, waiting.safe_to_send_again], ["held", null, false]);
+  assertEquals([waiting.approval_id, waiting.renewed_from_approval_id], ["a3", "a1"]);
+  assert(waiting.message.includes("a3") && waiting.message.includes("Do not send it again."), waiting.message);
+
+  const refused = await ask([expired, { id: "a2", status: "rejected", reforward_of: "a1" }]);
+  assertEquals([refused.status, refused.safe_to_send_again, refused.approval_id], ["rejected", true, "a2"]);
 });
 
 Deno.test("cloud save checks permission first, releases setup refusals and never dispatches a replay", async () => {

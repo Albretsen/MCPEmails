@@ -10,7 +10,7 @@
 -- Run with: supabase test db
 -- ============================================================
 BEGIN;
-SELECT plan(17);
+SELECT plan(33);
 
 SELECT has_column('public', 'send_approvals', 'renewed_by', 'who renewed it is recorded');
 SELECT ok(NOT has_function_privilege(r, 'public.mobile_skip_renewer()', 'execute'), r || ' cannot call the trigger function')
@@ -50,6 +50,52 @@ SELECT ok(pg_temp.old(1) IS NOT NULL, 'an expired request');
 SELECT ok(pg_temp.renew(1,'e5000000-0000-4000-8000-000000000001') IS NOT NULL, 'is renewed where no push queue is installed');
 SELECT throws_ok($$SELECT pg_temp.renew(1,'e5000000-0000-4000-8000-000000000002')$$, '23505', NULL, 'and only once, whoever asks');
 
+-- ── The retry key follows the email ─────────────────────────────────────────
+CREATE FUNCTION pg_temp.key(n int, p_status text, p_expires timestamptz) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO public.outbound_idempotency (api_key_id, operation, key_digest, request_digest, status, approval_id, expires_at)
+  VALUES ('e5000000-0000-4000-8000-000000000005','email_send','k' || n,'r',p_status,
+    CASE WHEN p_status <> 'processing' THEN ('e5000000-0000-4000-8000-00000000010' || n)::uuid END, p_expires) $$;
+CREATE FUNCTION pg_temp.points(n int) RETURNS uuid LANGUAGE sql AS $$
+  SELECT approval_id FROM public.outbound_idempotency WHERE key_digest = 'k' || n $$;
+CREATE TEMP TABLE moved (n int, id uuid);
+
+SELECT ok(pg_temp.old(5) IS NOT NULL AND pg_temp.old(6) IS NOT NULL AND pg_temp.old(7) IS NOT NULL AND pg_temp.old(8) IS NOT NULL, 'more expired requests');
+SELECT pg_temp.key(5,'pending_approval',now()-interval '1 day'), pg_temp.key(6,'pending_approval',now()+interval '9 days'),
+  pg_temp.key(7,'processing',now()+interval '1 day'), pg_temp.key(8,'failed',now()+interval '1 day') \g /dev/null
+INSERT INTO moved SELECT n, pg_temp.renew(n,'e5000000-0000-4000-8000-000000000001') FROM generate_series(5,8) n;
+SELECT is(pg_temp.points(5), (SELECT id FROM moved WHERE n=5), 'the key points at the new request');
+SELECT is((SELECT expires_at FROM public.outbound_idempotency WHERE key_digest='k5'), now()+interval '1 day', 'and lives as long as it does');
+SELECT is((SELECT expires_at FROM public.outbound_idempotency WHERE key_digest='k6'), now()+interval '9 days', 'it is never shortened');
+SELECT is(pg_temp.points(7), NULL, 'a key a retry has claimed again is not taken over');
+SELECT is(pg_temp.points(8), 'e5000000-0000-4000-8000-000000000108', 'a settled key stays');
+-- A retry queued its own request before the renewal.
+UPDATE public.outbound_idempotency SET status='pending_approval', approval_id=(SELECT id FROM moved WHERE n=8) WHERE key_digest='k7';
+SELECT ok(pg_temp.old(9) IS NOT NULL AND pg_temp.renew(9,'e5000000-0000-4000-8000-000000000001') IS NOT NULL, 'renewing another request');
+SELECT is(pg_temp.points(7), (SELECT id FROM moved WHERE n=8), 'leaves a newer request its key');
+-- Renewed, expired and renewed again.
+UPDATE public.send_approvals SET status='expired', expires_at=now()-interval '1 minute' WHERE id=(SELECT id FROM moved WHERE n=5);
+CREATE FUNCTION pg_temp.renew_of(p_of uuid, p_by uuid) RETURNS uuid LANGUAGE sql AS $$
+  INSERT INTO public.send_approvals (workspace_id, inbox_id, operation, status, payload, summary, expires_at, reforward_of, renewed_by)
+  VALUES ('e5000000-0000-4000-8000-00000000000a','e5000000-0000-4000-8000-0000000000a1','email_send','pending','{}','{}',
+    now()+interval '1 day',p_of,p_by) RETURNING id $$;
+INSERT INTO moved SELECT 50, pg_temp.renew_of(id,'e5000000-0000-4000-8000-000000000001') FROM moved WHERE n=5;
+SELECT is(pg_temp.points(5), (SELECT id FROM moved WHERE n=50), 'the key follows every renewal');
+
+-- ── The database has the last word on the deadline ──────────────────────────
+SELECT throws_ok($$SELECT pg_temp.renew_of((SELECT id FROM moved WHERE n=50),'e5000000-0000-4000-8000-000000000001')$$,
+  'P0001', 'request_not_expired', 'a request that can still be approved is not renewed');
+SELECT is((SELECT status FROM public.send_approvals WHERE id=(SELECT id FROM moved WHERE n=50)), 'pending', 'and stays open');
+UPDATE public.send_approvals SET expires_at=now()-interval '1 minute' WHERE id=(SELECT id FROM moved WHERE n=50);
+INSERT INTO moved SELECT 51, pg_temp.renew_of(id,'e5000000-0000-4000-8000-000000000001') FROM moved WHERE n=50;
+SELECT is((SELECT status || ' ' || (decided_at = now()-interval '1 minute') FROM public.send_approvals WHERE id=(SELECT id FROM moved WHERE n=50)),
+  'expired true', 'one past its deadline is closed at that deadline');
+UPDATE public.send_approvals SET status='approved' WHERE id=(SELECT id FROM moved WHERE n=51);
+SELECT throws_ok($$SELECT pg_temp.renew_of((SELECT id FROM moved WHERE n=51),'e5000000-0000-4000-8000-000000000001')$$,
+  'P0001', 'request_not_expired', 'an approval that came first wins');
+SELECT ok(pg_temp.renew_of((SELECT id FROM moved WHERE n=51), NULL) IS NOT NULL, 'Forward again may replace an approved one that failed');
+SELECT ok(NOT has_function_privilege('authenticated', f, 'execute'), 'a browser cannot call ' || f)
+FROM unnest(ARRAY['public.close_replaced_approval()','public.move_idempotency_to_replacement()']) f;
+
 -- ── No rule decides it ──────────────────────────────────────────────────────
 SELECT set_config('request.jwt.claims', '{"sub":"e5000000-0000-4000-8000-000000000001","role":"authenticated"}', true),
   set_config('request.jwt.claim.sub', 'e5000000-0000-4000-8000-000000000001', true) \g /dev/null
@@ -85,7 +131,7 @@ SELECT vault.create_secret('https://staging.mcpemails.com', 'app_base_url'),
 DO $$
 DECLARE v text; s text;
 BEGIN
-  FOREACH v IN ARRAY ARRAY['20261217162000','20261218150000','20261223090000'] LOOP
+  FOREACH v IN ARRAY ARRAY['20261217162000','20261218150000','20261223090000','20261224160000'] LOOP
     FOR s IN SELECT unnest(statements) FROM supabase_migrations.schema_migrations WHERE version = v LOOP EXECUTE s; END LOOP;
   END LOOP;
 END $$;

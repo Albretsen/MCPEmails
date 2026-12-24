@@ -17,6 +17,7 @@ An expired request can be put back up for approval from its Activity details. `P
 - **How long.** 7 days after the deadline. Retention then empties the message, and Activity stops offering it. A request renewed and expired again starts a new 7 days.
 - **Entry fields.** `canRenew` is true when the phone may offer it. `renewedAs` is the id of the request that replaced it. Builds 11 and 14 ignore both.
 - **Once.** The unique index on `send_approvals.reforward_of` allows one new request per expired one, shared with Forward again on the dashboard. A repeat while the new request waits succeeds without creating another.
+- **Retries.** The assistant's `idempotency_key` moves to the new request in the same transaction, so repeating the call finds that request instead of queueing a second copy. A key purged (a day after the old deadline) or claimed again before the renewal is left alone, so a repeat then makes a new request. `send_status` follows the send to the new request and names both.
 - **Always a person.** `no_approval_auto_decide` refuses a row with `reforward_of`.
 - **Who.** Whoever may decide it now, in a connected mailbox. A frozen workspace, a used-up plan allowance, a deleted assistant key and a deleted automation stop it. Today's recipient rule decides whether an owner or admin has to approve.
 - **Send time.** A time still ahead is kept. If it has passed, the phone must send a new `sendAt` under the same limits as rescheduling. A send without a time refuses one.

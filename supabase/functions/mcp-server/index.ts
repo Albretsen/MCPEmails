@@ -1037,6 +1037,7 @@ import {
   isSendId,
   notFoundAnswer,
   resolveFromLedger,
+  renewedAnswer,
   resolveSendStatus,
   SEND_STATUS_OPERATIONS,
   sendFactsFromResult,
@@ -9905,6 +9906,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       approval_id: { type: ["string", "null"] },
       scheduled_send_id: { type: ["string", "null"] },
       error_code: { type: ["string", "null"] },
+      renewed_from_approval_id: { type: "string" },
       message: { type: "string" },
     },
     additionalProperties: true,
@@ -18747,6 +18749,20 @@ async function executeSendStatus(
       inbox_address: inboxJoin?.email_address ? inboxJoin.email_address.replace(/#retired-[0-9a-f-]+$/i, "") : null,
     };
 
+    const heldAs = row.approval_id;
+    // An expired request can be put back up for approval, more than once
+    // (reforward_of, one each). The last one is what this send is now. The cap
+    // is far above what the retention of 90 days leaves room for.
+    for (let hop = 0; row.approval_id && hop < 50; hop++) {
+      const { data, error } = await supabase.from("send_approvals")
+        .select("id")
+        .eq("reforward_of", row.approval_id)
+        .eq("workspace_id", apiKey.workspace_id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) break;
+      row.approval_id = String(data.id);
+    }
     let approval: ApprovalRow | null = null;
     if (row.approval_id) {
       const { data, error } = await supabase.from("send_approvals")
@@ -18769,7 +18785,8 @@ async function executeSendStatus(
       scheduled = (data as ScheduledRow | null) ?? null;
     }
 
-    const answer = resolveSendStatus(row, approval, scheduled) as unknown as Record<string, unknown>;
+    const found = resolveSendStatus(row, approval, scheduled);
+    const answer = (heldAs && heldAs !== row.approval_id ? renewedAnswer(found, heldAs) : found) as unknown as Record<string, unknown>;
     if (rows.length > 1) {
       answer["earlier_sends_with_this_key"] = rows.length - 1;
     }
