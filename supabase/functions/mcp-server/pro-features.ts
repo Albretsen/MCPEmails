@@ -20,7 +20,8 @@
 // the tool existed; a Pro argument is left out of its tool's listed schema.
 // Visible but not allowed means the tool is listed and a call is refused with
 // an isError tool result naming the Pro plan (the cap paywall pattern, never a
-// JSON-RPC error).
+// JSON-RPC error). A listed-only argument is dropped with a note instead, so an
+// email is never refused over an optional extra (see PRO_FEATURE_ARGS).
 //
 // Pure module: no I/O, so it is testable without booting the server. The
 // per-request read lives in index.ts (proFeatureAccess). Mirror for the
@@ -69,8 +70,9 @@ export const PRO_FEATURE_TOOLS: Readonly<Record<string, ProFeature>> = {
 
 /**
  * Pro-only arguments on tools everyone has: tool name, then argument name.
- * Hidden from the listed schema until visible; a call that passes one is
- * refused unless allowed. Top-level properties only. Feature branches add
+ * Hidden from the listed schema until visible. A call that passes one without
+ * the plan runs without it, and its result says so, when the argument is
+ * listed-only (index.ts PRO_LISTED_ARGUMENTS); otherwise it is refused. Top-level properties only. Feature branches add
  * their entries here. A Pro VALUE of an existing argument (for example
  * `inbox_id: "all"`) cannot be expressed here: check it in the handler with
  * proFeatureAccess() from index.ts.

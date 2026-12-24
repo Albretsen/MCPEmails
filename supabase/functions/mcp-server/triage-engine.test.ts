@@ -778,8 +778,8 @@ Deno.test("a stale lease is reclaimed and its run failed forward, never re-run",
   );
 });
 
-Deno.test("the stale-lease window is the documented ten minutes", () => {
-  assertEquals(TRIAGE_STALE_LEASE_MS, 10 * 60 * 1000, "matches the migration's stated contract");
+Deno.test("the stale-lease window is the documented three minutes", () => {
+  assertEquals(TRIAGE_STALE_LEASE_MS, 3 * 60 * 1000, "in step with v_stale in dispatch_triage_rules()");
 });
 
 Deno.test("a failed run increments the counter and auto-disables at five", async () => {
@@ -2734,6 +2734,93 @@ Deno.test("the connection is opened AFTER the search, which owns one of its own"
   await runTriageRule(deps, fakeRule());
 
   assertEquals(recorder.log, ["search", "open", "close"], "search first, then the connection");
+});
+
+// Texts as imap-client.ts throws them; the first is Yahoo's of 2026-12-24.
+const named = (name: string, message: string) => Object.assign(new Error(message), { name });
+const REFUSED = named(
+  "ImapConnectionLimitError",
+  "IMAP connection limit reached for imap.mail.yahoo.com: the server refused the connection. " +
+    "IMAP connection refused at auth: [SERVERBUG] AUTHENTICATE Server error - Please try again later",
+);
+
+Deno.test("a mail server that refuses us never switches a rule off", async () => {
+  const refusals = [
+    REFUSED,
+    named("ImapSelectRefusedError", "SELECT failed: NO [SERVERBUG]"),
+    new Error("LIST failed: [SERVERBUG] LIST Server error - Please try again later"),
+  ];
+  for (const error of refusals) {
+    for (const [previous, expected] of [[0, 1], [1, 1], [4, 4]]) {
+      const state = freshState();
+      const deps = fakeDeps(state, [], { calls: [] }, undefined, { search: () => Promise.reject(error) });
+      const summary = await runTriageRule(deps, fakeRule({ consecutive_failures: previous }));
+      assertEquals(summary.status, "failed", "the run still says it failed");
+      assertEquals(state.released[0].consecutive_failures, expected, "kept, and at least 1 so the mailbox rests");
+      assertEquals(state.released[0].enabled, undefined, "the rule stays on");
+    }
+  }
+  // The same refusal while looking up the destination.
+  const state = freshState();
+  const deps = fakeDeps(state, [fakeMatch("a")], { calls: [] }, undefined, {
+    resolveFolder: () => Promise.reject(REFUSED),
+  });
+  await runTriageRule(deps, fakeRule({ consecutive_failures: 4 }));
+  assertEquals(state.released[0].enabled, undefined, "nor does it there");
+});
+
+Deno.test("a failure the owner can fix, or that may never pass, still switches the rule off", async () => {
+  const failures = [
+    named("ImapAuthError", "[AUTHENTICATIONFAILED] Invalid credentials"),
+    named("ImapConnectionLimitError", "IMAP connection refused at auth: [ALERT] Please sign in on the web"),
+    new Error("IMAP connect to imap.example.com:993 timed out after 10000ms"),
+    new Error("UID SEARCH failed: [SERVERBUG] internal error"),
+  ];
+  for (const error of failures) {
+    const state = freshState();
+    const deps = fakeDeps(state, [], { calls: [] }, undefined, { search: () => Promise.reject(error) });
+    await runTriageRule(deps, fakeRule({ consecutive_failures: 4 }));
+    assertEquals(state.released[0].enabled, false, error.message);
+  }
+});
+
+Deno.test("a run with nothing to act on opens no second connection", async () => {
+  // 99.5% of scheduled runs. The search has already answered; logging in again
+  // only to look up a folder nothing will be moved to doubled a Yahoo run.
+  for (const handled of [false, true]) {
+    const state = freshState();
+    const recorder = sessionRecorder();
+    let resolves = 0;
+    if (handled) state.seen.add("rule-1:digest-a");
+    const deps = fakeDeps(state, handled ? [fakeMatch("a")] : [], { calls: [] }, undefined, {
+      ...recorder.deps,
+      store: ledgerStore(state),
+      resolveFolder: (_inbox, name) => (resolves++, Promise.resolve({ id: name, verified: true })),
+    });
+
+    const summary = await runTriageRule(deps, fakeRule({ id: "rule-1" }));
+
+    assertEquals(summary.status, "skipped", "an ordinary empty run");
+    assertEquals(recorder.log, [], "no connection past the search");
+    assertEquals(resolves, 0, "and no folder lookup");
+    assertEquals(state.released[0].consecutive_failures, 0, "the counter stays clear");
+  }
+});
+
+Deno.test("after a failure an empty run still checks the destination before clearing the counter", async () => {
+  for (const verified of [true, false]) {
+    const state = freshState();
+    const recorder = sessionRecorder();
+    const deps = fakeDeps(state, [], { calls: [] }, undefined, {
+      ...recorder.deps,
+      resolveFolder: (_inbox, name) => Promise.resolve({ id: name, verified }),
+    });
+
+    await runTriageRule(deps, fakeRule({ consecutive_failures: 3 }));
+
+    assertEquals(recorder.log, ["open", "close"], "it looks");
+    assertEquals(state.released[0].consecutive_failures, verified ? 0 : 3, "and only a folder it saw clears it");
+  }
 });
 
 Deno.test("the connection is closed when the run stops at its budget", async () => {

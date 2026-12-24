@@ -71,7 +71,7 @@ import { labelTargetFor } from "./label-target.ts";
 // into one of a finite set of reasons. Imported for the same reason
 // labelTargetFor is, so the runner and the interactive tools cannot drift into
 // two different accounts of what went wrong.
-import { classifyProviderError, providerErrorLogCode } from "./provider-error.ts";
+import { classifyProviderError, isTemporaryServerRefusal, providerErrorLogCode } from "./provider-error.ts";
 import { RULE_FORWARD_APPROVAL_TTL_MS } from "./mcp-app-approvals.ts";
 
 // ---------------------------------------------------------------------------
@@ -130,8 +130,15 @@ export const TRIAGE_TIME_BUDGET_MS = 40_000;
  * matched mail, and the ledger only protects the messages it got to. Re-running
  * would be safe for those and wrong for anything the crash interrupted between
  * the provider call and the ledger write.
+ *
+ * THREE MINUTES, NOT TEN (2026-12-24). A worker that runs out of CPU takes every
+ * run in it down at once, about 60 times a day, and until its lease is reclaimed
+ * each one keeps its mailbox shut. At ten minutes, a mailbox with ninety
+ * 15-minute rules needed an hour to catch up again. An invocation stops starting
+ * work at 40 seconds; of 2.6 million scheduled runs in the five weeks before
+ * this, two outlived three minutes, and the ledger covers those.
  */
-export const TRIAGE_STALE_LEASE_MS = 10 * 60 * 1000;
+export const TRIAGE_STALE_LEASE_MS = 3 * 60 * 1000;
 
 /** The cadence ladder. A free integer invites a 1-minute rule that rate-limits a provider. */
 export const TRIAGE_INTERVALS = [15, 30, 60, 180, 360, 720, 1440] as const;
@@ -844,8 +851,9 @@ export interface TriageStore {
    * Claim the next due rule and return it, or null when nothing may run now.
    *
    * One atomic call (public.claim_due_triage_rule): enabled, undeleted,
-   * unpaused, unleased and due; no other rule on its mailbox running; fewer
-   * than TRIAGE_MAX_RUNS_PER_HOST running against its mail host. Oldest first,
+   * unpaused, unleased and due; no other rule on its mailbox running; its
+   * mailbox not refused in the last five minutes; fewer than
+   * TRIAGE_MAX_RUNS_PER_HOST running against its mail host. Oldest first,
    * except that `preferInboxId`, the mailbox this caller just finished, goes
    * first while it has due rules.
    */
@@ -1494,14 +1502,23 @@ export async function runTriageRule(
    * caller knows exactly what the owner has to do. The "Last error: <code>."
    * part is parsed by the dashboard (LAST_ERROR_RE in
    * apps/web/src/lib/automations/rules.ts) and must keep its shape.
+   *
+   * `serverRefused`: the mail server turned us away for a reason of its own
+   * (isTemporaryServerRefusal). The run failed, but the owner has nothing to
+   * fix, so it adds nothing to the counter and never switches the rule off. On
+   * 2026-12-24 a Yahoo fault of a few hours would have switched off every rule
+   * on the mailboxes it hit. The counter is at least 1, because the claim rests
+   * a mailbox only while a rule on it has one (claim_due_triage_rule).
    */
   const failRun = async (
     errorCode: string,
     errorDetail: string,
     remedy = "Fix the cause and re-enable.",
+    serverRefused = false,
   ): Promise<TriageRunSummary> => {
-    const consecutive = (rule.consecutive_failures ?? 0) + 1;
-    const disable = consecutive >= TRIAGE_MAX_CONSECUTIVE_FAILURES;
+    const previous = rule.consecutive_failures ?? 0;
+    const consecutive = serverRefused ? Math.max(previous, 1) : previous + 1;
+    const disable = !serverRefused && consecutive >= TRIAGE_MAX_CONSECUTIVE_FAILURES;
     await store.finishRun(runId, {
       status: "failed",
       duration_ms: nowMs(deps) - startedMs,
@@ -1667,7 +1684,12 @@ export async function runTriageRule(
       deadlineMs: opts.deadlineMs,
     });
   } catch (error) {
-    return await failRun("search_failed", redactErrorDetail(error));
+    return await failRun(
+      "search_failed",
+      redactErrorDetail(error),
+      undefined,
+      isTemporaryServerRefusal(error),
+    );
   }
   matched = scan.matched;
   // Handled mail is counted, and logged nowhere: a healthy rule would otherwise
@@ -1682,8 +1704,17 @@ export async function runTriageRule(
   // connections on an account that may only have five, to save one handshake.
   // Everything past this point — the destination resolve and every message —
   // runs on this one connection. See TriageDeps.openSession.
+  //
+  // ONLY WHEN THERE IS SOMETHING TO ACT ON. On 2026-12-23, 146,031 of 146,700
+  // scheduled runs had nothing to do, and every one still logged in a second
+  // time to look up a folder it would not use. That was about half of a Yahoo
+  // run's 5 seconds, and what left its busiest mailboxes no room to catch up.
+  //
+  // A rule that has failed before still looks: an empty run may only clear the
+  // failure counter once it has seen the destination (see the settle step).
+  const needsMailbox = scan.unhandled.length > 0 || (rule.consecutive_failures ?? 0) > 0;
   let session: TriageProviderSession = null;
-  if (deps.openSession) {
+  if (deps.openSession && needsMailbox) {
     try {
       session = await deps.openSession(inbox);
     } catch (error) {
@@ -1709,12 +1740,17 @@ export async function runTriageRule(
     // reportedActionErrorCode.
     let destinationId: string | null = null;
     let destinationVerified = false;
-    if (action.type === "move") {
+    if (action.type === "move" && needsMailbox) {
       let target: TriageFolderTarget;
       try {
         target = await deps.resolveFolder(inbox, action.folder, session);
       } catch (error) {
-        return await failRun("folder_unresolved", redactErrorDetail(error));
+        return await failRun(
+          "folder_unresolved",
+          redactErrorDetail(error),
+          undefined,
+          isTemporaryServerRefusal(error),
+        );
       }
       // The name passed validation; the folder it RESOLVED to is checked too,
       // by its provider-native id ("TRASH", "deleteditems", "[Gmail]/Bin") and

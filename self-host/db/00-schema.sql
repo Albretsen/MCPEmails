@@ -1641,7 +1641,11 @@ CREATE INDEX IF NOT EXISTS triage_rules_running_idx
   ON public.triage_rules (inbox_id)
   WHERE running_since IS NOT NULL;
 
--- The dispatcher's claim (hosted: 20261222230000_claim_due_triage_rule.sql).
+CREATE INDEX IF NOT EXISTS triage_rules_failing_idx
+  ON public.triage_rules (inbox_id, last_run_at)
+  WHERE consecutive_failures > 0;
+
+-- The dispatcher's claim (hosted: 20261224100000_triage_claim_dead_and_failing_runs.sql).
 CREATE OR REPLACE FUNCTION public.claim_due_triage_rule(
   p_prefer_inbox uuid DEFAULT NULL,
   p_max_per_host integer DEFAULT 4
@@ -1660,15 +1664,18 @@ BEGIN
   -- A separate statement, so its snapshot is taken after the lock is held and
   -- includes the claim that was just released.
   WITH running AS (
-    -- Any lease, stale or not: one the sweep has not released yet may still
-    -- belong to a run with a live connection.
-    SELECT b.inbox_id, lower(coalesce(bi.imap_host, bi.provider)) AS host
+    -- Any lease, stale or not, keeps its own mailbox shut: one the sweep has
+    -- not released yet may still belong to a run with a live connection.
+    SELECT b.inbox_id, b.running_since, lower(coalesce(bi.imap_host, bi.provider)) AS host
       FROM public.triage_rules b
       LEFT JOIN public.inboxes bi ON bi.id = b.inbox_id
      WHERE b.running_since IS NOT NULL
   ), full_hosts AS (
     SELECT host FROM running
      WHERE host IS NOT NULL
+       -- Runs stop by 40 s. An older lease is almost always a killed worker's,
+       -- and must not keep the host's other mailboxes waiting.
+       AND running_since > now() - interval '2 minutes'
      GROUP BY host
     HAVING count(*) >= p_max_per_host
   )
@@ -1684,6 +1691,21 @@ BEGIN
      AND r.next_run_at <= now()
      AND (r.paused_until IS NULL OR r.paused_until <= now())
      AND NOT EXISTS (SELECT 1 FROM running x WHERE x.inbox_id = r.inbox_id)
+     -- A mailbox that could not be searched rests for five minutes. While a
+     -- server refuses a login each try holds a host slot for about 21 s. The
+     -- run is checked because the counter outlives the failure: a rule whose
+     -- folder is missing keeps it through its empty runs.
+     AND NOT EXISTS (
+           SELECT 1
+             FROM public.triage_rules f
+             JOIN public.triage_runs t ON t.rule_id = f.id
+            WHERE f.inbox_id = r.inbox_id
+              AND f.consecutive_failures > 0
+              AND f.last_run_at > now() - interval '5 minutes'
+              AND t.started_at > now() - interval '10 minutes'
+              AND t.completed_at > now() - interval '5 minutes'
+              AND t.status = 'failed'
+              AND t.error_code IN ('search_failed', 'folder_unresolved'))
      AND NOT EXISTS (
            SELECT 1 FROM full_hosts h
             WHERE h.host = lower(coalesce(i.imap_host, i.provider)))

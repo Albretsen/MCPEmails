@@ -320,6 +320,27 @@ function isConnectionLimitResponse(text: string): boolean {
   );
 }
 
+/** What an `[ALERT]` has to say before it counts as "busy, come back later". */
+const ALERT_LIMIT_WORDS = /exceed|\blimit|simultaneous|throttl|temporar|\blater\b|\bbusy\b|unavailable|overload/i;
+
+/**
+ * {@link isConnectionLimitResponse} for the answer to a LOGIN/AUTHENTICATE.
+ *
+ * `[ALERT]` only means "show this to the user" (RFC 3501 7.1). Gmail puts it in
+ * front of real limits ("Too many simultaneous connections", "exceeded command
+ * or bandwidth limits"), but Zoho puts it in front of "The server details you
+ * are using seems incorrect" and Gmail in front of "Application-specific
+ * password required". Until 2026-12-24 the code alone made all of them a
+ * connection limit: three failed sign-ins, 15 s of back-off, and an answer that
+ * told the user to wait for something only they could fix. So here the code
+ * decides nothing by itself; the words after it do.
+ */
+export function isConnectionLimitLoginRefusal(text: string): boolean {
+  const words = text.replace(/\[ALERT\]/gi, " ");
+  if (isConnectionLimitResponse(words)) return true;
+  return words !== text && ALERT_LIMIT_WORDS.test(words);
+}
+
 /**
  * Thrown when a server response carries a literal larger than the caller's
  * byte budget, or when a single protocol line would grow the read buffer past
@@ -1402,7 +1423,7 @@ export class ImapClient {
       // an MCP request, so there the classification is what it always was.
       const definitive = firstPartyContext.getStore() !== undefined &&
         /\[AUTHENTICATIONFAILED\]/i.test(resp.text);
-      if (!definitive && isConnectionLimitResponse(resp.text)) {
+      if (!definitive && isConnectionLimitLoginRefusal(resp.text)) {
         throw new ImapConnectionLimitError(
           `IMAP connection refused at auth: ${text}`,
         );

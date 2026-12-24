@@ -43,6 +43,41 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Complete previews of short messages on IMAP inboxes',
+    body:
+      'On IMAP inboxes, previews of short messages in email lists and search results are now complete. Before, a preview could be missing its last one or two letters, though the message itself was always whole.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Clearer answers when a mail server refuses a sign-in',
+    body:
+      'When a mail server turns down a sign-in with a reason of its own, such as wrong server details or a required app password, your assistant is now told sooner that the sign-in was refused. Before, it could be told the mailbox had too many connections.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Automations stay on when a mail provider briefly refuses connections',
+    body:
+      'When a mail provider temporarily refuses connections, because of a fault or a connection limit on its side, automations on that inbox now stay on and continue by themselves once the provider accepts connections again. Before, five such refusals in a row switched the automation off and you had to turn it on again.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Automations on Yahoo and AOL inboxes start closer to their due time',
+    body:
+      'Automations on Yahoo and AOL inboxes now start close to the time they are due, including when many are due at once. Before, at busy times they could start late, in the worst case by most of an hour.',
+  },
+  {
+    date: '2026-12-23',
+    kind: 'fixed',
+    title: 'Sending works with AI clients that fill in every default option',
+    body:
+      'Sending a new email or a saved draft, creating a draft upload link, marking a reminder done or cancelled, and turning an automation on, off or deleting it now work with AI clients that fill in every default option. Before, MCPEmails refused these calls from such a client, and nothing was sent by a refused call.',
+  },
+  {
     date: '2026-12-23',
     kind: 'improved',
     title: 'See exactly what a no-approval rule covers before you confirm',

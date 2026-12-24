@@ -359,6 +359,24 @@ export function providerErrorSignals(error: unknown): string[] {
   return signals.slice(0, MAX_SIGNALS);
 }
 
+/**
+ * True when the mail server turned us away for a reason of its own that passes:
+ * it is broken, busy, or over a connection limit.
+ *
+ * Nothing the mailbox owner can fix, so automations do not count it toward
+ * switching a rule off. Deliberately narrow. A wrong password, a timeout and a
+ * missing folder are not in it, nor is a refused SEARCH, which can be this one
+ * filter tripping the server every time. [ALERT] is a message meant for the
+ * account's owner, so a login refused with one still counts.
+ */
+export function isTemporaryServerRefusal(error: unknown): boolean {
+  const reason = classifyProviderError(error);
+  const signals = providerErrorSignals(error);
+  if (reason === "connection_limit") return !signals.includes("[ALERT]");
+  return reason === "command_rejected" &&
+    ["[SERVERBUG]", "[UNAVAILABLE]", "[INUSE]", "[LIMIT]"].some((code) => signals.includes(code));
+}
+
 /** The providers this server has. Anything else is reported as "other". */
 const KNOWN_PROVIDERS = new Set(["gmail", "outlook", "imap", "fastmail"]);
 
