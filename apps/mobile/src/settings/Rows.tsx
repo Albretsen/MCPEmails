@@ -64,7 +64,7 @@ export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, se
     <View style={s.text}>
       <Text style={[s.title, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
       {detail && <Text numberOfLines={clip ? 1 : undefined}
-        style={[s.detail, { color: air.muted }, lines ? { minHeight: lines * s.detail.lineHeight * fontScale } : undefined]}>{detail}</Text>}
+        style={[s.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * s.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
     </View>
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
       : onPress && selected === undefined ? <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
