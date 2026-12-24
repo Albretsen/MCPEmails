@@ -22,7 +22,7 @@ const simulated = 'mobile-fixture:scheduled';
 // A draft that a person sent from the phone's Drafts tab, recorded by
 // supabase/functions/client-api/mobile-drafts.ts. Only the addresses, the subject
 // and the file names are kept, so it can never be sent again from here.
-export const phoneSend = (row: { error_detail: string | null }) => !!row.error_detail?.startsWith('phone_draft');
+const phoneSend = (row: { error_detail: string | null }) => !!row.error_detail?.startsWith('phone_draft');
 const phoneNotSent = 'phone_draft_not_sent';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

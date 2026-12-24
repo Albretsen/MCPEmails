@@ -51,6 +51,7 @@ class Tables {
       [...params].every(([column, value]) => {
         if (["select", "order", "limit", "offset", "columns"].includes(column)) return true;
         if (column === "or") {
+          if (value === "(error_detail.is.null,error_detail.not.like.phone_draft*)") return !String(row.error_detail ?? "").startsWith("phone_draft");
           const m = /^\(written_at\.lt\."([^"]+)",and\(written_at\.eq\."([^"]+)",id\.lt\.([^)]+)\)\)$/.exec(value);
           if (!m) return true;
           return String(row.written_at) < m[1] || (row.written_at === m[2] && String(row.id) < m[3]);
@@ -77,6 +78,7 @@ class Tables {
         this.rows[target].some((r) => r.key_digest === row["key_digest" as keyof typeof row])) {
         return harness.json({ code: "23505", message: "duplicate" }, 409);
       }
+      if (target === "scheduled_sends" && this.rows[target].some((r) => r.id === row.id)) return harness.json({ code: "23505", message: "duplicate" }, 409);
       this.rows[target].push(row);
       return reply([row]);
     }
@@ -91,7 +93,8 @@ class Tables {
     }
     const found = this.rows[target].filter(test);
     const order = params.get("order") ?? "";
-    if (order.includes("revision")) found.sort((a, b) => (b.revision as number) - (a.revision as number));
+    if (order.includes("created_at")) found.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    else if (order.includes("revision")) found.sort((a, b) => (b.revision as number) - (a.revision as number));
     else if (order) found.sort((a, b) => String(b.written_at).localeCompare(String(a.written_at)) || String(b.id).localeCompare(String(a.id)));
     return reply(found.slice(0, Number(params.get("limit") ?? 1000)));
   };
@@ -622,33 +625,38 @@ const recorded = (tables: Tables) =>
     ...JSON.parse(await decryptStoredToken((row.payload as { data: string }).data)),
   })));
 
-Deno.test("drafts: a direct send leaves one row for Activity, that no dispatcher ever sends", async () => {
+const outcomes = async (tables: Tables) => (await recorded(tables)).map((row) => [row.status, row.detail, row.sent]);
+const SENT = ["sent", "phone_draft", true];
+const NOT_SENT = ["error", "phone_draft_not_sent", false];
+const UNSURE = ["error", "phone_draft delivery_uncertain", false];
+/** Nothing that acts on a scheduled send may ever see one of these. */
+const ended = (tables: Tables) => tables.rows.scheduled_sends.every((row) => row.handed_off_at && (row.status === "error" || row.status === "sent"));
+
+Deno.test("drafts: each attempt leaves one row for Activity, written after it has ended", async () => {
   await sending(async (call, gmail, tables) => {
     const { draft } = await read(call, "d1");
-    let during: Row | undefined;
-    const drafts = gmail.drafts.get.bind(gmail.drafts);
-    gmail.drafts.get = (id) => {
-      during ??= tables.rows.scheduled_sends[0] && { ...tables.rows.scheduled_sends[0] };
-      return drafts(id);
-    };
     gmail.sending = 401;
     assertEquals((await call("send", { ...REF, version: draft.version })).reason, "reconnect");
-    // While it runs: a row the clean-up can only ever mark as "may have been sent".
-    assertEquals(during?.status, "sending");
-    assert(during?.handed_off_at);
-    let rows = await recorded(tables);
-    assertEquals(rows.map((row) => [row.status, row.detail, row.sent]), [["error", "phone_draft_not_sent", false]]);
     await settled();
+    assertEquals(await outcomes(tables), [NOT_SENT]);
     gmail.sending = "ok";
-    assertEquals((await call("send", { ...REF, version: draft.version })).status, "sent");
-    rows = await recorded(tables);
-    assertEquals(rows.length, 1, "the second try is the same send");
-    assertEquals(rows[0], { status: "sent", detail: "phone_draft", sent: true, by: USER_ID, to: rows[0].to, cc: rows[0].cc, bcc: rows[0].bcc,
-      subject: draft.subject, attachments: [] });
-    assertEquals(rows[0].to.length, draft.to.length);
+    gmail.slow = 60;
+    const send = () => call("send", { ...REF, version: draft.version });
+    const going = Promise.all([send(), send()]);
+    await new Promise((done) => setTimeout(done, 40));
+    assertEquals(tables.rows.scheduled_sends.length, 1, "nothing while it runs");
+    assert((await going).some((answer) => answer.status === "sent"));
+    await settled();
+    assertEquals((await send()).status, "sent");
+    await settled();
+    assertEquals(await outcomes(tables), [NOT_SENT, SENT], "a repeat is no attempt");
+    assert(ended(tables));
+    const [, row] = await recorded(tables);
+    assertEquals([row.by, row.to, row.cc, row.bcc, row.subject, row.attachments],
+      [USER_ID, ["nora@example.com"], ["jonas@example.com"], ["eva@example.com"], draft.subject, []]);
     const stored = JSON.stringify(tables.rows.scheduled_sends);
     assert(!stored.includes(draft.subject) && !stored.includes("nora@"), "encrypted");
-    assert(!("body" in rows[0]) && !("body_text" in rows[0]), "the text is not kept");
+    assert(!("body" in row) && !("bodyText" in row), "the text is not kept");
   });
 });
 
@@ -657,28 +665,131 @@ Deno.test("drafts: a send without an answer is recorded as not confirmed, and a 
     const { draft } = await read(call, "d1");
     gmail.sending = "lost";
     assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
-    assertEquals((await recorded(tables)).map((row) => [row.status, row.detail]), [["error", "phone_draft delivery_uncertain"]]);
+    await settled();
+    assertEquals(await outcomes(tables), [UNSURE]);
   });
   await sending(async (call, gmail, tables) => {
     const { draft } = await read(call, "d1");
     gmail.add("d1", { To: "nora@example.com", Subject: "Rewritten" });
     assertEquals((await call("send", { ...REF, version: draft.version })).status, "changed");
+    await settled();
     assertEquals(await recorded(tables), []);
   });
   await sending(async (call, _gmail, tables) => {
     const { draft } = await read(call, "d1");
     assertEquals((await call("send", { ...REF, version: draft.version })).status, "held");
+    await settled();
     assertEquals(await recorded(tables), []);
   }, { role: "member" }, COMPANY);
 });
 
-Deno.test("drafts: a send goes out even when it can't be recorded", async () => {
+Deno.test("drafts: recording adds no read and no wait to a send, and can't stop or repeat it", async () => {
   await sending(async (call, gmail, tables) => {
     const { draft } = await read(call, "d1");
+    let reads = 0;
+    const get = gmail.drafts.get.bind(gmail.drafts);
+    gmail.drafts.get = (id) => (reads++, get(id));
     const answer = tables.answer;
-    harness.setTablesForTests((q) => q.target === "scheduled_sends" && q.method !== "GET" ? harness.json({ code: "57014" }, 500) : answer(q));
+    let tries = 0;
+    // The first write fails, and the second lands without an answer.
+    harness.setTablesForTests((q) => {
+      if (q.target !== "scheduled_sends" || q.method !== "POST") return answer(q);
+      if (++tries === 2) answer(q);
+      return tries < 3 ? harness.json({ code: "57014" }, 500) : answer(q);
+    });
+    const before = performance.now();
     assertEquals((await call("send", { ...REF, version: draft.version })).status, "sent");
-    assertEquals(gmail.sent.length, 1);
+    assert(performance.now() - before < 2000);
+    // The check of the recipients, the check of the version, and the send.
+    assert(reads <= 3, `${reads} reads`);
+    assertEquals(tables.rows.scheduled_sends.length, 0);
+    await new Promise((done) => setTimeout(done, 1100));
+    assertEquals([tries, gmail.sent.length, await outcomes(tables)], [3, 1, [SENT]]);
+  });
+});
+
+Deno.test("drafts: a later attempt never rewrites an email that may have gone out", async () => {
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    const raw = gmail.source("d1");
+    const send = () => call("send", { ...REF, version: draft.version });
+    gmail.sending = "lost";
+    assertEquals((await send()).status, "uncertain");
+    await settled();
+    // The ledger forgets after 24 hours, and the same version gets the same key.
+    tables.rows.outbound_idempotency.length = 0;
+    tables.rows.scheduled_sends[0].created_at = "2026-12-01T10:00:00.000Z";
+    gmail.raw("d1", raw);
+    gmail.sending = 401;
+    assertEquals((await send()).reason, "reconnect");
+    await settled();
+    assertEquals(await outcomes(tables), [UNSURE, NOT_SENT]);
+    gmail.drafts.delete("d1");
+    assertEquals((await send()).status, "gone");
+    await settled();
+    assertEquals(await outcomes(tables), [UNSURE, NOT_SENT]);
+    // This one arrives. The ledger's proof is about it, not about the first.
+    gmail.raw("d1", raw);
+    gmail.sending = "ok";
+    assertEquals((await send()).status, "sent");
+    await settled();
+    assertEquals((await read(call, "d1")).status, "sent");
+    await settled();
+    assertEquals(await outcomes(tables), [UNSURE, NOT_SENT, SENT]);
+  });
+});
+
+Deno.test("drafts: a send found to have gone out corrects its own attempt", async () => {
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    const raw = gmail.source("d1");
+    gmail.sending = "lost";
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
+    await settled();
+    gmail.raw("d1", raw);
+    const { again } = (await read(call, "d1")).draft;
+    assertEquals((await call("send", { ...REF, version: draft.version, again })).status, "uncertain");
+    await settled();
+    assertEquals(await outcomes(tables), [UNSURE, UNSURE]);
+    // The first of the two is the one the ledger settles.
+    tables.rows.outbound_idempotency[0].status = "succeeded";
+    gmail.raw("d1", raw);
+    assertEquals((await read(call, "d1")).status, "sent");
+    await settled();
+    assertEquals(await outcomes(tables), [SENT, UNSURE]);
+  });
+});
+
+Deno.test("drafts: a send that outlives the wait is not confirmed at first, and then what it came to", async () => {
+  const real = globalThis.setTimeout;
+  for (const [sends, last] of [["ok", SENT], [401, NOT_SENT]] as const) {
+    await sending(async (call, gmail, tables) => {
+      const { draft } = await read(call, "d1");
+      gmail.sending = sends;
+      gmail.slow = 300;
+      // The minute the phone waits, in a tenth of a second.
+      globalThis.setTimeout = ((run: () => void, ms?: number) => real(run, ms === 60_000 ? 100 : ms)) as Any;
+      try {
+        assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
+        await new Promise((done) => real(done, 60));
+        assertEquals(await outcomes(tables), [UNSURE]);
+        await new Promise((done) => real(done, 350));
+        assertEquals([await outcomes(tables), gmail.sent.length], [[last], sends === "ok" ? 1 : 0]);
+      } finally {
+        globalThis.setTimeout = real;
+      }
+    });
+  }
+});
+
+Deno.test("drafts: the assistant's list of scheduled sends leaves out what the phone sent", async () => {
+  await sending(async (_call, _gmail, tables) => {
+    const row = (error_detail: string | null) => ({ id: crypto.randomUUID(), workspace_id: WORKSPACE, inbox_id: INBOX_ID, status: "sending",
+      payload: { to: [], subject: error_detail ?? "" }, payload_encrypted: false, send_at: at(1), created_at: at(1), error_detail });
+    tables.rows.scheduled_sends.push(row(null), row("rate_limited"), row("phone_draft"));
+    const key = { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", workspace_id: WORKSPACE, scopes: ["schedule:email"], inbox_ids: null };
+    const { result } = await (mcp as Any).dispatchExecutor("schedule_list", {}, key);
+    assertEquals(result.structuredContent.scheduled_sends.map((send: Row) => send.subject).sort(), ["", "rate_limited"]);
   });
 });
 
@@ -931,12 +1042,18 @@ Deno.test("drafts: an Outlook draft that was sent is never offered again and its
         const { draft } = await read(call, "AAMk1");
         if (lost) assertEquals((await call("send", { ...ref, version: draft.version })).status, "uncertain");
         await settled();
+        // An earlier one that never arrived stays as it is.
+        const [first] = tables.rows.scheduled_sends;
+        if (lost) tables.rows.scheduled_sends.push({ ...first, id: crypto.randomUUID(), created_at: "2026-12-01T10:00:00.000Z" });
         box.sent = true;
         box.calls.length = 0;
         assertEquals(await use(call, draft.version), "sent", name);
         assertEquals(box.calls.filter((c) => !c.startsWith("GET")), [], "the sent email is not touched");
         assertEquals(tables.rows.draft_lineage[0].closed_reason, "sent");
+        await settled();
         assertEquals((await read(call, "AAMk1")).status, "sent");
+        await settled();
+        assertEquals(await outcomes(tables), lost ? [SENT, UNSURE] : [], name);
       });
     }
   }

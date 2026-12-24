@@ -16,11 +16,13 @@ A send that may have gone out has status `failed` and `outcomeUnknown: true`, be
 
 ## Emails sent from Drafts
 
-A send from the phone's [Drafts](drafts.md) goes straight to the mailbox. client-api records it as one row in `scheduled_sends`, so the same query finds it: status `sent`, or `error` when it failed or could not be confirmed. No migration was needed.
+A send from the phone's [Drafts](drafts.md) goes straight to the mailbox. When it has ended, client-api adds one row to `scheduled_sends`, so the same query finds it. No migration was needed.
 
-- **Never dispatched.** The row starts as `sending` with `handed_off_at` set. The dispatcher only takes `pending` rows, and its clean-up turns an abandoned one into an unconfirmed failure. `error_detail` starts with `phone_draft`, and the app offers no retry, reschedule or cancel for it. Trying again happens in Drafts.
-- **One row for each send.** Its id comes from the send key, so a repeated tap or retry changes the same row. A held or changed draft leaves none.
-- **Best effort.** Recording may fail or take up to 5 seconds, and never stops or repeats the send.
+- **After the send, never before.** The row is written after the response, as `sent` or `error`. It adds no time and no mailbox read to the send, and can't stop or repeat it. Up to three tries of 5 seconds.
+- **One row for each attempt** that read the draft. A repeated tap that is answered from the ledger leaves none, nor does a refusal before the draft was read, or a held or changed draft.
+- **Only its own attempt changes a row**, or proof that the email went out: the ledger settled its key as sent, or Outlook says the draft was sent. A later attempt never does. A send that takes longer than the phone waits is written as not confirmed and then corrected.
+- **When the worker dies** before the row is written there is none. The ledger still says that the send is unconfirmed, and Drafts shows it.
+- **Never dispatched or retried.** The dispatcher only takes `pending` rows. `error_detail` starts with `phone_draft`, the app offers no retry, reschedule or cancel for it, and `schedule_list` leaves it out. Trying again happens in Drafts.
 - **What is kept.** Recipients, subject and attachment names, encrypted, for the usual 7 days. Never the text. The entry has `sentBy` instead of `actor`, which builds 11 and 14 ignore.
 - **Attention.** It is left out there: the person saw the result in Drafts.
 
