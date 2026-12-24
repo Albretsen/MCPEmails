@@ -2242,9 +2242,14 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Plain text as an HTML fragment that keeps its line breaks. */
+/**
+ * Plain text as an HTML fragment that keeps its line breaks. They are `<br>`:
+ * Exchange turns a raw line break into a space when it stores the message, in
+ * the HTML and in the text version it makes from it (staging, 2026-12-24). The
+ * style is for runs of spaces only.
+ */
 export function textToHtmlFragment(text: string): string {
-  return `<div style="white-space:pre-wrap">${escapeHtml(text)}</div>`;
+  return `<div style="white-space:pre-wrap">${escapeHtml(text).replace(/\r\n?|\n/g, "<br>")}</div>`;
 }
 
 /**

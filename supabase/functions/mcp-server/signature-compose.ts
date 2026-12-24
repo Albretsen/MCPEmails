@@ -404,6 +404,8 @@ export function storedSignatureBlockOf(html: string | null | undefined): string 
   const open = `<div class="${SIGNATURE_HTML_CLASS}">`;
   const at = html.lastIndexOf(open);
   if (at === -1) return null;
+  // Every `<div` before the last ">" is closed by one, so none is read twice.
+  html = html.slice(0, html.lastIndexOf(">") + 1);
   const tag = /<(\/?)div\b[^>]*>/gi;
   tag.lastIndex = at + open.length;
   let depth = 1;
@@ -754,6 +756,12 @@ function bodyAlreadyHasQuoteOrSignature(text: string, html?: string): boolean {
 export interface ReplySignatureOptions {
   /** Per-call override (Task 6). Explicit `false` suppresses the signature. */
   include_signature?: boolean;
+  /**
+   * An Outlook reply. Its quote is HTML, so a text-only answer becomes HTML
+   * anyway, and a formatted signature would lose its links. The HTML part is
+   * then made as `applySignature` makes it.
+   */
+  html?: boolean;
 }
 
 /**
@@ -805,6 +813,9 @@ export function applyReplyForwardSignature<
   // For a forward with no intro the signature becomes the only new text; the
   // leading blank lines are still fine ahead of the forwarded-message block.
   params.body = `${currentBody}${sigTextBlock}`;
+  if (opts.html && !params.htmlBody?.trim() && inbox.signature_html?.trim()) {
+    params.htmlBody = plainTextBodyToHtml(currentBody);
+  }
   // Only sign the HTML part when the caller supplied one — reply/forward paths
   // send htmlBody raw (no HTML quoting), so a missing htmlBody means the message
   // is text-only and the text signature above already covers it.
@@ -840,6 +851,7 @@ export function heldReplyForwardArgs(
   args: Record<string, unknown>,
   inbox: ReplySignatureInbox,
   attachments: readonly HeldAttachment[] | null,
+  opts: Pick<ReplySignatureOptions, "html"> = {},
 ): Record<string, unknown> {
   const parts: { body?: string; htmlBody?: string } = {
     body: typeof args["body"] === "string" ? args["body"] : undefined,
@@ -847,6 +859,7 @@ export function heldReplyForwardArgs(
   };
   applyReplyForwardSignature(parts, inbox, {
     include_signature: args["include_signature"] === false ? false : undefined,
+    ...opts,
   });
   return {
     ...args,

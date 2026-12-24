@@ -182,7 +182,9 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
   // from the original when it is sent, and a saved draft's files stay in the mailbox.
   // `locked`: the mail server cannot rewrite that draft without losing a part of it.
   const locked = row.operation === 'draft_send' && draftSnapshotFrom(source)?.locked === true;
-  const split = composed && !ctx.fixture && !locked ? splitHeld(text, html, labels) : null;
+  let split: HeldSplit | null = null;
+  // A message whose words cannot be told apart is still shown and decided, just not edited.
+  try { if (composed && !ctx.fixture && !locked) split = splitHeld(text, html, labels); } catch { /* Stays null. */ }
   const whole = editable && !rich && !notes;
   const fixed: Fixed[] = row.operation === 'email_reply' ? ['subject', 'to'] : row.operation === 'draft_send' ? ['attachments'] : [];
   const held = split && (!whole || split.html?.block) ? {
@@ -248,8 +250,10 @@ export function present(ctx: MobileContext, row: Row) {
     if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
     return { item, files, source, split: item.edit && preview.held?.split };
   } catch (error) {
-    if (error instanceof MobileError) return readonly;
-    throw error;
+    // One request that cannot be read never takes the others with it.
+    if (!(error instanceof MobileError)) console.error('[mobile] approval could not be shown', row.id, (error as Error)?.name);
+    const { id, revision, createdAt, mailboxId, kind } = item;
+    return { ...readonly, item: { kind, id, revision, createdAt, mailboxId, subject: item.subject, recipients: [], canDecide: false } };
   }
 }
 
