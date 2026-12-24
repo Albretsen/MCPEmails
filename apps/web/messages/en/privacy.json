@@ -194,10 +194,10 @@
     "thLocation": "Location",
     "supabasePurpose": "Database, auth, edge functions",
     "supabaseData": "Account data, workspace config, audit logs; email content passes through live and is stored only as section 2.5 describes",
-    "supabaseLocation": "Data stored in the EU (Stockholm, Sweden). Edge functions run in the US (East) and process email live",
+    "supabaseLocation": "Data stored in the EU (Stockholm, Sweden). Edge functions run in the EU (Frankfurt, Germany) and process email live",
     "vercelPurpose": "Web hosting, CDN, MCP endpoint",
     "vercelData": "HTTP request metadata; MCP requests and responses, including email content, pass through in transit and are not stored",
-    "vercelLocation": "Global CDN; server functions in the US (East) and the EU (Stockholm, Sweden)",
+    "vercelLocation": "Global CDN; server functions in the EU (Stockholm, Sweden)",
     "relayPurpose": "Mail relay for the few providers that refuse connections from cloud addresses",
     "relayData": "The encrypted IMAP and SMTP connection to those providers, passed through as a tunnel with TLS end to end: the relay cannot read mail or passwords",
     "relayLocation": "Germany (EU)",
@@ -227,8 +227,8 @@
   "internationalTransfers": {
     "title": "6. International Data Transfers",
     "p1": "MCPEmails is operated from Norway, which is subject to the European Economic Area (EEA) data protection framework. If you access the service from outside the EEA, your data may be transferred to and processed in countries within the EEA.",
-    "p2": "Our sub-processors based in the US (Supabase, Vercel, Resend and PostHog) operate under Standard Contractual Clauses (SCCs) approved by the European Commission for data transfers to third countries. PostHog stores its data in the EU (Frankfurt, Germany). For Stripe, processing is covered by their EU-US Data Privacy Framework certification. Hetzner processes data in Germany and Migadu in Switzerland, which the European Commission recognises as providing adequate protection.",
-    "p3": "Our database, which holds account and configuration data, is hosted in the EU (Stockholm, Sweden) for every customer. There is no plan or setting that moves it to another region. Not every server that handles your agent's requests is in the EU: the edge functions that connect to your mailbox run in the United States (US East), and so does the part of our website that relays those requests. Email content passes through them live, to answer the request, and is not stored there. Encrypted credentials are decrypted in that same US environment for the duration of a request."
+    "p2": "Our sub-processors based outside the EEA (Supabase in Singapore; Vercel, Resend and PostHog in the US) operate under Standard Contractual Clauses (SCCs) approved by the European Commission for data transfers to third countries. PostHog stores its data in the EU (Frankfurt, Germany). For Stripe, processing is covered by their EU-US Data Privacy Framework certification. Hetzner processes data in Germany and Migadu in Switzerland, which the European Commission recognises as providing adequate protection.",
+    "p3": "Our database, which holds account and configuration data, is hosted in the EU (Stockholm, Sweden) for every customer. There is no plan or setting that moves it to another region. The servers that process your agent's requests are in the EU as well: the edge functions that connect to your mailbox run in Frankfurt, Germany, and our website's server functions run in Stockholm, Sweden. Email content passes through them live, to answer the request, and is not stored there. Encrypted credentials are decrypted in that same EU environment for the duration of a request. Supabase and Vercel receive traffic on global networks, so a request can enter, have its TLS connection terminated and pass through a location outside the EU on its way to those servers. Mail is not stored there. Both companies can also have access from outside the EEA, for example for support, which is why the Standard Contractual Clauses above still apply."
   },
   "yourRights": {
     "title": "7. Your Rights",

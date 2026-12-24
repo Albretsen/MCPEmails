@@ -26,8 +26,8 @@
 // Block types: { p }, { table: { head, rows } }, { ol: [{ label, text }] },
 // { h3 }.
 
-export const DPA_VERSION = '2026-11-16';
-export const DPA_EFFECTIVE = 'Effective 16 November 2026';
+export const DPA_VERSION = '2027-01-25';
+export const DPA_EFFECTIVE = 'Effective 25 January 2027';
 export const DPA_PDF_PATH = `/legal/mcpemails-dpa-${DPA_VERSION}.pdf`;
 
 export const DPA_DOCUMENT = {
@@ -220,12 +220,12 @@ export const DPA_DOCUMENT = {
               [
                 'Supabase Pte. Ltd. (Singapore)',
                 'Database, authentication, and the edge functions that connect to mailboxes',
-                'Data stored in the EU (Stockholm, Sweden). Edge functions run in the US (East) and process email live without storing it',
+                'Data stored in the EU (Stockholm, Sweden). Edge functions run in the EU (Frankfurt, Germany) and process email live without storing it',
               ],
               [
                 'Vercel Inc. (USA)',
                 'Website, dashboard, and the server functions that pass AI client requests to the edge functions',
-                'US (East) and EU (Stockholm, Sweden); global network for requests in transit',
+                'Server functions in the EU (Stockholm, Sweden); global network for requests in transit, which can pass through a location outside the EU',
               ],
               [
                 'Hetzner Online GmbH (Germany)',
@@ -262,7 +262,7 @@ export const DPA_DOCUMENT = {
       h: '6. International transfers (GDPR Chapter V)',
       blocks: [
         {
-          p: 'Stored data stays in the EU. Email is processed live in the United States, and Supabase\'s contracting entity is in Singapore.',
+          p: 'Stored data stays in the EU, and email is processed live in the EU (Frankfurt, Germany, and Stockholm, Sweden). Transfers outside the EEA can still take place. Supabase\'s contracting entity is in Singapore and Vercel Inc. is in the United States, and either can have access from outside the EEA, for example to give support. Both receive requests on global networks, so a request can enter at, have its TLS connection terminated at and pass through a location outside the EU in transit.',
         },
         {
           ol: [
@@ -272,7 +272,7 @@ export const DPA_DOCUMENT = {
             },
             {
               label: 'Supplementary measures.',
-              text: 'Mail content is not stored in the US. Credentials are decrypted there only in memory for the length of a request, and the key is kept apart from the database.',
+              text: 'Mail content is not stored in the United States or at any other location a request passes through in transit. Stored credentials are decrypted in the EU (Frankfurt, Germany, and Stockholm, Sweden), only in memory and only for the length of a request, and the key is kept apart from the database.',
             },
             {
               label: 'Customer outside the EEA.',

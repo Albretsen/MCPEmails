@@ -177,12 +177,12 @@
       {
         "provider": "Supabase",
         "purpose": "데이터베이스, 인증, 엣지 함수",
-        "location": "데이터는 EU(스웨덴 스톡홀름)에 저장, 메일은 미국(동부)에서 실시간 처리"
+        "location": "데이터는 EU(스웨덴 스톡홀름)에 저장, 메일은 EU(독일 프랑크푸르트)에서 실시간 처리"
       },
       {
         "provider": "Vercel",
         "purpose": "웹사이트, 대시보드, MCP 엔드포인트 호스팅",
-        "location": "글로벌 CDN, 서버는 미국(동부)과 EU(스톡홀름)"
+        "location": "글로벌 CDN, 서버는 EU(스톡홀름)"
       },
       {
         "provider": "Hetzner",

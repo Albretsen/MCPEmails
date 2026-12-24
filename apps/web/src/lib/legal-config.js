@@ -4,7 +4,7 @@
 // 2026-09-29 (the marketing-email consent purpose), because bumping one
 // document's date must not claim the other changed too.
 export const LAST_UPDATED = 'November 1, 2026';
-export const PRIVACY_LAST_UPDATED = 'December 21, 2026';
+export const PRIVACY_LAST_UPDATED = 'January 25, 2027';
 export const EFFECTIVE_DATE = 'May 25, 2026';
 
 // The constants above are English prose dates. Pages render them in the
