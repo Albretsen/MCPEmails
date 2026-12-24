@@ -33174,7 +33174,7 @@ async function outlookGetDraftForEditor(
   const resp = await graphFetch(
     token,
     `/me/messages/${encodeURIComponent(draftId)}` +
-      `?$select=subject,body,toRecipients,ccRecipients,bccRecipients,hasAttachments,conversationId,conversationIndex,lastModifiedDateTime` +
+      `?$select=isDraft,subject,body,toRecipients,ccRecipients,bccRecipients,hasAttachments,conversationId,conversationIndex,lastModifiedDateTime` +
       (forApproval ? ",from,replyTo" : ""),
     { headers: {} },
   );
@@ -33190,6 +33190,7 @@ async function outlookGetDraftForEditor(
     throw await graphErrorFromResponse(resp, "Outlook read draft");
   }
   const data = (await resp.json()) as {
+    isDraft?: boolean;
     subject?: string;
     body?: { contentType?: string; content?: string };
     hasAttachments?: boolean;
@@ -33202,6 +33203,9 @@ async function outlookGetDraftForEditor(
     from?: { emailAddress: { address: string; name?: string } } | null;
     replyTo?: { emailAddress: { address: string; name?: string } }[];
   };
+  // The id outlives the send and then names the copy in Sent Items. That is
+  // an email somebody received, not a draft.
+  if (data.isDraft === false) return null;
   const map = (arr?: { emailAddress: { address: string; name?: string } }[]) =>
     (arr ?? []).map((r) =>
       formatAddressEntry({ name: graphRecipientName(r.emailAddress), email: r.emailAddress.address })
@@ -33399,14 +33403,31 @@ async function outlookSendDraft(
   };
 }
 
+/** True when this draft id now names the sent email. Every id we hold survives the send. */
+async function outlookDraftWasSent(inbox: InboxRow, draftId: string): Promise<boolean> {
+  const token = await withFreshOutlookToken(inbox);
+  const resp = await graphFetch(token, `/me/messages/${encodeURIComponent(draftId)}?$select=isDraft`, { headers: {} });
+  if (!resp.ok) {
+    if (resp.status === 401) throw new Error("outlook_auth_failed");
+    if (draftReadStatusMeansMissing(resp.status)) {
+      await resp.body?.cancel().catch(() => {});
+      return false;
+    }
+    throw await graphErrorFromResponse(resp, "Outlook read draft");
+  }
+  return ((await resp.json()) as { isDraft?: boolean }).isDraft === false;
+}
+
 /**
  * Permanently delete an Outlook draft. Drafts are regular messages, so
- * DELETE /me/messages/{id} removes it. 404 → "draft_not_found".
+ * DELETE /me/messages/{id} removes it. 404 → "draft_not_found", and so is an
+ * id whose draft was sent: deleting that would remove the email from Sent Items.
  */
 async function outlookDeleteDraft(
   inbox: InboxRow,
   draftId: string,
 ): Promise<DraftDeleteResult> {
+  if (await outlookDraftWasSent(inbox, draftId)) throw new Error("draft_not_found");
   const token = await withFreshOutlookToken(inbox);
   const resp = await graphFetch(
     token,
