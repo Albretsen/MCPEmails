@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Automations on Yahoo and AOL inboxes start closer to their due time',
+    body:
+      'Automations on Yahoo and AOL inboxes now start close to the time they are due, including when many are due at once. Before, at busy times they could start late, in the worst case by most of an hour.',
+  },
+  {
     date: '2026-12-23',
     kind: 'improved',
     title: 'See exactly what a no-approval rule covers before you confirm',
