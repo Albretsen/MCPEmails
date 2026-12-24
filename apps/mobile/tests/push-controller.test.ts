@@ -300,6 +300,30 @@ test('only the open workspace counts on the icon', async () => {
   assert.deepEqual(h.takeSent(), ['POST A badge', 'POST B']);
 });
 
+test('a new sign-in after the server ended the session registers every workspace again', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  await h.c.enable();
+  await h.open('A');
+  h.takeSent();
+  // No sign-out ran, so the saved registrations stay. The first registration
+  // of the new session makes the server drop the others.
+  h.leave();
+  h.c.sessionEnded();
+  h.rows.clear();
+  await h.open('A');
+  assert.deepEqual(h.takeSent(), ['POST A badge', 'POST B']);
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
+  await h.c.refresh();
+  assert.deepEqual(h.takeSent(), ['POST A badge'], 'once per sign-in');
+  // The app was closed in between: another process, the same storage.
+  const next = phone({ saved: h.saved()! });
+  await next.open('A');
+  assert.deepEqual(next.takeSent(), ['POST A badge', 'POST B']);
+});
+
 test('turning one workspace off keeps the phone registered for the other', async () => {
   const h = phone();
   await h.open('A');

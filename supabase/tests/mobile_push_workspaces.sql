@@ -10,7 +10,7 @@
 
 BEGIN;
 
-SELECT plan(26);
+SELECT plan(37);
 
 SELECT throws_ok($$SELECT public.mobile_push_follow('{}')$$, '42501', NULL, 'refused without the push queue');
 
@@ -98,7 +98,51 @@ SELECT is(pg_temp.rows(), '6c', 'and the phone stops getting the first one''s al
 -- An older build signing in on this phone still clears it.
 SELECT ok(public.mobile_push('register', (pg_temp.phone(7, 1, 'aa', 'a') - 'phone') || jsonb_build_object('fingerprint', repeat('f', 64))) = 'true'
   AND public.mobile_push_follow(pg_temp.phone(8, 2, 'bb', 'b')), 'a plain row and a followed one meet');
-SELECT is(pg_temp.rows(), '6c,8b', 'the newer sign-in owns the phone');
+SELECT is(pg_temp.rows(), '8b', 'the newest sign-in owns the phone');
+
+-- The other order: an older build signs in after a newer one followed here.
+CREATE FUNCTION pg_temp.plain(p_inst int, p_user int, p_session text, p_ws text) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT (pg_temp.phone(p_inst, p_user, p_session, p_ws) - 'phone') || jsonb_build_object('fingerprint', repeat('f', 64))
+$$;
+SELECT is(public.mobile_push('register', pg_temp.plain(7, 1, 'ab', 'a')), 'true'::jsonb, 'an older build registers for another person');
+SELECT is(pg_temp.rows(), '7a', 'and ends every workspace the first one followed');
+DELETE FROM mobile_push_private.device;
+SELECT public.mobile_push_follow(pg_temp.phone(1, 1, 'aa', 'a'));
+SELECT public.mobile_push_follow(pg_temp.phone(2, 1, 'aa', 'b'));
+SELECT throws_ok($$SELECT public.mobile_push('register', pg_temp.plain(7, 1, 'bb', 'a'))$$, NULL, NULL, 'a refused registration');
+SELECT is(pg_temp.rows(), '1a,2b', 'ends nothing');
+SELECT public.mobile_push('register', pg_temp.plain(7, 2, 'bb', 'b') || jsonb_build_object('fingerprint', repeat('0', 64)));
+SELECT is(pg_temp.rows(), '1a,2b,7b', 'nor does one on another phone');
+SELECT public.mobile_push('register', pg_temp.plain(8, 1, 'ab', 'a'));
+SELECT is(pg_temp.rows(), '7b,8a', 'a new session of the same person does');
+
+-- Claims tell an older build's row from a followed one. Installation 7 is the
+-- older build here, 2 the newer. Both are asked about workspace B.
+DELETE FROM mobile_push_private.device WHERE installation = 'd0000000-0000-4000-8000-000000000008';
+SELECT public.mobile_push_follow(pg_temp.phone(2, 1, 'aa', 'b'));
+UPDATE mobile_push_private.device SET capabilities = '{expiring,badge}' WHERE phone IS NOT NULL;
+INSERT INTO public.inboxes (id,workspace_id,provider,email_address,status,imap_host,visibility)
+  VALUES ('e0000000-0000-4000-8000-0000000000b1','eb000000-0000-4000-8000-00000000000b','imap','b1@follow-test.invalid','active','imap.follow-test.invalid','company');
+INSERT INTO public.send_approvals(id,workspace_id,inbox_id,operation,status,revision,payload,summary,created_at,expires_at)
+  VALUES ('ec000000-0000-4000-8000-000000000001','eb000000-0000-4000-8000-00000000000b','e0000000-0000-4000-8000-0000000000b1','email_send','pending',1,'{}','{}',now(),now()+interval '1 day');
+CREATE FUNCTION pg_temp.claims(p_fn text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE c jsonb; seen text[] := '{}';
+BEGIN
+  LOOP
+    EXECUTE format('SELECT public.%I(''claim'',''{"platforms":["ios"]}'')', p_fn) INTO c;
+    EXIT WHEN c IS NULL;
+    seen := seen || ((c->>'userId' = 'e1000000-0000-4000-8000-000000000001')::text || ' ' || (c->>'followed') || ' ' || (c->>'badge'));
+  END LOOP;
+  RETURN (SELECT string_agg(x, ', ' ORDER BY x) FROM unnest(seen) x);
+END $$;
+SELECT is(pg_temp.claims('mobile_push'), 'false false false, true true true', 'an approval claim says whether the phone follows workspaces');
+DELETE FROM mobile_push_private.notice;
+INSERT INTO mobile_push_private.notice(installation,kind,expires)
+  SELECT installation, 'badge', now()+interval '1 hour' FROM mobile_push_private.device;
+SELECT is(pg_temp.claims('mobile_notice'), 'false false false, true true true', 'and so does a notice');
+SELECT ok(NOT has_function_privilege(r, 'public.mobile_notice(text,jsonb)', 'execute'), r || ' cannot claim one') FROM unnest(ARRAY['anon','authenticated']) r;
+SELECT ok(has_function_privilege('service_role', 'public.mobile_notice(text,jsonb)', 'execute')
+  AND NOT has_function_privilege('service_role', 'mobile_push_private.mobile_notice(text,jsonb)', 'execute'), 'the service role can, through the public one only');
 
 SELECT * FROM finish();
 ROLLBACK;

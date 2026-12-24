@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/server';
 import { canManageInboxes, canManageMailbox } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { readBody } from '../settings/handler';
+import { taskCookie } from '@/lib/mobile/task-tab.mjs';
 import { browserCookie, pairCookie, targets, unseal, seal, type Bridge } from '@/lib/mobile/browser';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 
@@ -281,13 +282,17 @@ export async function GET(request: NextRequest) {
           const previous = request.cookies.get(browserCookie)?.value;
           if (previous) {
             const prior = unseal(previous, 'browser');
-            if (prior.user !== bridge.user || prior.workspace !== bridge.workspace) return refused();
+            // Another workspace of the same person: they switched in the app. The
+            // new bridge was just verified live and replaces this cookie. A tab
+            // still open for the old one stops itself (task-tab.mjs).
+            if (prior.user !== bridge.user) return refused();
           }
           const reply = redirect(taskPath(target, bridge));
           const maxAge = Math.floor((bridge.expires - Date.now()) / 1000);
           const sealed = seal(bridge, 'browser');
           if (maxAge <= 90 || sealed.length > 3800) return refused();
           reply.cookies.set(browserCookie, sealed, { ...cookie, maxAge });
+          reply.cookies.set(taskCookie, fingerprint('task-tab', bridge.user, bridge.workspace), { ...cookie, httpOnly: false, maxAge });
           mark(reply, bridge, hash(sealed), false);
           if (target === 'assistant') reply.cookies.set('__Host-mcpe-consent', '', { ...cookie, maxAge: 0 });
           reply.cookies.set(pairCookie, '', { ...cookie, maxAge: 0 });
