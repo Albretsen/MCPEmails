@@ -4,7 +4,7 @@
     "slug": "mcpemails-mobile",
     "icon": "./assets/icon.png",
     "scheme": "mcpemails-dev",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "userInterfaceStyle": "automatic",
     "ios": {
       "usesAppleSignIn": true,
