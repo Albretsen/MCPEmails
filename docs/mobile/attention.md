@@ -26,6 +26,7 @@ iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-de
 A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
 
 - **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
+- **Labels** have about 80 points each. A longer word gets a short form in `tabLabel()`, and the page keeps the full word.
 - **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
 - **Selecting several approvals or drafts** hides the bar. The decision bar takes its place.
 - **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.

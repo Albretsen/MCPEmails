@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CommonActions, StackActions, StackRouter, TabRouter } from '@react-navigation/routers';
-import { translate } from '../src/i18n/index.ts';
-import { attentionHome, badge, tabBadges, tabIcons } from '../src/navigation/tabs.ts';
+import { languages, translate } from '../src/i18n/index.ts';
+import { attentionHome, badge, tabBadges, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
 import { badgeCount } from '../src/notifications/badge.ts';
 import type { AppData } from '../src/settings/contract.ts';
 
@@ -63,6 +63,14 @@ test('Android Back goes to Attention first and then leaves the app', () => {
   const back = tabs.getStateForAction(activity as never, CommonActions.goBack(), tabOptions)!;
   assert.equal(back.routes[back.index!].name, 'Attention');
   assert.equal(tabs.getStateForAction(back as never, CommonActions.goBack(), tabOptions), null);
+});
+
+test('no tab label is too long for a quarter of the bar', () => {
+  // Measured in the system font: 12 Latin letters or 7 Japanese ones still fit.
+  for (const language of languages) for (const name of Object.keys(tabIcons)) {
+    const label = tabLabel(name as keyof TabRoutes, language);
+    assert.ok(label.length <= (language === 'ja' ? 7 : 12), language + ': ' + label);
+  }
 });
 
 test('every tab has a translated name and an icon on both platforms', () => {

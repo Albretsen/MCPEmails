@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { badgeCount } from '../notifications/badge.ts';
+import { locale, translate, type Locale } from '../i18n/index.ts';
 import type { ActivityKey } from '../settings/recovery.ts';
 import type { AppData } from '../settings/contract.ts';
 
@@ -24,6 +25,12 @@ export const tabIcons = {
   Automations: { ios: ['bolt', 'bolt.fill'], android: 'ic_tab_automations' },
   Activity: { ios: ['clock.arrow.circlepath', 'clock.arrow.circlepath'], android: 'ic_tab_activity' },
 } as const satisfies Record<keyof TabRoutes, { ios: readonly [string, string]; android: string }>;
+
+// With four tabs a label has about 80 points. The page itself keeps the full word.
+const short: Partial<Record<Locale, string>> = { nb: 'Automatikk', es: 'Automático', fr: 'Automatique', de: 'Automatik' };
+export function tabLabel(name: keyof TabRoutes, language: Locale = locale): string {
+  return name === 'Automations' && short[language] || translate(language, name);
+}
 
 // No badge for zero or for a number that makes no sense.
 export function badge(count: number): string | undefined {
