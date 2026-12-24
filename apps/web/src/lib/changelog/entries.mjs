@@ -45,6 +45,20 @@ export const ENTRIES = [
   {
     date: '2026-12-24',
     kind: 'fixed',
+    title: 'Complete previews of short messages on IMAP inboxes',
+    body:
+      'On IMAP inboxes, previews of short messages in email lists and search results are now complete. Before, a preview could be missing its last one or two letters, though the message itself was always whole.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Clearer answers when a mail server refuses a sign-in',
+    body:
+      'When a mail server turns down a sign-in with a reason of its own, such as wrong server details or a required app password, your assistant is now told sooner that the sign-in was refused. Before, it could be told the mailbox had too many connections.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
     title: 'Automations stay on when a mail provider briefly refuses connections',
     body:
       'When a mail provider temporarily refuses connections, because of a fault or a connection limit on its side, automations on that inbox now stay on and continue by themselves once the provider accepts connections again. Before, five such refusals in a row switched the automation off and you had to turn it on again.',

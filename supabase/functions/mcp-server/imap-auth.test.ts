@@ -429,3 +429,42 @@ Deno.test("a non-ASCII password goes in SASL PLAIN as UTF-8, not Latin-1", async
   const octets = Uint8Array.from(atob(token), (c) => c.charCodeAt(0));
   assertEquals(new TextDecoder("utf-8", { fatal: true }).decode(octets), `\u0000me@example.com\u0000${password}`);
 });
+
+/** The connect path's own reading of a refused login: greeting, login, error class. */
+async function refusalFor(answer: string): Promise<Error> {
+  const conn = new ScriptedConn((chunk) => `${tagOf(chunk)} ${answer}\r\n`);
+  conn.send("* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR] ready\r\n");
+  const ctor = ImapClient as unknown as {
+    new (conn: unknown): unknown;
+    greetAndLogin(client: unknown, conn: unknown, cfg: unknown, timing: null, from: number): Promise<unknown>;
+  };
+  const cfg = { host: "imap.example.com", port: 993, email: "me@example.com", password: "pw" };
+  try {
+    await ctor.greetAndLogin(new ctor(conn), conn, cfg, null, 0);
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error("the login was expected to fail");
+}
+
+Deno.test("[ALERT] on a refused login is a login failure unless its words describe a limit", async () => {
+  for (
+    const answer of [
+      "NO [ALERT] The server details you are using seems incorrect.",
+      "NO [ALERT] Application-specific password required",
+      "NO [ALERT] Please log in via your web browser",
+      "NO [ALERT] Authentication failed.",
+    ]
+  ) assertEquals((await refusalFor(answer)).name, "ImapAuthError", answer);
+
+  for (
+    const answer of [
+      "NO [ALERT] Too many simultaneous connections. (Failure)",
+      "NO [ALERT] Account exceeded command or bandwidth limits. (Failure)",
+      "NO [ALERT] Service temporarily unavailable",
+      "NO [LIMIT] AUTHENTICATE Rate limit hit.",
+      "NO [UNAVAILABLE] Internal error",
+      "NO [OVERQUOTA] Denied",
+    ]
+  ) assertEquals((await refusalFor(answer)).name, "ImapConnectionLimitError", answer);
+});
