@@ -660,3 +660,111 @@ test('a stored Outlook draft keeps its document and signature; plain text keeps 
   assert.equal(await read('Hi', wrap('<div>Hi</div>')), undefined);
   assert.deepEqual(await read('Hi\r\nyou\r\n\r\n-- \r\nAnn\r\n', null), { body: 'Hi\nyou', signature: 'Ann', fixed: ['attachments'] });
 });
+
+const linked = '<p><b>Ann Example</b><br>Example AS</p><p><a href="https://example.com/x">example.com</a> | <a href="mailto:ann@example.com">Write</a></p>';
+const signedHtml = '<div class="mcpemails-signature">' + linked + '</div>';
+const linkedText = '\n\n-- \nAnn Example\nExample AS\n\nexample.com | Write';
+const answered = 'On Mon, 21 Dec 2026, Sam <sam@example.org> wrote:';
+const quoteText = '\n\n' + answered + '\n> When?\n>\n> > older\n> Sam';
+
+// The Exchange ones are as Graph returned them on staging, 2026-12-24, with the people changed.
+test('a held saved draft is edited in the shape each provider stores, and keeps the rest byte for byte', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const sent: Record<string, unknown>[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return Response.json({ status: 'ok' });
+  });
+  t.after(() => fake.mock.restore());
+  const page = (body: string) => '<html><head>\r\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>' + body + '</body></html>';
+  const original = '<hr tabindex="-1" style="display:inline-block; width:98%"><div id="divRplyFwdMsg" dir="ltr"><font face="Calibri, sans-serif"><b>From:</b> Sam<br><b>Sent:</b> Monday<br><b>To:</b> ann@example.com<br><b>Subject:</b> Meeting</font> <div>&nbsp;</div></div><div><p>When <b>then</b>?</p></div>';
+  const exchangeQuote = '\nFrom: Sam\nSent: Monday\nTo: ann@example.com\nSubject: Meeting\n\nWhen then?';
+  const plainOriginal = '<br><div style="border-left:2px solid #ccc; padding-left:8px; margin-left:4px"><br>________________________________________<br>From: Sam<br>Sent: Monday<br>To: ann@example.com<br>Subject: Meeting<br><br>When?</div>';
+  const ownQuote = '<br><div class="moz-cite-prefix">On Mon, 21 Dec 2026, Sam &lt;sam@example.org&gt; wrote:</div>\n<blockquote type="cite" style="margin:0 0 0 0.8ex">When?<br>\n<br>\n&gt; older<br>\nSam</blockquote>';
+  const cases: [string, string, string, string, boolean, boolean][] = [
+    // name, text, HTML before and after the words, signature, quote
+    ['new, signature', 'Hi there' + linkedText, '', '\n' + signedHtml, true, false],
+    ['reply, signature', 'Hi there' + linkedText + quoteText, '', '\n' + signedHtml + ownQuote, true, true],
+    ['reply, signature, HTML without the quote', 'Hi there' + linkedText + quoteText, '', '\n' + signedHtml, true, true],
+    ['Outlook new, signature', 'Hi there Ann Example\nExample AS\n\nexample.com | Write', page('|').split('|')[0], ' ' + signedHtml + page('|').split('|')[1], true, false],
+    ['Outlook reply', 'Hi there\n' + exchangeQuote, page('|').split('|')[0] + '<div style="white-space:pre-wrap">', '</div>' + original + '</body></html>', false, true],
+    ['Outlook reply, signature', 'Hi there Ann Example\nExample AS\n\nexample.com | Write\n' + exchangeQuote, page('|').split('|')[0], ' ' + signedHtml + original + '</body></html>', true, true],
+    ['Outlook reply to plain text, signature', 'Hi there Ann Example\nExample AS\n\nexample.com | Write\n\n________________________________________\nFrom: Sam\nSent: Monday\nTo: ann@example.com\nSubject: Meeting\n\nWhen?',
+      page('|').split('|')[0], ' ' + signedHtml + plainOriginal + '</body></html>', true, true],
+  ];
+  for (const [name, body_text, before, after, signature, quote] of cases) {
+    const { ctx } = setup(false, { operation: 'draft_send',
+      payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_text, body_html: before + 'Hi there' + after } }) });
+    const [item] = await readApprovals(ctx);
+    assert.equal(item.edit?.body, 'Hi there', name);
+    assert.deepEqual([!!item.edit!.signature, !!item.edit!.quote], [signature, quote], name);
+    if (quote) assert.match(item.edit!.quote!, /When/);
+    await changeApproval(ctx, { ...keep, draft: words(item, { body: 'One\n<two>', attachments: [] }) });
+    const { html, text } = sent.pop()!;
+    assert.equal(html, before + (before.endsWith('pre-wrap">') ? 'One<br>&lt;two&gt;' : 'One<br>\n&lt;two&gt;') + after, name);
+    assert.ok(String(text).startsWith('One\n<two>') && String(text).trimEnd().endsWith(body_text.slice(8).trimEnd()), name);
+  }
+});
+
+test('a linked signature or a marked quote is not called a different text; another address or word is', async () => {
+  const body = async (text: string, html: string) =>
+    (await readApprovals(setup(false, { payload: seal({ ...source, body: text, html_body: html }) }).ctx))[0].draft!.body;
+  const differs = /Plain-text version/;
+  const quoteHtml = '<br><div class="moz-cite-prefix">On Mon, 21 Dec 2026, Sam &lt;sam@example.org&gt; wrote:</div><blockquote type="cite">When?<br><br>&gt; older<br>Sam</blockquote>';
+  for (const tail of [linkedText, linkedText.replace('example.com |', 'example.com (https://example.com/x) |').replace('Write', 'Write <ann@example.com>'),
+    linkedText.replace('example.com |', 'example.com: https://example.com/x |')]) {
+    assert.doesNotMatch(await body('Hi' + tail, 'Hi\n' + signedHtml), differs, tail);
+    assert.doesNotMatch(await body('Hi' + tail + quoteText, 'Hi\n' + signedHtml + quoteHtml), differs, tail);
+  }
+  for (const tail of [linkedText.replace('example.com |', 'example.com (https://example.net/x) |'), linkedText.replace('Ann', 'Eve'),
+    linkedText.replace('Write', 'Write <eve@example.com>')])
+    assert.match(await body('Hi' + tail, 'Hi\n' + signedHtml), differs, tail);
+  assert.match(await body('Hi' + linkedText + quoteText.replace('When?', 'Pay 900'), 'Hi\n' + signedHtml + quoteHtml), /Pay 900/);
+  // Only the signature differs: only that part is added.
+  const shown = await body('Hi' + linkedText.replace('Ann', 'A.') + quoteText, 'Hi\n' + signedHtml + quoteHtml);
+  assert.match(shown.split('Plain-text version')[1], /A\. Example/);
+  assert.doesNotMatch(shown.split('Plain-text version')[1], /older/);
+});
+
+test('one request that cannot be read is shown without its text, and the others are untouched', async t => {
+  const errors = mock.method(console, 'error', () => {});
+  t.after(() => errors.mock.restore());
+  const { ctx, row } = setup(false);
+  // An error of a kind nobody expected, inside the reading of this one row.
+  const odd = { ...row, get send_at(): never { throw new TypeError('private words'); } };
+  const { present } = await import('./approvals');
+  const broken = present(ctx, odd as unknown as Parameters<typeof present>[1]);
+  assert.deepEqual([broken?.item.id, broken?.item.canDecide, broken?.item.draft, broken?.item.edit], [key.id, false, undefined, undefined]);
+  assert.ok(!JSON.stringify(errors.mock.calls.map(c => c.arguments)).includes('private words'));
+  assert.equal(present(ctx, row as unknown as Parameters<typeof present>[1])?.item.draft?.body, 'Hello');
+});
+
+test('random held text and HTML: the kept part is never lost and reading always finishes', async () => {
+  const { splitHeld, composeHeld } = await import('./held-edit');
+  const pieces = ['\n', '\r\n', ' ', '\u00a0', '>', '> ', '\n\n-- \n', 'Ann', 'Hello', '&amp;', '&', '<br>', '<p>', '</p>', '<div>', '</div>', '<', '<!--', '"',
+    'On Mon, Sam <s@example.org> wrote:', ' wrote:', '-----Original Message-----', 'From: Sam', 'Sent: Monday', 'Subject: Plan', '.', ')', '[',
+    signedHtml, '<div class="mcpemails-signature">', '<blockquote type="cite">', '<div style="white-space:pre-wrap">', '<div id="divRplyFwdMsg">', '<html><body>', '</body></html>'];
+  const labels = { image: 'Image', textVersion: 'Text' };
+  let seed = 7;
+  const pick = (n: number) => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) % 65521 % n;
+  const some = () => Array.from({ length: pick(10) }, () => pieces[pick(pieces.length)]).join('');
+  const check = (text: string, html: string | null) => {
+    const started = performance.now();
+    const split = splitHeld(text, html, labels);
+    if (split) {
+      const next = composeHeld(split, split.body);
+      assert.equal(next.text.replace(/\s+/g, ''), (split.body + split.tail).replace(/\s+/g, ''));
+      if (html) assert.ok(html.startsWith(split.html!.before) && html.endsWith(split.html!.after) && next.html!.endsWith(split.html!.after));
+      else assert.equal(split.body + split.tail.replace(/\r\n/g, '\n'), text.replace(/\r\n/g, '\n'));
+    }
+    assert.ok(performance.now() - started < 3000, JSON.stringify([text.slice(0, 80), html?.slice(0, 80)]));
+  };
+  for (let i = 0; i < 4000; i++) { const text = some(); check(text, [null, some(), 'Hello' + some()][pick(3)]); }
+  for (const piece of pieces) {
+    const long = piece.repeat(Math.ceil(60_000 / piece.length));
+    check(long, null);
+    check('Hello' + long + 'x', 'Hello' + signedHtml);
+    check('Hello', 'Hello' + long);
+  }
+});

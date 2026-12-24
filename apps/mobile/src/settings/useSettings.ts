@@ -22,17 +22,19 @@ type Request = Access['request'];
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
-export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>, opening?: ReturnType<typeof approvalOpening>) {
+export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>, opening?: ReturnType<typeof approvalOpening>,
+  /** Shown as after any return to the app: nothing can be changed until it is read again. */
+  before?: AppData) {
   const client = useMemo(() => createSettingsClient(request), [request]);
-  const [data, setData] = useState<AppData>();
-  const [revalidating, setRevalidating] = useState(false);
-  const needsRefresh = useRef(false);
+  const [data, setData] = useState(before);
+  const [revalidating, setRevalidating] = useState(!!before);
+  const needsRefresh = useRef(!!before);
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingNotifications, displayNotifications] = useState<PendingNotifications>();
   const [pendingRule, displayRule] = useState<PendingRule>();
   const [refreshing, setRefreshing] = useState(false);
-  const current = useRef<AppData | undefined>(undefined);
+  const current = useRef(before);
   const active = useRef(false);
   const startup = useRef<ReturnType<typeof initialRead> | null>(null);
   const announced = useRef(false);

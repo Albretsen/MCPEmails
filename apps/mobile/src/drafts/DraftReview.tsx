@@ -10,6 +10,7 @@ import { DraftCard, DraftHeading, ReviewControls, reviewPage, useInlineControls 
 import { sendSummary } from '../approval/sendSummary';
 import { EditDraft } from '../approval/Sheets';
 import { useUnsaved } from '../approval/unsaved';
+import { usePlace } from '../navigation/place';
 import { useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
@@ -44,6 +45,7 @@ export type Typing = { opened: Opened; base: Opened; next: Draft };
 export function DraftReview(props: Props) {
   const { store } = useDrafts();
   const unsaved = useUnsaved();
+  const place = usePlace();
   const { target } = props;
   const [reading, setReading] = useState<Reading>();
   const [again, setAgain] = useState(0);
@@ -56,7 +58,8 @@ export function DraftReview(props: Props) {
   const [editing, setEditing] = useState(typing?.opened);
   const latest = useRef(0);
   // A save can give the draft a new id.
-  const current = useRef(target);
+  const newest = 'draft/' + keyOf(target);
+  const current = useRef<Ref>(target);
   /** `quiet`: without an answer, what is shown stays. */
   const load = useCallback(async (quiet = false) => {
     const mine = ++latest.current;
@@ -67,7 +70,7 @@ export function DraftReview(props: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, keyOf(target)]);
   useEffect(() => {
-    current.current = target;
+    current.current = place?.get<Ref>(newest) ?? target;
     setReading(undefined);
     void load();
     return () => { latest.current++; };
@@ -76,7 +79,10 @@ export function DraftReview(props: Props) {
   const draft = editing ?? (reading?.status === 'ok' ? reading.draft : undefined);
   if (draft) return <Loaded {...props} key={draft.version + again} draft={draft} note={note} explain={setNote} typing={typing}
     saved={saved} setSaved={setSaved} editing={!!editing} edit={on => setEditing(on ? draft : undefined)}
-    found={next => { latest.current++; if (next.status === 'ok') current.current = next.draft; setReading(next); }} reload={load} />;
+    found={next => { latest.current++; if (next.status === 'ok') {
+      const { id, mailboxId } = current.current = next.draft;
+      place?.set(newest, { id, mailboxId });
+    } setReading(next); }} reload={load} />;
   if (!reading || reading.status === 'ok') return <Opening />;
   return <Closed {...props} reading={reading} retry={() => setAgain(n => n + 1)} />;
 }

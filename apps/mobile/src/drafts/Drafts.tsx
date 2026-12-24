@@ -15,6 +15,7 @@ import { Field } from '../ui/Field';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import type { Listed, Ref } from './contract.ts';
+import { useKept } from '../navigation/place';
 import { useDrafts } from './Provider';
 import { keyOf, type Sent } from './store.ts';
 import { byDay, clock, discardResult, discardWarning, rowStatus, subjectOf } from './words.ts';
@@ -28,10 +29,13 @@ export const discardWords = () => ({
 export function Waiting() {
   const air = useAttention();
   const [slow, setSlow] = useState(false);
+  // The tab is there before it is opened, and nothing is read until then.
+  const visible = useIsFocused();
   useEffect(() => {
+    if (!visible) return;
     const timer = setTimeout(() => setSlow(true), 6000);
-    return () => clearTimeout(timer);
-  }, []);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [visible]);
   return <>
     <ActivityIndicator accessibilityLabel={t('Loading')} color={air.blue} />
     {slow && <Text accessibilityLiveRegion="polite" style={[s.detail, { color: air.body, textAlign: 'center', marginTop: 12 }]}>{t('Taking longer than usual…')}</Text>}
@@ -52,7 +56,7 @@ function Message({ title, detail, children, search }: { search?: boolean;  title
 function Search() {
   const { store, state } = useDrafts();
   const air = useAttention();
-  const [text, setText] = useState(state.query);
+  const [text, setText] = useKept('drafts-search', state.query);
   useEffect(() => {
     // Each search asks the mailboxes, so it waits for a pause in the typing.
     const timer = setTimeout(() => store.search(text), text.trim() ? 500 : 0);

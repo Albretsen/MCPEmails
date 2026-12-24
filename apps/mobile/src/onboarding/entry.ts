@@ -7,7 +7,7 @@ export const draftScenarios = ['drafts', 'clear', 'loading', 'error'] as const;
 export type DraftScenario = typeof draftScenarios[number];
 /** `drafts` alone is the filled list. The others are `drafts/clear` and so on. */
 export type DraftPreview = `drafts/${DraftScenario}`;
-export type PreviewTarget = Scenario | HeldSample | 'workspaces' | 'welcome' | DraftPreview;
+export type PreviewTarget = Scenario | HeldSample | 'workspaces' | 'locked' | 'welcome' | DraftPreview;
 export type Intent = 'existing' | 'new';
 export type Entry = 'Welcome' | 'SignIn';
 

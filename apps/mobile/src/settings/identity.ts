@@ -14,6 +14,6 @@ export function accountLabels({ user, workspaceName }: Pick<AppData, 'user' | 'w
   return {
     profile: name ?? (relay ? t('Apple account') : user.email),
     detail: name || relay ? user.email : t('Signed in'),
-    workspace: label(workspaceName) ?? (relay ? name ?? t('Personal workspace') : user.email),
+    workspace: label(workspaceName) ?? (relay ? name ?? t('Personal workspace') : t('Unnamed workspace')),
   };
 }

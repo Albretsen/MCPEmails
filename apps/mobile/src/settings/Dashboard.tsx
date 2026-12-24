@@ -64,6 +64,7 @@ import { TabHeader } from '../navigation/TabHeader';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
 import { attentionHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
   type DraftRoutes, type TabRoutes } from '../navigation/tabs';
+import { glance, pagesOf, PlaceProvider, places } from '../navigation/place';
 import { useSettings } from './useSettings';
 import { rating } from '../rating/rating';
 import { AskSheet, askSheetOptions } from './AskFirst';
@@ -161,7 +162,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     dismissNotice();
     await opening?.resolve(snapshot, signal);
   }, [arrivals, dismissNotice, opening]);
-  const state = useSettings(request, onResume, opening);
+  const owner = auth.environment + ':' + auth.userId;
+  const [before] = useState(() => glance.take(owner, auth.resumed)?.data);
+  const state = useSettings(request, onResume, opening, before);
   useEffect(() => {
     if (!alerts?.statusAsync) return;
     const listener = alerts.addListener?.('reviewReady', state.checkReview);
@@ -179,12 +182,18 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
   }, []);
   const { data, refresh, refreshing, stale } = state;
+  useEffect(() => { if (data) glance.data(owner, data); }, [data, owner]);
   const workspaceId = data?.workspaceId;
   const allowance = useMemo(() => workspaceId && auth.userId
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
   const allow = useAllow(allowance, id => setReceipt(old => ({ id, title: old?.id === id ? old.title : '', mailbox: '', time: '', outcome: t('Approved. Rule saved.') })));
   const drafting = useMemo(() => workspaceId && auth.userId
-    ? within(typed.for(auth.environment + ':' + auth.userId), workspaceId + '/') : undefined, [auth.environment, auth.userId, workspaceId]);
+    ? within(typed.for(owner), workspaceId + '/') : undefined, [owner, auth.userId, workspaceId]);
+  const place = useMemo(() => workspaceId && auth.userId
+    ? within(places.for(owner), workspaceId + '/') : undefined, [owner, auth.userId, workspaceId]);
+  // Read once, for the first screen. Later it only follows along.
+  const pages = useRef<{ state: ReturnType<typeof pagesOf> }>(undefined);
+  if (place) pages.current ??= { state: place.get('pages') };
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const scoped = bannerScope(auth, data, stale || state.revalidating, foreground);
   const assistantCache = useContext(AssistantCache);
@@ -208,6 +217,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const returned = useRef(false);
   useEffect(() => {
     if (!mounted || !drafting || openingState !== 'idle' || returned.current) return;
+    // The same pages are open again, and the editor with them.
+    if (pages.current?.state) { returned.current = true; return; }
     const { all } = drafting;
     function open() {
       if (returned.current || !navigationRef.isReady()) return;
@@ -234,8 +245,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   useEffect(() => {
     // Keep the launch cover until a notification screen or the normal app is ready.
     if ((!data && stale) || (openingState !== 'idle' && openingState !== 'checking') ||
-        (mounted && openingState === 'idle')) onReady();
-  }, [data, stale, onReady, openingState, mounted]);
+        (mounted && (openingState === 'idle' || before))) onReady();
+  }, [data, stale, onReady, openingState, mounted, before]);
   useEffect(() => {
     let generation = 0;
     function changed(status: string) {
@@ -351,15 +362,15 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       return state.recover(command, navigation.isFocused);
     }} />;
   };
-  return <UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
+  return <PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
       accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
-    <NavigationContainer initialState={start ? {
+    <NavigationContainer initialState={pages.current?.state ?? (start ? {
     routes: [{ name: 'Tabs' }, ...setupRoutes(guide.progress.setup)],
     index: setupRoutes(guide.progress.setup).length,
-  } : undefined} ref={navigationRef} onReady={() => { setMounted(true); void reviews.flush(); }}
+  } : undefined)} onStateChange={next => place?.set('pages', pagesOf(next))} ref={navigationRef} onReady={() => { setMounted(true); void reviews.flush(); }}
     theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
     <Stack.Navigator screenOptions={stackOptions}>
       <Stack.Screen name="Tabs" options={{ headerShown: false }}>
@@ -663,7 +674,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     {cover}
   </BannerLayer.Provider>
   </DraftsProvider>
-  </AutomationsProvider></UnsavedProvider>;
+  </AutomationsProvider></UnsavedProvider></PlaceProvider>;
 }
 
 const s = StyleSheet.create({ caption: { fontSize: 15, lineHeight: 21 } });

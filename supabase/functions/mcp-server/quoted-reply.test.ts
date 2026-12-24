@@ -82,6 +82,23 @@ Deno.test("text: the common client forms are recognised", () => {
   assertEquals(outlook?.head, "Fine.");
 });
 
+Deno.test("text: a reply with nothing written above its quote splits, and does not loop", () => {
+  // A "\n" that opens the text used to send the walk back over the blank lines
+  // round forever (staging, 2026-12-24): one such draft hung every call that
+  // read it.
+  for (
+    const text of [
+      "\n> x",
+      "\n\n> x",
+      "\r\n> x",
+      " \n\t\n> x",
+      "\n\nOn Mon, Sep 7, 2026, Dana <dana@x.example> wrote:\n> Hi",
+    ]
+  ) {
+    assertEquals(splitQuotedText(text), { head: "", quote: text }, JSON.stringify(text));
+  }
+});
+
 Deno.test("text: nothing a person wrote themselves is called a quote", () => {
   for (
     const text of [

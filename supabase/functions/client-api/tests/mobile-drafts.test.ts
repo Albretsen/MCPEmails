@@ -1019,10 +1019,40 @@ Deno.test("drafts: a name stored with an address survives an edit made with bare
 });
 
 Deno.test("draft split: plain text, a plain HTML version, and versions that disagree", () => {
-  const inbox = { signature_enabled: false, signature_html: null, signature_text: null } as Any;
-  assertEquals(splitDraft("One\r\ntwo\r\n", null, inbox), { body: "One\ntwo", tail: "\n" });
-  assertEquals(splitDraft("One\n\ntwo", "<p>One</p><p>two</p>", inbox)?.body, "One\n\ntwo");
-  assertEquals(splitDraft("One", "<p>Another</p>", inbox), null);
-  assertEquals(splitDraft(null, "<p>One</p>", inbox), null);
-  assertEquals(splitDraft("One", '<p>One <a href="https://example.com">x</a></p>', inbox), null);
+  const plain = splitDraft("One\r\ntwo\r\n", null)!;
+  assertEquals([plain.body, plain.compose("Three")], ["One\ntwo", { text: "Three\n" }]);
+  assertEquals(splitDraft("One\n\ntwo", "<p>One</p><p>two</p>")?.body, "One\n\ntwo");
+  assertEquals(splitDraft("One", "<p>Another</p>"), null);
+  assertEquals(splitDraft(null, "<p>One</p>"), null);
+  assertEquals(splitDraft("One", '<p>One <a href="https://example.com">x</a></p>'), null);
+});
+
+Deno.test("drafts: an Outlook reply is edited inside the document Exchange stores, line breaks included", async () => {
+  const quote = '<hr tabindex="-1" style="display:inline-block; width:98%"><div id="divRplyFwdMsg" dir="ltr"><b>From:</b> Nora<br><b>Sent:</b> Monday<br><b>Subject:</b> Meeting</div><div><p>Can we <b>meet</b>?</p></div>';
+  const page = (words: string) => `<html><head>\r\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>${words}</body></html>`;
+  for (const [words, edited] of [
+    [`Hi Nora,<br><br>Friday works. ${SIGN}${quote}`, `Monday &lt;is&gt;<br>\nbetter.<br>\n<br>\nKari ${SIGN}${quote}`],
+    [`<div style="white-space:pre-wrap">Hi Nora,<br><br>Friday works.</div>${quote}`, `<div style="white-space:pre-wrap">Monday &lt;is&gt;<br>better.<br><br>Kari</div>${quote}`],
+  ]) {
+    const patches: Any[] = [];
+    let mail: Row = { id: "AAMk1", isDraft: true, subject: "Re: Meeting", body: { contentType: "html", content: page(words) }, replyTo: [],
+      toRecipients: [{ emailAddress: { address: "nora@example.com" } }], ccRecipients: [], bccRecipients: [], from: { emailAddress: { address: "owner@outlook-harness.example" } } };
+    const tables = new Tables();
+    tables.line(INBOX_ID, "AAMk1", at(1));
+    await run({ tables }, [await harness.inboxRow("outlook", { visibility: "private", owner_user_id: USER_ID })], (c) => {
+      if (c.method === "PATCH") {
+        patches.push(JSON.parse(c.body!));
+        mail = { ...mail, ...patches.at(-1) };
+      }
+      return harness.json(mail);
+    }, async (call) => {
+      const { draft } = await read(call, "AAMk1");
+      assertEquals(draft.edit.body, "Hi Nora,\n\nFriday works.");
+      assert(draft.edit.quote.endsWith("Can we meet?") && !!draft.edit.signature === words.includes(SIGN));
+      const saved = await call("save", { inbox_id: INBOX_ID, draft_id: "AAMk1", version: draft.version, to: draft.to, cc: [], bcc: [], subject: draft.subject, body: "Monday <is>\nbetter.\n\nKari" });
+      assertEquals(saved.status, "saved");
+      assertEquals(patches.map((patch) => patch.body), [{ contentType: "html", content: page(edited) }]);
+      assertEquals([saved.draft.edit.body, saved.draft.edit.signature, saved.draft.edit.quote], ["Monday <is>\nbetter.\n\nKari", draft.edit.signature, draft.edit.quote]);
+    });
+  }
 });
