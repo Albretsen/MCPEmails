@@ -497,10 +497,11 @@ import {
   sanitizeSignatureHtml,
   disableSignatureImages,
   sanitizeSignatureHtmlSafe,
-  EMAIL_HTML_MAX_LENGTH,
 } from "./signature-sanitizer.ts";
 import {
   applyReplyForwardSignature,
+  applyReplySignature,
+  applySignatureAboveQuote,
   applySignature,
   applySignatureOnce,
   composeSignatureBlocks,
@@ -519,7 +520,7 @@ import {
 } from "./signature-compose.ts";
 import { parseThreadHeaderArgs, scheduledThreadParams } from "./thread-headers.ts";
 import { attributionSender, bodyKeepingQuote, quotedHtmlStart, quotedTextLine } from "./quoted-reply.ts";
-import { replyQuoteHtml } from "./own-words.ts";
+import { htmlWithOriginal, signAboveQuote, splitCallerQuote } from "./reply-quote.ts";
 import {
   createSignatureImageFetcher,
   embedSignatureImages,
@@ -7772,8 +7773,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "string",
           minLength: 1,
           description:
-            "Plain-text body of the reply. The tool does not automatically quote the " +
-            "original message — include quoted text if desired.",
+            "Plain-text body of the reply. The original message is quoted below it " +
+            "automatically.",
         },
         html_body: {
           type: "string",
@@ -16676,8 +16677,9 @@ async function replyImapMessage(
       }
       // Place the signature into the new reply text BEFORE the original is quoted
       // below (buildReplyTextBody appends the quote after params.body).
-      applyReplyForwardSignature(params, inbox, {
+      const quoted = applyReplySignature(params, inbox, {
         include_signature: params.include_signature,
+        html: "formatted",
       });
       const { folder, uid } = decodeImapId(originalMessageId);
       if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
@@ -16742,13 +16744,16 @@ async function replyImapMessage(
         formatMailbox(a.name, a.email)
       );
 
-      const embedded = await withSignatureImages(inbox, params.htmlBody);
+      const embedded = await withSignatureImages(
+        inbox,
+        quoted ? params.htmlBody : htmlWithOriginal(params.htmlBody, origFromHeader, origDateHeader, origBodyText),
+      );
       const mime = buildMimeMessage({
         from: formatMailbox(inbox.display_name, inbox.email_address),
         to: toStrings,
         cc: params.cc?.length ? params.cc : undefined,
         subject: replySubject,
-        textBody: buildReplyTextBody(
+        textBody: quoted ? params.body : buildReplyTextBody(
           params.body,
           origFromHeader,
           origDateHeader,
@@ -20873,8 +20878,9 @@ async function replyGmailMessage(
     await preTransmission("source", async () => {
       // Sign the new reply text before the original is quoted (buildReplyTextBody
       // appends the quote after params.body).
-      applyReplyForwardSignature(params, inbox, {
+      const quoted = applyReplySignature(params, inbox, {
         include_signature: params.include_signature,
+        html: "formatted",
       });
       const accessToken = await withFreshGmailToken(inbox);
 
@@ -20976,7 +20982,10 @@ async function replyGmailMessage(
       // ── Step 4: Construct MIME reply with threading headers ───────────────────
       assertOutboundRecipientsAllowed([...replyAddresses, ...(params.cc ?? []), ...(params.bcc ?? [])]);
       const newMessageId = crypto.randomUUID();
-      const embedded = await withSignatureImages(inbox, params.htmlBody);
+      const embedded = await withSignatureImages(
+        inbox,
+        quoted ? params.htmlBody : htmlWithOriginal(params.htmlBody, origFromHeader, origDateHeader, origBodyText),
+      );
       const mimeMessage = buildMimeMessage({
         from: formatMailbox(inbox.display_name, inbox.email_address),
         to: replyAddresses,
@@ -20986,7 +20995,7 @@ async function replyGmailMessage(
         bcc: params.bcc?.length ? params.bcc : undefined,
         includeBccHeader: Boolean(params.bcc?.length),
         subject: replySubject,
-        textBody: buildReplyTextBody(
+        textBody: quoted ? params.body : buildReplyTextBody(
           params.body,
           origFromHeader,
           origDateHeader,
@@ -21101,9 +21110,9 @@ async function replyOutlookMessage(
   // Stage "source" for the same reason as the Gmail path — reading the
   // original is what fails here, and the TargetUnresolvedError inside keeps
   // its own classification.
-  const { accessToken, toRecipients, replySubject } = await preTransmission("source", async () => {
+  const { accessToken, toRecipients, replySubject, quoted } = await preTransmission("source", async () => {
     // Sign the new reply text before it is placed above the quote.
-    applyReplyForwardSignature(params, inbox, {
+    const quoted = applyReplySignature(params, inbox, {
       include_signature: params.include_signature,
       html: true,
     });
@@ -21170,7 +21179,7 @@ async function replyOutlookMessage(
       emailAddress: { ...(r.name ? { name: r.name } : {}), address: r.email },
     }));
 
-    return { accessToken, toRecipients, replySubject };
+    return { accessToken, toRecipients, replySubject, quoted };
   });
 
   // ── Step 3: the threaded draft, completed ───────────────────────────────────
@@ -21195,6 +21204,7 @@ async function replyOutlookMessage(
       },
       html: params.htmlBody,
       text: params.body,
+      ownQuote: quoted,
       attachments: params.attachments,
     })
   );
@@ -22735,7 +22745,7 @@ async function executeReplyToEmail(
     const approval = await queueSendApproval(
       heldInbox,
       apiKey,
-      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, attachments, { html: inbox.provider === "outlook" }),
+      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, attachments, { html: inbox.provider === "outlook" || "formatted" }),
       undefined,
       "email_reply",
     );
@@ -24403,7 +24413,7 @@ async function executeSendEmail(
   // only by `queueSendApproval`, to avoid re-queueing. The rule now lives in
   // `includeSignatureForSend`, with both halves of it written down.
   const includeSignature = includeSignatureForSend(args, apiKey.internalApprovalDispatch);
-  applySignature(sendParams, senderInbox, { include_signature: includeSignature });
+  (sendParams.inReplyTo ? applySignatureAboveQuote : applySignature)(sendParams, senderInbox, { include_signature: includeSignature });
   noteSentCard({
     from: senderInbox.email_address, text: sendParams.textBody, html: sendParams.htmlBody,
     cc: sendParams.cc, bcc: sendParams.bcc, attachments,
@@ -34884,13 +34894,24 @@ async function executeCreateReplyDraft(
   const htmlBody = typeof args.html_body === "string" ? args.html_body : undefined;
   // The text part says what a formatted HTML part says, so the card can edit it
   // in place (html-text-merge.ts#textPartMatchingHtml, 2026-10-17).
-  const textBody = textPartMatchingHtml(body, htmlBody);
+  // A quote the caller wrote is set apart first: it is kept, below the signature,
+  // and no second one is added (reply-quote.ts).
+  const reply = splitCallerQuote(body, htmlBody);
+  const textBody = reply.text = textPartMatchingHtml(reply.text, reply.html);
   const includeSignature = args.include_signature === false ? false : undefined;
+  let signatureAdded = false;
+  const sign = (parts: { textBody: string; htmlBody?: string }) => {
+    const signed = applySignatureOnce(parts, inbox, { include_signature: includeSignature });
+    signatureAdded = signed.textBody !== textBody;
+    return signed;
+  };
 
   try {
     if (inbox.provider === "outlook") {
       const token = await withFreshOutlookToken(inbox);
-      const signed = applySignatureOnce({ textBody, htmlBody }, inbox, { include_signature: includeSignature });
+      // Outlook's quote is HTML, so one that replaces it is too.
+      if (reply.quote) reply.html ??= plainTextBodyToHtml(textBody);
+      const signed = signAboveQuote(reply, sign);
       // createReply with a `message.body` REPLACES the body Graph generates,
       // quote and all. So: create the threaded draft as Graph builds it, then
       // put the caller's text above the quote it already holds.
@@ -34902,6 +34923,7 @@ async function executeCreateReplyDraft(
         patch: {},
         html: signed.htmlBody,
         text: signed.textBody,
+        ownQuote: reply.quote !== null,
         ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}),
       });
       const outlookCreatedAt = draft.createdDateTime ?? new Date().toISOString();
@@ -34922,7 +34944,9 @@ async function executeCreateReplyDraft(
         return null;
       });
       // Graph wrote the quote, so only the stored body says whether it is there.
-      if (typeof stored?.bodyText === "string") outlookOutput.quote_kept = quotedTextLine(stored.bodyText) >= 0;
+      if (typeof stored?.bodyText === "string") {
+        outlookOutput.quote_kept = quotedTextLine(stored.bodyText) >= 0 || quotedHtmlStart(stored.bodyHtml) >= 0;
+      }
       const outlookParams: DraftParams = {
         to: stored?.to ?? draft.toRecipients.map((r) => formatAddressEntry({ name: r.name, email: r.email })),
         cc: stored?.cc ?? [],
@@ -34936,7 +34960,7 @@ async function executeCreateReplyDraft(
         draftId: draft.id,
         origin: "reply",
         params: outlookParams,
-        signatureEmbedded: signed.textBody !== textBody || textCarriesOwnSignature(signed.textBody, inbox),
+        signatureEmbedded: signatureAdded || textCarriesOwnSignature(signed.textBody, inbox),
         lastSavedAt: stored?.savedAt ?? outlookCreatedAt,
         revision: outlookRevision,
         ...(stored?.attachments ? { attachments: stored.attachments } : {}),
@@ -34957,15 +34981,13 @@ async function executeCreateReplyDraft(
     // message being answered, and "Re: Re: X" there would read as a second
     // message rather than as the one this draft replies to.
     const originalSubjectForCard = source.originalSubject;
-    const signed = applySignatureOnce({ textBody, htmlBody }, inbox, { include_signature: includeSignature });
+    const signed = signAboveQuote(reply, sign);
     // Extra Cc/Bcc (2026-09-23) are added to the derived recipients, exactly as
     // on email_compose reply.
-    // The HTML part has the quote too, or whoever reads that part would not see
-    // it. Not when the caller's HTML brought one, or when it would grow past what
-    // an edit can write back.
-    const quoteHtml = signed.htmlBody && quotedHtmlStart(signed.htmlBody) < 0 ? replyQuoteHtml(originalFrom, originalDate, originalBody) : "";
-    const replyHtml = signed.htmlBody && signed.htmlBody.length + quoteHtml.length <= EMAIL_HTML_MAX_LENGTH ? signed.htmlBody + quoteHtml : signed.htmlBody;
-    const params: DraftParams = { to, cc: replyExtraAddresses(args["cc"]), bcc: replyExtraAddresses(args["bcc"]), subject, body: buildReplyTextBody(signed.textBody, originalFrom, originalDate, originalBody), htmlBody: replyHtml, threadId, inReplyTo: inReplyTo || undefined, references: references || undefined, ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}) };
+    // The HTML part has the quote too, or whoever reads that part would not see it.
+    const replyHtml = reply.quote ? signed.htmlBody : htmlWithOriginal(signed.htmlBody, originalFrom, originalDate, originalBody);
+    const replyText = reply.quote ? signed.textBody : buildReplyTextBody(signed.textBody, originalFrom, originalDate, originalBody);
+    const params: DraftParams = { to, cc: replyExtraAddresses(args["cc"]), bcc: replyExtraAddresses(args["bcc"]), subject, body: replyText, htmlBody: replyHtml, threadId, inReplyTo: inReplyTo || undefined, references: references || undefined, ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}) };
     // Roundcube reads this off a draft it opens, and marks the original replied
     // when the person sends from there. Left out where our draft_send is the only
     // reader it could have: Gmail and Microsoft hosts, whose own apps ignore it
@@ -34978,7 +35000,7 @@ async function executeCreateReplyDraft(
     const created = inbox.provider === "gmail" ? await gmailCreateDraft(inbox, params) : await imapCreateDraft(inbox, params);
     // Opens the draft's line (draft-lineage.ts). Fail-soft.
     const replyRevision = await recordDraftLine(apiKey, inbox, null, created.draft_id, "agent", created.created_at);
-    const output: DraftReplyResult = { ...created, ...draftReplyIds(messageId, inReplyTo), threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }), quote_kept: quotedTextLine(params.body) >= 0 };
+    const output: DraftReplyResult = { ...created, ...draftReplyIds(messageId, inReplyTo), threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }), quote_kept: reply.quote !== null || quotedTextLine(params.body) >= 0 };
     // MCP Apps (contract §8) — see the note in executeCreateDraft. This is the
     // one path that can populate `draft.in_reply_to`: `messageId` is a SERVER
     // message id the caller just used, so the card can offer to open it. A
@@ -34990,7 +35012,7 @@ async function executeCreateReplyDraft(
       draftId: created.draft_id,
       origin: "reply",
       params,
-      signatureEmbedded: signed.textBody !== textBody || textCarriesOwnSignature(signed.textBody, inbox),
+      signatureEmbedded: signatureAdded || textCarriesOwnSignature(signed.textBody, inbox),
       lastSavedAt: created.created_at,
       revision: replyRevision,
       inReplyTo: {
@@ -41999,7 +42021,7 @@ async function handleScheduledDispatch(
       // person who scheduled it. A schedule a person approved was signed when
       // it was held (heldSchedulePayload) and goes out as they read it.
       if (payload["include_signature"] !== false) {
-        applySignature(
+        (sendParams.inReplyTo ? applySignatureAboveQuote : applySignature)(
           sendParams,
           await withCompanySignature(inbox, typeof row.created_by === "string" ? row.created_by : null),
         );

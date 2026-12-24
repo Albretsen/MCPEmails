@@ -88,7 +88,8 @@ for (
 Deno.test("draft_reply: a signed reply has the quoted original in both of its parts, once", async () => {
   const connect = ImapClient.connect;
   try {
-    for (const html_body of [undefined, '<p>ok</p><blockquote type="cite">mine</blockquote>']) {
+    // A caller's own quote: reply-quote.test.ts.
+    for (const html_body of [undefined, "<p>ok</p>"]) {
       const inbox = await inboxRow("gmail", {
         provider: "imap", email_address: "owner@example.com", imap_host: "imap.example.com", imap_port: 993, imap_security: "tls",
         imap_password: await encryptToken("fake"), signature_enabled: true, signature_html: "<p>Ann <b>Example</b></p>",
@@ -111,7 +112,7 @@ Deno.test("draft_reply: a signed reply has the quoted original in both of its pa
       const parts = decodedParts(saved[0]);
       assertStringIncludes(parts.text, "wrote:\n>");
       assertEquals(parts.html.split("<blockquote").length, 2);
-      assertEquals(parts.html.includes("moz-cite-prefix"), !html_body);
+      assertEquals(parts.html.includes("moz-cite-prefix"), true);
       assertEquals(parts.html.includes("mcpemails-signature"), true);
     }
   } finally {

@@ -32,6 +32,7 @@
 // case, which is the one whose output gets stored, reviewed and re-sent.
 // ---------------------------------------------------------------------------
 
+import { needsHtml, signAboveQuote, splitCallerQuote } from "./reply-quote.ts";
 import { restoreSignatureImageUrls } from "./signature-images.ts";
 import { sanitizeSignatureHtmlSafe } from "./signature-sanitizer.ts";
 
@@ -757,11 +758,12 @@ export interface ReplySignatureOptions {
   /** Per-call override (Task 6). Explicit `false` suppresses the signature. */
   include_signature?: boolean;
   /**
-   * An Outlook reply. Its quote is HTML, so a text-only answer becomes HTML
-   * anyway, and a formatted signature would lose its links. The HTML part is
-   * then made as `applySignature` makes it.
+   * Give a text-only reply an HTML part, made as `applySignature` makes it, so
+   * the signature keeps its links and logo. "formatted": only when the signature
+   * has something plain text would lose. `true`: an Outlook reply, which becomes
+   * HTML anyway because its quote is.
    */
-  html?: boolean;
+  html?: boolean | "formatted";
 }
 
 /**
@@ -813,7 +815,10 @@ export function applyReplyForwardSignature<
   // For a forward with no intro the signature becomes the only new text; the
   // leading blank lines are still fine ahead of the forwarded-message block.
   params.body = `${currentBody}${sigTextBlock}`;
-  if (opts.html && !params.htmlBody?.trim() && inbox.signature_html?.trim()) {
+  if (
+    opts.html && !params.htmlBody?.trim() && inbox.signature_html?.trim() &&
+    (opts.html === true || needsHtml(inbox.signature_html))
+  ) {
     params.htmlBody = plainTextBodyToHtml(currentBody);
   }
   // Only sign the HTML part when the caller supplied one — reply/forward paths
@@ -824,6 +829,37 @@ export function applyReplyForwardSignature<
   }
 
   return params;
+}
+
+/**
+ * `applyReplyForwardSignature` for a reply, whose caller may have written the
+ * quoted original into it: the signature goes above that quote, and both parts
+ * end in it (reply-quote.ts). True when there is one, so none may be added.
+ */
+export function applyReplySignature<T extends { body?: string; htmlBody?: string }>(
+  params: T,
+  inbox: ReplySignatureInbox,
+  opts: ReplySignatureOptions = {},
+): boolean {
+  const reply = splitCallerQuote(params.body ?? "", params.htmlBody);
+  if (reply.quote && opts.html === true) reply.html ??= plainTextBodyToHtml(reply.text);
+  const signed = signAboveQuote(reply, ({ textBody, htmlBody }) => {
+    const parts = applyReplyForwardSignature<{ body?: string; htmlBody?: string }>({ body: textBody, htmlBody }, inbox, opts);
+    return { textBody: parts.body ?? "", htmlBody: parts.htmlBody };
+  });
+  params.body = signed.textBody;
+  params.htmlBody = signed.htmlBody;
+  return reply.quote !== null;
+}
+
+/** `applySignature` for a message sent into a thread: above the quote it ends in, if any. */
+export function applySignatureAboveQuote<T extends { textBody: string; htmlBody?: string }>(
+  params: T,
+  inbox: SignatureInbox,
+  opts: ApplySignatureOptions = {},
+): T {
+  if (opts.include_signature === false) return params;
+  return Object.assign(params, signAboveQuote(splitCallerQuote(params.textBody, params.htmlBody), (p) => applySignature(p, inbox, opts)));
 }
 
 /** An attachment with its bytes, as a held payload stores it. */
@@ -857,7 +893,8 @@ export function heldReplyForwardArgs(
     body: typeof args["body"] === "string" ? args["body"] : undefined,
     htmlBody: typeof args["html_body"] === "string" ? args["html_body"] : undefined,
   };
-  applyReplyForwardSignature(parts, inbox, {
+  // Only a reply asks for HTML, and only a reply is quoted by its caller.
+  (opts.html ? applyReplySignature : applyReplyForwardSignature)(parts, inbox, {
     include_signature: args["include_signature"] === false ? false : undefined,
     ...opts,
   });
@@ -880,7 +917,7 @@ export function heldSchedulePayload(
   payload: Record<string, unknown>,
   inbox: SignatureInbox,
 ): Record<string, unknown> {
-  const signed = applySignature({
+  const signed = (payload["in_reply_to"] ? applySignatureAboveQuote : applySignature)({
     textBody: typeof payload["body"] === "string" ? payload["body"] : "",
     htmlBody: typeof payload["html_body"] === "string" ? payload["html_body"] : undefined,
   }, inbox, { include_signature: payload["include_signature"] === false ? false : undefined });
