@@ -254,6 +254,16 @@ Deno.test("preview (imap): base64 cut mid-quantum and mid-character", async () =
   }
 });
 
+Deno.test("preview (imap): a short base64 message keeps its last characters", () => {
+  // One of each length mod 3: "==" padding, "=" padding, none.
+  for (const text of ["Sent by a dot", "Sent by a dot.", "Sent by a dot..", "Blåbær og fløte"]) {
+    const source = btoa(octets(text)) + "\r\n";
+    const part = { type: "text", subtype: "plain", charset: "utf-8", encoding: "base64" };
+    assertEquals(cleanPreviewFromBodyPart(source, part), text);
+    assertEquals(cleanPreviewFromBodyPart(source, { ...part, size: source.length }), text);
+  }
+});
+
 Deno.test("preview (imap): 8bit UTF-8 cut mid-sequence, at every offset", async () => {
   // Short enough that the cut is INSIDE the preview: 2048 octets of 3-byte
   // characters is under 200 of them only when padded, so cut by hand too.

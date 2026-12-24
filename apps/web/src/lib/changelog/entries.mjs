@@ -45,6 +45,20 @@ export const ENTRIES = [
   {
     date: '2026-12-24',
     kind: 'fixed',
+    title: 'Complete previews of short messages on IMAP inboxes',
+    body:
+      'On IMAP inboxes, previews of short messages in email lists and search results are now complete. Before, a preview could be missing its last one or two letters, though the message itself was always whole.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Clearer answers when a mail server refuses a sign-in',
+    body:
+      'When a mail server turns down a sign-in with a reason of its own, such as wrong server details or a required app password, your assistant is now told sooner that the sign-in was refused. Before, it could be told the mailbox had too many connections.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
     title: 'Automations on Yahoo and AOL inboxes start closer to their due time',
     body:
       'Automations on Yahoo and AOL inboxes now start close to the time they are due, including when many are due at once. Before, at busy times they could start late, in the worst case by most of an hour.',
