@@ -1,14 +1,7 @@
 // ---------------------------------------------------------------------------
 // Where each server function runs, checked against a written-down decision.
 //
-// WHY THIS EXISTS. The Postgres + Auth project is in Stockholm (eu-north-1). A
-// function in iad1 pays about 124 ms per database round trip, a function in
-// arn1 about 10 ms. Some functions must nevertheless stay in iad1, above all
-// the MCP proxy: the edge function it calls runs in the Supabase region
-// nearest its caller, so moving the proxy would move every IMAP session away
-// from the US mail hosts. Which function runs where is therefore a decision,
-// and this test makes it impossible to add a route without making it.
-//
+// Stockholm is the default and the only approved Node execution region.
 // HOW THE REGION IS SET, and what this test therefore reads:
 //
 //   apps/web/vercel.json  `functions: { "<pattern>": { "regions": [...] } }`
@@ -61,7 +54,7 @@ const APP_DIR = path.join(WEB_ROOT, 'app');
 const VERCEL_JSON = path.join(WEB_ROOT, 'vercel.json');
 
 /** The only regions a function here has a reason to be in. */
-const KNOWN_REGIONS = ['iad1', 'arn1'];
+const KNOWN_REGIONS = ['arn1'];
 
 /** vercel.json schema: `functions` has maxProperties 50. */
 const MAX_FUNCTION_PATTERNS = 50;
@@ -253,8 +246,8 @@ test('vercel.json region config stays inside what this test can model', () => {
   // Pinned here so a new schedule is a reviewed decision, not a drive-by.
   assert.deepEqual(
     Object.keys(config).sort(),
-    ['$schema', 'functions', 'ignoreCommand', 'schedules'],
-    'apps/web/vercel.json may contain only "$schema", "functions", "ignoreCommand" and "schedules"',
+    ['$schema', 'functions', 'ignoreCommand', 'regions', 'schedules'],
+    'apps/web/vercel.json may contain only "$schema", "functions", "ignoreCommand", "regions" and "schedules"',
   );
   assert.deepEqual(config.schedules, {
     'business-watch': { schedule: '*/5 * * * *', path: '/api/internal/business-watch', requestMethod: 'GET', jitter: 1 },
@@ -263,9 +256,7 @@ test('vercel.json region config stays inside what this test can model', () => {
   // Vercel rejects an ignoreCommand over 256 characters, and the deployment
   // then fails before the step runs: every preview AND production deploy.
   assert.ok(config.ignoreCommand.length <= 256, `ignoreCommand is ${config.ignoreCommand.length} characters; Vercel allows 256`);
-  // A top-level `regions` overrides the project's Function Region setting for
-  // every unmatched function, which would make PROJECT_DEFAULT_REGION a lie.
-  assert.equal(config.regions, undefined, 'top-level "regions" is not allowed; pin per function');
+  assert.deepEqual(config.regions, [PROJECT_DEFAULT_REGION]);
   assert.equal(config.functionFailoverRegions, undefined);
   assert.ok(patterns.length <= MAX_FUNCTION_PATTERNS, `vercel.json allows at most ${MAX_FUNCTION_PATTERNS} function patterns`);
 
