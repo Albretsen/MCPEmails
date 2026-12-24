@@ -12,7 +12,7 @@ import type { ActivityEntry, AppData } from '../settings/contract';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
 import { Management, type DetailProps } from './Management';
-import { dayName, filters, stamp, subjectOf, timeline, type Filter } from './timeline';
+import { dayName, filters, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
 
 type Style = { label: string; tone: 'blue' | 'green' | 'error' | 'muted' | 'amber'; name: SymbolViewProps['name'] };
 const status: Record<ActivityEntry['status'], Style> = {
@@ -25,6 +25,9 @@ const status: Record<ActivityEntry['status'], Style> = {
   failed: { label: t('Failed'), tone: 'error', name: { ios: 'exclamationmark.triangle.fill', android: 'warning' } },
   cancelled: { label: t('Cancelled'), tone: 'muted', name: { ios: 'xmark.circle', android: 'cancel' } },
 };
+// The words Drafts uses. Red and "Failed" would invite sending it again.
+const doubtful: Style = { label: t('Not confirmed as sent'), tone: 'amber', name: { ios: 'questionmark.circle', android: 'help' } };
+const styleOf = (entry: ActivityEntry) => unconfirmed(entry) ? doubtful : status[entry.status];
 const clock = (date: string) => new Date(date).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
 const fullTime = (date: string) => new Date(date).toLocaleString(dateLocale, {
   day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
@@ -32,7 +35,7 @@ const fullTime = (date: string) => new Date(date).toLocaleString(dateLocale, {
 
 function State({ entry }: { entry: ActivityEntry }) {
   const air = useAttention();
-  const { label, name, tone } = status[entry.status];
+  const { label, name, tone } = styleOf(entry);
   return <View style={s.state}>
     <SymbolView name={name} size={15} tintColor={air[tone]} />
     <Text style={[s.caption, { color: air[tone], fontWeight: '600' }]}>{label}</Text>
@@ -52,7 +55,7 @@ const empty = {
   All: [t('No activity yet'), t('Decisions and delivery updates will appear here.')],
   Scheduled: [t('Nothing scheduled'), t('Upcoming sends will appear here in order of delivery.')],
   Decisions: [t('No decisions yet'), t('You’ll see approved, rejected and expired requests here.')],
-  Failed: [t('No failed sends'), t('Recent delivery problems will appear here.')],
+  Problems: [t('No failed sends'), t('Recent delivery problems will appear here.')],
 };
 
 export function ActivityList({ data, refreshing, refresh, open, stale, practice, header }: {
@@ -133,6 +136,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
     <Section><Row title={t('Go back')} onPress={back} /></Section>
   </Page>;
   const box = data.mailboxes.find(item => item.id === entry.mailboxId);
+  const reason = reasonOf(entry);
   const addresses = [
     [t('From'), box?.email], [t('To'), entry.recipients.join(', ')], [t('Cc'), entry.cc?.join(', ')], [t('Bcc'), entry.bcc?.join(', ')],
   ];
@@ -141,7 +145,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
       <State entry={entry} />
       <Text selectable style={[s.title, { color: air.ink }]}>{subjectOf(entry)}</Text>
       {stale && <Text style={[s.note, { color: air.amber }]}>{t('Reconnecting… Check the latest status before making changes.')}</Text>}
-      {!!entry.reason && <Text style={[s.note, { color: entry.status === 'failed' ? air.error : air.muted }]}>{entry.reason}</Text>}
+      {!!reason && <Text style={[s.note, { color: unconfirmed(entry) ? air.amber : entry.status === 'failed' ? air.error : air.muted }]}>{reason}</Text>}
     </View>
     <Section>
       {entry.sendAt && <Row title={entry.status === 'scheduled' ? t('Sends') : t('Scheduled for')} detail={fullTime(entry.sendAt)}
@@ -149,10 +153,10 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
       <Row title={entry.kind === 'approval' ? t('Requested') : t('Created')} detail={fullTime(entry.createdAt)} />
       {entry.actor && <Row title={entry.kind === 'approval' ? t('Decision by') : t('Scheduled by')} detail={entry.actor} />}
       {entry.sentBy && entry.status === 'sent' && <Row title={t('Sent by')} detail={entry.sentBy} />}
-      <Row title={entry.status === 'scheduled' ? t('Last updated') : status[entry.status].label} detail={fullTime(entry.updatedAt)} />
+      <Row title={entry.status === 'scheduled' ? t('Last updated') : styleOf(entry).label} detail={fullTime(entry.updatedAt)} />
     </Section>
     {(entry.status === 'failed' || (data.canWrite && entry.canRenew)) && box && box.status !== 'active' && <Section
-      note={entry.canRenew ? t('Reconnect this mailbox before requesting approval again.') : t('Reconnect this mailbox before retrying.')}>
+      note={entry.canRenew ? t('Reconnect this mailbox before requesting approval again.') : unconfirmed(entry) ? undefined : t('Reconnect this mailbox before retrying.')}>
       <Row title={t('Reconnect mailbox')} detail={box.email} onPress={props.reconnect} id="activity-reconnect"
         disabled={stale || props.saving} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
     </Section>}

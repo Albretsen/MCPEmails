@@ -53,6 +53,8 @@ export type ActivityEntry = {
   reason?: string; canManage?: boolean; canRetry?: boolean; attachmentNames?: string[];
   // An expired request that can be put back up for approval, and the request that then replaced it.
   canRenew?: boolean; renewedAs?: string;
+  /** With `failed`: it may have been sent. Read with `unconfirmed`. */
+  outcomeUnknown?: unknown;
 };
 export type ActivityCommand = {
   action: 'reschedule' | 'cancel' | 'retry' | 'renew'; id: string; mailboxId: string;

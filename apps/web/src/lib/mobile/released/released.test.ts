@@ -105,6 +105,34 @@ for (const [name, row, expected] of sends) test('every build shows a draft sent 
   }));
 });
 
+test('every build accepts a scheduled or approved send that could not be confirmed, and newer ones can tell', async () => {
+  const uncertain = { status: 'error', error_detail: 'delivery_uncertain', payload_encrypted: true, payload: seal(base) };
+  const approval = { id: id(4), inbox_id: mailboxId, created_at: at, status: 'approved', decided_at: at, decided_by: userId, expires_at: null,
+    send_at: null, revision: 1, summary: seal({ to: base.to, subject: 'Letter' }), payload: seal(base), payload_encrypted: true, operation: 'email_send',
+    triage_rule_name: null, triage_rule_id: null, api_key_id: null, hold_reason: null };
+  const marker = direct({ ...uncertain, payload_encrypted: false, payload: { approval_id: id(4) } });
+  for (const [name, row, approvals] of [['scheduled', direct(uncertain), []], ['approved', marker, [approval]]] as const) {
+    const db = createClient<Database>('https://test.invalid', 'test', {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { fetch: async input => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith('/send_approvals')) return Response.json(url.searchParams.get('status') === 'eq.pending' ? [] : approvals);
+        return Response.json(url.pathname.endsWith('/scheduled_sends') && url.searchParams.get('status') !== 'in.(sent,cancelled)' ? [row] : []);
+      } },
+    });
+    const activity = JSON.parse(JSON.stringify(await readActivity({ ...ctx, db } as unknown as MobileContext,
+      [{ id: mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' }])));
+    const send = activity.find((entry: { kind: string }) => entry.kind === 'send');
+    assert.deepEqual([send.status, send.outcomeUnknown, send.canRetry, send.approvalId], ['failed', true, false, name === 'approved' ? id(4) : undefined], name);
+    for (const accepts of Object.values(builds)) assert.ok(accepts({
+      user: { id: userId, email: 'a@example.org' }, workspaceId, chatEnabled: true, canWrite: true, noDelivery: false,
+      mailboxes: [{ id: mailboxId, email: 'a@example.org', provider: 'imap', status: 'active', canEdit: true, policy: 'off',
+        notifications: { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null } }],
+      attention: [], activity, workspaces: [{ id: workspaceId, name: 'A' }],
+    }), name);
+  }
+});
+
 test('what only newer builds may edit is never marked editable for an older one', () => {
   for (const name of ['signed', 'reply-to and alias', 'editable reply', 'editable saved draft']) {
     const attention = cases.find(([label]) => label === name)![1]!;

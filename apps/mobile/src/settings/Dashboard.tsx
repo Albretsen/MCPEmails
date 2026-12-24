@@ -646,7 +646,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           return <Page>
             {!stale && item && box ? <>
               <Section label={item.kind === 'approval' ? t('Awaiting approval') : t('Needs a fix')}>
-                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} />} detail={moment(item.createdAt)} />
+                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} subject={item.subject} />} detail={moment(item.createdAt)} />
                 <Row title={t('Mailbox')} detail={box.email} />
                 {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
               </Section>

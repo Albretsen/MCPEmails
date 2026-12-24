@@ -1,6 +1,6 @@
 # Checkpoint 7 · Activity and delivery tracking
 
-Attention keeps pending requests and problems at the top level. Activity is its own [tab](attention.md#tabs). Older snapshots without activity still load. Select Scheduled for upcoming sends in dispatch order, Decisions for approval outcomes or Failed for delivery problems. The device displays dates in its local time zone.
+Attention keeps pending requests and problems at the top level. Activity is its own [tab](attention.md#tabs). Older snapshots without activity still load. Select Scheduled for upcoming sends in dispatch order, Decisions for approval outcomes or Problems for sends that failed or could not be confirmed. The device displays dates in its local time zone.
 
 ## Data contract
 
@@ -9,6 +9,10 @@ The authenticated `GET /api/mobile/settings` snapshot includes visible decisions
 The server filters visible mailboxes and excludes hidden and redacted decision content. Fields depend on the retained payload and actor profile. Unavailable information is omitted. The server stream sends invalidations, then the client requests a fresh authorized snapshot. Foreground resume and pull to refresh reconcile missed events. A changed or unavailable version cannot authorize a write.
 
 `PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. The app requires confirmation and uses device verification outside the synthetic account. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
+
+## Sends that could not be confirmed
+
+A send that may have gone out has status `failed` and `outcomeUnknown: true`, because builds 11 and 14 refuse a status they do not know. The app shows it in amber as “Not confirmed as sent”, never as “Failed”, and offers no retry. That is the same for direct, approved and scheduled sends. `reason` is an English line. `reasonOf` in `src/activity/timeline.ts` shows the known ones in the app's language and leaves others as they are, so a changed line in `apps/web/src/lib/mobile/activity.ts` must change there too (a test compares them).
 
 ## Emails sent from Drafts
 

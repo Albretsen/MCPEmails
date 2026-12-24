@@ -21,9 +21,9 @@ import { RatingMoment } from '../rating/RatingMoment';
 import { CaughtUpSky } from '../attention/Home';
 import { AskCard, useAskFirst, type AskStore } from './AskFirst';
 
-export function ItemIcon({ kind, senderWarning }: Pick<AttentionItem, 'kind' | 'senderWarning'>) {
+export function ItemIcon({ kind, subject, senderWarning }: Pick<AttentionItem, 'kind' | 'subject' | 'senderWarning'>) {
   return senderWarning ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" /> : kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
-    : kind === 'failed' ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="error" />
+    : kind === 'failed' ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone={subject === 'Check send status' ? 'amber' : 'error'} />
       : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
 }
 

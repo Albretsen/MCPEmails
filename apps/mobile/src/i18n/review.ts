@@ -14,6 +14,8 @@ export default {
   "Scheduled": ["Planlagt","Programada","Programmée","计划触发","Geplant","Agendada","スケジュール","Programmato","예약"],
   "Rejected": ["Avvist","Rechazado","Rejeté","已拒绝","Abgelehnt","Rejeitado","却下済み","Rifiutato","거부됨"],
   "Expired": ["Utløpt","Caducado","Expiré","已过期","Abgelaufen","Expirado","期限切れ","Scaduto","만료됨"],
+  "Problems": ["Problemer","Problemas","Problèmes","问题","Probleme","Problemas","問題","Problemi","문제"],
+  "Check the mailbox connection.": ["Sjekk tilkoblingen til postkassen.","Revisa la conexión del buzón.","Vérifiez la connexion de la boîte mail.","请检查邮箱连接。","Prüfe die Verbindung des Postfachs.","Verifique a conexão da caixa.","メールボックスの接続を確認してください。","Controlla la connessione della casella.","메일함 연결을 확인하세요."],
   "Failed": ["Feilet","Fallido","Échec","失败","Fehlgeschlagen","Falhou","失敗","Non riuscito","실패"],
   "Cancelled": ["Avbrutt","Cancelado","Annulé","已取消","Abgebrochen","Cancelado","キャンセル済み","Annullata","취소됨"],
   "No activity yet": ["Ingen aktivitet ennå","Aún no hay actividad","Aucune activité pour l'instant","暂无活动","Noch keine Aktivität","Nenhuma atividade ainda","まだアクティビティはありません","Ancora nessuna attività","아직 활동이 없습니다"],
