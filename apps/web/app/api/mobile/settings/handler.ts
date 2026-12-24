@@ -59,6 +59,8 @@ export async function handle(request: Request, operation: Operation) {
     return Response.json(await snapshot(ctx), { headers });
   } catch (error) {
     const status = error instanceof MobileError ? error.status : 503;
-    return Response.json({ error: 'Mobile request unavailable' }, { status, headers });
+    // An editor that stays open says why its text was not saved. Older apps ignore this.
+    const reason = operation === 'approval' && error instanceof MobileError ? error.reason : undefined;
+    return Response.json({ error: 'Mobile request unavailable', ...(reason && { reason }) }, { status, headers });
   }
 }

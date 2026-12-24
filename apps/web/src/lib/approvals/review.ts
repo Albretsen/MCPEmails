@@ -403,10 +403,12 @@ export async function loadApprovalForReview(
     send_at: approval.send_at ?? null,
     identity: {
       inbox_id: inbox.id ?? approval.inbox_id ?? null,
-      // The Send As address when the request names one (payload is null for
-      // a viewer, who then sees the inbox's own address).
+      // The Send As address when the request names one, or the sender of a saved
+      // draft when that is not the mailbox itself (payload is null for a
+      // viewer, who then sees the inbox's own address).
       email_address: neutralizeNullable(
         (typeof payload?.from === 'string' && payload.from.trim() ? payload.from.trim() : null) ??
+          (neutralizeList(draftSnapshot?.from).filter(Boolean).join(', ') || null) ??
           inbox.email_address ??
           null,
       ),

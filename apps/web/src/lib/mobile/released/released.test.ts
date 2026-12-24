@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
+import type { Database } from '@/types/database.types';
 import { encryptToken } from '@/lib/crypto';
+// eslint-disable-next-line no-restricted-imports -- typed in-memory fake transport, never a live service client
+import { createClient } from '@supabase/supabase-js';
+import { readActivity } from '../activity';
 import { present } from '../approvals';
 import type { MobileContext } from '../auth';
 import * as build11 from './build-11/contract';
@@ -35,6 +39,13 @@ const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['sender failed', item(base, 'email_send', 'sender_failed'), true],
   ['sender unverified', item(base, 'email_send', 'sender_unverified'), true],
   ['forward', item({ inbox_id: mailboxId, message_id: 'INBOX:7', to: base.to }, 'email_forward'), true],
+  ['editable reply', item({ inbox_id: mailboxId, message_id: 'INBOX:7', body: 'Hello' }, 'email_reply'), true],
+  ['editable saved draft', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
+    draft_snapshot: { ...snapshot, body_html: null } }, 'draft_send'), true],
+  ['saved draft that cannot be rewritten', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
+    draft_snapshot: { ...snapshot, body_html: null, locked: true } }, 'draft_send'), true],
+  ['saved draft from another sender', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
+    draft_snapshot: { ...snapshot, body_html: null, locked: true, from: ['Sales <sales@example.org>'], thread: '<a@example.org>|' } }, 'draft_send'), true],
   ['longest text', item({ ...base, html_body: '<p>' + 'a'.repeat(20000) + '</p>' }), false],
   ['too long', item({ ...base, html_body: '<p>' + 'a'.repeat(30000) + '</p>' }), false],
   ['picture only', item({ ...base, body: '', html_body: '<img src=x>' }), false],
@@ -49,6 +60,82 @@ for (const [build, accepts] of Object.entries(builds)) {
       mailboxes: [{ id: mailboxId, email: 'a@example.org', provider: 'imap', status: 'active', canEdit: true, policy: 'off',
         notifications: { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null } }],
       attention: [attention], activity: [],
+      workspaces: [{ id: workspaceId, name: 'A' }, { id: mailboxId }],
     }));
   });
 }
+
+const at = '2026-12-16T10:00:00.123456+00:00';
+const direct = (values: Record<string, unknown>) => ({
+  id: id(5), workspace_id: workspaceId, inbox_id: mailboxId, created_at: at, updated_at: at, send_at: at, sent_at: null, retry_after: null,
+  created_by: userId, payload_encrypted: true, payload: { ...seal({ to: base.to, cc: [], bcc: [], subject: 'Letter', attachments: [{ filename: 'plan.pdf' }] }), line: 'l' },
+  ...values,
+});
+const sends: [string, ReturnType<typeof direct>, Record<string, unknown>][] = [
+  ['sent', direct({ status: 'sent', sent_at: at, error_detail: 'phone_draft' }), { status: 'sent', subject: 'Letter', reason: undefined, sentBy: 'You' }],
+  ['without a subject', direct({ status: 'sent', sent_at: at, error_detail: 'phone_draft', payload: seal({ to: base.to, subject: '' }) }), { subject: 'No subject' }],
+  ['a week old', direct({ status: 'sent', sent_at: at, error_detail: 'phone_draft', payload: {} }), { subject: 'Email', recipients: [] }],
+  ['on its way', direct({ status: 'sending', error_detail: 'phone_draft' }), { status: 'sending' }],
+  ['not sent', direct({ status: 'error', error_detail: 'phone_draft_not_sent' }), { status: 'failed', reason: 'The message could not be sent.', outcomeUnknown: undefined }],
+  ['not confirmed', direct({ status: 'error', error_detail: 'phone_draft delivery_uncertain' }),
+    { status: 'failed', reason: 'Delivery could not be confirmed. Check Sent before trying again.', outcomeUnknown: true }],
+  ['cut off', direct({ status: 'error', error_detail: 'dispatch interrupted; marked failed to avoid double-send' }), { status: 'failed', outcomeUnknown: true }],
+];
+for (const [name, row, expected] of sends) test('every build shows a draft sent from the phone: ' + name, async () => {
+  const db = createClient<Database>('https://test.invalid', 'test', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async input => {
+      const url = new URL(String(input));
+      return Response.json(url.pathname.endsWith('/scheduled_sends') && url.searchParams.get('status')?.includes(String((row as { status?: string }).status)) ? [row] : []);
+    } },
+  });
+  const activity = JSON.parse(JSON.stringify(await readActivity({ ...ctx, db } as unknown as MobileContext,
+    [{ id: mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' }])));
+  assert.equal(activity.length, 1);
+  for (const [key, value] of Object.entries(expected)) assert.deepEqual(activity[0][key], value, key);
+  // It holds no text, so it must never be queued again.
+  assert.deepEqual([activity[0].canManage, activity[0].canRetry], [false, false]);
+  if (name !== 'cut off') assert.deepEqual([activity[0].sendAt, activity[0].actor], [undefined, undefined]);
+  for (const accepts of Object.values(builds)) assert.ok(accepts({
+    user: { id: userId, email: 'a@example.org' }, workspaceId, chatEnabled: true, canWrite: true, noDelivery: false,
+    mailboxes: [{ id: mailboxId, email: 'a@example.org', provider: 'imap', status: 'active', canEdit: true, policy: 'off',
+      notifications: { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null } }],
+    attention: [], activity, workspaces: [{ id: workspaceId, name: 'A' }],
+  }));
+});
+
+test('every build accepts a scheduled or approved send that could not be confirmed, and newer ones can tell', async () => {
+  const uncertain = { status: 'error', error_detail: 'delivery_uncertain', payload_encrypted: true, payload: seal(base) };
+  const approval = { id: id(4), inbox_id: mailboxId, created_at: at, status: 'approved', decided_at: at, decided_by: userId, expires_at: null,
+    send_at: null, revision: 1, summary: seal({ to: base.to, subject: 'Letter' }), payload: seal(base), payload_encrypted: true, operation: 'email_send',
+    triage_rule_name: null, triage_rule_id: null, api_key_id: null, hold_reason: null };
+  const marker = direct({ ...uncertain, payload_encrypted: false, payload: { approval_id: id(4) } });
+  for (const [name, row, approvals] of [['scheduled', direct(uncertain), []], ['approved', marker, [approval]]] as const) {
+    const db = createClient<Database>('https://test.invalid', 'test', {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { fetch: async input => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith('/send_approvals')) return Response.json(url.searchParams.get('status') === 'eq.pending' ? [] : approvals);
+        return Response.json(url.pathname.endsWith('/scheduled_sends') && url.searchParams.get('status') !== 'in.(sent,cancelled)' ? [row] : []);
+      } },
+    });
+    const activity = JSON.parse(JSON.stringify(await readActivity({ ...ctx, db } as unknown as MobileContext,
+      [{ id: mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' }])));
+    const send = activity.find((entry: { kind: string }) => entry.kind === 'send');
+    assert.deepEqual([send.status, send.outcomeUnknown, send.canRetry, send.approvalId], ['failed', true, false, name === 'approved' ? id(4) : undefined], name);
+    for (const accepts of Object.values(builds)) assert.ok(accepts({
+      user: { id: userId, email: 'a@example.org' }, workspaceId, chatEnabled: true, canWrite: true, noDelivery: false,
+      mailboxes: [{ id: mailboxId, email: 'a@example.org', provider: 'imap', status: 'active', canEdit: true, policy: 'off',
+        notifications: { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null } }],
+      attention: [], activity, workspaces: [{ id: workspaceId, name: 'A' }],
+    }), name);
+  }
+});
+
+test('what only newer builds may edit is never marked editable for an older one', () => {
+  for (const name of ['signed', 'reply-to and alias', 'editable reply', 'editable saved draft']) {
+    const attention = cases.find(([label]) => label === name)![1]!;
+    assert.ok(attention.edit, name);
+    assert.equal(attention.draft!.editable, false, name);
+  }
+});

@@ -34,7 +34,7 @@ import { isUnsendableLegacyDraft } from './payload';
  */
 
 /** Where the human made the call. Persisted for audit provenance. */
-export type DecisionSurface = 'dashboard' | 'review_page' | 'email' | 'slack';
+export type DecisionSurface = 'dashboard' | 'review_page' | 'email' | 'slack' | 'mobile_app';
 
 export type ApprovalDecision = 'approve' | 'reject';
 
