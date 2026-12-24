@@ -35,9 +35,11 @@ const server = {
 mock.module('@/lib/mobile/auth', { namedExports: {
   MobileError: class extends Error { constructor(status) { super(); this.status = status; } },
   admit: () => false,
-  reviewerContext: async () => ({ userId: user.id, db, workspaceId: active, role, fixture, inboxIds: [mailboxId] }),
+  reviewerContext: async (_user, named) => assert.equal(named, active) ?? ({ userId: user.id, db, workspaceId: active, role, fixture, inboxIds: [mailboxId] }),
   mobileContext: async request => {
     assert.equal(request.headers.get('authorization'), 'Bearer ' + token);
+    // Redeeming a pairing asks for the workspace it was made for, never the default one.
+    if (new URL(request.url).pathname === '/') assert.equal(request.headers.get('x-mcpemails-workspace'), workspace);
     if (revoked) throw Error();
     return { sessionId: session, userId: user.id, db, workspaceId: active, role, fixture, inboxIds: [mailboxId] };
   },
@@ -62,10 +64,14 @@ mock.module('@/lib/supabase/bearer', { namedExports: { createBearerClient: () =>
   auth: { getUser: async () => ({ data: { user: bearerUser } }) },
   rpc: server.rpc,
   from(table) {
+    let wanted;
     return {
-      select() { return this; }, eq() { return this; }, is() { return this; },
-      order() { return this; }, limit() { return this; },
-      async maybeSingle() { return { data: { id: table === 'users' ? user.id : active, workspace_id: active } }; },
+      select() { return this; }, eq(column, value) { if (column === 'id') wanted = value; return this; }, is() { return this; },
+      async maybeSingle() {
+        // Only a read of the granted workspace itself answers, whichever is the oldest.
+        if (table === 'workspaces') return { data: wanted === active ? { id: active } : null };
+        return { data: { id: user.id, workspace_id: active } };
+      },
     };
   },
 }) } });

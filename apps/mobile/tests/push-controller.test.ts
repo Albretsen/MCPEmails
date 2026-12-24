@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createPushController } from '../src/notifications/pushController.ts';
 import type { Access } from '../src/auth/Account.ts';
+import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
+import { pushConsent } from '../src/notifications/pushConsent.ts';
 
 function localConsent() {
   let owner: string | undefined;
@@ -225,4 +227,176 @@ test('a build that shows reminders and notices says so when it registers, never 
   await h.controller.enable();
   await h.controller.disable();
   assert.deepEqual(h.sent, ['POST 1', 'DELETE 1']);
+});
+
+// One phone and one server, as seen across several workspaces of one account.
+function phone(start: { saved?: string; consent?: string } = {}) {
+  let saved = start.saved ?? null, consent = start.consent ?? null, token = 'one', time = 0, ids = 0, revoked = 0;
+  const lost = new Set<string>();
+  const offline = new Set<string>();
+  const sent: string[] = [];
+  const rows = new Map<string, string>();
+  const c = createPushController({
+    consent: pushConsent({ digest: async value => 'hash:' + value, get: async () => consent,
+      set: async value => { consent = value; }, remove: async () => { consent = null; } }),
+    native: { capabilities: ['expiring', 'badge'], statusAsync: async () => 'authorized',
+      registerAsync: async () => ({ platform: 'ios', token }), unregisterAsync: async () => { revoked++; } },
+    uuid: () => 'id' + ++ids, now: () => time,
+    read: async () => saved, save: async value => { saved = value; },
+  });
+  const request = (user: string, open: string): Access['request'] => async <T>(_path: string, options?: { method?: string; body?: unknown; workspaceId?: string }) => {
+    const { installationId, workspaceId, capabilities } = options!.body as { installationId: string; workspaceId: string; capabilities?: string[] };
+    sent.push([options!.method, workspaceId, ...(capabilities?.includes('badge') ? ['badge'] : [])].join(' '));
+    if (offline.has(workspaceId)) throw Error('offline');
+    if (options!.method === 'DELETE') { rows.delete(installationId); return { user: { id: user }, workspaceId: open, ready: true } as T; }
+    assert.equal(options!.workspaceId, workspaceId, 'the header and the body name the same workspace');
+    if (lost.has(workspaceId)) throw new WorkspaceUnavailable(workspaceId);
+    rows.set(installationId, workspaceId);
+    return { user: { id: user }, workspaceId, ready: true } as T;
+  };
+  // Leaves the workspace before it, like the screen does.
+  let leave = () => {};
+  async function open(workspace: string, others: string[] = ['A', 'B', 'C'].filter(item => item !== workspace), user = 'first') {
+    leave();
+    leave = c.attach(user, workspace, request(user, workspace), others);
+    await c.refresh();
+  }
+  return { c, open, sent, rows, lost, offline, takeSent: () => sent.splice(0), leave: () => leave(), consent: () => consent,
+    saved: () => saved, revoked: () => revoked, rotate() { token = 'two'; }, wait(ms: number) { time += ms; } };
+}
+const day = 24 * 60 * 60 * 1000;
+
+test('alerts stay on for every workspace where they were turned on, and only there', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  assert.equal(h.c.snapshot(), 'off', 'turning on one workspace says nothing about another');
+  assert.equal(h.c.elsewhere(), true);
+  await h.c.enable();
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
+  assert.equal(h.rows.size, 2, 'an installation id each');
+  await h.open('C');
+  assert.equal(h.c.snapshot(), 'off');
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
+});
+
+test('only the open workspace counts on the icon', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  await h.c.enable();
+  h.takeSent();
+  await h.open('A');
+  assert.deepEqual(h.takeSent(), ['POST A badge', 'POST B']);
+  await h.c.refresh();
+  assert.deepEqual(h.takeSent(), ['POST A badge'], 'the other one is renewed only when something changed');
+  h.rotate();
+  await h.c.refresh();
+  assert.deepEqual(h.takeSent(), ['POST A badge', 'POST B']);
+  h.wait(day);
+  await h.c.refresh();
+  assert.deepEqual(h.takeSent(), ['POST A badge', 'POST B']);
+});
+
+test('turning one workspace off keeps the phone registered for the other', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  await h.c.enable();
+  await h.c.disable();
+  assert.deepEqual([...h.rows.values()], ['A']);
+  assert.equal(h.revoked(), 0);
+  await h.open('A');
+  assert.equal(h.c.elsewhere(), false);
+  await h.c.disable();
+  assert.equal(h.revoked(), 1);
+  assert.equal(h.saved(), null);
+});
+
+test('a removal that failed before a switch is retried from the next workspace, never turned on again', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  h.offline.add('A');
+  await h.c.disable();
+  h.offline.clear();
+  h.takeSent();
+  await h.open('B');
+  assert.deepEqual(h.takeSent(), ['DELETE A']);
+  assert.equal(h.rows.size, 0);
+  assert.equal(h.saved(), null);
+});
+
+test('leaving a workspace ends its alerts without touching the open one', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  await h.c.enable();
+  await h.open('A');
+  h.lost.add('B');
+  h.wait(day);
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'on');
+  assert.equal(h.c.elsewhere(), false);
+  assert.deepEqual(JSON.parse(h.saved()!).map((row: { workspaceId: string }) => row.workspaceId), ['A']);
+});
+
+test('signing out removes every workspace, and the same account gets all of them back', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  await h.c.enable();
+  await h.c.signOut();
+  assert.equal(h.rows.size, 0);
+  assert.equal(h.saved(), null);
+  h.leave();
+  await h.open('A', ['X'], 'second');
+  assert.equal(h.rows.size, 0, 'another account inherits nothing');
+  await h.open('C');
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
+  assert.equal(h.consent(), null);
+});
+
+test('another account turning alerts on replaces the first one entirely', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.c.signOut();
+  h.leave();
+  await h.open('X', [], 'second');
+  await h.c.enable();
+  await h.c.signOut();
+  h.leave();
+  h.takeSent();
+  await h.open('A');
+  assert.equal(h.c.snapshot(), 'off');
+  assert.deepEqual(h.takeSent(), []);
+});
+
+test('what build 14 saved still counts: one registration, one consent', async () => {
+  const old = { platform: 'ios', token: 'one', installationId: 'legacy', userId: 'first', workspaceId: 'A' };
+  const h = phone({ saved: JSON.stringify(old) });
+  await h.open('A');
+  assert.equal(h.c.snapshot(), 'on');
+  assert.deepEqual([...h.rows], [['legacy', 'A']]);
+  const later = phone({ consent: 'hash:' + JSON.stringify(['first', 'A']) });
+  await later.open('A');
+  assert.equal(later.c.snapshot(), 'on');
+  assert.equal(later.consent(), null);
+});
+
+test('a switch in the middle of turning alerts on cannot register the new workspace', async () => {
+  const h = phone();
+  await h.open('A');
+  const enabling = h.c.enable();
+  await h.open('B');
+  await enabling;
+  await h.c.refresh();
+  assert.ok(![...h.rows.values()].includes('B'));
+  assert.equal(h.c.snapshot(), 'off');
 });

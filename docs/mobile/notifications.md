@@ -78,3 +78,14 @@ Migration `20261223090000_mobile_reminders_and_notices.sql`, worker `apps/web/sr
 **Quiet hours.** Every phone push follows the quiet hours the person saved for that mailbox (`push_preferences`, one setting for browsers and phones), through `mobile_push_private.quiet_at()`. This works for every build, and hours saved before this change count too. They apply even when "Web notifications" is off. A new request in quiet hours makes no sound then or later: it waits in Attention and the iPhone icon count still updates. A reminder or notice moves as described above. When several mailboxes share a reminder, the quiet ones are left out and get their own later. Web push is unchanged.
 
 Apply `20261223090000` before `20261223110000`. In the other order nothing breaks, but no notice is sent until both are in.
+
+## Several workspaces (0.3.0)
+
+Migration `20261224160000_mobile_push_workspaces.sql`, deployed before the web app. Without it a 0.3.0 phone can't turn notifications on. Older builds are unaffected.
+
+- A phone has one registration per workspace where notifications were turned on, each with its own installation id. The queue still works per row, so claims, reminders, quiet hours and membership checks are unchanged. `mobile_push_follow` also stores a hash of the push token (`phone`), so another account or a new sign-in on the phone ends all earlier rows.
+- The worker checks each alert in the alert's own workspace (`recipient` in `notices.ts`).
+- Only the open workspace states the `badge` capability. The icon counts that one.
+- A tapped alert for another listed workspace switches to it first, then opens the request with the same Approve or Reject choice. One for a workspace the person left opens nothing.
+- The iOS content extension sends the alert's own workspace and accepts only an answer for it. The Keychain grant proves the account, not the workspace.
+- While the app is open, an alert from another workspace is not shown. Native code suppresses approval alerts in the foreground and the in-app banner covers the open workspace.

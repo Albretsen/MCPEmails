@@ -8,6 +8,8 @@ import type { Access } from '../auth/Account';
 import { rating } from '../rating/rating';
 import type { AppData } from '../settings/contract';
 import { createPushController } from './pushController';
+import { pushConsent } from './pushConsent';
+import { sessionRequest, workspaceOptions } from '../settings/workspace';
 import { approvalGrants, type GrantStore } from './approvalGrant';
 import { createBadge } from './badge';
 
@@ -37,20 +39,13 @@ const badge = createBadge(native);
 
 const key = production ? 'mcpemails.production.push.v1' : managed ? 'mcpemails.staging.managed.push.v1' : 'mcpemails.staging.push.v1';
 const preference = key + '.opt-in';
-const scope = (user: string, workspace: string) =>
-  digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify([user, workspace]));
 const controller = createPushController({
-  consent: {
-    async matches(user, workspace) {
-      const saved = await SecureStore.getItemAsync(preference);
-      return !!saved && saved === await scope(user, workspace);
-    },
-    async remember(user, workspace) {
-      await SecureStore.setItemAsync(preference, await scope(user, workspace),
-        { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
-    },
-    async clear() { await SecureStore.deleteItemAsync(preference); },
-  },
+  consent: pushConsent({
+    digest: value => digestStringAsync(CryptoDigestAlgorithm.SHA256, value),
+    get: () => SecureStore.getItemAsync(preference),
+    set: value => SecureStore.setItemAsync(preference, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
+    remove: () => SecureStore.deleteItemAsync(preference),
+  }),
   native: (production || direct || managed) && native?.registerAsync ? native : null,
   uuid: randomUUID,
   async read() { return SecureStore.getItemAsync(key); },
@@ -66,17 +61,19 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
   latest.current = fresh;
   const userId = data?.user.id;
   const workspaceId = data?.workspaceId;
+  const others = data ? workspaceOptions(data).map(({ id }) => id).filter(id => id !== workspaceId).join() : '';
   useEffect(() => {
     if (!userId || !workspaceId) return;
-    const leave = controller.attach(userId, workspaceId, request);
+    const leave = controller.attach(userId, workspaceId, request, others ? others.split(',') : []);
     const stop = controller.subscribe(() => {
       const state = controller.snapshot();
+      // The extension checks each alert's own workspace with the server.
+      if (state === 'on' || controller.elsewhere()) grants.registered(sessionRequest(request), userId, workspaceId);
+      else grants.revoke();
       if (state === 'on') {
-        grants.registered(request, userId, workspaceId);
         badge.allow(userId, workspaceId);
         if (latest.current) badge.show(latest.current);
       } else {
-        grants.revoke();
         // A failed check keeps the last count. Only a settled "no" clears it.
         if (state === 'off' || state === 'denied' || state === 'unavailable') badge.clear();
       }
@@ -88,7 +85,7 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
       if (AppState.currentState === 'active') void controller.refresh();
     });
     return () => { sub.remove(); rotated?.remove(); stop(); grants.revoke(); leave(); };
-  }, [request, userId, workspaceId]);
+  }, [request, userId, workspaceId, others]);
   useEffect(() => { if (fresh) badge.show(fresh); }, [fresh]);
 }
 

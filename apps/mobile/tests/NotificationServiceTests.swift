@@ -26,7 +26,8 @@ private final class Fixture: @unchecked Sendable {
   func grant() -> ApprovalGrant? {
     lock.withLock {
       if scenario == "locked" || (scenario == "lockDuringRead" && count > 0) { return nil }
-      return ApprovalGrant(userId: ref["userId"]!, workspaceId: ref["workspaceId"]!,
+      // Written while another workspace was open in the app.
+      return ApprovalGrant(userId: scenario == "otherUser" ? ref["id"]! : ref["userId"]!, workspaceId: "55555555-5555-4555-8555-555555555555",
                            token: "test", expiresAt: scenario == "expired" ? 0 : 4_102_444_800)
     }
   }
@@ -37,9 +38,10 @@ private final class Fixture: @unchecked Sendable {
     let url = request.url!
     precondition(url.absoluteString == "https://staging.mcpemails.com/api/mobile/settings" + (patch ? "/approval" : ""))
     precondition(request.value(forHTTPHeaderField: "Authorization") == "Bearer test")
+    precondition(request.value(forHTTPHeaderField: "X-MCPEmails-Workspace") == ref["workspaceId"])
     precondition(!request.httpShouldHandleCookies)
     let headers = ["Content-Type": "application/json", "x-mcpemails-mobile": mode == "header" ? "invalid" : "settings-v1"]
-    let response = HTTPURLResponse(url: url, statusCode: mode == "redirect" ? 302 : 200,
+    let response = HTTPURLResponse(url: url, statusCode: mode == "redirect" ? 302 : mode == "removed" ? 412 : 200,
                                    httpVersion: "HTTP/1.1", headerFields: headers)!
     let boxID = mode == "wrongMailbox" ? ref["id"]! : mailbox
     let prefs: [String: Any] = ["enabled": mode != "disabled", "payloadMode": mode == "private" ? "private" : "rich"]
@@ -57,7 +59,7 @@ private final class Fixture: @unchecked Sendable {
     let outcome: [String: Any] = ["id": ref["id"]!, "kind": "approval", "mailboxId": boxID, "createdAt": ref["createdAt"]!,
                                   "version": mode == "staleOutcome" ? "1" : "2",
                                   "status": mode == "reject" ? "rejected" : "approved"]
-    let result: [String: Any] = ["user": ["id": ref["userId"]!], "workspaceId": mode == "cross" ? "other" : ref["workspaceId"]!,
+    let result: [String: Any] = ["user": ["id": ref["userId"]!], "workspaceId": mode == "cross" ? "55555555-5555-4555-8555-555555555555" : ref["workspaceId"]!,
                                   "mailboxes": [box], "canWrite": true, "noDelivery": true,
                                   "attention": patch && mode != "pending" ? [] : [item],
                                   "activity": patch && mode != "absent" ? [outcome] : []]
@@ -89,7 +91,7 @@ final class StubTransport: URLProtocol, @unchecked Sendable {
     fixture.reset("disabled") // Browser subscription is independent of iPhone preview privacy.
     _ = try await NotificationService.preview(ref)
     for mode in ["locked", "expired", "lockDuringRead", "header", "redirect", "private",
-                 "past", "missingTime", "redacted", "edited", "readonly", "cross"] {
+                 "past", "missingTime", "redacted", "edited", "readonly", "cross", "removed", "otherUser"] {
       fixture.reset(mode)
       do { _ = try await NotificationService.preview(ref); fatalError(mode) } catch {}
       precondition(fixture.calls <= 1)

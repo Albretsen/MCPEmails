@@ -25,6 +25,17 @@ type PushDB = {
   rpc(name: 'mobile_push', params: { p_operation: Operation; p_data: object }):
     PromiseLike<{ data: unknown; error: unknown }>;
 };
+// One phone, several workspaces. Each keeps its own registration, so claims,
+// leases, reminders and membership checks stay per workspace. The same call
+// removes whatever another account or an earlier session left on this phone.
+async function follow(params: object) {
+  if (!pushReady()) throw new MobileError(404);
+  const db = createServiceRoleClient() as unknown as {
+    rpc(name: 'mobile_push_follow', params: { p_data: object }): PromiseLike<{ error: unknown }>;
+  };
+  if ((await db.rpc('mobile_push_follow', { p_data: params })).error) throw new MobileError(503);
+}
+
 async function push<T>(operation: Operation, params: object): Promise<T> {
   if (!pushReady()) throw new MobileError(404);
   const db = createServiceRoleClient() as unknown as PushDB;
@@ -61,11 +72,15 @@ export async function registerDevice(ctx: Awaited<ReturnType<typeof mobileContex
   const params = { installation, user: ctx.userId, session: ctx.sessionId };
   const ready = configured(platform);
   if (remove) await push('remove', params);
-  else if (ready) await push('register', {
-    ...params, platform, workspace: ctx.workspaceId, ...(capabilities.length ? { capabilities } : {}),
-    fingerprint: createHash('sha256').update(platform + '/' + token).digest('hex'),
-    ciphertext: encryptToken(token),
-  });
+  else if (ready) {
+    const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+    const phone = hash(platform + '/' + token);
+    const registration = { ...params, platform, workspace: ctx.workspaceId,
+      ...(capabilities.length ? { capabilities } : {}), ciphertext: encryptToken(token) };
+    // An app that names no workspace has one registration per phone, as before.
+    if (ctx.selected) await follow({ ...registration, phone, fingerprint: hash(phone + '/' + ctx.workspaceId) });
+    else await push('register', { ...registration, fingerprint: phone });
+  }
   return { user: { id: ctx.userId }, workspaceId: ctx.workspaceId, ready };
 }
 

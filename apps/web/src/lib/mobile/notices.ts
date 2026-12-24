@@ -24,14 +24,13 @@ async function notice<T>(operation: 'claim' | 'verify' | 'finish', params: objec
 }
 
 // Reload the person behind a queued job. Undefined means they no longer
-// qualify, or now work in another workspace than the one this phone follows.
+// qualify in the job's own workspace, whichever one the app has open.
 export async function recipient(job: { userId: string; workspaceId: string }): Promise<MobileContext | undefined> {
   const { data: { user }, error } = await createServiceRoleClient().auth.admin.getUserById(job.userId);
   if (error) throw new MobileError(503);
   if (!user || user.id !== job.userId || !user.email_confirmed_at || user.is_anonymous ||
       (user.banned_until && Date.parse(user.banned_until) > Date.now())) return;
-  const ctx = await reviewerContext(user);
-  return ctx.workspaceId === job.workspaceId ? ctx : undefined;
+  return reviewerContext(user, job.workspaceId);
 }
 
 // The same rows and rule as the decidable ones on the Attention screen

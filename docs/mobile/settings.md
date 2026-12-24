@@ -21,6 +21,15 @@ The staging backend uses a bearer token, an active Auth session and the user's d
 
 The dedicated account has no mail credentials. It accepts only synthetic recipients under `fixture.invalid`. Edits persist on staging. A decision records the outcome without entering the dispatcher. Ordinary authorized accounts use the existing approval decision flow, which can deliver mail. Never run these destructive test scenarios on an ordinary account.
 
+### Several workspaces (0.3.0)
+
+`GET /settings` lists the person's live memberships in `workspaces`. With more than one, Settings shows a Workspace row. The choice is stored on the phone per account and sent on every request as `X-MCPEmails-Workspace` (`apps/web/src/lib/mobile/workspace.ts`).
+
+- The server reads role, mailboxes and permissions from the named workspace and checks membership each time. It never falls back. A malformed id, a deleted workspace or a lost membership answers 412, which no other mobile route uses. The app then forgets the choice, opens the default workspace and says so. 401 and 403 still sign out.
+- Without the header the oldest workspace answers. Builds 11 and 14 always work that way.
+- `workspaceVisit` in `apps/mobile/src/settings/workspace.ts` binds every request to the workspace it was made in. Switching mounts a new `Dashboard`, so lists, selections, counts and late answers of the old one are dropped. New screens must use the `auth` or `request` they are given, never `useAuth` directly.
+- Browser handoffs carry their workspace in the sealed grant. A browser already signed in with another active workspace is still refused with the recovery page.
+
 ### No-approval rules
 
 `POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.
