@@ -943,7 +943,7 @@ import {
 } from "./zoho-oauth.ts";
 import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
 import { freshMailOAuthAccessToken, isYahooOAuthInbox } from "./mail-oauth.ts";
-import { sealApprovalSummary } from "./approval-summary.ts";
+import { openApprovalSummary, sealApprovalSummary } from "./approval-summary.ts";
 import { imapSelectCommand, isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { currentImapTimings, ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
 import {
@@ -1097,6 +1097,7 @@ import {
   draftSnapshotOf,
   splitApprovedDraftPayload,
 } from "./draft-send-snapshot.ts";
+import { heldDraftIsCurrent, parseHeldDraftEdit, rewriteHeldDraft } from "./held-draft-edit.ts";
 import {
   alreadySentText,
   type CardActivityScope,
@@ -44445,6 +44446,106 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
 }
 
 /**
+ * Entry point: POST /approval-draft-edit
+ * Caller:      apps/web/src/lib/mobile/held-draft.ts (server side only)
+ * Auth:        Authorization: Bearer <service key>, as /approval-original
+ *
+ * A person changed a held draft send on their phone. The draft is rewritten in
+ * the mailbox and the approval then records the server's own new read of it, the
+ * way queueing did. In that order, and never a copy on the approval alone: the
+ * approved send delivers the mailbox's draft, and only while its digest matches.
+ * So whatever fails part way leaves an approval that cannot send, never one that
+ * sends something else. The caller has already checked the person's access and
+ * which words may change. Rules: held-draft-edit.ts.
+ */
+async function handleApprovalDraftEdit(req: Request): Promise<Response> {
+  const json = (body: Record<string, unknown>, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  const header = req.headers.get("authorization") ?? "";
+  const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  // Same guard as /triage-preview (service-bearer.ts).
+  if (!(await isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: supabaseServiceKey }))) {
+    return json({ error: "unauthorized" }, 401);
+  }
+  const edit = parseHeldDraftEdit(await req.json().catch(() => null), isValidEmailAddress);
+  if (!edit) return json({ error: "invalid_body" }, 400);
+
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("send_approvals")
+      .select("id, operation, status, revision, created_at, expires_at, inbox_id, payload, payload_encrypted, summary")
+      .eq("id", edit.approvalId)
+      .eq("workspace_id", edit.workspaceId)
+      .maybeSingle();
+    if (error) throw new Error("approval_read_failed");
+    return data && heldDraftIsCurrent(data, edit) ? data : null;
+  };
+
+  let inboxId: string | null = null;
+  try {
+    const approval = await load();
+    if (!approval) return json({ status: "changed" });
+    inboxId = approval.inbox_id;
+    const { data: inboxData } = await supabase
+      .from("inboxes")
+      .select(reachableInboxSelect(...INBOX_SELECT_COLUMNS.split(",")))
+      .eq("id", approval.inbox_id)
+      .eq("workspace_id", edit.workspaceId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (!inboxData || !inboxIsReachable(inboxData as unknown as InboxReachabilityRow)) {
+      return json({ status: "unavailable" });
+    }
+    const inbox = inboxData as unknown as InboxRow;
+    const payload = await resolveScheduledPayload(approval);
+    // Only the workspace is read from it, for the draft's line.
+    const scope = { workspace_id: edit.workspaceId } as ApiKeyRow;
+
+    const result = await rewriteHeldDraft(
+      {
+        read: (id) => readDraftForApproval(inbox, id),
+        write: (id, params) => updateDraftForEditor(inbox as unknown as DraftEditorProviderInbox, id, params),
+        stillPending: async () => (await load()) !== null,
+        resolve: (id) => resolveDraftLine(scope, inbox.id, id),
+        record: (previous, id) => recordDraftLine(scope, inbox, previous, id, "user"),
+      },
+      inbox as unknown as DraftEditorProviderInbox,
+      payload,
+      edit,
+    );
+    if (result.status !== "ok") return json({ status: result.status });
+
+    const { data: saved, error } = await supabase
+      .from("send_approvals")
+      .update({
+        payload: { v: 1, data: await encryptForStorage(JSON.stringify(result.payload)) },
+        payload_encrypted: true,
+        summary: await sealApprovalSummary(
+          { ...await openApprovalSummary(approval.summary, decryptStoredToken), ...result.summary },
+          encryptForStorage,
+        ),
+        send_at: edit.sendAt,
+      })
+      .eq("id", edit.approvalId)
+      .eq("workspace_id", edit.workspaceId)
+      .eq("created_at", edit.createdAt)
+      .eq("revision", edit.revision)
+      .eq("status", "pending")
+      .or("expires_at.is.null,expires_at.gt.now")
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("approval_write_failed");
+    return json({ status: saved ? "ok" : "changed" });
+  } catch (error) {
+    console.warn("[approval-draft-edit] failed", { inbox_id: inboxId, error: providerErrorCode(error) });
+    return json({ status: "unavailable" });
+  }
+}
+
+/**
  * Move one message. `newId` is the id it has afterwards, or null when nothing
  * could establish it (IMAP without COPYUID and no Message-ID match).
  * Gmail and Graph (immutable ids) keep the id across a move.
@@ -45915,6 +46016,18 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       );
     }
     return await handleApprovalOriginal(req);
+  }
+
+  // ── A held saved draft, changed by the person reviewing it ────────────────
+  // Same guard. Writes the draft and the approval, and never sends.
+  if (reqUrl.pathname.endsWith("/approval-draft-edit")) {
+    if (req.method !== "POST") {
+      return new Response(
+        JSON.stringify({ error: "Method not allowed - use HTTP POST" }),
+        { status: 405, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return await handleApprovalDraftEdit(req);
   }
 
   // ── Download link for a file too large to hand over inside a chat ─────────

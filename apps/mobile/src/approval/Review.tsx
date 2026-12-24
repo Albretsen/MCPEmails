@@ -22,6 +22,7 @@ import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
 import { contextFor, draftFor, validateDraft, type Draft } from './fixture';
+import type { HeldEdit } from '../settings/contract';
 import { sendSummary } from './sendSummary';
 import { formatSchedule } from './scheduleUtils';
 import { showFile } from './Files';
@@ -43,6 +44,7 @@ type Live = {
   readOnly?: boolean;
   senderWarning?: string;
   editable: boolean;
+  held?: HeldEdit;
   remote?: RemoteFiles;
   recipientDomain?: string;
   allow?: LoadOffer;

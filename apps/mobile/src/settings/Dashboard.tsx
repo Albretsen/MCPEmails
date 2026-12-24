@@ -443,7 +443,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                 edited: !!route.params.edited,
                 revalidating: state.revalidating,
                 readOnly: !data.canWrite || !(item.canDecide ?? data.noDelivery),
-                editable: data.canWrite && (item.canDecide ?? data.noDelivery) && (item.draft.editable ?? data.noDelivery),
+                editable: data.canWrite && (item.canDecide ?? data.noDelivery) && (!!item.edit || (item.draft.editable ?? data.noDelivery)),
+                held: item.edit,
                 remote: item.draft.attachments && {
                   attachments: item.draft.attachments,
                   fetch: (attachmentId, signal) => request('/settings/attachment', {

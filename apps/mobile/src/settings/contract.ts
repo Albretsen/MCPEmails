@@ -21,8 +21,12 @@ export type DraftFields = {
 };
 export type ApprovalDraft = DraftFields & { editable?: boolean; attachments?: AttachmentInfo[] };
 export type ApprovalEdit = DraftFields & { attachments?: EditAttachment[] };
+// How to edit a message with a part that stays as it is. `body` is the person's
+// own words. The signature and the quoted original are only shown.
+export type HeldEdit = { body: string; signature?: string; quote?: string; files?: string[]; fixed?: string[] };
 export type ApprovalChange = {
   id: string; mailboxId: string; revision: number; createdAt: string;
+  keep?: true; // Made from HeldEdit: draft.body leaves out what is kept.
   action: 'edit' | 'approve' | 'reject'; draft?: ApprovalEdit;
 };
 export type AttentionItem = {
@@ -31,6 +35,7 @@ export type AttentionItem = {
   senderWarning?: string;
   // A forward: the original email can be read from the mailbox.
   forward?: boolean;
+  edit?: HeldEdit;
   // Finished lines about what is sent that the draft has no field for.
   notes?: string[];
   id: string; mailboxId: string; kind: 'approval' | 'failed' | 'disconnected';
@@ -115,13 +120,17 @@ export function isApprovalChange(c: unknown): c is ApprovalChange {
   if (!isRecord(c) || !isId(c.id) || !isId(c.mailboxId) || !timestamp(c.createdAt) ||
       typeof c.revision !== 'number' || !Number.isSafeInteger(c.revision) || c.revision < 0) return false;
   return c.action === 'edit'
-    ? Object.keys(c).length === 6 && validDraft(c.draft, true)
+    ? Object.keys(c).length === ('keep' in c ? 7 : 6) && (!('keep' in c) || c.keep === true) && validDraft(c.draft, true)
     : Object.keys(c).length === 5 && (c.action === 'approve' || c.action === 'reject');
 }
 
 function validMailbox(m: unknown): m is Mailbox {
   return isRecord(m) && isId(m.id) && line(m.email) && (!m.displayName || line(m.displayName)) && line(m.provider) && line(m.status) &&
     typeof m.canEdit === 'boolean' && isPolicy(m.policy) && validPreferences(m.notifications);
+}
+function validHeld(e: unknown) {
+  return isRecord(e) && typeof e.body === 'string' && [e.signature, e.quote].every(v => v === undefined || typeof v === 'string') &&
+    [e.files, e.fixed].every(v => v === undefined || (Array.isArray(v) && v.every(line)));
 }
 function validItem(item: unknown): item is AttentionItem {
   return isRecord(item) && isId(item.id) && isId(item.mailboxId) &&
@@ -131,6 +140,7 @@ function validItem(item: unknown): item is AttentionItem {
     (item.canDecide === undefined || typeof item.canDecide === 'boolean') &&
     (item.notes === undefined || (Array.isArray(item.notes) && item.notes.every(note => typeof note === 'string'))) &&
     (item.senderWarning === undefined || line(item.senderWarning)) &&
+    (item.edit === undefined || (!!item.draft && validHeld(item.edit))) &&
     (item.forward === undefined || typeof item.forward === 'boolean') &&
     (item.draft === undefined || (item.kind === 'approval' && isApprovalDraft(item.draft) &&
       item.draft.subject === item.subject && JSON.stringify(item.draft.to) === JSON.stringify(item.recipients))) &&
