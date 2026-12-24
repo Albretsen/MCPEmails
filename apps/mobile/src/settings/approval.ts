@@ -51,13 +51,14 @@ export function confirmed(data: AppData, change: ApprovalChange) {
     a.to.join(',') === b.to.join(',') && a.cc.join(',') === b.cc.join(',') && a.bcc.join(',') === b.bcc.join(',');
 }
 
-export type DraftCheck = 'same' | 'changed' | 'gone';
+/** `blocked`: the draft got another sender or left its conversation, which this request doesn't show. */
+export type DraftCheck = 'same' | 'changed' | 'gone' | 'blocked';
 
 /** Has the server compare a held saved draft with the mailbox. After `changed` the request has a new version to load. */
 export async function checkDraft(request: Request, scope: Scope, { id, mailboxId, createdAt, revision }: ApprovalKey, signal: AbortSignal) {
   const { status } = await scoped<ScopedReply & { status?: unknown }>(request, scope, '/held',
     { id, mailboxId, createdAt, revision }, signal, 15000);
-  return status === 'changed' || status === 'gone' ? status : 'same';
+  return status === 'changed' || status === 'gone' || status === 'blocked' ? status : 'same';
 }
 
 /**

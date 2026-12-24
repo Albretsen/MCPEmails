@@ -52,6 +52,8 @@ export interface DraftSeam extends McpSeam {
     keys: string[],
     draft: { ids: string[]; revision: number; since: string | null },
   ): Promise<{ own: (SendState | null)[]; elsewhere: SendState[] }>;
+  /** Whether a send of any of these ids and revisions, by anyone in the workspace, is running or has an unknown outcome. */
+  draftSendUnsettled(apiKey: ApiKeyRow, inbox: InboxRow, versions: { id: string; revisions: number[] }[]): Promise<boolean>;
   /** Outlook keeps an id through the send. True closes the line as sent. */
   draftWasSent(apiKey: ApiKeyRow, inbox: InboxRow, line: ResolvedDraft): Promise<boolean>;
   releaseFailedDraftSend(apiKey: ApiKeyRow, key: string): Promise<void>;
@@ -98,6 +100,8 @@ const SEND_MS = 60_000;
 const SENDS = 5;
 /** Past this a send that never reported back has ended. No worker lives that long. */
 const RUNNING_MS = 10 * 60_000;
+/** How many versions back a warning about an earlier send looks. */
+const VERSIONS = 10;
 const MAX_BODY = 64 * 1024;
 const MAX_DISCARD = 25;
 /** Past this the phone cannot show the message as text anyway. */
@@ -293,16 +297,24 @@ async function heldDrafts(caller: DraftCaller, inboxIds: string[]): Promise<Set<
   return new Set((await draftsOf([...waiting, ...await approvedBehind(caller, queued.data)])).values());
 }
 
-/** An approved send of this draft that ended without anyone knowing whether it went out (approvals/delivery.ts). */
-async function approvedUnconfirmed(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
+/**
+ * An approved send of one of these drafts that ended without anyone knowing
+ * whether it went out (approvals/delivery.ts). A send can be approved weeks
+ * ahead, so the day counts from when it ended: the dispatcher sets `updated_at`
+ * with the outcome, and only a retry, which queues the row again, moves it later.
+ * `since`: approved after that.
+ */
+async function approvedUnconfirmed(caller: DraftCaller, inbox: InboxRow, ids: string[], since?: string | null): Promise<boolean> {
   const day = new Date((caller.now ?? Date.now)() - 24 * 3_600_000).toISOString();
-  const { data, error } = await queueRows(caller, [inbox.id], ["error"])
-    .gt("created_at", line.writtenAt && Date.parse(line.writtenAt) > Date.parse(day) ? line.writtenAt : day);
+  let ended = queueRows(caller, [inbox.id], ["error"]).gt("updated_at", day);
+  if (since) ended = ended.gt("created_at", since);
+  const { data, error } = await ended;
   if (error || !Array.isArray(data)) throw new Error("scheduled_sends_read_failed");
   const unknown = (data as Marker[]).filter((row) =>
     /delivery_uncertain|dispatch interrupted|provider_error|-32603/.test(row.error_detail ?? "")
   );
-  return [...(await draftsOf(await approvedBehind(caller, unknown))).values()].includes(keyOf(inbox.id, line.draftId));
+  const drafts = new Set((await draftsOf(await approvedBehind(caller, unknown))).values());
+  return ids.some((id) => drafts.has(keyOf(inbox.id, id)));
 }
 
 // ── one mailbox: what still exists, and what it says ────────────────────────
@@ -647,7 +659,7 @@ async function earlierSends(caller: DraftCaller, inbox: InboxRow, line: Resolved
       revision: line.revision,
       since: line.writtenAt,
     }),
-    approvedUnconfirmed(caller, inbox, line),
+    approvedUnconfirmed(caller, inbox, [line.draftId], line.writtenAt),
   ]);
   if (own.some((row) => row?.status === "succeeded")) return { state: "sent", key: keys[0], again: null };
   const open = [...own, ...elsewhere].filter((row) => row?.status === "processing" || row?.status === "unknown") as SendState[];
@@ -656,6 +668,33 @@ async function earlierSends(caller: DraftCaller, inbox: InboxRow, line: Resolved
   const running = open.some((row) => row.status === "processing" && !(now - Date.parse(row.created_at) > RUNNING_MS));
   const next = keys[own.findLastIndex((row) => !!row && row.status !== "failed") + 1];
   return { state: "uncertain", key: next ?? keys[0], again: running || !next ? null : (await digestOf("again", next)).slice(0, 32) };
+}
+
+/**
+ * Whether a send of this draft as it was before a change may have gone out. The
+ * person is told before they send. It never stops a send.
+ */
+async function earlierVersionOpen(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
+  const { data, error } = await caller.env.mcp.serviceRoleClient
+    .from("draft_lineage")
+    .select("draft_id, revision")
+    .eq("workspace_id", caller.env.apiKey.workspace_id)
+    .eq("inbox_id", inbox.id)
+    .eq("line_id", line.lineId)
+    .order("revision", { ascending: false })
+    .limit(VERSIONS);
+  if (error || !Array.isArray(data)) throw new Error("draft_lineage_read_failed");
+  const rows = data as { draft_id: string; revision: number }[];
+  // IMAP has a row per write. Gmail and Outlook keep one, with the latest revision.
+  const versions = rows.map(({ draft_id: id, revision }, at) => {
+    const first = Math.max(rows[at + 1]?.revision ?? 0, revision - VERSIONS) + 1;
+    return { id, revisions: Array.from({ length: revision - first + 1 }, (_, n) => first + n) };
+  });
+  const found = await Promise.all([
+    seamOf(caller.env).draftSendUnsettled(caller.env.apiKey, inbox, versions),
+    approvedUnconfirmed(caller, inbox, versions.map((version) => version.id)),
+  ]);
+  return found.includes(true);
 }
 
 /** Saving rebuilds the message on Gmail and IMAP. What a rebuild would drop, it may not touch. */
@@ -721,7 +760,9 @@ export async function readDraft(caller: DraftCaller, args: Record<string, unknow
     const { state, again } = await earlierSends(caller, inbox, line, view.version);
     if (state === "sent") return { status: "sent" as const };
     // `unconfirmed`: a send of this version may have gone out. Another needs `again` back.
-    return { status: "ok" as const, draft: { ...view, unconfirmed: state === "uncertain", again } };
+    // `earlier`: one from before it was changed may have.
+    const earlier = state === null && await earlierVersionOpen(caller, inbox, line);
+    return { status: "ok" as const, draft: { ...view, unconfirmed: state === "uncertain", again, earlier } };
   } catch (error) {
     if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
     return { status: "failed" as const, reason: problemOf(error) };

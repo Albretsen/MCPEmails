@@ -49,6 +49,15 @@ export function sendProblem(result: Sending): string | null {
     case 'refused': return refusals()[result.reason];
   }
 }
+/**
+ * What to say about the last send. `again`: another can be confirmed. What certainly
+ * happened comes first, until the person asks to look again (`checked`).
+ */
+export function sendMessage(result: Sending | undefined, { open, checked, again }: { open: boolean; checked: boolean; again: boolean }): string | null {
+  if (result && result.status !== 'uncertain' && !(open && checked)) return sendProblem(result);
+  if (open) return checked ? stillUnsure(again) : unsure();
+  return result ? sendProblem(result) : null;
+}
 export const gone = () => t('This draft is no longer in your mailbox. It may have been sent or deleted in another app.');
 export const unsure = () => t('We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.');
 /** After looking again: it is still among the drafts, which proves nothing either way. */

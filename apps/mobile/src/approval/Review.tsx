@@ -249,11 +249,11 @@ function Versions(props: Props) {
   useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
   // Once, when the review opens. Until then nobody can approve words that the
   // mailbox no longer holds. A check that fails is no answer: the send compares again.
-  const [check, setCheck] = useState<'busy' | 'gone' | undefined>(props.live?.check && 'busy');
+  const [check, setCheck] = useState<'busy' | 'gone' | 'blocked' | undefined>(props.live?.check && 'busy');
   useEffect(() => {
     const controller = new AbortController();
     void live.current?.check?.(controller.signal).catch(() => undefined).then(status => {
-      if (!controller.signal.aborted) setCheck(status === 'gone' ? status : undefined);
+      if (!controller.signal.aborted) setCheck(status === 'gone' || status === 'blocked' ? status : undefined);
     });
     return () => controller.abort();
   }, []);
@@ -263,7 +263,7 @@ function Versions(props: Props) {
 
 function DraftReview({ item, simulation, onDecision, live, choice, check, editing, setEditing, typed }: Props & {
   typed?: Typed;
-  check?: 'busy' | 'gone'; editing: boolean; setEditing: (on: boolean) => void;
+  check?: 'busy' | 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
 }) {
   const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
   const [selection, select] = useState(choice);
@@ -282,6 +282,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   // Not beside a choice made on a notification: that is for this email only.
   const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
   const [prompt, setPrompt] = useState<Decision>();
+  const unsendable = check === 'gone' || check === 'blocked';
   const available = focused && !busy && !live?.readOnly;
   useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
   const approval = approvalLabel(draft, live?.noDelivery);
@@ -289,7 +290,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   function decide(decision: Decision, confirmed = false) {
     if (!available) return;
     const approving = decision === 'approved';
-    if (approving && check === 'gone') return;
+    if (approving && unsendable) return;
     const problem = approving && validateDraft(draft);
     if (problem) return showAlert(t('Check your draft'), problem);
     if (live && protection) {
@@ -317,12 +318,13 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   const controls = live?.readOnly ? (
     <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>{t('Read-only access')}</Text>
   ) : (
-    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={check === 'gone' && selection !== 'REJECT'}
+    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={unsendable && selection !== 'REJECT'}
       spinning={verifying || live?.saving || check === 'busy'}
       actions={{ secondary: selection ? () => select(undefined) : reject,
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       {error && <ErrorText message={error} />}
       {check === 'gone' && <ErrorText message={t('This draft is no longer in the mailbox, so it can’t be sent. You can still reject this request.')} />}
+      {check === 'blocked' && <ErrorText message={t('The sender or the conversation of this draft changed in the mailbox, so it can’t be sent from here. You can still reject this request.')} />}
       {live?.stale && <ErrorText message={t('Connection interrupted. Checking the latest draft…')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>

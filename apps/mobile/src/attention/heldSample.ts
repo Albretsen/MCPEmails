@@ -42,6 +42,7 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
     request(2, 'Saved draft: as you left it', 'Hi Maya,\n\nThis one is still the same in Drafts.', saved('Hi Maya,\n\nThis one is still the same in Drafts.')),
     request(3, 'Saved draft: changed in the mailbox', 'Hi Maya,\n\nThis is the old text.', saved('Hi Maya,\n\nThis is the old text.')),
     request(4, 'Saved draft: gone from the mailbox', 'Hi Maya,\n\nSomeone deleted this draft.', saved('Hi Maya,\n\nSomeone deleted this draft.')),
+    request(7, 'Saved draft: another sender in the mailbox', 'Hi Maya,\n\nThe sender of this draft changed.', saved('Hi Maya,\n\nThe sender of this draft changed.')),
     request(5, 'Re: Signed, with a quote', 'Hi Maya,\n\nYes, Friday works.', { edit: { body: 'Hi Maya,\n\nYes, Friday works.', signature, quote } }),
   ],
   'held-expiring': [request(6, 'Expires while you edit', 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', signature } })],
@@ -107,7 +108,7 @@ export function heldRequest(sample: HeldSample, delay = 500) {
     else if (path === '/settings' && method === 'PATCH') renew(body as ActivityCommand);
     else if (path === '/held') {
       const item = data.attention.find(row => row.id === (body as { id: string }).id);
-      const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : 'same';
+      const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : item && /another sender/.test(item.subject) ? 'blocked' : 'same';
       if (item && status === 'changed') data.attention = data.attention.map(row => row === item ? rewrite(row, 'Hi Maya,\n\nThis is the new text from the mailbox.') : row);
       return { user: data.user, workspaceId, status };
     } else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });

@@ -642,6 +642,86 @@ Deno.test("drafts: a send that is approved and still queued is held everywhere",
   }
 });
 
+Deno.test("drafts: an approved send counts from when it ended, however long ago it was approved", async () => {
+  const hours = (n: number) => new Date(Date.now() - n * 3_600_000).toISOString();
+  // Approved, ended, and whether a second copy is possible now.
+  for (const [approved, ended, open] of [[1, 0, true], [30, 0, true], [30, 25, false]] as const) {
+    for (const error_detail of ["approved draft_send failed: provider_error", "dispatch interrupted; marked failed to avoid double-send"]) {
+      await sending(async (call, gmail, tables) => {
+        const id = crypto.randomUUID();
+        tables.rows.draft_lineage[0].written_at = hours(40);
+        tables.rows.send_approvals.push({ id, workspace_id: WORKSPACE, inbox_id: INBOX_ID, operation: "draft_send", status: "approved",
+          expires_at: null, payload_encrypted: true, payload: { v: 1, data: await harness.encryptToken(JSON.stringify({ draft_id: "d1" })) } });
+        tables.rows.scheduled_sends.push({ workspace_id: WORKSPACE, inbox_id: INBOX_ID, payload: { approval_id: id }, payload_encrypted: false,
+          status: "error", error_detail, created_at: hours(approved), updated_at: hours(ended) });
+        const { draft } = await read(call, "d1");
+        assertEquals([draft.unconfirmed, draft.earlier], [open, false]);
+        assertEquals((await call("send", { ...REF, version: draft.version })).status, open ? "uncertain" : "sent");
+        assertEquals(gmail.sent.length, open ? 0 : 1);
+        if (!open) return;
+        // Written again since: another email, with a warning about the old one.
+        tables.rows.draft_lineage[0].written_at = new Date().toISOString();
+        const next = (await read(call, "d1")).draft;
+        assertEquals([next.unconfirmed, next.earlier], [false, true]);
+      });
+    }
+  }
+});
+
+Deno.test("drafts: a changed draft says that an earlier version may have been sent, and can still be sent", async () => {
+  const OTHER_KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  for (const by of ["phone", "assistant"]) {
+    await sending(async (call, gmail, tables) => {
+      const { draft } = await read(call, "d1");
+      if (by === "phone") {
+        gmail.sending = 503;
+        assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
+        gmail.sending = "ok";
+        await settled();
+      } else {
+        await mcp.claimOutboundIdempotency("draft_send", { ...REF, base_revision: 1, idempotency_key: "k" }, { id: OTHER_KEY, workspace_id: WORKSPACE } as Any);
+        tables.rows.api_keys = [{ id: OTHER_KEY, workspace_id: WORKSPACE, deleted_at: null }];
+      }
+      const first = (await read(call, "d1")).draft;
+      assertEquals([first.unconfirmed, first.earlier], [true, false]);
+      let { version } = draft;
+      // Twice, so it is not only the version right before.
+      for (const subject of ["Plan 2", "Plan 3"]) {
+        const saved = await call("save", { ...REF, version, to: draft.to, cc: [], bcc: [], subject });
+        assertEquals([saved.status, saved.draft.unconfirmed, saved.draft.earlier], ["saved", false, true], by);
+        version = saved.draft.version;
+      }
+      const row = tables.rows.outbound_idempotency[0];
+      for (const [status, earlier] of [["failed", false], ["unknown", true]]) {
+        row.status = status;
+        assertEquals((await read(call, "d1")).draft.earlier, earlier);
+      }
+      const before = gmail.sent.length;
+      assertEquals((await call("send", { ...REF, version })).status, "sent");
+      assertEquals(gmail.sent.length, before + 1);
+    });
+  }
+});
+
+Deno.test("drafts: on IMAP the warning follows the draft to its new id", async () => {
+  const pool = new FakeDialPool(imapServer([
+    { name: "INBOX", messages: [] },
+    { name: "Drafts", attrs: ["\\Drafts"], messages: [imapDraft(5, "Ours", "two@mcpemails.com")] },
+  ] as Any));
+  const tables = new Tables();
+  tables.line(INBOX_ID, "Drafts:4", at(1), { line_id: "line-a" });
+  tables.line(INBOX_ID, "Drafts:5", at(2), { line_id: "line-a", revision: 2 });
+  const OTHER_KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  tables.rows.api_keys = [{ id: OTHER_KEY, workspace_id: WORKSPACE, deleted_at: null }];
+  await run({ tables, pool }, [await imapInbox({ visibility: "private", owner_user_id: USER_ID })], () => harness.json({}, 404), async (call) => {
+    assertEquals((await read(call, "Drafts:5")).draft.earlier, false);
+    await mcp.claimOutboundIdempotency("draft_send", { draft_id: "Drafts:4", inbox_id: INBOX_ID, idempotency_key: "k" }, { id: OTHER_KEY, workspace_id: WORKSPACE } as Any);
+    const { draft } = await read(call, "Drafts:5");
+    assertEquals([draft.unconfirmed, draft.earlier], [false, true]);
+  });
+  await pool.closeAll();
+});
+
 Deno.test("drafts: the assistant's own send of the draft that is running or unconfirmed stops the phone's", async () => {
   const OTHER_KEY = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   for (const args of [{ draft_id: "d1" }, { ...REF, action: "send" }, { ...REF, base_revision: 1 }]) {

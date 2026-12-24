@@ -164,7 +164,9 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
   }
   const names = row.operation === 'draft_send' ? draftFiles(message.attachments) : [];
   const notes = ctx.fixture ? '' : reviewNotes(labels, {
-    from: source.from ? addresses([source.from], false)[0] : undefined,
+    // A saved draft records its sender only when that is not the mailbox itself.
+    from: source.from ? addresses([source.from], false)[0]
+      : row.operation === 'draft_send' ? replyAddresses(message.from).join(', ') : undefined,
     replyTo: replyAddresses(message.reply_to),
     files: names,
   });

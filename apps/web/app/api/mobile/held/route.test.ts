@@ -39,7 +39,7 @@ test('only an exact request in this workspace is checked', async () => {
 });
 
 test('a new version is announced to other screens, anything else is only answered', async () => {
-  for (status of ['same', 'gone', 'changed']) {
+  for (status of ['same', 'gone', 'blocked', 'changed']) {
     const response = await send();
     assert.deepEqual(await response.json(), { user: { id: 'u' }, workspaceId: 'w', status });
     assert.equal(response.headers.get('cache-control'), 'private, no-store');

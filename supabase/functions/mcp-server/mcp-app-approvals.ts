@@ -939,8 +939,11 @@ async function buildOutboundEnvelope(
       identity: {
         inbox_id: inboxRow.id ?? row.inbox_id,
         // The Send As address when the request names one (email_send stores
-        // it since 2026-11-23; reply and forward keep their raw arguments).
-        email_address: neutralizeMaybe(heldSenderAddress(snapshot) ?? inboxRow.email_address ?? null),
+        // it since 2026-11-23; reply and forward keep their raw arguments), or
+        // the sender a saved draft names when that is not the mailbox itself.
+        email_address: neutralizeMaybe(
+          heldSenderAddress(snapshot) ?? (draftSnapshot?.from?.join(", ") || inboxRow.email_address || null),
+        ),
         display_name: neutralizeMaybe(inboxRow.display_name ?? null),
         provider: inboxRow.provider ?? null,
         service: inboxRow.service ?? null,
