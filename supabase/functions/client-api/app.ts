@@ -28,12 +28,13 @@ import type { AssistantAllowance, HandleAssistantRun, Inbox } from "./assistant-
 import { buildAssistantDeps } from "./assistant-wiring.ts";
 import { type AuthedUser, bearerToken, canWrite, type JwtVerifier, type Membership, type WorkspaceGate } from "./auth.ts";
 import { corsHeaders, preflightResponse } from "./cors.ts";
-import { ApiError, invalidRequest, toApiError, unauthenticated } from "./errors.ts";
+import { ApiError, forbidden, invalidRequest, toApiError, unauthenticated } from "./errors.ts";
 import type { ImapPool, PoolableClient } from "./imap-pool.ts";
 import { parseBatch, runMailBatch } from "./mail/batch.ts";
 import { type HealthRow, InboxHealth, type InboxState } from "./mail/health.ts";
 import { OPS } from "./mail/ops.ts";
 import { ThreadMemory } from "./mail/thread.ts";
+import { DRAFT_OPS, draftOp } from "./mobile-drafts.ts";
 import { InboxRowCache, type MailEnv, type MailRequest, type OpTimings, resultJson, runExecutor, runMailOp } from "./mail/run.ts";
 import { settleAfterResponse } from "../mcp-server/request-pipeline.ts";
 import { type DispatchSummary, gmailPushStub } from "./push/dispatch.ts";
@@ -72,6 +73,8 @@ export interface AppDeps {
   env?: (name: string) => string | undefined;
   log?: (event: string, fields: Record<string, unknown>) => void;
   now?: () => number;
+  /** Is this request from our own server (the service key)? Absent: /mobile-drafts answers 404. */
+  isServer?: (bearer: string) => Promise<boolean>;
 }
 
 const MAX_BODY_BYTES = 12 * 1024 * 1024;
@@ -561,6 +564,35 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
           if (!await isDispatchAuthorized(req, readEnv)) throw unauthenticated("Invalid or missing dispatch secret.");
           return json(await deps.review.dispatch());
         }
+      }
+      // The phone app's Drafts tab (mobile-drafts.ts). Only our own mobile API
+      // may call it, for a person it has verified, and it answers for drafts
+      // alone: the web client's own routes stay behind `web_client_enabled`.
+      if (route === "/mobile-drafts" && deps.isServer) {
+        if (req.method !== "POST") throw new ApiError(405, "invalid_request", "Use POST for this route.");
+        if (!await deps.isServer(bearerToken(req))) throw unauthenticated("Invalid or missing service key.");
+        const call = draftOp(await readJson(req));
+        Object.assign(fields, { op: `drafts_${call.op}`, user_id: call.userId, workspace_id: call.workspaceId });
+        const { run, limit } = DRAFT_OPS[call.op];
+        const taken = deps.limiter.take(call.userId, limit);
+        if (!taken.ok) {
+          throw new ApiError(429, "rate_limited", "Too many requests. Slow down and try again.", {
+            retryable: true,
+            retryAfter: taken.retryAfter,
+          });
+        }
+        // Read now, never from the gate's cache: access that ended a moment ago has ended.
+        const loading = performance.now();
+        const own = (await deps.store.memberships(call.userId)).find((m) => m.workspace_id === call.workspaceId);
+        if (!own) throw forbidden("Not a member of this workspace.");
+        const scope = own.inbox_scope ?? await deps.store.inboxScope(own.workspace_id, call.userId);
+        timing.db += performance.now() - loading;
+        const env = mailEnvFor(await workspaceKey(own.workspace_id, timing), own, scope, call.userId, requestId, arrival);
+        const timings: OpTimings = { providerMs: 0, connectMs: 0, imapDials: 0, imapReuses: 0 };
+        const answer = await run({ env, role: own.role, timings, now }, call.args);
+        if ("status" in answer) fields["outcome"] = answer.status;
+        if ("failed" in answer) fields["mailboxes_failed"] = answer.failed.length;
+        return json(answer);
       }
       const pushRoute = deps.push && Object.hasOwn(PUSH_ROUTES, route) ? PUSH_ROUTES[route] : undefined;
       if (pushRoute && deps.push) {

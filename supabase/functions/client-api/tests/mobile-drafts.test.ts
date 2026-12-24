@@ -1,0 +1,567 @@
+// The phone's Drafts tab (../mobile-drafts.ts), over the real tool layer, a
+// fake Gmail / Graph / IMAP and tables that remember. Every name is invented.
+
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { createApp } from "../app.ts";
+import { JwtVerifier, type Membership, WorkspaceGate } from "../auth.ts";
+import { splitDraft } from "../draft-split.ts";
+import { ImapPool, type PoolableClient } from "../imap-pool.ts";
+import { DEFAULT_LIMITS, RateLimiter } from "../rate-limit.ts";
+import type { InboxScope } from "../visibility.ts";
+import { fakeStore, JWT_SECRET, membership, OTHER_USER_ID, request, SECOND_INBOX_ID, SUPABASE_URL, USER_ID } from "./helpers.ts";
+import { FakeDialPool, harness, imapInbox, imapServer, INBOX_ID, mcp, WORKSPACE } from "./real-seam.ts";
+
+const KEY = "service-key-invented";
+type Row = Record<string, unknown>;
+// deno-lint-ignore no-explicit-any
+type Any = any;
+
+// ── tables that remember ────────────────────────────────────────────────────
+
+class Tables {
+  rows: Record<string, Row[]> = { draft_lineage: [], send_approvals: [], outbound_idempotency: [], draft_events: [] };
+
+  line(inbox: string, draft: string, writtenAt: string, extra: Row = {}) {
+    const n = String(this.rows.draft_lineage.length + 1).padStart(12, "0");
+    this.rows.draft_lineage.push({
+      id: `aaaaaaaa-0000-4000-8000-${n}`, workspace_id: WORKSPACE, inbox_id: inbox, line_id: `line-${n}`, draft_id: draft,
+      revision: 1, written_by: "agent", written_at: writtenAt, closed_at: null, closed_reason: null, ...extra,
+    });
+  }
+
+  answer = ({ method, target, query, body, one }: harness.DbRequest): Response | null => {
+    if (target === "rpc/draft_lineage_record") {
+      const p = body as Row;
+      const line = this.rows.draft_lineage.filter((r) => r.line_id === p.p_line_id);
+      const revision = Math.max(0, ...line.map((r) => r.revision as number)) + 1;
+      this.rows.draft_lineage = this.rows.draft_lineage.filter((r) => r.draft_id !== p.p_draft_id);
+      this.line(p.p_inbox_id as string, p.p_draft_id as string, p.p_written_at as string, {
+        line_id: p.p_line_id, revision, written_by: p.p_written_by,
+      });
+      return harness.json([{ recorded_line_id: p.p_line_id, recorded_revision: revision, contended: false }]);
+    }
+    if (!Object.hasOwn(this.rows, target)) return null;
+    const params = new URLSearchParams(query);
+    const same = (a: unknown, b: string) => String(a) === b;
+    const test = (row: Row) =>
+      [...params].every(([column, value]) => {
+        if (["select", "order", "limit", "offset", "columns"].includes(column)) return true;
+        if (column === "or") {
+          const m = /^\(written_at\.lt\."([^"]+)",and\(written_at\.eq\."([^"]+)",id\.lt\.([^)]+)\)\)$/.exec(value);
+          if (!m) return true;
+          return String(row.written_at) < m[1] || (row.written_at === m[2] && String(row.id) < m[3]);
+        }
+        const [op, ...rest] = value.split(".");
+        const given = rest.join(".");
+        if (op === "eq") return same(row[column], given);
+        if (op === "is") return (row[column] ?? null) === null;
+        if (op === "in") return given.slice(1, -1).split(",").map((v) => v.replaceAll('"', "")).includes(String(row[column]));
+        if (op === "lt") return row[column] !== undefined && String(row[column]) < given;
+        if (op === "gt") return row[column] === undefined || String(row[column]) > given;
+        throw new Error(`unscripted filter ${column}=${value}`);
+      });
+    const reply = (rows: Row[]) => one ? harness.json(rows[0] ?? null) : harness.json(rows);
+    if (method === "POST") {
+      const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...(target === "send_approvals" ? { status: "pending" } : {}), ...(body as Row) };
+      if (target === "outbound_idempotency" &&
+        this.rows[target].some((r) => r.key_digest === row["key_digest" as keyof typeof row])) {
+        return harness.json({ code: "23505", message: "duplicate" }, 409);
+      }
+      this.rows[target].push(row);
+      return reply([row]);
+    }
+    if (method === "PATCH") {
+      const hit = this.rows[target].filter(test);
+      for (const row of hit) Object.assign(row, body);
+      return reply(hit);
+    }
+    if (method === "DELETE") {
+      this.rows[target] = this.rows[target].filter((r) => !test(r));
+      return harness.json([]);
+    }
+    const found = this.rows[target].filter(test);
+    const order = params.get("order") ?? "";
+    if (order.includes("revision")) found.sort((a, b) => (b.revision as number) - (a.revision as number));
+    else if (order) found.sort((a, b) => String(b.written_at).localeCompare(String(a.written_at)) || String(b.id).localeCompare(String(a.id)));
+    return reply(found.slice(0, Number(params.get("limit") ?? 1000)));
+  };
+}
+
+// ── a Gmail with drafts ─────────────────────────────────────────────────────
+
+class Gmail {
+  drafts = new Map<string, { message: string; raw: string }>();
+  sent: string[] = [];
+  trashed: string[] = [];
+  /** What drafts.send does: "ok", or a status, or "lost" (the send happens, the answer does not arrive). */
+  sending: "ok" | "lost" | number = "ok";
+  slow = 0;
+
+  add(id: string, headers: Record<string, string>, body = "Hello there.", type = "text/plain; charset=UTF-8") {
+    const all = { From: "owner@gmail-harness.example", ...headers };
+    this.raw(id, [...Object.entries(all).map(([k, v]) => `${k}: ${v}`), "MIME-Version: 1.0", `Content-Type: ${type}`, "", body].join("\r\n"));
+  }
+  raw(id: string, raw: string) {
+    this.drafts.set(id, { message: `m-${id}`, raw });
+  }
+  source(id: string) {
+    return this.drafts.get(id)!.raw;
+  }
+
+  handle: harness.ProviderHandler = async (call) => {
+    const url = new URL(call.url);
+    const path = url.pathname.replace("/gmail/v1/users/me", "");
+    const missing = () => harness.json({ error: { code: 404, message: "Not Found" } }, 404);
+    if (path === "/drafts" && call.method === "GET") {
+      return harness.json({ drafts: [...this.drafts].map(([id, d]) => ({ id, message: { id: d.message } })) });
+    }
+    if (path === "/drafts/send") {
+      const id = (JSON.parse(call.body!) as { id: string }).id;
+      const draft = this.drafts.get(id);
+      if (!draft) return missing();
+      if (this.slow) await new Promise((r) => setTimeout(r, this.slow));
+      if (typeof this.sending === "number") return harness.json({ error: { code: this.sending, message: "Backend Error" } }, this.sending);
+      this.sent.push(draft.raw);
+      this.drafts.delete(id);
+      if (this.sending === "lost") throw new TypeError("connection reset");
+      return harness.json({ id: "sent-1", threadId: "t-1", labelIds: ["SENT"] });
+    }
+    const draft = /^\/drafts\/([^/]+)$/.exec(path)?.[1];
+    if (draft && call.method === "PUT") {
+      const raw = (JSON.parse(call.body!) as { message: { raw: string } }).message.raw;
+      this.drafts.set(draft, { message: `m-${draft}-2`, raw: atob(raw.replace(/-/g, "+").replace(/_/g, "/")) });
+      return harness.json({ id: draft, message: { id: `m-${draft}-2` } });
+    }
+    if (draft) {
+      const own = this.drafts.get(draft);
+      if (!own) return missing();
+      const raw = btoa(own.raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+      return harness.json({ id: draft, message: { id: own.message, threadId: "t-1", raw, payload: { headers: this.headers(own.raw) } } });
+    }
+    const message = /^\/messages\/([^/]+)(\/trash)?$/.exec(path);
+    if (message) {
+      const own = [...this.drafts].find(([, d]) => d.message === message[1]);
+      if (!own) return missing();
+      if (message[2]) {
+        this.trashed.push(own[0]);
+        this.drafts.delete(own[0]);
+        return harness.json({ id: message[1], labelIds: ["TRASH"] });
+      }
+      return harness.json({ id: message[1], snippet: own[1].raw.split("\r\n\r\n")[1], payload: { headers: this.headers(own[1].raw) } });
+    }
+    return harness.json({ error: { code: 404, message: `unscripted ${call.method} ${path}` } }, 404);
+  };
+
+  headers(raw: string) {
+    return raw.split("\r\n\r\n")[0].split("\r\n").map((l) => ({ name: l.slice(0, l.indexOf(":")), value: l.slice(l.indexOf(":") + 1).trim() }));
+  }
+}
+
+// ── the rig ─────────────────────────────────────────────────────────────────
+
+interface Rig {
+  role?: Membership["role"];
+  scope?: InboxScope;
+  pool?: FakeDialPool;
+  memberships?: Membership[];
+  tables: Tables;
+}
+
+function app(rig: Rig) {
+  const store = fakeStore(rig.memberships ?? [membership({
+    workspace_id: WORKSPACE, role: rig.role ?? "owner", web_client_enabled: false,
+    ...(rig.scope ? { inbox_scope: rig.scope } : {}),
+  })]);
+  const handle = createApp({
+    mcp, store,
+    verifier: new JwtVerifier({ supabaseUrl: SUPABASE_URL, jwtSecret: JWT_SECRET }),
+    gate: new WorkspaceGate(store),
+    limiter: new RateLimiter(DEFAULT_LIMITS),
+    pool: rig.pool ?? new ImapPool<PoolableClient>(),
+    imapDial: rig.pool?.dial,
+    env: () => undefined,
+    log: () => {},
+    isServer: (bearer) => Promise.resolve(bearer === KEY),
+  });
+  const call = async (op: string, args: Row = {}, options: { token?: string; user?: string } = {}): Promise<Any> => {
+    const response = await handle(request("/mobile-drafts", {
+      token: options.token ?? KEY, body: { op, user_id: options.user ?? USER_ID, workspace_id: WORKSPACE, args },
+    }));
+    return { http: response.status, ...await response.json() };
+  };
+  return { call, handle };
+}
+
+type Call = ReturnType<typeof app>["call"];
+
+async function run(rig: Omit<Rig, "tables"> & { tables?: Tables }, inboxes: Row[], handler: harness.ProviderHandler, body: (call: Call, tables: Tables) => Promise<void>) {
+  const tables = rig.tables ?? new Tables();
+  harness.setTablesForTests(tables.answer);
+  try {
+    return (await harness.runToolWithInboxes(inboxes, handler, () => body(app({ ...rig, tables }).call, tables))).world;
+  } finally {
+    harness.setTablesForTests(null);
+  }
+}
+
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 20, 12, minute)).toISOString();
+const gmailBox = (extra: Row = {}) => harness.inboxRow("gmail", { visibility: "private", owner_user_id: USER_ID, ...extra });
+const read = (call: Call, id: string, inbox = INBOX_ID) => call("read", { inbox_id: inbox, draft_id: id });
+
+// ── who may call ────────────────────────────────────────────────────────────
+
+Deno.test("drafts: only the service key opens the route, and only for a member", async () => {
+  await run({}, [await gmailBox()], new Gmail().handle, async (call) => {
+    assertEquals((await call("list", {}, { token: "somebody-else" })).http, 401);
+    assertEquals((await call("list")).http, 200);
+    assertEquals((await call("nope")).http, 400);
+  });
+  await run({ memberships: [] }, [await gmailBox()], new Gmail().handle, async (call) => {
+    assertEquals((await call("list")).http, 403);
+  });
+});
+
+Deno.test("drafts: a mailbox the person may not see answers like one that does not exist, for every operation", async () => {
+  const gmail = new Gmail();
+  gmail.add("d1", { To: "nora@example.com", Subject: "Private" });
+  const tables = new Tables();
+  tables.line(INBOX_ID, "d1", at(1));
+  const world = await run({ tables, scope: { restricted: true, ids: [] } }, [await gmailBox({ owner_user_id: OTHER_USER_ID })], gmail.handle, async (call) => {
+    assertEquals((await call("list")).drafts, []);
+    assertEquals((await read(call, "d1")).status, "gone");
+    const ref = { inbox_id: INBOX_ID, draft_id: "d1" };
+    assertEquals((await call("send", { ...ref, version: "a".repeat(64) })).status, "gone");
+    assertEquals((await call("save", { ...ref, version: "a", to: [], cc: [], bcc: [], subject: "x" })).status, "gone");
+    assertEquals((await call("discard", { items: [ref] })).results[0].status, "gone");
+  });
+  assertEquals(world.calls.length, 0, "the mailbox was never contacted");
+});
+
+// ── the list ────────────────────────────────────────────────────────────────
+
+Deno.test("drafts: lists what the assistant wrote and the mailbox still holds, newest first", async () => {
+  const gmail = new Gmail();
+  gmail.add("d1", { To: "nora@example.com", Subject: "First" });
+  gmail.add("d2", { To: '"Jonas" <jonas@example.com>', Subject: "Second" }, "See you on Friday.");
+  gmail.add("mine", { To: "nora@example.com", Subject: "The person's own" });
+  gmail.add("held", { To: "nora@example.com", Subject: "Waiting for approval" });
+  const tables = new Tables();
+  tables.line(INBOX_ID, "d1", at(1));
+  tables.line(INBOX_ID, "d2", at(2));
+  tables.line(INBOX_ID, "sent-in-gmail", at(3));
+  tables.line(INBOX_ID, "held", at(4));
+  tables.line(INBOX_ID, "closed", at(5), { closed_at: at(6), closed_reason: "sent" });
+  tables.rows.send_approvals.push({
+    workspace_id: WORKSPACE, inbox_id: INBOX_ID, operation: "draft_send", status: "pending", expires_at: null,
+    payload_encrypted: true, payload: { v: 1, data: await harness.encryptToken(JSON.stringify({ draft_id: "held" })) },
+  });
+  await run({ tables }, [await gmailBox()], gmail.handle, async (call) => {
+    const { drafts, failed, cursor } = await call("list");
+    assertEquals(drafts.map((d: Row) => d.id), ["d2", "d1"]);
+    assertEquals([drafts[0].subject, drafts[0].to, drafts[0].preview], ["Second", ["jonas@example.com"], "See you on Friday."]);
+    assertEquals([failed, cursor], [[], null]);
+    assertEquals((await read(call, "mine")).status, "gone");
+    assertEquals((await read(call, "held")).status, "held");
+    assertEquals((await read(call, "closed")).status, "sent");
+  });
+});
+
+Deno.test("drafts: a mailbox without any is not contacted", async () => {
+  const world = await run({}, [await gmailBox()], new Gmail().handle, async (call) => {
+    assertEquals(await call("list"), { http: 200, drafts: [], failed: [], cursor: null });
+  });
+  assertEquals(world.calls.length, 0);
+});
+
+Deno.test("drafts: pages through hundreds without a gap or a repeat, and reads one page at a time", async () => {
+  const gmail = new Gmail();
+  const tables = new Tables();
+  for (let i = 0; i < 75; i++) {
+    gmail.add(`d${i}`, { To: "nora@example.com", Subject: i === 3 ? "Invoice 1041" : `Draft ${i}` });
+    // Several share a moment, as a batch the assistant wrote does.
+    tables.line(INBOX_ID, `d${i}`, at(Math.floor(i / 10)));
+  }
+  await run({ tables }, [await gmailBox()], gmail.handle, async (call) => {
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    const sizes: number[] = [];
+    do {
+      const page = await call("list", { cursor });
+      seen.push(...page.drafts.map((d: Row) => d.id));
+      sizes.push(page.drafts.length);
+      cursor = page.cursor;
+    } while (cursor);
+    assertEquals(sizes, [30, 30, 15]);
+    assertEquals(new Set(seen).size, 75);
+    const found = await call("list", { q: "invoice" });
+    assertEquals([found.drafts.map((d: Row) => d.id), found.cursor], [["d3"], null]);
+  }).then((world) => assert(world.maxInFlight <= 5, `at most five at a time, was ${world.maxInFlight}`));
+});
+
+Deno.test("drafts: one broken mailbox is named and the others still show", async () => {
+  const gmail = new Gmail();
+  gmail.add("d1", { To: "nora@example.com", Subject: "Works" });
+  const tables = new Tables();
+  tables.line(INBOX_ID, "d1", at(1));
+  tables.line(SECOND_INBOX_ID, "AAMk1", at(2));
+  const broken = await harness.inboxRow("outlook", { id: SECOND_INBOX_ID });
+  await run({ tables }, [await gmailBox(), broken], (call) =>
+    call.host === "graph.microsoft.com" ? harness.json({ error: { code: "ErrorInternal" } }, 500) : gmail.handle(call), async (call) => {
+    const { drafts, failed } = await call("list");
+    assertEquals(drafts.map((d: Row) => d.id), ["d1"]);
+    assertEquals(failed, [{ inbox_id: SECOND_INBOX_ID, mailbox: "owner@outlook-harness.example", reason: "unavailable" }]);
+  });
+  await run({ tables }, [await gmailBox(), { ...broken, status: "error" }], gmail.handle, async (call) => {
+    assertEquals((await call("list")).failed[0].reason, "reconnect");
+    assertEquals((await read(call, "AAMk1", SECOND_INBOX_ID)), { http: 200, status: "failed", reason: "reconnect" });
+  });
+});
+
+Deno.test("drafts: Outlook lists from the Drafts folder in one request", async () => {
+  const tables = new Tables();
+  tables.line(INBOX_ID, "AAMk1", at(1));
+  tables.line(INBOX_ID, "AAMk-gone", at(2));
+  const world = await run({ tables }, [await harness.inboxRow("outlook", { visibility: "private", owner_user_id: USER_ID })], () =>
+    harness.json({ value: [
+      { id: "AAMk1", subject: "Plan", toRecipients: [{ emailAddress: { address: "nora@example.com" } }], bodyPreview: "Hi Nora" },
+      { id: "own", subject: "Mine", toRecipients: [], bodyPreview: "" },
+    ] }), async (call) => {
+    const { drafts } = await call("list");
+    assertEquals(drafts.map((d: Row) => [d.id, d.subject, d.to, d.preview]), [["AAMk1", "Plan", ["nora@example.com"], "Hi Nora"]]);
+  });
+  assertEquals(world.calls.length, 1);
+});
+
+function imapDraft(uid: number, subject: string, messageId: string, date = "Sun, 20 Dec 2026 12:00:00 +0000") {
+  return {
+    uid, flags: ["\\Draft", "\\Seen"],
+    raw: [`Date: ${date}`, "From: <owner@example.com>", "To: <nora@example.com>", `Subject: ${subject}`,
+      `Message-ID: <${messageId}>`, "Content-Type: text/plain; charset=utf-8", "", "Hello Nora."].join("\r\n"),
+  };
+}
+
+Deno.test("drafts: IMAP shows what still exists, skips a reused number, and discards into Trash", async () => {
+  const boxes = [
+    { name: "INBOX", messages: [] },
+    { name: "Drafts", attrs: ["\\Drafts"], messages: [
+      imapDraft(4, "Ours", "one@mcpemails.com"),
+      imapDraft(5, "Somebody's own", "x@example.com", "Mon, 02 Mar 2026 09:00:00 +0000"),
+    ] },
+    { name: "Trash", attrs: ["\\Trash"], messages: [] as { uid: number }[] },
+  ];
+  const pool = new FakeDialPool(imapServer(boxes as Any));
+  const tables = new Tables();
+  tables.line(INBOX_ID, "Drafts:3", at(1));
+  tables.line(INBOX_ID, "Drafts:4", at(2));
+  tables.line(INBOX_ID, "Drafts:5", at(3));
+  tables.line(INBOX_ID, "Old folder:9", at(4));
+  const inbox = await imapInbox({ visibility: "private", owner_user_id: USER_ID });
+  await run({ tables, pool }, [inbox], () => harness.json({}, 404), async (call) => {
+    const { drafts, failed } = await call("list");
+    assertEquals(failed, []);
+    assertEquals(drafts.map((d: Row) => [d.id, d.subject, d.to, d.preview]), [["Drafts:4", "Ours", ["nora@example.com"], "Hello Nora."]]);
+    const { results } = await call("discard", { items: [{ inbox_id: INBOX_ID, draft_id: "Drafts:4" }, { inbox_id: INBOX_ID, draft_id: "Drafts:3" }] });
+    assertEquals(results.map((r: Row) => r.status), ["discarded", "gone"]);
+    assertEquals(boxes[2].messages.length, 1, "it is in Trash, not deleted");
+    assertEquals((await call("list")).drafts, []);
+  });
+  await pool.closeAll();
+});
+
+// ── sending ─────────────────────────────────────────────────────────────────
+
+async function sending(body: (call: Call, gmail: Gmail, tables: Tables) => Promise<void>, rig: Omit<Rig, "tables"> = {}, box: Row = {}, source: Row = {}) {
+  const gmail = new Gmail();
+  gmail.add("d1", { To: "nora@example.com", Cc: "jonas@example.com", Bcc: "eva@example.com", Subject: "Plan", ...source as Record<string, string> });
+  const tables = new Tables();
+  tables.line(INBOX_ID, "d1", at(1));
+  await run({ ...rig, tables }, [await gmailBox(box)], gmail.handle, (call) => body(call, gmail, tables));
+}
+const REF = { inbox_id: INBOX_ID, draft_id: "d1" };
+
+Deno.test("drafts: a send delivers the version on screen, once, however often it is asked for", async () => {
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    assertEquals([draft.from, draft.to, draft.cc, draft.bcc], ["owner@gmail-harness.example", ["nora@example.com"], ["jonas@example.com"], ["eva@example.com"]]);
+    assertEquals([draft.can_send, draft.held], [true, false]);
+    gmail.slow = 60;
+    const send = () => call("send", { ...REF, version: draft.version });
+    const both = await Promise.all([send(), send()]);
+    assertEquals(gmail.sent.length, 1);
+    assert(both.some((r) => r.status === "sent"));
+    assert(both.every((r) => ["sent", "uncertain"].includes(r.status)), JSON.stringify(both));
+    assertEquals((await send()).status, "sent");
+    assertEquals(gmail.sent.length, 1);
+  });
+});
+
+Deno.test("drafts: a draft changed since it was shown is not sent", async () => {
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    gmail.add("d1", { To: "nora@example.com", Bcc: "stranger@example.com", Subject: "Plan" });
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "changed");
+    assertEquals(gmail.sent.length, 0);
+    const again = await read(call, "d1");
+    assertEquals((await call("send", { ...REF, version: again.draft.version })).status, "sent");
+  });
+});
+
+Deno.test("drafts: a send with a lost answer is uncertain, and the same version is never sent again", async () => {
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    const raw = gmail.source("d1");
+    gmail.sending = "lost";
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
+    // Even where the provider still shows the draft.
+    gmail.raw("d1", raw);
+    gmail.sending = "ok";
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
+    assertEquals(gmail.sent.length, 1);
+  });
+});
+
+Deno.test("drafts: a send that certainly failed can be tried again", async () => {
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    gmail.sending = 401;
+    assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, status: "refused", reason: "reconnect" });
+    gmail.sending = "ok";
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "sent");
+    assertEquals(gmail.sent.length, 1);
+  });
+});
+
+Deno.test("drafts: a mailbox that holds sends: its approver sends, anyone else asks", async () => {
+  const company = { visibility: "company", owner_user_id: null, send_approval_required: true };
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    assertEquals(draft.held, false);
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "sent");
+    assertEquals(gmail.sent.length, 1);
+  }, { role: "admin" }, company);
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    assertEquals([draft.can_send, draft.held], [true, true]);
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "held");
+    assertEquals(gmail.sent.length, 0);
+    assertEquals(tables.rows.send_approvals.length, 1);
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "held");
+    assertEquals(tables.rows.send_approvals.length, 1);
+    assertEquals((await call("discard", { items: [REF] })).results[0].status, "held");
+  }, { role: "member" }, company);
+});
+
+Deno.test("drafts: a viewer reads; a person who can only read the mailbox may edit and discard but not send", async () => {
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    assertEquals([draft.can_send, draft.can_edit, draft.can_discard, draft.edit], [false, false, false, null]);
+    const change = { ...REF, version: draft.version, to: draft.to, cc: [], bcc: [], subject: "No" };
+    assertEquals((await call("send", { ...REF, version: draft.version })).reason, "role");
+    assertEquals((await call("save", change)).reason, "role");
+    assertEquals((await call("discard", { items: [REF] })).results[0].status, "refused");
+    assertEquals([gmail.sent.length, gmail.trashed.length], [0, 0]);
+  }, { role: "viewer" });
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    assertEquals([draft.can_send, draft.can_edit, draft.can_discard], [false, true, true]);
+    assertEquals((await call("send", { ...REF, version: draft.version })).reason, "mailbox");
+    assertEquals((await call("discard", { items: [REF] })).results[0].status, "discarded");
+    assertEquals([gmail.sent.length, gmail.trashed], [0, ["d1"]]);
+  }, { role: "member", scope: { restricted: false, send: [] } });
+});
+
+Deno.test("drafts: a draft with nobody to send to is refused", async () => {
+  await sending(async (call, gmail) => {
+    gmail.add("d1", { Subject: "Nobody yet" });
+    const { draft } = await read(call, "d1");
+    assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, status: "refused", reason: "recipients" });
+  });
+});
+
+// ── editing ─────────────────────────────────────────────────────────────────
+
+const SIGN = '<div class="mcpemails-signature"><b>Kari</b><br><a href="https://example.com">example.com</a></div>';
+const QUOTE = '<div class="gmail_quote">On Mon, Nora &lt;nora@example.com&gt; wrote:<br><blockquote>Can we <b>meet</b>?</blockquote></div>';
+const TAIL = "\n\n-- \nKari\nexample.com\n\nOn Mon, 14 Dec 2026 at 10:00, Nora <nora@example.com> wrote:\n> Can we meet?";
+
+function reply(html = `Hi Nora,<br><br>Friday works.${SIGN}\n${QUOTE}`, text = `Hi Nora,\n\nFriday works.${TAIL}`) {
+  return ["From: owner@gmail-harness.example", "To: nora@example.com", "Subject: Re: Meeting", "In-Reply-To: <a1@example.com>",
+    "References: <a0@example.com> <a1@example.com>", "MIME-Version: 1.0", 'Content-Type: multipart/mixed; boundary="m"', "",
+    "--m", 'Content-Type: multipart/alternative; boundary="a"', "",
+    "--a", "Content-Type: text/plain; charset=utf-8", "", text.replaceAll("\n", "\r\n"),
+    "--a", "Content-Type: text/html; charset=utf-8", "", html, "--a--",
+    "--m", 'Content-Type: application/pdf; name="plan.pdf"', "Content-Transfer-Encoding: base64",
+    'Content-Disposition: attachment; filename="plan.pdf"', "", btoa("pdf bytes"), "--m--", ""].join("\r\n");
+}
+const decoded = (raw: string) =>
+  raw.replace(/\r\n/g, "\n").replace(/(base64\n(?:[^\n]+\n)*\n)([A-Za-z0-9+/=\n]+)/g, (_, head, data) =>
+    head + new TextDecoder().decode(Uint8Array.from(atob(data.replace(/\n/g, "")), (c) => c.charCodeAt(0))) + "\n");
+
+Deno.test("drafts: an edit keeps the thread, the file, the quoted original and the signature, and can then be sent", async () => {
+  await sending(async (call, gmail, tables) => {
+    gmail.raw("d1", reply());
+    const { draft } = await read(call, "d1");
+    assertEquals(draft.edit.body, "Hi Nora,\n\nFriday works.");
+    assertEquals(draft.edit.signature, "Kari\nexample.com");
+    assert(draft.edit.quote.includes("> Can we meet?"));
+    assertEquals(draft.attachments.map((a: Row) => a.name), ["plan.pdf"]);
+
+    const saved = await call("save", { ...REF, version: draft.version, to: draft.to, cc: ["jonas@example.com"], bcc: [], subject: "Re: Meeting", body: "Hi Nora,\n\nMonday <is> better." });
+    assertEquals(saved.status, "saved");
+    assert(saved.draft.version !== draft.version);
+    assertEquals([saved.draft.cc, saved.draft.edit.body], [["jonas@example.com"], "Hi Nora,\n\nMonday <is> better."]);
+    assertEquals([saved.draft.edit.signature, saved.draft.edit.quote], [draft.edit.signature, draft.edit.quote]);
+    const raw = decoded(gmail.source("d1"));
+    assert(/In-Reply-To: <a1@example.com>/.test(raw) && /References: <a0@example.com>\s+<a1@example.com>/.test(raw), raw);
+    assert(raw.includes("pdf bytes") && raw.includes("plan.pdf"));
+    assert(raw.includes("Monday &lt;is&gt; better.") && raw.includes(QUOTE) && raw.includes("<b>Kari</b>"), raw);
+    assertEquals(tables.rows.draft_lineage.at(-1)!.written_by, "user");
+
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "changed");
+    assertEquals((await call("send", { ...REF, version: saved.draft.version })).status, "sent");
+    assertEquals(gmail.sent.length, 1);
+  });
+});
+
+Deno.test("drafts: formatting that a text edit would lose is not offered for editing, and a forced one writes nothing", async () => {
+  await sending(async (call, gmail) => {
+    gmail.raw("d1", reply(`Hi <b>Nora</b>,<br><br>Friday works.${SIGN}\n${QUOTE}`));
+    const before = gmail.source("d1");
+    const { draft } = await read(call, "d1");
+    assertEquals([draft.edit.body, draft.html.includes("<b>Nora</b>")], [null, true]);
+    const change = { ...REF, version: draft.version, to: ["eva@example.com"], cc: [], bcc: [], subject: "New subject" };
+    assertEquals((await call("save", { ...change, body: "Plain now" })).status, "unsupported");
+    assertEquals(gmail.source("d1"), before);
+    // Who it goes to and the subject can still change, and the formatting stays.
+    const saved = await call("save", change);
+    assertEquals([saved.status, saved.draft.to, saved.draft.subject], ["saved", ["eva@example.com"], "New subject"]);
+    assert(decoded(gmail.source("d1")).includes("<b>Nora</b>"));
+  });
+});
+
+Deno.test("drafts: a save against another version writes nothing, and so does a bad address", async () => {
+  await sending(async (call, gmail) => {
+    const { draft } = await read(call, "d1");
+    const change = { ...REF, version: draft.version, to: draft.to, cc: [], bcc: [], subject: "Mine" };
+    assertEquals((await call("save", { ...change, to: ["not an address"] })).status, "recipients");
+    gmail.add("d1", { To: "nora@example.com", Subject: "The assistant rewrote it" });
+    assertEquals((await call("save", change)).status, "changed");
+    assert(gmail.source("d1").includes("The assistant rewrote it"));
+  });
+});
+
+Deno.test("drafts: a sender other than the mailbox is shown and cannot be edited here", async () => {
+  await sending(async (call) => {
+    const { draft } = await read(call, "d1");
+    assertEquals([draft.from, draft.edit], ["alias@example.com", null]);
+  }, {}, {}, { From: "alias@example.com" });
+});
+
+Deno.test("draft split: plain text, a plain HTML version, and versions that disagree", () => {
+  const inbox = { signature_enabled: false, signature_html: null, signature_text: null } as Any;
+  assertEquals(splitDraft("One\r\ntwo\r\n", null, inbox), { body: "One\ntwo", tail: "\n" });
+  assertEquals(splitDraft("One\n\ntwo", "<p>One</p><p>two</p>", inbox)?.body, "One\n\ntwo");
+  assertEquals(splitDraft("One", "<p>Another</p>", inbox), null);
+  assertEquals(splitDraft(null, "<p>One</p>", inbox), null);
+  assertEquals(splitDraft("One", '<p>One <a href="https://example.com">x</a></p>', inbox), null);
+});

@@ -113,6 +113,21 @@ const MAIL_API_HOSTS = new Set(["gmail.googleapis.com", "graph.microsoft.com"]);
 
 let current: World | null = null;
 
+export interface DbRequest {
+  method: string;
+  target: string;
+  query: string;
+  body: unknown;
+  /** The caller asked for exactly one row (`.single()`). */
+  one: boolean;
+}
+
+/** A suite that needs tables that remember what was written answers for them here; null keeps the default. */
+let tables: ((request: DbRequest) => Response | null) | null = null;
+export function setTablesForTests(answer: typeof tables): void {
+  tables = answer;
+}
+
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -184,7 +199,8 @@ function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Respon
           ...fields as Record<string, unknown>,
         })));
       }
-      return answerDb(w, method, target, wantsObject, url.search);
+      return tables?.({ method, target, query: url.search, body, one: wantsObject }) ??
+        answerDb(w, method, target, wantsObject, url.search);
     });
   }
 

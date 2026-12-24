@@ -41,6 +41,7 @@ import {
   sentCopyCandidatesWithOverride,
 } from "./folder-overrides.ts";
 import {
+  expectedDraftDigest,
   firstPartyContext,
   threadDiscovery,
   flaggedField,
@@ -35562,6 +35563,51 @@ async function executeDraftUploadLink(
 }
 
 /**
+ * Move one draft to the mailbox's trash and close its line. For client-api's
+ * phone drafts only: `draft_delete` removes a draft for good, and a person
+ * tapping Discard can still change their mind in their mail app.
+ */
+async function trashDraft(
+  apiKey: ApiKeyRow,
+  inbox: InboxRow,
+  requestedDraftId: string,
+): Promise<"trashed" | "gone"> {
+  const line = await resolveSettledDraftLine(apiKey, inbox, requestedDraftId);
+  if (line.closed) return "gone";
+  const draftId = line.draftId;
+  try {
+    if (inbox.provider === "gmail") {
+      const token = await withFreshGmailToken(inbox);
+      const resp = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/drafts/${encodeURIComponent(draftId)}?format=minimal`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!resp.ok) {
+        await resp.body?.cancel().catch(() => {});
+        if (resp.status === 401) throw new Error("gmail_auth_failed");
+        if (draftReadStatusMeansMissing(resp.status)) return "gone";
+        throw new Error(`Gmail drafts.get error: ${resp.status}`);
+      }
+      const messageId = ((await resp.json()) as { message?: { id?: string } }).message?.id;
+      if (!messageId) return "gone";
+      await gmailDeleteEmail(inbox, messageId, false);
+    } else if (inbox.provider === "outlook") {
+      await outlookDeleteEmail(inbox, draftId, false);
+    } else {
+      await imapDeleteEmail(inbox, draftId, false);
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === MESSAGE_NOT_FOUND) return "gone";
+    throw err;
+  }
+  await Promise.all([
+    closeDraftLine(lineageStore(), lineageScope(apiKey, inbox.id), line, "deleted"),
+    noteDraftEvent(apiKey, inbox.id, { event: "deleted", viaCard: false, lineId: line.lineId }),
+  ]);
+  return "trashed";
+}
+
+/**
  * The full read of one draft a held send records and an approved send checks
  * (draft-send-snapshot.ts): body and attachment metadata included, which the
  * header-only `readDraftForSummary` does not carry. The editor's readers, so
@@ -35875,7 +35921,12 @@ async function executeSendDraft(
     logStatus: "error" as const, logErrorCode: "draft_not_found",
   });
 
-  if (apiKey.internalApprovalDispatch === true) {
+  // The version somebody read and said yes to: an approved send's, or the one
+  // a person had on screen when they pressed Send in the phone app.
+  const shownDigest = apiKey.internalApprovalDispatch === true
+    ? approved?.draftDigest ?? null
+    : expectedDraftDigest();
+  if (shownDigest !== undefined) {
     let current: DraftContent | null;
     try {
       current = await readDraftForApproval(inbox, draftId);
@@ -35900,7 +35951,7 @@ async function executeSendDraft(
       };
     }
     if (!current) return draftGone();
-    const verdict = checkApprovedDraft(approved?.draftDigest, await draftDigest(current));
+    const verdict = checkApprovedDraft(shownDigest, await draftDigest(current));
     if (verdict !== "match") {
       return {
         result: {
@@ -36000,9 +36051,20 @@ async function executeSendDraft(
       return draftReadFailure(err);
     }
     if (!read) return draftGone();
+    const digest = await draftDigest(read);
+    // What is queued is the version the person was shown, too.
+    if (shownDigest !== undefined && checkApprovedDraft(shownDigest, digest) !== "match") {
+      return {
+        result: {
+          content: [{ type: "text", text: `draft_send: draft ${draftId} was changed. Nothing was sent.` }],
+          isError: true,
+        },
+        logStatus: "error", logErrorCode: "approved_draft_changed",
+      };
+    }
     approvalRecord = {
       [DRAFT_SNAPSHOT_KEY]: draftSnapshotOf(read),
-      [DRAFT_DIGEST_KEY]: await draftDigest(read),
+      [DRAFT_DIGEST_KEY]: digest,
     };
   }
 
@@ -36035,7 +36097,7 @@ async function executeSendDraft(
     switch (inbox.provider) {
       case "gmail":    sendResult = await gmailSendDraft(inbox, draftId);    break;
       case "outlook":  sendResult = await outlookSendDraft(inbox, draftId);  break;
-      // IMAP sends the message it fetched itself, so an approved send checks
+      // IMAP sends the message it fetched itself, so a send of a named version checks
       // the digest on THOSE bytes, closing the gap between the check above
       // and the send. Gmail and Outlook send the draft the provider holds;
       // there the window is the few milliseconds between the read above and
@@ -36044,10 +36106,10 @@ async function executeSendDraft(
         sendResult = await imapSendDraft(
           inbox,
           draftId,
-          apiKey.internalApprovalDispatch === true
+          shownDigest !== undefined
             ? async (rawMime) => {
               const verdict = checkApprovedDraft(
-                approved?.draftDigest,
+                shownDigest,
                 await draftDigest(draftContentFromRaw(rawMime)),
               );
               if (verdict !== "match") throw new Error(`approved_draft_${verdict}`);
@@ -46861,6 +46923,15 @@ export {
   // The projection `resolveInbox` selects, so client-api can load the same
   // row shape in its one boot query and never a narrower one.
   INBOX_SELECT_COLUMNS,
+  // One saved draft as its reviewer reads it, changes it, discards it, and
+  // whether its send would be held (client-api/mobile-drafts.ts).
+  isValidEmailAddress,
+  readDraftForApproval,
+  recordDraftLine,
+  resolveDraftLine,
+  sendWillBeHeld,
+  trashDraft,
+  updateDraftForEditor,
 };
 // The row and key shapes those functions take, so client-api does not restate them.
 export type { ApiKeyRow, ExecutorOutcome, InboxRow };
