@@ -151,10 +151,14 @@ function Loaded({ draft, show, reload, note, explain, back, report, reconnect, r
   function discard() {
     begin('discard');
     void verify(t('Discard draft'), async () => {
-      const done = discardResult(await store.discard([draft]));
+      const results = await store.discard([draft]);
+      const done = discardResult(results);
       if (done.ok || !alive.current) report(done.message);
       if (!alive.current) return true;
-      if (done.ok) back(); else setProblem(done.message);
+      if (done.ok) back();
+      // Shows what is there now. Nothing is discarded without another tap.
+      else if (results[0].status === 'changed') { explain(done.message); await reload(); }
+      else setProblem(done.message);
       return true;
     }, verifyDecisions, true);
   }

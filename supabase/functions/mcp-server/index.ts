@@ -2757,6 +2757,9 @@ async function claimOutboundIdempotency(
     // A "Confirm in chat" repeat (chat-confirm.ts) is the same request with the
     // user's yes added: it must claim the key the refused first call released.
     delete request["confirmation"];
+    // Likewise "Send anyway" from the phone, whose key already names the exact
+    // version: it answers a question about this send, it is not another send.
+    if (expectedDraftDigest() !== undefined) delete request["send_anyway"];
     const [keyDigest, requestDigest] = await Promise.all([
       idempotencyDigest(key),
       idempotencyDigest(`${operation}:${stableJson(request)}`),
@@ -2853,6 +2856,66 @@ async function claimOutboundIdempotency(
     console.error("[mcp-server] idempotency_claim_failed", { operation, key_id: apiKey.id, error: error instanceof Error ? error.message : String(error) });
     return { kind: "unavailable" };
   }
+}
+
+/**
+ * What the ledger says about sending one draft, for client-api's phone drafts.
+ * Reads only. `own` is the state under the phone's key. `elsewhere` is true when
+ * another key of the workspace has a send of this draft that is running or whose
+ * outcome is unknown, made after `since` (the draft's last write).
+ *
+ * The ledger holds digests, not draft ids, so another caller's row is found by
+ * the digest of the requests a draft send is normally made with. One with other
+ * arguments (recipients set at send time), or without an idempotency_key, is
+ * not seen here.
+ */
+async function draftSendLedger(
+  apiKey: ApiKeyRow,
+  inbox: InboxRow,
+  key: string,
+  draft: { ids: string[]; revision: number; since: string | null },
+): Promise<{ own: string | null; elsewhere: boolean }> {
+  const requests: Record<string, unknown>[] = [];
+  for (const draft_id of new Set(draft.ids)) {
+    // An IMAP id is only a folder and a number, so there the inbox must be named.
+    const named = [
+      { draft_id, inbox_id: inbox.id },
+      { draft_id, inbox: inbox.email_address },
+      ...(inbox.provider === "gmail" || inbox.provider === "outlook" ? [{ draft_id }] : []),
+    ];
+    for (const args of named) {
+      for (const seen of [args, { ...args, base_revision: draft.revision }]) {
+        requests.push(seen, { ...seen, action: "send" });
+      }
+    }
+  }
+  const now = new Date().toISOString();
+  const [keyDigest, keys, ...digests] = await Promise.all([
+    idempotencyDigest(key),
+    supabase.from("api_keys").select("id").eq("workspace_id", apiKey.workspace_id).is("deleted_at", null)
+      .neq("id", apiKey.id).order("last_used_at", { ascending: false, nullsFirst: false }).limit(100),
+    ...requests.map((request) => idempotencyDigest(`draft_send:${stableJson(request)}`)),
+  ]);
+  if (keys.error) throw new Error("api_keys_read_failed");
+  const others = ((keys.data ?? []) as { id: string }[]).map((row) => row.id);
+  const rows = () => supabase.from("outbound_idempotency");
+  const [own, elsewhere] = await Promise.all([
+    rows().select("status").eq("api_key_id", apiKey.id).eq("operation", "draft_send").eq("key_digest", keyDigest)
+      .gt("expires_at", now).maybeSingle(),
+    others.length === 0 ? { data: [], error: null } : rows().select("id").in("api_key_id", others)
+      .eq("operation", "draft_send").in("request_digest", digests).in("status", ["processing", "unknown"])
+      .gt("expires_at", now).gt("created_at", draft.since ?? "1970-01-01T00:00:00Z").limit(1),
+  ]);
+  if (own.error || elsewhere.error) throw new Error("outbound_idempotency_read_failed");
+  return { own: (own.data as { status: string } | null)?.status ?? null, elsewhere: (elsewhere.data ?? []).length > 0 };
+}
+
+/** Free the phone's key after a send that certainly did not happen. Any other state keeps it. */
+async function releaseFailedDraftSend(apiKey: ApiKeyRow, key: string): Promise<void> {
+  const { error } = await supabase.from("outbound_idempotency").delete()
+    .eq("api_key_id", apiKey.id).eq("operation", "draft_send")
+    .eq("key_digest", await idempotencyDigest(key)).eq("status", "failed");
+  if (error) throw new Error("outbound_idempotency_release_failed");
 }
 
 async function completeOutboundIdempotency(
@@ -33107,7 +33170,7 @@ async function outlookGetDraftForEditor(
   const resp = await graphFetch(
     token,
     `/me/messages/${encodeURIComponent(draftId)}` +
-      `?$select=subject,body,toRecipients,ccRecipients,bccRecipients,hasAttachments,conversationId,conversationIndex,lastModifiedDateTime` +
+      `?$select=isDraft,subject,body,toRecipients,ccRecipients,bccRecipients,hasAttachments,conversationId,conversationIndex,lastModifiedDateTime` +
       (forApproval ? ",from,replyTo" : ""),
     { headers: {} },
   );
@@ -33123,6 +33186,7 @@ async function outlookGetDraftForEditor(
     throw await graphErrorFromResponse(resp, "Outlook read draft");
   }
   const data = (await resp.json()) as {
+    isDraft?: boolean;
     subject?: string;
     body?: { contentType?: string; content?: string };
     hasAttachments?: boolean;
@@ -33135,6 +33199,9 @@ async function outlookGetDraftForEditor(
     from?: { emailAddress: { address: string; name?: string } } | null;
     replyTo?: { emailAddress: { address: string; name?: string } }[];
   };
+  // The id outlives the send and then names the copy in Sent Items. That is
+  // an email somebody received, not a draft.
+  if (data.isDraft === false) return null;
   const map = (arr?: { emailAddress: { address: string; name?: string } }[]) =>
     (arr ?? []).map((r) =>
       formatAddressEntry({ name: graphRecipientName(r.emailAddress), email: r.emailAddress.address })
@@ -33332,14 +33399,31 @@ async function outlookSendDraft(
   };
 }
 
+/** True when this draft id now names the sent email. Every id we hold survives the send. */
+async function outlookDraftWasSent(inbox: InboxRow, draftId: string): Promise<boolean> {
+  const token = await withFreshOutlookToken(inbox);
+  const resp = await graphFetch(token, `/me/messages/${encodeURIComponent(draftId)}?$select=isDraft`, { headers: {} });
+  if (!resp.ok) {
+    if (resp.status === 401) throw new Error("outlook_auth_failed");
+    if (draftReadStatusMeansMissing(resp.status)) {
+      await resp.body?.cancel().catch(() => {});
+      return false;
+    }
+    throw await graphErrorFromResponse(resp, "Outlook read draft");
+  }
+  return ((await resp.json()) as { isDraft?: boolean }).isDraft === false;
+}
+
 /**
  * Permanently delete an Outlook draft. Drafts are regular messages, so
- * DELETE /me/messages/{id} removes it. 404 → "draft_not_found".
+ * DELETE /me/messages/{id} removes it. 404 → "draft_not_found", and so is an
+ * id whose draft was sent: deleting that would remove the email from Sent Items.
  */
 async function outlookDeleteDraft(
   inbox: InboxRow,
   draftId: string,
 ): Promise<DraftDeleteResult> {
+  if (await outlookDraftWasSent(inbox, draftId)) throw new Error("draft_not_found");
   const token = await withFreshOutlookToken(inbox);
   const resp = await graphFetch(
     token,
@@ -35581,6 +35665,16 @@ async function executeDraftUploadLink(
 }
 
 /**
+ * True when the draft on this line was sent, by whoever sent it, and then the
+ * line is closed as sent. Only Outlook can tell: elsewhere the id is gone.
+ */
+async function draftWasSent(apiKey: ApiKeyRow, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
+  if (inbox.provider !== "outlook" || !await outlookDraftWasSent(inbox, line.draftId)) return false;
+  await closeDraftLine(lineageStore(), lineageScope(apiKey, inbox.id), line, "sent");
+  return true;
+}
+
+/**
  * Move one draft to the mailbox's trash and close its line. For client-api's
  * phone drafts only: `draft_delete` removes a draft for good, and a person
  * tapping Discard can still change their mind in their mail app.
@@ -35589,9 +35683,10 @@ async function trashDraft(
   apiKey: ApiKeyRow,
   inbox: InboxRow,
   requestedDraftId: string,
-): Promise<"trashed" | "gone"> {
+): Promise<"trashed" | "gone" | "sent"> {
   const line = await resolveSettledDraftLine(apiKey, inbox, requestedDraftId);
-  if (line.closed) return "gone";
+  if (line.closed) return line.closed === "sent" ? "sent" : "gone";
+  if (await draftWasSent(apiKey, inbox, line)) return "sent";
   const draftId = line.draftId;
   try {
     if (inbox.provider === "gmail") {
@@ -47074,9 +47169,12 @@ export {
   INBOX_SELECT_COLUMNS,
   // One saved draft as its reviewer reads it, changes it, discards it, and
   // whether its send would be held (client-api/mobile-drafts.ts).
+  draftSendLedger,
+  draftWasSent,
   isValidEmailAddress,
   readDraftForApproval,
   recordDraftLine,
+  releaseFailedDraftSend,
   resolveDraftLine,
   sendWillBeHeld,
   trashDraft,

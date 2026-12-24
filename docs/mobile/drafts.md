@@ -17,15 +17,18 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 
 - A draft written in our own web client has the same kind of row and is listed too.
 - **IMAP:** the number of a deleted message can be reused, so the Message-ID or time must match. A draft that another mail app saved again gets a new number and leaves the list.
-- A draft already waiting for approval is left out. It is in Attention.
+- A draft waiting for approval is left out. It is in Attention. So is one that is approved and still queued (`scheduled_sends` pending or sending), because it is about to go out.
+- **Outlook** keeps a draft's id through the send, and the id then names the email in Sent Items. `isDraft: false` is answered as already sent, and the line is closed as sent.
+- When the database can't be read, the answer is a temporary error, never “no longer in your mailbox”.
 - Each inbox has its own time limit. One that fails is named above the list and the others still show.
 - 30 a page, four inboxes at a time. The phone reads on opening the tab at most once a minute, on pull, and never on a timer. A search reads a limited number of the newest drafts and then offers older ones.
 
 ## Sending
 
 - **What was shown is what is sent.** Opening a draft gives a `version`, a digest of the stored email. Sending or saving gives it back, and the mailbox is read again first. Another version answers `changed` and the phone shows the new one.
-- **Once.** The send key is made from the inbox, the draft and the version. A double tap, a retry or a second phone gets the first result. The key moves on only after a send that certainly failed.
-- **Uncertain** means the answer was lost. The app says so and never tries again by itself. The first button becomes Check again. The server refuses the same version for 24 hours.
+- **Once.** The send key is made from the inbox, the draft and the version. A double tap, a retry or a second phone gets the first result. There is one key per version. Only a send that certainly failed frees it. Send anyway is the same send.
+- **Uncertain** means the answer was lost. The app says so and never tries again by itself. The first button becomes Check again. The server refuses the same version for 24 hours and says so when the draft is opened (`unconfirmed`), so a restarted app or another phone shows the warning too.
+- **Sends by others:** a send of the draft by the assistant that is running or unconfirmed counts as `unconfirmed` too, until the draft is written again. An approved send that ended unknown does as well. The ledger holds digests only, so the assistant's send is not seen if it had no `idempotency_key` or set recipients at send time. It is a check, not a lock.
 - **An inbox that holds sends:** someone who may approve for that inbox is the approver, so their Send sends. For anyone else the button is Ask for approval and creates a normal request.
 - Frozen sending, allowed domains, limits and paused inboxes apply as for the assistant, each with its own sentence. A viewer only reads. Someone who may read but not send from an inbox can edit and discard.
 - Every send asks first, with From and all of To, Cc and Bcc, then uses the device check when "Verify each decision" is on.
@@ -39,7 +42,7 @@ To, Cc, Bcc, subject and text. Thread, files, quoted original and signature stay
 - **Files** can't be added, removed or opened. Their names and sizes are shown.
 - An email that can't be shown as text can't be sent from the phone.
 
-Discard moves the draft to Trash and asks first.
+Discard moves the draft to Trash and asks first. It names the version on screen, or from the list the time the draft was last written. A draft that changed since stays, and the app says so.
 
 ## Trying every state
 

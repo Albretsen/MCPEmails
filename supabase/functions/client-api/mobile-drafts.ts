@@ -43,6 +43,16 @@ type StoredDraft = ProviderDraft & DraftReadForSnapshot;
 
 /** The few tool-layer functions this file uses beyond `McpSeam`. */
 export interface DraftSeam extends McpSeam {
+  /** The ledger's state for this version under the phone's key, and any open send of the draft under another. */
+  draftSendLedger(
+    apiKey: ApiKeyRow,
+    inbox: InboxRow,
+    key: string,
+    draft: { ids: string[]; revision: number; since: string | null },
+  ): Promise<{ own: string | null; elsewhere: boolean }>;
+  /** Outlook keeps an id through the send. True closes the line as sent. */
+  draftWasSent(apiKey: ApiKeyRow, inbox: InboxRow, line: ResolvedDraft): Promise<boolean>;
+  releaseFailedDraftSend(apiKey: ApiKeyRow, key: string): Promise<void>;
   isValidEmailAddress(address: string): boolean;
   readDraftForApproval(inbox: InboxRow, draftId: string): Promise<StoredDraft | null>;
   resolveDraftLine(apiKey: ApiKeyRow, inboxId: string, draftId: string): Promise<ResolvedDraft>;
@@ -54,7 +64,7 @@ export interface DraftSeam extends McpSeam {
     writtenBy: DraftWriter,
   ): Promise<number | null>;
   sendWillBeHeld(inbox: InboxRow, apiKey: ApiKeyRow): boolean;
-  trashDraft(apiKey: ApiKeyRow, inbox: InboxRow, draftId: string): Promise<"trashed" | "gone">;
+  trashDraft(apiKey: ApiKeyRow, inbox: InboxRow, draftId: string): Promise<"trashed" | "gone" | "sent">;
   updateDraftForEditor(
     inbox: DraftEditorProviderInbox,
     draftId: string,
@@ -204,11 +214,64 @@ async function candidatesAfter(caller: DraftCaller, inboxIds: string[], cursor: 
 
 const keyOf = (inboxId: string, draftId: string) => `${inboxId}\n${draftId}`;
 
-/** Drafts whose send already waits for approval. Those are in Attention, not here. */
+type Approval = { id: string; inbox_id: string; payload: Record<string, unknown> | null; payload_encrypted: boolean | null; expires_at: string | null };
+
+const APPROVAL = "id, inbox_id, payload, payload_encrypted, expires_at";
+
+/** The draft each approval would send. An unreadable one cannot be shown in Attention either. */
+async function draftsOf(approvals: Approval[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  await Promise.all(approvals.map(async (row) => {
+    try {
+      const payload = row.payload_encrypted
+        ? JSON.parse(await decryptStoredToken(String(row.payload?.data ?? "")))
+        : row.payload;
+      if (typeof payload?.draft_id === "string") out.set(row.id, keyOf(row.inbox_id, payload.draft_id));
+    } catch { /* Left out. */ }
+  }));
+  return out;
+}
+
+interface Marker {
+  payload: { approval_id?: unknown } | null;
+  error_detail: string | null;
+}
+
+/** The approved draft sends behind these queue rows. A row holds nothing but the approval's id. */
+async function approvedBehind(caller: DraftCaller, markers: Marker[]): Promise<Approval[]> {
+  const ids = markers.map((row) => row.payload?.approval_id).filter((id): id is string => typeof id === "string" && UUID_RE.test(id));
+  const found: Approval[] = [];
+  for (let at = 0; at < ids.length; at += 100) {
+    const { data, error } = await caller.env.mcp.serviceRoleClient
+      .from("send_approvals")
+      .select(APPROVAL)
+      .eq("workspace_id", caller.env.apiKey.workspace_id)
+      .eq("operation", "draft_send")
+      .eq("status", "approved")
+      .in("id", ids.slice(at, at + 100));
+    if (error || !Array.isArray(data)) throw new Error("send_approvals_read_failed");
+    found.push(...data);
+  }
+  return found;
+}
+
+const queueRows = (caller: DraftCaller, inboxIds: string[], statuses: string[]) =>
+  caller.env.mcp.serviceRoleClient
+    .from("scheduled_sends")
+    .select("payload, error_detail")
+    .eq("workspace_id", caller.env.apiKey.workspace_id)
+    .eq("payload_encrypted", false)
+    .in("inbox_id", inboxIds)
+    .in("status", statuses);
+
+/**
+ * Drafts whose send waits for approval, or is approved and has not gone out yet
+ * ("Approve all" spaces them, and a send limit can hold one for hours).
+ */
 async function heldDrafts(caller: DraftCaller, inboxIds: string[]): Promise<Set<string>> {
   const { data, error } = await caller.env.mcp.serviceRoleClient
     .from("send_approvals")
-    .select("inbox_id, payload, payload_encrypted, expires_at")
+    .select(APPROVAL)
     .eq("workspace_id", caller.env.apiKey.workspace_id)
     .eq("operation", "draft_send")
     .eq("status", "pending")
@@ -217,19 +280,23 @@ async function heldDrafts(caller: DraftCaller, inboxIds: string[]): Promise<Set<
     .limit(200);
   if (error || !Array.isArray(data)) throw new Error("send_approvals_read_failed");
   const now = (caller.now ?? Date.now)();
-  const held = new Set<string>();
-  await Promise.all(data.map(async (row) => {
-    if (row.expires_at && Date.parse(row.expires_at) <= now) return;
-    try {
-      const payload = row.payload_encrypted
-        ? JSON.parse(await decryptStoredToken(String(row.payload?.data ?? "")))
-        : row.payload;
-      if (typeof payload?.draft_id === "string") held.add(keyOf(row.inbox_id, payload.draft_id));
-    } catch {
-      // An unreadable request cannot be shown in Attention either.
-    }
-  }));
-  return held;
+  const waiting = (data as Approval[]).filter((row) => !row.expires_at || Date.parse(row.expires_at) > now);
+  // Read second: one approved in between is then in at least one of the two.
+  const queued = await queueRows(caller, inboxIds, ["pending", "sending"]);
+  if (queued.error || !Array.isArray(queued.data)) throw new Error("scheduled_sends_read_failed");
+  return new Set((await draftsOf([...waiting, ...await approvedBehind(caller, queued.data)])).values());
+}
+
+/** An approved send of this draft that ended without anyone knowing whether it went out (approvals/delivery.ts). */
+async function approvedUnconfirmed(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
+  const day = new Date((caller.now ?? Date.now)() - 24 * 3_600_000).toISOString();
+  const { data, error } = await queueRows(caller, [inbox.id], ["error"])
+    .gt("created_at", line.writtenAt && Date.parse(line.writtenAt) > Date.parse(day) ? line.writtenAt : day);
+  if (error || !Array.isArray(data)) throw new Error("scheduled_sends_read_failed");
+  const unknown = (data as Marker[]).filter((row) =>
+    /delivery_uncertain|dispatch interrupted|provider_error|-32603/.test(row.error_detail ?? "")
+  );
+  return [...(await draftsOf(await approvedBehind(caller, unknown))).values()].includes(keyOf(inbox.id, line.draftId));
 }
 
 // ── one mailbox: what still exists, and what it says ────────────────────────
@@ -517,11 +584,47 @@ const address = (entry: string) => (/<([^<>\s]+)>\s*$/.exec(entry)?.[1] ?? entry
 async function lineOf(caller: DraftCaller, inbox: InboxRow, draftId: unknown): Promise<ResolvedDraft | Missing> {
   if (typeof draftId !== "string" || !draftId || draftId.length > 1024) throw invalidRequest("draft_id is required.");
   const line = await seamOf(caller.env).resolveDraftLine(caller.env.apiKey, inbox.id, draftId);
-  // No line: not written by the assistant, so it is the person's own and stays out of here.
-  if (!line.known) return "gone";
+  if (!line.known) {
+    // No line: not written by the assistant, so it is the person's own and stays
+    // out of here. A line that could not be read looks the same, so ask.
+    const { data, error } = await caller.env.mcp.serviceRoleClient
+      .from("draft_lineage")
+      .select("id")
+      .eq("workspace_id", caller.env.apiKey.workspace_id)
+      .eq("inbox_id", inbox.id)
+      .eq("draft_id", draftId)
+      .limit(1);
+    if (error || !Array.isArray(data) || data.length > 0) throw new Error("draft_lineage_read_failed");
+    return "gone";
+  }
   if (line.closed) return line.closed === "sent" ? "sent" : "gone";
   if ((await heldDrafts(caller, [inbox.id])).has(keyOf(inbox.id, line.draftId))) return "held";
   return line;
+}
+
+/** The mailbox has no such draft. On Outlook that can be because it was sent. */
+const missing = async (caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<{ status: "sent" | "gone" }> =>
+  ({ status: await seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line) ? "sent" : "gone" });
+
+/** One key per version of a draft: a second tap, another phone and a retry after a lost answer all meet the first send. */
+async function sendKey(inboxId: string, line: ResolvedDraft, version: string): Promise<string> {
+  const input = new TextEncoder().encode(JSON.stringify([inboxId, line.lineId, version]));
+  const hex = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", input)), (b) => b.toString(16).padStart(2, "0"));
+  return `phone-draft-${hex.join("")}`;
+}
+
+/** What earlier sends of this version came to: it went out, nobody knows, or nothing stands in the way. */
+async function earlierSend(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, key: string): Promise<"sent" | "uncertain" | null> {
+  const [ledger, approved] = await Promise.all([
+    seamOf(caller.env).draftSendLedger(caller.env.apiKey, inbox, key, {
+      ids: [line.requestedId, line.draftId],
+      revision: line.revision,
+      since: line.writtenAt,
+    }),
+    approvedUnconfirmed(caller, inbox, line),
+  ]);
+  if (ledger.own === "succeeded") return "sent";
+  return ledger.own === "processing" || ledger.own === "unknown" || ledger.elsewhere || approved ? "uncertain" : null;
 }
 
 /** Saving rebuilds the message on Gmail and IMAP. What a rebuild would drop, it may not touch. */
@@ -574,16 +677,22 @@ export async function readDraft(caller: DraftCaller, args: Record<string, unknow
   const inbox = await mailboxOf(caller, args.inbox_id);
   if (!inbox) return { status: "gone" as const };
   if (!connected(caller, inbox)) return { status: "failed" as const, reason: "reconnect" as const };
-  const line = await lineOf(caller, inbox, args.draft_id);
-  if (typeof line === "string") return { status: line };
   try {
-    const draft = await within(
-      onMailbox(caller, inbox.id, () => seamOf(caller.env).readDraftForApproval(inbox, line.draftId)),
-      READ_MS,
-    );
-    if (!draft) return { status: "gone" as const };
-    return { status: "ok" as const, draft: await shown(caller, inbox, line, draft) };
+    const line = await lineOf(caller, inbox, args.draft_id);
+    if (typeof line === "string") return { status: line };
+    const read = async () => {
+      const draft = await seamOf(caller.env).readDraftForApproval(inbox, line.draftId);
+      return draft ?? await missing(caller, inbox, line);
+    };
+    const draft = await within(onMailbox(caller, inbox.id, read), READ_MS);
+    if ("status" in draft) return draft;
+    const view = await shown(caller, inbox, line, draft);
+    const before = await earlierSend(caller, inbox, line, await sendKey(inbox.id, line, view.version));
+    if (before === "sent") return { status: "sent" as const };
+    // `unconfirmed`: a send of this version may have gone out. Another is refused for now.
+    return { status: "ok" as const, draft: { ...view, unconfirmed: before === "uncertain" } };
   } catch (error) {
+    if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
     return { status: "failed" as const, reason: problemOf(error) };
   }
 }
@@ -604,8 +713,15 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
   if (!inbox) return { status: "gone" as const };
   if (!mayEdit(caller)) return { status: "refused" as const, reason: "role" as const };
   if (!connected(caller, inbox)) return { status: "failed" as const, reason: "reconnect" as const };
-  const line = await lineOf(caller, inbox, args.draft_id);
-  if (typeof line === "string") return { status: line };
+  let line: ResolvedDraft;
+  try {
+    const found = await lineOf(caller, inbox, args.draft_id);
+    if (typeof found === "string") return { status: found };
+    line = found;
+  } catch (error) {
+    if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
+    return { status: "failed" as const, reason: "unavailable" as const };
+  }
 
   let stop: "changed" | "unsupported" | "recipients" | null = null;
   const provider = inbox as unknown as DraftEditorProviderInbox;
@@ -613,7 +729,7 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
   const save = async () => {
     // Looked at first, so the words are put together from the version on screen.
     const before = await mcp.readDraftForApproval(inbox, line.draftId);
-    if (!before) return { status: "gone" as const };
+    if (!before) return await missing(caller, inbox, line);
     if (await draftDigest(before) !== version) return { status: "changed" as const };
     if (!rebuildable(inbox, before)) return { status: "unsupported" as const };
     // An address that was already there stays as it is written there.
@@ -715,10 +831,13 @@ const REFUSALS: Record<string, Refusal> = {
   idempotency_failed: "unavailable",
 };
 
-async function sendKey(inboxId: string, line: ResolvedDraft, version: string, attempt: number): Promise<string> {
-  const input = new TextEncoder().encode(JSON.stringify([inboxId, line.lineId, version]));
-  const hex = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", input)), (b) => b.toString(16).padStart(2, "0"));
-  return `phone-draft-${hex.join("")}-${attempt}`;
+/** Outlook can say that an email went out when the answer to the send was lost. */
+async function sentAfterAll(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
+  try {
+    return await within(onMailbox(caller, inbox.id, () => seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line)), READ_MS);
+  } catch {
+    return false;
+  }
 }
 
 export async function sendDraft(caller: DraftCaller, args: Record<string, unknown>) {
@@ -732,18 +851,24 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
   if (!maySend(caller, inbox)) return refused("mailbox");
   if (smtpless(inbox)) return refused("receive_only");
   if (!connected(caller, inbox)) return refused("reconnect");
-  const line = await lineOf(caller, inbox, args.draft_id);
-  if (typeof line === "string") return { status: line };
+  let line: ResolvedDraft;
+  let key: string;
+  try {
+    const found = await lineOf(caller, inbox, args.draft_id);
+    if (typeof found === "string") return { status: found };
+    line = found;
+    key = await sendKey(inbox.id, line, version);
+    const before = await earlierSend(caller, inbox, line, key);
+    if (before) return { status: before === "uncertain" && await sentAfterAll(caller, inbox, line) ? "sent" as const : before };
+    // A send that certainly did not happen frees the key, so a mailbox that was
+    // reconnected can send. An uncertain one keeps it for its 24 hours.
+    await seamOf(caller.env).releaseFailedDraftSend(caller.env.apiKey, key);
+  } catch (error) {
+    if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
+    return refused("unavailable");
+  }
 
-  // One key per version of a draft, made here: a second tap, another phone and
-  // a retry after a lost answer all meet the first send. A send that certainly
-  // did not happen moves on to the next key, so a mailbox that was reconnected
-  // can send. An uncertain one never does.
-  const attempt = async (n: number): Promise<Awaited<ReturnType<typeof outcomeOf>>> => {
-    const result = await outcomeOf(n);
-    return result.status === "spent" ? n < 9 ? await attempt(n + 1) : refused("unavailable") : result;
-  };
-  const outcomeOf = async (n: number) => {
+  const send = async () => {
     let code: string | null;
     let result: unknown = null;
     try {
@@ -754,7 +879,7 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
           inboxId: inbox.id,
           flow: {},
           fresh: true,
-          idempotencyKey: await sendKey(inbox.id, line, version, n),
+          idempotencyKey: key,
           expectedDraftDigest: version,
           timings: caller.timings,
         },
@@ -768,12 +893,11 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     } catch (error) {
       if (!(error instanceof ApiError)) return { status: "uncertain" as const };
       code = error.body.tool_code ?? null;
-      if (code === "idempotency_failed") return { status: "spent" as const };
       if (code === "idempotency_pending_approval" || code === "idempotency_approval_approved") return { status: "held" as const };
     }
     if (code === "approved_draft_changed" || code === "draft_changed") return { status: "changed" as const };
     if (code === "draft_already_sent") return { status: "sent" as const };
-    if (code === "draft_not_found") return { status: "gone" as const };
+    if (code === "draft_not_found") return { status: await sentAfterAll(caller, inbox, line) ? "sent" as const : "gone" as const };
     if (code === "reply_collision") {
       const meta = collisionMetaOf(result);
       return { status: "collision" as const, by: meta?.replied_by ?? null, at: meta?.replied_at ?? null };
@@ -782,7 +906,7 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     return reason ? refused(reason) : { status: "uncertain" as const };
   };
   try {
-    return await within(attempt(0), SEND_MS);
+    return await within(send(), SEND_MS);
   } catch {
     return { status: "uncertain" as const };
   }
@@ -791,15 +915,18 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
 // ── discard ─────────────────────────────────────────────────────────────────
 
 export async function discardDrafts(caller: DraftCaller, args: Record<string, unknown>) {
-  const items = args.items as { inbox_id: string; draft_id: string }[];
+  // Each item names what the person saw: the version they read, or, from the
+  // list, when the draft was last written.
+  const items = args.items as { inbox_id: string; draft_id: string; version?: string; written_at?: string }[];
   if (!Array.isArray(items) || !items.length || items.length > MAX_DISCARD ||
-      !items.every((i) => i && typeof i.inbox_id === "string" && UUID_RE.test(i.inbox_id) && typeof i.draft_id === "string")) {
+      !items.every((i) => i && typeof i.inbox_id === "string" && UUID_RE.test(i.inbox_id) && typeof i.draft_id === "string" &&
+        (typeof i.version === "string" || typeof i.written_at === "string" && Number.isFinite(Date.parse(i.written_at))))) {
     throw invalidRequest(`items must list 1 to ${MAX_DISCARD} drafts.`);
   }
   const boxes = new Map((await mailboxesOf(caller)).map((row) => [row.id, row]));
   const one = async (item: typeof items[number]) => {
     const inbox = boxes.get(item.inbox_id.toLowerCase());
-    const reply = (status: "discarded" | "gone" | "held" | "sent" | "refused" | "failed", reason?: string) =>
+    const reply = (status: "discarded" | "changed" | "gone" | "held" | "sent" | "refused" | "failed", reason?: string) =>
       ({ inbox_id: item.inbox_id, draft_id: item.draft_id, status, ...(reason ? { reason } : {}) });
     if (!inbox) return reply("gone");
     if (!mayEdit(caller)) return reply("refused", "role");
@@ -807,11 +934,17 @@ export async function discardDrafts(caller: DraftCaller, args: Record<string, un
     try {
       const line = await lineOf(caller, inbox, item.draft_id);
       if (typeof line === "string") return reply(line);
-      const done = await within(
-        onMailbox(caller, inbox.id, () => seamOf(caller.env).trashDraft(caller.env.apiKey, inbox, line.draftId)),
-        READ_MS,
-      );
-      return reply(done === "trashed" ? "discarded" : "gone");
+      if (item.version === undefined && Date.parse(line.writtenAt ?? "") !== Date.parse(item.written_at!)) return reply("changed");
+      const discard = async () => {
+        if (item.version !== undefined) {
+          const draft = await seamOf(caller.env).readDraftForApproval(inbox, line.draftId);
+          if (!draft) return (await missing(caller, inbox, line)).status;
+          if (await draftDigest(draft) !== item.version) return "changed";
+        }
+        return await seamOf(caller.env).trashDraft(caller.env.apiKey, inbox, line.draftId);
+      };
+      const done = await within(onMailbox(caller, inbox.id, discard), READ_MS);
+      return reply(done === "trashed" ? "discarded" : done);
     } catch (error) {
       if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
       return reply("failed", problemOf(error));

@@ -79,6 +79,7 @@ export function discardResult(results: Discarded[]): { message: string; ok: bool
   const [only] = results;
   if (results.length === 1 && only.status === 'sent') return { ok: false, message: t('This draft was already sent.') };
   if (results.length === 1 && only.status === 'held') return { ok: false, message: t('This draft is waiting for approval in Attention.') };
+  if (results.length === 1 && only.status === 'changed') return { ok: false, message: t('Not discarded. This draft changed in your mailbox.') };
   const left = results.filter(row => row.status !== 'discarded' && row.status !== 'gone').length;
   const count = results.length - left;
   if (!left) return { ok: true, message: count === 1 ? t('Draft discarded') : t('{count} drafts discarded', { count }) };

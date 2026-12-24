@@ -8,12 +8,12 @@ import { createDrafts, fresh, keyOf, type Request } from '../src/drafts/store.ts
 import { byDay, discardResult, limits, saveProblem, sendProblem } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
 
-type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; workspaceId: string; items?: { id: string; mailboxId: string }[] };
+type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
 const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, mailboxId: 'box', mailbox: 'sam@example.com',
   writtenAt: new Date(Date.UTC(2026, 11, 24, 12) - n * 60000).toISOString(), subject: 'S' + n, to: ['maya@example.com'], preview: 'Hi', ...more });
 const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: 'box', mailbox: 'sam@example.com', version: 'v1', writtenAt: null, from: 'sam@example.com',
   replyTo: [], to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', text: 'Hi', attachments: [], edit: { body: 'Hi', signature: null, quote: null },
-  canEdit: true, canDiscard: true, canSend: true, held: false, ...more });
+  canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, ...more });
 function setup(answer: (body: Body, call: number) => unknown, now?: () => number) {
   const asked: Body[] = [];
   const request: Request = async (path, options) => {
@@ -118,6 +118,26 @@ test('discarding goes in small groups and never claims what was not confirmed', 
   assert.equal(results.filter(r => r.status === 'failed').length, 35);
   assert.deepEqual(discardResult(results), { ok: false, message: '25 discarded, 35 couldn’t be discarded.' });
   assert.equal(discardResult([{ id: 'a', mailboxId: 'b', status: 'sent' }]).ok, false);
+});
+
+test('the server says that an earlier send is unconfirmed, also to an app that was restarted', async () => {
+  const { store } = setup(() => ({ status: 'ok', draft: opened({ unconfirmed: true }) }));
+  assert(!store.unsure({ mailboxId: 'box', id: 'd1' }));
+  await store.read({ mailboxId: 'box', id: 'd1' });
+  assert(store.unsure({ mailboxId: 'box', id: 'd1' }));
+});
+
+test('a discard names what was on screen, and a draft that changed stays', async () => {
+  const { store, asked } = setup(body => body.op === 'list' ? page([row(1), row(2)])
+    : { results: body.items!.map(({ id, mailboxId }) => ({ id, mailboxId, status: id === 'd1' ? 'changed' : 'discarded' })) });
+  await store.refresh();
+  const one = await store.discard([opened()]);
+  assert.deepEqual(asked.find(body => body.op === 'discard')!.items, [{ id: 'd1', mailboxId: 'box', version: 'v1' }]);
+  assert.deepEqual(discardResult(one), { ok: false, message: 'Not discarded. This draft changed in your mailbox.' });
+  const both = await store.discard([row(1), row(2)]);
+  assert.deepEqual(asked.filter(body => body.op === 'discard')[1].items!.map(item => item.writtenAt), [row(1).writtenAt, row(2).writtenAt]);
+  assert.deepEqual(discardResult(both), { ok: false, message: '1 discarded, 1 couldn’t be discarded.' });
+  assert(store.get().drafts!.some(d => d.id === 'd1'));
 });
 
 test('a saved draft shows its new text, and follows a new id', async () => {

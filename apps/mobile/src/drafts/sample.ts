@@ -7,7 +7,7 @@ import type { Request } from './store.ts';
 
 type Case = Partial<Omit<Opened, 'edit'>> & {
   subject: string; preview: string; edit?: Opened['edit']; send?: Sending['status']; reason?: Refusal;
-  opens?: 'gone' | 'sent' | 'held' | 'failed' | 'reconnect'; save?: 'changed' | 'unsupported' | 'failed'; discard?: 'failed' | 'refused';
+  opens?: 'gone' | 'sent' | 'held' | 'failed' | 'reconnect'; save?: 'changed' | 'unsupported' | 'failed'; discard?: 'failed' | 'refused' | 'changed';
 };
 const cases: Case[] = [
   { subject: 'Invoice question', preview: 'Hi Maya, thanks for the invoice. I think line three is counted twice.\n\nCould you send a new one?' },
@@ -35,6 +35,8 @@ const cases: Case[] = [
   { subject: 'Changes while you edit', preview: 'Edit and save this one.', save: 'changed' },
   { subject: 'Save can’t be confirmed', preview: 'Edit and save this one.', save: 'failed' },
   { subject: 'Discard fails', preview: 'Stays in the list.', discard: 'failed' },
+  { subject: 'Changed before it’s discarded', preview: 'Stays in the list.', discard: 'changed' },
+  { subject: 'An earlier send is unconfirmed', preview: 'The app was closed in between.', unconfirmed: true, send: 'uncertain' },
   { subject: '', preview: '', to: [] },
   { subject: 'A long subject that goes on for more than one line on every phone we make the app for', preview: 'Long text. '.repeat(120).trim(),
     to: ['maya@example.com', 'sam@example.com', 'theo@example.com', 'lina@example.com'] },
@@ -54,7 +56,7 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       // A few each day, newest first.
       writtenAt: new Date(start - (i < 4 ? i * 40 * 60000 + 60000 : i * 5.5 * 3600000)).toISOString(), replyTo: [], to: ['maya@example.com'], cc: [], bcc: [],
       text: [preview, edit?.signature, edit?.quote].filter(Boolean).join('\n\n'), attachments: [],
-      edit: edit === undefined ? { body: preview, signature: null, quote: null } : edit, canEdit: true, canDiscard: true, canSend: true, held: false, ...more,
+      edit: edit === undefined ? { body: preview, signature: null, quote: null } : edit, canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, ...more,
     };
     return [id, { draft, send, reason, opens, save, discard }] as [string, Row];
   }));

@@ -15,6 +15,8 @@ export type Opened = Ref & {
   canEdit: boolean; canDiscard: boolean; canSend: boolean;
   /** This person's Send asks someone else for approval. */
   held: boolean;
+  /** A send of this version may already have gone out. */
+  unconfirmed: boolean;
 };
 export type Missing = 'gone' | 'sent' | 'held';
 export type Reading = { status: 'ok'; draft: Opened } | { status: Missing } | { status: 'failed'; reason: Failed['reason'] };
@@ -23,7 +25,7 @@ export type Saving = { status: 'saved'; draft: Opened | null } | { status: Missi
 export type Refusal = 'role' | 'mailbox' | 'receive_only' | 'reconnect' | 'recipients' | 'frozen' | 'paused' | 'limit' | 'domain' | 'provider' | 'unavailable';
 export type Sending = { status: 'sent' | 'held' | 'gone' | 'changed' | 'uncertain' } | { status: 'refused'; reason: Refusal }
   | { status: 'collision'; by: string | null; at: string | null };
-export type Discarded = Ref & { status: 'discarded' | Missing | 'refused' | 'failed'; reason?: string };
+export type Discarded = Ref & { status: 'discarded' | 'changed' | Missing | 'refused' | 'failed'; reason?: string };
 
 class Unreadable extends Error {}
 function need(ok: unknown): asserts ok { if (!ok) throw new Unreadable('Unreadable drafts'); }
@@ -68,7 +70,7 @@ export function parseOpened(value: unknown): Opened {
     attachments: value.attachments.map(row => { need(isRecord(row)); return { name: text(row.name), size: Number(row.size) || 0 }; }),
     edit: isRecord(edit) ? { body: typeof edit.body === 'string' ? edit.body : null, signature: maybe(edit.signature), quote: maybe(edit.quote) } : null,
     canEdit: value.canEdit === true, canDiscard: value.canDiscard === true, canSend: value.canSend === true && typeof value.text === 'string',
-    held: value.held === true,
+    held: value.held === true, unconfirmed: value.unconfirmed === true,
   };
 }
 
@@ -102,6 +104,6 @@ export function parseDiscarded(value: Record<string, unknown>): Discarded[] {
     need(isRecord(row));
     const { status } = row;
     return { id: word(row.id), mailboxId: word(row.mailboxId), ...(maybe(row.reason) ? { reason: row.reason as string } : {}),
-      status: status === 'discarded' || missing(status) || status === 'refused' ? status : 'failed' };
+      status: status === 'discarded' || status === 'changed' || missing(status) || status === 'refused' ? status : 'failed' };
   });
 }

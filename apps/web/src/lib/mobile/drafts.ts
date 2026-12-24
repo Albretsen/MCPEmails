@@ -38,7 +38,7 @@ function parse(body: unknown): { op: Op; workspaceId: unknown; args: Row } {
   const args = rename(rest);
   if (op === 'discard') {
     if (!Array.isArray(rest.items) || !rest.items.every(record)) throw new MobileError(400);
-    args.items = rest.items.map(({ mailboxId, id }) => ({ inbox_id: mailboxId, draft_id: id }));
+    args.items = rest.items.map(({ mailboxId, id, version, writtenAt }) => ({ inbox_id: mailboxId, draft_id: id, version, written_at: writtenAt }));
   }
   return { op: op as Op, workspaceId, args };
 }
@@ -86,6 +86,7 @@ function draftView(ctx: MobileContext, row: Row) {
     subject: row.subject, text: shown, attachments: row.attachments, edit: shown === null ? null : row.edit,
     canEdit: row.can_edit === true, canDiscard: row.can_discard === true,
     canSend: row.can_send === true && shown !== null, held: row.held === true,
+    unconfirmed: row.unconfirmed === true,
   };
 }
 

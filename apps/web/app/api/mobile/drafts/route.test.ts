@@ -36,7 +36,7 @@ const call = async (body: Row) => {
 const ref = { mailboxId: 'box', id: 'd1' };
 const stored = { id: 'd1', inbox_id: 'box', mailbox: 'me@example.org', version: 'v1', written_at: '2026-12-20T12:00:00Z', from: 'me@example.org',
   reply_to: [], to: ['nora@example.org'], cc: [], bcc: ['eva@example.org'], subject: 'Plan', text: 'Hi', html: null, attachments: [{ name: 'a.pdf', size: 9 }],
-  edit: { body: 'Hi', signature: null, quote: null }, can_edit: true, can_discard: true, can_send: true, held: false };
+  edit: { body: 'Hi', signature: null, quote: null }, can_edit: true, can_discard: true, can_send: true, held: false, unconfirmed: true };
 
 beforeEach(() => {
   ctx = { userId: 'u', workspaceId: 'w', fixture: false, language: 'en' };
@@ -51,7 +51,7 @@ test('the person and the workspace come from the verified context, never from th
   assert.deepEqual([body.user, body.workspaceId, body.status], [{ id: 'u' }, 'w', 'ok']);
   assert.deepEqual(asked, [{ url: 'https://db.example/functions/v1/client-api/mobile-drafts', auth: 'Bearer service',
     op: 'read', user_id: 'u', workspace_id: 'w', args: { inbox_id: 'box', draft_id: 'd1' } }]);
-  assert.deepEqual([body.draft.mailboxId, body.draft.bcc, body.draft.text, body.draft.canSend], ['box', ['eva@example.org'], 'Hi', true]);
+  assert.deepEqual([body.draft.mailboxId, body.draft.bcc, body.draft.text, body.draft.canSend, body.draft.unconfirmed], ['box', ['eva@example.org'], 'Hi', true, true]);
 });
 
 test('nothing is asked for another workspace, the fixture, too many requests or an unknown field', async () => {
@@ -108,6 +108,6 @@ test('the list names a mailbox that failed, and a discard reports each draft', a
   assert.deepEqual(asked[0].args, { q: 'plan' });
   assert.deepEqual([body.drafts[0].mailboxId, body.failed[0].mailboxId, body.cursor], ['box', 'b2', 't|1']);
   answer = () => Response.json({ results: [{ inbox_id: 'box', draft_id: 'd1', status: 'failed', reason: 'reconnect' }] });
-  assert.deepEqual((await call({ op: 'discard', items: [ref] })).body.results, [{ ...ref, status: 'failed', reason: 'reconnect' }]);
-  assert.deepEqual(asked[1].args, { items: [{ inbox_id: 'box', draft_id: 'd1' }] });
+  assert.deepEqual((await call({ op: 'discard', items: [{ ...ref, version: 'v1' }, { ...ref, writtenAt: 't' }] })).body.results, [{ ...ref, status: 'failed', reason: 'reconnect' }]);
+  assert.deepEqual(asked[1].args, { items: [{ inbox_id: 'box', draft_id: 'd1', version: 'v1' }, { inbox_id: 'box', draft_id: 'd1', written_at: 't' }] });
 });

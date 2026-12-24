@@ -126,6 +126,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   async function read(ref: Ref): Promise<Reading> {
     const reply = parseReading(await call('read', { mailboxId: ref.mailboxId, id: ref.id }));
     if (reply.status !== 'ok' && reply.status !== 'failed') leave([ref]);
+    // The server remembers it too, also after the app was closed.
+    if (reply.status === 'ok' && reply.draft.unconfirmed) unsure.add(keyOf(reply.draft));
     return reply;
   }
 
@@ -138,7 +140,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       const next = reply.draft;
       if (next && unsure.has(keyOf(draft))) unsure.add(keyOf(next));
       // Some mailboxes give a saved draft a new id.
-      set({ drafts: state.drafts?.map(row => keyOf(row) !== keyOf(draft) || !next ? row : { ...row, id: next.id, subject: next.subject,
+      set({ drafts: state.drafts?.map(row => keyOf(row) !== keyOf(draft) || !next ? row : { ...row, id: next.id, writtenAt: next.writtenAt ?? row.writtenAt, subject: next.subject,
         to: next.to, preview: (next.edit?.body ?? next.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) }) });
     }
     return reply;
@@ -167,15 +169,16 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     return work;
   }
 
-  /** A few at a time. What isn't confirmed counts as not discarded, and the list is read again. */
-  async function discard(refs: Ref[]): Promise<Discarded[]> {
-    const items = refs.map(({ mailboxId, id }) => ({ mailboxId, id }));
-    const results = new Map<string, Discarded>(items.map(item => [keyOf(item), { ...item, status: 'failed' }]));
+  /** A few at a time. What changed since it was shown stays. What isn't confirmed counts as not discarded, and the list is read again. */
+  async function discard(refs: (Opened | Listed)[]): Promise<Discarded[]> {
+    const items = refs.map(row => ({ mailboxId: row.mailboxId, id: row.id, ...('version' in row ? { version: row.version } : { writtenAt: row.writtenAt }) }));
+    const results = new Map<string, Discarded>(refs.map(({ mailboxId, id }) => [keyOf({ mailboxId, id }), { mailboxId, id, status: 'failed' }]));
     try {
       for (let at = 0; at < items.length; at += batch) {
         const part = parseDiscarded(await call('discard', { items: items.slice(at, at + batch) }));
         for (const row of part) if (results.has(keyOf(row))) results.set(keyOf(row), row);
-        leave(part.filter(row => row.status !== 'failed' && row.status !== 'refused'));
+        leave(part.filter(row => row.status !== 'failed' && row.status !== 'refused' && row.status !== 'changed'));
+        if (part.some(row => row.status === 'changed')) void refresh(false);
       }
     } catch {
       // Not confirmed. The list is read again below.
