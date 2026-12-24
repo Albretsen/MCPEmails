@@ -18,6 +18,12 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `loading` | Brief simulated loading followed by the example list |
 | `offline` | Simulated loss of connectivity with retry |
 | `error` | Simulated service failure with retry |
+| `ask` | All caught up, two of three mailboxes send without asking |
+| `ask-one` | One mailbox, with its switch in the card |
+| `ask-mixed` | One switch to use, two mailboxes this person can't change |
+| `ask-locked` | Nothing this person can change |
+| `ask-paused` | Two mailboxes set to confirm in chat, which the workspace paused |
+| `ask-fail` | Every change fails and goes back |
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
 
@@ -60,6 +66,22 @@ reconnect it. It goes away with the next refresh after a reconnect.
 `queue_connection_notices()` (every ten minutes, `20261223110000_connection_notices.sql`) decides who gets one phone
 notice, 2 to 12 hours into a break. Quiet hours can hold it for at most 10 more. The alert emails start at 24 hours and never depend on it. While the
 `inbox_broken_alert` experiment is not concluded, paid and assigned workspaces get no notice.
+
+## Mailboxes that send without asking
+
+With nothing waiting, a card says that the assistant can send without asking. It opens a half sheet with one switch per
+mailbox (`src/settings/AskFirst.tsx`, rules in `asking.ts`). One mailbox has its switch in the card. There is no new
+endpoint: a switch saves the ordinary sending rule with `expectedPolicy`.
+
+- **Counts as sending without asking**: `off`, and `chat` while `chatEnabled` is false. Only connected mailboxes count.
+- **Shows** when the feed is fresh and empty, an assistant has been connected, and at least one such mailbox was not there
+  when the card was last hidden. It takes the place of **Set up approvals**.
+- **✕ hides it for good** on that phone, per account and workspace, also after signing out. Only a mailbox connected later
+  that sends without asking brings it back. Changing the rule of an older mailbox does not.
+- **Saving**: the switch moves at once. The account takes one rule at a time, so further taps wait their turn. A failed or
+  conflicting write puts back every switch that was not saved and names those mailboxes.
+- **On** always means `dashboard`. **Off** asks first, as in Settings, and means `off`.
+- **Phone alerts** are offered after a switch was turned on and saved. The system's question comes only from that row.
 
 ## Pull to refresh
 

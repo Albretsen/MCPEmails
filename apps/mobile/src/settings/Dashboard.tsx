@@ -28,7 +28,7 @@ import { resolveReview, reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SymbolView } from '../ui/Symbol';
-import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
@@ -57,8 +57,9 @@ import { attentionHome, type ActivityRoutes, type AttentionRoutes, type Automati
   type TabRoutes } from '../navigation/tabs';
 import { useSettings } from './useSettings';
 import { rating } from '../rating/rating';
+import { AskSheet, askSheetOptions } from './AskFirst';
 
-type Routes = { Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -90,6 +91,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
+  const window = useWindowDimensions();
   const navigationRef = useNavigationContainerRef<Routes>();
   const [arrivals] = useState(foregroundArrivals);
   const layers = useBannerLayers();
@@ -304,6 +306,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                   {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
                   settings={() => navigation.navigate('Settings')} selecting={setSelecting}
                   opening={!!browser.pending}
+                  askFirst={{ store: { ...state, data }, environment: auth.environment, open: () => navigation.navigate('Ask') }}
                   access={live ? access : undefined}
                   practice={live && offerFirstApproval(progress.completed, data.activity)
                     ? () => navigation.push('Setup', approvals) : undefined}
@@ -343,6 +346,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
             </ActivityStack.Navigator></TabPane>}
           </Tab.Screen>
         </SystemTabs>}
+      </Stack.Screen>
+      <Stack.Screen name="Ask" options={askSheetOptions(window)}>
+        {({ navigation }) => <AskSheet key={data.user.id + data.workspaceId} store={{ ...state, data }} close={navigation.goBack} />}
       </Stack.Screen>
       <Stack.Screen name="Practice" options={{ title: t('Activity') }}>
         {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}

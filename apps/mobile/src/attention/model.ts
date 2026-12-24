@@ -3,10 +3,11 @@ import { tomorrowAtNine } from '../approval/scheduleUtils.ts';
 import { ids } from '../approval/sampleIds.ts';
 import type { PreviewDecision } from '../approval/transportProtocol.ts';
 import type { SessionStatus } from '../auth/session.ts';
+import { askSamples, type AskSample } from '../settings/askSample.ts';
 
 // Attention is a local, disposable demonstration. Never hydrate it from a
 // real workspace or treat a preview action as an authorization decision.
-export const scenarios = ['populated', 'clear', 'walkthrough', 'loading', 'offline', 'error'] as const;
+export const scenarios = ['populated', 'clear', 'walkthrough', 'loading', 'offline', 'error', ...askSamples] as const;
 export type Scenario = typeof scenarios[number];
 export type AttentionItem = {
   id: string;
@@ -37,7 +38,9 @@ export type Activity = {
   draft?: DraftEdit;
 };
 export type AttentionState = {
-  scenario: Exclude<Scenario, 'walkthrough'>;
+  scenario: Exclude<Scenario, 'walkthrough' | AskSample>;
+  /** All caught up, with mailboxes that send without asking. */
+  ask?: AskSample;
   generation: number;
   serial: number;
   walkthrough: boolean;
@@ -83,8 +86,10 @@ const history: Activity[] = [
 ];
 
 export function sample(scenario: Scenario, generation = 0): AttentionState {
+  const ask = askSamples.find(value => value === scenario);
   return {
-    scenario: scenario === 'walkthrough' ? 'clear' : scenario,
+    ...(ask ? { ask } : {}),
+    scenario: scenario === 'walkthrough' || ask ? 'clear' : scenario as AttentionState['scenario'],
     generation, serial: generation, desktop: scenario === 'clear' || scenario === 'walkthrough', walkthrough: scenario === 'walkthrough',
     seen: [], notification: null, receipt: null,
     items: scenario === 'populated' ? pending.map(item => ({
