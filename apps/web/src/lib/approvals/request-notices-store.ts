@@ -1,3 +1,4 @@
+import { selectTolerantly } from './columns';
 import { loadApprovalForReview, type ApprovalReviewModel } from './review';
 import { mintApprovalLink } from './request-links';
 import { APPROVAL_NOTICES_CATEGORY } from './notice-shared';
@@ -20,11 +21,11 @@ export class SupabaseRequestStore implements RequestStore {
   }
 
   async heldSend(approvalId: string): Promise<HeldSend | null> {
-    const { data, error } = await this.db
-      .from('send_approvals')
-      .select('id, workspace_id, inbox_id, status, expires_at, hold_reason, inboxes(visibility, owner_user_id, everyone_access)')
-      .eq('id', approvalId)
-      .maybeSingle();
+    const { data, error } = await selectTolerantly<any>(
+      ['id', 'workspace_id', 'inbox_id', 'status', 'expires_at', 'hold_reason', 'renewed_by', 'inboxes(visibility, owner_user_id, everyone_access)'],
+      ['renewed_by'],
+      (columns) => this.db.from('send_approvals').select(columns).eq('id', approvalId).maybeSingle(),
+    );
     if (error) throw new Error(error.message);
     if (!data) return null;
     // An inbox id whose row did not embed (hard-deleted) is nobody's to see:
@@ -38,6 +39,7 @@ export class SupabaseRequestStore implements RequestStore {
       status: data.status,
       expires_at: data.expires_at ?? null,
       hold_reason: typeof data.hold_reason === 'string' ? data.hold_reason : null,
+      renewed_by: data.renewed_by ?? null,
       inbox_id: data.inbox_id ?? null,
       inbox: inbox
         ? { visibility: inbox.visibility ?? null, owner_user_id: inbox.owner_user_id ?? null, everyone_access: inbox.everyone_access ?? null }

@@ -10,6 +10,20 @@ The server filters visible mailboxes and excludes hidden and redacted decision c
 
 `PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. The app requires confirmation and uses device verification outside the synthetic account. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
 
+## Renewing an expired request
+
+An expired request can be put back up for approval from its Activity details. `PATCH /api/mobile/settings` with `action: 'renew'` and the request's id, mailbox, creation time and revision creates a new pending request with the same encrypted message and a full approval window. Nothing is sent. Someone then reviews and approves it in Attention.
+
+- **How long.** 7 days after the deadline. Retention then empties the message, and Activity stops offering it. A request renewed and expired again starts a new 7 days.
+- **Entry fields.** `canRenew` is true when the phone may offer it. `renewedAs` is the id of the request that replaced it. Builds 11 and 14 ignore both.
+- **Once.** The unique index on `send_approvals.reforward_of` allows one new request per expired one, shared with Forward again on the dashboard. A repeat while the new request waits succeeds without creating another.
+- **Always a person.** `no_approval_auto_decide` refuses a row with `reforward_of`.
+- **Who.** Whoever may decide it now, in a connected mailbox. A frozen workspace, a used-up plan allowance, a deleted assistant key and a deleted automation stop it. Today's recipient rule decides whether an owner or admin has to approve.
+- **Send time.** A time still ahead is kept. If it has passed, the phone must send a new `sendAt` under the same limits as rescheduling. A send without a time refuses one.
+- **Saved drafts.** `/approval-original` compares the draft in the mailbox with the approved copy. A changed or removed draft is not renewed. If the mailbox does not answer, the request is renewed and the dispatcher compares again before sending.
+
+The code is `apps/web/src/lib/approvals/renew.ts`. Deploy the migration `20261224140000`, then mcp-server, then the web app.
+
 ## Reproducible staging exercise
 
 Use the [Growth test account](https://staging.mcpemails.com/admin/growth/test-account). All paired devices see the same test account. Simulations never send email.

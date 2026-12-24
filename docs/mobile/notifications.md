@@ -38,7 +38,7 @@ Sign-out unregisters the phone and removes the device token locally. With a bear
 
 On iOS, an approval received in the foreground uses the in-app banner only. The system banner is suppressed to avoid duplication. Check system delivery with the app in the background.
 
-New pending rows enqueue jobs for registered devices inside the approval transaction. The worker can process only committed jobs. It rechecks the session, account, workspace, mailbox visibility, decision permissions, expiry and revision. See the staging backend's `scripts/mobile-fixture/README.md` for installation and provider configuration. The panel's simulated approvals never enqueue mail.
+New pending rows enqueue jobs for registered devices inside the approval transaction. The worker can process only committed jobs. It rechecks the session, account, workspace, mailbox visibility, decision permissions, expiry and revision. See the staging backend's `scripts/mobile-fixture/README.md` for installation and provider configuration. The panel's simulated approvals never enqueue mail. A person who renews an expired request gets no push or email about the new one. The other reviewers do, and a reminder before it expires goes to everyone.
 
 Build iOS with `MOBILE_APNS_ENV=development` and a provisioning profile with sandbox push enabled. Build Android with `MOBILE_GOOGLE_SERVICES_FILE` pointing to the staging Firebase client configuration and use a device with Play Services. Regenerate native configuration using Expo prebuild without cleaning hand-edited projects, then rebuild. Never put provider signing secrets in the app.
 

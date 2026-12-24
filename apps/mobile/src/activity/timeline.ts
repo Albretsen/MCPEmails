@@ -48,15 +48,20 @@ export function scheduleIssue(sendAt: string, original?: string, now = Date.now(
 }
 
 export function permitted(row: ActivityEntry, action: ActivityCommand['action']) {
+  if (action === 'renew') return row.kind === 'approval' && row.status === 'expired' && row.canRenew === true;
   if (row.kind !== 'send') return false;
   if (action === 'retry') return row.status === 'failed' && row.canRetry === true;
   if (!row.canManage) return false;
   return row.status === 'scheduled' || (row.status === 'failed' && action === 'cancel');
 }
 
+// Its own time has passed: it must not go out the moment it is approved.
+export const needsTime = (row: ActivityEntry) => !!row.sendAt && !!scheduleIssue(row.sendAt);
+
 // Recheck the version captured when the confirmation opened, including after device authentication.
 export function stillCurrent(row: ActivityEntry | undefined, command: ActivityCommand) {
   return !!row && row.id === command.id && row.mailboxId === command.mailboxId &&
     row.version === command.version && row.createdAt === command.createdAt && permitted(row, command.action) &&
-    (command.action === 'reschedule' ? !!command.sendAt && !scheduleIssue(command.sendAt, row.sendAt) : !command.sendAt);
+    (command.action === 'reschedule' || (command.action === 'renew' && needsTime(row))
+      ? !!command.sendAt && !scheduleIssue(command.sendAt, row.sendAt) : !command.sendAt);
 }

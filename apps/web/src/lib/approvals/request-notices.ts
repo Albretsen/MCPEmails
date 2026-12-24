@@ -74,6 +74,8 @@ export interface HeldSend {
   status: string;
   expires_at: string | null;
   hold_reason: string | null;
+  /** Who put an expired request back up for approval. They are not told about it. */
+  renewed_by?: string | null;
   /** The held send's mailbox id; null when it has none. */
   inbox_id: string | null;
   /** null: the send has no inbox (role rule only). */
@@ -316,6 +318,7 @@ async function dispatchOne(
       : loaded;
     const withheld = review.body.unavailable === 'withheld_private' || review.body.unavailable === 'withheld_role';
     if (!slackReview && !withheld) slackReview = review;
+    if (person.userId === held.renewed_by) continue;
     const token = isStaging() ? '' : await store.mintLink({
       approvalId: held.id,
       workspaceId: held.workspace_id,

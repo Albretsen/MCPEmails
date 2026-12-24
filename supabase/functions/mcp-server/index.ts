@@ -44296,6 +44296,8 @@ async function readOriginalRef(
  * It reads without marking anything read, and it finds a moved message the same
  * way the dispatcher does, so the review shows what would be sent. The caller has
  * already checked the signed-in person's membership and role.
+ *
+ * For a held draft send it only answers whether the draft is still the same.
  */
 async function handleApprovalOriginal(req: Request): Promise<Response> {
   const json = (body: Record<string, unknown>, status = 200) =>
@@ -44321,7 +44323,8 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     .eq("id", approvalId)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
-  if (!approval || approval.operation !== "email_forward") return json({ status: "unavailable", reason: "not_forward" });
+  const heldDraft = approval?.operation === "draft_send";
+  if (!approval || (approval.operation !== "email_forward" && !heldDraft)) return json({ status: "unavailable", reason: "not_forward" });
 
   let stored: Record<string, unknown>;
   try {
@@ -44329,7 +44332,8 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
   } catch {
     return json({ status: "unavailable", reason: "unreadable" });
   }
-  const storedId = typeof stored.message_id === "string" ? stored.message_id : "";
+  const field = stored[heldDraft ? "draft_id" : "message_id"];
+  const storedId = typeof field === "string" ? field : "";
   if (!storedId) return json({ status: "unavailable", reason: "unreadable" });
 
   const { data: inboxData } = await supabase
@@ -44343,6 +44347,21 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     return json({ status: "unavailable", reason: "mailbox" });
   }
   const inbox = inboxData as unknown as InboxRow;
+
+  // Before an expired draft send is put back up for approval (apps/web
+  // lib/approvals/renew.ts): is the draft still the one the reviewer reads? The
+  // same comparison as when an approved one is sent. No content is returned.
+  if (heldDraft) {
+    try {
+      const current = await readDraftForApproval(inbox, storedId);
+      if (!current) return json({ status: "unavailable", reason: "draft_gone" });
+      const verdict = checkApprovedDraft(splitApprovedDraftPayload(stored).digest, await draftDigest(current));
+      return json(verdict === "match" ? { status: "ok" } : { status: "unavailable", reason: "draft_changed" });
+    } catch (error) {
+      console.warn("[approval-original] draft_read_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
+      return json({ status: "unavailable", reason: "mailbox" });
+    }
+  }
 
   const session = imapSessionFor(inbox);
   try {

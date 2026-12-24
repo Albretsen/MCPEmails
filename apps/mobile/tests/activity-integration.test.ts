@@ -75,3 +75,19 @@ test('post-verification activity writes recheck account, delivery mode, permissi
     { ...data, activity: [] },
   ]) assert.equal(canFinishRecovery(data, next, command), false);
 });
+
+test('a renewal is confirmed by the request that replaced the expired one', () => {
+  const expired: ActivityEntry = { ...entry, kind: 'approval', status: 'expired', canManage: undefined, canRenew: true };
+  const renew: ActivityCommand = { ...command, action: 'renew' };
+  const before = { ...data, activity: [expired] };
+  assert.ok(isAppData(before));
+  assert.ok(canRecover(before, renew));
+  assert.ok(!canRecover({ ...before, canWrite: false }, renew));
+  assert.ok(!canRecover(data, renew), 'a delivery with the same id is not the request');
+  assert.ok(!recovered(before, renew));
+  const after = { ...data, activity: [{ ...expired, canRenew: undefined, renewedAs: mailboxId }] };
+  assert.ok(isAppData(after));
+  assert.ok(recovered(after, renew));
+  assert.equal(isAppData({ ...data, activity: [{ ...expired, canRenew: 'yes' }] }), false);
+  assert.equal(isAppData({ ...data, activity: [{ ...expired, renewedAs: 'x' }] }), false);
+});
