@@ -58,6 +58,7 @@ class Query {
     if (this.op === 'insert') {
       if (!this.db.migrated && 'renewed_by' in this.value)
         return { data: null, error: { code: 'PGRST204', message: "Could not find the 'renewed_by' column of 'send_approvals' in the schema cache" } };
+      if (this.db.raced) return { data: null, error: { code: 'P0001', message: 'request_not_expired' } };
       if (rows.some(row => row.reforward_of && row.reforward_of === this.value.reforward_of))
         return { data: null, error: { code: '23505', message: 'duplicate key' } };
       const row = { id: uid(8), status: 'pending', revision: 1, created_at: at(0), decided_at: null, inboxes: this.db.box, ...this.value };
@@ -74,6 +75,7 @@ class Query {
 class Db {
   broken = '';
   migrated = true;
+  raced = false;
   box: Row = { id: BOX, workspace_id: WS, provider: 'imap', status: 'active', last_error: null, visibility: 'private',
     owner_user_id: ME, deleted_at: null, parked_at: null };
   tables: Record<string, Row[]>;
@@ -225,6 +227,13 @@ test('a double tap, a second phone and a retry leave one live request', async ()
   db.created[0].status = 'rejected';
   await assert.rejects(renew(), { status: 409 });
   assert.equal(db.created.length, 1);
+});
+
+test('an approval that lands at the deadline wins over the renewal', async () => {
+  const { db, renew } = setup();
+  db.raced = true;
+  await assert.rejects(renew(), { status: 409, reason: 'not_expired' });
+  assert.equal(db.created.length, 0);
 });
 
 test('a renewed request that expires too can be renewed, the first one can not', async () => {

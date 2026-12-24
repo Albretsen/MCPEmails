@@ -165,6 +165,7 @@ export async function renewExpired(args: {
     ...(fixture ? { request_notice_at: now, reminder_notice_at: now, queued_notice_at: now, failed_notice_at: now } : {}),
   });
   if (created.ok) return { ok: true, id: created.id };
+  if (created.code === 'not_expired') return fail('not_expired');
   // Lost the race to another tap: the same answer as finding it at the start.
   return (created.code === 'already' ? await successor() : null) ?? fail('write_failed', 503);
 }
