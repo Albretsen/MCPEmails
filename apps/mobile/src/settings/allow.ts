@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { scoped, type Request, type Scope, type ScopedReply } from './scoped.ts';
 
 // No-approval rules: https://mcpemails.com/dashboard/automations. The server
 // decides whether one may be offered and what it covers. The app only shows
@@ -16,8 +17,6 @@ export type Rule = {
 };
 export type Rules = { canManage: boolean; pausedAll: boolean; rules: Rule[] };
 export type RuleAction = 'pause' | 'resume' | 'remove';
-type Request = <T>(path: string, options: { method: 'POST'; body: unknown; signal: AbortSignal }) => Promise<T>;
-type Scope = { userId: string; workspaceId: string };
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(s => typeof s === 'string');
@@ -93,20 +92,9 @@ export function ruleStatus(rule: Rule, pausedAll: boolean) {
   return t('On. {used} of {count} sent today', { used: rule.usedToday, count: rule.dailyLimit });
 }
 
-type Reply = { user: { id: string }; workspaceId: string; offer?: unknown; result?: unknown };
+type Reply = ScopedReply & { offer?: unknown; result?: unknown };
 export function allowClient(request: Request, { userId, workspaceId }: Scope) {
-  async function send(body: object, signal: AbortSignal) {
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    signal.addEventListener('abort', abort);
-    const timer = setTimeout(abort, 15000);
-    try {
-      if (signal.aborted) throw Error('Cancelled');
-      const reply = await request<Reply>('/allow', { method: 'POST', body: { ...body, workspaceId }, signal: controller.signal });
-      if (controller.signal.aborted || reply.user.id !== userId || reply.workspaceId !== workspaceId) throw Error('Account changed');
-      return reply;
-    } finally { clearTimeout(timer); signal.removeEventListener('abort', abort); }
-  }
+  const send = (body: object, signal: AbortSignal) => scoped<Reply>(request, { userId, workspaceId }, '/allow', body, signal);
   const only = ({ id, mailboxId, createdAt, revision }: ApprovalKey) => ({ id, mailboxId, createdAt, revision });
   return {
     async offer(key: ApprovalKey, signal: AbortSignal) {

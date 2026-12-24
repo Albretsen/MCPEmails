@@ -23,6 +23,8 @@ type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
   /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
   senderWarning?: string;
+  /** The app can ask for the original email (/api/mobile/original). */
+  forward?: true;
   /** Finished lines about what is sent that have no field of their own. For the batch sheet, which shows no message text. */
   notes?: string[];
   draft?: Fields & { editable: boolean; attachments: ReturnType<typeof metadata> };
@@ -214,6 +216,7 @@ export function present(ctx: MobileContext, row: Row) {
     item.subject = draft.subject;
     item.recipients = draft.to;
     item.draft = { ...draft, editable, attachments: metadata(files) };
+    if (row.operation === 'email_forward') item.forward = true;
     if (preview.lines.length) item.notes = preview.lines;
     if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
     return { item, files, source };
