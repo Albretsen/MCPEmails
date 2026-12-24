@@ -30,7 +30,7 @@ import {
 import { headerText } from "../mcp-server/mime-build.ts";
 import { graphFetch } from "../mcp-server/outlook-graph.ts";
 import { collisionMetaOf } from "../mcp-server/reply-collision.ts";
-import { decryptStoredToken } from "../mcp-server/storage-crypto.ts";
+import { decryptStoredToken, encryptForStorage } from "../mcp-server/storage-crypto.ts";
 import { normalizePreview, stripHtmlToText } from "../mcp-server/text-extract.ts";
 import type { WorkspaceRole } from "./auth.ts";
 import { ApiError, invalidRequest } from "./errors.ts";
@@ -654,8 +654,11 @@ async function lineOf(caller: DraftCaller, inbox: InboxRow, draftId: unknown): P
 }
 
 /** The mailbox has no such draft. On Outlook that can be because it was sent. */
-const missing = async (caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<{ status: "sent" | "gone" }> =>
-  ({ status: await seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line) ? "sent" : "gone" });
+const missing = async (caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<{ status: "sent" | "gone" }> => {
+  if (!await seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line)) return { status: "gone" };
+  await foundSent(caller, inbox, line);
+  return { status: "sent" };
+};
 
 async function digestOf(...parts: unknown[]): Promise<string> {
   const input = new TextEncoder().encode(JSON.stringify(parts));
@@ -842,7 +845,10 @@ export async function readDraft(caller: DraftCaller, args: Record<string, unknow
     if ("status" in draft) return draft;
     const view = await shown(caller, inbox, line, draft);
     const { state, again } = await earlierSends(caller, inbox, line, view.version);
-    if (state === "sent") return { status: "sent" as const };
+    if (state === "sent") {
+      await foundSent(caller, inbox, line);
+      return { status: "sent" as const };
+    }
     // `unconfirmed`: a send of this version may have gone out. Another needs `again` back.
     // `earlier`: one from before it was changed may have.
     const earlier = state === null && await earlierVersionOpen(caller, inbox, line);
@@ -994,11 +1000,111 @@ const REFUSALS: Record<string, Refusal> = {
 /** Outlook can say that an email went out when the answer to the send was lost. */
 async function sentAfterAll(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
   try {
-    return await within(onMailbox(caller, inbox.id, () => seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line)), READ_MS);
+    const sent = await within(onMailbox(caller, inbox.id, () => seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line)), READ_MS);
+    if (sent) await foundSent(caller, inbox, line);
+    return sent;
   } catch {
     return false;
   }
 }
+
+// ── what Activity shows of a send ───────────────────────────────────────────
+//
+// Activity reads `scheduled_sends`. A held send gets its row there when it is
+// approved. A direct one gets one here, with the addresses, the subject and the
+// file names, encrypted, and never the text. Such a row is never "pending", so
+// the dispatcher never sends it. It is written as "sending" with `handed_off_at`
+// set: if this worker dies, the dispatcher's own clean-up of old rows then marks
+// it as possibly sent, and never queues it. Nothing here can stop or repeat a
+// send: every write is best effort.
+
+/** Marks these rows. Read by apps/web/src/lib/mobile/activity.ts, which never offers to retry one. */
+const PHONE_SENT = "phone_draft";
+const PHONE_NOT_SENT = "phone_draft_not_sent";
+// "delivery_uncertain" is what every reader of this table takes for "may have been sent".
+const PHONE_UNCERTAIN = "phone_draft delivery_uncertain";
+const RECORD_MS = 5_000;
+
+type Outcome = "sent" | "not_sent" | "uncertain" | "nothing";
+interface SendRecord {
+  close(outcome: Outcome): Promise<void>;
+}
+
+const recorded = async (what: string, work: () => Promise<unknown>) => {
+  try {
+    await within(work(), RECORD_MS);
+  } catch (error) {
+    console.warn("[client-api] draft_send_record_failed", { what, error: error instanceof Error ? error.message : "error" });
+  }
+};
+// deno-lint-ignore no-explicit-any
+const written = async (query: PromiseLike<any>) => {
+  const { data, error } = await query;
+  if (error) throw new Error(`scheduled_sends_write_failed:${error.code ?? ""}`);
+  return data;
+};
+
+/** One row per send key, so a second try after a failure updates the first. `draft`: what is about to be sent. */
+async function recordSend(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, key: string, draft: StoredDraft | null): Promise<SendRecord> {
+  const table = () => caller.env.mcp.serviceRoleClient.from("scheduled_sends");
+  const now = () => new Date((caller.now ?? Date.now)()).toISOString();
+  const hex = await digestOf("activity", caller.env.apiKey.workspace_id, key);
+  const id = [hex.slice(0, 8), hex.slice(8, 12), "8" + hex.slice(13, 16), "8" + hex.slice(17, 20), hex.slice(20, 32)].join("-");
+  // A send that is known to have gone out is never overwritten by a later answer.
+  const change = (values: Record<string, unknown>) =>
+    written(table().update({ updated_at: now(), ...values }).eq("id", id).is("sent_at", null).select("id"));
+  await recorded("open", async () => {
+    const at = now();
+    const row = {
+      workspace_id: caller.env.apiKey.workspace_id,
+      inbox_id: inbox.id,
+      created_by: caller.env.apiKey.created_by ?? null,
+      payload: {
+        v: 1,
+        line: line.lineId,
+        data: await encryptForStorage(JSON.stringify({
+          to: draft?.to ?? [],
+          cc: draft?.cc ?? [],
+          bcc: draft?.bcc ?? [],
+          subject: draft?.subject ?? "",
+          attachments: (draft?.attachments ?? []).slice(0, 50).map(({ filename }) => ({ filename })),
+        })),
+      },
+      payload_encrypted: true,
+      status: "sending",
+      error_detail: PHONE_SENT,
+      handed_off_at: at,
+      send_at: at,
+      updated_at: at,
+    };
+    if ((await change(row))?.length) return;
+    const { error } = await table().insert({ id, ...row });
+    // Already there, and sent.
+    if (error && error.code !== "23505") throw new Error(`scheduled_sends_write_failed:${error.code ?? ""}`);
+  });
+  return {
+    close: (outcome) =>
+      recorded("close", async () => {
+        const at = now();
+        if (outcome === "sent") await change({ status: "sent", sent_at: at, error_detail: PHONE_SENT });
+        // Held, changed or already answered: there was no send to tell about.
+        else if (outcome === "nothing") await written(table().delete().eq("id", id).eq("status", "sending").is("sent_at", null));
+        else await change({ status: "error", error_detail: outcome === "uncertain" ? PHONE_UNCERTAIN : PHONE_NOT_SENT });
+      }),
+  };
+}
+
+/** The mailbox says that this draft went out after all. The last send of it with no known outcome is the one. */
+const foundSent = (caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<void> =>
+  recorded("found", async () => {
+    const table = () => caller.env.mcp.serviceRoleClient.from("scheduled_sends");
+    const [last] = await written(
+      table().select("id").eq("workspace_id", caller.env.apiKey.workspace_id).eq("inbox_id", inbox.id).eq("payload->>line", line.lineId)
+        .in("status", ["error", "sending"]).neq("error_detail", PHONE_NOT_SENT).is("sent_at", null).order("created_at", { ascending: false }).limit(1),
+    ) as { id: string }[];
+    const at = new Date((caller.now ?? Date.now)()).toISOString();
+    if (last) await written(table().update({ status: "sent", sent_at: at, updated_at: at, error_detail: PHONE_SENT }).eq("id", last.id).is("sent_at", null));
+  });
 
 export async function sendDraft(caller: DraftCaller, args: Record<string, unknown>) {
   const { version } = args;
@@ -1014,13 +1120,19 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
   if (!connected(caller, inbox)) return refused("reconnect");
   let line: ResolvedDraft;
   let key: string;
+  let content: Promise<StoredDraft | null>;
   try {
     const found = await lineOf(caller, inbox, args.draft_id);
     if (typeof found === "string") return { status: found };
     line = found;
+    // For Activity only: the send below reads the draft again and checks its version itself.
+    content = within(onMailbox(caller, inbox.id, () => seamOf(caller.env).readDraftForApproval(inbox, line.draftId)), RECORD_MS).catch(() => null);
     const before = await earlierSends(caller, inbox, line, version);
     key = before.key;
-    if (before.state === "sent") return { status: "sent" as const };
+    if (before.state === "sent") {
+      await foundSent(caller, inbox, line);
+      return { status: "sent" as const };
+    }
     if (before.state === "uncertain") {
       if (await sentAfterAll(caller, inbox, line)) return { status: "sent" as const };
       // The person looked in Sent, did not find it and confirmed a second send.
@@ -1035,7 +1147,11 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     return refused("unavailable");
   }
 
-  const send = async () => {
+  const draft = await content;
+  // Another version is about to be refused as changed, and a request for approval has its own place in Activity.
+  const passes = draft && await draftDigest(draft) !== version || seamOf(caller.env).sendWillBeHeld(inbox, caller.env.apiKey);
+  const record = passes ? null : await recordSend(caller, inbox, line, key, draft);
+  const attempt = async () => {
     let code: string | null;
     let result: unknown = null;
     try {
@@ -1072,9 +1188,17 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     const reason = code ? REFUSALS[code] : undefined;
     return reason ? refused(reason) : { status: "uncertain" as const };
   };
+  // An answer that comes after the phone stopped waiting is still recorded.
+  const send = async () => {
+    const answer = await attempt();
+    await record?.close(answer.status === "sent" || answer.status === "uncertain" ? answer.status : answer.status === "refused" ? "not_sent" : "nothing");
+    return answer;
+  };
+  const answer = send();
   try {
-    return await within(send(), SEND_MS);
+    return await within(answer, SEND_MS);
   } catch {
+    // Still running: Activity says "sending" until it ends or the clean-up finds it.
     return { status: "uncertain" as const };
   }
 }

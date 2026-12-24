@@ -46,10 +46,17 @@ export function pagesOf(state: Saved | undefined): PartialState<NavigationState>
 }
 
 /** What was on screen, for a return so soon that no unlock is asked. */
-type Glance = { owner: string; id?: string; guide: Guide; data?: AppData };
+type Glance = { owner: string; id?: string; guide: Guide; data?: AppData; page?: { key: string; value: unknown } };
 let last: Glance | undefined;
 export const glance = {
-  keep(value: Omit<Glance, 'data'>) { last = { ...value, data: last?.owner === value.owner && last.id === value.id ? last.data : undefined }; },
+  keep(value: Omit<Glance, 'data' | 'page'>) {
+    const same = last?.owner === value.owner && last.id === value.id ? last : undefined;
+    last = { ...value, data: same?.data, page: same?.page };
+  },
+  /** What the open page last read. Nothing when it has closed. */
+  page(key: string, value?: unknown) { if (last && (value !== undefined || last.page?.key === key)) last.page = value === undefined ? undefined : { key, value }; },
+  /** The same page after a return: shown while it is read again, and never acted on before that. */
+  again: <T>(key: string) => last?.page?.key === key ? last.page.value as T : undefined,
   /** The latest answer of the server. Without a visit it belongs to nobody. */
   data(owner: string, data: AppData) { if (last?.owner === owner) last.data = data; },
   /** Only for the same person, and only while the session says the lock was never needed. */

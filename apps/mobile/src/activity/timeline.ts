@@ -4,6 +4,9 @@ import type { ActivityCommand, ActivityEntry } from '../settings/contract.ts';
 export const filters = ['All', 'Scheduled', 'Decisions', 'Failed'] as const;
 export type Filter = typeof filters[number];
 
+/** The server never leaves a subject empty. */
+export const subjectOf = ({ subject }: Pick<ActivityEntry, 'subject'>) => !subject || subject === 'No subject' ? t('No subject') : subject;
+
 export function stamp(entry: ActivityEntry, filter: Filter) {
   return filter === 'Scheduled' && entry.sendAt ? entry.sendAt : entry.updatedAt;
 }

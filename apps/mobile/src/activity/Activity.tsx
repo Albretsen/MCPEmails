@@ -12,7 +12,7 @@ import type { ActivityEntry, AppData } from '../settings/contract';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
 import { Management, type DetailProps } from './Management';
-import { dayName, filters, stamp, timeline, type Filter } from './timeline';
+import { dayName, filters, stamp, subjectOf, timeline, type Filter } from './timeline';
 
 type Style = { label: string; tone: 'blue' | 'green' | 'error' | 'muted' | 'amber'; name: SymbolViewProps['name'] };
 const status: Record<ActivityEntry['status'], Style> = {
@@ -116,7 +116,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
             <State entry={item} />
             <Text style={[s.caption, { color: air.muted }]}>{clock(stamp(item, filter))}</Text>
           </View>
-          <Text numberOfLines={2} style={[s.subject, { color: air.ink }]}>{item.subject || t('No subject')}</Text>
+          <Text numberOfLines={2} style={[s.subject, { color: air.ink }]}>{subjectOf(item)}</Text>
           {!!address && <Text numberOfLines={1} style={[s.note, { color: air.muted }]}>{address}</Text>}
           {schedule && <Text style={[s.note, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
         </View>
@@ -139,7 +139,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   return <Page id="activity-detail">
     <View style={s.heading}>
       <State entry={entry} />
-      <Text selectable style={[s.title, { color: air.ink }]}>{entry.subject || t('No subject')}</Text>
+      <Text selectable style={[s.title, { color: air.ink }]}>{subjectOf(entry)}</Text>
       {stale && <Text style={[s.note, { color: air.amber }]}>{t('Reconnecting… Check the latest status before making changes.')}</Text>}
       {!!entry.reason && <Text style={[s.note, { color: entry.status === 'failed' ? air.error : air.muted }]}>{entry.reason}</Text>}
     </View>
@@ -148,6 +148,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
         icon={<Mark name={status.scheduled.name} />} />}
       <Row title={entry.kind === 'approval' ? t('Requested') : t('Created')} detail={fullTime(entry.createdAt)} />
       {entry.actor && <Row title={entry.kind === 'approval' ? t('Decision by') : t('Scheduled by')} detail={entry.actor} />}
+      {entry.sentBy && entry.status === 'sent' && <Row title={t('Sent by')} detail={entry.sentBy} />}
       <Row title={entry.status === 'scheduled' ? t('Last updated') : status[entry.status].label} detail={fullTime(entry.updatedAt)} />
     </Section>
     {(entry.status === 'failed' || (data.canWrite && entry.canRenew)) && box && box.status !== 'active' && <Section
@@ -163,7 +164,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
       <Text selectable style={[s.body, { color: entry.body ? air.ink : air.muted }]}>
-        {entry.body || t('Message text unavailable.')}
+        {entry.body || (entry.sentBy && entry.status === 'sent' ? t('MCPEmails doesn’t keep the text. Look for this email in Sent in your mail app.') : t('Message text unavailable.'))}
       </Text>
     </View>
     {!!entry.attachmentNames?.length && <Section label={t('Attachments')}>

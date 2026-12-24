@@ -2,12 +2,12 @@ import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { rating } from '../rating/rating';
 import { AddressValue } from './AddressValue';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { space } from '../ui/Touch';
 import type { Draft } from './fixture';
-import { addresses, addressInput, editLine, examples, fields, labelColumn, leaveLine, lineOf, rawOf, removeFrom, type Line, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
+import { addresses, addressInput, editLine, examples, fields, keepLines, labelColumn, leaveLine, linesOf, rawOf, removeFrom, type Line, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
 type Props = { fixedTo?: boolean; domain?: string; draft: Draft; onChange: (change: (draft: Draft) => Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
@@ -77,12 +77,29 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
   const { entries, status, load } = useAddressBook(simulation);
   const [focused, setFocused] = useState<Field>();
   // Only this writes these fields of the draft.
-  const [lines, setLines] = useState(() => ({ recipient: lineOf(draft.recipient), cc: lineOf(draft.cc), bcc: lineOf(draft.bcc) }));
+  const [lines, setLines] = useState(() => linesOf(draft));
   // Leaving can come before the render for the last key, so nothing here is read from a render.
   const latest = useRef(lines);
   /** The field an address was put back into. Its input starts over with that text, which must not count as leaving it. */
   const [reopened, reopen] = useState<Field>();
   const moving = useRef<Field>(undefined);
+  /** What the last field held when it was left. Android takes the focus away just before it says that the app is left. */
+  const ended = useRef<{ key: Field; line: Line; at: number }>(undefined);
+  const leaving = useRef(false);
+  const shown = useRef(draft);
+  useLayoutEffect(() => { shown.current = draft; });
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      leaving.current = state !== 'active';
+      if (!leaving.current) return;
+      // Leaving the app is not the end of an address. It stays text, also when the lock takes this page away.
+      const last = ended.current;
+      ended.current = undefined;
+      if (last && Date.now() - last.at < 1000) setLines(latest.current = { ...latest.current, [last.key]: last.line });
+      keepLines(shown.current, latest.current);
+    });
+    return () => listener.remove();
+  }, []);
   const counts = new Map<string, number>();
   for (const key of keys) {
     for (const address of addresses(draft[key])) {
@@ -108,6 +125,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
           ? suggestions(entries, query, [...completed, ...after, ...keys.filter(k => k !== key).flatMap(k => addresses(draft[k]))]) : [];
 
         function update(next: Line) {
+          ended.current = undefined;
           latest.current = { ...latest.current, [key]: next };
           setLines(latest.current);
           const raw = rawOf(next);
@@ -121,7 +139,9 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
         function commit() {
           reopen(current => current === key ? undefined : current);
           const line = latest.current[key];
-          if (line.text) update(leaveLine(line));
+          if (!line.text || leaving.current) return;
+          ended.current = { key, line, at: Date.now() };
+          update(leaveLine(line));
         }
         const items = chips.map((address, index) => {
           const lower = address.toLowerCase();

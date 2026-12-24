@@ -1,6 +1,6 @@
 import type { Database } from '@/types/database.types';
 import { mobileRuleFlags, sendingRollout } from '../approvals/sending-rollout.ts';
-import { readActivity, type ActivityTarget } from './activity.ts';
+import { phoneSend, readActivity, type ActivityTarget } from './activity.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { notificationApproval, readApprovals } from './approvals.ts';
 import { canManageInboxes } from '@/lib/workspace/roles';
@@ -54,7 +54,7 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
     inboxIds.length ? db.from('push_preferences')
       .select('inbox_id,enabled,payload_mode,quiet_start,quiet_end,quiet_timezone', { count: 'exact' })
       .eq('user_id', userId).in('inbox_id', inboxIds) : null,
-    inboxIds.length ? db.from('scheduled_sends').select('id,inbox_id,created_at', { count: 'exact' })
+    inboxIds.length ? db.from('scheduled_sends').select('id,inbox_id,created_at,error_detail', { count: 'exact' })
       .eq('workspace_id', workspaceId).in('inbox_id', inboxIds).eq('status', 'error').is('sent_at', null) : null,
   ]);
   if (profile.error || workspace.error || memberships.error || [rows, preferences, failures].some(r => r && (r.error || r.count !== r.data?.length)))
@@ -77,7 +77,8 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
       revision: 0, recipients: [],
       subject: connections.get(box.id)?.state === 'unavailable' ? 'Mailbox unavailable' : 'Mailbox disconnected',
     })),
-    ...(failures?.data ?? []).map(row => ({
+    // A draft sent from the phone is still in Drafts, with what happened to it.
+    ...(failures?.data ?? []).filter(row => !phoneSend(row)).map(row => ({
       kind: 'failed', id: row.id, mailboxId: row.inbox_id, createdAt: row.created_at,
       revision: 0, recipients: [], subject: activity.some(item => item.id === row.id && 'outcomeUnknown' in item && item.outcomeUnknown)
         ? 'Check send status' : 'Scheduled send failed',

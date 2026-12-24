@@ -9,6 +9,7 @@ import { ImapPool, type PoolableClient } from "../imap-pool.ts";
 import { DEFAULT_LIMITS, RateLimiter } from "../rate-limit.ts";
 import type { InboxScope } from "../visibility.ts";
 import { fakeStore, JWT_SECRET, membership, OTHER_USER_ID, request, SECOND_INBOX_ID, SUPABASE_URL, USER_ID } from "./helpers.ts";
+import { decryptStoredToken } from "../../mcp-server/storage-crypto.ts";
 import { FakeDialPool, harness, imapInbox, imapServer, INBOX_ID, mcp, WORKSPACE } from "./real-seam.ts";
 
 const KEY = "service-key-invented";
@@ -60,6 +61,7 @@ class Tables {
         }
         const [op, ...rest] = value.split(".");
         const given = rest.join(".");
+        if (column === "payload->>line") return same((row.payload as Row | undefined)?.line, given);
         if (op === "eq") return same(row[column], given);
         if (op === "neq") return !same(row[column], given);
         if (op === "is") return (row[column] ?? null) === null;
@@ -610,6 +612,73 @@ Deno.test("drafts: a send that may still be running cannot be sent again, one th
     gmail.sending = "ok";
     assertEquals((await call("send", { ...REF, version: draft.version, again })).status, "sent");
     assertEquals(gmail.sent.length, 2);
+  });
+});
+
+/** What Activity can read about direct sends. */
+const recorded = (tables: Tables) =>
+  Promise.all(tables.rows.scheduled_sends.filter((row) => row.payload_encrypted).map(async (row) => ({
+    status: row.status, detail: row.error_detail, sent: !!row.sent_at, by: row.created_by,
+    ...JSON.parse(await decryptStoredToken((row.payload as { data: string }).data)),
+  })));
+
+Deno.test("drafts: a direct send leaves one row for Activity, that no dispatcher ever sends", async () => {
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    let during: Row | undefined;
+    const drafts = gmail.drafts.get.bind(gmail.drafts);
+    gmail.drafts.get = (id) => {
+      during ??= tables.rows.scheduled_sends[0] && { ...tables.rows.scheduled_sends[0] };
+      return drafts(id);
+    };
+    gmail.sending = 401;
+    assertEquals((await call("send", { ...REF, version: draft.version })).reason, "reconnect");
+    // While it runs: a row the clean-up can only ever mark as "may have been sent".
+    assertEquals(during?.status, "sending");
+    assert(during?.handed_off_at);
+    let rows = await recorded(tables);
+    assertEquals(rows.map((row) => [row.status, row.detail, row.sent]), [["error", "phone_draft_not_sent", false]]);
+    await settled();
+    gmail.sending = "ok";
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "sent");
+    rows = await recorded(tables);
+    assertEquals(rows.length, 1, "the second try is the same send");
+    assertEquals(rows[0], { status: "sent", detail: "phone_draft", sent: true, by: USER_ID, to: rows[0].to, cc: rows[0].cc, bcc: rows[0].bcc,
+      subject: draft.subject, attachments: [] });
+    assertEquals(rows[0].to.length, draft.to.length);
+    const stored = JSON.stringify(tables.rows.scheduled_sends);
+    assert(!stored.includes(draft.subject) && !stored.includes("nora@"), "encrypted");
+    assert(!("body" in rows[0]) && !("body_text" in rows[0]), "the text is not kept");
+  });
+});
+
+Deno.test("drafts: a send without an answer is recorded as not confirmed, and a held or changed one not at all", async () => {
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    gmail.sending = "lost";
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "uncertain");
+    assertEquals((await recorded(tables)).map((row) => [row.status, row.detail]), [["error", "phone_draft delivery_uncertain"]]);
+  });
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    gmail.add("d1", { To: "nora@example.com", Subject: "Rewritten" });
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "changed");
+    assertEquals(await recorded(tables), []);
+  });
+  await sending(async (call, _gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "held");
+    assertEquals(await recorded(tables), []);
+  }, { role: "member" }, COMPANY);
+});
+
+Deno.test("drafts: a send goes out even when it can't be recorded", async () => {
+  await sending(async (call, gmail, tables) => {
+    const { draft } = await read(call, "d1");
+    const answer = tables.answer;
+    harness.setTablesForTests((q) => q.target === "scheduled_sends" && q.method !== "GET" ? harness.json({ code: "57014" }, 500) : answer(q));
+    assertEquals((await call("send", { ...REF, version: draft.version })).status, "sent");
+    assertEquals(gmail.sent.length, 1);
   });
 });
 

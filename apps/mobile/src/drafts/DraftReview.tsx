@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft } from '../approval/fixture';
@@ -10,7 +10,7 @@ import { DraftCard, DraftHeading, ReviewControls, reviewPage, useInlineControls 
 import { sendSummary } from '../approval/sendSummary';
 import { EditDraft } from '../approval/Sheets';
 import { useUnsaved } from '../approval/unsaved';
-import { usePlace } from '../navigation/place';
+import { glance, usePlace } from '../navigation/place';
 import { useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
@@ -47,7 +47,11 @@ export function DraftReview(props: Props) {
   const unsaved = useUnsaved();
   const place = usePlace();
   const { target } = props;
-  const [reading, setReading] = useState<Reading>();
+  const newest = 'draft/' + keyOf(target);
+  /** After a short trip out of the app the draft is on screen at once, and nothing can be done with it until it is read again. */
+  const [seen] = useState(() => glance.again<Opened>(newest));
+  const [reading, setReading] = useState<Reading | undefined>(seen && { status: 'ok', draft: seen });
+  const [waiting, setWaiting] = useState(!!seen);
   const [again, setAgain] = useState(0);
   /** What happened to the version that was shown before this one. */
   const [note, setNote] = useState<string>();
@@ -58,31 +62,37 @@ export function DraftReview(props: Props) {
   const [editing, setEditing] = useState(typing?.opened);
   const latest = useRef(0);
   // A save can give the draft a new id.
-  const newest = 'draft/' + keyOf(target);
   const current = useRef<Ref>(target);
   /** `quiet`: without an answer, what is shown stays. */
   const load = useCallback(async (quiet = false) => {
     const mine = ++latest.current;
     const result = await store.read(current.current).catch((): Reading => ({ status: 'failed', reason: 'unavailable' }));
-    if (mine === latest.current && !(quiet && result.status === 'failed')) setReading(result);
+    if (mine === latest.current && !(quiet && result.status === 'failed')) { setReading(result); setWaiting(false); }
     return result;
   // The route gives a new object on each render. The draft is the same one.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, keyOf(target)]);
   useEffect(() => {
     current.current = place?.get<Ref>(newest) ?? target;
-    setReading(undefined);
-    void load();
+    if (!seen || again) setReading(undefined);
+    void load().then(result => {
+      if (seen && !again && result.status === 'ok' && result.draft.version !== seen.version) setNote(t('This draft changed. You’re looking at the latest version.'));
+    });
     return () => { latest.current++; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, again]);
+  useEffect(() => {
+    if (!waiting) glance.page(newest, reading?.status === 'ok' ? reading.draft : undefined);
+  }, [newest, reading, waiting]);
+  // Closed by the person. The lock takes the page away only while the app is out of sight.
+  useEffect(() => () => { if (AppState.currentState === 'active') glance.page(newest); }, [newest]);
   const draft = editing ?? (reading?.status === 'ok' ? reading.draft : undefined);
-  if (draft) return <Loaded {...props} key={draft.version + again} draft={draft} note={note} explain={setNote} typing={typing}
+  if (draft) return <Loaded {...props} key={draft.version + again} draft={draft} unread={waiting && !editing} note={note} explain={setNote} typing={typing}
     saved={saved} setSaved={setSaved} editing={!!editing} edit={on => setEditing(on ? draft : undefined)}
     found={next => { latest.current++; if (next.status === 'ok') {
       const { id, mailboxId } = current.current = next.draft;
       place?.set(newest, { id, mailboxId });
-    } setReading(next); }} reload={load} />;
+    } setReading(next); setWaiting(false); }} reload={load} />;
   if (!reading || reading.status === 'ok') return <Opening />;
   return <Closed {...props} reading={reading} retry={() => setAgain(n => n + 1)} />;
 }
@@ -111,8 +121,10 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
   </Page>;
 }
 
-function Loaded({ draft, editing, edit, found, reload, note, explain, typing, saved, setSaved, back, waiting, reconnect, recipientDomain }: Props & {
-  draft: Opened; editing: boolean; edit: (on: boolean) => void;
+function Loaded({ draft, unread, editing, edit, found, reload, note, explain, typing, saved, setSaved, back, waiting, reconnect, recipientDomain }: Props & {
+  draft: Opened; editing: boolean;
+  /** From before the app was left. It is being read again. */
+  unread: boolean; edit: (on: boolean) => void;
   /** What the mailbox holds now, read by a save. */
   found: (reading: Reading) => void; reload: (quiet?: boolean) => Promise<Reading>; note?: string;
   typing?: Typing; saved: boolean; setSaved: (saved: boolean) => void; explain: (note?: string) => void;
@@ -150,7 +162,7 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
   const doubt = store.doubt(draft);
   const uncertain = doubt === 'open' && !collision;
   const again = store.again(draft);
-  const busy = verifying || saving || checking || sending;
+  const busy = verifying || saving || checking || sending || unread;
   const view = asDraft(draft);
   const limit = limits(draft);
   const verb = draft.held ? t('Ask for approval') : t('Send');
@@ -241,7 +253,7 @@ function Loaded({ draft, editing, edit, found, reload, note, explain, typing, sa
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }}>
     <ScrollView testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
       <DraftHeading assistant={t('Draft')} time={saved ? t('Draft saved.') : draft.writtenAt ? moment(draft.writtenAt) : t('Saved')} title={view.title} busy={busy}
-        edit={draft.canEdit && draft.edit ? () => { feedback(); edit(true); } : undefined} />
+        edit={draft.canEdit && draft.edit && !unread ? () => { feedback(); edit(true); } : undefined} />
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
       <DraftCard draft={view} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />
       {!!draft.replyTo.length && <Section><Row title={t('Replies go to')} detail={draft.replyTo.join(', ')} /></Section>}

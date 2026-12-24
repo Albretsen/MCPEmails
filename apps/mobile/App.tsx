@@ -7,8 +7,9 @@ import { SymbolView } from './src/ui/Symbol';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { showAlert } from './src/ui/alert';
-import { useCovered } from './src/ui/Modal';
+import { alerts, showAlert } from './src/ui/alert';
+import { AlertHost, NoAlerts } from './src/ui/AlertHost';
+import { useCovered } from './src/ui/covered';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
@@ -483,6 +484,8 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
     (!!target && target !== ready);
   // The unlock was needed after all: what was on screen is read again after it.
   useEffect(() => { if (!home && !auth.away) glance.drop(); }, [home, auth.away]);
+  // What one account's screens asked goes with them.
+  useEffect(() => alerts.clear, [target]);
   const wind = useBreeze(!preview && !auth.away && (covered || !home) && !providerOpen, reducedMotion);
   return (
     <Breeze.Provider value={wind}>
@@ -493,8 +496,8 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
             realEntry={leaving || auth.automatic || changeMode ? 'existing' : undefined}
             backToTest={mode === 'regular' ? switchAccount : undefined} />
           // Out of the app, nobody knows yet whether an unlock is needed. This page says nothing.
-          : auth.away ? <View testID="away" style={{ flex: 1, backgroundColor: air.page }} onTouchStart={auth.returned} />
-            : !covered ? <Session auth={auth} /> : null}
+          : auth.away ? <View testID="away" style={{ flex: 1, backgroundColor: air.page }} onTouchStart={auth.returned}><NoAlerts /></View>
+            : !covered ? <><NoAlerts /><Session auth={auth} /></> : <NoAlerts />}
       </View>
       {covered && home && auth.resumed ? <View style={[StyleSheet.absoluteFill, { zIndex: 2, backgroundColor: air.page }]} /> : covered && <Launch leaving={leaving} flight={home && auth.freshSignIn} />}
       {home && !covered && <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />}
@@ -517,6 +520,7 @@ export default function App() {
       <ReducedMotion.Provider value={reducedMotion}>
         <DepartingSky.Provider value={departure}>
           <View style={{ flex: 1 }} importantForAccessibility={behind ? 'no-hide-descendants' : 'auto'}><EntryPoint /></View>
+          <AlertHost />
         </DepartingSky.Provider>
       </ReducedMotion.Provider>
     </SafeAreaProvider>

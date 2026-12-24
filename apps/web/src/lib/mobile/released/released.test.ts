@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
+import type { Database } from '@/types/database.types';
 import { encryptToken } from '@/lib/crypto';
+// eslint-disable-next-line no-restricted-imports -- typed in-memory fake transport, never a live service client
+import { createClient } from '@supabase/supabase-js';
+import { readActivity } from '../activity';
 import { present } from '../approvals';
 import type { MobileContext } from '../auth';
 import * as build11 from './build-11/contract';
@@ -61,6 +65,45 @@ for (const [build, accepts] of Object.entries(builds)) {
     }));
   });
 }
+
+const at = '2026-12-16T10:00:00.123456+00:00';
+const direct = (values: Record<string, unknown>) => ({
+  id: id(5), workspace_id: workspaceId, inbox_id: mailboxId, created_at: at, updated_at: at, send_at: at, sent_at: null, retry_after: null,
+  created_by: userId, payload_encrypted: true, payload: { ...seal({ to: base.to, cc: [], bcc: [], subject: 'Letter', attachments: [{ filename: 'plan.pdf' }] }), line: 'l' },
+  ...values,
+});
+const sends: [string, ReturnType<typeof direct>, Record<string, unknown>][] = [
+  ['sent', direct({ status: 'sent', sent_at: at, error_detail: 'phone_draft' }), { status: 'sent', subject: 'Letter', reason: undefined, sentBy: 'You' }],
+  ['without a subject', direct({ status: 'sent', sent_at: at, error_detail: 'phone_draft', payload: seal({ to: base.to, subject: '' }) }), { subject: 'No subject' }],
+  ['a week old', direct({ status: 'sent', sent_at: at, error_detail: 'phone_draft', payload: {} }), { subject: 'Email', recipients: [] }],
+  ['on its way', direct({ status: 'sending', error_detail: 'phone_draft' }), { status: 'sending' }],
+  ['not sent', direct({ status: 'error', error_detail: 'phone_draft_not_sent' }), { status: 'failed', reason: 'The message could not be sent.', outcomeUnknown: undefined }],
+  ['not confirmed', direct({ status: 'error', error_detail: 'phone_draft delivery_uncertain' }),
+    { status: 'failed', reason: 'Delivery could not be confirmed. Check Sent before trying again.', outcomeUnknown: true }],
+  ['cut off', direct({ status: 'error', error_detail: 'dispatch interrupted; marked failed to avoid double-send' }), { status: 'failed', outcomeUnknown: true }],
+];
+for (const [name, row, expected] of sends) test('every build shows a draft sent from the phone: ' + name, async () => {
+  const db = createClient<Database>('https://test.invalid', 'test', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async input => {
+      const url = new URL(String(input));
+      return Response.json(url.pathname.endsWith('/scheduled_sends') && url.searchParams.get('status')?.includes(String((row as { status?: string }).status)) ? [row] : []);
+    } },
+  });
+  const activity = JSON.parse(JSON.stringify(await readActivity({ ...ctx, db } as unknown as MobileContext,
+    [{ id: mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' }])));
+  assert.equal(activity.length, 1);
+  for (const [key, value] of Object.entries(expected)) assert.deepEqual(activity[0][key], value, key);
+  // It holds no text, so it must never be queued again.
+  assert.deepEqual([activity[0].canManage, activity[0].canRetry], [false, false]);
+  if (name !== 'cut off') assert.deepEqual([activity[0].sendAt, activity[0].actor], [undefined, undefined]);
+  for (const accepts of Object.values(builds)) assert.ok(accepts({
+    user: { id: userId, email: 'a@example.org' }, workspaceId, chatEnabled: true, canWrite: true, noDelivery: false,
+    mailboxes: [{ id: mailboxId, email: 'a@example.org', provider: 'imap', status: 'active', canEdit: true, policy: 'off',
+      notifications: { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null } }],
+    attention: [], activity, workspaces: [{ id: workspaceId, name: 'A' }],
+  }));
+});
 
 test('what only newer builds may edit is never marked editable for an older one', () => {
   for (const name of ['signed', 'reply-to and alias', 'editable reply', 'editable saved draft']) {

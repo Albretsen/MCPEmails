@@ -10,6 +10,22 @@ The server filters visible mailboxes and excludes hidden and redacted decision c
 
 `PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. The app requires confirmation and uses device verification outside the synthetic account. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
 
+## Emails sent from Drafts
+
+A send from the phone's [Drafts](drafts.md) goes straight to the mailbox. client-api records it as one row in `scheduled_sends`, so the same query finds it: status `sent`, or `error` when it failed or could not be confirmed. No migration was needed.
+
+- **Never dispatched.** The row starts as `sending` with `handed_off_at` set. The dispatcher only takes `pending` rows, and its clean-up turns an abandoned one into an unconfirmed failure. `error_detail` starts with `phone_draft`, and the app offers no retry, reschedule or cancel for it. Trying again happens in Drafts.
+- **One row for each send.** Its id comes from the send key, so a repeated tap or retry changes the same row. A held or changed draft leaves none.
+- **Best effort.** Recording may fail or take up to 5 seconds, and never stops or repeats the send.
+- **What is kept.** Recipients, subject and attachment names, encrypted, for the usual 7 days. Never the text. The entry has `sentBy` instead of `actor`, which builds 11 and 14 ignore.
+- **Attention.** It is left out there: the person saw the result in Drafts.
+
+Deploy the web app before client-api.
+
+## Alerts
+
+`showAlert` in `src/ui/alert.ts` draws the app's own dialog. The system's alert stays above the app lock, where its buttons still work, so nothing may use it (`tests/alerts.test.ts`). A question is cancelled as soon as the app leaves the foreground or its screen closes. A message goes away when the app is left. Nothing is shown over the lock.
+
 ## Renewing an expired request
 
 An expired request can be put back up for approval from its Activity details. `PATCH /api/mobile/settings` with `action: 'renew'` and the request's id, mailbox, creation time and revision creates a new pending request with the same encrypted message and a full approval window. Nothing is sent. Someone then reviews and approves it in Attention.

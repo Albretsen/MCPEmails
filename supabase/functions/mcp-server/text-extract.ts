@@ -582,7 +582,7 @@ export function preferredBodyText(
 //   * The declared charset decodes the octets, as a STREAM, so a multi-byte
 //     character cut by the fetch is held back instead of becoming U+FFFD.
 //   * A quoted-printable escape or soft break cut in half is dropped, and
-//     base64 is trimmed to a whole quantum.
+//     base64 to its last whole octet.
 //   * A part that is not text (an attachment-only message) previews as "".
 //   * When part one is itself a multipart (mail with attachments: mixed
 //     wrapping alternative), its source carries each child's own headers and
@@ -645,7 +645,10 @@ function octetString(bytes: Uint8Array): string {
 function decodeTransferTolerant(octets: Uint8Array, encoding: string | null): Uint8Array | null {
   if (encoding === "base64") {
     const clean = octetString(octets).replace(/[^A-Za-z0-9+/]/g, "");
-    const whole = clean.slice(0, clean.length - (clean.length % 4));
+    // Two or three characters left over are one or two octets: the end of a
+    // text whose padding went with the line above ("Ann" read as "A"), or a
+    // prefix cut there. Only a single one says nothing.
+    const whole = clean.length % 4 === 1 ? clean.slice(0, -1) : clean;
     try {
       const bin = atob(whole);
       const out = new Uint8Array(bin.length);
