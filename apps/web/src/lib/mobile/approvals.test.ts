@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import test, { mock } from 'node:test';
 import type { Database } from '@/types/database.types';
@@ -497,7 +498,7 @@ test('an edited reply keeps its thread and its derived recipients, and can add c
 });
 
 test('formatting a text field would flatten is never offered for editing', async () => {
-  for (const html_body of ['<p>Hello</p>', 'Hello <b>you</b>' + signature, '<ul><li>Hello</li></ul>' + signature,
+  for (const html_body of ['<p>Hel<b>lo</b></p>', '<p>Hel</p><p style="color:red">lo</p>', 'Hello <b>you</b>' + signature, '<ul><li>Hello</li></ul>' + signature,
     'Something else' + signature, 'Hello &copy;' + signature]) {
     for (const [operation, payload] of [['email_send', { ...source, body: 'Hello', html_body }],
       ['email_reply', { inbox_id: key.mailboxId, message_id: 'source', body: 'Hello', html_body }],
@@ -657,7 +658,7 @@ test('a stored Outlook draft keeps its document and signature; plain text keeps 
   assert.deepEqual(await read('Hi\n\nthere\nAnn', wrap('Hi<br>\r\n<br>\r\nthere<div class="mcpemails-signature"><p>Ann</p></div>')),
     { body: 'Hi\n\nthere', signature: 'Ann', fixed: ['attachments'] });
   assert.deepEqual(await read('Hi', wrap('Hi<br>\r\n')), { body: 'Hi', fixed: ['attachments'] });
-  assert.equal(await read('Hi', wrap('<div>Hi</div>')), undefined);
+  assert.deepEqual(await read('Hi', wrap('<div>Hi</div>')), { body: 'Hi', fixed: ['attachments'] });
   assert.deepEqual(await read('Hi\r\nyou\r\n\r\n-- \r\nAnn\r\n', null), { body: 'Hi\nyou', signature: 'Ann', fixed: ['attachments'] });
 });
 
@@ -738,6 +739,62 @@ test('one request that cannot be read is shown without its text, and the others 
   assert.deepEqual([broken?.item.id, broken?.item.canDecide, broken?.item.draft, broken?.item.edit], [key.id, false, undefined, undefined]);
   assert.ok(!JSON.stringify(errors.mock.calls.map(c => c.arguments)).includes('private words'));
   assert.equal(present(ctx, row as unknown as Parameters<typeof present>[1])?.item.draft?.body, 'Hello');
+});
+
+// supabase/functions/client-api/tests/draft-split.test.ts runs the same table over saved drafts.
+test('a held message is editable exactly when the same saved draft is, and an edit writes the same', async () => {
+  const { splitHeld, composeHeld } = await import('./held-edit');
+  const cases: { name: string; text: string; html: string | null; body: string | null; signature?: boolean; quote?: boolean;
+    edits?: { words: string; text: string; html: string | null }[] }[] =
+    JSON.parse(readFileSync(new URL('../../../../../supabase/functions/mcp-server/testdata/plain-edit-cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length > 50);
+  const labels = { image: 'Image', textVersion: 'Text' };
+  for (const { name, text, html, body, signature, quote, edits } of cases) {
+    const split = splitHeld(text, html, labels);
+    assert.equal(split?.body ?? null, body, name);
+    if (!split) continue;
+    assert.deepEqual([!!split.signature, !!split.quote], [signature, quote], name);
+    if (html) assert.equal(composeHeld(split, split.body).html!.replace(/<br>\n/g, '<br>'), html.replace(/<br>\n/g, '<br>'), name);
+    for (const edit of edits!) {
+      const next = composeHeld(split, edit.words);
+      assert.deepEqual([next.text.trimEnd(), next.html], [edit.text.trimEnd(), edit.html], name);
+      if (!html?.includes('<head>')) assert.equal(splitHeld(next.text, next.html, labels)?.body, edit.words, name);
+    }
+  }
+});
+
+test('words in paragraphs are edited in every kind of held message, and approving one unedited changes nothing', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const sent: Record<string, unknown>[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return Response.json({ status: 'ok' });
+  });
+  t.after(() => fake.mock.restore());
+  for (const tag of ['p', 'div']) for (const signed of [false, true]) {
+    const html = (day: string) => `<${tag}>Own words.</${tag}><${tag}>See you ${day}.</${tag}>` + (signed ? signature : '');
+    const text = (day: string) => (tag === 'p' ? 'Own words.\n\n' : 'Own words.\n') + `See you ${day}.` + (signed ? '\n\n-- \nAnn & Co' : '');
+    const own = { body: text('Friday'), html_body: html('Friday') };
+    for (const [operation, payload] of [['email_send', { ...source, ...own }], ['schedule_create', { ...source, ...own }],
+      ['email_reply', { inbox_id: key.mailboxId, message_id: 'source', ...own }],
+      ['draft_send', { ...saved, draft_snapshot: { ...snapshot, body_text: own.body, body_html: own.html_body } }]] as const) {
+      const start = () => setup(false, { operation, payload: seal(payload), send_at: operation === 'schedule_create' ? future : null,
+        ...(operation === 'email_send' || operation === 'schedule_create' ? {} : { summary: reply.summary }) });
+      const { ctx, row } = start();
+      const [item] = await readApprovals(ctx);
+      const name = [operation, tag, signed].join();
+      assert.equal(item.edit?.body, text('Friday').split('\n\n-- ')[0], name);
+      // The builds in the stores know only this, and would write their own HTML.
+      assert.equal(item.draft!.editable, false, name);
+      await changeApproval(ctx, { ...keep, draft: words(item, { body: item.edit!.body.replace('Friday', 'Monday'), ...(operation === 'draft_send' ? { attachments: [] } : {}) }) });
+      const next = operation === 'draft_send' ? sent.pop()! : { text: readPayload(row)!.body, html: readPayload(row)!.html_body };
+      assert.deepEqual([next.text, next.html], [text('Monday'), html('Monday')], name);
+      const plain = start();
+      await changeApproval(plain.ctx, { ...key, action: 'approve' });
+      assert.deepEqual(readPayload(plain.row), payload, name);
+    }
+  }
 });
 
 test('random held text and HTML: the kept part is never lost and reading always finishes', async () => {

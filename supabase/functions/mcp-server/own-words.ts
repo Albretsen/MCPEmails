@@ -11,6 +11,7 @@
 // PURE: string work only. Every scan here moves forward and is linear.
 // ---------------------------------------------------------------------------
 
+import { htmlHasFormatting, mergeTextEditIntoHtml } from "./html-text-merge.ts";
 import { quotedHtmlStart, splitQuotedText } from "./quoted-reply.ts";
 
 export const SIGNATURE_OPEN = '<div class="mcpemails-signature">';
@@ -111,6 +112,62 @@ export function sourceOf(part: string, n: number): number {
 export function wordsToHtml(words: string, preWrap = false): string {
   return words.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, preWrap ? "<br>" : "<br>\n");
+}
+
+/** Bold, italic or a line through the words, written as a style. */
+const STYLED = /font-weight\s*:\s*(?:bold|[6-9]00)|font-style\s*:\s*italic|text-decoration/i;
+/** A style that changes how words look, not only the space around them. */
+const LOOK = /(?:^|[;\s"'])(?:color|background|font|text|letter|line|border|direction)[a-z-]*\s*:/i;
+const LOOK_ATTRIBUTE = /\s(style|align|dir)\s*=\s*("[^"<>]*"|'[^'<>]*'|[^\s"'<>]+)/gi;
+
+export interface WordBlocks {
+  words: string;
+  /** The HTML with `next` in place of `was`, the same words in the text part's lines. */
+  write(was: string, next: string): string;
+}
+
+/**
+ * The words of HTML that is only paragraphs, `<div>`s and spans of text, or null
+ * when new words could lose something: formatting, a look that only some of the
+ * words have, elements cut off at either end, or a part that is not shown.
+ * `read` is the caller's own HTML to text.
+ */
+export function wordBlocks(part: string, preWrap: boolean, read: (html: string) => string): WordBlocks | null {
+  if (htmlHasFormatting(part) || STYLED.test(part) || /<(?:!|style\b|script\b|title\b)/i.test(part)) return null;
+  const open: { tag: string; look: string }[] = [];
+  let look: string | undefined;
+  let at = 0;
+  // Whether the words up to `to` look like those before them.
+  const alike = (to: number) => {
+    const blank = !part.slice(at, to).replace(/&nbsp;/gi, "").trim();
+    const here = open.at(-1)?.look ?? "";
+    if (!blank) look ??= here;
+    return blank || look === here;
+  };
+  for (const match of part.matchAll(/<(\/?)([a-z][a-z0-9:-]*)\b([^<>]*?)(\/?)>/gi)) {
+    if (!alike(match.index)) return null;
+    at = match.index + match[0].length;
+    const [, close, name, attributes, end] = match;
+    const tag = name.toLowerCase();
+    if (tag === "br" || tag === "wbr" || end) continue;
+    if (close) {
+      if (open.pop()?.tag !== tag) return null;
+      continue;
+    }
+    const own = [...attributes.matchAll(LOOK_ATTRIBUTE)].filter(([, key, value]) =>
+      key.toLowerCase() === "style" ? LOOK.test(value) : key.toLowerCase() === "align" || /rtl/i.test(value)
+    ).map(([raw]) => raw).join("");
+    open.push({ tag, look: (open.at(-1)?.look ?? "") + (own ? `<div${own}>` : "") });
+  }
+  if (open.length || !alike(part.length)) return null;
+  const around = look ?? "";
+  return {
+    // Outside pre-wrap a raw line break is shown as a space.
+    words: look === undefined ? "" : read(part.replace(/\r\n?|\n/g, preWrap ? "<br>" : " ")),
+    // Same words, same bytes: the merge gives up on an entity it does not know.
+    write: (was, next) => was === next ? part : mergeTextEditIntoHtml(part, was, next) ??
+        (next ? around + wordsToHtml(next, preWrap) + "</div>".repeat(around.split("<div").length - 1) : ""),
+  };
 }
 
 /** Where the signature or the quoted original starts in a text. */
