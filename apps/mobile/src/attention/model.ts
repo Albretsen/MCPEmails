@@ -10,7 +10,7 @@ import { askSamples, type AskSample } from '../settings/askSample.ts';
 export const scenarios = ['populated', 'clear', 'walkthrough', 'loading', 'offline', 'error', ...askSamples] as const;
 export type Scenario = typeof scenarios[number];
 /** The signed-in screens with sample requests (heldSample.ts). */
-export const heldSamples = ['held', 'held-expiring', 'held-changing'] as const;
+export const heldSamples = ['held', 'held-expiring', 'held-changing', 'held-activity'] as const;
 export type HeldSample = typeof heldSamples[number];
 export type AttentionItem = {
   id: string;

@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { dayName, needsTime, permitted, reasonOf, scheduleIssue, stillCurrent, timeline, unconfirmed } from '../src/activity/timeline.ts';
+import { dayName, filterColumns, filters, needsTime, permitted, reasonOf, scheduleIssue, sentOnApproval, stillCurrent, timeline, unconfirmed } from '../src/activity/timeline.ts';
+import { languages, translate } from '../src/i18n/index.ts';
 import type { ActivityCommand, ActivityEntry } from '../src/settings/contract.ts';
 
 const iso = (day: number) => new Date(2030, 0, day, 10).toISOString();
@@ -102,4 +103,33 @@ test('the lines the server is known to send are in the language of the app, and 
   const app = readFileSync('src/activity/timeline.ts', 'utf8');
   for (const line of ['Delivery could not be confirmed. Check Sent before trying again.', 'The message could not be sent.', 'Check the mailbox connection.'])
     assert.ok(server.includes("'" + line + "'") && app.includes("case '" + line + "'"), line);
+});
+
+test('an email that went out on its approval was not scheduled by anyone', () => {
+  const approval: ActivityEntry = { ...scheduled, id: 'p', kind: 'approval', status: 'approved', sendAt: undefined, actor: 'You' };
+  const send: ActivityEntry = { ...scheduled, status: 'sent', approvalId: 'p', actor: 'You' };
+  assert.equal(sentOnApproval(send, [send, approval]), approval);
+  // A time was chosen, nobody approved it, or the approval isn't there to tell.
+  assert.equal(sentOnApproval(send, [{ ...approval, sendAt: send.sendAt }]), undefined);
+  assert.equal(sentOnApproval({ ...send, approvalId: undefined }, [approval]), undefined);
+  assert.equal(sentOnApproval(send, [{ ...approval, mailboxId: 'other' }]), undefined);
+  assert.equal(sentOnApproval(send), undefined);
+  assert.equal(sentOnApproval(approval, [approval]), undefined);
+});
+
+test('the filter names stand in fewer columns before one of them would break', () => {
+  for (const language of languages) {
+    const labels = filters.map(label => translate(language, label));
+    if (language === 'en' || language === 'de') assert.equal(filterColumns(labels, 354, 3.6), 1, language);
+    let last = 4;
+    for (let scale = 1; scale <= 3.6; scale += .1) {
+      const columns = filterColumns(labels, 354, scale);
+      assert.ok(columns <= last && [4, 2, 1].includes(columns), language);
+      last = columns;
+    }
+  }
+  assert.equal(filterColumns([...filters], 354, 1), 4);
+  assert.equal(filterColumns([...filters], 354, 1.5), 2);
+  // React Native keeps the old width when only the style of a filter changes.
+  assert.match(readFileSync('src/activity/Activity.tsx', 'utf8'), /<View key=\{columns\} style=\{\[s\.filters/);
 });

@@ -112,9 +112,9 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
       {keys.map(key => {
         const label = fields[key];
         if (key === 'recipient' && fixedTo) return (
-          <View key={key} accessible accessibilityLabel={label + ' ' + draft[key]} style={[s.row, stacked && { flexDirection: 'column' }]}>
+          <View key={key} accessible accessibilityLabel={label + ' ' + draft[key]} style={[s.row, s.locked, { backgroundColor: air.wash }, stacked && { flexDirection: 'column' }]}>
             <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: air.body }]}>{label}</Text>
-            <Text style={[s.fixed, !stacked && { flex: 1 }, { color: air.ink }]}>{draft[key]}</Text>
+            <Text style={[s.fixed, !stacked && { flex: 1 }, { color: air.body }]}>{draft[key]}</Text>
           </View>
         );
         const line = lines[key];
@@ -204,6 +204,8 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
 const s = StyleSheet.create({
   row: { flexDirection: 'row', paddingVertical: 7, minHeight: 54 },
   label: { paddingTop: 10, fontSize: 16 },
+  // As wide as the panel, like the signature and the quote.
+  locked: { marginHorizontal: -16, paddingHorizontal: 16 },
   fixed: { fontSize: 16, paddingVertical: 10 },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', minHeight: 44, paddingLeft: 12, borderRadius: 14, borderCurve: 'continuous' },

@@ -36,6 +36,28 @@ function expired(n: number, subject: string, sendAt?: string): ActivityEntry {
     subject, recipients: ['maya@example.com'], body: 'Hi Maya,\n\nThe prints are ready to collect.', canRenew: true, ...(sendAt ? { sendAt } : {}) };
 }
 
+const later = (minutes: number) => ago(-minutes);
+/** What Activity shows about emails sent from this phone, after an approval and at a chosen time. */
+function delivered(): ActivityEntry[] {
+  const send = (n: number, minutes: number, subject: string, more: Partial<ActivityEntry>): ActivityEntry => ({ id: uuid(50 + n), mailboxId, kind: 'send',
+    status: 'sent', createdAt: ago(minutes), updatedAt: ago(minutes), version: ago(minutes), subject, recipients: ['maya@example.com'], ...more });
+  const approval = (n: number, minutes: number, subject: string, more: Partial<ActivityEntry> = {}) => send(n, minutes, subject,
+    { kind: 'approval', status: 'approved', createdAt: ago(minutes + 12), version: '1', actor: 'You', ...more });
+  const body = 'Hi Maya,\n\nThe prints arrive on Thursday. I’ll bring them to the studio.\n\nAlex';
+  return [
+    // Straight from Drafts: the server keeps no text of these.
+    send(1, 4, 'Keys for the studio', { status: 'failed', sentBy: 'You', outcomeUnknown: true, reason: 'Delivery could not be confirmed. Check Sent before trying again.' }),
+    send(2, 26, 'Invoice question', { status: 'failed', sentBy: 'You', reason: 'The message could not be sent.' }),
+    send(3, 48, 'Lunch on Friday', { sentBy: 'You', attachmentNames: ['Menu.pdf'] }),
+    // An approved email waits in the same queue as a scheduled one, so it has a time as well.
+    send(4, 95, 'Delivery date', { approvalId: uuid(55), sendAt: ago(95), actor: 'You', body }),
+    approval(5, 96, 'Delivery date', { body }),
+    send(6, 1500, 'Plan for next week', { approvalId: uuid(57), sendAt: ago(1500), createdAt: ago(1620), actor: 'You', body }),
+    approval(7, 1620, 'Plan for next week', { sendAt: ago(1500), body }),
+    send(8, 1700, 'Reminder: Paper samples', { status: 'scheduled', sendAt: later(1500), actor: 'You', body, canManage: true }),
+  ];
+}
+
 const saved = (body: string) => ({ saved: true, edit: { body } });
 const items = (): Record<HeldSample, AttentionItem[]> => ({
   held: [
@@ -48,6 +70,7 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
   ],
   'held-expiring': [request(6, 'Expires while you edit', 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', signature } })],
   'held-changing': [request(7, 'Changes while you edit', 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', signature } })],
+  'held-activity': [request(8, 'Re: Frame sizes', 'Hi Maya,\n\nThe frames are 50 by 70 cm.', { edit: { body: 'Hi Maya,\n\nThe frames are 50 by 70 cm.', signature, fixed: ['to', 'subject'] } })],
 });
 
 function rewrite(item: AttentionItem, body: string): AttentionItem {
@@ -90,13 +113,13 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     mailboxes: [{ id: mailboxId, email, provider: 'gmail', status: 'active', canEdit: true, policy: 'dashboard', notifications: preferences }],
     attention: place ? place.attention : items()[sample],
     ...(place ? { workspaceName: place.name, workspaces: place.workspaces } : {}),
-    activity: place ? place.activity : [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
+    activity: place ? place.activity : sample === 'held-activity' ? delivered() : [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
       expired(3, 'Expired: renewing fails'), expired(4, 'Expired: send time passed, renewing fails', ago(120))],
   };
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach(tell => tell());
   const drafts = sampleRequest(workspaceId, 'drafts', 700, place?.drafts);
-  const timer = sample === 'held' ? undefined : setTimeout(() => {
+  const timer = sample === 'held' || sample === 'held-activity' ? undefined : setTimeout(() => {
     if (sample === 'held-expiring') data.attention = [];
     else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));
     changed();

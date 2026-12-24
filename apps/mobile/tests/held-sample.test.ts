@@ -9,7 +9,7 @@ import { canRecover, recovered } from '../src/settings/recovery.ts';
 import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
 import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
-import { needsTime } from '../src/activity/timeline.ts';
+import { needsTime, sentOnApproval, unconfirmed } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ApprovalChange, AppData, AttentionItem } from '../src/settings/contract.ts';
 import type { Request } from '../src/settings/scoped.ts';
 
@@ -23,6 +23,16 @@ test('every held sample passes the checks of the real screens', async () => {
     assert.ok(data.attention.every(item => item.edit && item.draft));
     stop();
   }
+});
+
+test('the activity sample has every outcome of a send', async () => {
+  const { request, stop } = heldRequest('held-activity', 0);
+  const { activity } = await createSettingsClient(request).load();
+  stop();
+  const direct = activity!.filter(row => row.sentBy);
+  assert.deepEqual(direct.map(row => [row.status, unconfirmed(row)]), [['failed', true], ['failed', false], ['sent', false]]);
+  const approved = activity!.filter(row => row.kind === 'send' && row.approvalId);
+  assert.deepEqual(approved.map(row => !!sentOnApproval(row, activity)), [true, false]);
 });
 
 test('a held sample can be edited, and answers the mailbox check like the server', async () => {
