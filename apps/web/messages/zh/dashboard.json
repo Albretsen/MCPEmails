@@ -1096,6 +1096,7 @@
       "via": {
         "dashboard": "在控制台中决定",
         "review_page": "通过审核链接决定",
+        "mobile_app": "在手机应用中决定",
         "mcp_app": "在助手的审核卡片中决定",
         "no_approval_rule": "由免审批规则发送"
       },

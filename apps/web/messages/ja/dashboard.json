@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "ダッシュボードで決定",
         "review_page": "確認リンクから決定",
+        "mobile_app": "モバイルアプリで決定",
         "mcp_app": "アシスタントの確認カードで決定",
         "email": "承認メールから判断",
         "slack": "Slack から判断",

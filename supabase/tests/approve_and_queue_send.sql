@@ -32,7 +32,7 @@ FROM generate_series(1, 6) n;
 CREATE FUNCTION pg_temp.go(n int, revision int DEFAULT 1, workspace uuid DEFAULT 'ea200000-0000-0000-0000-00000000000a',
   inbox uuid DEFAULT NULL, created timestamptz DEFAULT NULL) RETURNS boolean LANGUAGE sql AS $$
   SELECT public.approve_and_queue_send(('ec200000-0000-0000-0000-00000000000' || n)::uuid, workspace, revision,
-    'e2000000-0000-0000-0000-000000000001', 'review_page', '2026-12-22T10:00:00.123Z', '2026-12-22T10:00:00.123Z', inbox, created) $$;
+    'e2000000-0000-0000-0000-000000000001', 'mobile_app', '2026-12-22T10:00:00.123Z', '2026-12-22T10:00:00.123Z', inbox, created) $$;
 CREATE FUNCTION pg_temp.sends(n int) RETURNS bigint LANGUAGE sql AS $$
   SELECT count(*) FROM public.scheduled_sends WHERE payload = jsonb_build_object('approval_id', 'ec200000-0000-0000-0000-00000000000' || n) $$;
 
@@ -46,7 +46,7 @@ SELECT is((SELECT count(*) FROM public.scheduled_sends WHERE workspace_id = 'ea2
 SELECT is(pg_temp.go(1, 1, 'ea200000-0000-0000-0000-00000000000a', 'e0200000-0000-0000-0000-0000000000a1',
   (SELECT created_at FROM public.send_approvals WHERE id = 'ec200000-0000-0000-0000-000000000001')), true, 'the exact request is approved');
 SELECT is((SELECT status || ' ' || decided_via || ' ' || (decided_at = '2026-12-22T10:00:00.123Z') FROM public.send_approvals
-  WHERE id = 'ec200000-0000-0000-0000-000000000001'), 'approved review_page true', 'the decision is recorded');
+  WHERE id = 'ec200000-0000-0000-0000-000000000001'), 'approved mobile_app true', 'the decision is recorded');
 SELECT is((SELECT status || ' ' || payload_encrypted || ' ' || (send_at = '2026-12-22T10:00:00.123Z') FROM public.scheduled_sends
   WHERE payload->>'approval_id' = 'ec200000-0000-0000-0000-000000000001'), 'pending false true', 'its marker is queued for now');
 SELECT is(pg_temp.go(1), false, 'a repeat approves nothing');

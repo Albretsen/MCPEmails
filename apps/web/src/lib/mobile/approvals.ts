@@ -335,7 +335,7 @@ async function decide(ctx: MobileContext, { row, item }: Loaded, action: 'approv
     decided_at: new Date().toISOString(), decision_note: 'Staging simulation. No delivery.',
   });
   const outcome = await decideApproval({
-    db: ctx.db, userId: ctx.userId, workspaceId: ctx.workspaceId, via: 'review_page',
+    db: ctx.db, userId: ctx.userId, workspaceId: ctx.workspaceId, via: 'mobile_app',
     decision: action, approvalId: row.id,
     revision: item.revision, rendered: { mailboxId: item.mailboxId, createdAt: item.createdAt }, ...shared,
   });

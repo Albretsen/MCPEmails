@@ -47,4 +47,4 @@ export function approvalDecider(row: {
  * rejection in the assistant's card, for instance) was still a person's decision.
  * `email` and `slack` are the approval links (MCPE-12): a signed-in person.
  */
-const PERSON_SURFACES = new Set(['dashboard', 'review_page', 'mcp_app', 'email', 'slack']);
+const PERSON_SURFACES = new Set(['dashboard', 'review_page', 'mcp_app', 'email', 'slack', 'mobile_app']);

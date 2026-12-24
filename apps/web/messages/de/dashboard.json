@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "Im Dashboard entschieden",
         "review_page": "Über den Prüflink entschieden",
+        "mobile_app": "In der mobilen App entschieden",
         "mcp_app": "In der Prüfkarte des Assistenten entschieden",
         "email": "Aus der Freigabe-E-Mail entschieden",
         "slack": "Aus Slack entschieden",
