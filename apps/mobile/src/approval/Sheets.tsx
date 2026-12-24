@@ -162,10 +162,10 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       <View style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const label = key === 'title' ? t('Subject') : t('Message');
+          if (fixed(key === 'title' ? 'subject' : 'body')) return <Kept key={key} first={key === 'title'} label={label} text={next[key]} />;
           return (
             <View key={key} style={[s.field, { borderTopColor: air.line, borderTopWidth: key === 'title' ? 0 : StyleSheet.hairlineWidth }]}>
               <Text style={[s.label, { color: focused === key ? air.blue : air.muted }]}>{label}</Text>
-              {fixed(key === 'title' ? 'subject' : 'body') ? <Text style={[s.input, { color: key === 'title' ? air.ink : air.body }]}>{next[key]}</Text> :
               <Field selectionColor={air.blue} onFocus={() => setFocused(key)}
                 onBlur={() => setFocused(active => active === key ? undefined : active)}
                 accessibilityLabel={label} testID={'draft-' + key}
@@ -174,7 +174,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
                 textAlignVertical={key === 'summary' ? 'top' : 'center'}
                 autoCapitalize="sentences" autoComplete="off"
                 // One line would open scrolled to the end of a long subject.
-                multiline scrollEnabled={false} {...key === 'title' && { submitBehavior: 'blurAndSubmit', returnKeyType: 'done' }} />}
+                multiline scrollEnabled={false} {...key === 'title' && { submitBehavior: 'blurAndSubmit', returnKeyType: 'done' }} />
             </View>
           );
         })}
@@ -197,10 +197,10 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
 }
 
 // Part of the message, but not part of the edit.
-function Kept({ label, text }: { label: string; text: string }) {
+function Kept({ label, text, first }: { label: string; text: string; first?: boolean }) {
   const air = useAttention();
   return (
-    <View style={[s.field, { borderTopColor: air.line, borderTopWidth: StyleSheet.hairlineWidth, backgroundColor: air.wash }]}>
+    <View style={[s.field, { borderTopColor: air.line, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, backgroundColor: air.wash }]}>
       <Text style={[s.label, { color: air.muted }]}>{label}</Text>
       <Text selectable style={[s.input, { color: air.body }]}>{text}</Text>
     </View>

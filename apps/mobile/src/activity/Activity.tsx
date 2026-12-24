@@ -12,7 +12,7 @@ import type { ActivityEntry, AppData } from '../settings/contract';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
 import { Management, type DetailProps } from './Management';
-import { dayName, filters, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
+import { dayName, filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
 
 type Style = { label: string; tone: 'blue' | 'green' | 'error' | 'muted' | 'amber'; name: SymbolViewProps['name'] };
 const status: Record<ActivityEntry['status'], Style> = {
@@ -28,6 +28,8 @@ const status: Record<ActivityEntry['status'], Style> = {
 // The words Drafts uses. Red and "Failed" would invite sending it again.
 const doubtful: Style = { label: t('Not confirmed as sent'), tone: 'amber', name: { ios: 'questionmark.circle', android: 'help' } };
 const styleOf = (entry: ActivityEntry) => unconfirmed(entry) ? doubtful : status[entry.status];
+// A single word that is still too wide gets smaller.
+const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
 const clock = (date: string) => new Date(date).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
 const fullTime = (date: string) => new Date(date).toLocaleString(dateLocale, {
   day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
@@ -72,7 +74,8 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
   const [title, detail] = !data.activity || stale
     ? [t('Activity unavailable'), t('Pull down to check again.')] : empty[filter];
   const showPractice = practice && (filter === 'All' || filter === 'Decisions');
-  const compact = Math.min(width, 600) < 365 * fontScale;
+  const side = header ? 20 : Math.max(20, inset.left, inset.right);
+  const columns = filterColumns(filters.map(label => t(label)), Math.min(width - 2 * side, 600) - 8, fontScale);
   return <SectionList testID="activity-list" sections={groups} stickySectionHeadersEnabled={false}
     style={header ? undefined : { backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
     contentContainerStyle={header ? { gap: 0 } : [s.page, { paddingHorizontal: Math.max(20, inset.left, inset.right),
@@ -90,13 +93,14 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
           <Row id="practice-back" title={t('Back to approval setup')} tone="blue" onPress={practice} />
         </Section>
       </View>}
-      <View style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
+      {/* A new number of columns starts over: React Native keeps the old widths when only the style changes. */}
+      <View key={columns} style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
         {filters.map(label => {
           const selected = filter === label;
           return <Touch accessibilityRole="button" accessibilityState={{ selected }} testID={'activity-filter-' + label.toLowerCase()}
-            key={label} style={[s.filter, compact && { flexBasis: '46%' }, selected && { backgroundColor: air.paper }]}
+            key={label} style={[s.filter, columns < filters.length ? { width: columns === 2 ? '50%' : '100%' } : { flexGrow: 1 }, selected && { backgroundColor: air.paper }]}
             onPress={() => { if (!selected) { feedback(); setFilter(label); } }}>
-            <Text style={[s.caption, { color: selected ? air.blue : air.body, fontWeight: selected ? '700' : '500' }]}>{t(label)}</Text>
+            <Text {...columns < filters.length && fit} style={[s.caption, { color: selected ? air.blue : air.body, fontWeight: selected ? '700' : '500' }]}>{t(label)}</Text>
           </Touch>;
         })}
       </View>
@@ -137,6 +141,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   </Page>;
   const box = data.mailboxes.find(item => item.id === entry.mailboxId);
   const reason = reasonOf(entry);
+  const decision = sentOnApproval(entry, data.activity);
   const addresses = [
     [t('From'), box?.email], [t('To'), entry.recipients.join(', ')], [t('Cc'), entry.cc?.join(', ')], [t('Bcc'), entry.bcc?.join(', ')],
   ];
@@ -148,11 +153,12 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
       {!!reason && <Text style={[s.note, { color: unconfirmed(entry) ? air.amber : entry.status === 'failed' ? air.error : air.muted }]}>{reason}</Text>}
     </View>
     <Section>
-      {entry.sendAt && <Row title={entry.status === 'scheduled' ? t('Sends') : t('Scheduled for')} detail={fullTime(entry.sendAt)}
+      {entry.sendAt && (!decision || entry.status === 'scheduled') && <Row title={entry.status === 'scheduled' ? t('Sends') : t('Scheduled for')} detail={fullTime(entry.sendAt)}
         icon={<Mark name={status.scheduled.name} />} />}
-      <Row title={entry.kind === 'approval' ? t('Requested') : t('Created')} detail={fullTime(entry.createdAt)} />
-      {entry.actor && <Row title={entry.kind === 'approval' ? t('Decision by') : t('Scheduled by')} detail={entry.actor} />}
-      {entry.sentBy && entry.status === 'sent' && <Row title={t('Sent by')} detail={entry.sentBy} />}
+      {decision ? <Row title={t('Approved')} detail={fullTime(decision.updatedAt)} />
+        : <Row title={entry.kind === 'approval' ? t('Requested') : t('Created')} detail={fullTime(entry.createdAt)} />}
+      {entry.actor && <Row title={entry.kind === 'approval' || decision ? t('Decision by') : t('Scheduled by')} detail={personOf(entry.actor)} />}
+      {entry.sentBy && entry.status === 'sent' && <Row title={t('Sent by')} detail={personOf(entry.sentBy)} />}
       <Row title={entry.status === 'scheduled' ? t('Last updated') : styleOf(entry).label} detail={fullTime(entry.updatedAt)} />
     </Section>
     {(entry.status === 'failed' || (data.canWrite && entry.canRenew)) && box && box.status !== 'active' && <Section
@@ -181,7 +187,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
 const s = StyleSheet.create({
   page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
   filters: { ...rounded, flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderWidth: StyleSheet.hairlineWidth },
-  filter: { ...rounded, borderRadius: 15, minHeight: 44, flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  filter: { ...rounded, borderRadius: 15, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   empty: { alignItems: 'center', paddingVertical: 60, paddingHorizontal: 24, gap: 10 },
   day: { marginLeft: 4, marginTop: 24, marginBottom: 9, fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 15 },

@@ -1,9 +1,17 @@
 import { t, dateLocale } from '../i18n/index.ts';
 import { unsure } from '../drafts/words.ts';
+import { labelColumn } from '../approval/addressUtils.ts';
 import type { ActivityCommand, ActivityEntry } from '../settings/contract.ts';
 
 export const filters = ['All', 'Scheduled', 'Decisions', 'Problems'] as const;
 export type Filter = typeof filters[number];
+
+/** How many names fit beside each other: all of them, two or one. Never so many that one breaks inside a word. */
+export function filterColumns(labels: string[], width: number, fontScale: number) {
+  const each = labels.map(label => labelColumn([label], 14, fontScale) + 10);
+  if (each.reduce((sum, one) => sum + one, 0) <= width) return labels.length;
+  return Math.max(...each) <= width / 2 ? 2 : 1;
+}
 
 /** The server never leaves a subject empty. */
 export const subjectOf = ({ subject }: Pick<ActivityEntry, 'subject'>) => !subject || subject === 'No subject' ? t('No subject') : subject;
@@ -21,6 +29,16 @@ export function reasonOf(entry: Pick<ActivityEntry, 'status' | 'outcomeUnknown' 
     default: return entry.reason;
   }
 }
+
+/** The decision behind a send that went out right after it. The queue gives such a send a time too, but nobody chose one. */
+export function sentOnApproval(entry: ActivityEntry, rows: ActivityEntry[] = []) {
+  const decision = entry.kind === 'send' && entry.approvalId
+    ? rows.find(row => row.kind === 'approval' && row.id === entry.approvalId && row.mailboxId === entry.mailboxId) : undefined;
+  return decision?.sendAt ? undefined : decision;
+}
+
+/** The server names people itself, and says these two in English. */
+export const personOf = (name: string) => name === 'You' ? t('You') : name === 'Workspace member' ? t('Workspace member') : name;
 
 export function stamp(entry: ActivityEntry, filter: Filter) {
   return filter === 'Scheduled' && entry.sendAt ? entry.sendAt : entry.updatedAt;
