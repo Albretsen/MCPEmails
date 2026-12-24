@@ -1,5 +1,5 @@
 import { isHosted } from '../auth/deployment.ts';
-import { previewScenario, type Scenario } from '../attention/model.ts';
+import { previewScenario, type HeldSample, type Scenario } from '../attention/model.ts';
 import { initialSetup } from './model.ts';
 import type { Guide } from './progress.ts';
 
@@ -7,7 +7,7 @@ export const draftScenarios = ['drafts', 'clear', 'loading', 'error'] as const;
 export type DraftScenario = typeof draftScenarios[number];
 /** `drafts` alone is the filled list. The others are `drafts/clear` and so on. */
 export type DraftPreview = `drafts/${DraftScenario}`;
-export type PreviewTarget = Scenario | 'welcome' | DraftPreview;
+export type PreviewTarget = Scenario | HeldSample | 'welcome' | DraftPreview;
 export type Intent = 'existing' | 'new';
 export type Entry = 'Welcome' | 'SignIn';
 

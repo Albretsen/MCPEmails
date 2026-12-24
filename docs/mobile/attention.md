@@ -24,6 +24,9 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `ask-locked` | Nothing this person can change |
 | `ask-paused` | Two mailboxes set to confirm in chat, which the workspace paused |
 | `ask-fail` | Every change fails and goes back |
+| `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
+| `held-expiring` | A request that expires 40 seconds after the link is opened |
+| `held-changing` | A request that changes 40 seconds after the link is opened |
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
 

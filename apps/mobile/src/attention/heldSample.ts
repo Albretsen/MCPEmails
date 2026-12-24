@@ -1,0 +1,117 @@
+import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
+import { sampleRequest } from '../drafts/sample.ts';
+import type { Options } from '../auth/fixtureClient.ts';
+import type { HeldSample } from './model.ts';
+
+// Fictional requests behind the real screens of a signed-in account. Development
+// only, loaded by HeldPreview: nothing here reaches a server or a mailbox.
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+export const sampleUser = uuid(1);
+const workspaceId = uuid(2);
+const mailboxId = uuid(3);
+const email = 'alex@example.com';
+// The same after the link is opened again, so that typed text finds its request.
+const started = Date.now();
+const ago = (minutes: number) => new Date(started - minutes * 60000).toISOString();
+const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
+/** How long an email stays as it is in `held-expiring` and `held-changing`. */
+export const holds = 40_000;
+
+const signature = 'Alex Berg\nSample Studio';
+const quote = 'On Monday, Maya Lund wrote:\n> Can you confirm the delivery date?\n> We need the prints before Friday.';
+
+function request(n: number, subject: string, body: string, more: Partial<AttentionItem> = {}): AttentionItem {
+  const { edit } = more;
+  return {
+    id: uuid(10 + n), mailboxId, kind: 'approval', subject, createdAt: ago(n * 7), recipients: ['maya@example.com'], revision: 1, canDecide: true,
+    draft: { subject, body: [body, edit?.signature, edit?.quote].filter(Boolean).join('\n\n'), to: ['maya@example.com'], cc: [], bcc: [],
+      sendAt: null, editable: !edit },
+    ...more,
+  };
+}
+
+function expired(n: number, subject: string, sendAt?: string): ActivityEntry {
+  return { id: uuid(30 + n), mailboxId, kind: 'approval', status: 'expired', createdAt: ago(3000 + n), updatedAt: ago(60 + n), version: 'v1',
+    subject, recipients: ['maya@example.com'], body: 'Hi Maya,\n\nThe prints are ready to collect.', canRenew: true, ...(sendAt ? { sendAt } : {}) };
+}
+
+const saved = (body: string) => ({ saved: true, edit: { body } });
+const items = (): Record<HeldSample, AttentionItem[]> => ({
+  held: [
+    request(1, 'Re: Delivery date', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.', quote } }),
+    request(2, 'Saved draft: as you left it', 'Hi Maya,\n\nThis one is still the same in Drafts.', saved('Hi Maya,\n\nThis one is still the same in Drafts.')),
+    request(3, 'Saved draft: changed in the mailbox', 'Hi Maya,\n\nThis is the old text.', saved('Hi Maya,\n\nThis is the old text.')),
+    request(4, 'Saved draft: gone from the mailbox', 'Hi Maya,\n\nSomeone deleted this draft.', saved('Hi Maya,\n\nSomeone deleted this draft.')),
+    request(5, 'Re: Signed, with a quote', 'Hi Maya,\n\nYes, Friday works.', { edit: { body: 'Hi Maya,\n\nYes, Friday works.', signature, quote } }),
+  ],
+  'held-expiring': [request(6, 'Expires while you edit', 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', signature } })],
+  'held-changing': [request(7, 'Changes while you edit', 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', signature } })],
+});
+
+function rewrite(item: AttentionItem, body: string): AttentionItem {
+  return { ...item, revision: item.revision + 1, edit: { ...item.edit!, body },
+    draft: { ...item.draft!, body: [body, item.edit?.signature, item.edit?.quote].filter(Boolean).join('\n\n') } };
+}
+
+/** Answers like the mobile API for the paths these screens use. `stop` ends its timers. */
+export function heldRequest(sample: HeldSample, delay = 500) {
+  const preferences: NotificationPreferences = { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null };
+  const data: AppData = {
+    user: { id: sampleUser, email }, workspaceId, workspaceName: 'Sample', chatEnabled: true, canWrite: true, noDelivery: false,
+    mailboxes: [{ id: mailboxId, email, provider: 'gmail', status: 'active', canEdit: true, policy: 'dashboard', notifications: preferences }],
+    attention: items()[sample],
+    activity: [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
+      expired(3, 'Expired: renewing fails'), expired(4, 'Expired: send time passed, renewing fails', ago(120))],
+  };
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach(tell => tell());
+  const drafts = sampleRequest(workspaceId);
+  const timer = sample === 'held' ? undefined : setTimeout(() => {
+    if (sample === 'held-expiring') data.attention = [];
+    else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));
+    changed();
+  }, holds);
+
+  function decide({ id, action, draft, revision }: ApprovalChange) {
+    const item = data.attention.find(row => row.id === id);
+    if (!item || item.revision !== revision) throw Object.assign(new Error('Sample'), { status: 409 });
+    if (action !== 'edit' || !draft) { data.attention = data.attention.filter(row => row !== item); return; }
+    const { attachments: _, body, ...fields } = draft;
+    const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields } }, body);
+    data.attention = data.attention.map(row => row === item ? next : row);
+  }
+  function renew({ id, sendAt }: ActivityCommand) {
+    const entry = data.activity?.find(row => row.id === id);
+    if (!entry?.canRenew || /fails$/.test(entry.subject)) throw Object.assign(new Error('Sample'), { status: 503 });
+    const item = request(Number(id.slice(-2)), entry.subject, entry.body ?? '', { createdAt: new Date().toISOString(), edit: { body: entry.body ?? '' } });
+    if (sendAt) item.draft!.sendAt = sendAt;
+    data.attention = [item, ...data.attention];
+    data.activity = data.activity!.map(row => row === entry ? { ...row, canRenew: false, renewedAs: item.id } : row);
+  }
+
+  async function request_(path: string, options: Options = {}): Promise<unknown> {
+    const { method = 'GET', body, signal, onEvent } = options;
+    if (path === '/events') {
+      onEvent?.('ready');
+      const tell = () => onEvent?.('changed');
+      const alive = setInterval(() => onEvent?.('alive'), 5000);
+      listeners.add(tell);
+      await new Promise<void>(done => signal?.addEventListener('abort', () => done(), { once: true }));
+      clearInterval(alive);
+      listeners.delete(tell);
+      return;
+    }
+    if (path === '/drafts') return { user: data.user, ...await drafts(path, options as never) as object };
+    await wait(delay);
+    if (path === '/settings/approval') decide(body as ApprovalChange);
+    else if (path === '/settings' && method === 'PATCH') renew(body as ActivityCommand);
+    else if (path === '/held') {
+      const item = data.attention.find(row => row.id === (body as { id: string }).id);
+      const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : 'same';
+      if (item && status === 'changed') data.attention = data.attention.map(row => row === item ? rewrite(row, 'Hi Maya,\n\nThis is the new text from the mailbox.') : row);
+      return { user: data.user, workspaceId, status };
+    } else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
+    return structuredClone(data);
+  }
+  return { request: request_ as <T>(path: string, options?: Options) => Promise<T>, stop: () => { clearTimeout(timer); listeners.clear(); } };
+}

@@ -9,6 +9,9 @@ import { askSamples, type AskSample } from '../settings/askSample.ts';
 // real workspace or treat a preview action as an authorization decision.
 export const scenarios = ['populated', 'clear', 'walkthrough', 'loading', 'offline', 'error', ...askSamples] as const;
 export type Scenario = typeof scenarios[number];
+/** The signed-in screens with sample requests (heldSample.ts). */
+export const heldSamples = ['held', 'held-expiring', 'held-changing'] as const;
+export type HeldSample = typeof heldSamples[number];
 export type AttentionItem = {
   id: string;
   revision: number;
@@ -185,12 +188,12 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
   }
 }
 
-export function previewScenario(url: string | null, development: boolean): Scenario | null {
+export function previewScenario(url: string | null, development: boolean): Scenario | HeldSample | null {
   if (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' || !development || !url) return null;
   for (const scheme of ['com.mcpemails.staging', 'com.mcpemails.mobile.dev', 'mcpemails-dev']) {
     const root = scheme + '://preview/attention';
     if (url === root) return 'populated';
-    for (const scenario of scenarios) if (url === root + '/' + scenario) return scenario;
+    for (const scenario of [...scenarios, ...heldSamples]) if (url === root + '/' + scenario) return scenario;
   }
   return null;
 }

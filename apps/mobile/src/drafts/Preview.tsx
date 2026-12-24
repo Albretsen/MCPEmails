@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useState } from 'react';
+import { typed, UnsavedProvider } from '../approval/unsaved';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
@@ -32,7 +33,8 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
   const toast = !selecting && <DraftNotice />;
   const theme = air.dark ? DarkTheme : DefaultTheme;
   const empty = (name: keyof TabRoutes) => <TabPane><Page>{header(name)}</Page></TabPane>;
-  return <DraftsStore store={store} verifyDecisions={false}>
+  // Typed text is still there when the link is opened again, as after a lock.
+  return <UnsavedProvider value={typed.for('sample')}><DraftsStore store={store} verifyDecisions={false}>
     <NavigationContainer initialState={{ routes: [{ name: 'Tabs', state: { index: 1, routes:
       [{ name: 'Attention' }, { name: 'Drafts' }, { name: 'Automations' }, { name: 'Activity' }] } }] }}
       theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
@@ -54,5 +56,5 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
-  </DraftsStore>;
+  </DraftsStore></UnsavedProvider>;
 }

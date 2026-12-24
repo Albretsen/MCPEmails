@@ -12,7 +12,7 @@ import { useCovered } from './src/ui/Modal';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
-import { destination, type Scenario } from './src/attention/model';
+import { destination, type HeldSample, type Scenario } from './src/attention/model';
 import { afterAuthentication, localAttention, previewTarget, type DraftScenario, type PreviewTarget } from './src/onboarding/entry';
 import { entryStore, FirstRun } from './src/onboarding/FirstRun';
 import { ArrivalCheck, useArrival } from './src/ui/Arrival';
@@ -97,6 +97,10 @@ function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) 
   if (preview.scenario.startsWith('drafts/')) {
     const { DraftsPreview } = require('./src/drafts/Preview') as typeof import('./src/drafts/Preview');
     return <DraftsPreview scenario={preview.scenario.slice(7) as DraftScenario} exit={exit} />;
+  }
+  if (preview.scenario.startsWith('held')) {
+    const { HeldPreview } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
+    return <HeldPreview sample={preview.scenario as HeldSample} exit={exit} />;
   }
   if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario as Scenario} auth={null} exitPreview={exit} />;
   if (sample) return <AttentionNavigation startMailbox auth={null} exitPreview={exit} />;

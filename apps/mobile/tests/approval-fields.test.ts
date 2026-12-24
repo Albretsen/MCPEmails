@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addresses, addressInput, examples, normalizeRecipients, recipientError, suggestions, validEmail } from '../src/approval/addressUtils.ts';
+import { validateDraft } from '../src/approval/fixture.ts';
+import { languages, translate } from '../src/i18n/index.ts';
+import { addresses, addressInput, examples, labelColumn, normalizeRecipients, recipientError, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
@@ -79,4 +81,27 @@ test('suggestion replaces only the final query after a paste, including multiple
   assert.equal(query, 'Maya Ch');
   assert.deepEqual(completed, ['alex@example.org', 'sky@example.org']);
   assert.deepEqual(suggestions(examples, query, completed), [examples[0]]);
+});
+
+test('an unfinished draft can be saved, a held email can’t', () => {
+  const empty = { title: '', summary: '', mailbox: '', recipient: '', cc: '', bcc: '', scheduled: null, attachments: [] };
+  assert.equal(validateDraft(empty, true), null);
+  assert.equal(validateDraft({ ...empty, bcc: 'maya@example.com' }, true), null);
+  // An address that is there still has to be one.
+  assert.ok(validateDraft({ ...empty, cc: 'maya@' }, true));
+  assert.ok(validateDraft(empty));
+  assert.ok(validateDraft({ ...empty, recipient: 'maya@example.com' }));
+  assert.ok(validateDraft({ ...empty, recipient: 'maya@example.com', title: 'Hi' }));
+  assert.equal(validateDraft({ ...empty, recipient: 'maya@example.com', title: 'Hi', summary: 'Hi' }), null);
+});
+
+test('the address labels fit on one line in every language', () => {
+  for (const language of languages) {
+    const labels = ['To', 'Cc', 'Bcc'].map(label => translate(language, label));
+    const column = labelColumn(labels, 16, 1);
+    for (const label of labels) assert.ok(column >= [...label].length * 16 * (/[\u1100-\uffef]/.test(label) ? 1 : .55), language + ' ' + label);
+    // And leave most of a small phone to the addresses.
+    assert.ok(column < 150, language + ' ' + column);
+    assert.ok(labelColumn(labels, 16, 2) >= column * 2 - 2);
+  }
 });
