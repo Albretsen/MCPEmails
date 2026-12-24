@@ -56,6 +56,12 @@ export class AccountAccessLost extends Error {
   }
 }
 
+// The named workspace is gone, or this person left it. The account is fine.
+export class WorkspaceUnavailable extends Error {
+  readonly workspaceId: string;
+  constructor(workspaceId: string) { super('Workspace unavailable'); this.workspaceId = workspaceId; }
+}
+
 // Only for requests whose screen explains the outcome, such as a rate limit.
 class RequestFailed extends Error {
   readonly status: number;
@@ -68,6 +74,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   path: string, options?: Options, onAccessLost?: () => void): Promise<T> {
   const method = options?.method ?? 'GET';
   const signal = options?.signal;
+  const workspaceId = options?.workspaceId;
   const valid = () => current() && !signal?.aborted;
   const setup = (path === '/mailbox' || path === '/handoff' || path === '/consent' || path === '/allow' || path === '/original') && method === 'POST';
   const assistant = path === '/assistant' && method === 'GET';
@@ -84,7 +91,8 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const response = await transport(url, {
     ...secure, signal, method,
     // The server words some review text. Android sends no language by itself.
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept-Language': locale },
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept-Language': locale,
+      ...(workspaceId ? { 'X-MCPEmails-Workspace': workspaceId } : {}) },
     body: method !== 'GET' ? JSON.stringify(options?.body) : undefined,
   });
   if (stream && options?.onEvent && valid() && response.ok && response.url === url &&
@@ -93,6 +101,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     await consumeEvents(response.body, valid, options.onEvent);
     return undefined as T;
   }
+  if (workspaceId && response.status === 412 && valid() && verified(response, url, 412)) throw new WorkspaceUnavailable(workspaceId);
   // A forbidden mutation concerns one operation. Only an account-wide denial
   // or expired bearer invalidates the displayed account. The scoped review
   // is a read with a POST body. An unavailable draft returns 409, not 403.

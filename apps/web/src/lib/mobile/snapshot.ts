@@ -39,10 +39,14 @@ export async function reviewSnapshot(ctx: MobileContext, body: unknown) {
 
 export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
   const { db, userId, workspaceId, inboxIds } = ctx;
-  const [profile, workspace, rows, preferences, failures] = await Promise.all([
+  const [profile, workspace, memberships, rows, preferences, failures] = await Promise.all([
     db.from('users').select('display_name').eq('id', userId).is('deleted_at', null).single(),
     db.from('workspaces').select('display_name,chat_send_confirm_enabled')
       .eq('id', workspaceId).is('deleted_at', null).single(),
+    // What this person can switch to in Settings, in the order of the web switcher.
+    db.from('workspaces').select('id,display_name,workspace_members!inner(user_id)')
+      .eq('workspace_members.user_id', userId).is('deleted_at', null)
+      .order('created_at', { ascending: true }).limit(200),
     inboxIds.length ? db.from('inboxes')
       .select('id,email_address,display_name,provider,status,last_error,visibility,owner_user_id,send_review_mode,send_approval_required,updated_at', { count: 'exact' })
       .eq('workspace_id', workspaceId).in('id', inboxIds).is('deleted_at', null).is('parked_at', null)
@@ -53,7 +57,7 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
     inboxIds.length ? db.from('scheduled_sends').select('id,inbox_id,created_at', { count: 'exact' })
       .eq('workspace_id', workspaceId).in('inbox_id', inboxIds).eq('status', 'error').is('sent_at', null) : null,
   ]);
-  if (profile.error || workspace.error || [rows, preferences, failures].some(r => r && (r.error || r.count !== r.data?.length)))
+  if (profile.error || workspace.error || memberships.error || [rows, preferences, failures].some(r => r && (r.error || r.count !== r.data?.length)))
     throw new MobileError(503);
   const prefs = new Map(preferences?.data?.map(p => [p.inbox_id, p]));
   const boxes = (rows?.data ?? []).map(box => ({ ...box, status: connectionStatus(box) }));
@@ -83,6 +87,7 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
   return {
     user: { id: userId, email: ctx.email, displayName: profile.data.display_name || undefined },
     workspaceId, workspaceName: workspace.data.display_name || undefined,
+    workspaces: memberships.data.map(row => ({ id: row.id, name: row.display_name || undefined })),
     ...mobileRuleFlags(sendingRollout(workspaceId)),
     chatEnabled: workspace.data.chat_send_confirm_enabled, canWrite: true,
     canManageInboxes: !ctx.fixture && canManageInboxes(ctx.role),

@@ -7,6 +7,7 @@ import { decryptToken, encryptToken } from '@/lib/crypto';
 import { managedMobileReady, mobileOrigin } from '@/lib/mobile/deployment';
 import { assistantReview } from '@/lib/mobile/assistant-review';
 import { MobileError, mobileContext } from '@/lib/mobile/auth';
+import { workspaceHeader } from '@/lib/mobile/workspace';
 import { identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { createBearerClient } from '@/lib/supabase/bearer';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -135,7 +136,9 @@ export function sameSession(record: Binding | null, ctx: Awaited<ReturnType<type
 
 async function resume(record: Binding) {
   if (!record.token) throw new MobileError(403);
-  const ctx = await mobileContext(new Request(mobileOrigin(), { headers: { Authorization: 'Bearer ' + record.token } }));
+  const ctx = await mobileContext(new Request(mobileOrigin(), {
+    headers: { Authorization: 'Bearer ' + record.token, [workspaceHeader]: record.workspace },
+  }));
   sameSession(record, ctx);
   return { db: createBearerClient(record.token), user: { id: ctx.userId, email: ctx.email }, workspace: ctx.workspaceId };
 }

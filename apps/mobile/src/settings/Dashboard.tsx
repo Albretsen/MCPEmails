@@ -34,7 +34,7 @@ import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import { AssistantCache } from '../onboarding/useAssistantStatus';
 import { recordConnections, recordStep } from '../journey/events';
-import { useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { Review } from '../approval/Review';
 import { AllowFailure, useAllow } from '../approval/Allow';
@@ -50,6 +50,7 @@ import type { AppData } from './contract';
 import { Preferences } from './Preferences';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
+import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
 import { TabHeader } from '../navigation/TabHeader';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
@@ -69,7 +70,12 @@ const AttentionStack = createNativeStackNavigator<AttentionRoutes>();
 const AutomationStack = createNativeStackNavigator<AutomationRoutes>();
 const ActivityStack = createNativeStackNavigator<ActivityRoutes>();
 
-export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent }: {
+// Shows one workspace. Another one mounts a new Dashboard (App.tsx), so no list,
+// selection or pending answer moves along.
+export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent, chooseWorkspace, taps, loading }: {
+  chooseWorkspace: (id: string) => void;
+  taps: ReturnType<typeof heldTaps>;
+  loading?: ReactNode;
   joined: boolean;
   consent?: ConsentLink;
   onReady: () => void;
@@ -113,7 +119,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     status: OpeningState; preview?: ReviewPreview;
   }>({ status: 'idle' });
   const opening = useMemo(() => alerts ? approvalOpening(
-    () => alerts.takeAsync(), (status, preview) => {
+    () => taps.take('review', () => alerts.takeAsync()), (status, preview) => {
       previewOffset.current = 0;
       setOpening({ status, preview });
     },
@@ -123,7 +129,14 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       const draft = await scopedReview(request, auth.userId, workspace, reference, signal);
       if (draft && await decisionForeground(() => !signal.aborted)) return draft;
     },
-  ) : undefined, [auth.userId, request, reviews]);
+    (reference, snapshot) => {
+      const workspace = otherWorkspace(reference, snapshot);
+      if (!workspace) return false;
+      taps.keep('review', reference);
+      chooseWorkspace(workspace);
+      return true;
+    },
+  ) : undefined, [auth.userId, request, reviews, taps, chooseWorkspace]);
   const onResume = useCallback(async (snapshot: AppData, signal: AbortSignal) => {
     arrivals(snapshot, true);
     dismissNotice();
@@ -169,7 +182,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     const route = navigationRef.getCurrentRoute();
     if (route?.name !== 'Settings' || JSON.stringify(route.params) !== JSON.stringify(page))
       navigationRef.dispatch(StackActions.push('Settings', page));
-  });
+  }, { taps, choose: chooseWorkspace });
   useEffect(() => {
     // Keep the launch cover until a notification screen or the normal app is ready.
     if ((!data && stale) || (openingState !== 'idle' && openingState !== 'checking') ||
@@ -230,7 +243,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const cover = covered && <OpeningReview status={openingState} onScroll={y => { previewOffset.current = y; }}
     preview={foreground && auth.status === 'signedIn' ? preview : undefined}
     dismiss={data || stale ? opening?.clear : undefined} />;
-  if (!data && openingState !== 'failed' && (!stale || covered)) return cover || null;
+  if (!data && openingState !== 'failed' && (!stale || covered)) return cover || loading || null;
   // No title bar above this one, so it clears the clock itself. iOS insets the page.
   if (!data) return <View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
     <Section label={openingState === 'failed' ? t('Couldn’t open this approval') : t('Can’t load this account')}>
@@ -387,7 +400,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       </Stack.Screen>
       <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
-          auth={auth} switchAccount={switchAccount}
+          auth={auth} switchAccount={switchAccount} chooseWorkspace={chooseWorkspace}
           reconnect={live && !canConnect ? undefined : id => {
             if (!navigation.isFocused()) return;
             const problem = data.attention.find(row => row.kind === 'disconnected' && row.mailboxId === id);

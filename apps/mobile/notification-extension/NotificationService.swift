@@ -80,11 +80,13 @@ enum NotificationService {
     return parser.date(from: raw)
   }
 
+  // The grant proves the account. Alerts can come from any of its workspaces, so
+  // each request names the alert's own one and the server checks membership.
   private static func authorized(_ ref: [String: String]) throws -> ApprovalGrant {
     try Task.checkCancellation()
     guard ref.count == 5, let grant = ApprovalGrant.read(), grant.expiresAt > Date().timeIntervalSince1970,
-          ref["userId"] == grant.userId, ref["workspaceId"] == grant.workspaceId,
-          UUID(uuidString: grant.userId) != nil, UUID(uuidString: grant.workspaceId) != nil,
+          ref["userId"] == grant.userId, UUID(uuidString: grant.userId) != nil,
+          let workspace = ref["workspaceId"], UUID(uuidString: workspace) != nil,
           let id = ref["id"], UUID(uuidString: id) != nil,
           let created = ref["createdAt"], instant(created) != nil,
           let raw = ref["revision"], let revision = Int(raw), revision > 0, String(revision) == raw,
@@ -123,6 +125,7 @@ enum NotificationService {
     var request = URLRequest(url: url)
     request.httpShouldHandleCookies = false
     request.setValue("Bearer " + grant.token, forHTTPHeaderField: "Authorization")
+    request.setValue(ref["workspaceId"], forHTTPHeaderField: "X-MCPEmails-Workspace")
     request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     if let decision {
@@ -142,7 +145,7 @@ enum NotificationService {
       body.append(byte)
     }
     let snapshot = try JSONDecoder().decode(Snapshot.self, from: body)
-    guard snapshot.user.id == grant.userId, snapshot.workspaceId == grant.workspaceId,
+    guard snapshot.user.id == grant.userId, snapshot.workspaceId == ref["workspaceId"],
           snapshot.canWrite, try authorized(ref) == grant else { throw Unavailable() }
     return snapshot
   }

@@ -6,6 +6,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { directStagingReady } from '@/lib/deploy/direct-staging';
 import { managedMobileReady, mobileOrigin, mobileScheme } from '@/lib/mobile/deployment';
 import { admit, mobileContext, MobileError, type MobileContext } from '@/lib/mobile/auth';
+import { workspaceHeader } from '@/lib/mobile/workspace';
 import { createClient } from '@/lib/supabase/server';
 import { canManageInboxes, canManageMailbox } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
@@ -267,7 +268,7 @@ export async function GET(request: NextRequest) {
         const expected = fingerprint(scoped([target, expires, salt].join('.'), bridge), bridge.user, bridge.workspace);
         if (target !== bridge.target || !timingSafeEqual(Buffer.from(digest), Buffer.from(expected))) return refused();
         const check = await mobileContext(new Request(mobileOrigin(), {
-          headers: { Authorization: 'Bearer ' + bridge.token },
+          headers: { Authorization: 'Bearer ' + bridge.token, [workspaceHeader]: bridge.workspace },
         }));
         if ((target === 'inbox' && !canManageInboxes(check.role)) || check.fixture || check.userId !== bridge.user || check.workspaceId !== bridge.workspace ||
             check.sessionId !== bridge.session) return refused();
@@ -318,7 +319,7 @@ export async function GET(request: NextRequest) {
       // only against this verified actor's currently visible mailboxes.
       if (task || target !== 'mailbox') return refused();
       const { reviewerContext } = await import('@/lib/mobile/auth');
-      const account = await reviewerContext(user);
+      const account = await reviewerContext(user, workspace);
       if (account.fixture || workspace !== account.workspaceId || !canManageInboxes(account.role)) return refused();
       const mailboxId = account.inboxIds.find(id => matches({ mailboxId: id }));
       if (!mailboxId || !await canRepair(account, mailboxId) || Number(expires) <= Date.now()) return refused();

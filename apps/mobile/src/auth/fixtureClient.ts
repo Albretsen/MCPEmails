@@ -14,7 +14,7 @@ export function canUseFixture(development: boolean, environment: string | undefi
   return development && environment === 'staging' && (platform === 'ios' || platform === 'android');
 }
 
-export type Options = { method?: 'GET' | 'PATCH' | 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal; onEvent?: (event: 'ready' | 'changed' | 'alive') => void };
+export type Options = { method?: 'GET' | 'PATCH' | 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal; workspaceId?: string; onEvent?: (event: 'ready' | 'changed' | 'alive') => void };
 export type FixtureAccess = {
   publishApproval?(workspaceId: string, write: (token: string) => boolean): boolean;
   request<T>(path: string, options?: Options): Promise<T>;

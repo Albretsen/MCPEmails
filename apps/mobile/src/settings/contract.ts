@@ -53,6 +53,7 @@ export type AppData = {
   user: { id: string; email: string; displayName?: string };
   workspaceName?: string;
   workspaceId: string;
+  workspaces?: unknown; // What this person can switch to. Read with workspaceOptions.
   mailboxes: Mailbox[];
   attention: AttentionItem[];
   sendingRuleV2?: unknown; // Optional workspace presentation gates. Validate before use.

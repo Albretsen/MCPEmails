@@ -50,6 +50,7 @@ for (const [build, accepts] of Object.entries(builds)) {
       mailboxes: [{ id: mailboxId, email: 'a@example.org', provider: 'imap', status: 'active', canEdit: true, policy: 'off',
         notifications: { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null } }],
       attention: [attention], activity: [],
+      workspaces: [{ id: workspaceId, name: 'A' }, { id: mailboxId }],
     }));
   });
 }

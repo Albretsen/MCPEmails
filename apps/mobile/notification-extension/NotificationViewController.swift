@@ -222,7 +222,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     reset()
     message(NSLocalizedString("Open MCPEmails to review this request.", comment: ""))
     guard active, let ref = Self.reference(notification), let grant = ApprovalGrant.read(),
-          ref["userId"] == grant.userId, ref["workspaceId"] == grant.workspaceId else { return }
+          ref["userId"] == grant.userId else { return }
     let ticket = generation
     request = Task { [weak self] in
       let settings = await UNUserNotificationCenter.current().notificationSettings()

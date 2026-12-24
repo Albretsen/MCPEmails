@@ -11,9 +11,12 @@ export function noticePage(input: unknown, data: Pick<AppData, 'user' | 'workspa
 
 // Holds one tap until the account is verified, navigation is mounted and no
 // sheet is open. Native code keeps a tap for two minutes, this for one.
-export function noticeOpener(take: () => Promise<unknown>, open: (page: PreferencePage) => void, now = Date.now) {
+type Account = Pick<AppData, 'user' | 'workspaceId' | 'workspaces'>;
+export function noticeOpener(take: () => Promise<unknown>, open: (page: PreferencePage) => void, now = Date.now,
+  // Takes over a tap that belongs to another of this person's workspaces.
+  elsewhere?: (input: unknown, data: Account) => boolean) {
   let pending: { input: unknown; until: number } | undefined;
-  return async (current: () => Pick<AppData, 'user' | 'workspaceId'> | undefined) => {
+  return async (current: () => Account | undefined) => {
     if (!current()) return;
     const input = await take().catch(() => null);
     if (input) pending = { input, until: now() + 60_000 };
@@ -21,7 +24,8 @@ export function noticeOpener(take: () => Promise<unknown>, open: (page: Preferen
     if (!pending || !data) return;
     const { input: tap, until } = pending;
     pending = undefined;
-    const page = now() < until ? noticePage(tap, data) : undefined;
+    if (now() >= until || elsewhere?.(tap, data)) return;
+    const page = noticePage(tap, data);
     if (page) open(page);
   };
 }

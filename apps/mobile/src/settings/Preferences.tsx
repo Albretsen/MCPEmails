@@ -5,6 +5,7 @@ import { installedVersion } from './version.ts';
 import { recentInbox } from '../onboarding/inboxAttempt';
 import { MailboxControls } from './MailboxControls';
 import { accountLabels } from './identity';
+import { workspaceOptions } from './workspace';
 import { PushPreference } from '../notifications/PushPreference';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import Constants from 'expo-constants';
@@ -60,6 +61,7 @@ type Props = {
     resumed: boolean; saveFailed: boolean; open: () => void; assistant: () => void; practice: () => void; connect?: () => void;
   };
   switchAccount?: () => void;
+  chooseWorkspace?: (id: string) => void;
 };
 
 function AppVersion() {
@@ -93,7 +95,7 @@ function HelpScreen({ page, open, store, auth, setup, back }: Props & {
     }} />;
 }
 
-function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry }: Props) {
+function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccount, retry, chooseWorkspace }: Props) {
   const { data, preview } = store;
   const labels = accountLabels(data);
   const total = data.mailboxes.length;
@@ -104,6 +106,9 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     <Section>
       <Row icon={<Mark name={{ ios: 'person.crop.circle', android: 'account_circle' }} />}
         title={labels.profile} detail={preview ? t('Sample account') : labels.detail} />
+      {!preview && chooseWorkspace && workspaceOptions(data).length > 1 && <Row id="settings-workspace"
+        icon={<Mark name={{ ios: 'square.stack', android: 'layers' }} />}
+        title={t('Workspace')} detail={labels.workspace} onPress={() => open({ name: 'Workspace' })} />}
     </Section>
     {setup && <Section note={setup.saveFailed ? t('Couldn’t save setup progress on this device.') : undefined}>
       {setup.resumed && <Row id="settings-setup" title={t('Resume setup')}
@@ -192,6 +197,15 @@ export function Preferences(props: Props) {
       </Section>
     </Page>;
   }
+  if (page.name === 'Workspace') return <Page>
+    <Section note={t('Requests, activity, automations and settings belong to one workspace.')}>
+      {workspaceOptions(data).map(({ id, name }, index) => <Row key={id} id={'workspace-' + index}
+        title={accountLabels({ user: data.user, workspaceName: name }).workspace}
+        // Wait for a change in this workspace to finish before leaving it.
+        selected={id === data.workspaceId} disabled={saving}
+        onPress={() => { if (id === data.workspaceId) props.back?.(); else props.chooseWorkspace?.(id); }} />)}
+    </Section>
+  </Page>;
   if (page.name === 'No-approval rules') return props.auth && !store.preview
     ? <AllowRules key={data.user.id + data.workspaceId} auth={props.auth} workspaceId={data.workspaceId} /> : null;
   const connectedId = !store.preview && recentInbox(data.user.id, data.workspaceId);
@@ -202,7 +216,7 @@ export function Preferences(props: Props) {
     alerts ? t('Set browser alerts and quiet hours for each mailbox. Quiet hours also silence phone notifications.') :
       t('Select a mailbox to check its connection and settings.');
   return <Page>
-    {alerts && !store.preview && <PushPreference />}
+    {alerts && !store.preview && <PushPreference several={workspaceOptions(data).length > 1} />}
     {data.mailboxes.length ? <Section label={approvals ? t('Sending rules') : alerts ? t('Web notifications') : t('Your mailboxes')} note={note}>
       {data.mailboxes.map((box, index) => (
         <Row key={box.id} title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />}
