@@ -278,6 +278,7 @@ export const ROUTES = [
   ['app/api/mobile/inbox/route.ts', 'arn1', '~', 'Discover and connect a mailbox in native setup'],
   ['app/api/mobile/allow/route.ts', 'arn1', '~', 'No-approval rules from the phone'],
   ['app/api/mobile/original/route.ts', 'arn1', '~', 'mcp-server edge function, the original of a held forward'],
+  ['app/api/mobile/held/route.ts', 'arn1', '~', 'mcp-server edge function, compares a held draft with the mailbox'],
   ['app/api/mobile/mailbox/route.ts', 'arn1', '~', 'Check a mailbox and manage preferences'],
   ['app/api/mobile/metrics/route.ts', 'arn1', '~', 'Optional aggregate onboarding counters'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],

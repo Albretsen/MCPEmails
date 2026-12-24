@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { approvalEdit, canAct, confirmed, reviewDraft } from '../src/settings/approval.ts';
+import { hosted } from '../src/auth/accountTransport.ts';
+import { approvalEdit, canAct, checkDraft, confirmed, reviewDraft, sameEdit, unsaved, unsavedMessage } from '../src/settings/approval.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
 import { isAppData, isApprovalChange, type AttentionItem } from '../src/settings/contract.ts';
 
@@ -24,11 +25,15 @@ test('live review retains recipients, body and schedule and binds changes to one
   }
 });
 
-test('edit must return the next revision and exact content, decision must remove request', () => {
+test('edit must return a later revision and exact content, decision must remove request', () => {
   assert(!confirmed(data, edit));
   const saved = { ...item, revision: 2 };
   assert(confirmed({ ...data, attention: [saved] }, edit));
   assert(!confirmed({ ...data, attention: [{ ...saved, draft: { ...draft, bcc: [] } }] }, edit));
+  // A saved draft passes through a version of its own on the way.
+  assert(confirmed({ ...data, attention: [{ ...saved, revision: 3 }] }, edit));
+  assert(!confirmed({ ...data, attention: [{ ...saved, revision: 3, createdAt: 'new' }] }, edit));
+  assert(!confirmed({ ...data, attention: [{ ...saved, revision: 3, draft: { ...draft, body: 'Other' } }] }, edit));
   const approve = { id, mailboxId, revision: 1, createdAt, action: 'approve' as const };
   assert(!confirmed(data, approve));
   assert(confirmed({ ...data, attention: [] }, approve));
@@ -58,4 +63,57 @@ test('a message with a kept signature sends back only the person’s own words',
   assert(confirmed({ ...live, attention: [saved] }, change));
   assert(!confirmed(live, change));
   assert(!confirmed({ ...live, attention: [{ ...held, revision: 2 }] }, change));
+});
+
+test('an edit that was not saved says why, and typed text only goes into a version with the same kept parts', () => {
+  const held = { ...item, edit: { body: 'Hello', signature: 'Ann' } };
+  const later = { ...held, revision: 2, edit: { body: 'Other words', signature: 'Ann' } };
+  assert(sameEdit(held, later));
+  for (const now of [{ ...later, edit: { body: 'x', signature: 'Bo' } }, { ...later, edit: undefined }]) {
+    assert(!sameEdit(held, now));
+    assert.equal(unsaved({ status: 409, reason: 'changed' }, held, now), 'replaced');
+  }
+  assert.equal(unsaved({ status: 409, reason: 'changed' }, held, later), 'changed');
+  assert.equal(unsaved({ status: 409 }, held), 'gone');
+  assert.equal(unsaved({ status: 409, reason: 'locked' }, held, { ...later, edit: undefined }), 'locked');
+  assert.equal(unsaved({ status: 409, reason: 'draft_gone' }, held, held), 'draft_gone');
+  assert.equal(unsaved({ status: 400 }, held, held), 'invalid');
+  assert.equal(unsaved({ status: 503 }, held, held), 'unknown');
+  assert.equal(unsaved(undefined, held, held), 'unknown');
+  const messages = (['changed', 'replaced', 'gone', 'draft_gone', 'locked', 'invalid', 'unknown'] as const).map(why => unsavedMessage(why).join());
+  assert.equal(new Set(messages).size, messages.length);
+});
+
+test('a saved draft is checked by its shown version, and an unknown answer changes nothing', async () => {
+  const sent: unknown[] = [];
+  let status: unknown = 'changed';
+  const request = async (path: string, { body }: { body: unknown }) => {
+    sent.push([path, body]);
+    return { user: { id: 'u' }, workspaceId: 'w', status };
+  };
+  const ask = () => checkDraft(request as never, { userId: 'u', workspaceId: 'w' }, item, new AbortController().signal);
+  assert.equal(await ask(), 'changed');
+  assert.deepEqual(sent, [['/held', { id, mailboxId, createdAt, revision: 1, workspaceId: 'w' }]]);
+  status = 'gone';
+  assert.equal(await ask(), 'gone');
+  status = 'later';
+  assert.equal(await ask(), 'same');
+});
+
+test('a refused edit keeps the session and carries the reason, from the real server only', async () => {
+  let marked = true;
+  let lost = 0;
+  const transport: typeof fetch = async (url, init) => {
+    const signed = new Headers(init?.headers).has('authorization');
+    const reply = Response.json({ error: 'Mobile request unavailable', reason: 'locked' }, {
+      status: signed ? 409 : 401, headers: !signed || marked ? { 'x-mcpemails-mobile': 'settings-v1' } : {},
+    });
+    Object.defineProperty(reply, 'url', { value: String(url) });
+    return reply;
+  };
+  const run = () => hosted(transport, 'person', 'test', () => true, '/settings/approval', { method: 'PATCH', body: {} }, () => { lost++; });
+  await assert.rejects(run(), { status: 409, reason: 'locked' });
+  marked = false;
+  await assert.rejects(run(), error => !('status' in (error as object)));
+  assert.equal(lost, 0);
 });

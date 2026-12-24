@@ -35,6 +35,8 @@ export type AttentionItem = {
   senderWarning?: string;
   // A forward: the original email can be read from the mailbox.
   forward?: boolean;
+  // A saved draft: it can have changed in the mailbox since it was held.
+  saved?: boolean;
   edit?: HeldEdit;
   // Finished lines about what is sent that the draft has no field for.
   notes?: string[];
@@ -145,6 +147,7 @@ function validItem(item: unknown): item is AttentionItem {
     (item.senderWarning === undefined || line(item.senderWarning)) &&
     (item.edit === undefined || (!!item.draft && validHeld(item.edit))) &&
     (item.forward === undefined || typeof item.forward === 'boolean') &&
+    (item.saved === undefined || typeof item.saved === 'boolean') &&
     (item.draft === undefined || (item.kind === 'approval' && isApprovalDraft(item.draft) &&
       item.draft.subject === item.subject && JSON.stringify(item.draft.to) === JSON.stringify(item.recipients))) &&
     typeof item.revision === 'number' && Number.isSafeInteger(item.revision) && item.revision >= 0;

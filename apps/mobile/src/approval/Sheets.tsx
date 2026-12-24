@@ -18,6 +18,7 @@ import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
 import { FileContents, Files } from './Files';
 import type { LocalFiles } from './localFiles';
+import { unsavedMessage, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
 
 type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string };
@@ -68,7 +69,7 @@ type EditorProps = {
   draft: Draft;
   local: LocalFiles;
   simulation: boolean;
-  live?: { held?: HeldEdit; saving: boolean; stale: boolean; recipientDomain?: string; save: (draft: Draft, files?: EditAttachment[]) => Promise<boolean> };
+  live?: { held?: HeldEdit; saving: boolean; stale: boolean; recipientDomain?: string; save: (draft: Draft, files?: EditAttachment[]) => Promise<Unsaved | undefined> };
   cancel: () => void;
   save: (draft: Draft) => void;
 };
@@ -76,7 +77,8 @@ type EditorProps = {
 export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
   const air = useAttention();
   const [focused, setFocused] = useState<'title' | 'summary'>();
-  const held = live?.held;
+  // The parts it opened with. A newer version of the request can have others.
+  const [held] = useState(live?.held);
   const fixed = (name: string) => !!held?.fixed?.includes(name);
   const [initial] = useState(held ? { ...draft, summary: held.body } : draft);
   const [next, setNext] = useState(initial);
@@ -121,10 +123,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
           return Alert.alert(t('Check attachments'), t('Use up to 10 non-empty files with unique names, 5 MB total.'));
         } finally { setEncoding(false); }
       }
-      if (!await live.save(normalized, attachments)) {
-        Alert.alert(t('Couldn’t verify your changes'), t('Review the latest draft before trying again.'));
-        return;
-      }
+      const why = await live.save(normalized, attachments);
+      if (why) return Alert.alert(...unsavedMessage(why));
     } else save(normalized);
     feedback();
     AccessibilityInfo.announceForAccessibility(t('Draft updated. Review your changes before approving.'));
