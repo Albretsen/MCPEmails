@@ -1,13 +1,14 @@
 -- ============================================================
 -- One atomic claim hands a dispatcher worker its next due rule
 -- ============================================================
--- Covers migration 20261222230000_claim_due_triage_rule.sql.
+-- Covers migrations 20261222230000_claim_due_triage_rule.sql and
+-- 20261224100000_triage_claim_dead_and_failing_runs.sql.
 -- Run with: supabase test db
 -- ============================================================
 
 BEGIN;
 
-SELECT plan(16);
+SELECT plan(22);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -38,6 +39,7 @@ SELECT ('e4d00000-0000-0000-0000-00000000000' || n)::uuid, 'e4a00000-0000-0000-0
 CREATE FUNCTION pg_temp.reset() RETURNS void LANGUAGE sql AS $$
   UPDATE public.triage_rules
      SET enabled = true, deleted_at = NULL, running_since = NULL, paused_reason = NULL, paused_until = NULL,
+         consecutive_failures = 0, last_run_at = NULL,
          next_run_at = now() - make_interval(mins => 60 - right(name, 1)::int)
    WHERE workspace_id = 'e4a00000-0000-0000-0000-00000000000a';
 $$;
@@ -74,6 +76,32 @@ SELECT pg_temp.reset();
 SELECT pg_temp.claim(NULL, 2), pg_temp.claim(NULL, 2);
 SELECT is(pg_temp.claim(3, 2), '5', 'two runs on a host capped at two: its third mailbox waits, other hosts do not');
 
+-- A killed worker's leases, on boxes 1 and 2 of the shared host.
+SELECT pg_temp.reset();
+UPDATE public.triage_rules SET running_since = now() - interval '3 minutes' WHERE name IN ('claim rule 1', 'claim rule 2');
+SELECT is(pg_temp.claim(NULL, 2), '4', 'dead leases do not fill the host: its third mailbox runs');
+SELECT is(pg_temp.claim(1, 2), '5', 'but their own mailboxes wait for the sweep');
+
+-- Box 1's rule 1 just failed; rule 3 is due on the same mailbox.
+SELECT pg_temp.reset();
+UPDATE public.triage_rules SET consecutive_failures = 1, last_run_at = now() - interval '1 minute',
+       next_run_at = now() + interval '14 minutes' WHERE name = 'claim rule 1';
+INSERT INTO public.triage_runs (rule_id, workspace_id, status, trigger, started_at, completed_at, error_code)
+SELECT id, workspace_id, 'failed', 'schedule', now() - interval '80 seconds', now() - interval '1 minute', 'search_failed'
+  FROM public.triage_rules WHERE name = 'claim rule 1';
+SELECT is(pg_temp.claim(1), '2', 'a mailbox that was just refused rests, even for the worker that was on it');
+UPDATE public.triage_runs SET started_at = now() - interval '7 minutes', completed_at = now() - interval '6 minutes'
+ WHERE workspace_id = 'e4a00000-0000-0000-0000-00000000000a';
+SELECT is(pg_temp.claim(1), '3', 'and is tried again after five minutes');
+
+-- A missing folder is the rule's trouble, not the mailbox's.
+SELECT pg_temp.reset();
+UPDATE public.triage_rules SET consecutive_failures = 1, last_run_at = now() - interval '1 minute',
+       next_run_at = now() + interval '14 minutes' WHERE name = 'claim rule 1';
+UPDATE public.triage_runs SET started_at = now() - interval '2 minutes', completed_at = now() - interval '1 minute',
+       error_code = 'destination_folder_not_found' WHERE workspace_id = 'e4a00000-0000-0000-0000-00000000000a';
+SELECT is(pg_temp.claim(1), '3', 'a rule with a missing folder does not hold up the others');
+
 SELECT pg_temp.reset();
 UPDATE public.triage_rules SET enabled = false WHERE name = 'claim rule 1';
 UPDATE public.triage_rules SET deleted_at = now() WHERE name = 'claim rule 2';
@@ -89,6 +117,9 @@ SELECT ok(has_function_privilege('service_role', 'public.claim_due_triage_rule(u
 
 SELECT ok(pg_get_functiondef('public.dispatch_triage_rules()'::regprocedure) LIKE '%c_max_requests constant integer := 12;%',
           'the cron function may start twelve workers');
+
+SELECT ok(pg_get_functiondef('public.dispatch_triage_rules()'::regprocedure) LIKE '%INTERVAL ''3 minutes''%',
+          'the cron function wakes the sweep after three minutes');
 
 SELECT * FROM finish();
 ROLLBACK;
