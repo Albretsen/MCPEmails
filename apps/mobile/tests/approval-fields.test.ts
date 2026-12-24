@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
-import { keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
+import { finished, keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
@@ -163,8 +163,11 @@ test('an address that was half typed when the app was left is text again', () =>
   const lines = { recipient: lineOf(draft.recipient), cc: { before: ['b@example.com'], text: 'zed', after: [] }, bcc: lineOf(draft.bcc) };
   keepLines(draft, lines);
   assert.deepEqual(linesOf(draft), lines);
+  // The approval editor opens again with a copy.
+  assert.deepEqual(linesOf({ ...draft }), lines);
+  assert.equal(JSON.stringify(draft), JSON.stringify({ recipient: draft.recipient, cc: draft.cc, bcc: draft.bcc }));
   // One that was finished stays marked as wrong, and other words are read from the draft itself.
-  assert.deepEqual(linesOf({ ...draft }).cc.before, ['b@example.com', 'zed']);
+  assert.deepEqual(linesOf(finished(draft)).cc.before, ['b@example.com', 'zed']);
   draft.cc = 'c@example.com';
   assert.deepEqual(linesOf(draft).cc, lineOf('c@example.com'));
 });

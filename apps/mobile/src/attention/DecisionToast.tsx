@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type Dispatch } from '
 import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { alerts } from '../ui/alert';
 import type { Activity, AttentionAction } from './model';
 import { SymbolView } from '../ui/Symbol';
 import { useReducedMotion } from '../ui/Motion';
@@ -54,7 +55,7 @@ export function ResultToast({ title, message, dismiss, persistent = false }: {
     <Animated.View entering={reduced ? undefined : enter} exiting={reduced ? undefined : exit}
       style={{ position: 'absolute', alignSelf: 'center', maxWidth: '92%', bottom: bottom + 12 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={t('Dismisses this message')}
-        accessibilityLiveRegion="polite" onAccessibilityEscape={dismiss} onPress={dismiss}
+        accessibilityLiveRegion="polite" onAccessibilityEscape={dismiss} onPress={() => { alerts.settle(); dismiss(); }}
         style={({ pressed }) => [panel, { backgroundColor: air.ink, paddingHorizontal: 20, paddingVertical: 12,
           minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? .85 : 1 }]}>
         <View style={{ flexShrink: 1 }}>

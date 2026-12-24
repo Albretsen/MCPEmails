@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createAlerts, type AlertButton } from '../src/ui/alerts.ts';
+import { createAlerts, settleTime, type AlertButton } from '../src/ui/alerts.ts';
 
 function open() {
   const alerts = createAlerts();
@@ -82,6 +82,84 @@ test('one tap is one answer, and the next alert waits for it', () => {
   assert.equal(alerts.shown(app)?.title, 'Second');
 });
 
+test('the second tap of a double tap does not reach what lay under a dialog or a sheet', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { alerts, app, discard } = open();
+  let updates = 0;
+  alerts.subscribe(() => updates++);
+  assert.equal(alerts.settling(app), false);
+  alerts.show('Discard changes?', undefined, discard);
+  const shown = alerts.shown(app)!;
+  assert.equal(alerts.settling(app), false, 'opening takes no taps');
+  alerts.answer(shown, shown.buttons[1]);
+  // Gone at once. Only the taps wait.
+  assert.equal(alerts.shown(app), undefined);
+  assert.equal(alerts.settling(app), true);
+  t.mock.timers.tick(settleTime - 1);
+  assert.equal(alerts.settling(app), true);
+  const before = updates;
+  t.mock.timers.tick(1);
+  assert.equal(alerts.settling(app), false);
+  assert.equal(updates, before + 1);
+
+  // A sheet leaves it to the highest one that is still there.
+  const [sheet, prompt] = [Symbol('sheet'), Symbol('prompt')];
+  const closeSheet = alerts.host(sheet, 1);
+  alerts.host(prompt, 2)();
+  assert.deepEqual([alerts.settling(app), alerts.settling(sheet)], [false, true]);
+  t.mock.timers.tick(settleTime);
+  closeSheet();
+  assert.equal(alerts.settling(app), true);
+});
+
+test('a modal in its own window is gone before a render, so what lies under it takes no taps from the start', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { alerts, app } = open();
+  const [sheet, modal] = [Symbol('sheet'), Symbol('modal')];
+  alerts.host(sheet, 1);
+  assert.equal(alerts.settling(app), false, 'on Android the sheet lies in the same window as the app');
+  const close = alerts.host(modal, 2, true);
+  assert.deepEqual([app, sheet, modal].map(alerts.settling), [true, true, false]);
+  const seen: boolean[] = [];
+  alerts.subscribe(() => seen.push(alerts.settling(sheet)));
+  close();
+  assert.ok(seen.length && seen.every(Boolean), 'without a gap');
+  t.mock.timers.tick(settleTime);
+  assert.deepEqual([app, sheet].map(alerts.settling), [false, false]);
+  const again = alerts.host(modal, 2, true);
+  alerts.block();
+  again();
+  assert.deepEqual([app, sheet].map(alerts.settling), [false, false]);
+});
+
+test('leaving and locking take that away at once, and do not start it', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const how of ['inactive', 'background', 'lock', 'clear']) {
+    const { alerts, app } = open();
+    alerts.host(Symbol(), 1)();
+    assert.equal(alerts.settling(app), true);
+    const unlock = how === 'lock' ? alerts.block() : undefined;
+    if (how === 'clear') alerts.clear();
+    else if (!unlock) alerts.left(how);
+    assert.equal(alerts.settling(app), false, how);
+    if (how === 'clear') continue;
+    alerts.host(Symbol(), 1)();
+    assert.equal(alerts.settling(app), false, how);
+    unlock?.();
+    alerts.left('active');
+    alerts.host(Symbol(), 1)();
+    assert.equal(alerts.settling(app), true, how);
+  }
+});
+
+test('what takes those taps is no stop for a screen reader', () => {
+  const source = readFileSync('src/ui/AlertHost.tsx', 'utf8');
+  const shield = source.slice(source.indexOf('function Shield'), source.indexOf('/** Under the lock'));
+  assert.match(shield, /accessible=\{false\} accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants" onStartShouldSetResponder/);
+  assert.doesNotMatch(shield, /accessibilityViewIsModal|useCover/);
+  assert.match(readFileSync('src/attention/DecisionToast.tsx', 'utf8'), /onPress=\{\(\) => \{ alerts\.settle\(\); dismiss\(\); \}\}/);
+});
+
 test('every alert in the app is its own', () => {
   let uses = 0;
   for (const file of [...globSync('src/**/*.{ts,tsx}'), 'App.tsx']) {
@@ -95,7 +173,7 @@ test('every alert in the app is its own', () => {
   assert.match(app, /<AlertHost \/>/);
   // The page while the app is out of sight, the lock, and everything before it is known which.
   assert.equal(app.match(/<NoAlerts \/>/g)?.length, 3);
-  assert.match(readFileSync('src/ui/Modal.tsx', 'utf8'), /<AlertHost \/>/);
+  assert.match(readFileSync('src/ui/Modal.tsx', 'utf8'), /<AlertHost apart \/>/);
   // The sheets that are pages of the navigator, and lie above the app as well.
   assert.deepEqual(globSync('src/**/*.tsx').filter(file => /presentation: '/.test(readFileSync(file, 'utf8'))).sort(),
     ['src/settings/AskFirst.tsx', 'src/settings/Dashboard.tsx']);

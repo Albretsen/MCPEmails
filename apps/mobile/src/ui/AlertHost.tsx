@@ -10,15 +10,26 @@ import { Touch } from './Touch';
 /** How many sheets lie under this one. */
 export const Depth = createContext(0);
 
-/** Where alerts are drawn: once in the app and once in every sheet, which lies above the app. Only the highest shows them. */
-export function AlertHost({ sheet = false }: { sheet?: boolean }) {
+/** Where alerts are drawn: once in the app and once in every sheet, which lies above the app. Only the highest shows them.
+ * `apart`: in the window of ui/Modal.tsx. */
+export function AlertHost({ sheet = false, apart = false }: { sheet?: boolean; apart?: boolean }) {
   const depth = useContext(Depth) + (sheet ? 1 : 0);
   const [id] = useState(() => Symbol());
-  useLayoutEffect(() => alerts.host(id, depth), [id, depth]);
+  useLayoutEffect(() => alerts.host(id, depth, apart), [id, depth, apart]);
   const shown = useSyncExternalStore(alerts.subscribe, () => alerts.shown(id));
+  const settling = useSyncExternalStore(alerts.subscribe, () => alerts.settling(id));
   const [last, setLast] = useState({ shown, count: 0 });
   if (last.shown !== shown) setLast({ shown, count: last.count + 1 });
-  return shown ? <Dialog key={last.count} alert={shown} /> : null;
+  return <>
+    {shown && <Dialog key={last.count} alert={shown} />}
+    {settling && <Shield />}
+  </>;
+}
+
+// Nothing to see, and nothing for a screen reader. It only takes the touches.
+function Shield() {
+  return <View testID="settling" collapsable={false} accessible={false} accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants" onStartShouldSetResponder={() => true} style={s.shield} />;
 }
 
 /** Under the lock, and on the way out of the app. */
@@ -63,6 +74,7 @@ function Dialog({ alert }: { alert: Shown }) {
 const s = StyleSheet.create({
   shade: { ...StyleSheet.absoluteFill, zIndex: 10, elevation: 10, padding: 24, alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(0, 12, 32, 0.45)' },
+  shield: { ...StyleSheet.absoluteFill, zIndex: 11, elevation: 11 },
   card: { width: '100%', maxWidth: 380, maxHeight: '90%' },
   content: { padding: 20, gap: 16 },
   title: { fontSize: 21, fontWeight: '700' },

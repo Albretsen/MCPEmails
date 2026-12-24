@@ -16,7 +16,7 @@ export function Modal({ children, onRequestClose, ...props }: ModalProps) {
     onRequestClose={event => { if (!alerts.dismiss()) onRequestClose?.(event); }}>
     <Depth.Provider value={depth}>
       <View style={{ flex: 1 }} importantForAccessibility={asking ? 'no-hide-descendants' : 'auto'}>{children}</View>
-      <AlertHost />
+      <AlertHost apart />
     </Depth.Provider>
   </NativeModal>;
 }

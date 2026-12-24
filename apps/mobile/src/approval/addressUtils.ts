@@ -81,12 +81,20 @@ export const removeFrom = ({ before, text, after }: Line, index: number): Line =
 
 export type Lines = Record<keyof typeof fields, Line>;
 // Which part of a draft was still being typed, for when its editor opens again
-// after a lock. Only next to the draft itself, so it is gone when that is.
-const typedIn = new WeakMap<Recipients, Lines>();
-export const keepLines = (draft: Recipients, lines: Lines) => { typedIn.set(draft, lines); };
+// after a lock. It is on the draft itself, so every copy ({ ...draft }) has it
+// and it is gone when the draft is. JSON leaves a symbol out: it is never sent.
+const typing = Symbol('typing');
+type Typing = Recipients & { [typing]?: Lines };
+export const keepLines = (draft: Typing, lines: Lines) => { draft[typing] = lines; };
+/** A copy for saving, where nothing is being typed any more. */
+export function finished<T extends Recipients>(draft: T): T {
+  const copy: T & Typing = { ...draft };
+  delete copy[typing];
+  return copy;
+}
 /** The fields of an editor that opens. An address that was half typed is text again, not a wrong address. */
-export function linesOf(draft: Recipients): Lines {
-  const last = typedIn.get(draft);
+export function linesOf(draft: Typing): Lines {
+  const last = draft[typing];
   const open = (key: keyof Lines) => last && normalizeRecipients(rawOf(last[key])) === normalizeRecipients(draft[key]) ? last[key] : lineOf(draft[key]);
   return { recipient: open('recipient'), cc: open('cc'), bcc: open('bcc') };
 }
