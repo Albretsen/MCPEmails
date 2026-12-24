@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Reply drafts with nothing written yet can be updated',
+    body:
+      'Your AI can now update a reply draft that has nothing written above the quoted message yet, and you can save one from the draft card in your chat. Before, either could keep running and never finish.',
+  },
+  {
+    date: '2026-12-24',
     kind: 'improved',
     title: 'Quiet hours also cover approval notifications on your phone',
     body:
