@@ -175,9 +175,11 @@ export function PreviewControls({ draft, noDelivery, choice }: {
   </ReviewControls>;
 }
 
-function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, children }: {
+/** `decline` and `ids` are for another decision than an approval. A missing action has no button. */
+export function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, children, decline, ids }: {
+  decline?: string; ids?: { primary: string; secondary: string };
   approval: string; choice?: Props['choice']; busy: boolean; spinning?: boolean; skeleton?: boolean;
-  actions?: { secondary: () => void; primary: () => void }; children?: ReactNode;
+  actions?: { secondary?: () => void; primary?: () => void }; children?: ReactNode;
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
@@ -191,20 +193,20 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
       <View accessibilityElementsHidden={!actions} importantForAccessibility={actions ? 'auto' : 'no-hide-descendants'}
         pointerEvents={actions ? 'auto' : 'none'}
         style={[s.buttons, disabled && { opacity: 0.45 }, (fontScale > 1.25 || width < 360) && { flexDirection: 'column-reverse' }]}>
-        <Touch accessibilityRole="button" disabled={disabled} onPress={actions?.secondary}
-          testID={actions ? (choice ? 'cancel-alert-choice' : 'reject-draft') : undefined}
+        {(!actions || actions.secondary) && <Touch accessibilityRole="button" disabled={disabled} onPress={actions?.secondary}
+          testID={ids ? ids.secondary : actions ? (choice ? 'cancel-alert-choice' : 'reject-draft') : undefined}
           style={[s.button, { backgroundColor: skeleton ? air.line : air.paper }]}>
           <Text style={[s.buttonText, { color: choice ? air.ink : air.error }, skeleton && { opacity: 0 }]}>
-            {choice ? t('Cancel') : t('Reject')}
+            {choice ? t('Cancel') : decline ?? t('Reject')}
           </Text>
-        </Touch>
-        <Touch accessibilityRole="button" accessibilityState={{ busy, disabled }} disabled={disabled}
-          onPress={actions?.primary} testID={actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
+        </Touch>}
+        {(!actions || actions.primary) && <Touch accessibilityRole="button" accessibilityState={{ busy, disabled }} disabled={disabled}
+          onPress={actions?.primary} testID={ids ? ids.primary : actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
           style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? '#b12138' : '#2346df' }]}>
           {!choice && !skeleton && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
           {spinning && <ActivityIndicator color="#fff" />}
           <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? t('Confirm rejection') : approval}</Text>
-        </Touch>
+        </Touch>}
       </View>
     </View>
   );

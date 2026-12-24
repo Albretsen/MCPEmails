@@ -557,6 +557,17 @@ Deno.test("drafts: a sender other than the mailbox is shown and cannot be edited
   }, {}, {}, { From: "alias@example.com" });
 });
 
+Deno.test("drafts: a name stored with an address survives an edit made with bare addresses", async () => {
+  await sending(async (call, gmail) => {
+    gmail.add("d1", { To: "Nora Lind <nora@example.com>", Subject: "Plan" });
+    const { draft } = await read(call, "d1");
+    const saved = await call("save", { ...REF, version: draft.version, to: ["nora@example.com", "jonas@example.com"], cc: [], bcc: [], subject: "Plan B" });
+    assertEquals(saved.status, "saved");
+    const raw = gmail.source("d1");
+    assert(/To: .*Nora Lind.* <nora@example.com>, jonas@example.com/.test(raw), raw);
+  });
+});
+
 Deno.test("draft split: plain text, a plain HTML version, and versions that disagree", () => {
   const inbox = { signature_enabled: false, signature_html: null, signature_text: null } as Any;
   assertEquals(splitDraft("One\r\ntwo\r\n", null, inbox), { body: "One\ntwo", tail: "\n" });

@@ -132,14 +132,20 @@ Deno.test("index.ts records the snapshot at queue time and checks it before an a
   // that the helpers tested above are the ones it runs, in the right order.
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   const send = src.slice(src.indexOf("async function executeSendDraft("), src.indexOf("async function executeDeleteDraft("));
-  const check = send.indexOf("checkApprovedDraft(approved?.draftDigest, await draftDigest(current))");
-  const record = send.indexOf("[DRAFT_DIGEST_KEY]: await draftDigest(read)");
+  const check = send.indexOf("checkApprovedDraft(shownDigest, await draftDigest(current))");
+  const record = send.indexOf("[DRAFT_DIGEST_KEY]: digest,");
   const queue = send.indexOf("{ ...approvalArgs, inbox_id: inbox.id, ...approvalRecord }");
   const providerSend = send.indexOf("sendResult = await gmailSendDraft(inbox, draftId)");
   assert(check > 0 && record > 0 && queue > 0 && providerSend > 0, "all four steps are present");
   assert(check < providerSend, "the approved-content check runs before the provider send");
   assert(record < queue, "the snapshot is recorded before the approval is queued");
-  assert(send.includes("if (apiKey.internalApprovalDispatch === true) {"), "the check is keyed on the dispatcher's marker");
+  assert(send.includes("const digest = await draftDigest(read);"), "the recorded digest is of the draft that was read");
+  // An approved send is always checked: without a recorded digest it gets null, which never matches.
+  assert(
+    /const shownDigest = apiKey\.internalApprovalDispatch === true\s*\? approved\?\.draftDigest \?\? null\s*: expectedDraftDigest\(\);\s*if \(shownDigest !== undefined\) \{/.test(send),
+    "the check is keyed on the dispatcher's marker, or on the version a person sent from the phone",
+  );
+  assertEquals(checkApprovedDraft(null, "a".repeat(64)), "unverified");
   // The digest reaches the re-run from the approval row, never as an argument.
   // The dispatcher re-runs approved operations through its injectable deps
   // (scheduled-send tenancy fix); production uses DEFAULT_SCHEDULED_DISPATCH_DEPS,

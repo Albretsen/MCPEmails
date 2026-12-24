@@ -19,7 +19,7 @@ test('the Attention badge is the app icon count, not the number of rows', () => 
   assert.equal(tabBadges(mixed, 0).Attention, '2');
   assert.equal(tabBadges(mixed, 0).Attention, String(badgeCount(mixed)));
   assert.equal(tabBadges(data([item('1')], { canWrite: false }), 0).Attention, undefined);
-  assert.deepEqual(tabBadges(data([]), 1), { Attention: undefined, Automations: '1', Activity: undefined });
+  assert.deepEqual(tabBadges(data([]), 1), { Attention: undefined, Drafts: undefined, Automations: '1', Activity: undefined });
 });
 
 test('a badge is absent at zero, short when large and never nonsense', () => {
@@ -33,7 +33,7 @@ test('a badge is absent at zero, short when large and never nonsense', () => {
 const root = StackRouter({});
 const rootOptions = { routeNames: ['Tabs', 'Request', 'Settings'], routeParamList: {}, routeGetIdList: {} };
 const tabs = TabRouter({});
-const tabOptions = { routeNames: ['Attention', 'Automations', 'Activity'], routeParamList: {}, routeGetIdList: {} };
+const tabOptions = { routeNames: ['Attention', 'Drafts', 'Automations', 'Activity'], routeParamList: {}, routeGetIdList: {} };
 const names = (state: { routes: readonly { name: string }[] }) => state.routes.map(route => route.name);
 
 test('a review from a notification opens above any tab and Back returns to that tab', () => {

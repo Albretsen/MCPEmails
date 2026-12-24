@@ -6,7 +6,8 @@ cd "${0:A:h}/.."
 scenario=${1:-populated}
 case "$scenario" in
   welcome|populated|clear|walkthrough|offline|error|loading) ;;
-  *) print -u2 -- "Choose welcome, populated, clear, walkthrough, offline, error or loading."; exit 2 ;;
+  drafts|drafts/clear|drafts/loading|drafts/error) ;;
+  *) print -u2 -- "Choose welcome, populated, clear, walkthrough, offline, error, loading, drafts, drafts/clear, drafts/loading or drafts/error."; exit 2 ;;
 esac
 if ! grep -qx 'EXPO_PUBLIC_AUTH_ENV=staging' .env.local 2>/dev/null; then
   print -u2 -- "Configure the staging development build as documented in docs/mobile/native.md."
@@ -33,6 +34,8 @@ fi
 preview="com.mcpemails.staging://preview/attention/$scenario"
 if [[ "$scenario" == welcome ]]; then
   preview="com.mcpemails.staging://preview/welcome"
+elif [[ "$scenario" == drafts* ]]; then
+  preview="com.mcpemails.staging://preview/$scenario"
 fi
 xcrun simctl openurl "$SIMULATOR_UDID" "$preview"
 device=$(xcrun simctl list devices booted | awk -v id="$SIMULATOR_UDID" 'index($0, id) { sub(/^ +/, ""); print substr($0, 1, index($0, id) - 3); exit }')

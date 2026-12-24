@@ -609,7 +609,7 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
 
   let stop: "changed" | "unsupported" | "recipients" | null = null;
   const provider = inbox as unknown as DraftEditorProviderInbox;
-  const patch: { to?: string[]; cc?: string[]; bcc?: string[]; subject?: string; bodyText?: string } = { to, cc, bcc, subject };
+  const patch: { to?: string[]; cc?: string[]; bcc?: string[]; subject?: string; bodyText?: string } = { subject };
   const save = async () => {
     // Looked at first, so the words are put together from the version on screen.
     const before = await mcp.readDraftForApproval(inbox, line.draftId);
@@ -617,8 +617,14 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
     if (await draftDigest(before) !== version) return { status: "changed" as const };
     if (!rebuildable(inbox, before)) return { status: "unsupported" as const };
     // An address that was already there stays as it is written there.
-    const known = new Set([...before.to, ...before.cc, ...before.bcc]);
-    if ([...to, ...cc, ...bcc].some((a) => !known.has(a) && !mcp.isValidEmailAddress(a))) {
+    // The phone edits bare addresses, so a name stored with one is put back.
+    const known = [...before.to, ...before.cc, ...before.bcc];
+    const asStored = (list: string[]) =>
+      list.map((a) => known.includes(a) ? a : known.find((entry) => address(entry) === a.trim().toLowerCase()) ?? a);
+    patch.to = asStored(to);
+    patch.cc = asStored(cc);
+    patch.bcc = asStored(bcc);
+    if ([...patch.to, ...patch.cc, ...patch.bcc].some((a) => !known.includes(a) && !mcp.isValidEmailAddress(a))) {
       return { status: "recipients" as const };
     }
     if (body !== undefined) {

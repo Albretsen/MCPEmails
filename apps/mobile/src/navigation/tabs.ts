@@ -6,10 +6,12 @@ import type { AppData } from '../settings/contract.ts';
 // Each tab is a stack of its own. Pages inside one keep the tab bar. Decisions,
 // settings and setup belong to the stack around the tabs and cover the bar.
 export type AttentionRoutes = { Feed: undefined; History: ActivityKey };
+export type DraftRoutes = { DraftList: undefined };
 export type AutomationRoutes = { AutomationList: undefined; Automation: { id: string }; Run: { id: string; runId: string } };
 export type ActivityRoutes = { Timeline: undefined; History: ActivityKey };
 export type TabRoutes = {
   Attention: NavigatorScreenParams<AttentionRoutes> | undefined;
+  Drafts: NavigatorScreenParams<DraftRoutes> | undefined;
   Automations: NavigatorScreenParams<AutomationRoutes> | undefined;
   Activity: NavigatorScreenParams<ActivityRoutes> | undefined;
 };
@@ -18,6 +20,7 @@ export type TabRoutes = {
 // from modules/air-preview/android/src/main/res/drawable.
 export const tabIcons = {
   Attention: { ios: ['bell', 'bell.fill'], android: 'ic_tab_attention' },
+  Drafts: { ios: ['square.and.pencil', 'square.and.pencil'], android: 'ic_tab_drafts' },
   Automations: { ios: ['bolt', 'bolt.fill'], android: 'ic_tab_automations' },
   Activity: { ios: ['clock.arrow.circlepath', 'clock.arrow.circlepath'], android: 'ic_tab_activity' },
 } as const satisfies Record<keyof TabRoutes, { ios: readonly [string, string]; android: string }>;
@@ -29,8 +32,9 @@ export function badge(count: number): string | undefined {
 }
 
 // Attention shows the number on the app icon: requests this person can decide.
+// Drafts has none: nobody waits for one.
 export function tabBadges(data: AppData, stopped: number) {
-  return { Attention: badge(badgeCount(data)), Automations: badge(stopped), Activity: undefined };
+  return { Attention: badge(badgeCount(data)), Drafts: undefined, Automations: badge(stopped), Activity: undefined };
 }
 
 // Leaves whatever covers the tabs and shows the Attention list itself, also

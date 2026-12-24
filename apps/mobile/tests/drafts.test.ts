@@ -1,0 +1,226 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { hosted, NotAsked } from '../src/auth/accountTransport.ts';
+import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
+import { sampleRequest } from '../src/drafts/sample.ts';
+import { createDrafts, fresh, keyOf, type Request } from '../src/drafts/store.ts';
+import { byDay, discardResult, limits, saveProblem, sendProblem } from '../src/drafts/words.ts';
+import { previewTarget } from '../src/onboarding/entry.ts';
+
+type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; workspaceId: string; items?: { id: string; mailboxId: string }[] };
+const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, mailboxId: 'box', mailbox: 'sam@example.com',
+  writtenAt: new Date(Date.UTC(2026, 11, 24, 12) - n * 60000).toISOString(), subject: 'S' + n, to: ['maya@example.com'], preview: 'Hi', ...more });
+const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: 'box', mailbox: 'sam@example.com', version: 'v1', writtenAt: null, from: 'sam@example.com',
+  replyTo: [], to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', text: 'Hi', attachments: [], edit: { body: 'Hi', signature: null, quote: null },
+  canEdit: true, canDiscard: true, canSend: true, held: false, ...more });
+function setup(answer: (body: Body, call: number) => unknown, now?: () => number) {
+  const asked: Body[] = [];
+  const request: Request = async (path, options) => {
+    assert.equal(path, '/drafts');
+    const body = options!.body as Body;
+    asked.push(body);
+    const value = await answer(body, asked.length);
+    return value instanceof Object ? { workspaceId: 'w', ...value } : value;
+  };
+  return { asked, store: createDrafts(request, 'w', now) };
+}
+const page = (drafts: Listed[], cursor: string | null = null, failed: object[] = []) => ({ drafts, cursor, failed });
+const failure = (status: number) => Object.assign(new Error('x'), { status });
+
+test('pages join without repeating a draft, and a failed mailbox is named beside the others', async () => {
+  const { store, asked } = setup(body => body.cursor ? page([row(2), row(3)])
+    : page([row(1), row(2)], 'next', [{ mailboxId: 'b2', mailbox: 'old@example.com', reason: 'something new' }]));
+  await store.refresh();
+  assert.deepEqual(store.get().failed, [{ mailboxId: 'b2', mailbox: 'old@example.com', reason: 'unavailable' }]);
+  await Promise.all([store.more(), store.more()]);
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d1', 'd2', 'd3']);
+  assert.equal(store.get().cursor, null);
+  assert.equal(asked.length, 2);
+  assert(asked.every(body => body.workspaceId === 'w'));
+});
+
+test('an answer for another workspace is never shown', async () => {
+  const { store } = setup(() => ({ ...page([row(1)]), workspaceId: 'other' }));
+  await store.refresh();
+  assert.equal(store.get().drafts, undefined);
+  assert.equal(store.get().stale, true);
+});
+
+test('coming back soon asks nothing, later it reads again and keeps the older pages', async () => {
+  let time = 0;
+  const { store, asked } = setup(body => body.cursor ? page([row(3)]) : page([row(1), row(2)], 'next'), () => time);
+  await store.refresh();
+  await store.more();
+  store.visit();
+  assert.equal(asked.length, 2);
+  time = fresh + 1;
+  store.visit();
+  await store.refresh();
+  assert.equal(asked.length, 3);
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d1', 'd2', 'd3']);
+});
+
+test('a list read from before a draft left cannot bring it back', async () => {
+  let release = () => {};
+  const { store, asked } = setup((body, call) => {
+    if (body.op === 'send') return { status: 'sent' };
+    if (call === 2) return new Promise(done => { release = () => done(page([row(1), row(2)])); });
+    return page(call === 1 ? [row(1), row(2)] : [row(2)]);
+  });
+  await store.refresh();
+  const again = store.refresh();
+  assert.deepEqual(await store.send(opened()), { status: 'sent' });
+  release();
+  await again;
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d2']);
+  assert.equal(asked.filter(body => body.op === 'list').length, 3);
+});
+
+test('a double tap sends once, and only the version on screen', async () => {
+  const { store, asked } = setup(() => ({ status: 'sent' }));
+  const [a, b] = await Promise.all([store.send(opened()), store.send(opened())]);
+  assert.deepEqual([a, b], [{ status: 'sent' }, { status: 'sent' }]);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].version, 'v1');
+  assert.equal(asked[0].sendAnyway, undefined);
+});
+
+test('a lost answer is uncertain, is not asked again and is remembered', async () => {
+  for (const error of [new Error('Network'), failure(502), failure(408)]) {
+    const { store, asked } = setup(() => { throw error; });
+    assert.deepEqual(await store.send(opened()), { status: 'uncertain' });
+    assert.equal(asked.length, 1);
+    assert(store.unsure({ mailboxId: 'box', id: 'd1' }));
+  }
+  for (const error of [new NotAsked('x'), failure(409), failure(429)]) {
+    const { store } = setup(() => { throw error; });
+    assert.deepEqual(await store.send(opened()), { status: 'refused', reason: 'unavailable' });
+    assert(!store.unsure({ mailboxId: 'box', id: 'd1' }));
+  }
+  // An answer nobody understands must not read as "not sent".
+  assert.deepEqual(parseSending({ status: 'later' }), { status: 'uncertain' });
+  assert.deepEqual(parseSending({ status: 'refused', reason: 'new' }), { status: 'uncertain' });
+});
+
+test('discarding goes in small groups and never claims what was not confirmed', async () => {
+  let calls = 0;
+  const all = Array.from({ length: 60 }, (_, i) => row(i));
+  const { store } = setup(body => {
+    if (body.op === 'list') return page(all.slice(25));
+    assert(body.items!.length <= 25);
+    if (++calls === 2) throw new Error('Timed out');
+    return { results: body.items!.map(item => ({ ...item, status: 'discarded' })) };
+  });
+  const results = await store.discard(all);
+  assert.equal(calls, 2);
+  assert.equal(results.filter(r => r.status === 'discarded').length, 25);
+  assert.equal(results.filter(r => r.status === 'failed').length, 35);
+  assert.deepEqual(discardResult(results), { ok: false, message: '25 discarded, 35 couldn’t be discarded.' });
+  assert.equal(discardResult([{ id: 'a', mailboxId: 'b', status: 'sent' }]).ok, false);
+});
+
+test('a saved draft shows its new text, and follows a new id', async () => {
+  const { store } = setup(body => body.op === 'list' ? page([row(1)])
+    : { status: 'saved', draft: opened({ id: 'd9', subject: 'New', edit: { body: 'Bye\nnow', signature: 'Sam', quote: null } }) });
+  await store.refresh();
+  await store.save(opened(), { to: ['maya@example.com'], cc: [], bcc: [], subject: 'New', body: 'Bye\nnow' });
+  assert.deepEqual(store.get().drafts!.map(d => [keyOf(d), d.subject, d.preview]), [['box\nd9', 'New', 'Bye now']]);
+});
+
+test('a search starts a new list and drops the answer to the previous one', async () => {
+  const { store } = setup(async body => {
+    if (body.q === 'slow') await new Promise(done => setTimeout(done, 20));
+    return page([row(1, { subject: body.q ?? 'all' })]);
+  });
+  store.search('slow');
+  store.search('fast');
+  await new Promise(done => setTimeout(done, 40));
+  assert.equal(store.get().drafts![0].subject, 'fast');
+});
+
+test('stopping ends what is running and shows nothing after', async () => {
+  const { store } = setup(() => new Promise(() => {}));
+  const reading = store.refresh();
+  store.stop();
+  await reading;
+  assert.equal(store.get().drafts, undefined);
+});
+
+test('a draft that cannot be shown as text cannot be sent, whatever the server says', () => {
+  const { text: _, ...rest } = opened();
+  const draft = parseOpened({ ...rest, text: null, canSend: true });
+  assert.equal(draft.canSend, false);
+  assert.match(limits(draft)!, /mail app/);
+  assert.match(limits(opened({ edit: { body: null, signature: null, quote: null } }))!, /formatting/);
+  assert.equal(limits(opened()), null);
+  assert.throws(() => parseListing({ drafts: [{}], failed: [] }));
+});
+
+test('every outcome has words, and days are newest first', () => {
+  for (const status of ['uncertain', 'changed', 'gone'] as const) assert(sendProblem({ status }));
+  for (const status of ['changed', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused'] as const) assert(saveProblem({ status }));
+  assert.equal(sendProblem({ status: 'collision', by: 'Sam', at: null }), 'Not sent. Sam already answered this email.');
+  const days = byDay([row(1), row(60 * 48), row(2)]);
+  assert.deepEqual(days.map(day => day.data.length), [2, 1]);
+});
+
+test('a refused draft request keeps the account signed in and says what failed', async () => {
+  let status = 409;
+  let lost = 0;
+  let offline = false;
+  const transport: typeof fetch = async (url, init) => {
+    const asked = new Headers(init?.headers).has('authorization');
+    if (asked) assert.equal(new URL(String(url)).pathname, '/api/mobile/drafts');
+    else if (offline) throw new Error('Offline');
+    const reply = Response.json({ user: { id: 'person' }, workspaceId: 'w', status: 'sent' }, {
+      status: asked ? status : 401, headers: { 'x-mcpemails-mobile': 'settings-v1' } });
+    Object.defineProperty(reply, 'url', { value: String(url) });
+    return reply;
+  };
+  const run = (use = transport, method: 'GET' | 'POST' = 'POST') =>
+    hosted<{ status: string }>(use, 'person', 'test', () => true, '/drafts', { method, body: {} }, () => { lost++; });
+  for (status of [409, 403, 404]) await assert.rejects(run(), { status });
+  status = 200;
+  assert.equal((await run()).status, 'sent');
+  // Known not to have left the phone, so a send is known not to have happened.
+  await assert.rejects(run(transport, 'GET'), NotAsked);
+  offline = true;
+  await assert.rejects(run((...args) => transport(...args)), NotAsked);
+  assert.equal(lost, 0);
+  status = 401;
+  offline = false;
+  await assert.rejects(run());
+  assert.equal(lost, 1);
+});
+
+test('preview links reach every sample state in development only', () => {
+  const root = 'com.mcpemails.staging://preview/drafts';
+  assert.equal(previewTarget(root, true), 'drafts/drafts');
+  for (const name of ['clear', 'loading', 'error']) assert.equal(previewTarget(root + '/' + name, true), 'drafts/' + name);
+  assert.equal(previewTarget(root, false), null);
+  assert.equal(previewTarget(root + '/other', true), null);
+});
+
+test('the samples answer like the server, through the real store', async () => {
+  const store = createDrafts(sampleRequest('sample', 'drafts', 0), 'sample');
+  await store.refresh();
+  assert.equal(store.get().drafts!.length, 30);
+  await store.more();
+  assert.equal(store.get().cursor, null);
+  const expected: Record<string, string> = { 'Invoice question': 'sent', 'Changes before it’s sent': 'changed', 'Send can’t be confirmed': 'uncertain',
+    'Needs someone’s approval': 'held', 'Someone else answered': 'collision', 'Sending is stopped': 'refused' };
+  for (const [subject, status] of Object.entries(expected)) {
+    const found = await store.read(store.get().drafts!.find(d => d.subject === subject)!);
+    assert(found.status === 'ok');
+    assert.equal((await store.send(found.draft)).status, status);
+  }
+  store.stop();
+});
+
+test('the samples are left out of a release', () => {
+  for (const file of ['src/drafts/Provider.tsx', 'App.tsx', 'src/onboarding/entry.ts', 'src/settings/Dashboard.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /^import (?!type)[^;]*drafts\/(?:sample|Preview)/m);
+  }
+});
