@@ -28,11 +28,11 @@ export async function scopedReview(request: Access['request'], userId: string | 
   const result = await request<unknown>('/settings/review', { method: 'POST', body, signal });
   if (signal.aborted || !isAppData(result) || result.mailboxes.length !== 1 || result.attention.length !== 1 ||
       result.activity?.length !== 0 || !notificationDestination(reference, result)) return;
-  const { draft, mailboxId, createdAt } = result.attention[0];
+  const { draft, edit, mailboxId, createdAt } = result.attention[0];
   if (!draft || result.canWrite !== true || result.attention[0].canDecide !== true) return;
   // Project into presentation fields only. This can never serve as the
   // dashboard snapshot, a permission check, or a source of write commands.
   return { draft: reviewDraft(draft, result.mailboxes[0].email), mailboxId, createdAt,
-    editable: draft.editable ?? result.noDelivery, noDelivery: result.noDelivery,
+    editable: !!edit || (draft.editable ?? result.noDelivery), noDelivery: result.noDelivery,
     senderWarning: result.attention[0].senderWarning, forward: result.attention[0].forward };
 }

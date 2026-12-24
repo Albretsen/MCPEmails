@@ -1,11 +1,14 @@
 import { forwardPreview } from './forward-preview';
-import { approvalAccess } from '@/lib/approvals/access';
+import { approvalAccess, RECIPIENT_RULE_HOLD_REASON } from '@/lib/approvals/access';
+import { canDecide } from '@/lib/approvals/decide';
+import { isRuleForward, renewable, renewablePayload, renewExpired } from '@/lib/approvals/renew';
 import { canManageMailbox } from '@/lib/workspace/roles';
 import { deliveryReasonFromDetail, provablyNotSent } from '@/lib/approvals/delivery';
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
 import { MobileError, type MobileContext } from './auth.ts';
+import { connectionStatus } from './connection.ts';
 
 type Tables = Database['public']['Tables'];
 type Box = Pick<Tables['inboxes']['Row'], 'id' | 'status' | 'visibility' | 'owner_user_id'>;
@@ -13,15 +16,46 @@ type Send = Pick<Tables['scheduled_sends']['Row'],
   'workspace_id' | 'id' | 'inbox_id' | 'created_at' | 'updated_at' | 'status' | 'payload' | 'payload_encrypted' |
   'created_by' | 'send_at' | 'sent_at' | 'retry_after' | 'error_detail'>;
 type Decision = Pick<Tables['send_approvals']['Row'], 'id' | 'inbox_id' | 'created_at' | 'status' | 'decided_at' |
-  'decided_by' | 'expires_at' | 'send_at' | 'revision' | 'summary' | 'payload' | 'payload_encrypted' | 'operation' | 'triage_rule_name'>;
+  'decided_by' | 'expires_at' | 'send_at' | 'revision' | 'summary' | 'payload' | 'payload_encrypted' | 'operation' | 'triage_rule_name' |
+  'triage_rule_id' | 'api_key_id' | 'hold_reason'>;
 const simulated = 'mobile-fixture:scheduled';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const line = (v: unknown) => typeof v === 'string' ? neutralizeText(v).replace(/[\r\n\t]/g, ' ').trim().slice(0, 500) : '';
 const list = (v: unknown) => Array.isArray(v) ? v.slice(0, 100).map(line).filter(Boolean) : [];
-const decisions = 'id,inbox_id,created_at,status,decided_at,decided_by,expires_at,send_at,revision,summary,payload,payload_encrypted,operation,triage_rule_name';
+const decisions = 'id,inbox_id,created_at,status,decided_at,decided_by,expires_at,send_at,revision,summary,payload,payload_encrypted,operation,triage_rule_name,triage_rule_id,api_key_id,hold_reason';
 
-function details(ctx: MobileContext, approval?: Decision, send?: Send) {
+// Who may decide it may put it back up. The phone's rule for deciding (approvals.ts).
+function decides(ctx: MobileContext, box: Pick<Box, 'visibility' | 'owner_user_id'>, holdReason: string | null) {
+  const access = approvalAccess(ctx.role, ctx.userId, box, holdReason, true);
+  return ctx.role !== 'viewer' && !access.hidden && !access.redacted && access.canDecide &&
+    (holdReason !== RECIPIENT_RULE_HOLD_REASON || canDecide(ctx.role));
+}
+
+// Which expired requests can be put back up for approval, and which already were.
+// Only what the phone offers: renewExpired checks all of it again. A failed read offers nothing.
+async function renewals(ctx: MobileContext, boxes: Box[], rows: Decision[]) {
+  const result = { offered: new Set<string>(), renewed: new Map<string, string>() };
+  const expired = rows.filter(row => renewable(ctx.fixture ? { ...row, api_key_id: 'fixture' } : row) &&
+    boxes.some(box => box.id === row.inbox_id && decides(ctx, box, row.hold_reason)));
+  if (!expired.length) return result;
+  const some = (values: (string | null)[]) => [...new Set(values.filter(value => value !== null))];
+  const keyIds = some(expired.map(row => row.api_key_id));
+  const ruleIds = some(expired.filter(isRuleForward).map(row => row.triage_rule_id));
+  const [next, keys, rules] = await Promise.all([
+    ctx.db.from('send_approvals').select('id,reforward_of').eq('workspace_id', ctx.workspaceId).in('reforward_of', expired.map(row => row.id)),
+    keyIds.length && !ctx.fixture ? ctx.db.from('api_keys').select('id').eq('workspace_id', ctx.workspaceId).in('id', keyIds).is('deleted_at', null) : null,
+    ruleIds.length ? ctx.db.from('triage_rules').select('id').eq('workspace_id', ctx.workspaceId).in('id', ruleIds).is('deleted_at', null) : null,
+  ]);
+  if (next.error || keys?.error || rules?.error) return result;
+  for (const row of next.data) if (row.reforward_of) result.renewed.set(row.reforward_of, row.id);
+  const live = new Set([...keys?.data ?? [], ...rules?.data ?? []].map(row => row.id));
+  for (const row of expired) if (!result.renewed.has(row.id) && (ctx.fixture || !row.api_key_id || live.has(row.api_key_id)) &&
+    (!isRuleForward(row) || live.has(row.triage_rule_id ?? ''))) result.offered.add(row.id);
+  return result;
+}
+
+function details(ctx: MobileContext, approval?: Decision, send?: Send, offered = false) {
   const summary = readSummary(approval?.summary);
   const payload = ctx.role === 'viewer' ? null : ctx.fixture ? summary : readPayload(approval ?? send);
   const draft = (approval?.operation === 'draft_send' ? draftSnapshotFrom(payload) : payload) ?? summary;
@@ -32,6 +66,7 @@ function details(ctx: MobileContext, approval?: Decision, send?: Send) {
   const files = ctx.role === 'viewer' ? undefined : ctx.fixture && draft.mobile_files
     ? readPayload({ payload: draft.mobile_files, payload_encrypted: true })?.attachments : draft.attachments;
   return {
+    canRenew: offered && (ctx.fixture || !!renewablePayload(approval!, payload)) || undefined,
     subject: line(draft.subject) || line(summary.subject) || 'Scheduled email',
     recipients: list(draft.to ?? summary.to), cc: list(draft.cc ?? summary.cc), bcc: ctx.role === 'viewer' ? [] : list(draft.bcc),
     body: ctx.role !== 'viewer' && typeof body === 'string' && body.length <= 20000 && !body.includes('\0') ? body : undefined,
@@ -89,15 +124,18 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
     .eq('workspace_id', ctx.workspaceId).in('inbox_id', ids);
   const sends = () => ctx.db.from('scheduled_sends').select('workspace_id,id,inbox_id,created_at,updated_at,status,payload,payload_encrypted,created_by,send_at,sent_at,retry_after,error_detail')
     .eq('workspace_id', ctx.workspaceId).in('inbox_id', ids);
-  const [recent, history, active] = await Promise.all([
-    approvals().or('status.in.(approved,rejected,expired,cancelled),and(status.eq.pending,expires_at.lte.now)')
+  const [recent, lapsed, history, active] = await Promise.all([
+    approvals().in('status', ['approved', 'rejected', 'expired', 'cancelled'])
       .order('decided_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(40),
+    // Retired up to two days after the deadline. Undated until then, so on its own:
+    // sorted with the rest it would fall behind 40 decisions, while it can be renewed.
+    approvals().eq('status', 'pending').lte('expires_at', 'now').order('expires_at', { ascending: false }).limit(40),
     sends().in('status', ['sent', 'cancelled']).order('updated_at', { ascending: false }).limit(40),
     sends().in('status', ['pending', 'sending', 'error']).order('updated_at', { ascending: false }).limit(100),
   ]);
-  if (recent.error || history.error || active.error) throw new MobileError(503);
+  if (recent.error || lapsed.error || history.error || active.error) throw new MobileError(503);
   const rows = new Map([...history.data, ...active.data].map(s => [s.id, s]));
-  const decisionsById = new Map(recent.data.map(a => [a.id, a]));
+  const decisionsById = new Map([...lapsed.data, ...recent.data].map(a => [a.id, a]));
   // An explicit receipt can be older than both history windows. A target
   // can narrow a lookup, never expand access or supply display data.
   if (target && ids.includes(target.mailboxId)) {
@@ -148,13 +186,14 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
       for (const user of profiles.data) actors.set(user.id, line(user.display_name) || 'Workspace member');
     }
   }
+  const { offered, renewed } = await renewals(ctx, boxes, [...decisionsById.values()]);
   const decisionsList = [...decisionsById.values()].flatMap(a => {
     const expired = a.status === 'expired' || (a.status === 'pending' && a.expires_at && Date.parse(a.expires_at) <= Date.now());
     if (!a.inbox_id || !ids.includes(a.inbox_id) || (!expired && !['approved','rejected','cancelled'].includes(a.status))) return [];
     return [{ id: a.id, mailboxId: a.inbox_id, kind: 'approval', status: expired ? 'expired' : a.status,
       createdAt: a.created_at, updatedAt: (expired ? a.expires_at : a.decided_at) ?? a.created_at,
       version: String(a.revision), actor: !expired && a.decided_by ? actors.get(a.decided_by) : undefined,
-      sendAt: a.send_at ?? undefined, ...details(ctx, a) }];
+      sendAt: a.send_at ?? undefined, renewedAs: renewed.get(a.id), ...details(ctx, a, undefined, offered.has(a.id)) }];
   });
   const deliveries = [...rows.values()].flatMap(row => {
     const box = boxes.find(b => b.id === row.inbox_id);
@@ -170,8 +209,32 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
   return [...decisionsList, ...deliveries].sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
+// Put an expired request back up for approval. Nothing is sent, and the phone
+// names only the request it shows and, when its time has passed, a new time.
+async function renew(ctx: MobileContext, input: Record<string, unknown>) {
+  const { action: _action, version, sendAt, ...key } = input;
+  const { id, mailboxId, createdAt } = activityTarget({ ...key, kind: 'approval' });
+  if (typeof version !== 'string' || !/^[1-9]\d{0,8}$/.test(version) || ('sendAt' in input && typeof sendAt !== 'string')) throw new MobileError(400);
+  if (!ctx.inboxIds.includes(mailboxId)) throw new MobileError(403);
+  const { data: row, error } = await ctx.db.from('send_approvals')
+    .select('*,inboxes!inner(visibility,owner_user_id,status,provider,last_error)')
+    .eq('workspace_id', ctx.workspaceId).eq('inbox_id', mailboxId).eq('id', id)
+    .is('inboxes.deleted_at', null).is('inboxes.parked_at', null).maybeSingle();
+  if (error) throw new MobileError(503);
+  if (!row || row.created_at !== createdAt || String(row.revision) !== version) throw new MobileError(409, 'changed');
+  const { inboxes: box, ...old } = row;
+  if (!decides(ctx, box, old.hold_reason)) throw new MobileError(403, 'not_allowed');
+  if (ctx.fixture && (old.requested_by !== ctx.userId || old.api_key_id || old.operation !== 'email_send' ||
+      !record(old.payload) || Object.keys(old.payload).length)) throw new MobileError(403);
+  if (connectionStatus(box) !== 'active') throw new MobileError(409, 'mailbox');
+  const outcome = await renewExpired({ db: ctx.db, old, userId: ctx.userId, role: ctx.role, fixture: ctx.fixture,
+    sendAt: sendAt as string | undefined });
+  if (!outcome.ok) throw new MobileError(outcome.status, outcome.code);
+}
+
 export async function changeActivity(ctx: MobileContext, input: unknown) {
   if (!record(input)) throw new MobileError(400);
+  if (input.action === 'renew') return renew(ctx, input);
   const { action, mailboxId, id, createdAt, version, sendAt } = input;
   if (typeof mailboxId !== 'string' || !uuid.test(mailboxId) || typeof version !== 'string' ||
       !Number.isFinite(Date.parse(version))) throw new MobileError(400);

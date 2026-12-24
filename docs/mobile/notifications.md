@@ -38,7 +38,7 @@ Sign-out unregisters the phone and removes the device token locally. With a bear
 
 On iOS, an approval received in the foreground uses the in-app banner only. The system banner is suppressed to avoid duplication. Check system delivery with the app in the background.
 
-New pending rows enqueue jobs for registered devices inside the approval transaction. The worker can process only committed jobs. It rechecks the session, account, workspace, mailbox visibility, decision permissions, expiry and revision. See the staging backend's `scripts/mobile-fixture/README.md` for installation and provider configuration. The panel's simulated approvals never enqueue mail.
+New pending rows enqueue jobs for registered devices inside the approval transaction. The worker can process only committed jobs. It rechecks the session, account, workspace, mailbox visibility, decision permissions, expiry and revision. See the staging backend's `scripts/mobile-fixture/README.md` for installation and provider configuration. The panel's simulated approvals never enqueue mail. A person who renews an expired request gets no push or email about the new one. The other reviewers do, and a reminder before it expires goes to everyone.
 
 Build iOS with `MOBILE_APNS_ENV=development` and a provisioning profile with sandbox push enabled. Build Android with `MOBILE_GOOGLE_SERVICES_FILE` pointing to the staging Firebase client configuration and use a device with Play Services. Regenerate native configuration using Expo prebuild without cleaning hand-edited projects, then rebuild. Never put provider signing secrets in the app.
 
@@ -78,3 +78,14 @@ Migration `20261223090000_mobile_reminders_and_notices.sql`, worker `apps/web/sr
 **Quiet hours.** Every phone push follows the quiet hours the person saved for that mailbox (`push_preferences`, one setting for browsers and phones), through `mobile_push_private.quiet_at()`. This works for every build, and hours saved before this change count too. They apply even when "Web notifications" is off. A new request in quiet hours makes no sound then or later: it waits in Attention and the iPhone icon count still updates. A reminder or notice moves as described above. When several mailboxes share a reminder, the quiet ones are left out and get their own later. Web push is unchanged.
 
 Apply `20261223090000` before `20261223110000`. In the other order nothing breaks, but no notice is sent until both are in.
+
+## Several workspaces (0.3.0)
+
+Migration `20261224160000_mobile_push_workspaces.sql`, deployed before the web app. Without it a 0.3.0 phone can't turn notifications on. Older builds are unaffected.
+
+- A phone has one registration per workspace where notifications were turned on, each with its own installation id. The queue still works per row, so claims, reminders, quiet hours and membership checks are unchanged. `mobile_push_follow` also stores a hash of the push token (`phone`), so another account or a new sign-in on the phone ends all earlier rows, also from an older build. The app registers every followed workspace again after each sign-in and app start.
+- The worker checks each alert in the alert's own workspace (`recipient` in `notices.ts`). A claim says whether its row was `followed`. Rows of builds 11 and 14 are not, and get alerts for the default workspace only.
+- Only the open workspace states the `badge` capability. The icon counts that one.
+- A tapped alert for another listed workspace switches to it first, then opens the request with the same Approve or Reject choice. One for a workspace the person left opens nothing.
+- The iOS content extension sends the alert's own workspace and accepts only an answer for it. The Keychain grant proves the account, not the workspace.
+- While the app is open, an alert from another workspace is not shown. Native code suppresses approval alerts in the foreground and the in-app banner covers the open workspace.

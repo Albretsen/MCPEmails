@@ -1,0 +1,215 @@
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
+import { heldSamples } from '../src/attention/model.ts';
+import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
+import { createSettingsClient } from '../src/settings/client.ts';
+import { canRecover, recovered } from '../src/settings/recovery.ts';
+import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
+import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
+import { previewTarget } from '../src/onboarding/entry.ts';
+import { needsTime } from '../src/activity/timeline.ts';
+import type { ActivityCommand, ApprovalChange, AppData, AttentionItem } from '../src/settings/contract.ts';
+import type { Request } from '../src/settings/scoped.ts';
+
+const signal = new AbortController().signal;
+
+test('every held sample passes the checks of the real screens', async () => {
+  for (const name of heldSamples) {
+    const { request, stop } = heldRequest(name, 0);
+    const data = await createSettingsClient(request).load();
+    assert.equal(data.user.id, sampleUser);
+    assert.ok(data.attention.every(item => item.edit && item.draft));
+    stop();
+  }
+});
+
+test('a held sample can be edited, and answers the mailbox check like the server', async () => {
+  const { request, stop } = heldRequest('held', 0);
+  const client = createSettingsClient(request);
+  const data = await client.load();
+  const signed = data.attention.find(item => item.edit?.signature && item.edit.quote)!;
+  const draft = { ...reviewDraft(signed.draft!, 'alex@example.com'), summary: 'Hello' };
+  const change = approvalEdit(signed, draft);
+  assert.ok(canAct(data, change));
+  assert.ok(confirmed(await client.changeApproval(change), change));
+  const scope = { userId: sampleUser, workspaceId: data.workspaceId };
+  const saved = data.attention.filter(item => item.saved);
+  const found = await Promise.all(saved.map(item => checkDraft(request as Request, scope, item, signal)));
+  assert.deepEqual(found, ['same', 'changed', 'gone', 'blocked']);
+  stop();
+});
+
+test('expired samples renew, need a new time when theirs has passed, or fail', async () => {
+  const { request, stop } = heldRequest('held', 0);
+  const client = createSettingsClient(request);
+  const data = await client.load();
+  const command = (row: NonNullable<AppData['activity']>[0]): ActivityCommand => ({ action: 'renew', id: row.id, mailboxId: row.mailboxId,
+    createdAt: row.createdAt, version: row.version, ...(needsTime(row) ? { sendAt: new Date(Date.now() + 3600000).toISOString() } : {}) });
+  const [plain, timed, ...failing] = data.activity!;
+  assert.deepEqual(data.activity!.map(needsTime), [false, true, false, true]);
+  for (const row of [plain, timed]) {
+    assert.ok(canRecover(data, command(row)));
+    assert.ok(recovered(await client.recover(command(row)), command(row)));
+  }
+  for (const row of failing) await assert.rejects(client.recover(command(row)));
+  stop();
+});
+
+test('a request that expires or changes during an edit is noticed before anything is saved', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const [name, why] of [['held-expiring', 'gone'], ['held-changing', 'changed']] as const) {
+    const { request, stop } = heldRequest(name, 0);
+    const get = async () => { const answer = request<AppData>('/settings'); t.mock.timers.tick(0); return answer; };
+    const [opened] = (await get()).attention;
+    t.mock.timers.tick(holds);
+    const [now] = (await get()).attention;
+    assert.equal(unsaved({ status: 409, reason: 'changed' }, opened, now), why);
+    // Only the text is new, so saving again may use the person's own.
+    assert.ok(!now || sameEdit(opened, now));
+    stop();
+  }
+});
+
+const dashboard = readFileSync('src/settings/Dashboard.tsx', 'utf8');
+const held: AttentionItem = {
+  id: 'r', mailboxId: 'box', kind: 'approval', createdAt: '2026-12-24T09:00:00Z', subject: 'S', recipients: ['maya@example.com'], revision: 1, canDecide: true,
+  edit: { body: 'Old', signature: 'Alex' },
+  draft: { subject: 'S', body: 'Old\n\nAlex', to: ['maya@example.com'], cc: [], bcc: [], sendAt: null, editable: false },
+};
+const version = (revision: number, body: string, more: Partial<AttentionItem> = {}): AttentionItem => ({ ...held, revision,
+  edit: { ...held.edit!, body }, draft: { ...held.draft!, body: body + '\n\nAlex' }, ...more });
+const mine = { ...reviewDraft(held.draft!, 'alex@example.com'), summary: 'Mine' };
+
+/** A phone that already read `now`, in front of a server that accepts whatever the phone names. */
+function phone(now: AttentionItem | undefined, answer: 'saves' | 'silent' | { status: number; reason?: string } = 'saves') {
+  const asked: ApprovalChange[] = [];
+  const server = {
+    now: () => now, reload: async () => {},
+    refusal: () => typeof answer === 'object' ? answer : undefined,
+    act: async (change: ApprovalChange) => {
+      asked.push(change);
+      if (answer === 'saves') now = version(change.revision + 1, change.draft!.body);
+      return answer === 'saves';
+    },
+  };
+  return { asked, set: (item?: AttentionItem) => { now = item; }, save: (editing: Editing, draft = mine) => saveEdit(editing, draft, undefined, server) };
+}
+
+test('an edit never replaces a version the person was not told about, and saves over it once they were', async () => {
+  const { save, asked, set } = phone(version(2, 'Rewritten'));
+  const first = await save({ opened: held, base: held });
+  assert.deepEqual(first, { why: 'changed', base: version(2, 'Rewritten') });
+  assert.equal(asked.length, 0);
+  // It changed once more while the message was open.
+  set(version(3, 'Rewritten again'));
+  const second = await save({ opened: held, base: version(2, 'Rewritten') });
+  assert.ok('why' in second && second.why === 'changed' && second.base.revision === 3);
+  assert.equal(asked.length, 0);
+  assert.ok('saved' in await save({ opened: held, base: second.base }));
+  assert.deepEqual(asked.map(change => [change.revision, change.draft!.body]), [[3, 'Mine']]);
+});
+
+test('an edit without a conflict saves at once', async () => {
+  const same = phone(held);
+  assert.ok('saved' in await same.save({ opened: held, base: held }));
+  // Claiming a saved draft moves the revision, not the words.
+  const claimed = phone({ ...held, revision: 2 });
+  assert.ok('saved' in await claimed.save({ opened: held, base: held }));
+  assert.equal(claimed.asked[0].revision, 2);
+  // The answer to an earlier save was lost. The request holds exactly this text.
+  const landed = phone(version(2, 'Mine'));
+  assert.deepEqual(await landed.save({ opened: held, base: held }), { saved: version(2, 'Mine') });
+  assert.equal(landed.asked.length, 0);
+  // Not when somebody added to it.
+  assert.ok('why' in await phone(version(2, 'Mine and more')).save({ opened: held, base: held }));
+});
+
+test('an edit that can not be saved says why, and moves on only past a change', async () => {
+  const saveTo = (now: AttentionItem | undefined, answer?: Parameters<typeof phone>[1]) => phone(now, answer).save({ opened: held, base: held });
+  assert.deepEqual(await saveTo(undefined), { why: 'gone', base: held });
+  assert.deepEqual(await saveTo(version(2, 'New', { edit: { body: 'New', signature: 'Other' } })), { why: 'replaced', base: held });
+  assert.deepEqual(await saveTo(held, 'silent'), { why: 'unknown', base: held });
+  assert.deepEqual(await saveTo(held, { status: 409, reason: 'draft_gone' }), { why: 'draft_gone', base: held });
+  // The server saw the newer version first.
+  const late = phone(held, { status: 409, reason: 'changed' });
+  const server = { now: () => late.asked.length ? version(2, 'Rewritten') : held, reload: async () => {},
+    refusal: () => ({ status: 409 }), act: async (change: ApprovalChange) => { late.asked.push(change); return false; } };
+  assert.deepEqual(await saveEdit({ opened: held, base: held }, mine, undefined, server), { why: 'changed', base: version(2, 'Rewritten') });
+});
+
+test('the request screen keeps the version an edit is about, also through a lock', () => {
+  assert.match(dashboard, /saveEdit\(\{ opened: kept\?\.item \?\? item, base: base\.current \?\? item \}/);
+  assert.match(dashboard, /base\.current = typing\?\.base \?\? mine\.item;/);
+  assert.match(dashboard, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(item\), \{ \.\.\.typing, base: result\.base \}/);
+  assert.doesNotMatch(dashboard, /approvalEdit\(/);
+});
+
+test('a request that changes while it is read shows the new version and says so', () => {
+  const newer = version(2, 'Rewritten');
+  assert.deepEqual(requestShown([held], held), { item: held, moved: false });
+  assert.deepEqual(requestShown([newer], held), { item: newer, moved: true });
+  assert.deepEqual(requestShown([], held), { item: undefined, moved: false });
+  // Another request, an older answer, or a version this person can't read.
+  assert.equal(requestShown([{ ...newer, createdAt: '2026-12-24T10:00:00Z' }], held).item, undefined);
+  assert.equal(requestShown([held], newer).item, undefined);
+  assert.equal(requestShown([{ ...newer, draft: undefined }], held).item, undefined);
+  // An open editor follows it by itself, and stays when it is gone.
+  assert.deepEqual(requestShown([newer], held, held), { item: newer, moved: false });
+  assert.deepEqual(requestShown([], held, held), { item: held, moved: false });
+});
+
+test('a tap meant for the old version never decides the new one', async () => {
+  const data = { attention: [version(2, 'Rewritten')], canWrite: true, noDelivery: false } as AppData;
+  const { id, mailboxId, createdAt } = held;
+  for (const action of ['approve', 'reject'] as const) assert.equal(canAct(data, { id, mailboxId, createdAt, revision: 1, action }), false);
+  // The newer version drops a choice made on a notification, and is confirmed like an edit.
+  assert.match(dashboard, /const choice = item\?\.revision === route\.params\.revision \? route\.params\.choice : undefined;/);
+  assert.match(dashboard, /const changed = moved \|\| !!route\.params\.changed;/);
+  assert.match(dashboard, /edited: !!route\.params\.edited \|\| changed,/);
+  // Every version gets its own buttons, confirmation and device check.
+  assert.match(readFileSync('src/approval/Review.tsx', 'utf8'), /<DraftReview key=\{id \+ '-' \+ \(editing \?\? revision\)\}/);
+});
+
+test('an approval says what the account shows about the send', async () => {
+  const { request, stop } = heldRequest('held', 0);
+  const client = createSettingsClient(request);
+  const [item] = (await client.load()).attention;
+  const { id, mailboxId, createdAt, revision } = item;
+  const after = await client.changeApproval({ id, mailboxId, createdAt, revision, action: 'approve' });
+  stop();
+  assert.equal(approvedMessage(after, item), 'Approved. Sending…');
+  const as = (status: 'sent' | 'failed' | 'scheduled', sendAt?: string) => approvedMessage({ ...after,
+    activity: after.activity!.map(row => row.approvalId === id ? { ...row, status, sendAt } : row) }, item);
+  assert.equal(as('sent'), 'Email sent');
+  assert.equal(as('failed'), 'Draft approved');
+  assert.equal(as('scheduled', new Date().toISOString()), 'Approved. Sending…');
+  assert.equal(as('scheduled', new Date(Date.now() + 3600_000).toISOString()), 'Draft approved');
+  assert.equal(approvedMessage({ ...after, activity: [] }, item), 'Draft approved');
+  assert.equal(approvedMessage({ ...after, noDelivery: true }, item), 'Draft approved');
+  assert.equal(approvedMessage(after, { ...item, draft: { ...item.draft!, sendAt: '2027-01-04T09:00:00Z' } }), 'Schedule approved');
+});
+
+test('each sample workspace has its own content, and one can no longer be opened', async () => {
+  const { request, stop } = workspacesRequest(0);
+  const first = await request<AppData>('/settings');
+  const options = workspaceOptions(first);
+  assert.equal(options.length, 4);
+  assert.ok(options[1].name!.length > 60);
+  assert.equal(options[2].name, undefined);
+  const seen = new Set<string>();
+  for (const { id } of options.slice(0, 3)) {
+    const data = await request<AppData>('/settings', { workspaceId: id });
+    assert.equal(data.workspaceId, id);
+    const { drafts } = await request<{ drafts: { subject: string }[] }>('/drafts', { method: 'POST', workspaceId: id, body: { op: 'list', workspaceId: id } });
+    for (const { subject } of [...data.attention, ...data.activity!, ...drafts]) { assert.ok(!seen.has(subject), subject); seen.add(subject); }
+  }
+  let lost = 0;
+  const visit = workspaceVisit(request, options[3].id, () => lost++);
+  await assert.rejects(visit.request('/settings'), WorkspaceUnavailable);
+  assert.equal(lost, 1);
+  assert.equal(previewTarget('mcpemails-dev://preview/attention/workspaces', true), 'workspaces');
+  assert.equal(previewTarget('mcpemails-dev://preview/attention/workspaces', false), null);
+  stop();
+});

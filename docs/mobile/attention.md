@@ -18,18 +18,29 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `loading` | Brief simulated loading followed by the example list |
 | `offline` | Simulated loss of connectivity with retry |
 | `error` | Simulated service failure with retry |
+| `ask` | All caught up, two of three mailboxes send without asking |
+| `ask-one` | One mailbox, with its switch in the card |
+| `ask-mixed` | One switch to use, two mailboxes this person can't change |
+| `ask-locked` | Nothing this person can change |
+| `ask-paused` | Two mailboxes set to confirm in chat, which the workspace paused |
+| `ask-fail` | Every change fails and goes back |
+| `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
+| `held-expiring` | A request that expires 40 seconds after the link is opened |
+| `held-changing` | A request that changes 40 seconds after the link is opened |
+| `workspaces` | The signed-in screens in three workspaces (one with a very long name, one without a name), each with its own requests, drafts and activity. A fourth can no longer be opened |
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
 
 ## Tabs
 
-A signed-in account has three tabs: Attention, Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
+A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
 
 - **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
+- **Labels** have about 80 points each. A longer word gets a short form in `tabLabel()`, and the page keeps the full word.
 - **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
-- **Selecting several approvals** hides the bar. The decision bar takes its place.
+- **Selecting several approvals or drafts** hides the bar. The decision bar takes its place.
 - **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
-- **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one.
+- **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one. Drafts never has a badge and never counts on the app icon.
 
 `@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
 
@@ -60,6 +71,22 @@ reconnect it. It goes away with the next refresh after a reconnect.
 `queue_connection_notices()` (every ten minutes, `20261223110000_connection_notices.sql`) decides who gets one phone
 notice, 2 to 12 hours into a break. Quiet hours can hold it for at most 10 more. The alert emails start at 24 hours and never depend on it. While the
 `inbox_broken_alert` experiment is not concluded, paid and assigned workspaces get no notice.
+
+## Mailboxes that send without asking
+
+With nothing waiting, a card says that the assistant can send without asking. It opens a half sheet with one switch per
+mailbox (`src/settings/AskFirst.tsx`, rules in `asking.ts`). One mailbox has its switch in the card. There is no new
+endpoint: a switch saves the ordinary sending rule with `expectedPolicy`.
+
+- **Counts as sending without asking**: `off`, and `chat` while `chatEnabled` is false. Only connected mailboxes count.
+- **Shows** when the feed is fresh and empty, an assistant has been connected, and at least one such mailbox was not there
+  when the card was last hidden. It takes the place of **Set up approvals**.
+- **✕ hides it for good** on that phone, per account and workspace, also after signing out. Only a mailbox connected later
+  that sends without asking brings it back. Changing the rule of an older mailbox does not.
+- **Saving**: the switch moves at once. The account takes one rule at a time, so further taps wait their turn. A failed or
+  conflicting write puts back every switch that was not saved and names those mailboxes.
+- **On** always means `dashboard`. **Off** asks first, as in Settings, and means `off`.
+- **Phone alerts** are offered after a switch was turned on and saved. The system's question comes only from that row.
 
 ## Pull to refresh
 

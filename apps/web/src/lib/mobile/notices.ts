@@ -8,7 +8,7 @@ import { configured, deliver, type Platform, type Result } from './providers';
 type Held = { id: string; createdAt: string; revision: number; mailbox: string };
 type Notice = {
   job: string; lease: string; kind: string; platform: Platform; userId: string; workspaceId: string;
-  mailbox: string | null; approvals: Held[]; badge: boolean; ttl?: number;
+  mailbox: string | null; approvals: Held[]; badge: boolean; followed?: boolean; ttl?: number;
 };
 type NoticeDB = {
   rpc(name: 'mobile_notice', params: { p_operation: 'claim' | 'verify' | 'finish'; p_data: object }):
@@ -24,12 +24,15 @@ async function notice<T>(operation: 'claim' | 'verify' | 'finish', params: objec
 }
 
 // Reload the person behind a queued job. Undefined means they no longer
-// qualify, or now work in another workspace than the one this phone follows.
-export async function recipient(job: { userId: string; workspaceId: string }): Promise<MobileContext | undefined> {
+// qualify in the job's own workspace, whichever one the app has open. A phone
+// that never named a workspace (builds 11 and 14, or a claim from before
+// 20261224160000) can open and turn off the default one only.
+export async function recipient(job: { userId: string; workspaceId: string; followed?: boolean }): Promise<MobileContext | undefined> {
   const { data: { user }, error } = await createServiceRoleClient().auth.admin.getUserById(job.userId);
   if (error) throw new MobileError(503);
   if (!user || user.id !== job.userId || !user.email_confirmed_at || user.is_anonymous ||
       (user.banned_until && Date.parse(user.banned_until) > Date.now())) return;
+  if (job.followed) return reviewerContext(user, job.workspaceId);
   const ctx = await reviewerContext(user);
   return ctx.workspaceId === job.workspaceId ? ctx : undefined;
 }

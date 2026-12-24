@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "대시보드에서 결정",
         "review_page": "검토 링크에서 결정",
+        "mobile_app": "모바일 앱에서 결정",
         "mcp_app": "어시스턴트의 검토 카드에서 결정",
         "email": "승인 이메일에서 결정",
         "slack": "Slack에서 결정",

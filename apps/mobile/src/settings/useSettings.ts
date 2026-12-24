@@ -3,11 +3,12 @@ import { rating, testing } from '../rating/rating';
 import type { approvalOpening } from '../notifications/opening';
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
-import { AccountAccessLost } from '../auth/accountTransport';
+import { AccountAccessLost, hasStatus } from '../auth/accountTransport';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { subscribe } from '../auth/events';
 import type { Access } from '../auth/Account';
-import { Alert, AppState } from 'react-native';
+import { AppState } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
 import { groups, settle, type BatchChange, type Outcome, type Results, type Settled } from './batch';
@@ -40,6 +41,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const pending = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const failures = useRef(0);
+  // The server's answer to the last approval change, when it refused it.
+  const refusal = useRef<{ status: number; reason?: string } | undefined>(undefined);
   const connected = useRef(false);
   const dirty = useRef(false);
   const writing = useRef(false);
@@ -128,9 +131,15 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           setRevalidating(true);
           return false;
         }
-        setStale(true);
+        if (write && 'action' in write && write.action === 'edit' && hasStatus(error)) refusal.current = error;
         rating.hold();
-        failures.current += 1;
+        // The server turned a renewal down, so the connection works. Read the account
+        // again at once. The screen says itself what failed.
+        if (write && 'action' in write && write.action === 'renew' && hasStatus(error)) dirty.current = true;
+        else {
+          setStale(true);
+          failures.current += 1;
+        }
       }
       return false;
     } finally {
@@ -153,7 +162,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayNotifications,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        Alert.alert(t('Check web notifications'), t('We couldn’t confirm your changes. Check the latest settings and try again.'));
+        showAlert(t('Check web notifications'), t('We couldn’t confirm your changes. Check the latest settings and try again.'));
         void run();
       }
     },
@@ -165,7 +174,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayRule,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        Alert.alert(t('Check the sending rule'), t('We couldn’t verify your change. Check the latest rule before sending.'));
+        showAlert(t('Check the sending rule'), t('We couldn’t verify your change. Check the latest rule before sending.'));
         void run();
       }
     },
@@ -210,7 +219,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       void run().then(refreshed => {
         if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
         interruptedNotifications = false;
-        Alert.alert(t('Check web notifications'), refreshed
+        showAlert(t('Check web notifications'), refreshed
           ? t('Saving was interrupted. We refreshed your settings. Check that your changes are there.')
           : t('Saving was interrupted. Refresh your settings to check your changes.'));
       });
@@ -266,6 +275,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   }
 
   function act(change: ApprovalChange, focused?: () => boolean) {
+    refusal.current = undefined;
     const value = current.current;
     if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
         value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
@@ -305,7 +315,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(command, false, focused);
   }
 
-  return { act, decideAll, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
+  return { act, latest: () => current.current, refusal: () => refusal.current, reload: () => run(), decideAll, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

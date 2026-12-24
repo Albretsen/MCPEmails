@@ -68,7 +68,7 @@ export default {
   "Checking now…": ["Sjekker nå…","Revisando ahora…","Vérification en cours…","正在检查…","Prüft gerade…","Verificando agora…","チェック中…","Controllo in corso…","지금 확인 중…"],
   "{count} sent": ["{count} sendt","Enviados: {count}","Envoyés : {count}","已发送 {count} 封","{count} gesendet","Enviados: {count}","送信済み {count} 件","Inviate: {count}","발송됨 {count}개"],
   "{count} sending": ["{count} sendes","Enviándose: {count}","Envoi en cours : {count}","正在发送 {count} 封","{count} im Versand","Enviando: {count}","送信中 {count} 件","In invio: {count}","발송 중 {count}개"],
-  "{count} rejected": ["{count} avvist","Rechazados: {count}","Refusés : {count}","已拒绝 {count} 封","{count} abgelehnt","Rejeitados: {count}","却下済み {count} 件","Rifiutate: {count}","거부됨 {count}개"],
+  "{count} rejected": ["{count} avvist","Rechazados: {count}","Rejetés : {count}","已拒绝 {count} 封","{count} abgelehnt","Rejeitados: {count}","却下済み {count} 件","Rifiutate: {count}","거부됨 {count}개"],
   "{count} expired": ["{count} utløpt","Caducados: {count}","Expirés : {count}","已过期 {count} 封","{count} abgelaufen","Expirados: {count}","期限切れ {count} 件","Scadute: {count}","만료됨 {count}개"],
   "{count} failed": ["{count} feilet","Con error: {count}","En échec : {count}","{count} 封失败","{count} fehlgeschlagen","Com falha: {count}","失敗 {count} 件","Con errore: {count}","실패 {count}개"],
   "Found {count} email": ["Fant {count} e-post","{count} correo encontrado","{count} e-mail trouvé","找到 {count} 封邮件","{count} E-Mail gefunden","{count} e-mail encontrado","メール {count} 件を検出","{count} email trovata","메일 {count}개 찾음"],

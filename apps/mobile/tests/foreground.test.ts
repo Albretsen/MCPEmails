@@ -142,3 +142,14 @@ test('only the top native host displays a banner and navigation never restarts i
   assert.equal(remainingBannerTime(now, 15000, now + 15001), 0);
   assert.equal(remainingBannerTime(now, 999999, now + 60001), 0);
 });
+
+test('a request put back up on this phone has no banner, one renewed by someone else does', () => {
+  const data = sampleSettings();
+  const expired = { id: 'old', mailboxId: 'personal', kind: 'approval' as const, status: 'expired' as const, createdAt: '2026-12-10T09:00:00Z',
+    updatedAt: '2026-12-12T09:00:00Z', version: 'v1', subject: 'Review', recipients: ['to@example.org'], renewedAs: 'a' };
+  for (const [renewed, rings] of [[['old'], undefined], [['other'], 'a']] as const) {
+    const next = foregroundArrivals(new Set(renewed));
+    next({ ...data, attention: [] }, false, now);
+    assert.equal(next({ ...data, attention: [approval(-1)], activity: [expired] }, false, now)?.id, rings);
+  }
+});

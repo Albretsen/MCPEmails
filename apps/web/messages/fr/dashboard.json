@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "Décidé dans le tableau de bord",
         "review_page": "Décidé via le lien de revue",
+        "mobile_app": "Décidé dans l'application mobile",
         "mcp_app": "Décidé dans la carte de revue de l'assistant",
         "email": "Décidé depuis l'e-mail d'approbation",
         "slack": "Décidé depuis Slack",

@@ -66,10 +66,10 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         summary: t('Requests wait 24 hours, unless your workspace chose a longer time. Expired requests are never sent.'),
         steps: [
           t('Open {activity} and find the request marked {expired}.', { activity: t('Activity'), expired: t('Expired') }),
-          t('Ask your assistant to prepare the email again.'),
+          t('Tap {renew}. If its send time has passed, choose a new one.', { renew: t('Request approval again') }),
           t('Open the new request in {attention} and decide.', { attention }),
         ],
-        note: t('Turn on phone notifications so you see new requests in time.'),
+        note: t('No {renew} button? It’s there for 7 days after a request expires. After that, ask your assistant to prepare the email again.', { renew: t('Request approval again') }),
       },
     ] },
     { label: t('Mailboxes and assistants'), articles: [

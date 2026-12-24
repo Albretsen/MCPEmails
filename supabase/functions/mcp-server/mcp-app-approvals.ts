@@ -560,6 +560,12 @@ async function loadPendingApproval(
   const at = nowMs(deps);
 
   if (row.status !== "pending") {
+    // An expired request may be back up for approval as a new one. Composing the
+    // email again would then make a second copy.
+    const { data: renewed } = row.status === "expired"
+      ? await deps.db.from("send_approvals").select("id")
+        .eq("reforward_of", row.id).eq("workspace_id", caller.workspace_id).maybeSingle()
+      : { data: null };
     return {
       ok: false,
       failure: failureResult(
@@ -569,7 +575,9 @@ async function loadPendingApproval(
           headline: row.status === "expired"
             ? "This request expired before it was decided."
             : `This request was already ${row.status}.`,
-          detail: row.status === "approved"
+          detail: renewed
+            ? "It was put back up for approval as a new request. Open that one in the dashboard instead of composing the email again."
+            : row.status === "approved"
             ? "It was approved in the browser and is queued for delivery."
             : "It was decided elsewhere — in the dashboard, on the review page, or by another client.",
           affected_count: 0,
@@ -931,8 +939,11 @@ async function buildOutboundEnvelope(
       identity: {
         inbox_id: inboxRow.id ?? row.inbox_id,
         // The Send As address when the request names one (email_send stores
-        // it since 2026-11-23; reply and forward keep their raw arguments).
-        email_address: neutralizeMaybe(heldSenderAddress(snapshot) ?? inboxRow.email_address ?? null),
+        // it since 2026-11-23; reply and forward keep their raw arguments), or
+        // the sender a saved draft names when that is not the mailbox itself.
+        email_address: neutralizeMaybe(
+          heldSenderAddress(snapshot) ?? (draftSnapshot?.from?.join(", ") || inboxRow.email_address || null),
+        ),
         display_name: neutralizeMaybe(inboxRow.display_name ?? null),
         provider: inboxRow.provider ?? null,
         service: inboxRow.service ?? null,

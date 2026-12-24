@@ -6,12 +6,14 @@ import * as Capture from 'expo-screen-capture';
 import { SymbolView } from './src/ui/Symbol';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { showAlert } from './src/ui/alert';
+import { useCovered } from './src/ui/Modal';
 import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
-import { destination } from './src/attention/model';
-import { afterAuthentication, localAttention, previewTarget, type PreviewTarget } from './src/onboarding/entry';
+import { destination, type HeldSample, type Scenario } from './src/attention/model';
+import { afterAuthentication, localAttention, previewTarget, type DraftScenario, type PreviewTarget } from './src/onboarding/entry';
 import { entryStore, FirstRun } from './src/onboarding/FirstRun';
 import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
@@ -20,8 +22,11 @@ import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
+import { heldTaps, workspaceChoice, workspaceVisit } from './src/settings/workspace';
+import { t } from './src/i18n';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
+import { typed } from './src/approval/unsaved';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
@@ -89,12 +94,33 @@ function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) 
   const wind = useBreeze(welcome && !sample, useReducedMotion());
   if (!__DEV__) return null;
   const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
-  if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario} auth={null} exitPreview={exit} />;
+  if (preview.scenario.startsWith('drafts/')) {
+    const { DraftsPreview } = require('./src/drafts/Preview') as typeof import('./src/drafts/Preview');
+    return <DraftsPreview scenario={preview.scenario.slice(7) as DraftScenario} exit={exit} />;
+  }
+  if (preview.scenario === 'workspaces') return <WorkspacesPreview exit={exit} />;
+  if (preview.scenario.startsWith('held')) {
+    const { HeldPreview } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
+    return <HeldPreview sample={preview.scenario as HeldSample} exit={exit} />;
+  }
+  if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario as Scenario} auth={null} exitPreview={exit} />;
   if (sample) return <AttentionNavigation startMailbox auth={null} exitPreview={exit} />;
   return <Breeze.Provider value={wind}>
     <FirstRun auth={null} onExit={exit} onSample={() => setSample(true)}
       onTestSignIn={defaultMode === 'regular' ? undefined : exit} />
   </Breeze.Provider>;
+}
+
+// The real switching between workspaces, over sample data. The choice is
+// remembered as for an account, so opening the link again returns to it.
+function WorkspacesPreview({ exit }: { exit: () => void }) {
+  const [server] = useState(() => __DEV__ ? (require('./src/attention/heldSample') as typeof import('./src/attention/heldSample')).workspacesRequest() : null);
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  useEffect(() => server?.stop, [server]);
+  if (!__DEV__ || !server) return null;
+  const { sampleAuth } = require('./src/attention/HeldPreview') as typeof import('./src/attention/HeldPreview');
+  return <SignedIn auth={sampleAuth(server.request, exit)} ready={ready} onReady={onReady} />;
 }
 
 // A cold preview has no authentication effects. A warm preview preserves
@@ -160,6 +186,15 @@ const loadGuide = createGuideStore({
   }),
 });
 
+const workspaces = workspaceChoice({
+  digest: value => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value),
+  get: key => SecureStore.getItemAsync(key),
+  set: (key, value) => SecureStore.setItemAsync(key, value, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  }),
+  remove: key => SecureStore.deleteItemAsync(key),
+});
+
 const welcomeAssistant = FadeInDown.duration(200).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
 const settleAssistant = FadeOutDown.duration(240).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
 
@@ -220,10 +255,18 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
   </Animated.View>;
 }
 
-// Select the first route under the moving sky before starting the arrival.
-// A lock, logout or user switch unmounts this scope and drops late reads.
-function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void }) {
-  const [newAccount] = useState(auth.newAccount);
+type Home = { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void };
+
+// One visit to one workspace. Choosing another mounts a new one, which drops
+// every list, selection, count and unfinished read of the old one.
+function WorkspaceHome({ auth: account, switchAccount, onReady, consent, ready, workspace, returning, lost, joined, ...home }: Home & {
+  workspace?: string; returning: boolean; lost: () => void; joined: boolean; guide: Guide;
+  chooseWorkspace: (id: string) => void; taps: ReturnType<typeof heldTaps>;
+}) {
+  const air = useAttention();
+  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost));
+  useEffect(() => { visit.open(); return visit.close; }, [visit]);
+  const auth = { ...account, request: visit.request };
   const [assistant] = useState(() => (auth.environment === 'staging' || auth.environment === 'production') && !auth.automatic && auth.userId
     ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints) : null);
   useEffect(() => {
@@ -236,6 +279,33 @@ function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth
     });
     return () => { subscription.remove(); assistant.reset(); };
   }, [assistant]);
+  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
+    <AssistantCache.Provider value={assistant}>
+      <Dashboard {...home} joined={joined} consent={consent} onReady={onReady} auth={auth} switchAccount={switchAccount}
+        loading={returning && <View style={{ flex: 1, justifyContent: 'center', backgroundColor: air.page }}>
+          <ActivityIndicator size="large" color={air.blue} accessibilityLabel={t('Opening workspace…')} />
+        </View>} />
+      {ready && assistant && <AssistantNotice cache={assistant} />}
+    </AssistantCache.Provider>
+  </Account.Provider>;
+}
+
+// Select the first route under the moving sky before starting the arrival.
+// A lock, logout or user switch unmounts this scope and drops late reads.
+function SignedIn(props: Home) {
+  const { auth, onReady } = props;
+  const [newAccount] = useState(auth.newAccount);
+  const [taps] = useState(() => heldTaps());
+  // A new number is a new visit, also to the same workspace.
+  const [place, setPlace] = useState<{ id?: string; visit: number }>({ visit: 0 });
+  const go = useCallback((id?: string) => {
+    void workspaces.save(auth.environment, auth.userId, id);
+    setPlace(({ visit }) => ({ id, visit: visit + 1 }));
+  }, [auth.environment, auth.userId]);
+  const lost = useCallback(() => {
+    go();
+    showAlert(t('Workspace unavailable'), t('You can no longer open the workspace you selected. You’re back in your default workspace.'));
+  }, [go]);
   const [guide, setGuide] = useState<Guide>();
   useEffect(() => {
     let current = true;
@@ -243,9 +313,14 @@ function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth
       current = false;
       setGuide(transientGuide());
     }, 1600);
-    void loadGuide(auth.environment, auth.userId).then(result => {
-      if (current) setGuide(afterAuthentication(result, newAccount));
+    void Promise.all([loadGuide(auth.environment, auth.userId), workspaces.load(auth.environment, auth.userId)]).then(([result, id]) => {
       clearTimeout(timeout);
+      if (!current) return;
+      if (id) setPlace({ id, visit: 0 });
+      const saved = afterAuthentication(result, newAccount);
+      // Another workspace mounts with the progress made in this one.
+      const kept: Guide = { ...saved, save(progress) { kept.progress = progress; return saved.save(progress); } };
+      setGuide(kept);
     });
     return () => {
       current = false;
@@ -260,12 +335,9 @@ function SignedIn({ auth, switchAccount, onReady, consent, ready }: { auth: Auth
     const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
     return <AttentionNavigation auth={auth} guide={guide} />;
   }
-  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
-    <AssistantCache.Provider value={assistant}>
-      <Dashboard joined={newAccount} consent={consent} onReady={onReady} auth={auth} guide={guide} switchAccount={switchAccount} />
-      {ready && assistant && <AssistantNotice cache={assistant} />}
-    </AssistantCache.Provider>
-  </Account.Provider>;
+  const returning = place.visit > 0;
+  return <WorkspaceHome {...props} key={place.visit} workspace={place.id} returning={returning} lost={lost} taps={taps}
+    chooseWorkspace={go} joined={newAccount && !returning} guide={returning ? { ...guide, firstVisit: false } : guide} />;
 }
 
 function useSystemMotionPreference() {
@@ -298,7 +370,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') void hints.clear();
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); }
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
@@ -371,6 +443,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
 }
 
 export default function App() {
+  const behind = useCovered();
   const departure = useRef<SkyLayout | null>(null);
   const reducedMotion = useSystemMotionPreference();
   // Even a cold guest preview can display a file selected on this device.
@@ -383,7 +456,7 @@ export default function App() {
       <StatusBar style="auto" />
       <ReducedMotion.Provider value={reducedMotion}>
         <DepartingSky.Provider value={departure}>
-          <EntryPoint />
+          <View style={{ flex: 1 }} importantForAccessibility={behind ? 'no-hide-descendants' : 'auto'}><EntryPoint /></View>
         </DepartingSky.Provider>
       </ReducedMotion.Provider>
     </SafeAreaProvider>

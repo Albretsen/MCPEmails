@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { Switch } from '../ui/Switch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyScrollView } from '../attention/SkyScrollView';
@@ -36,7 +37,7 @@ function useSwitch(row: Automation, onList: boolean) {
     // The version shown here, even if a newer one arrives while the question is open.
     const turn = () => void store.turn(row.id, enabled, row.version);
     if (!ask) return turn();
-    Alert.alert(t('Turn on “{name}”?', { name: row.name }), ask, [
+    showAlert(t('Turn on “{name}”?', { name: row.name }), ask, [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Turn on'), onPress: turn },
     ]);

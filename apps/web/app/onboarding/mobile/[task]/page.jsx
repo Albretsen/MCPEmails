@@ -5,6 +5,7 @@ import { managedMobileReady, mobileOrigin, mobileScheme } from '@/lib/mobile/dep
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { canManageInboxes, fetchWorkspaceRole } from '@/lib/workspace/roles';
+import TaskTab from '@/components/TaskTab';
 import { MobileSetup } from './MobileSetup';
 import './setup.css';
 import './MobileInbox.css';
@@ -34,5 +35,5 @@ export default async function Page({ params, searchParams }) {
   const query = await searchParams;
   const marker = task === 'assistant' && readMarker((await cookies()).get(markerCookie)?.value);
   const safari = task === 'assistant' ? !!(marker?.safari && marker.user === user.id && marker.workspace === workspace) : /iPhone|iPad|iPod|Macintosh.*Mobile/i.test((await headers()).get('user-agent') ?? '');
-  return <MobileSetup initialClient={task === 'assistant' && typeof query.client === 'string' ? query.client : undefined} scheme={mobileScheme()} server={mobileOrigin() + '/api/mcp'} task={task} safari={safari} returned={task === 'inbox' && query.connected === 'outlook'} />;
+  return <><TaskTab /><MobileSetup initialClient={task === 'assistant' && typeof query.client === 'string' ? query.client : undefined} scheme={mobileScheme()} server={mobileOrigin() + '/api/mcp'} task={task} safari={safari} returned={task === 'inbox' && query.connected === 'outlook'} /></>;
 }

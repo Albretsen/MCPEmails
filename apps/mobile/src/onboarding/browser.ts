@@ -2,7 +2,8 @@ import { t } from '../i18n/index.ts';
 import { production, scheme } from '../auth/deployment.ts';
 import { requireOptionalNativeModule } from 'expo';
 import type { SettingsSafari } from './services';
-import { Alert, AppState, Linking, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
+import { showAlert } from '../ui/alert';
 import * as Browser from 'expo-web-browser';
 import * as Crypto from 'expo-crypto';
 import { fromByteArray } from 'base64-js';
@@ -72,7 +73,7 @@ export function watchRecovery(matches: (url: string) => boolean, signal: AbortSi
     setTimeout(() => {
       void foreground().then(() => {
         if (!current()) return;
-        Alert.alert(t('Open a fresh link?'), t('Use the same MCPEmails account and workspace in your browser and the app.'), [
+        showAlert(t('Open a fresh link?'), t('Use the same MCPEmails account and workspace in your browser and the app.'), [
           { text: t('Cancel'), style: 'cancel' },
           { text: t('Try again'), onPress: () => { if (current()) retry(); } },
         ]);

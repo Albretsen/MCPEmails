@@ -1,6 +1,6 @@
 import { type ComponentRef, type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { TextInput, type TextInputProps } from 'react-native';
-import { typing } from './typing.ts';
+import { StyleSheet, TextInput, useWindowDimensions, type TextInputProps } from 'react-native';
+import { lookOf, typing } from './typing.ts';
 
 type Input = ComponentRef<typeof TextInput>;
 type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
@@ -16,17 +16,26 @@ type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
 //
 // setNativeProps({ text }) is not used for that: React Native compares it with
 // the text the field started with, so clearing a field that started empty did
-// nothing. clear() is a direct command, and other text starts a new field.
+// nothing. Other text starts a new field, and so does clearing one that nobody
+// types in. A field in use keeps its focus: clear() empties it, and the text it
+// started with goes too. Android would otherwise write that text back with the
+// next layout when nothing was typed since (its count of typed text is still 0).
 export function Field({ value, onChangeText, ref, ...props }: Props) {
   const input = useRef<Input>(null);
   const [typed] = useState(() => typing(value));
-  const [start, setStart] = useState({ text: value, id: 0 });
-  useImperativeHandle(ref, () => input.current!, [start.id]);
+  const [id, startOver] = useState(0);
+  const [cleared, clear] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  useImperativeHandle(ref, () => input.current!, [id]);
   useEffect(() => {
     if (!typed.changedByApp(value)) return;
-    if (value) setStart(last => ({ text: value, id: last.id + 1 }));
-    else input.current?.clear();
+    if (value || !input.current?.isFocused()) return startOver(last => last + 1);
+    input.current.clear();
+    clear(last => last + 1);
   }, [value, typed]);
-  return <TextInput {...props} key={start.id} ref={input} defaultValue={start.text}
+  return <TextInput {...props} key={id} ref={input}
+    defaultValue={typed.startWith(lookOf(StyleSheet.flatten(props.style), props.allowFontScaling, fontScale, id, cleared))}
+    // An emptied field must not take the focus back from the one it went to.
+    autoFocus={props.autoFocus && !(id && !value)}
     onChangeText={text => { typed.add(text); onChangeText(text); }} />;
 }

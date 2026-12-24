@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
-import { stackAddresses } from './addressUtils';
+import { labelColumn, stackAddresses } from './addressUtils';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
 import { OriginalMessage, type LoadOriginal } from './Original';
@@ -12,16 +12,19 @@ import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
-import { type ReactNode, useLayoutEffect, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  ActivityIndicator, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
+import { showAlert } from '../ui/alert';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
 import { contextFor, draftFor, validateDraft, type Draft } from './fixture';
+import { unsavedMessage, type DraftCheck, type Unsaved } from '../settings/approval';
+import type { HeldEdit } from '../settings/contract';
 import { sendSummary } from './sendSummary';
 import { formatSchedule } from './scheduleUtils';
 import { showFile } from './Files';
@@ -30,6 +33,8 @@ import { Attachment, EditDraft } from './Sheets';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
+/** `draft` and `held` are what the editor opened with. `lost`: files picked on this phone are gone. */
+export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; lost: boolean };
 type Live = {
   initialOffset?: number;
   draft: Draft;
@@ -43,11 +48,25 @@ type Live = {
   readOnly?: boolean;
   senderWarning?: string;
   editable: boolean;
+  held?: HeldEdit;
   remote?: RemoteFiles;
   recipientDomain?: string;
   allow?: LoadOffer;
   original?: LoadOriginal;
-  save: (next: Draft, files?: EditAttachment[]) => Promise<boolean>;
+  /** What is shown was just saved here. */
+  justSaved?: boolean;
+  /** The draft is a newer version than the one this screen opened with. */
+  changed?: boolean;
+  /** Compares a saved draft with the mailbox. */
+  check?: (signal: AbortSignal) => Promise<DraftCheck>;
+  /** Keeps this screen on the request while its version changes, until the returned call. */
+  hold: () => () => void;
+  /** Typed before the app was locked, or Android rebuilt the screens. */
+  typed?: Typed;
+  /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
+  keep?: (next: Draft | undefined) => void;
+  /** Says why, when the text was not saved. */
+  save: (next: Draft, files?: EditAttachment[]) => Promise<Unsaved | undefined>;
 };
 type Props = {
   live?: Live;
@@ -114,18 +133,23 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }
 
 // Shared by the authenticated read-only preview and the full review.
 // Attachment actions are deliberately supplied only by the latter.
-export function DraftCard({ draft, open }: { draft: Draft; open?: (name: string) => void }) {
+// Arabic or Hebrew text starts from the right, whatever language the app is in.
+const fromRight = (text: string) => /^[^A-Za-z\u00c0-\u058f\u1100-\ufb1c]*[\u0590-\u08ff\ufb1d-\ufefc]/.test(text);
+
+/** `notice`: said by the app in place of the text, so it doesn’t look like the email. */
+export function DraftCard({ draft, open, notice }: { notice?: string; draft: Draft; open?: (name: string) => void }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
   const addresses = [[t('From'), draft.mailbox], [t('To'), draft.recipient], [t('Cc'), draft.cc], [t('Bcc'), draft.bcc]];
   if (draft.scheduled) addresses.push([t('Send'), formatSchedule(draft.scheduled)]);
+  const column = labelColumn(addresses.map(([label]) => label), 15, fontScale);
 
   return <View style={[panel, { backgroundColor: air.paper }]}>
     <View style={s.addresses}>
       {addresses.map(([label, address]) => (
         <View key={label} accessible accessibilityLabel={label + ' ' + (address || t('None'))} style={stacked ? { gap: 4 } : s.address}>
-          <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : 48 * fontScale }]}>{label}</Text>
+          <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : column }]}>{label}</Text>
           {stacked && address
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
             : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
@@ -133,7 +157,8 @@ export function DraftCard({ draft, open }: { draft: Draft; open?: (name: string)
       ))}
     </View>
     <View style={[s.body, { borderTopColor: air.line }]}>
-      <Text selectable style={[s.prose, { color: air.ink }]}>{draft.summary}</Text>
+      {notice ? <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{notice}</Text>
+        : <Text selectable style={[s.prose, { color: air.ink }, fromRight(draft.summary) && { textAlign: 'right', writingDirection: 'rtl' }]}>{draft.summary}</Text>}
     </View>
     {draft.attachments.map((name, index) => (
       <Touch key={name} disabled={!open} testID={open ? 'attachment-' + index : undefined} accessibilityRole="button"
@@ -173,9 +198,11 @@ export function PreviewControls({ draft, noDelivery, choice }: {
   </ReviewControls>;
 }
 
-function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, children }: {
-  approval: string; choice?: Props['choice']; busy: boolean; spinning?: boolean; skeleton?: boolean;
-  actions?: { secondary: () => void; primary: () => void }; children?: ReactNode;
+/** `decline` and `ids` are for another decision than an approval. A missing action has no button. */
+export function ReviewControls({ approval, choice, busy, blocked, spinning, skeleton, actions, children, decline, ids }: {
+  decline?: string; ids?: { primary: string; secondary: string };
+  approval: string; choice?: Props['choice']; busy: boolean; blocked?: boolean; spinning?: boolean; skeleton?: boolean;
+  actions?: { secondary?: () => void; primary?: () => void }; children?: ReactNode;
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
@@ -189,30 +216,57 @@ function ReviewControls({ approval, choice, busy, spinning, skeleton, actions, c
       <View accessibilityElementsHidden={!actions} importantForAccessibility={actions ? 'auto' : 'no-hide-descendants'}
         pointerEvents={actions ? 'auto' : 'none'}
         style={[s.buttons, disabled && { opacity: 0.45 }, (fontScale > 1.25 || width < 360) && { flexDirection: 'column-reverse' }]}>
-        <Touch accessibilityRole="button" disabled={disabled} onPress={actions?.secondary}
-          testID={actions ? (choice ? 'cancel-alert-choice' : 'reject-draft') : undefined}
+        {(!actions || actions.secondary) && <Touch accessibilityRole="button" disabled={disabled} onPress={actions?.secondary}
+          testID={ids ? ids.secondary : actions ? (choice ? 'cancel-alert-choice' : 'reject-draft') : undefined}
           style={[s.button, { backgroundColor: skeleton ? air.line : air.paper }]}>
           <Text style={[s.buttonText, { color: choice ? air.ink : air.error }, skeleton && { opacity: 0 }]}>
-            {choice ? t('Cancel') : t('Reject')}
+            {choice ? t('Cancel') : decline ?? t('Reject')}
           </Text>
-        </Touch>
-        <Touch accessibilityRole="button" accessibilityState={{ busy, disabled }} disabled={disabled}
-          onPress={actions?.primary} testID={actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
-          style={[s.button, s.approve, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? '#b12138' : '#2346df' }]}>
+        </Touch>}
+        {(!actions || actions.primary) && <Touch accessibilityRole="button" accessibilityState={{ busy, disabled: disabled || blocked }} disabled={disabled || blocked}
+          onPress={actions?.primary} testID={ids ? ids.primary : actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
+          style={[s.button, s.approve, blocked && !disabled && { opacity: 0.45 }, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? '#b12138' : '#2346df' }]}>
           {!choice && !skeleton && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
           {spinning && <ActivityIndicator color="#fff" />}
           <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? t('Confirm rejection') : approval}</Text>
-        </Touch>
+        </Touch>}
       </View>
     </View>
   );
 }
 
 export function Review(props: Props) {
-  return <DraftReview key={props.item.id + '-' + props.item.revision} {...props} />;
+  return <Versions key={props.item.id} {...props} />;
 }
 
-function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
+// A new version starts afresh, so a choice or a file never moves on to other
+// words. Only an open editor stays, with everything typed in it.
+function Versions(props: Props) {
+  const { id, revision } = props.item;
+  const live = useRef(props.live);
+  useLayoutEffect(() => { live.current = props.live; });
+  const [editing, setEditing] = useState(props.live?.typed ? revision : undefined);
+  const [typed] = useState(props.live?.typed);
+  const open = editing !== undefined;
+  useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
+  // Once, when the review opens. Until then nobody can approve words that the
+  // mailbox no longer holds. A check that fails is no answer: the send compares again.
+  const [check, setCheck] = useState<'busy' | 'gone' | 'blocked' | undefined>(props.live?.check && 'busy');
+  useEffect(() => {
+    const controller = new AbortController();
+    void live.current?.check?.(controller.signal).catch(() => undefined).then(status => {
+      if (!controller.signal.aborted) setCheck(status === 'gone' || status === 'blocked' ? status : undefined);
+    });
+    return () => controller.abort();
+  }, []);
+  return <DraftReview key={id + '-' + (editing ?? revision)} {...props} typed={typed} check={check}
+    editing={open} setEditing={on => setEditing(on ? revision : undefined)} />;
+}
+
+function DraftReview({ item, simulation, onDecision, live, choice, check, editing, setEditing, typed }: Props & {
+  typed?: Typed;
+  check?: 'busy' | 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
+}) {
   const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
   const [selection, select] = useState(choice);
   const air = useAttention();
@@ -222,14 +276,15 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const [preview, setDraft] = useState(() => 'kind' in item ? draftFor(item) : undefined);
   const draft = live?.draft ?? preview!;
   const [edited, setEdited] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [reopened, reopen] = useState(typed);
   const [file, setFile] = useState<string>();
   const { verify, busy: verifying, error } = useVerification({ id: item.id, revision: item.revision, simulation });
   const focused = useIsFocused();
-  const busy = !!(local.busy || verifying || live?.saving || live?.stale || live?.revalidating);
+  const busy = !!(local.busy || verifying || live?.saving || live?.stale || live?.revalidating || check === 'busy');
   // Not beside a choice made on a notification: that is for this email only.
   const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
   const [prompt, setPrompt] = useState<Decision>();
+  const unsendable = check === 'gone' || check === 'blocked';
   const available = focused && !busy && !live?.readOnly;
   useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
   const approval = approvalLabel(draft, live?.noDelivery);
@@ -237,8 +292,9 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   function decide(decision: Decision, confirmed = false) {
     if (!available) return;
     const approving = decision === 'approved';
+    if (approving && unsendable) return;
     const problem = approving && validateDraft(draft);
-    if (problem) return Alert.alert(t('Check your draft'), problem);
+    if (problem) return showAlert(t('Check your draft'), problem);
     if (live && protection) {
       const always = approving && allowing ? offer : undefined;
       if ((protection.confirm || always) && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
@@ -255,7 +311,7 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
 
   function reject() {
     if (protection) return decide('rejected');
-    Alert.alert(t('Reject this draft?'), draft.title, [
+    showAlert(t('Reject this draft?'), draft.title, [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Reject'), style: 'destructive', onPress: () => decide('rejected') },
     ]);
@@ -264,10 +320,13 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   const controls = live?.readOnly ? (
     <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>{t('Read-only access')}</Text>
   ) : (
-    <ReviewControls approval={approval} choice={selection} busy={busy} spinning={verifying || live?.saving}
+    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={unsendable && selection !== 'REJECT'}
+      spinning={verifying || live?.saving || check === 'busy'}
       actions={{ secondary: selection ? () => select(undefined) : reject,
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       {error && <ErrorText message={error} />}
+      {check === 'gone' && <ErrorText message={t('This draft is no longer in the mailbox, so it can’t be sent. You can still reject this request.')} />}
+      {check === 'blocked' && <ErrorText message={t('This draft’s sender or conversation changed in the mailbox, so it can’t be sent from here. Reject this request and ask your assistant to prepare the email again.')} />}
       {live?.stale && <ErrorText message={t('Connection interrupted. Checking the latest draft…')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
@@ -277,8 +336,11 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
-        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : item.time} title={draft.title}
-          busy={busy} edit={!live || live.editable ? () => { feedback(); setEditing(true); } : undefined} />
+        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Draft saved.') : item.time} title={draft.title}
+          busy={busy} edit={!unsendable && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
+        {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[s.caption, { color: air.body, marginHorizontal: space[4] }]}>
+          {t('This draft changed. You’re looking at the latest version.')}
+        </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}
         <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
@@ -292,11 +354,17 @@ function DraftReview({ item, simulation, onDecision, live, choice }: Props) {
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
         title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}
         action={prompt === 'approved' ? allowing ? t('Approve & always allow') : approval : t('Reject')}
-        details={prompt === 'rejected' ? draft.title : sendSummary(draft) + (allowing && offer ? '\n\n' + allowSummary(offer, draft.mailbox) : '')}
+        details={prompt === 'rejected' ? draft.title : t('From') + ' ' + draft.mailbox + '\n\n' + sendSummary(draft) + (allowing && offer ? '\n\n' + allowSummary(offer, draft.mailbox) : '')}
         cancel={() => setPrompt(undefined)}
         confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
-      {editing && <EditDraft draft={draft} local={local} simulation={simulation} live={live}
-        cancel={() => { local.keep(draft.attachments); setEditing(false); }}
+      {editing && <EditDraft draft={reopened?.draft ?? draft} local={local} simulation={simulation}
+        live={live && { ...live, held: reopened ? reopened.held : live.held, typed: reopened?.next, lost: reopened?.lost, save: async (next, files) => {
+          const why = await live.save(next, files);
+          if (why) return unsavedMessage(why);
+          live.keep?.(undefined);
+          setEditing(false);
+        } }}
+        cancel={() => { live?.keep?.(undefined); reopen(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
       {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </View>
@@ -307,7 +375,8 @@ const s = StyleSheet.create({
   grow: { flex: 1 },
   page: { paddingHorizontal: space[20], paddingTop: space[8], paddingBottom: space[24], width: '100%', maxWidth: 600, alignSelf: 'center', gap: space[16] },
   heading: { paddingHorizontal: space[4], gap: space[2] },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  // As high as with Edit, so the title stays where it is without it.
+  line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 15 },

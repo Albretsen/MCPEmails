@@ -2,7 +2,8 @@ import { dateLocale, t } from '../i18n/index.ts';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Platform, Text } from 'react-native';
+import { Platform, Text } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { Switch } from '../ui/Switch';
 import { useAttention } from '../attention/theme';
 import { AuthNotice } from '../ui/AuthNotice';
@@ -68,7 +69,7 @@ export function ImmediateRule({ box, store, showLabel }: Props & { showLabel?: b
     }
     if (!relaxesRule(store, box, policy)) return apply();
     const [title, detail] = ruleText(policy, grouped, store.data.chatEnabled);
-    Alert.alert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail +
+    showAlert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail +
       (store.preview ? "\n\n" + t('Only this preview changes.') : "\n\n" + t('This affects future sends from this mailbox.')), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Change rule'), style: 'destructive', onPress: apply },

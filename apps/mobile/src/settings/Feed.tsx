@@ -18,6 +18,8 @@ import { space } from '../ui/Touch';
 import type { AppData, AttentionItem } from './contract';
 import { Mark, Row, Section } from './Rows';
 import { RatingMoment } from '../rating/RatingMoment';
+import { CaughtUpSky } from '../attention/Home';
+import { AskCard, useAskFirst, type AskStore } from './AskFirst';
 
 export function ItemIcon({ kind, senderWarning }: Pick<AttentionItem, 'kind' | 'senderWarning'>) {
   return senderWarning ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" /> : kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
@@ -38,7 +40,8 @@ function AssistantSkeleton() {
 
 const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
 
-export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, ...batch }: BatchProps & {
+export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, askFirst, ...batch }: BatchProps & {
+  askFirst: { store: AskStore; environment: string; open: () => void };
   access?: ReturnType<typeof inboxAccess>;
   practice?: () => void;
   opening?: boolean;
@@ -57,6 +60,8 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   // this one-time suggestion, never a previous disconnected status.
   const showSetup = assistant.completed === false;
   const unknown = assistant.completed === undefined;
+  // Without an assistant nothing can be sent yet. Connecting one comes first.
+  const ask = useAskFirst({ ...askFirst, ready: empty.connected && (!setup || assistant.completed === true) });
   const pull = usePullRefresh(() => { assistant.retry(); refresh(); }, refreshing);
   const selection = useSelection(data, stale);
   // The decision bar takes the place of the tab bar.
@@ -95,9 +100,9 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
                 id={'attention-' + item.kind + '-' + index} onPress={choosing ? toggle : () => open(item)} />;
             })}
           </Section> : null)}
-          {!data.attention.length && <View style={s.clear}>
+          {!data.attention.length && <View style={[s.clear, ask.card && { paddingBottom: 0 }]}>
             <RatingMoment data={data} live={!!assistantAuth} locks={!!assistantAuth?.lockEnabled} busy={!!opening || refreshing} />
-            <SymbolView name={empty.icon} size={48} tintColor={air.blue} />
+            {empty.connected ? <CaughtUpSky /> : <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
             <Text accessibilityRole="header" style={[s.title, { fontSize: 25, textAlign: 'center', color: air.ink }]}>
               {empty.title}
             </Text>
@@ -109,7 +114,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
               <Text style={[s.help, { color: air.body }]}>{t('Review drafts from your assistant here before they’re sent.')}</Text>
               <Action label={t('Connect an inbox')} testID="connect-inbox" busy={opening} onPress={connect} />
             </>}
-            {empty.connected && setup && <View style={s.assistantSlot}>
+            {empty.connected && setup && !ask.card && <View style={s.assistantSlot}>
               <ActionFootprint label={assistant.completed && practice ? t('Set up approvals') : t('Connect an assistant')} />
               {showSetup ? <Animated.View style={StyleSheet.absoluteFill} exiting={reduced ? undefined : retireSetup}>
                 <Action label={t('Connect an assistant')} testID="connect-assistant" busy={opening} onPress={setup} />
@@ -122,6 +127,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
                 </View> : <AssistantSkeleton />)}
             </View>}
           </View>}
+          {ask.card && <AskCard store={askFirst.store} card={ask.card} hide={ask.hide} keep={ask.keep} open={askFirst.open} />}
         </>}
     </SkyScrollView>
     {selection.notice && !selection.active && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}

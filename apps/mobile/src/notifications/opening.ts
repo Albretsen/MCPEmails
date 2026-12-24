@@ -14,6 +14,8 @@ export function approvalOpening(
   enqueue: (target: Destination, signal: AbortSignal, ticket: number) => void,
   discard: () => void,
   preview?: Preview,
+  // Takes over a tap that belongs to another of this person's workspaces.
+  elsewhere?: (reference: unknown, data: AppData) => boolean,
 ) {
   let sequence = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -74,6 +76,11 @@ export function approvalOpening(
       tap.early.abort();
       const reference = await tap.reference;
       if (pending !== tap || signal.aborted || tap.dispatched) return;
+      if (elsewhere?.(reference, data)) {
+        // Keep the cover until the other workspace replaces this screen.
+        tap.dispatched = true;
+        return;
+      }
       const target = notificationDestination(reference, data);
       if (!target || (tap.mailboxId && (tap.mailboxId !== target.mailboxId || !data.canWrite ||
           !data.attention.some(row => row.id === target.id && row.draft && row.canDecide === true)))) return finish('changed');

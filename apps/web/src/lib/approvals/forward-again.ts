@@ -1,3 +1,4 @@
+import { runTolerantly } from './columns';
 import { isExpired } from './decide';
 import { loadAllScheduledSends, provablyNotSent } from './delivery';
 import { hasSenderWarning } from './no-approval';
@@ -18,6 +19,9 @@ import { readPayload } from './payload';
  * nothing went out (provablyNotSent). A send that may have gone is final. Nothing
  * is created while the same message from the same rule is waiting, on its way or
  * sent, whichever row holds it.
+ *
+ * renew.ts uses the same pieces to put any other expired request back up for
+ * approval from the phone.
  *
  * WHEN THE RULE IS GONE. A person who deleted a rule said they do not want it
  * producing more mail, so a forward from a deleted rule can not be asked for
@@ -93,7 +97,7 @@ const SAME_MESSAGE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
  * Refuses when another row of this rule holds the same message and is still
  * waiting, or sent or may have sent it. Fails closed if that can not be read.
  */
-async function sameMessageConflict(
+export async function sameMessageConflict(
   db: any,
   old: any,
   messageId: string,
@@ -123,6 +127,65 @@ async function sameMessageConflict(
     }
   }
   return null;
+}
+
+/** Refuses a forward whose rule was deleted. */
+export async function ruleDeleted(db: any, old: any): Promise<ForwardAgainOutcome | null> {
+  const { data: rule } = typeof old.triage_rule_id === 'string'
+    ? await db.from('triage_rules').select('id, deleted_at').eq('id', old.triage_rule_id).maybeSingle()
+    : { data: null };
+  return !rule || rule.deleted_at
+    ? fail('rule_deleted', 409, 'The rule behind this forward was deleted, so it cannot be forwarded again.')
+    : null;
+}
+
+/**
+ * The new pending request, as encrypted. `reforward_of` is what makes it the only
+ * one, and what keeps every no-approval rule away from it (no_approval_auto_decide).
+ */
+export async function queueAgain(
+  db: any,
+  old: any,
+  fields: { expires_at: string } & Record<string, unknown>,
+): Promise<ForwardAgainOutcome> {
+  const { data: created, error } = await runTolerantly<{ id: string }>(
+    {
+      workspace_id: old.workspace_id,
+      inbox_id: old.inbox_id,
+      api_key_id: old.api_key_id,
+      operation: old.operation,
+      payload: old.payload,
+      payload_encrypted: old.payload_encrypted,
+      summary: old.summary,
+      triage_rule_id: old.triage_rule_id,
+      triage_rule_name: old.triage_rule_name,
+      reforward_of: old.id,
+      ...(hasSenderWarning(old.no_approval_wait_reason) ? { no_approval_wait_reason: old.no_approval_wait_reason } : {}),
+      ...fields,
+    },
+    // Only spares the person a push about their own tap (20261224140000).
+    ['renewed_by'],
+    (row) => db.from('send_approvals').insert(row).select('id').maybeSingle(),
+  );
+  // The unique index on reforward_of: another click or another admin got there.
+  if (error?.code === '23505') return fail('already', 409, 'This was already forwarded again.');
+  // The database had the last word on the deadline (close_replaced_approval).
+  if (error?.message === 'request_not_expired') {
+    return fail('not_expired', 409, 'This request is no longer an expired one.');
+  }
+  if (error || !created) return fail('write_failed', 500, 'Could not create the new request.');
+
+  // Past its deadline but not retired yet: close it, so it reads as expired
+  // everywhere. Its own deadline is the honest time. 20261224140000 has already
+  // done this in the insert; without it, this does.
+  if (old.status === 'pending') {
+    await db
+      .from('send_approvals')
+      .update({ status: 'expired', decided_at: old.expires_at })
+      .eq('id', old.id)
+      .eq('status', 'pending');
+  }
+  return { ok: true, id: created.id, expires_at: fields.expires_at };
 }
 
 export async function forwardAgain(args: {
@@ -157,17 +220,8 @@ export async function forwardAgain(args: {
     }
   }
 
-  if (typeof old.triage_rule_id !== 'string') {
-    return fail('rule_deleted', 409, 'The rule behind this forward was deleted, so it cannot be forwarded again.');
-  }
-  const { data: rule } = await db
-    .from('triage_rules')
-    .select('id, deleted_at')
-    .eq('id', old.triage_rule_id)
-    .maybeSingle();
-  if (!rule || rule.deleted_at) {
-    return fail('rule_deleted', 409, 'The rule behind this forward was deleted, so it cannot be forwarded again.');
-  }
+  const deleted = await ruleDeleted(db, old);
+  if (deleted) return deleted;
 
   // Retention empties the payload to `{}`. A row that no longer decrypts to a
   // forward has nothing to send, and would only fail after someone approved it.
@@ -188,37 +242,5 @@ export async function forwardAgain(args: {
     .maybeSingle();
   if (!key) return fail('key_gone', 409, 'The API key this rule ran with was deleted, so this cannot be sent.');
 
-  const expiresAt = new Date(nowMs + RULE_FORWARD_APPROVAL_TTL_MS).toISOString();
-  const { data: created, error } = await db
-    .from('send_approvals')
-    .insert({
-      workspace_id: old.workspace_id,
-      inbox_id: old.inbox_id,
-      api_key_id: old.api_key_id,
-      operation: old.operation,
-      payload: old.payload,
-      payload_encrypted: old.payload_encrypted,
-      summary: old.summary,
-      expires_at: expiresAt,
-      triage_rule_id: old.triage_rule_id,
-      triage_rule_name: old.triage_rule_name,
-      reforward_of: old.id,
-      ...(hasSenderWarning(old.no_approval_wait_reason) ? { no_approval_wait_reason: old.no_approval_wait_reason } : {}),
-    })
-    .select('id')
-    .maybeSingle();
-  // The unique index on reforward_of: another click or another admin got there.
-  if (error?.code === '23505') return fail('already', 409, 'This was already forwarded again.');
-  if (error || !created) return fail('write_failed', 500, 'Could not create the new request.');
-
-  // Past its deadline but not retired yet: close it, so it reads as expired
-  // everywhere. Its own deadline is the honest time.
-  if (old.status === 'pending') {
-    await db
-      .from('send_approvals')
-      .update({ status: 'expired', decided_at: old.expires_at })
-      .eq('id', old.id)
-      .eq('status', 'pending');
-  }
-  return { ok: true, id: created.id, expires_at: expiresAt };
+  return queueAgain(db, old, { expires_at: new Date(nowMs + RULE_FORWARD_APPROVAL_TTL_MS).toISOString() });
 }

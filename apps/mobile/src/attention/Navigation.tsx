@@ -3,7 +3,8 @@ import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@rea
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { notificationAsync, NotificationFeedbackType } from 'expo-haptics';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type Dispatch } from 'react';
-import { Alert, AppState, Platform, Pressable, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { showAlert } from '../ui/alert';
 import { Notification } from '../approval/Notification';
 import { Review } from '../approval/Review';
 import { draftFor, senders, validateDraft, type Draft } from '../approval/fixture';
@@ -23,6 +24,8 @@ import {
 import { Detail, Recent, Scenarios, Settings } from './Secondary';
 import { DecisionToast } from './DecisionToast';
 import { useAttention } from './theme';
+import { AskCard, AskSheet, askSheetOptions, useAskFirst, type AskStore } from '../settings/AskFirst';
+import { askSample, type AskSample } from '../settings/askSample';
 
 type Routes = {
   Home: undefined;
@@ -30,6 +33,7 @@ type Routes = {
   Recent: undefined;
   Settings: PreferencePage | undefined;
   Scenarios: undefined;
+  Ask: undefined;
   Setup: SetupState;
 };
 const Stack = createNativeStackNavigator<Routes>();
@@ -49,7 +53,30 @@ type Props =
 
 type Decide = (item: AttentionItem, decision: 'approved' | 'rejected', draft?: Draft) => Promise<boolean>;
 
-function Inbox({ state, navigation, dispatch, decide, simulation }: {
+// Answers after a moment, like the account does. `ask-fail` never confirms.
+function useAskStore(sample: AskSample | undefined, generation: number): AskStore | undefined {
+  const [data, setData] = useState(() => sample && askSample(sample));
+  const [pendingRule, setPending] = useState<AskStore['pendingRule']>();
+  useEffect(() => { setPending(undefined); setData(sample && askSample(sample)); }, [sample, generation]);
+  return data && { data, preview: true, stale: false, saving: !!pendingRule, pendingRule, async save(id, update) {
+    if (!('policy' in update)) return false;
+    const { policy } = update;
+    setPending({ id, policy, inFlight: policy });
+    await new Promise(done => setTimeout(done, 900));
+    setPending(undefined);
+    if (sample === 'ask-fail') return false;
+    setData(now => now && { ...now, mailboxes: now.mailboxes.map(box => box.id === id ? { ...box, policy } : box) });
+    return true;
+  } };
+}
+
+function SampleAsk({ store, open }: { store: AskStore; open: () => void }) {
+  const ask = useAskFirst({ store, environment: 'preview', ready: true });
+  return ask.card ? <AskCard store={store} card={ask.card} hide={ask.hide} keep={ask.keep} open={open} /> : null;
+}
+
+function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
+  ask?: AskStore;
   state: AttentionState;
   navigation: NativeStackNavigationProp<Routes, 'Home'>;
   dispatch: Dispatch<AttentionAction>;
@@ -70,7 +97,8 @@ function Inbox({ state, navigation, dispatch, decide, simulation }: {
         openSettings={() => navigation.navigate('Settings')}
         openScenarios={() => navigation.navigate('Scenarios')}
         refresh={() => dispatch({ type: 'refresh' })}
-        retry={() => dispatch({ type: 'retry' })} />
+        retry={() => dispatch({ type: 'retry' })}
+        card={ask && <SampleAsk key={state.generation} store={ask} open={() => navigation.navigate('Ask')} />} />
       {focused && notice && (
         <Notification key={notice.revision} item={notice} simulation={simulation}
           onDismiss={() => dispatch({ type: 'dismiss', revision: notice.revision })}
@@ -115,6 +143,8 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
     })),
   } };
   const { generation, walkthrough, desktop } = state;
+  const ask = useAskStore(state.ask, generation);
+  const window = useWindowDimensions();
   const simulation = true;
   const latest = useRef<AttentionState | null>(state);
   const pending = useRef(new Set<number>());
@@ -149,7 +179,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
     if (draft) {
       const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : t('Choose an available sender.');
       if (issue) {
-        Alert.alert(t('Check the sample draft'), issue);
+        showAlert(t('Check the sample draft'), issue);
         return false;
       }
     }
@@ -165,7 +195,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       return true;
     } catch {
       if (latest.current && currentItem(latest.current, item)) {
-        Alert.alert(t('Decision not confirmed'), t('Check the connection to the sample computer and try again.'));
+        showAlert(t('Decision not confirmed'), t('Check the connection to the sample computer and try again.'));
       }
       return false;
     } finally {
@@ -183,7 +213,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
         headerTintColor: air.blue, headerTitleStyle: { color: air.ink },
       }}>
         <Stack.Screen name="Home" options={{ headerShown: false }}>
-          {({ navigation }) => <Inbox {...{ navigation, state, dispatch, decide, simulation }} />}
+          {({ navigation }) => <Inbox {...{ navigation, state, dispatch, decide, simulation, ask }} />}
         </Stack.Screen>
         <Stack.Screen name="Detail" options={({ route }) => ({
           title: route.params.item.kind === 'approval' ? t('Review draft')
@@ -212,7 +242,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
         </Stack.Screen>
         <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
           {({ navigation, route }) => (
-            <Preferences page={route.params} store={settings} open={page => navigation.push('Settings', page)}
+            <Preferences page={route.params} store={ask ?? settings} open={page => navigation.push('Settings', page)}
               reconnect={id => {
                 const box = settings.data.mailboxes.find(row => row.id === id);
                 const item = state.items.find(row => row.kind === 'disconnected' && row.mailbox === box?.email);
@@ -221,12 +251,15 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
               onExit={exitPreview} scenarios={() => navigation.navigate('Scenarios')} />
           )}
         </Stack.Screen>
+        <Stack.Screen name="Ask" options={askSheetOptions(window)}>
+          {({ navigation }) => ask && <AskSheet store={ask} close={navigation.goBack} />}
+        </Stack.Screen>
         <Stack.Screen name="Scenarios" options={{
           title: t('Preview'), presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
           sheetGrabberVisible: true, sheetAllowedDetents: [.8, 1],
         }}>
           {({ navigation }) => (
-            <Scenarios scenario={state.walkthrough ? 'walkthrough' : state.scenario} close={() => navigation.goBack()}
+            <Scenarios scenario={state.walkthrough ? 'walkthrough' : state.ask ?? state.scenario} close={() => navigation.goBack()}
               select={next => {
                 dispatch({ type: 'select', scenario: next });
                 navigation.popToTop();

@@ -139,7 +139,7 @@ begin
     if exists(select from public.scheduled_sends where id=any(selected))
       then raise exception 'Unexpected scheduled send'; end if;
     delete from public.send_approvals where workspace_id=w and inbox_id=any(boxes)
-      and id=any(selected) and dispatch_scheduled_send_id is null;
+      and (id=any(selected) or reforward_of=any(selected)) and dispatch_scheduled_send_id is null;
   end if;
   case p_operation
   when 'profile' then

@@ -3,11 +3,15 @@ import { tomorrowAtNine } from '../approval/scheduleUtils.ts';
 import { ids } from '../approval/sampleIds.ts';
 import type { PreviewDecision } from '../approval/transportProtocol.ts';
 import type { SessionStatus } from '../auth/session.ts';
+import { askSamples, type AskSample } from '../settings/askSample.ts';
 
 // Attention is a local, disposable demonstration. Never hydrate it from a
 // real workspace or treat a preview action as an authorization decision.
-export const scenarios = ['populated', 'clear', 'walkthrough', 'loading', 'offline', 'error'] as const;
+export const scenarios = ['populated', 'clear', 'walkthrough', 'loading', 'offline', 'error', ...askSamples] as const;
 export type Scenario = typeof scenarios[number];
+/** The signed-in screens with sample requests (heldSample.ts). */
+export const heldSamples = ['held', 'held-expiring', 'held-changing'] as const;
+export type HeldSample = typeof heldSamples[number];
 export type AttentionItem = {
   id: string;
   revision: number;
@@ -35,9 +39,13 @@ export type Decision = PreviewDecision;
 export type Activity = {
   id: string; title: string; mailbox: string; time: string; outcome: string;
   draft?: DraftEdit;
+  /** The receipt stays until it is dismissed. */
+  keep?: boolean;
 };
 export type AttentionState = {
-  scenario: Exclude<Scenario, 'walkthrough'>;
+  scenario: Exclude<Scenario, 'walkthrough' | AskSample>;
+  /** All caught up, with mailboxes that send without asking. */
+  ask?: AskSample;
   generation: number;
   serial: number;
   walkthrough: boolean;
@@ -83,8 +91,10 @@ const history: Activity[] = [
 ];
 
 export function sample(scenario: Scenario, generation = 0): AttentionState {
+  const ask = askSamples.find(value => value === scenario);
   return {
-    scenario: scenario === 'walkthrough' ? 'clear' : scenario,
+    ...(ask ? { ask } : {}),
+    scenario: scenario === 'walkthrough' || ask ? 'clear' : scenario as AttentionState['scenario'],
     generation, serial: generation, desktop: scenario === 'clear' || scenario === 'walkthrough', walkthrough: scenario === 'walkthrough',
     seen: [], notification: null, receipt: null,
     items: scenario === 'populated' ? pending.map(item => ({
@@ -178,12 +188,12 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
   }
 }
 
-export function previewScenario(url: string | null, development: boolean): Scenario | null {
+export function previewScenario(url: string | null, development: boolean): Scenario | HeldSample | 'workspaces' | null {
   if (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' || !development || !url) return null;
   for (const scheme of ['com.mcpemails.staging', 'com.mcpemails.mobile.dev', 'mcpemails-dev']) {
     const root = scheme + '://preview/attention';
     if (url === root) return 'populated';
-    for (const scenario of scenarios) if (url === root + '/' + scenario) return scenario;
+    for (const scenario of [...scenarios, ...heldSamples, 'workspaces'] as const) if (url === root + '/' + scenario) return scenario;
   }
   return null;
 }

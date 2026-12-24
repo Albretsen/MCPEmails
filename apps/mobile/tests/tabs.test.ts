@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CommonActions, StackActions, StackRouter, TabRouter } from '@react-navigation/routers';
-import { translate } from '../src/i18n/index.ts';
-import { attentionHome, badge, tabBadges, tabIcons } from '../src/navigation/tabs.ts';
+import { languages, translate } from '../src/i18n/index.ts';
+import { attentionHome, badge, labelSize, tabBadges, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
 import { badgeCount } from '../src/notifications/badge.ts';
 import type { AppData } from '../src/settings/contract.ts';
 
@@ -19,7 +19,7 @@ test('the Attention badge is the app icon count, not the number of rows', () => 
   assert.equal(tabBadges(mixed, 0).Attention, '2');
   assert.equal(tabBadges(mixed, 0).Attention, String(badgeCount(mixed)));
   assert.equal(tabBadges(data([item('1')], { canWrite: false }), 0).Attention, undefined);
-  assert.deepEqual(tabBadges(data([]), 1), { Attention: undefined, Automations: '1', Activity: undefined });
+  assert.deepEqual(tabBadges(data([]), 1), { Attention: undefined, Drafts: undefined, Automations: '1', Activity: undefined });
 });
 
 test('a badge is absent at zero, short when large and never nonsense', () => {
@@ -33,7 +33,7 @@ test('a badge is absent at zero, short when large and never nonsense', () => {
 const root = StackRouter({});
 const rootOptions = { routeNames: ['Tabs', 'Request', 'Settings'], routeParamList: {}, routeGetIdList: {} };
 const tabs = TabRouter({});
-const tabOptions = { routeNames: ['Attention', 'Automations', 'Activity'], routeParamList: {}, routeGetIdList: {} };
+const tabOptions = { routeNames: ['Attention', 'Drafts', 'Automations', 'Activity'], routeParamList: {}, routeGetIdList: {} };
 const names = (state: { routes: readonly { name: string }[] }) => state.routes.map(route => route.name);
 
 test('a review from a notification opens above any tab and Back returns to that tab', () => {
@@ -65,6 +65,14 @@ test('Android Back goes to Attention first and then leaves the app', () => {
   assert.equal(tabs.getStateForAction(back as never, CommonActions.goBack(), tabOptions), null);
 });
 
+test('no tab label is too long for a quarter of the bar', () => {
+  // Measured in the system font: 12 Latin letters or 7 Japanese ones still fit.
+  for (const language of languages) for (const name of Object.keys(tabIcons)) {
+    const label = tabLabel(name as keyof TabRoutes, language);
+    assert.ok(label.length <= (language === 'ja' ? 7 : 12), language + ': ' + label);
+  }
+});
+
 test('every tab has a translated name and an icon on both platforms', () => {
   for (const [name, icon] of Object.entries(tabIcons)) {
     assert.notEqual(translate('nb', name), name);
@@ -72,4 +80,10 @@ test('every tab has a translated name and an icon on both platforms', () => {
     assert.ok(existsSync(file), file);
     assert.match(readFileSync(file, 'utf8'), /android:pathData="M/);
   }
+});
+
+test('tab labels stop growing before they are cut off', () => {
+  assert.equal(labelSize(1), 12);
+  assert.equal(labelSize(1.3) * 1.3, 12 * 1.3);
+  for (const scale of [1.5, 2]) assert.ok(Math.abs(labelSize(scale) * scale - 12 * 1.3) < 1e-9);
 });

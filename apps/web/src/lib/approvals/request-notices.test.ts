@@ -257,6 +257,24 @@ test('dispatch: a company mailbox emails each owner and admin with their own lin
   assert.notEqual(tokenOf(sent[0]), tokenOf(sent[1]));
 });
 
+test('dispatch: the person who renewed an expired request is not emailed, the others and Slack are', async () => {
+  const held = { id: 'a-9', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, renewed_by: 'u-o', inbox_id: 'inbox-1', inbox: { visibility: 'company', owner_user_id: 'u-m', everyone_access: 'send' } };
+  const { store } = fakeStore({
+    held,
+    members: [{ userId: 'u-o', role: 'owner' }, { userId: 'u-a', role: 'admin' }],
+    webhook: 'https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXX',
+  });
+  const sent: string[] = [];
+  let posted = 0;
+  await dispatchApprovalRequests(
+    store,
+    async (email) => { sent.push(email.to); return { ok: true, id: 'id' }; },
+    async () => { posted += 1; return { ok: true }; },
+  );
+  assert.deepEqual(sent, ['u-a@example.com']);
+  assert.equal(posted, 1);
+});
+
 test('dispatch: a private mailbox emails its owner only and posts nothing to Slack', async () => {
   const held = { id: 'a-2', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: 'inbox-2', inbox: { visibility: 'private', owner_user_id: 'u-m', everyone_access: null } };
   const { store, minted } = fakeStore({

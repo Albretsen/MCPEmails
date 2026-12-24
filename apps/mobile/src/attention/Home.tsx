@@ -11,7 +11,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { useReducedMotion } from '../ui/Motion';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   ActivityIndicator, Image, RefreshControl,
   StyleSheet, Text, useWindowDimensions, View,
@@ -35,6 +35,8 @@ type Props = {
   openScenarios: () => void;
   refresh: () => void;
   retry: () => void;
+  /** Sits at the bottom of the all-caught-up page. */
+  card?: ReactNode;
 };
 
 function press(action: () => void) {
@@ -112,38 +114,47 @@ function Recent({ onPress }: { onPress: () => void }) {
   );
 }
 
-function Status({ scenario, retry, openRecent }: { scenario: AttentionState['scenario']; retry: () => void; openRecent?: () => void }) {
+/** The plane and clouds above "You're all caught up". As wide as the window. */
+export function CaughtUpSky() {
   const air = useAttention();
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
   const reduced = useReducedMotion();
-  const clear = scenario === 'clear';
-  const loading = scenario === 'loading';
-  const offline = scenario === 'offline';
-  const wind = useBreeze(focused && clear, reduced);
+  const wind = useBreeze(focused, reduced);
   const cloud = useAnimatedStyle(() => ({
     transform: [{ translateX: 9 * Math.sin(wind.value / 4100) }, { translateY: 4 * Math.cos(wind.value / 3200) }],
   }));
   const bank = useAnimatedStyle(() => ({
     transform: [{ translateX: -7 * Math.sin(wind.value / 3200) }, { translateY: -4 * Math.cos(wind.value / 3700) }],
   }));
-  const title = clear ? t('You’re all caught up') : loading ? t('Checking for updates…')
-    : offline ? t('You’re offline') : t('Couldn’t load your items');
   const span = Math.min(520, width);
   return (
-    <Animated.View key={scenario} entering={reduced ? undefined : enter} style={styles.status}>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={{ width, height: Math.min(215, height * .25) }}>
+      {air.dark && <Stars width={width} height={300} breeze={wind} />}
+      <Animated.Image source={air.dark ? require('../ui/wisp-night.png') : require('../ui/wisp-day.png')}
+        style={[{ position: 'absolute', right: -span * .14, bottom: 4, width: span * .66, height: span * .298 }, cloud]} />
+      <Animated.Image source={air.dark ? require('../ui/bank-night.png') : require('../ui/bank-day.png')}
+        style={[{ position: 'absolute', left: -span * .17, bottom: -4, width: span * .8, height: span * .375 }, bank]} />
+      <View style={{ position: 'absolute', top: '39%', width: span, height: 340, marginTop: -145, left: (width - span) / 2 }}>
+        <Flight width={span * 2.44} height={340} wind={wind} dark={air.dark} />
+      </View>
+    </View>
+  );
+}
+
+function Status({ scenario, retry, openRecent, card }: { scenario: AttentionState['scenario']; retry: () => void; openRecent?: () => void; card?: boolean }) {
+  const air = useAttention();
+  const reduced = useReducedMotion();
+  const clear = scenario === 'clear';
+  const loading = scenario === 'loading';
+  const offline = scenario === 'offline';
+  const title = clear ? t('You’re all caught up') : loading ? t('Checking for updates…')
+    : offline ? t('You’re offline') : t('Couldn’t load your items');
+  return (
+    <Animated.View key={scenario} entering={reduced ? undefined : enter} style={[styles.status, card && { paddingBottom: space[24] }]}>
       {clear ? (
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ width, height: Math.min(215, height * .25) }}>
-          {air.dark && <Stars width={width} height={300} breeze={wind} />}
-          <Animated.Image source={air.dark ? require('../ui/wisp-night.png') : require('../ui/wisp-day.png')}
-            style={[{ position: 'absolute', right: -span * .14, bottom: 4, width: span * .66, height: span * .298 }, cloud]} />
-          <Animated.Image source={air.dark ? require('../ui/bank-night.png') : require('../ui/bank-day.png')}
-            style={[{ position: 'absolute', left: -span * .17, bottom: -4, width: span * .8, height: span * .375 }, bank]} />
-          <View style={{ position: 'absolute', top: '39%', width: span, height: 340, marginTop: -145, left: (width - span) / 2 }}>
-            <Flight width={span * 2.44} height={340} wind={wind} dark={air.dark} />
-          </View>
-        </View>
+        <CaughtUpSky />
       ) : loading ? (
         <ActivityIndicator size="large" color={air.blue} />
       ) : (
@@ -167,7 +178,7 @@ function Status({ scenario, retry, openRecent }: { scenario: AttentionState['sce
   );
 }
 
-export function Home({ state, openItem, openRecent, openSettings, openScenarios, refresh, retry }: Props) {
+export function Home({ state, openItem, openRecent, openSettings, openScenarios, refresh, retry, card }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -206,7 +217,7 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
             <Group label={t('Needs a fix')} items={problems} openItem={openItem} />
             <View style={styles.history}><Recent onPress={openRecent} /></View>
           </>
-        ) : <Status scenario={state.scenario} retry={retry} openRecent={openRecent} />}
+        ) : <><Status scenario={state.scenario} retry={retry} openRecent={openRecent} card={!!card} />{clear && card}</>}
       </View>
     </SkyScrollView>
   );

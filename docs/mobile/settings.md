@@ -21,6 +21,31 @@ The staging backend uses a bearer token, an active Auth session and the user's d
 
 The dedicated account has no mail credentials. It accepts only synthetic recipients under `fixture.invalid`. Edits persist on staging. A decision records the outcome without entering the dispatcher. Ordinary authorized accounts use the existing approval decision flow, which can deliver mail. Never run these destructive test scenarios on an ordinary account.
 
+### Several workspaces (0.3.0)
+
+`GET /settings` lists the person's live memberships in `workspaces`. With more than one, Settings shows a Workspace row. The choice is stored on the phone per account and sent on every request as `X-MCPEmails-Workspace` (`apps/web/src/lib/mobile/workspace.ts`).
+
+- The server reads role, mailboxes and permissions from the named workspace and checks membership each time. It never falls back. A malformed id, a deleted workspace or a lost membership answers 412, which no other mobile route uses. The app then forgets the choice, opens the default workspace and says so. 401 and 403 still sign out.
+- Without the header the oldest workspace answers. Builds 11 and 14 always work that way.
+- `workspaceVisit` in `apps/mobile/src/settings/workspace.ts` binds every request to the workspace it was made in. Switching mounts a new `Dashboard`, so lists, selections, counts and late answers of the old one are dropped. New screens must use the `auth` or `request` they are given, never `useAuth` directly.
+- Browser handoffs carry their workspace in the sealed grant. A task for another workspace replaces an earlier paired sign-in of the same person. Tabs share that sign-in, so a tab still open for the old workspace reloads before it can save anything (`apps/web/src/lib/mobile/task-tab.mjs`). A browser with an ordinary web login in another active workspace is still refused with the recovery page.
+
+### Editing a held message
+
+`draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias or a Reply-To. `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). HTML that a text field would flatten has no `edit` and stays read-only, as do forwards. The same goes for a message whose text part has more in its kept end than the kept HTML shows.
+
+A saved draft lives in the mailbox, so `/mcp-server/approval-draft-edit` changes it there, in three steps: raise the approval's revision with its content untouched, so other screens can no longer approve the old version, rewrite the draft, then record the server's own new read of it. An edit can therefore raise the revision by two. Whatever fails after the first step leaves the request as it was, or records what the mailbox now holds as a new version, and the answer is `changed`. Only the draft is recovered that way, not a new send time.
+
+`saved` beside the draft marks a held saved draft. When its review opens, the app posts the version it shows to `POST /api/mobile/held`, which does the same comparison (`check: true`) without touching the mailbox. `same` changes nothing, `changed` means a new version to load and read, `gone` means there is no draft left to send, and `blocked` means it now has another sender or conversation. The app keeps the buttons off until the answer or 15 seconds, because the approved send compares the draft again anyway. The website and older app builds do not check on opening. They get what a failed edit recovered, and otherwise the refusal at send time.
+
+A draft that a rewrite would change (another From address, `format=flowed`, a calendar part and the like) is recorded with `draft_snapshot.locked` when it is held, or at its first check, and offers no `edit`.
+
+`draft_snapshot.from` holds the senders that are not the inbox's own address. The review shows them: first in the text on the phone (`Sent from`, all builds), and as the sender on the website and the card. `draft_snapshot.thread` holds the message ids the draft answers. A check or a failed edit never records a draft whose sender or conversation changed, because not every place that can approve shows those. The request keeps its old digest, so approving it anywhere is refused at send time, and the app only offers Reject. A request held before these fields existed is followed when its digest proves that neither changed.
+
+The app's editor stays open with the typed text after every refused or unanswered save, also when the request changes or disappears behind it. `/settings/approval` adds one word, `reason`, to a refusal so the app can say why. Text is only saved to a newer version when that version keeps the same signature, quote and files.
+
+Deploy `mcp-server` before the web app: until then saving such an edit fails and changes nothing.
+
 ### No-approval rules
 
 `POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.

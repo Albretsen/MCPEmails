@@ -10,15 +10,16 @@ import { useAttention } from '../attention/theme';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { ActivityCommand, ActivityEntry, AppData } from '../settings/contract';
 import { Action, ErrorText } from '../ui/Air';
-import { permitted, scheduleIssue, stillCurrent } from './timeline';
+import { needsTime, permitted, scheduleIssue, stillCurrent } from './timeline';
 
 export type DetailProps = {
   data: AppData; entry: ActivityEntry | undefined; stale: boolean; saving: boolean;
   act: (command: ActivityCommand) => Promise<boolean>; back: () => void;
+  review?: () => void; // The request that replaced this expired one, while it waits.
 };
 
 type Current = DetailProps & { entry: ActivityEntry };
-type Operation = ActivityCommand['action'];
+type Operation = Exclude<ActivityCommand['action'], 'renew'>;
 const labels = {
   cancel: [t('Cancel this send?'), t('Cancel send'), t('Send cancelled.')],
   reschedule: [t('Change the send time?'), t('Reschedule'), t('Send time updated.')],
@@ -58,7 +59,7 @@ export function Management(props: Current) {
   const [message, setMessage] = useState<{ text: string; failed?: boolean }>();
   const { verify, busy, error } = useVerification({ id: entry.id + entry.version, revision: 0, simulation: false });
   const [prompt, setPrompt] = useState<{
-    command: ActivityCommand; details: string; confirm: () => void;
+    command: ActivityCommand & { action: Operation }; details: string; confirm: () => void;
   }>();
   const blocked = saving || stale || busy || !data.canWrite;
   const visible = prompt && focused && !blocked && stillCurrent(entry, prompt.command);
@@ -71,6 +72,25 @@ export function Management(props: Current) {
   });
   const conflict = editing && editing.version !== entry.version;
   const issue = editing && scheduleIssue(editing.value, entry.sendAt);
+
+  // Sends nothing: the email goes back to Attention, where it is reviewed as usual.
+  async function renew() {
+    if (blocked || !focused || writing.current || conflict) return;
+    const { id, mailboxId, version, createdAt } = entry;
+    const command: ActivityCommand = { action: 'renew', id, mailboxId, version, createdAt,
+      ...(editing ? { sendAt: editing.value } : {}) };
+    if (!stillCurrent(entry, command)) return;
+    setMessage(undefined);
+    writing.current = true;
+    let ok = false;
+    try { ok = await props.act(command); }
+    catch { /* The server allows one new request, so trying again is safe. */ }
+    finally { writing.current = false; }
+    if (!current.current) return;
+    if (ok) setEditing(undefined);
+    setMessage(ok ? { text: t('Waiting for approval again.') } :
+      { text: t('Approval wasn’t requested, and nothing was sent. Try again, or ask your assistant to prepare the email again.'), failed: true });
+  }
 
   function ask(action: Operation) {
     if (blocked || !focused || writing.current) return;
@@ -118,9 +138,11 @@ export function Management(props: Current) {
     } });
   }
 
-  const allowed = (action: Operation) => data.canWrite && permitted(entry, action);
+  const allowed = (action: ActivityCommand['action']) => data.canWrite && permitted(entry, action);
+  const renewing = allowed('renew');
+  const connected = data.mailboxes.some(box => box.id === entry.mailboxId && box.status === 'active');
   const controls = allowed('reschedule') || allowed('cancel') || allowed('retry');
-  if (!controls && !editing && !message && !error) return null;
+  if (!controls && !(renewing && connected) && !props.review && !editing && !message && !error) return null;
   return <View style={{ gap: 12 }}>
     {visible && prompt && <DecisionPrompt title={labels[prompt.command.action][0]}
       action={labels[prompt.command.action][1]} details={prompt.details} cancelLabel={t('Go back')}
@@ -130,16 +152,29 @@ export function Management(props: Current) {
     </Text>}
     {error && !message && <ErrorText message={error} />}
     {editing ? <>
-      {conflict || !allowed('reschedule') ?
+      {conflict || !(renewing || allowed('reschedule')) ?
         <ErrorText message={t('This send changed while you were editing. Close the picker to review the latest details.')} /> :
         <>
           <Picker value={editing.value} onChange={value => setEditing({ ...editing, value })} />
           {issue && <Text style={{ color: air.muted }}>{issue}</Text>}
-          <Action label={t('Save new time')} testID="activity-save-time" disabled={blocked || !!issue}
-            busy={saving || busy} onPress={() => ask('reschedule')} />
+          <Action label={renewing ? t('Request approval again') : t('Save new time')} testID="activity-save-time" disabled={blocked || !!issue}
+            busy={saving || busy} onPress={() => { if (renewing) void renew(); else ask('reschedule'); }} />
         </>}
       <Action secondary label={t('Close picker')} testID="activity-close-time" disabled={saving || busy} onPress={() => setEditing(undefined)} />
-    </> : controls && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
+    </> : props.review ? <Section>
+      <Row id="activity-review" title={t('Review request')} tone="blue" onPress={props.review}
+        icon={<Mark name={{ ios: 'envelope.open', android: 'drafts' }} />} />
+    </Section> : renewing && connected ? <Section note={needsTime(entry)
+      ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.')
+      : t('Puts this email back in Attention for a decision. Nothing is sent until it is approved.')}>
+      <Row id="activity-renew" title={t('Request approval again')} tone="blue" disabled={blocked}
+        icon={<Mark name={{ ios: 'arrow.clockwise', android: 'refresh' }} />}
+        onPress={() => {
+          setMessage(undefined);
+          if (needsTime(entry)) setEditing({ version: entry.version, value: tomorrowAtNine() });
+          else void renew();
+        }} />
+    </Section> : controls && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
       {allowed('reschedule') && <Row id="activity-reschedule" title={t('Reschedule')} tone="blue" disabled={blocked}
         icon={<Mark name={{ ios: 'calendar', android: 'calendar_today' }} />}
         onPress={() => {

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addresses, addressInput, examples, normalizeRecipients, recipientError, suggestions, validEmail } from '../src/approval/addressUtils.ts';
+import { validateDraft } from '../src/approval/fixture.ts';
+import { languages, translate } from '../src/i18n/index.ts';
+import { addresses, addressInput, editLine, examples, labelColumn, leaveLine, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
@@ -79,4 +82,71 @@ test('suggestion replaces only the final query after a paste, including multiple
   assert.equal(query, 'Maya Ch');
   assert.deepEqual(completed, ['alex@example.org', 'sky@example.org']);
   assert.deepEqual(suggestions(examples, query, completed), [examples[0]]);
+});
+
+test('an unfinished draft can be saved, a held email can’t', () => {
+  const empty = { title: '', summary: '', mailbox: '', recipient: '', cc: '', bcc: '', scheduled: null, attachments: [] };
+  assert.equal(validateDraft(empty, true), null);
+  assert.equal(validateDraft({ ...empty, bcc: 'maya@example.com' }, true), null);
+  // An address that is there still has to be one.
+  assert.ok(validateDraft({ ...empty, cc: 'maya@' }, true));
+  assert.ok(validateDraft(empty));
+  assert.ok(validateDraft({ ...empty, recipient: 'maya@example.com' }));
+  assert.ok(validateDraft({ ...empty, recipient: 'maya@example.com', title: 'Hi' }));
+  assert.equal(validateDraft({ ...empty, recipient: 'maya@example.com', title: 'Hi', summary: 'Hi' }), null);
+});
+
+test('the address labels fit on one line in every language', () => {
+  for (const language of languages) {
+    const labels = ['To', 'Cc', 'Bcc'].map(label => translate(language, label));
+    const column = labelColumn(labels, 16, 1);
+    for (const label of labels) assert.ok(column >= [...label].length * 16 * (/[\u1100-\uffef]/.test(label) ? 1 : .55), language + ' ' + label);
+    // And leave most of a small phone to the addresses.
+    assert.ok(column < 150, language + ' ' + column);
+    assert.ok(labelColumn(labels, 16, 2) >= column * 2 - 2);
+  }
+});
+
+const [a, b, c] = ['a@example.com', 'b@example.com', 'c@example.com'];
+const three = [a, b, c].join(', ');
+
+test('an address that is edited replaces its chip and is never beside it', () => {
+  for (const [index, address] of [a, b, c].entries()) {
+    const editing = editLine(lineOf(three), index);
+    assert.equal(editing.text, address);
+    assert.ok(![...editing.before, ...editing.after].includes(address));
+    // Saving, or a lock, while it is edited. Then leaving or Enter without typing.
+    assert.equal(rawOf(editing), three);
+    assert.deepEqual(leaveLine(editing), lineOf(three));
+    assert.deepEqual(leaveLine(leaveLine(editing)), lineOf(three));
+    const typed = { ...editing, text: address + 'x' };
+    const expected = [a, b, c].map(old => old === address ? old + 'x' : old);
+    assert.deepEqual(addresses(rawOf(typed)), expected);
+    assert.deepEqual(leaveLine(typed), lineOf(expected.join(', ')));
+    // The editor that opens again after a lock starts from what was saved in memory.
+    assert.deepEqual(lineOf(rawOf(typed)).before, expected);
+  }
+});
+
+test('from one address to another, or with one half typed, nothing is lost or repeated', () => {
+  let line = lineOf(three);
+  for (const index of [0, 1, 0, 1, 1]) {
+    line = editLine(line, index);
+    assert.equal(rawOf(line), three);
+    assert.equal(line.before.length + line.after.length, 2);
+  }
+  assert.deepEqual(editLine({ before: [a], text: 'new@example.com, ', after: [c] }, 1), { before: [a, 'new@example.com'], text: c, after: [] });
+  assert.deepEqual(editLine({ before: [a], text: 'new@example.com', after: [c] }, 0), { before: [], text: a, after: ['new@example.com', c] });
+  assert.deepEqual(removeFrom({ before: [a], text: 'x', after: [b, c] }, 1), { before: [a], text: 'x', after: [c] });
+  assert.deepEqual(leaveLine({ before: [a], text: '', after: [c] }), { before: [a], text: '', after: [c] });
+  assert.equal(rawOf({ before: [a], text: '', after: [c] }), [a, c].join(', '));
+  assert.deepEqual(leaveLine({ before: [], text: ' ', after: [] }), lineOf(''));
+});
+
+test('the recipient fields write the draft only from that state', () => {
+  const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
+  assert.equal(source.match(/onChange\(/g)!.length, 1);
+  assert.match(source, /const raw = rawOf\(next\);\s+onChange\(/);
+  // The field that was left lets go of the focus.
+  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(line\.text\) update\(leaveLine\(line\)\)/);
 });

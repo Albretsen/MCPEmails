@@ -1,4 +1,5 @@
-import { dateLocale, t } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
+import { moment } from '../drafts/words';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ import type { ReviewPreview } from './scopedReview';
 // drawn here because the notification view shows before navigation is ready.
 // Its size follows the system's bar on other screens: iOS 26 made it taller.
 const glass = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
-export function ReviewHeader({ back, checking }: { back?: () => void; checking?: string }) {
+export function ReviewHeader({ back, checking, title = t('Details') }: { back?: () => void; checking?: string; title?: string }) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
   const ios = Platform.OS === 'ios';
@@ -29,7 +30,7 @@ export function ReviewHeader({ back, checking }: { back?: () => void; checking?:
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={22} tintColor={glass ? air.ink : air.blue} />
       </Touch>
       <Text accessibilityRole="header" numberOfLines={1} style={[{ flex: 1, fontSize: 17, fontWeight: '600', color: air.ink },
-        ios ? { textAlign: 'center' } : { fontSize: 20, fontWeight: '500', marginLeft: 12 }]}>{t('Details')}</Text>
+        ios ? { textAlign: 'center' } : { fontSize: 20, fontWeight: '500', marginLeft: 12 }]}>{title}</Text>
       <View style={{ width: 44 }}>{checking && <ActivityIndicator accessibilityLabel={checking} color={air.blue} />}</View>
     </View>
   </View>;
@@ -65,7 +66,7 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
         {/* Nothing until the draft is known: a guess at its shape would jump when the real one arrives. */}
         {waiting && preview && <>
           <DraftHeading assistant={t('Review')} title={preview.draft.title} reserveEdit={preview.editable} busy
-            time={new Date(preview.createdAt).toLocaleString(dateLocale)} />
+            time={moment(preview.createdAt)} />
           <SenderWarning reason={preview.senderWarning} />
           {preview.forward && !preview.noDelivery && <OriginalView />}
           <DraftCard draft={preview.draft} />

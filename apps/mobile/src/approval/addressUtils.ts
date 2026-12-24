@@ -5,6 +5,13 @@ export function stackAddresses(width: number, fontScale: number) {
   return fontScale > 1.25 || width / fontScale < 320;
 }
 
+/** Width for a column of short labels, so none of them breaks in any language. */
+export function labelColumn(labels: string[], size: number, fontScale: number) {
+  // Generous averages: a CJK or Hangul character is as wide as the text is high.
+  const width = (label: string) => [...label].reduce((sum, char) => sum + (/[\u1100-\uffef]/.test(char) ? 1.05 : .64), 0);
+  return Math.ceil(Math.max(...labels.map(width)) * size * Math.max(1, fontScale));
+}
+
 export function addressParts(value: string) {
   return value.match(/@?[^@,;]*[,;]?\s*/g)?.filter(Boolean) ?? [];
 }
@@ -42,17 +49,40 @@ export function normalizeRecipients(raw: string) {
 
 // Native events contain the *whole* editing buffer. Never convert its prefix
 // into chips mid-keystroke: a later queued event can still include that prefix.
-export function addressInput(chips: string[], text: string) {
-  const raw = [...chips, text].filter(Boolean).join(', ');
+/** `after`: the addresses behind the one that is being edited. */
+export function addressInput(chips: string[], text: string, after: string[] = []) {
+  const raw = [...chips, text, ...after].filter(Boolean).join(', ');
   const last = text.split(/[,;\n\r\t]/).pop()!;
   const query = last.includes('@') ? last.split(/\s/).pop()! : last.trimStart();
   const before = text.slice(0, text.length - query.length);
   return { raw, query, completed: [...chips, ...addresses(before)] };
 }
 
-export function recipientError(draft: Recipients) {
+/**
+ * One field of recipients: the addresses, and what is being typed among them. An
+ * address that is edited leaves the list and becomes the text, in the same place,
+ * so it is never there twice. What is saved is made from this and nothing else.
+ */
+export type Line = { before: string[]; text: string; after: string[] };
+export const lineOf = (raw: string): Line => ({ before: addresses(raw), text: '', after: [] });
+export const rawOf = ({ before, text, after }: Line) => addressInput(before, text, after).raw;
+/** Stops typing: the text becomes one or more addresses where it is. */
+export const leaveLine = (line: Line): Line => line.text
+  ? { before: [...line.before, ...addresses(line.text), ...line.after], text: '', after: [] } : line;
+/** Edits an address, counted without the text. What was being typed becomes an address first. */
+export function editLine(line: Line, index: number): Line {
+  const { before: all } = leaveLine({ ...line, text: line.text || ' ' });
+  const at = index < line.before.length ? index : index + addresses(line.text).length;
+  return { before: all.slice(0, at), text: all[at], after: all.slice(at + 1) };
+}
+export const removeFrom = ({ before, text, after }: Line, index: number): Line => ({
+  before: before.filter((_, i) => i !== index), text, after: after.filter((_, i) => i !== index - before.length),
+});
+
+/** `unfinished`: a saved draft may still lack recipients. Those it has must be right. */
+export function recipientError(draft: Recipients, unfinished = false) {
   const seen = new Set<string>();
-  if (!addresses(draft.recipient).length) return t('Add a recipient in To.');
+  if (!unfinished && !addresses(draft.recipient).length) return t('Add a recipient in To.');
   for (const key of Object.keys(fields) as (keyof Recipients)[]) {
     for (const address of addresses(draft[key])) {
       if (!validEmail(address)) return t('Check the email addresses in {field}.', { field: fields[key] });

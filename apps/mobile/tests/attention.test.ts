@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSession } from '../src/auth/session.ts';
-import { destination, previewScenario, reduceAttention, sample, scenarios } from '../src/attention/model.ts';
+import { destination, previewScenario, heldSamples, reduceAttention, sample, scenarios } from '../src/attention/model.ts';
 
 test('only the explicit development links start the isolated preview', () => {
   for (const scheme of ['com.mcpemails.staging', 'com.mcpemails.mobile.dev', 'mcpemails-dev']) {
     const root = scheme + '://preview/attention';
     assert.equal(previewScenario(root, true), 'populated');
-    for (const scenario of scenarios) {
+    for (const scenario of [...scenarios, ...heldSamples]) {
       assert.equal(previewScenario(root + '/' + scenario, true), scenario);
       assert.equal(previewScenario(root + '/' + scenario, false), null);
     }

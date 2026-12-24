@@ -56,35 +56,52 @@ export class AccountAccessLost extends Error {
   }
 }
 
+// The named workspace is gone, or this person left it. The account is fine.
+export class WorkspaceUnavailable extends Error {
+  readonly workspaceId: string;
+  constructor(workspaceId: string) { super('Workspace unavailable'); this.workspaceId = workspaceId; }
+}
+
 // Only for requests whose screen explains the outcome, such as a rate limit.
 class RequestFailed extends Error {
   readonly status: number;
-  constructor(status: number) { super('Request failed'); this.status = status; }
+  readonly reason?: string;
+  constructor(status: number, reason?: unknown) {
+    super('Request failed');
+    this.status = status;
+    if (typeof reason === 'string') this.reason = reason;
+  }
 }
-export const hasStatus = (error: unknown): error is { status: number } =>
+export const hasStatus = (error: unknown): error is { status: number; reason?: string } =>
   error instanceof Error && 'status' in error && typeof error.status === 'number';
+
+// Nothing left the phone, so the operation certainly did not happen.
+export class NotAsked extends Error {}
 
 export async function hosted<T>(transport: typeof fetch, id: string, token: string, current: () => boolean,
   path: string, options?: Options, onAccessLost?: () => void): Promise<T> {
   const method = options?.method ?? 'GET';
   const signal = options?.signal;
+  const workspaceId = options?.workspaceId;
   const valid = () => current() && !signal?.aborted;
-  const setup = (path === '/mailbox' || path === '/handoff' || path === '/consent' || path === '/allow' || path === '/original') && method === 'POST';
+  const setup = (path === '/mailbox' || path === '/handoff' || path === '/consent' || path === '/allow' || path === '/original' || path === '/held') && method === 'POST';
   const assistant = path === '/assistant' && method === 'GET';
   const devices = path === '/devices' && (method === 'POST' || method === 'DELETE');
   const recovery = method === 'PATCH' && path === '/settings';
   const review = method === 'POST' && path === '/settings/review';
   const attachment = method === 'POST' && path === '/settings/attachment';
   const support = method === 'POST' && path === '/support';
+  const drafts = method === 'POST' && path === '/drafts';
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
-  if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || support || stream || automations.test(method + ' ' + path) || paths.has(method + ' ' + path)) || !valid())
-    throw new Error('Account unavailable');
-  if (!await prepareAccount(transport) || !valid()) throw new Error('Account unavailable');
+  if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || support || drafts || stream || automations.test(method + ' ' + path) || paths.has(method + ' ' + path)) || !valid())
+    throw new NotAsked('Account unavailable');
+  if (!await prepareAccount(transport) || !valid()) throw new NotAsked('Account unavailable');
   const url = base + path;
   const response = await transport(url, {
     ...secure, signal, method,
     // The server words some review text. Android sends no language by itself.
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept-Language': locale },
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept-Language': locale,
+      ...(workspaceId ? { 'X-MCPEmails-Workspace': workspaceId } : {}) },
     body: method !== 'GET' ? JSON.stringify(options?.body) : undefined,
   });
   if (stream && options?.onEvent && valid() && response.ok && response.url === url &&
@@ -93,6 +110,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     await consumeEvents(response.body, valid, options.onEvent);
     return undefined as T;
   }
+  if (workspaceId && response.status === 412 && valid() && verified(response, url, 412)) throw new WorkspaceUnavailable(workspaceId);
   // A forbidden mutation concerns one operation. Only an account-wide denial
   // or expired bearer invalidates the displayed account. The scoped review
   // is a read with a POST body. An unavailable draft returns 409, not 403.
@@ -101,8 +119,14 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     onAccessLost?.();
     throw new AccountAccessLost(response.status);
   }
-  if (support && valid() && response.status !== 200 && verified(response, url, response.status))
+  if ((support || drafts) && valid() && response.status !== 200 && verified(response, url, response.status))
     throw new RequestFailed(response.status);
+  // The editor keeps the person's text and says why it was not saved.
+  if (path === '/settings/approval' && response.status !== 200 && verified(response, url, response.status)) {
+    const answer: unknown = await response.json().catch(() => undefined);
+    if (!valid()) throw new Error('Account changed');
+    throw new RequestFailed(response.status, (answer as { reason?: unknown } | undefined)?.reason);
+  }
   if (!valid() || !verified(response, url, 200)) throw new Error('Request failed');
   const data = await response.json();
   if (!valid()) throw new Error('Account changed');
