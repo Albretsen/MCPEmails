@@ -180,6 +180,9 @@ ENCRYPTION_KEY=${randomHex(32)}
 # Secret guarding the POST /dispatch scheduled-send flush
 DISPATCH_SECRET=${randomHex(32)}
 
+# Password of the optional web admin (make up ADMIN=1), user "admin"
+ADMIN_PASSWORD=${randomHex(16)}
+
 # Public base URL of this server (used only for reconnect links in errors).
 # For the optional TLS proxy, set it to https://<your DNS name>.
 APP_URL=http://localhost:8787
