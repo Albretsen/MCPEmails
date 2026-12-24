@@ -4,6 +4,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { splitDraft } from "../draft-split.ts";
+import shared from "../../mcp-server/testdata/plain-edit-cases.json" with { type: "json" };
 import { mergeResponseBody, textQuoteToHtml } from "../../mcp-server/outlook-graph.ts";
 import { replyQuoteHtml } from "../../mcp-server/own-words.ts";
 import { applySignature } from "../../mcp-server/signature-compose.ts";
@@ -128,4 +129,21 @@ Deno.test("draft split: Graph's plain quote as HTML is a quote, a person's own b
   const box = '<div style="border-left:3px solid red">mine</div>';
   assertEquals(splitDraft("Hi\nmine", "Hi" + box)?.quote, undefined);
   assert(splitDraft("Hi\nFrom: B", `Hi<br>${textQuoteToHtml("From: B")}`)?.quote);
+});
+
+// apps/web/src/lib/mobile/approvals.test.ts runs the same table over held messages.
+Deno.test("draft split: the shared table", () => {
+  for (const { name, text, html, body, signature, quote, edits } of shared) {
+    const split = splitDraft(text, html);
+    assertEquals(split?.body ?? null, body, name);
+    if (!split) continue;
+    assertEquals([!!split.signature, !!split.quote], [signature, quote], name);
+    if (html) assertEquals(split.compose(split.body).html?.replace(/<br>\n/g, "<br>"), html.replace(/<br>\n/g, "<br>"), name);
+    for (const edit of edits!) {
+      const next = split.compose(edit.words);
+      assertEquals([next.text, next.html ?? null], [edit.text, edit.html], name);
+      const again = html?.includes("<head>") ? read(exchange(next.html!)) : { text: next.text, html: next.html ?? null };
+      assertEquals(splitDraft(again.text, again.html)?.body, edit.words, name);
+    }
+  }
 });

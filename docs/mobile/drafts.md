@@ -25,13 +25,14 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 
 ## Sending
 
+- **After a short trip out of the app** the draft last read is on screen at once, from memory only. Send, Discard and Edit wait until it has been read again.
 - **What was shown is what is sent.** Opening a draft gives a `version`, a digest of the stored email. Sending or saving gives it back, and the mailbox is read again first. Another version answers `changed` and the phone shows the new one.
 - **Once.** The send key is made from the inbox, the draft and the version. A double tap, a retry or a second phone gets the first result. There is one key per version and attempt. Only a send that certainly failed frees it. Send anyway is the same send.
 - **Uncertain** means the answer was lost. The app says so and never tries again by itself. The first button becomes Check again. The server refuses the same version for 24 hours and says so when the draft is opened (`unconfirmed`), so a restarted app or another phone shows the warning too.
 - **Send again.** A draft that is still in Drafts proves nothing, so the person looks in Sent themselves. If it is not there, “Not in Sent? Send again” asks once more and says everyone may get two copies. The server gives a token (`again`) with an unconfirmed draft and accepts it for one new attempt, with its own row in the send log and an activity line (`draft_send_again`). The same token again only returns that attempt's result. There is none while an attempt can still be running (10 minutes), or after five attempts. A plain send, Send anyway or a retry never does this.
 - **In flight.** Send, Edit and Discard stay blocked until the answer arrives, also when the app goes to the background or the screen is left. A lost answer is followed by reads, never by another send.
 - **Results.** A success is a short notice that names the email. A failed or unconfirmed send stays until it is dismissed, and its row in the list says so.
-- **Sends by others:** a send of the draft by the assistant that is running or unconfirmed counts as `unconfirmed` too, until the draft is written again. An approved send that ended unknown does as well. The ledger holds digests only, so the assistant's send is not seen if it had no `idempotency_key` or set recipients at send time. It is a check, not a lock. An approved send counts for 24 hours from when it ended, not from the approval, which can be weeks earlier.
+- **Sends by others:** a send of the draft by the assistant that is running or unconfirmed counts as `unconfirmed` too, until the draft is written again. An approved send that ended unknown does as well. The ledger holds digests only (a send from the phone is also listed in [Activity](activity.md#emails-sent-from-drafts), without its text), so the assistant's send is not seen if it had no `idempotency_key` or set recipients at send time. It is a check, not a lock. An approved send counts for 24 hours from when it ended, not from the approval, which can be weeks earlier.
 - **After a change** the draft is another email and can be sent. When a send of one of its last ten versions is still running or unconfirmed, the server says so (`earlier`), and the question before sending warns about it on every phone. It blocks nothing.
 - **A send that was certainly refused** uses up neither the draft nor the `again` token, and the reason is shown before the doubt about the first send.
 - **An inbox that holds sends:** someone who may approve for that inbox is the approver, so their Send sends. For anyone else the button is Ask for approval and creates a normal request.
@@ -42,7 +43,7 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 
 To, Cc, Bcc, subject and text. All of them can be empty in a saved draft: only a send needs a recipient, and a send without a subject or text says so first. Requests in Attention keep the strict rules. Thread, files, quoted original and signature stay (`draft-split.ts`; `own-words.ts` finds where they start in the HTML, also in the document Exchange stores, and requests in Attention use the same). Not offered:
 
-- **Text with formatting** (bold, links, tables). The recipients and subject can still change.
+- **Text with formatting** (bold, links, tables, a color or font on only some of the words). Paragraphs are fine, and a font or color that all the words share is kept. The recipients and subject can still change.
 - **Anything**, when the email can't be rebuilt without loss, a file is too large to carry over, or it is from another address than the inbox.
 - **Files** can't be added, removed or opened. Their names and sizes are shown.
 - An email that can't be shown as text can't be sent from the phone.

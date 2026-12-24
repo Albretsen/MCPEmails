@@ -6,8 +6,7 @@
 // message's two versions say different things, no plain-text edit can keep it,
 // so none is offered.
 
-import { htmlHasFormatting, mergeTextEditIntoHtml } from "../mcp-server/html-text-merge.ts";
-import { endOf, ownWords, plainWords, sourceOf, textCut, wordsAndTail, wordsToHtml } from "../mcp-server/own-words.ts";
+import { endOf, ownWords, plainWords, sourceOf, textCut, wordBlocks, wordsAndTail, wordsToHtml } from "../mcp-server/own-words.ts";
 import { splitQuotedText } from "../mcp-server/quoted-reply.ts";
 import { SIGNATURE_TEXT_DELIMITER } from "../mcp-server/signature-compose.ts";
 import { stripHtmlToText } from "../mcp-server/text-extract.ts";
@@ -23,21 +22,6 @@ export interface DraftSplit {
 
 const lf = (text: string) => text.replace(/\r\n?/g, "\n");
 const letters = (text: string) => text.replace(/[\s\u00a0]+/g, "");
-/** Bold, italic or a line through the words, written as a style. */
-const STYLED = /font-weight\s*:\s*(?:bold|[6-9]00)|font-style\s*:\s*italic|text-decoration/i;
-
-/** Elements that open and close within the part, and nothing that is not shown. */
-function replaceable(part: string): boolean {
-  if (htmlHasFormatting(part) || STYLED.test(part) || /<(?:!|style\b|script\b|title\b)/i.test(part)) return false;
-  const open: string[] = [];
-  for (const [, close, name, end] of part.matchAll(/<(\/?)([a-z][a-z0-9:-]*)\b[^<>]*?(\/?)>/gi)) {
-    const tag = name.toLowerCase();
-    if (tag === "br" || tag === "wbr" || end) continue;
-    if (!close) open.push(tag);
-    else if (open.pop() !== tag) return false;
-  }
-  return open.length === 0;
-}
 
 function split(textPart: string, html: string | null): DraftSplit | null {
   const text = lf(textPart);
@@ -67,8 +51,9 @@ function split(textPart: string, html: string | null): DraftSplit | null {
       const after = html.slice(at.from + sourceOf(part, mine.length));
       write = (words) => before + wordsToHtml(words, at.preWrap) + after;
     } else {
-      if (!replaceable(part)) return null;
-      const mine = stripHtmlToText(part);
+      const blocks = wordBlocks(part, at.preWrap, stripHtmlToText);
+      if (!blocks) return null;
+      const mine = blocks.words;
       let rest = at.kept === "signature" ? "" : own.slice(body.length);
       if (letters(mine) !== letters(body + rest)) {
         const end = endOf(mine, text);
@@ -79,8 +64,7 @@ function split(textPart: string, html: string | null): DraftSplit | null {
       }
       const was = body + rest;
       const after = html.slice(at.to);
-      write = (words) =>
-        before + (mergeTextEditIntoHtml(part, was, words + rest) ?? wordsToHtml(words + rest, at.preWrap)) + after;
+      write = (words) => before + blocks.write(was, words + rest) + after;
     }
     // The text does not say where these start when it was made from the HTML.
     if (!signature && at.kept === "signature") {

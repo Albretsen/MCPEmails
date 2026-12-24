@@ -92,8 +92,20 @@ test('what was on screen is for the same person, and only without an unlock', ()
   assert.equal(glance.take('production:someone', true), undefined);
   glance.keep({ owner: 'production:casey', id: 'other', guide });
   assert.equal(glance.take('production:casey', true)?.data, undefined);
+  // The open draft, for the same person in the same workspace.
+  glance.page('draft/a', 'text');
+  glance.page('draft/b');
+  glance.keep({ owner: 'production:casey', id: 'other', guide });
+  assert.equal(glance.again('draft/a'), 'text');
+  assert.equal(glance.again('draft/b'), undefined);
+  glance.keep({ owner: 'production:casey', id: 'w', guide });
+  assert.equal(glance.again('draft/a'), undefined);
+  glance.page('draft/a', 'text');
   glance.drop();
   assert.equal(glance.take('production:casey', true), undefined);
+  assert.equal(glance.again('draft/a'), undefined);
+  glance.page('draft/a', 'text');
+  assert.equal(glance.again('draft/a'), undefined);
 });
 
 test('the place is in memory only, and gone on sign-out and in another workspace', () => {
@@ -108,4 +120,11 @@ test('the place is in memory only, and gone on sign-out and in another workspace
   // A screen on its way out can't bring it back.
   mine.set('w/pages', {});
   assert.equal(places.for('production:casey').get('w/pages'), undefined);
+});
+
+test('a draft shown again after a short trip can only be read until it has been read again', () => {
+  const source = readFileSync('src/drafts/DraftReview.tsx', 'utf8');
+  assert.match(source, /const busy = [^;]*\|\| unread;/);
+  assert.match(source, /edit=\{draft\.canEdit && draft\.edit && !unread/);
+  assert.match(source, /AppState\.currentState === 'active'\) glance\.page\(newest\)/);
 });

@@ -30,8 +30,9 @@ import {
 import { headerText } from "../mcp-server/mime-build.ts";
 import { graphFetch } from "../mcp-server/outlook-graph.ts";
 import { collisionMetaOf } from "../mcp-server/reply-collision.ts";
-import { decryptStoredToken } from "../mcp-server/storage-crypto.ts";
+import { decryptStoredToken, encryptForStorage } from "../mcp-server/storage-crypto.ts";
 import { normalizePreview, stripHtmlToText } from "../mcp-server/text-extract.ts";
+import { settleAfterResponse } from "../mcp-server/request-pipeline.ts";
 import type { WorkspaceRole } from "./auth.ts";
 import { ApiError, invalidRequest } from "./errors.ts";
 import { splitDraft } from "./draft-split.ts";
@@ -648,14 +649,18 @@ async function lineOf(caller: DraftCaller, inbox: InboxRow, draftId: unknown): P
     if (error || !Array.isArray(data) || data.length > 0) throw new Error("draft_lineage_read_failed");
     return "gone";
   }
+  if (line.closed === "sent") later("found", () => foundSent(caller, inbox, line, "ledger"));
   if (line.closed) return line.closed === "sent" ? "sent" : "gone";
   if ((await heldDrafts(caller, [inbox.id])).has(keyOf(inbox.id, line.draftId))) return "held";
   return line;
 }
 
 /** The mailbox has no such draft. On Outlook that can be because it was sent. */
-const missing = async (caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<{ status: "sent" | "gone" }> =>
-  ({ status: await seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line) ? "sent" : "gone" });
+const missing = async (caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<{ status: "sent" | "gone" }> => {
+  if (!await seamOf(caller.env).draftWasSent(caller.env.apiKey, inbox, line)) return { status: "gone" };
+  later("found", () => foundSent(caller, inbox, line, "mailbox"));
+  return { status: "sent" };
+};
 
 async function digestOf(...parts: unknown[]): Promise<string> {
   const input = new TextEncoder().encode(JSON.stringify(parts));
@@ -842,7 +847,10 @@ export async function readDraft(caller: DraftCaller, args: Record<string, unknow
     if ("status" in draft) return draft;
     const view = await shown(caller, inbox, line, draft);
     const { state, again } = await earlierSends(caller, inbox, line, view.version);
-    if (state === "sent") return { status: "sent" as const };
+    if (state === "sent") {
+      later("found", () => foundSent(caller, inbox, line, "ledger"));
+      return { status: "sent" as const };
+    }
     // `unconfirmed`: a send of this version may have gone out. Another needs `again` back.
     // `earlier`: one from before it was changed may have.
     const earlier = state === null && await earlierVersionOpen(caller, inbox, line);
@@ -1000,6 +1008,141 @@ async function sentAfterAll(caller: DraftCaller, inbox: InboxRow, line: Resolved
   }
 }
 
+// ── what Activity shows of a send ───────────────────────────────────────────
+//
+// Activity reads `scheduled_sends`. A held send gets its row there when it is
+// approved. A direct one gets one here, after it has ended: one row for each
+// attempt that got as far as reading the draft, with what became of it. The
+// addresses, the subject and the file names are kept, encrypted, never the text.
+//
+// Nothing is written before or during a send, and everything here runs after the
+// response, so it can't stop, repeat or slow one. A worker that dies in between
+// leaves no row. The ledger still says "unconfirmed" then, and Drafts shows it.
+//
+// A row is only changed by its own attempt, or by proof that the email went out.
+// The dispatcher never takes one: it is written as ended, never as "pending".
+
+/** Marks these rows. Read by apps/web/src/lib/mobile/activity.ts, which never offers to retry one. */
+const PHONE_SENT = "phone_draft";
+const PHONE_NOT_SENT = "phone_draft_not_sent";
+// "delivery_uncertain" is what every reader of this table takes for "may have been sent".
+const PHONE_UNCERTAIN = "phone_draft delivery_uncertain";
+const RECORD_MS = 5_000;
+const RECORD_TRIES = 3;
+
+/** Kept from the draft that the send itself read and checked against the version on screen. */
+type Envelope = { to: string[]; cc: string[]; bcc: string[]; subject: string; attachments: { filename: string }[] };
+/** `found`: the mailbox says the draft had gone out before this attempt could send it. */
+type Outcome = "sent" | "not_sent" | "uncertain" | "found" | "nothing";
+
+const later = (what: string, work: () => Promise<unknown>) =>
+  void settleAfterResponse([[what, work]], (task, error) =>
+    console.warn("[client-api] draft_send_record_failed", { task, error: error instanceof Error ? error.message : "error" }));
+const sendRows = (caller: DraftCaller) => caller.env.mcp.serviceRoleClient.from("scheduled_sends");
+const nowIso = (caller: DraftCaller) => new Date((caller.now ?? Date.now)()).toISOString();
+const checked = ({ data, error }: { data: unknown; error: { code?: string } | null }) => {
+  if (error) throw new Error(`scheduled_sends_failed:${error.code ?? ""}`);
+  return data;
+};
+const markSent = async (caller: DraftCaller, id: string) => {
+  const at = nowIso(caller);
+  checked(await sendRows(caller).update({ status: "sent", sent_at: at, updated_at: at, error_detail: PHONE_SENT }).eq("id", id).is("sent_at", null));
+};
+
+/** One attempt. Its row has its own id, so writing it again changes nothing. */
+function sendRecord(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, key: string) {
+  const id = crypto.randomUUID();
+  const started = nowIso(caller);
+  let envelope: Envelope | undefined;
+  let uncertain = false;
+  const write = async (outcome: "sent" | "not_sent" | "uncertain") => {
+    // It never read the draft: a repeat that was answered from the ledger, or a refusal before anything was tried.
+    if (!envelope) return;
+    uncertain ||= outcome === "uncertain";
+    const data = await encryptForStorage(JSON.stringify(envelope));
+    const at = nowIso(caller);
+    const end = {
+      status: outcome === "sent" ? "sent" : "error",
+      sent_at: outcome === "sent" ? at : null,
+      error_detail: outcome === "sent" ? PHONE_SENT : outcome === "uncertain" ? PHONE_UNCERTAIN : PHONE_NOT_SENT,
+      updated_at: at,
+    };
+    const put = async () => {
+      const { error } = await sendRows(caller).insert({
+        id,
+        workspace_id: caller.env.apiKey.workspace_id,
+        inbox_id: inbox.id,
+        created_by: caller.env.apiKey.created_by ?? null,
+        payload: { v: 1, line: line.lineId, key, data },
+        payload_encrypted: true,
+        send_at: started,
+        handed_off_at: started,
+        ...end,
+      });
+      // Written before: by an earlier try, or as "uncertain" when the phone stopped waiting.
+      if (error?.code === "23505") {
+        if (outcome !== "uncertain") checked(await sendRows(caller).update(end).eq("id", id).is("sent_at", null));
+      } else checked({ data: null, error });
+    };
+    for (let tries = 1;; tries++) {
+      try {
+        return await within(put(), RECORD_MS);
+      } catch (error) {
+        if (tries === RECORD_TRIES) throw error;
+        await new Promise((done) => setTimeout(done, 300 * tries));
+      }
+    }
+  };
+  return {
+    read: (draft: DraftReadForSnapshot) => {
+      envelope = {
+        to: draft.to,
+        cc: draft.cc,
+        bcc: draft.bcc,
+        subject: draft.subjectAbsent ? "" : draft.subject,
+        attachments: (draft.attachments ?? []).slice(0, 50).map(({ filename }) => ({ filename })),
+      };
+    },
+    end: async (outcome: Outcome) => {
+      if (outcome === "nothing") {
+        // Held or changed after all, so there was no send. Its own "uncertain" may be there.
+        if (uncertain) checked(await sendRows(caller).delete().eq("id", id).is("sent_at", null));
+      } else if (outcome !== "found") await write(outcome);
+      // An earlier attempt sent it. Without a row of one, it was this one, and only its answer was lost.
+      else if (!await foundSent(caller, inbox, line, "mailbox")) await write("sent");
+    },
+  };
+}
+
+/**
+ * Corrects the attempt that turns out to have sent the email. `ledger`: the one
+ * whose own key is settled as sent. A key is used again after its 24 hours, so an
+ * attempt that ended before the ledger row began is another. `mailbox`: the email
+ * is gone from Drafts, so no attempt after it can have read it: the last one is it.
+ */
+async function foundSent(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, proof: "ledger" | "mailbox"): Promise<boolean> {
+  const known = checked(
+    await sendRows(caller).select("id, status, created_at, payload").eq("workspace_id", caller.env.apiKey.workspace_id).eq("inbox_id", inbox.id)
+      .eq("payload->>line", line.lineId).in("error_detail", [PHONE_UNCERTAIN, PHONE_SENT])
+      .order("created_at", { ascending: false }).limit(20),
+  ) as { id: string; status: string; created_at: string; payload: { key?: string } }[];
+  // One email explains why it is gone. The other attempts stay as they are.
+  if (proof === "mailbox" && known.some((row) => row.status === "sent")) return true;
+  const rows = known.filter((row) => row.status !== "sent");
+  let hit = rows[0];
+  if (hit && proof === "ledger") {
+    const keys = rows.map((row) => row.payload.key ?? "");
+    const { own } = await seamOf(caller.env).draftSendLedger(caller.env.apiKey, inbox, keys, {
+      ids: [line.requestedId, line.draftId],
+      revision: line.revision,
+      since: line.writtenAt,
+    });
+    hit = rows.find((row, at) => own[at]?.status === "succeeded" && Date.parse(row.created_at) >= Date.parse(own[at]!.created_at))!;
+  }
+  if (hit) await markSent(caller, hit.id);
+  return !!hit;
+}
+
 export async function sendDraft(caller: DraftCaller, args: Record<string, unknown>) {
   const { version } = args;
   if (typeof version !== "string" || !/^[0-9a-f]{64}$/.test(version) ||
@@ -1020,9 +1163,15 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     line = found;
     const before = await earlierSends(caller, inbox, line, version);
     key = before.key;
-    if (before.state === "sent") return { status: "sent" as const };
+    if (before.state === "sent") {
+      later("found", () => foundSent(caller, inbox, line, "ledger"));
+      return { status: "sent" as const };
+    }
     if (before.state === "uncertain") {
-      if (await sentAfterAll(caller, inbox, line)) return { status: "sent" as const };
+      if (await sentAfterAll(caller, inbox, line)) {
+        later("found", () => foundSent(caller, inbox, line, "mailbox"));
+        return { status: "sent" as const };
+      }
       // The person looked in Sent, did not find it and confirmed a second send.
       if (!args.again || args.again !== before.again) return { status: "uncertain" as const };
       console.log("[client-api] draft_send_again", { workspace_id: caller.env.apiKey.workspace_id, inbox_id: inbox.id });
@@ -1035,7 +1184,9 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     return refused("unavailable");
   }
 
-  const send = async () => {
+  const record = sendRecord(caller, inbox, line, key);
+  let found = false;
+  const attempt = async () => {
     let code: string | null;
     let result: unknown = null;
     try {
@@ -1048,6 +1199,7 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
           fresh: true,
           idempotencyKey: key,
           expectedDraftDigest: version,
+          onExpectedDraft: record.read,
           timings: caller.timings,
         },
       );
@@ -1064,7 +1216,10 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     }
     if (code === "approved_draft_changed" || code === "draft_changed") return { status: "changed" as const };
     if (code === "draft_already_sent") return { status: "sent" as const };
-    if (code === "draft_not_found") return { status: await sentAfterAll(caller, inbox, line) ? "sent" as const : "gone" as const };
+    if (code === "draft_not_found") {
+      found = await sentAfterAll(caller, inbox, line);
+      return { status: found ? "sent" as const : "gone" as const };
+    }
     if (code === "reply_collision") {
       const meta = collisionMetaOf(result);
       return { status: "collision" as const, by: meta?.replied_by ?? null, at: meta?.replied_at ?? null };
@@ -1072,9 +1227,21 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     const reason = code ? REFUSALS[code] : undefined;
     return reason ? refused(reason) : { status: "uncertain" as const };
   };
+  const answer = attempt();
+  const ended = async () => {
+    const { status } = await answer;
+    await record.end(found ? "found" : status === "sent" || status === "uncertain" ? status : status === "refused" ? "not_sent" : "nothing");
+  };
   try {
-    return await within(send(), SEND_MS);
+    const settled = await within(answer, SEND_MS);
+    later("end", ended);
+    return settled;
   } catch {
+    // Still running. The attempt says so at once, and is corrected if the end is seen.
+    later("late", async () => {
+      await record.end("uncertain").catch(() => {});
+      await ended();
+    });
     return { status: "uncertain" as const };
   }
 }
@@ -1108,7 +1275,9 @@ export async function discardDrafts(caller: DraftCaller, args: Record<string, un
           if (!draft) return (await missing(caller, inbox, line)).status;
           if (await draftDigest(draft) !== item.version) return "changed";
         }
-        return await seamOf(caller.env).trashDraft(caller.env.apiKey, inbox, line.draftId);
+        const done = await seamOf(caller.env).trashDraft(caller.env.apiKey, inbox, line.draftId);
+        if (done === "sent") later("found", () => foundSent(caller, inbox, line, "mailbox"));
+        return done;
       };
       const done = await within(onMailbox(caller, inbox.id, discard), READ_MS);
       return reply(done === "trashed" ? "discarded" : done);

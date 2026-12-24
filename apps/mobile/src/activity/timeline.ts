@@ -1,8 +1,26 @@
 import { t, dateLocale } from '../i18n/index.ts';
+import { unsure } from '../drafts/words.ts';
 import type { ActivityCommand, ActivityEntry } from '../settings/contract.ts';
 
-export const filters = ['All', 'Scheduled', 'Decisions', 'Failed'] as const;
+export const filters = ['All', 'Scheduled', 'Decisions', 'Problems'] as const;
 export type Filter = typeof filters[number];
+
+/** The server never leaves a subject empty. */
+export const subjectOf = ({ subject }: Pick<ActivityEntry, 'subject'>) => !subject || subject === 'No subject' ? t('No subject') : subject;
+
+/** The email may have been sent. Older builds only know `failed`, so the server says this next to it. */
+export const unconfirmed = ({ status, outcomeUnknown }: Pick<ActivityEntry, 'status' | 'outcomeUnknown'>) => status === 'failed' && outcomeUnknown === true;
+
+/** The server explains in English. The lines it is known to send are said in the app's language. */
+export function reasonOf(entry: Pick<ActivityEntry, 'status' | 'outcomeUnknown' | 'reason'>) {
+  if (unconfirmed(entry)) return unsure();
+  switch (entry.reason) {
+    case 'Delivery could not be confirmed. Check Sent before trying again.': return unsure();
+    case 'The message could not be sent.': return t('No email was sent.');
+    case 'Check the mailbox connection.': return t('Check the mailbox connection.');
+    default: return entry.reason;
+  }
+}
 
 export function stamp(entry: ActivityEntry, filter: Filter) {
   return filter === 'Scheduled' && entry.sendAt ? entry.sendAt : entry.updatedAt;
@@ -13,7 +31,8 @@ export function timeline(rows: ActivityEntry[], filter: Filter) {
     switch (filter) {
       case 'Scheduled': return row.status === 'scheduled';
       case 'Decisions': return row.kind === 'approval';
-      case 'Failed': return row.status === 'failed';
+      // Failed, and what may have been sent.
+      case 'Problems': return row.status === 'failed';
       default: return true;
     }
   });
@@ -50,7 +69,7 @@ export function scheduleIssue(sendAt: string, original?: string, now = Date.now(
 export function permitted(row: ActivityEntry, action: ActivityCommand['action']) {
   if (action === 'renew') return row.kind === 'approval' && row.status === 'expired' && row.canRenew === true;
   if (row.kind !== 'send') return false;
-  if (action === 'retry') return row.status === 'failed' && row.canRetry === true;
+  if (action === 'retry') return row.status === 'failed' && !unconfirmed(row) && row.canRetry === true;
   if (!row.canManage) return false;
   return row.status === 'scheduled' || (row.status === 'failed' && action === 'cancel');
 }

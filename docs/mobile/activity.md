@@ -1,6 +1,6 @@
 # Checkpoint 7 · Activity and delivery tracking
 
-Attention keeps pending requests and problems at the top level. Activity is its own [tab](attention.md#tabs). Older snapshots without activity still load. Select Scheduled for upcoming sends in dispatch order, Decisions for approval outcomes or Failed for delivery problems. The device displays dates in its local time zone.
+Attention keeps pending requests and problems at the top level. Activity is its own [tab](attention.md#tabs). Older snapshots without activity still load. Select Scheduled for upcoming sends in dispatch order, Decisions for approval outcomes or Problems for sends that failed or could not be confirmed. The device displays dates in its local time zone.
 
 ## Data contract
 
@@ -9,6 +9,28 @@ The authenticated `GET /api/mobile/settings` snapshot includes visible decisions
 The server filters visible mailboxes and excludes hidden and redacted decision content. Fields depend on the retained payload and actor profile. Unavailable information is omitted. The server stream sends invalidations, then the client requests a fresh authorized snapshot. Foreground resume and pull to refresh reconcile missed events. A changed or unavailable version cannot authorize a write.
 
 `PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. The app requires confirmation and uses device verification outside the synthetic account. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
+
+## Sends that could not be confirmed
+
+A send that may have gone out has status `failed` and `outcomeUnknown: true`, because builds 11 and 14 refuse a status they do not know. The app shows it in amber as “Not confirmed as sent”, never as “Failed”, and offers no retry. That is the same for direct, approved and scheduled sends. `reason` is an English line. `reasonOf` in `src/activity/timeline.ts` shows the known ones in the app's language and leaves others as they are, so a changed line in `apps/web/src/lib/mobile/activity.ts` must change there too (a test compares them).
+
+## Emails sent from Drafts
+
+A send from the phone's [Drafts](drafts.md) goes straight to the mailbox. When it has ended, client-api adds one row to `scheduled_sends`, so the same query finds it. No migration was needed.
+
+- **After the send, never before.** The row is written after the response, as `sent` or `error`. It adds no time and no mailbox read to the send, and can't stop or repeat it. Up to three tries of 5 seconds.
+- **One row for each attempt** that read the draft. A repeated tap that is answered from the ledger leaves none, nor does a refusal before the draft was read, or a held or changed draft.
+- **Only its own attempt changes a row**, or proof that the email went out: the ledger settled its key as sent, or Outlook says the draft was sent. A later attempt never does. A send that takes longer than the phone waits is written as not confirmed and then corrected.
+- **When the worker dies** before the row is written there is none. The ledger still says that the send is unconfirmed, and Drafts shows it.
+- **Never dispatched or retried.** The dispatcher only takes `pending` rows. `error_detail` starts with `phone_draft`, the app offers no retry, reschedule or cancel for it, and `schedule_list` leaves it out. Trying again happens in Drafts.
+- **What is kept.** Recipients, subject and attachment names, encrypted, for the usual 7 days. Never the text. The entry has `sentBy` instead of `actor`, which builds 11 and 14 ignore.
+- **Attention.** It is left out there: the person saw the result in Drafts.
+
+Deploy the web app before client-api.
+
+## Alerts
+
+`showAlert` in `src/ui/alert.ts` draws the app's own dialog. The system's alert stays above the app lock, where its buttons still work, so nothing may use it (`tests/alerts.test.ts`). A question is cancelled as soon as the app leaves the foreground or its screen closes. A message goes away when the app is left. Nothing is shown over the lock.
 
 ## Renewing an expired request
 

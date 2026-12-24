@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { showAlert } from '../ui/alert';
+import { AlertHost } from '../ui/AlertHost';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -206,6 +207,7 @@ export function AskSheet(props: { store: AskStore; close: () => void }) {
   return <SafeAreaProvider style={{ backgroundColor: air.page }}>
     <AskMailboxes {...props} />
     <SheetBanner />
+    <AlertHost sheet />
   </SafeAreaProvider>;
 }
 
