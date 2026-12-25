@@ -64,7 +64,7 @@ export const ENTRIES = [
       'On IMAP inboxes, previews of short messages in email lists and search results are now complete. Before, a preview could be missing its last one or two letters, though the message itself was always whole.',
   },
   {
-    date: '2026-12-24',
+    date: '2026-12-25',
     kind: 'fixed',
     title: 'Replies keep the original message, your signature and your line breaks in order',
     body:
