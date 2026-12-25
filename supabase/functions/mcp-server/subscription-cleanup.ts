@@ -746,6 +746,18 @@ function internalErrorResult(tool: SubscriptionToolName, error: unknown): SubToo
   );
 }
 
+/**
+ * Not offered on a mailbox connected through Google sign-in. This is an
+ * internal pilot and is not part of what we declared to Google for
+ * gmail.modify; declare it there before removing this.
+ */
+function googleMailboxResult(): SubToolResult {
+  return textResult(
+    "Subscription cleanup is not available for a mailbox connected with Google sign-in. Nothing was changed.",
+    "unsupported_provider",
+  );
+}
+
 export async function runSubscriptionsScan(
   deps: SubscriptionDeps,
   caller: SubCaller,
@@ -774,6 +786,7 @@ async function scanInner(
 
   const lookup = await deps.resolveInbox(args);
   if (!lookup.ok) return lookup.result;
+  if (lookup.inbox.provider === "gmail") return googleMailboxResult();
   const inbox = lookup.inbox;
 
   const budget = createWorkBudget(deps.budgetMs ?? CLEANUP_BUDGET_MS, deps.now ?? Date.now);
@@ -1123,6 +1136,7 @@ async function cleanupInner(
 
   const lookup = await deps.resolveInbox({ inbox_id: row.inbox_id });
   if (!lookup.ok) return lookup.result;
+  if (lookup.inbox.provider === "gmail") return googleMailboxResult();
   const inbox = lookup.inbox;
 
   const senders = await readSenders(deps, row);
