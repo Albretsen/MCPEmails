@@ -221,7 +221,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
       : drafts && cursor ? <View style={s.more}>
         <Action secondary testID="drafts-more" label={query ? t('Search older drafts') : t('Show older drafts')} onPress={() => void store.more()} />
       </View> : undefined;
-  return <View style={{ flex: 1, backgroundColor: air.page }}>
+  // Not collapsable: the tab bar looks for the list in here, to scroll it up when the open tab is tapped.
+  return <View collapsable={false} style={{ flex: 1, backgroundColor: air.page }}>
     <TabList testID="drafts" sections={sections} style={{ flex: 1 }} refresh={refresh} refreshing={state.refreshing} failed={stale} paused={active}
       keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       keyExtractor={keyOf} extraData={[active, selected, sends]} ListHeaderComponent={top} ListEmptyComponent={nothing} ListFooterComponent={footer}

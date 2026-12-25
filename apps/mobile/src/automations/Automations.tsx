@@ -104,24 +104,22 @@ export function Automations({ open, header }: {
     { key: 'all', title: t('Your automations'), data: automations?.filter(row => !needsFix(row)) ?? [] },
   ].filter(group => group.data.length), [automations]);
   useRetry(!!automations && stale, refresh);
-  return <View style={{ flex: 1, backgroundColor: air.page }}>
-    <TabList testID="automations" sections={sections} refresh={refresh} refreshing={state.refreshing} failed={stale}
-      keyExtractor={row => row.id} extraData={state}
-      ListHeaderComponent={<View style={{ gap: 8 }}>{header}<Waiting start shown={!!automations && stale} /></View>}
-      ListEmptyComponent={!automations ? stale
-        ? <LoadProblem id="automations-retry" title={t('Couldn’t load your automations')} busy={state.refreshing} retry={refresh} /> : <Loading />
-        : <Centered icon={icons.unknown} title={t('No automations yet')}
-          detail={t('An automation checks an inbox for the mail you choose, then moves, labels or forwards it, marks it read, or drafts a reply.') + ' ' + (canManage
-            ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}
-          problem={web.failed ? t('Couldn’t open this page. Check your connection and retry.') : undefined}
-          action={canManage ? { id: 'automations-create', label: t('Create on the web'), busy: web.opening, press: () => void web.open() } : undefined} />}
-      ListFooterComponent={automations?.length ? <Text style={[s.note, { color: air.muted, marginTop: 9, marginLeft: 4 }]}>
-        {canManage ? t('Create and edit in your assistant or on the web.') : t('Only workspace owners and admins can turn automations on or off.')}
-      </Text> : undefined}
-      renderSectionHeader={({ section }) => <SectionHeading apart title={section.title} />}
-      renderItem={({ item, index, section }) => <AutomationRow row={item} first={!index} last={index === section.data.length - 1}
-        canManage={canManage} open={() => open(item.id)} />} />
-  </View>;
+  return <TabList testID="automations" sections={sections} refresh={refresh} refreshing={state.refreshing} failed={stale}
+    keyExtractor={row => row.id} extraData={state}
+    ListHeaderComponent={<View style={{ gap: 8 }}>{header}<Waiting start shown={!!automations && stale} /></View>}
+    ListEmptyComponent={!automations ? stale
+      ? <LoadProblem id="automations-retry" title={t('Couldn’t load your automations')} busy={state.refreshing} retry={refresh} /> : <Loading />
+      : <Centered icon={icons.unknown} title={t('No automations yet')}
+        detail={t('An automation checks an inbox for the mail you choose, then moves, labels or forwards it, marks it read, or drafts a reply.') + ' ' + (canManage
+          ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}
+        problem={web.failed ? t('Couldn’t open this page. Check your connection and retry.') : undefined}
+        action={canManage ? { id: 'automations-create', label: t('Create on the web'), busy: web.opening, press: () => void web.open() } : undefined} />}
+    ListFooterComponent={automations?.length ? <Text style={[s.note, { color: air.muted, marginTop: 9, marginLeft: 4 }]}>
+      {canManage ? t('Create and edit in your assistant or on the web.') : t('Only workspace owners and admins can turn automations on or off.')}
+    </Text> : undefined}
+    renderSectionHeader={({ section }) => <SectionHeading apart title={section.title} />}
+    renderItem={({ item, index, section }) => <AutomationRow row={item} first={!index} last={index === section.data.length - 1}
+      canManage={canManage} open={() => open(item.id)} />} />;
 }
 
 function Step({ value, done }: { value: number; done?: boolean }) {
