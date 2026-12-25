@@ -30,6 +30,7 @@ export interface ConfigEnv {
 
 const trim = (s: string | undefined): string => (s ?? "").trim().replace(/\/+$/, "");
 
+// Read at build time: changing the Vercel variable needs a new build.
 export function pinMailRegion(env: ConfigEnv): boolean {
   return env.VITE_MCP_EU_ROUTING === "1";
 }
