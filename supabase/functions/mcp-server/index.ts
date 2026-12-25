@@ -167,6 +167,7 @@ import {
 import {
   type GmailRelocationPlan,
   gmailRelocationPlan,
+  isGmailTrash,
   gmailRelocationSemantics,
 } from "./gmail-move-labels.ts";
 import {
@@ -28804,7 +28805,10 @@ async function gmailMoveEmail(
 ): Promise<GmailRelocationPlan> {
   const currentLabelIds = await gmailMessageLabelIds(inbox, messageId);
   const plan = gmailRelocationPlan(currentLabelIds, destinationLabelId);
-  await gmailModifyLabels(inbox, messageId, plan.addLabelIds, plan.removeLabelIds);
+  // Trash has its own method. We tell Google that messages.trash is how mail
+  // reaches Trash, so a move there uses it too, never the TRASH label.
+  if (isGmailTrash(destinationLabelId)) await gmailDeleteEmail(inbox, messageId, false);
+  else await gmailModifyLabels(inbox, messageId, plan.addLabelIds, plan.removeLabelIds);
   return plan;
 }
 
@@ -30133,6 +30137,8 @@ async function gmailBulkMove(
   runId: string | null = null,
   opts?: BulkRunOptions,
 ): Promise<BulkOpResult> {
+  // messages.trash, as in gmailMoveEmail.
+  if (isGmailTrash(destinationLabelId)) return gmailBulkDelete(inbox, messageIds, false, runId, opts);
   const accessToken = await withFreshGmailToken(inbox);
   const stopCheck = makeBulkStopCheck(opts, runId);
   const plan = gmailRelocationPlan(null, destinationLabelId);
