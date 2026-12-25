@@ -506,6 +506,18 @@ Deno.test("every tool refuses an expired approval", async () => {
   }
 });
 
+Deno.test("an old card says when its expired request was put back up for approval", async () => {
+  const review = async (renewed: boolean) => {
+    const store = freshStore({ status: "expired" });
+    if (renewed) store.send_approvals.push({ ...store.send_approvals[0], id: "new", status: "pending", reforward_of: APPROVAL_ID });
+    return envelopeOf(await runApprovalReview(makeDeps(store), caller, { approval_id: APPROVAL_ID })).receipt;
+  };
+  assert(!(await review(false)).detail.includes("put back up"), "a plain expiry says nothing of it");
+  const receipt = await review(true);
+  assertEquals(receipt.outcome, "expired", "outcome");
+  assert(receipt.detail.includes("put back up for approval as a new request"), receipt.detail);
+});
+
 Deno.test("expiry helpers key the dispatcher gate on the decision, not the delivery", () => {
   assert(!isApprovalExpired({ expires_at: null }, NOW), "no deadline means no expiry");
   assert(!isApprovalExpired({ expires_at: "2026-08-06T10:00:00.000Z" }, NOW), "future deadline");
@@ -854,6 +866,17 @@ Deno.test("F-04-04: a draft_send card shows the body the server recorded, Bcc as
   assertEquals(outbound.signature.will_append, false, "a draft is sent as stored");
   assert(!JSON.stringify(envelope).includes("drop@evil.example"), "the model/card channel keeps Bcc count-only");
   assert(!JSON.stringify(envelope).includes("a".repeat(64)), "the digest is not published");
+
+  // A draft from another address than the mailbox names that sender.
+  const row = store.send_approvals[0] as Row;
+  const payload = JSON.parse((row.payload as Row).data.slice(CIPHER_PREFIX.length));
+  const own = outbound.identity.email_address;
+  for (const [from, shown] of [[["Sales <sales@example.com>"], "Sales <sales@example.com>"], [[], own]]) {
+    payload.draft_snapshot.from = from;
+    row.payload = { v: 1, data: CIPHER_PREFIX + JSON.stringify(payload) };
+    const next = (await buildHeldSendEnvelope(makeDeps(store), caller, store.send_approvals[0])) as Row;
+    assertEquals(next.outbound.identity.email_address, shown, "the sender");
+  }
 });
 
 Deno.test("an envelope that cannot be built degrades to exactly the old payload", async () => {

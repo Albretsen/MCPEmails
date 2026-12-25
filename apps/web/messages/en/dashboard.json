@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "Decided in the dashboard",
         "review_page": "Decided from the review link",
+        "mobile_app": "Decided in the mobile app",
         "mcp_app": "Decided in the assistant's review card",
         "email": "Decided from the approval email",
         "slack": "Decided from Slack",

@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import test, { type TestContext } from 'node:test';
+import { mobileContext, reviewerContext, MobileError } from './auth.ts';
+import { recipient } from './notices.ts';
+import { workspaceHeader, workspaceUnavailable } from './workspace.ts';
+import { GET as events } from '../../../app/api/mobile/events/route.ts';
+import { GET as settings } from '../../../app/api/mobile/settings/route.ts';
+import { PATCH as policy } from '../../../app/api/mobile/settings/policy/route.ts';
+import { PATCH as approval } from '../../../app/api/mobile/settings/approval/route.ts';
+import { DELETE as leave, POST as register } from '../../../app/api/mobile/devices/route.ts';
+import { POST as support } from '../../../app/api/mobile/support/route.ts';
+
+const id = (n: number) => `${n}0000000-aaaa-4111-8111-aaaaaaaaaaaa`;
+const [userId, session, oldest, second, foreign, boxA, boxB] = [1, 2, 3, 4, 5, 6, 7].map(id);
+const email = 'owner@example.invalid';
+const origin = 'https://staging.mcpemails.com';
+const token = 'header.' + Buffer.from(JSON.stringify({ role: 'authenticated', sub: userId, session_id: session })).toString('base64url') + '.signature';
+Object.assign(process.env, {
+  APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', NEXT_PUBLIC_APP_URL: origin, NEXT_PUBLIC_SUPABASE_URL: origin,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-test', SUPABASE_SERVICE_ROLE_KEY: 'service-test', EMAIL_RECIPIENT_ALLOWLIST: email,
+  SUPABASE_URL: 'http://backend:8080', EU_DIRECT_STAGING: '1', EU_SELF_HOSTED: '0', ENCRYPTION_KEY: 'ab'.repeat(32),
+  VERCEL: '', VERCEL_ENV: '', VERCEL_REGION: '',
+  MOBILE_FCM_PROJECT_ID: 'mcpemails-staging', MOBILE_FCM_EMAIL: 'test@mcpemails-staging.iam.gserviceaccount.com', MOBILE_FCM_KEY: 'test',
+});
+
+type Row = Record<string, unknown>;
+// Applies the filters the code sends, so a query that forgot one shows more.
+function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void = () => {}, broken?: string) {
+  const box = (boxId: string, workspace_id: string) => ({ id: boxId, workspace_id, owner_user_id: userId, email_address: boxId.slice(0, 1) + '@example.invalid',
+    status: 'active', visibility: 'company', provider: 'imap', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z' });
+  const tables: Record<string, Row[]> = {
+    users: [{ id: userId, email }],
+    workspaces: [
+      { id: oldest, display_name: 'Oldest', owner_id: userId, created_at: '2026-01-01', chat_send_confirm_enabled: false },
+      { id: second, display_name: 'Second', owner_id: foreign, created_at: '2026-02-01', chat_send_confirm_enabled: true },
+      { id: foreign, display_name: 'Foreign', owner_id: foreign, created_at: '2025-01-01', chat_send_confirm_enabled: true },
+    ],
+    workspace_members: [
+      { workspace_id: oldest, user_id: userId, role: 'owner', joined_at: '2026-01-01' },
+      { workspace_id: second, user_id: userId, role: 'viewer', joined_at: '2026-02-01' },
+      { workspace_id: foreign, user_id: foreign, role: 'owner', joined_at: '2025-01-01' },
+    ],
+    inboxes: [box(boxA, oldest), box(boxB, second)],
+    push_preferences: [], scheduled_sends: [], send_approvals: [],
+  };
+  change(tables);
+  const calls: { name: string; body: Row }[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const u = new URL(String(input));
+    const name = u.pathname.split('/').pop()!;
+    if (name === broken) return Response.json({ message: 'down' }, { status: 500 });
+    if (name === 'user' || name === userId) return Response.json({ id: userId, email, email_confirmed_at: '2026-01-01', app_metadata: {} });
+    if (name === 'get_current_user_sessions') return Response.json([{ id: session }]);
+    if (name === 'visible_inbox_ids') {
+      const { p_workspace_id: workspace, p_user_id: person } = JSON.parse(String(init?.body));
+      const member = tables.workspace_members.some(row => row.workspace_id === workspace && row.user_id === person);
+      return Response.json(member ? tables.inboxes.filter(row => row.workspace_id === workspace).map(row => row.id) : []);
+    }
+    if (init?.method === 'POST' || init?.method === 'PATCH') {
+      calls.push({ name, body: JSON.parse(String(init.body)) });
+      return Response.json(true);
+    }
+    let rows = tables[name];
+    assert.ok(rows, 'unexpected ' + name);
+    for (const [column, filter] of u.searchParams) {
+      if (column === 'workspace_members.user_id') rows = rows.filter(row => tables.workspace_members
+        .some(member => member.workspace_id === row.id && 'eq.' + member.user_id === filter));
+      else if (/^[a-z_]+$/.test(column) && filter.startsWith('eq.')) rows = rows.filter(row => String(row[column]) === filter.slice(3));
+      else if (/^[a-z_]+$/.test(column) && filter.startsWith('in.')) rows = rows.filter(row => filter.slice(4, -1).split(',').includes(String(row[column])));
+      else if (column === 'or' && filter === '(error_detail.is.null,error_detail.not.like.phone_draft*)')
+        rows = rows.filter(row => !String(row.error_detail ?? '').startsWith('phone_draft'));
+      else if (/^[a-z_]+$/.test(column) && filter === 'is.null') rows = rows.filter(row => row[column] == null);
+    }
+    if (u.searchParams.has('order')) rows = [...rows].sort((a, b) => String(a.created_at ?? a.joined_at).localeCompare(String(b.created_at ?? b.joined_at)));
+    const single = new Headers(init?.headers).get('accept')?.includes('object');
+    if (single && !rows.length) return Response.json({ code: 'PGRST116', details: 'The result contains 0 rows' }, { status: 406 });
+    return new Response(init?.method === 'HEAD' ? null : JSON.stringify(single ? rows[0] : rows),
+      { headers: { 'Content-Type': 'application/json', 'Content-Range': `0-0/${rows.length}` } });
+  });
+  return calls;
+}
+
+function request(named?: string, path = '/settings', body?: object, method = body ? 'PATCH' : 'GET') {
+  return new Request(origin + '/api/mobile' + path, { method, body: body && JSON.stringify(body), headers: {
+    Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...(named === undefined ? {} : { [workspaceHeader]: named }) } });
+}
+const refused = (error: unknown) => error instanceof MobileError && error.status === workspaceUnavailable;
+
+test('without a header the oldest workspace answers, as for builds 11 and 14', async t => {
+  backend(t);
+  const ctx = await mobileContext(request());
+  assert.deepEqual([ctx.workspaceId, ctx.role, ctx.inboxIds, ctx.selected], [oldest, 'owner', [boxA], false]);
+});
+
+test('role, mailboxes and settings all come from the named workspace', async t => {
+  backend(t);
+  const ctx = await mobileContext(request(second));
+  assert.deepEqual([ctx.workspaceId, ctx.role, ctx.inboxIds, ctx.selected], [second, 'viewer', [boxB], true]);
+  const data = await (await settings(request(second))).json();
+  assert.deepEqual([data.workspaceId, data.workspaceName, data.chatEnabled, data.canManageInboxes], [second, 'Second', true, false]);
+  assert.deepEqual(data.mailboxes.map((box: Row) => [box.id, box.canEdit]), [[boxB, false]]);
+  const own = await (await settings(request(oldest))).json();
+  assert.deepEqual([own.workspaceId, own.canManageInboxes, own.mailboxes[0].canEdit], [oldest, true, true]);
+});
+
+test('the list to switch between holds only live workspaces of this person', async t => {
+  backend(t, tables => {
+    tables.workspaces.push({ id: id(8), display_name: 'Deleted', deleted_at: '2026-03-01', created_at: '2026-03-01' });
+    tables.workspace_members.push({ workspace_id: id(8), user_id: userId, role: 'owner', joined_at: '2026-03-01' });
+  });
+  assert.deepEqual((await (await settings(request())).json()).workspaces,
+    [{ id: oldest, name: 'Oldest' }, { id: second, name: 'Second' }]);
+});
+
+test('failed sends from the phone are not in Attention, and one without a detail still is', async t => {
+  const send = (n: number, error_detail: string | null) => ({ id: id(n), workspace_id: oldest, inbox_id: boxA, status: 'error', sent_at: null,
+    created_at: '2026-12-16T00:00:00Z', updated_at: '2026-12-16T00:00:00Z', send_at: '2026-12-16T00:00:00Z', payload: {}, payload_encrypted: true, error_detail });
+  backend(t, tables => { tables.scheduled_sends = [send(8, null), send(9, 'phone_draft_not_sent'), send(7, 'phone_draft delivery_uncertain')]; });
+  const { attention, activity } = await (await settings(request())).json();
+  assert.deepEqual(attention.filter((item: Row) => item.kind === 'failed').map((item: Row) => item.id), [id(8)]);
+  assert.equal(activity.length, 3);
+});
+
+test('a forged, malformed, deleted or former workspace is refused, never replaced', async t => {
+  backend(t, tables => { tables.workspaces[1].deleted_at = '2026-03-01'; });
+  for (const named of [foreign, second, id(9), '', 'x', oldest.toUpperCase(), oldest + ',' + second, `${oldest}' or 1=1`])
+    await assert.rejects(mobileContext(request(named)), refused, named);
+  t.mock.restoreAll();
+  backend(t, tables => { tables.workspace_members.splice(1, 1); });
+  await assert.rejects(mobileContext(request(second)), refused);
+  assert.equal((await mobileContext(request())).workspaceId, oldest);
+});
+
+test('a failed read is not the same as a lost workspace', async t => {
+  for (const broken of ['workspace_members', 'workspaces', 'visible_inbox_ids']) {
+    backend(t, undefined, broken);
+    await assert.rejects(mobileContext(request(second)), (error: unknown) => error instanceof MobileError && error.status === 503, broken);
+    t.mock.restoreAll();
+  }
+});
+
+test('a deleted account still signs out, whatever workspace it names', async t => {
+  backend(t, tables => { tables.users = []; tables.workspace_members = []; });
+  await assert.rejects(mobileContext(request(second)), (error: unknown) => error instanceof MobileError && error.status === 403);
+});
+
+test('every kind of route gives the same verified answer, and nothing is written', async t => {
+  const calls = backend(t);
+  for (const [route, response] of Object.entries({
+    settings: await settings(request(foreign)), events: await events(request(foreign, '/events')),
+    policy: await policy(request(foreign, '/settings/policy', { mailboxId: boxA, policy: 'off', expectedPolicy: 'dashboard' })),
+    devices: await register(request(foreign, '/devices', {}, 'POST')), support: await support(request(foreign, '/support', {}, 'POST')),
+  })) {
+    assert.equal(response.status, workspaceUnavailable, route);
+    assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1', route);
+    assert.match(response.headers.get('content-type')!, /^application\/json/, route);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('a write for a mailbox of one workspace is refused under another', async t => {
+  const calls = backend(t);
+  const change = { mailboxId: boxA, policy: 'off', expectedPolicy: 'dashboard' };
+  assert.equal((await policy(request(second, '/settings/policy', change))).status, 403);
+  const decide = { id: id(9), mailboxId: boxA, createdAt: '2026-12-16T00:00:00Z', revision: 1, action: 'approve' };
+  assert.equal((await approval(request(second, '/settings/approval', decide))).status, 403);
+  assert.deepEqual(calls, []);
+});
+
+const phone = { platform: 'android', token: 'token:' + 'x'.repeat(40), installationId: id(9) };
+const sha = (value: string) => createHash('sha256').update(value).digest('hex');
+test('a phone registers once per named workspace, and exactly as before without a name', async t => {
+  const calls = backend(t);
+  assert.equal((await register(request(undefined, '/devices', { ...phone, workspaceId: oldest }, 'POST'))).status, 200);
+  for (const workspaceId of [oldest, second])
+    assert.equal((await register(request(workspaceId, '/devices', { ...phone, workspaceId }, 'POST'))).status, 200);
+  const plain = sha('android/' + phone.token);
+  assert.equal(calls[0].name, 'mobile_push');
+  const [first, a, b] = calls.map(call => call.body.p_data as Row);
+  assert.deepEqual([first.fingerprint, first.workspace, 'phone' in first], [plain, oldest, false]);
+  assert.deepEqual([calls[1].name, calls[2].name], ['mobile_push_follow', 'mobile_push_follow']);
+  assert.deepEqual([a.phone, a.workspace, b.phone, b.workspace], [plain, oldest, plain, second]);
+  assert.equal(new Set([plain, a.fingerprint, b.fingerprint]).size, 3);
+  assert.ok(!JSON.stringify(calls).includes(phone.token));
+  // The body must name the same workspace as the header.
+  assert.equal((await register(request(second, '/devices', { ...phone, workspaceId: oldest }, 'POST'))).status, 409);
+  assert.equal(calls.length, 3);
+  assert.equal((await leave(request(undefined, '/devices', { ...phone, workspaceId: second }, 'DELETE'))).status, 200);
+  assert.equal(calls[3].body.p_operation, 'remove');
+});
+
+test('an alert is checked in its own workspace, and stops with the membership', async t => {
+  backend(t);
+  const ctx = await recipient({ userId, workspaceId: second, followed: true });
+  assert.deepEqual([ctx?.workspaceId, ctx?.role, ctx?.inboxIds], [second, 'viewer', [boxB]]);
+  // The worker drops a job on any error below 500 (push.ts, notices.ts).
+  await assert.rejects(recipient({ userId, workspaceId: foreign, followed: true }), refused);
+  await assert.rejects(reviewerContext({ id: userId, email, email_confirmed_at: '2026-01-01', app_metadata: {} } as never, foreign), refused);
+});
+
+test('a phone on an older build gets alerts for the default workspace only', async t => {
+  backend(t);
+  // A claim from before the migration has no `followed` at all.
+  for (const followed of [false, undefined]) {
+    assert.equal((await recipient({ userId, workspaceId: oldest, followed }))?.workspaceId, oldest);
+    assert.equal(await recipient({ userId, workspaceId: second, followed }), undefined);
+    assert.equal(await recipient({ userId, workspaceId: foreign, followed }), undefined);
+  }
+});

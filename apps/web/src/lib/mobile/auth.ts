@@ -5,6 +5,7 @@ import { managedMobileReady, mobileOrigin, productionMobileReady } from '@/lib/m
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { loadActiveWorkspaceId } from '@/lib/workspace/active';
 import { isWorkspaceRole } from '@/lib/workspace/roles';
+import { workspaceHeader, workspaceUnavailable } from './workspace';
 
 export type MobileContext = {
   db: ReturnType<typeof createServiceRoleClient>;
@@ -15,11 +16,13 @@ export type MobileContext = {
   email: string;
   inboxIds: string[];
   language?: string;
+  /** The caller named this workspace. False or absent means the default one. */
+  selected?: boolean;
 };
 
 export class MobileError extends Error {
   readonly status: number;
-  /** Why one approval was refused. Read by a batch, never sent as is. */
+  /** Why one approval was refused. One word, for a batch and for the app's editor. */
   readonly reason?: string;
   constructor(status: number, reason?: string) {
     super('Mobile request unavailable');
@@ -89,18 +92,22 @@ export async function mobileContext(request: Request): Promise<MobileContext & {
   if (!sessions.data?.some(row => row.id === claims.session_id && (!row.not_after || Date.parse(row.not_after) > Date.now())))
     throw new MobileError(401);
 
-  const context = await reviewerContext(user);
+  const context = await reviewerContext(user, request.headers.get(workspaceHeader) ?? undefined);
   return { ...context, sessionId: claims.session_id, language: request.headers.get('accept-language')?.slice(0, 2) };
 }
 
 // A worker has no interactive bearer. It reloads the verified Auth user and
 // repeats the same current membership and mailbox checks as the mobile API.
-export async function reviewerContext(user: VerifiedAccount): Promise<MobileContext> {
+// A named workspace is used exactly or refused. It never falls back to another.
+export async function reviewerContext(user: VerifiedAccount, named?: string): Promise<MobileContext> {
   if (!user.email || !uuid.test(user.id)) throw new MobileError(401);
   const fixture = admit(user);
   const db = createServiceRoleClient();
   const userId = user.id;
-  const workspaceId = await loadActiveWorkspaceId(db, userId, null);
+  const selected = named !== undefined;
+  // Ids are compared as strings further on, so only the stored spelling counts.
+  if (selected && (!uuid.test(named) || named !== named.toLowerCase())) throw new MobileError(workspaceUnavailable);
+  const workspaceId = named ?? await loadActiveWorkspaceId(db, userId, null);
   if (!workspaceId || !uuid.test(workspaceId)) throw new MobileError(403);
   const [membership, workspace, profile, visible] = await Promise.all([
     db.from('workspace_members').select('role').eq('workspace_id', workspaceId).eq('user_id', userId).maybeSingle(),
@@ -110,11 +117,13 @@ export async function reviewerContext(user: VerifiedAccount): Promise<MobileCont
   ]);
   if (membership.error || workspace.error || profile.error || visible.error) throw new MobileError(503);
   const role = membership.data?.role;
+  // Only the workspace is gone. The account itself may still be fine.
+  if (selected && profile.data && (!workspace.data || !membership.data)) throw new MobileError(workspaceUnavailable);
   if (!workspace.data || !profile.data || !isWorkspaceRole(role) || !Array.isArray(visible.data) ||
       !visible.data.every(id => uuid.test(id))) throw new MobileError(403);
   if (fixture) {
     if (workspace.data.owner_id !== userId || profile.data.email !== fixtureEmail || role !== 'owner') throw new MobileError(403);
     await verifyFixture(db, userId, workspaceId, visible.data);
   }
-  return { db, userId, workspaceId, role, email: user.email, fixture, inboxIds: visible.data };
+  return { db, userId, workspaceId, role, email: user.email, fixture, inboxIds: visible.data, selected };
 }

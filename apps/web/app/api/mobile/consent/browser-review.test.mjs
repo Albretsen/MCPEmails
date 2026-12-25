@@ -20,6 +20,8 @@ class MobileError extends Error { constructor(status) { super(); this.status = s
 mock.module('@/lib/mobile/auth', { namedExports: { MobileError, admit: () => false, mobileContext: async request => {
   assert.equal(request.headers.get('authorization'), 'Bearer ' + token);
   if (!actor) throw new MobileError(401);
+  // Resuming asks for the workspace the consent was started in, never the default one.
+  if (new URL(request.url).pathname === '/' && request.headers.get('x-mcpemails-workspace') !== actor.workspaceId) throw new MobileError(412);
   return actor;
 } } });
 mock.module('@/lib/supabase/server', { namedExports: { createClient: async () => ({
