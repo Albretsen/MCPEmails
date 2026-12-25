@@ -76,7 +76,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
-  const labelWidth = labelColumn(Object.values(fields), 16, fontScale) + space[8];
+  const labelWidth = labelColumn([...quiet ? [t('From')] : [], ...Object.values(fields)], 16, fontScale) + space[8];
   const { entries, status, load } = useAddressBook(simulation);
   const [focused, setFocused] = useState<Field>();
   /** The line that was tapped and is a field now. */

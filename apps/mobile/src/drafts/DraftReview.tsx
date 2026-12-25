@@ -187,7 +187,7 @@ function Loaded({ editing, unread, reload, note, explain, seen, back, waiting, r
       const open = AppState.currentState === 'active';
       // The text is kept, and is on screen when the draft is opened again.
       if (dirty) void editing.flush().then(saved => {
-        if (!saved && open) store.notify({ subject: base.subject, message: t('Your changes aren’t saved yet. Open the draft to try again.'), keep: true });
+        if (!saved && open) store.notify({ subject: base.subject, message: t('Your changes aren’t saved yet. Open the draft to try again.'), keep: true, unsaved: keyOf(base) });
       });
     };
   }, [editing, store]);
@@ -205,8 +205,8 @@ function Loaded({ editing, unread, reload, note, explain, seen, back, waiting, r
     if (!conflict?.latest) return;
     if (conflict.mine) showAlert(t('This draft changed'), t('It was also changed somewhere else. Which version do you want to keep?'), [
       { text: t('Decide later'), style: 'cancel' },
-      { text: t('Use the other version'), style: 'destructive', onPress: () => editing.drop() },
       { text: t('Keep my text'), onPress: () => { void editing.keepMine(); } },
+      { text: t('Use the other version'), style: 'destructive', onPress: () => editing.drop() },
     ]);
     else showAlert(t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it.'), [
       { text: t('Keep my text open'), style: 'cancel' },
@@ -236,6 +236,7 @@ function Loaded({ editing, unread, reload, note, explain, seen, back, waiting, r
   const view = asDraft(draft);
   const limit = limits(draft);
   const editable = draft.canEdit && !!draft.edit;
+  const over = !!conflict && !conflict.latest;
   const verb = draft.held ? t('Ask for approval') : t('Send');
 
   function begin(action: 'send' | 'discard') {
@@ -329,8 +330,9 @@ function Loaded({ editing, unread, reload, note, explain, seen, back, waiting, r
   const controls = (draft.canSend || draft.canDiscard || !!message) && <ReviewControls approval={sending ? t('Sending…') : preparing && typed.phase === 'saving' ? t('Saving…') : uncertain ? t('Check again') : collision ? t('Send anyway') : verb} decline={t('Discard draft')} ids={{ primary: 'draft-send', secondary: 'draft-discard' }}
     busy={busy} spinning={busy}
     actions={{
-      primary: draft.canSend ? primary : undefined,
-      secondary: draft.canDiscard ? () => { void prepare('discard'); } : undefined,
+      // Sent, deleted or waiting for approval meanwhile: only the text is left, to copy.
+      primary: draft.canSend && !over ? primary : undefined,
+      secondary: draft.canDiscard && !over ? () => { void prepare('discard'); } : undefined,
     }}>
     {message && <ErrorText message={message} />}
     {!busy && typed.phase === 'failed' && (typed.retry || !!conflict?.latest) && <Action secondary testID="draft-save-retry"
@@ -345,8 +347,10 @@ function Loaded({ editing, unread, reload, note, explain, seen, back, waiting, r
   </ReviewControls>;
 
   const time = draft.writtenAt ? moment(draft.writtenAt) : t('Saved');
-  // The buttons keep their own room for the edge of the screen, and most of it is behind the keyboard.
-  const covered = keyboard ? Math.max(0, keyboard - Math.max(0, inset.bottom - 12)) : 0;
+  // Android measures the keyboard from above the edge of the screen. Buttons below the page
+  // keep their own room for that edge, and most of it can be behind the keyboard.
+  const edge = Platform.OS === 'android' ? inset.bottom : 0;
+  const covered = keyboard ? keyboard + edge - (inline ? 0 : edge || Math.max(0, inset.bottom - 12)) : 0;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
     <ScrollView testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>

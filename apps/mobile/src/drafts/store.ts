@@ -30,7 +30,9 @@ export type SendOptions = { anyway?: boolean;
   /** The person looked in Sent, did not find the email and confirmed. Names the send that was unconfirmed. */
   again?: string };
 /** `keep`: it stays until somebody dismisses it. */
-export type Notice = { id: number; subject?: string; message: string; keep: boolean };
+export type Notice = { id: number; subject?: string; message: string; keep: boolean;
+  /** About unsaved text in this draft. Gone once it is opened. */
+  unsaved?: string };
 /** Outlives the store, so the outcome of a send isn't lost when the app locks. */
 export type Kept = { sends: Map<string, Sent>; doubts: Map<string, string>; notices: Notice[] };
 export type DraftStore = ReturnType<typeof createDrafts>;
@@ -216,7 +218,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   let count = 0;
   function notify(notice: Omit<Notice, 'id'>) {
     // Only the latest success is shown, and before what stays anyway.
-    kept.notices = [{ ...notice, id: now() + ++count }, ...kept.notices.filter(old => old.keep || notice.keep)].sort((a, b) => Number(a.keep) - Number(b.keep));
+    kept.notices = [{ ...notice, id: now() + ++count }, ...kept.notices.filter(old => (old.keep || notice.keep) && (!old.unsaved || old.unsaved !== notice.unsaved))].sort((a, b) => Number(a.keep) - Number(b.keep));
     set({ notices: kept.notices });
   }
   function dismiss(id: number) {
@@ -393,6 +395,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     watch(ref: Ref) {
       const key = keyOf(ref);
       watched.set(key, (watched.get(key) ?? 0) + 1);
+      kept.notices.filter(notice => notice.unsaved === key).forEach(({ id }) => dismiss(id));
       return () => {
         const left = watched.get(key)! - 1;
         if (left) watched.set(key, left); else watched.delete(key);

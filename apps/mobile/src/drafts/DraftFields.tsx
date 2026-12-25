@@ -42,7 +42,7 @@ export function DraftFields({ editing, state, time, locked, domain }: {
     <View style={[panel, { backgroundColor: air.paper }]}>
       <View style={s.people}>
         <View accessible accessibilityLabel={t('From') + ' ' + next.mailbox} style={[s.from, stacked && { flexDirection: 'column', gap: 4 }]}>
-          <Text style={[reading.caption, { color: air.muted, width: stacked ? undefined : labelColumn(Object.values(fields), 16, fontScale) + space[8] }]}>{t('From')}</Text>
+          <Text style={[reading.caption, { color: air.muted, width: stacked ? undefined : labelColumn([t('From'), ...Object.values(fields)], 16, fontScale) + space[8] }]}>{t('From')}</Text>
           {stacked ? <AddressValue value={next.mailbox} style={{ fontSize: 16, color: air.body }} />
             : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{next.mailbox}</Text>}
         </View>
@@ -52,7 +52,7 @@ export function DraftFields({ editing, state, time, locked, domain }: {
         {plain ? <Text selectable style={prose}>{base.text}</Text>
           : <Field testID="draft-summary" accessibilityLabel={t('Message')} placeholder={t('Write your message')} placeholderTextColor={air.muted} selectionColor={air.blue}
             value={next.summary} onChangeText={summary => editing.type(now => ({ ...now, summary }))} onBlur={leave} editable={!locked}
-            style={[s.field, ...prose, { minHeight: 120 }]} multiline scrollEnabled={false} textAlignVertical="top" autoCapitalize="sentences" autoComplete="off" />}
+            style={[s.field, ...prose, !signature && !quote && { minHeight: 120 }]} multiline scrollEnabled={false} textAlignVertical="top" autoCapitalize="sentences" autoComplete="off" />}
         {!plain && [signature, quote].map((text, i) => text && <Text key={i} selectable accessibilityLabel={(i ? t('Quoted message') : t('Signature')) + ', ' + text}
           style={[reading.prose, s.kept, { color: air.muted }, fromRight(text) && { textAlign: 'right', writingDirection: 'rtl' }]}>{text}</Text>)}
         {!plain && !!(signature || quote) && <Text style={[s.note, { color: air.muted, borderTopColor: air.line }]}>

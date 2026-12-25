@@ -21,16 +21,25 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 - **Outlook** keeps a draft's id through the send, and the id then names the email in Sent Items. `isDraft: false` is answered as already sent, and the line is closed as sent.
 - When the database can't be read, the answer is a temporary error, never “no longer in your mailbox”.
 - Each inbox has its own time limit. One that fails is named above the list and the others still show.
-- 30 a page, four inboxes at a time. The phone reads on opening the tab at most once a minute, on pull, and never on a timer. A search reads a limited number of the newest drafts and then offers older ones. Select keeps the search, and Select all takes the loaded matches only.
+- 30 a page, four inboxes at a time. The phone reads when the app opens, when it comes back after more than five minutes, on opening the tab at most once a minute, on pull, and never on a timer. A workspace without open assistant drafts contacts no mailbox. A search reads a limited number of the newest drafts and then offers older ones. Select keeps the search, and Select all takes the loaded matches only.
+
+## Opening at once
+
+After a page of the list, the phone asks `open` once for the drafts on it. The server reads them over one connection per mailbox, four mailboxes at a time, and asks the database once for the whole page. The list is already on screen by then and doesn't wait for it.
+
+- **Limits:** 30 drafts, 512 KB for each stored email, 3 MB in all, 128 KB of text for each and 12 seconds for a mailbox. Anything over that, held, already gone, or with a send that may have happened is left out, and opening it asks `read` as before.
+- **On the phone** the copies are in memory only, 120 at most, in the store of one account and workspace. Sign-out, another workspace, a lock and lost access to the inbox drop them. Coming back to the list only asks for drafts that are new, look different or were read over five minutes ago.
+- **A copy is only for showing.** Opening a draft always reads it again behind the page. Another version replaces it with a note, unless something was typed. A send or a save names the version on screen, so the server refuses an old one.
+- **An older server** answers `open` with 400. The phone then stops asking, and a draft is read when it is opened.
 
 ## Sending
 
-- **After a short trip out of the app** the draft last read is on screen at once, from memory only. Send, Discard and Edit wait until it has been read again.
-- **What was shown is what is sent.** Opening a draft gives a `version`, a digest of the stored email. Sending or saving gives it back, and the mailbox is read again first. Another version answers `changed` and the phone shows the new one.
+- **After a short trip out of the app** the draft last read is on screen at once, from memory only. Send, Discard and the fields wait until it has been read again.
+- **What was shown is what is sent.** Send saves first when something on screen isn't saved, and asks about that saved version. If the save fails, nothing is asked or sent. Opening a draft gives a `version`, a digest of the stored email. Sending or saving gives it back, and the mailbox is read again first. Another version answers `changed` and the phone shows the new one.
 - **Once.** The send key is made from the inbox, the draft and the version. A double tap, a retry or a second phone gets the first result. There is one key per version and attempt. Only a send that certainly failed frees it. Send anyway is the same send.
 - **Uncertain** means the answer was lost. The app says so and never tries again by itself. The first button becomes Check again. The server refuses the same version for 24 hours and says so when the draft is opened (`unconfirmed`), so a restarted app or another phone shows the warning too.
 - **Send again.** A draft that is still in Drafts proves nothing, so the person looks in Sent themselves. If it is not there, “Not in Sent? Send again” asks once more and says everyone may get two copies. The server gives a token (`again`) with an unconfirmed draft and accepts it for one new attempt, with its own row in the send log and an activity line (`draft_send_again`). The same token again only returns that attempt's result. There is none while an attempt can still be running (10 minutes), or after five attempts. A plain send, Send anyway or a retry never does this.
-- **In flight.** Send, Edit and Discard stay blocked until the answer arrives, also when the app goes to the background or the screen is left. A lost answer is followed by reads, never by another send.
+- **In flight.** Send, Discard and the fields stay blocked until the answer arrives, also when the app goes to the background or the screen is left. A lost answer is followed by reads, never by another send.
 - **Results.** A success is a short notice that names the email. A failed or unconfirmed send stays until it is dismissed, and its row in the list says so.
 - **Sends by others:** a send of the draft by the assistant that is running or unconfirmed counts as `unconfirmed` too, until the draft is written again. An approved send that ended unknown does as well. The ledger holds digests only (a send from the phone is also listed in [Activity](activity.md#emails-sent-from-drafts), without its text), so the assistant's send is not seen if it had no `idempotency_key` or set recipients at send time. It is a check, not a lock. An approved send counts for 24 hours from when it ended, not from the approval, which can be weeks earlier.
 - **After a change** the draft is another email and can be sent. When a send of one of its last ten versions is still running or unconfirmed, the server says so (`earlier`), and the question before sending warns about it on every phone. It blocks nothing.
@@ -41,16 +50,18 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 
 ## Editing
 
-To, Cc, Bcc, subject and text. All of them can be empty in a saved draft: only a send needs a recipient, and a send without a subject or text says so first. Requests in Attention keep the strict rules. Thread, files, quoted original and signature stay (`draft-split.ts`; `own-words.ts` finds where they start in the HTML, also in the document Exchange stores, and requests in Attention use the same). Not offered:
+To, Cc, Bcc, subject and text are fields on the page itself (`DraftFields.tsx`). There is no Edit button. All of them can be empty in a saved draft: only a send needs a recipient, and a send without a subject or text says so first. Requests in Attention keep the strict rules. Thread, files, quoted original and signature stay (`draft-split.ts`; `own-words.ts` finds where they start in the HTML, also in the document Exchange stores, and requests in Attention use the same). Not offered:
 
 - **Text with formatting** (bold, links, tables, a color or font on only some of the words). Paragraphs are fine, and a font or color that all the words share is kept. The recipients and subject can still change.
 - **Anything**, when the email can't be rebuilt without loss, a file is too large to carry over, or it is from another address than the inbox.
 - **Files** can't be added, removed or opened. Their names and sizes are shown.
 - An email that can't be shown as text can't be sent from the phone.
 
-A save that fails never closes the editor or drops what was typed. The app reads the draft again: when only its text, subject or recipients changed, the next save goes to the new version, and when another part changed, or the draft was sent, queued or deleted, the text stays to be copied. A save whose answer was lost counts as saved when the mailbox holds it.
+**Saving** (`editing.ts`) happens when a field is left, after 8 seconds without typing, when the page or the app is left, and before a send. One save runs at a time, against the version the last one gave. An address that isn't finished only counts as a mistake when the field is left. The line above the subject says Saving, Saved or Not saved. No save starts while a send or a discard is being decided.
 
-**Unsaved text** survives an app lock, and Android rebuilding the screens for another text size or language. It is in memory only (`src/approval/memory.ts`), per account and workspace, and is never written to the phone. A lock still takes every screen away. The editor opens again after unlocking. Sign-out, another account or closing the app forgets it. Requests in Attention work the same way, except that files picked on the phone must be added again.
+A save that fails never drops what was typed. Leaving the page then shows a notice, and the text is there when the draft is opened again. The app reads the draft again: when only its text, subject or recipients changed, the person keeps their text or uses the other version, and when another part changed, or the draft was sent, queued or deleted, the text stays to be copied. A save whose answer was lost counts as saved when the mailbox holds it.
+
+**Unsaved text** survives an app lock, and Android rebuilding the screens for another text size or language. It is in memory only (`src/approval/memory.ts`), per account and workspace, and is never written to the phone. A lock still takes every screen away. The page opens again after unlocking, with the text in its fields. Sign-out, another account or closing the app forgets it. Requests in Attention work the same way, except that files picked on the phone must be added again.
 
 **A request that changes in Attention.** An edit is about the version it started from. When the phone or the server knows a newer one, the first save says so and changes nothing, and the next save goes to the version that was announced (`saveEdit`). A request that is only being read shows the new version and says that it changed. Approve and Reject then ask for confirmation, and a tap on the old version decides nothing.
 
