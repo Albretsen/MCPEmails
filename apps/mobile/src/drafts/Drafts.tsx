@@ -1,7 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Keyboard, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, AppState, BackHandler, Keyboard, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import { useVerification } from '../approval/useVerification';
 import { Loading } from '../ui/Loading';
@@ -14,6 +13,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { Field } from '../ui/Field';
+import { SelectionBar, TextLink } from '../ui/Selection';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import type { Listed, Ref } from './contract.ts';
@@ -119,8 +119,6 @@ function DiscardBar({ selected, all, cancel, left }: {
   left: (keys: string[]) => void;
 }) {
   const { store, verifyDecisions } = useDrafts();
-  const air = useAttention();
-  const inset = useSafeAreaInsets();
   const [asking, ask] = useState(false);
   const count = selected.length;
   const warning = discardWarning(selected.map(store.doubtful));
@@ -149,28 +147,17 @@ function DiscardBar({ selected, all, cancel, left }: {
       return true;
     }, verifyDecisions, true);
   }
-  return <View style={{ backgroundColor: air.paper, borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line,
-    paddingTop: 4, paddingBottom: Platform.OS === 'android' ? inset.bottom + 12 : Math.max(inset.bottom, 12), paddingHorizontal: Math.max(inset.left, inset.right, 20) }}>
-    <View style={s.width}>
-      <View style={s.bar}>
-        <Text accessibilityLiveRegion="polite" style={[s.link, { color: air.ink }]}>{t('{count} selected', { count })}</Text>
-        {!busy && all}
-        <Touch testID="drafts-cancel" accessibilityRole="button" disabled={busy} style={s.press} onPress={cancel}>
-          <Text style={[s.link, { color: air.blue, opacity: busy ? .45 : 1 }]}>{t('Cancel')}</Text>
-        </Touch>
-      </View>
+  return <>
+    <SelectionBar id="drafts-cancel" count={count} cancel={cancel} busy={busy} more={!busy && all}>
       {(problem ?? error) && <ErrorText message={problem ?? error} />}
-      <Touch testID="drafts-discard" accessibilityRole="button" accessibilityState={{ busy, disabled: !count || busy }} disabled={!count || busy}
-        onPress={() => { feedback(); ask(true); }} style={[s.button, { backgroundColor: air.errorWash, opacity: !count || busy ? .5 : 1 }]}>
-        {busy && <ActivityIndicator color={air.error} />}
-        <Text style={[s.buttonText, { color: air.error }]}>{busy ? t('Discarding…') : count > 1 ? label : t('Discard draft')}</Text>
-      </Touch>
-    </View>
+      <Action kind="softDanger" testID="drafts-discard" busy={busy} disabled={!count} onPress={() => { feedback(); ask(true); }}
+        label={busy ? t('Discarding…') : count > 1 ? label : t('Discard draft')} />
+    </SelectionBar>
     {asking && !!count && <DecisionPrompt destructive title={title} action={label} cancel={close} confirm={discard}
       email={{ icon: 'bin', subject: subjectOf(selected[0]), detail: [...selected.slice(1, 5).map(subjectOf), ...(count > 5 ? [t('and {count} more', { count: count - 5 })] : []),
         ...(count === 1 && selected[0].to.length ? [t('To') + ' ' + selected[0].to.join(', ')] : [])].join('\n') || undefined }}
       details={(warning ? warning + '\n\n' : '') + t('Discarded drafts move to Trash in your mailbox.')} />}
-  </View>;
+  </>;
 }
 
 export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes }: {
@@ -203,15 +190,10 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     return () => selecting(false);
   }, [active, selecting]);
   const everything = selected.length === selection.count;
-  const control = canWrite && !active && <Touch testID="drafts-select" accessibilityRole="button" style={s.press}
-    onPress={() => { feedback(); selection.start(); }}>
-    <Text style={[s.link, { color: air.blue }]}>{t('Select')}</Text>
-  </Touch>;
+  const control = canWrite && !active && <TextLink id="drafts-select" label={t('Select')} onPress={() => { feedback(); selection.start(); }} />;
   // In the bar, not beside a day: it takes the loaded drafts of every day.
-  const all = <Touch testID="drafts-select-all" accessibilityRole="button" style={s.press}
-    onPress={() => { feedback(); if (everything) selection.none(); else selection.all(); }}>
-    <Text style={[s.link, { color: air.blue }]}>{everything ? t('Clear all') : t('Select all {count}', { count: selection.count })}</Text>
-  </Touch>;
+  const all = <TextLink id="drafts-select-all" label={everything ? t('Clear all') : t('Select all {count}', { count: selection.count })}
+    onPress={() => { feedback(); if (everything) selection.none(); else selection.all(); }} />;
   const top = <View style={s.top}>
     {header}
     <Waiting start shown={!!drafts && stale} />
@@ -262,7 +244,6 @@ const s = StyleSheet.create({
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sectionHead: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: 6, marginHorizontal: 4 },
   header: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  link: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   press: { minHeight: 44, justifyContent: 'center' },
   joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   joinBottom: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
@@ -276,8 +257,4 @@ const s = StyleSheet.create({
   found: { alignItems: 'center', gap: space[12], paddingHorizontal: space[12], paddingTop: space[24] },
   emptyTitle: { fontSize: 21, fontWeight: '700', textAlign: 'center' },
   more: { marginTop: space[20] },
-  width: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 4 },
-  bar: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, justifyContent: 'space-between', alignItems: 'center' },
-  button: { flexDirection: 'row', gap: space[8], alignItems: 'center', justifyContent: 'center', borderRadius: 28, minHeight: 52, padding: 12 },
-  buttonText: { fontSize: 17, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
 });

@@ -33,3 +33,16 @@ test('Android icons keep their size when the phone uses large text', () => {
   assert.doesNotMatch(source, /allowFontScaling/);
   assert.match(readFileSync('src/ui/Symbol.tsx', 'utf8'), /allowFontScaling: false/);
 });
+
+test('the colors of buttons are written once, and white text can be read on each', () => {
+  const air = readFileSync('src/ui/Air.tsx', 'utf8');
+  const colors = [...new Set(air.match(/export const fill = .*/)![0].match(/#\w{6}/g)!)];
+  assert.equal(colors.length, 3);
+  const luminance = (color: string) => [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16) / 255)
+    .map(part => part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4)
+    .reduce((sum, part, i) => sum + part * [.2126, .7152, .0722][i], 0);
+  for (const color of colors) {
+    assert.ok(1.05 / (luminance(color) + .05) >= 4.5, color);
+    for (const file of files) if (!file.endsWith('ui/Air.tsx')) assert.ok(!readFileSync(file, 'utf8').includes(color), file);
+  }
+});
