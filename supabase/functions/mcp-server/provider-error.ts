@@ -377,6 +377,27 @@ export function isTemporaryServerRefusal(error: unknown): boolean {
     ["[SERVERBUG]", "[UNAVAILABLE]", "[INUSE]", "[LIMIT]"].some((code) => signals.includes(code));
 }
 
+/**
+ * The provider's error text for our own function logs.
+ *
+ * Gmail's is masked first, because the privacy policy says Gmail content is
+ * not logged: a failed fetch names its whole URL, search terms included, and
+ * Google's messages can quote an address or a label. What support works from
+ * (our prefix, Google's wording, the status) stays. Other providers' text is
+ * unchanged. This is a mask, not an allow-list: never persist it, use
+ * {@link providerErrorSignals} for that.
+ */
+export function providerErrorLogText(provider: string, error: unknown): string {
+  const message = errorMessage(error);
+  if (provider !== "gmail") return message;
+  return message
+    .replace(/(https?:\/\/[^\s?#)]+)[?#][^\s)]*/gi, "$1?[query]")
+    .replace(/[^\s"'<>()[\],;:=]+@[^\s"'<>()[\],;:=]+/g, "[address]")
+    .replace(/"[^"]*"|\u201c[^\u201d]*\u201d|(?<!\w)'[^']*'(?!\w)/g, "[text]")
+    .replace(/\b(invalid label(?: name)?|label not found|folder not found|mailbox not found):.*$/gis, "$1: [text]")
+    .slice(0, 500);
+}
+
 /** The providers this server has. Anything else is reported as "other". */
 const KNOWN_PROVIDERS = new Set(["gmail", "outlook", "imap", "fastmail"]);
 

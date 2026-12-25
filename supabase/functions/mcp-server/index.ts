@@ -251,6 +251,7 @@ import {
   providerErrorAuditDetails,
   type ProviderErrorBoundary,
   providerErrorLogCode,
+  providerErrorLogText,
 } from "./provider-error.ts";
 import { mapWithConcurrency } from "./provider-concurrency.ts";
 import {
@@ -1893,16 +1894,17 @@ function providerFailure(input: {
     input.boundary,
     input.fallbackCode ?? "provider_error",
   );
-  // The console keeps the raw message, as it always has. That is a different
-  // trust boundary from `activity_log`: edge logs expire and are read by us
-  // alone, while error_details is durable and read by operators through the
-  // dashboard, so only the classified form is persisted.
+  // The console keeps the provider's message, masked for Gmail
+  // (providerErrorLogText). That is a different trust boundary from
+  // `activity_log`: edge logs expire and are read by us alone, while
+  // error_details is durable and read by operators through the dashboard, so
+  // only the classified form is persisted.
   console.error(`[mcp-server] ${input.tool}: ${code}`, {
     inbox_id: input.inboxId,
     provider: input.provider,
     reason: details.reason,
     ...(input.logContext ?? {}),
-    error: input.error instanceof Error ? input.error.message : String(input.error),
+    error: providerErrorLogText(input.provider, input.error),
   });
   return {
     result: {
@@ -22027,7 +22029,7 @@ async function runForwardBatch(input: {
         inbox_id: inbox.id,
         provider,
         message_id: messageId,
-        error: err instanceof Error ? err.message : String(err),
+        error: providerErrorLogText(provider, err),
       });
       return classifyForwardFailure(err, provider, fromAddress);
     },

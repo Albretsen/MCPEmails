@@ -24,14 +24,17 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 /**
  * Revokes a Google grant. Google's revocation endpoint revokes the whole grant
- * when given the refresh token (preferred) or just that access token.
+ * when given the refresh token (preferred) or just that access token. Google
+ * answers 400 for a token that is already dead, which is the outcome wanted;
+ * any other refusal throws, so callers can log it.
  */
 export async function revokeGoogleGrant(token: string, fetchImpl: FetchLike = fetch): Promise<void> {
-  await fetchImpl(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, {
+  const response = await fetchImpl(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS),
   });
+  if (!response.ok && response.status !== 400) throw new Error(`Google answered ${response.status}`);
 }
 
 /**

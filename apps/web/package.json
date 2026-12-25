@@ -36,6 +36,7 @@
     "test:account-erasure": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/account/erasure-notices.test.ts",
     "test:delete-account-ui": "node --test --import ./scripts/register-dom-tests.mjs app/delete-account/removal.test.mjs",
     "test:delete-account": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/stripe/cancel-on-account-delete.test.ts app/api/user/delete-account/route.test.ts",
+    "test:account-delete": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/account/soft-delete-account.test.ts",
     "test:inbox-teardown": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/inboxes/teardown.test.ts",
     "test:account-deleted-email": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/email/account-deleted.test.ts",
     "test:account-link-reset-email": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/email/account-link-reset.test.ts",

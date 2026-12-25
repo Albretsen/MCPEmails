@@ -28,7 +28,7 @@ import type { Database } from '@/types/database.types';
 
 type Row = Record<string, unknown>;
 type Filter = {
-  op: 'eq' | 'neq' | 'is' | 'in' | 'like' | 'gt' | 'gte' | 'lt' | 'lte' | 'notIs';
+  op: 'eq' | 'neq' | 'is' | 'in' | 'like' | 'ilike' | 'gt' | 'gte' | 'lt' | 'lte' | 'notIs';
   column: string;
   value: unknown;
 };
@@ -66,6 +66,9 @@ function matches(row: Row, filters: Filter[], resolve: Resolve = (r, c) => r[c])
         return actual != null && String(actual) <= String(f.value);
       case 'notIs':
         return f.value === null ? actual !== null && actual !== undefined : actual !== f.value;
+      // Exact text only: the callers escape every wildcard.
+      case 'ilike':
+        return typeof actual === 'string' && actual.toLowerCase() === String(f.value).replace(/\\(.)/g, '$1').toLowerCase();
       case 'like': {
         const pattern = String(f.value).replace(/%/g, '');
         return typeof actual === 'string' && actual.startsWith(pattern);
@@ -83,6 +86,7 @@ interface Pending {
   patch?: Row;
   inserted?: Row[];
   limit?: number;
+  range?: [number, number];
   /** upsert only: the conflict columns, default the billing_email_sends index. */
   onConflict?: string[];
   /** upsert only: false merges the patch into the clashing row (ON CONFLICT DO UPDATE). */
@@ -124,6 +128,14 @@ class Query implements PromiseLike<Result> {
   }
   like(column: string, value: string): this {
     this.pending.filters.push({ op: 'like', column, value });
+    return this;
+  }
+  ilike(column: string, value: string): this {
+    this.pending.filters.push({ op: 'ilike', column, value });
+    return this;
+  }
+  range(from: number, to: number): this {
+    this.pending.range = [from, to];
     return this;
   }
   gt(column: string, value: unknown): this {
@@ -243,6 +255,7 @@ class Query implements PromiseLike<Result> {
         return (x < y ? -1 : x > y ? 1 : 0) * (ascending ? 1 : -1);
       });
     }
+    if (this.pending.range) hits = hits.slice(this.pending.range[0], this.pending.range[1] + 1);
     if (this.pending.limit != null) hits = hits.slice(0, this.pending.limit);
     if (this.pending.countHead && this.pending.kind === 'select') {
       return { data: null, error: null, count: hits.length };
